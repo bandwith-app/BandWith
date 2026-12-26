@@ -279,6 +279,37 @@ describe('closed with changes', () => {
   });
 });
 
+describe('words brought in over the song’s', () => {
+  const bring = async (text: string) => {
+    fireEvent.click(screen.getByRole('button', { name: /^Import/ }));
+    const file = new File([text], 'brooklyn.txt');
+    // jsdom's File has no arrayBuffer().
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => new TextEncoder().encode(text).buffer });
+    fireEvent.change(document.querySelector('[data-import-file]')!, { target: { files: [file] } });
+    const add = await screen.findByRole('button', { name: 'Add to the song' });
+    await act(async () => void fireEvent.click(add));
+  };
+
+  it('a file with the same words and no chords: the band’s chords stay on them', async () => {
+    open({ lyrics: '# Verse 1\n[Bb]Lights on the [F]bridge\n[Gm]Nobody sleeps on [Eb]Kent' });
+    tab('Lyrics & chords');
+    await bring('Lights on the bridge\nNobody sleeps on Kent\nNot tonight');
+    await pressSave();
+    expect(db.row!.lyrics).toContain('[Bb]Lights on the [F]bridge\n[Gm]Nobody sleeps on [Eb]Kent\nNot tonight');
+  });
+
+  it('a line that is gone: it says which chords went, and Undo brings all back', async () => {
+    const lyrics = '# Verse 1\n[Bb]Lights on the [F]bridge\n[Gm]Nobody sleeps on [Eb]Kent';
+    open({ lyrics });
+    tab('Lyrics & chords');
+    await bring('Lights on the bridge');
+    expect(toast).toHaveBeenLastCalledWith('Gm, Eb went with their words. Undo brings them back.', 'info');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    expect(db.writes).toEqual([]);
+  });
+});
+
 describe('every entry of Expert is here', () => {
   it('Details on a phone, with More tools and Tempo & track open', () => {
     open({ audio_url: 'sb://song-files/band-1/demo.mp3', chord_chart: chart });

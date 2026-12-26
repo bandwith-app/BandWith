@@ -20,7 +20,9 @@ describe('The brand page’s steps', () => {
   it('names the two steps and where they end, and lights the one on screen', () => {
     const first = render(<DuoAuthBrand plan={brandPlan('creator', 'account')} />);
     expect(headline(first.container)).toBe('Set upyour account.');
-    expect(rows(first.container)).toEqual([{ text: '1  Create account', lit: true }, { text: '2  Your band', lit: false }, { text: 'Home', lit: false }]);
+    expect(rows(first.container)).toEqual([{ text: '1  Create account', lit: true }, { text: '2  How do you start?', lit: false }, { text: 'Home', lit: false }]);
+    // An invite, a band or none: not chosen yet, so nobody is told to set up a band (12-13, and 2.0).
+    expect(first.container.querySelector('ol')!.textContent).not.toMatch(/\bband/i);
     first.unmount();
     const second = render(<DuoAuthBrand plan={brandPlan('creator', 'band')} />);
     expect(headline(second.container)).toBe('Set upyour band.');
@@ -31,8 +33,8 @@ describe('The brand page’s steps', () => {
     setLocalePref('it');
     const { container } = render(<DuoAuthBrand plan={brandPlan('creator', 'account')} />);
     expect(headline(container)).toBe(`${t('Set up')}${t('your account.')}`);
-    expect(t('Your band')).not.toBe('Your band');
-    expect(container.textContent).toContain(t('Your band'));
+    expect(t('How do you start?')).not.toBe('How do you start?');
+    expect(container.textContent).toContain(t('How do you start?'));
   });
 
   it('without a plan (sign in, joining) it is the plain brand page', () => {

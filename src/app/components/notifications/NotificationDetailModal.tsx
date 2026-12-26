@@ -1028,7 +1028,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
 
                         {canCheckConflicts &&
                           (conflicts.length > 0 ? (
-                            <div role="status" className="flex items-start gap-3 p-4 rounded-[24px] border border-warning">
+                            <div role="status" className="flex items-start gap-3 p-4 rounded-[24px] border-[1.5px] border-foreground">
                               <AlertTriangle className="w-5 h-5 shrink-0" />
                               <div className="flex flex-col gap-1 min-w-0">
                                 <span className="bw-label-md text-foreground">

@@ -35,6 +35,11 @@ export const FLAG_DEFAULTS = {
    * applied and the builds that read them are out; per band before that.
    */
   digital_scores: false,
+  /**
+   * The stronger look of Home and the Repertoire (docs/flags.md). A
+   * proposal: OFF until the owner decides.
+   */
+  strong_look: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof FLAG_DEFAULTS;

@@ -376,6 +376,30 @@ export function taken(m: Model, from: number, to: number): string {
   return compose('', { plain: '', toks: [] }, part);
 }
 
+const everyChord = (text: string) => [...text.matchAll(CH)].map((m) => m[1]).filter(isChordToken);
+
+/**
+ * Words brought in from outside (a paste, a file) in place of the song's. With
+ * no chords of their own and mostly the lines the song has, the song's chords
+ * stay on them. `lost`: the chords that have no word any more.
+ */
+export function replaceWords(text: string, next: string): { text: string; lost: string[] } {
+  const had = everyChord(text);
+  if (!had.length || everyChord(next).length) return { text: next, lost: [] };
+  const was = open(text);
+  const now = open(next);
+  const line = (l: string) => wordsIn(l, 0).map((w) => w.text).join(' ');
+  const there = new Set(now.plain.split('\n').map(line));
+  const lines = was.plain.split('\n').filter((l) => !asWritten(l) && !l.startsWith('# ')).map(line).filter(Boolean);
+  if (lines.filter((l) => there.has(l)).length * 2 < lines.length) return { text: next, lost: [...new Set(had)] };
+  // Who sings: the new text's own marks, when it has some.
+  const e = change(was, now.plain, now.plain.length, { add: now.toks });
+  const out = compose(next, now, { plain: e.plain, toks: e.toks.filter((t) => !t.lost) });
+  const lost = everyChord(text);
+  for (const c of everyChord(out)) if (lost.includes(c)) lost.splice(lost.indexOf(c), 1);
+  return { text: out, lost: [...new Set(lost)] };
+}
+
 /** A section's name on its own line, at the caret. */
 export function section(plain: string, caret: number, name: string): { next: string; caret: number } {
   const a = plain.lastIndexOf('\n', caret - 1) + 1;

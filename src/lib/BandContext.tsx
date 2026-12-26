@@ -230,7 +230,7 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       const looked = import('./offline/leftBands')
         .then(async (m) => {
           const missing = await m.bandsMissing(user.id, fetchedBands.map((b) => b.id));
-          return () => m.clearLeftBands(user.id, missing);
+          return () => m.clearLeftBands(user.id, missing); // with none, only what waited from before
         })
         .catch(() => null);
       const rolesSynced = looked.then(syncRoles).catch(() => false);

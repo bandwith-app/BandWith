@@ -205,13 +205,6 @@ export const Header: React.FC<HeaderProps> = ({
                 className="flex items-center gap-1.5 min-w-0 h-[15px] leading-none origin-top-left"
               >
                 {/* Band eyebrow: which band's calendar this is, at a glance. */}
-                <span
-                  className={cn(
-                    'w-2.5 h-2.5 rounded-full shrink-0',
-                    selectedBand.role === 'ADMIN' ? 'bg-destructive-solid' : 'bg-accent',
-                  )}
-                  aria-hidden
-                />
                 <span className="bw-label-md text-foreground font-semibold truncate">{selectedBand.name}</span>
                 <span className="bw-label-md text-muted-foreground shrink-0">· {t('Schedule')}</span>
               </motion.span>
@@ -233,7 +226,7 @@ export const Header: React.FC<HeaderProps> = ({
             // The title fits in what the header's buttons leave it (44 px each, 8 apart, 8 of air):
             // Home has three with its "?" (simulator gate 12-18: the band name ran under it at 412 px).
             <div className="flex flex-col min-w-0" style={{ paddingRight: headRoom, '--head-room': `${headRoom}px` } as React.CSSProperties}>
-              {/* Role Kicker */}
+              {/* Role: words, no dot (red is for what is wrong, lime for the action and what is live). */}
               <motion.div
                 data-head-part
                 initial={false}
@@ -245,11 +238,7 @@ export const Header: React.FC<HeaderProps> = ({
                 style={{ willChange: 'transform' }}
                 className="flex items-center gap-1.5 h-[14px] origin-top-left"
               >
-                <div className={cn(
-                  "w-2.5 h-2.5 rounded-full shrink-0",
-                  selectedBand.role === 'ADMIN' ? "bg-destructive-solid" : "bg-accent"
-                )} />
-                <span className="bw-label-sm text-foreground leading-none">
+                <span className="bw-label-sm text-muted-foreground leading-none">
                   {isSolo ? t('Solo schedule') : selectedBand.role === 'ADMIN' ? t('Admin') : t('Member')}
                 </span>
               </motion.div>

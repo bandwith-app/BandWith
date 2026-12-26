@@ -110,9 +110,10 @@
   --destructive-fg: #FFFFFF;
   --destructive-strong: #9E0E0E; /* on muted and on tints, where --destructive is under 4.5:1 */
   --surface-inverse-destructive: #FF8080;
-  --warning: #8F5100; /* 4.90:1 on bg, 5.52:1 on card (was #A15C00, 4.05:1) */
+  /* What waits or needs a look: words, an icon or a ring, in the ink. No orange, amber or yellow
+     among the app's elements (owner, 12-25; src/lib/__tests__/noOrange.test.ts). */
+  --warning: #000000;
   --warning-fg: #FFFFFF;
-  --amber: #A15C00;
   --info: #0147FF;
   --surface-inverse: #000000;
   --surface-inverse-fg: #FFFFFF;
@@ -173,9 +174,8 @@
   --destructive-fg: #000000;
   --destructive-strong: #FFA8A8;
   --surface-inverse-destructive: #C41414;
-  --warning: #FFB020;
+  --warning: #FFFFFF;
   --warning-fg: #000000;
-  --amber: #FFB020;
   --info: #8AA8FF; /* 4.87:1 on card (was #6F95FF, 3.96:1) */
   --surface-inverse: #FFFFFF;
   --surface-inverse-fg: #000000;
@@ -303,7 +303,6 @@ html.is-native:not(.is-android)[data-keyboard="open"][data-keyboard-covers] {
   --color-destructive-solid: var(--destructive-solid);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-fg);
-  --color-amber: var(--amber);
   --color-info: var(--info);
   --color-field: var(--field);
   --color-sheet: var(--sheet);

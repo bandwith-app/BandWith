@@ -221,6 +221,8 @@ export const GigKitSection: React.FC<{
   const bandKits = gigKits
     .map((kit) => ({ kit, summary: iBring ? countItems(summaries.get(kit.id)!.items.filter((i) => !isMine(i))) : summaries.get(kit.id)! }))
     .filter(({ summary }) => !iBring || summary.total > 0);
+  // Only an admin can sort out the band's broken gear: their tile is then of the whole kit, not of what they bring.
+  const whole = !!tile && canEdit && iBring && bandKits.some(({ summary }) => summary.ready < summary.total);
   const pickSheet = (
     <BwSheet
       portal
@@ -291,6 +293,7 @@ export const GigKitSection: React.FC<{
   );
   const lists = (
     <>
+      {whole && <span className="bw-label-sm text-muted-foreground -mb-2">{t('You bring')}</span>}
       {iBring && <GigPackingList summary={countItems(mine)} packing={packing} all />}
       {bandKits.length > 0 && (
         <div className="flex flex-col gap-2" role={iBring ? 'group' : undefined} aria-label={iBring ? t('The band brings') : undefined}>
@@ -304,8 +307,8 @@ export const GigKitSection: React.FC<{
   );
   if (tile) {
     if (gigKits.length === 0 && !canEdit) return null;
-    const name = gigKits.length === 0 ? t('Gear kit') : iBring ? t('You bring') : t('The band brings');
-    const counted = iBring ? mine : [...new Map(gigKits.flatMap((k) => summaries.get(k.id)?.items ?? []).map((i) => [i.id, i])).values()];
+    const name = gigKits.length === 0 || whole ? t('Gear kit') : iBring ? t('You bring') : t('The band brings');
+    const counted = iBring && !whole ? mine : [...new Map(gigKits.flatMap((k) => summaries.get(k.id)?.items ?? []).map((i) => [i.id, i])).values()];
     const done = counted.filter((i) => packing.markOf(i.id).packed).length;
     // What needs a look comes first, as in the list it opens; taken anyway, it is packed like the rest.
     const look = over ? 0 : counted.filter((i) => !isItemReady(i.status) && !packing.markOf(i.id).packed).length;

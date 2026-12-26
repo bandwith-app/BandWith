@@ -1,3 +1,6 @@
+import { LearningCard, SetlistDisplay, SongFacts } from '@/app/components/strong/SongRows';
+import { songShape } from '@/lib/songShape';
+import { useStrongLook } from '@/lib/strongLook';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { raiseAboveOpenPanes, revealMenu, MENU_SCROLL_MARGIN } from '@/lib/raiseLayer';
@@ -250,6 +253,7 @@ let openedAsk = 0;
 export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
+  const strongOn = useStrongLook(selectedBand?.id);
   // No real band (src/lib/bandFeatures.ts): there is no band library to load,
   // ever. Songs only need a place to be kept: when the personal band exists,
   // this is one of the gates to lift.
@@ -1016,16 +1020,25 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     else setOpenSongId(open ? null : song.id);
   };
 
-  // Added on the new page: the list goes to the new song, whatever was searched before.
+  // Added on the new page: the list goes to the new song, whatever was searched before. It looks
+  // again a moment later, when the page has closed and the list has been read: until a tap or a scroll.
   useEffect(() => {
     if (!addedSongId || !shownSongs.some((s) => s.id === addedSongId)) return;
-    const id = window.setTimeout(() => {
+    const show = () => {
       const row = document.querySelector<HTMLElement>(`[data-song-row="${CSS.escape(addedSongId)}"]`);
-      row?.scrollIntoView({ block: 'center' });
-      row?.querySelector<HTMLElement>('[data-testid="rep-song-row"]')?.focus({ preventScroll: true });
-      setAddedSongId(null);
-    }, 80);
-    return () => window.clearTimeout(id);
+      if (!row) return;
+      const { top, bottom } = row.getBoundingClientRect();
+      if (!row.contains(document.activeElement) || top < 0 || bottom > window.innerHeight) row.scrollIntoView({ block: 'center' });
+      row.querySelector<HTMLElement>('[data-testid="rep-song-row"]')?.focus({ preventScroll: true });
+    };
+    const done = () => setAddedSongId(null);
+    const ids = [window.setTimeout(show, 80), window.setTimeout(show, 700), window.setTimeout(done, 1500)];
+    const hands = ['pointerdown', 'wheel', 'keydown'] as const;
+    hands.forEach((h) => window.addEventListener(h, done, { passive: true, once: true }));
+    return () => {
+      ids.forEach((id) => window.clearTimeout(id));
+      hands.forEach((h) => window.removeEventListener(h, done));
+    };
   }, [addedSongId, shownSongs]);
 
   // Part U · U1.1: the one add action, pinned at the bottom once there is a list (empty: the card's button).
@@ -1712,6 +1725,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Reading the setlist (everyone) or changing it (admins, after Edit): case 51.
   // One that couldn't be loaded has nothing to change yet: Try again first.
   const editMode = canEditThis && setlistEditing && !editorLoadFailed;
+  // strong_look: the setlist drawn, while reading it on a phone.
+  const strongSet = strongOn && !hubShell && !editMode && editorItems.length > 0;
+  const editorDrawn = strongSet
+    ? editorBlocks.flatMap((b, i) => b.songs.map((it) => {
+        const song = songsById.get(it.songId);
+        return { title: song?.title ?? '', seconds: song?.duration_seconds || 0, setNumber: i + 1 };
+      }))
+    : [];
   /** The website's lines under the title, as far as they still hold. */
   const aboutText = fromSite && fromSite.id === editingSetlistId
     ? siteAboutText(fromSite.about, editorBlocks.filter((b) => b.songs.length).length)
@@ -1921,6 +1942,23 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     </>
   );
 
+  // strong_look, phones: one song large, the others flat with their shape. Tablets and the Duo keep the list as it is.
+  const strong = strongOn && !hubShell;
+  const learning = strong && viewMode === 'songs' && !all && !mine && !searchQuery ? shownSongs.filter((x) => x.status === 'learning') : [];
+  // The first with a shape to show, else the first.
+  const toLearn = learning.find((x) => x.duration_seconds && songShape(x)) ?? learning[0];
+  const suggestionsPill = strong && viewMode === 'songs' && !all && !mine && (isAdmin ? pendingSuggestions > 0 : true) ? (
+    <button
+      type="button"
+      aria-label={isAdmin ? `${t('Suggestions from members')}, ${pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions })}` : t('My suggestions')}
+      onClick={() => openSongSuggestions({ bandId: selectedBand?.id })}
+      className="relative h-9 px-3 rounded-full border-[1.5px] border-foreground inline-flex items-center gap-2 bw-label-sm cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+    >
+      <MessageSquare className="w-4 h-4 shrink-0" aria-hidden />
+      <span aria-hidden>{isAdmin ? (pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions })) : t('My suggestions')}</span>
+    </button>
+  ) : null;
+
   const suggestionsRow = viewMode === 'songs' && !all && !mine && (isAdmin ? pendingSuggestions > 0 : true) ? (
     <ListRow
       icon={<MessageSquare />}
@@ -2015,13 +2053,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           {!hubShell && (
             <>
               {/* View toggle (Figma Selector MD) */}
-              <div className="bw-rep-kind flex gap-2">
+              <div className={cn('bw-rep-kind flex gap-2', strong && 'flex-wrap items-center')}>
                 <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={all ? allSongs(places.lists, places.bands).length : songsNotRead ? undefined : shownSongs.length}>
                   {t('Songs')}
                 </Selector>
                 <Selector size="md" selected={viewMode === 'setlists'} onClick={() => setViewMode('setlists')} count={all ? allSetlists(places.lists, places.bands).length : setlistsNotRead ? undefined : shownSetlists.length}>
                   {t('Setlists')}
                 </Selector>
+                {suggestionsPill}
               </div>
 
               <SearchField
@@ -2037,7 +2076,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         {all ? (
           <>
             {elsewhere.length > 0 && <h2 className="bw-label-sm text-muted-foreground">{t('All my bands')}</h2>}
-            <AllBandsList places={places} view={viewMode} query={query} openId={viewMode === 'songs' ? openSongId : editingSetlistId} found={elsewhere.length > 0} onOpen={openIn} />
+            <AllBandsList places={places} view={viewMode} query={query} openId={viewMode === 'songs' ? openSongId : editingSetlistId} found={elsewhere.length > 0} strong={strong} onOpen={openIn} />
             {elsewhereList}
           </>
         ) : mine && places.failed ? (
@@ -2053,7 +2092,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {!laptop && !hubShell && repertoireCard && <div className="hidden [[data-bw-wide]_&]:block">{repertoireCard}</div>}
 
             {/* Members suggest changes; admins review them (108). In the tablet shell: in the rail. */}
-            {!hubShell && suggestionsRow}
+            {!hubShell && !strong && suggestionsRow}
+
+            {toLearn && (
+              <LearningCard
+                title={toLearn.title}
+                line={<SongFacts artist={toLearn.artist} songKey={toLearn.key} bpm={toLearn.bpm} />}
+                seconds={toLearn.duration_seconds}
+                shape={songShape(toLearn)}
+                count={learning.length}
+                onOpen={() => openSongRow(toLearn, false)}
+              />
+            )}
 
             {/* Songs with open rehearsal notes, also the ones hidden from Home (live v2 Q4). */}
             {viewMode === 'songs' && !mine && <ToPractiseRow bandId={selectedBand?.id} userId={user?.id} />}
@@ -2120,7 +2170,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   </div>
                 )}
                 {elsewhere.length > 0 && <h2 className="bw-label-sm text-muted-foreground">{mine ? t('My songs') : places?.band?.name}</h2>}
-                <ul className={cn('flex flex-col', hubShell ? 'gap-1' : 'gap-4')} aria-label={t('All songs ({count})', { count: filteredSongs.length })}>
+                <ul className={cn('flex flex-col', strong ? 'divide-y divide-border' : hubShell ? 'gap-1' : 'gap-4')} aria-label={t('All songs ({count})', { count: filteredSongs.length })}>
                   {filteredSongs.map((song, i) => {
                     const canPlay = !!(song.spotify_id || song.youtube_url || song.audio_url);
                     const hasChart = !!song.chart_url;
@@ -2169,6 +2219,23 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             )}
                             {open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
                           </button>
+                        ) : strong ? (
+                          <div data-repertoire-row={rowState(song.id) ?? ''} className="flex items-center gap-3 py-2">
+                            <IconButton label={t('Play {title}', { title: song.title })} size="sm" icon={<Play />} disabled={!canPlay} onClick={() => handlePlaySong(song, true)} />
+                            <button type="button" onClick={() => openSongRow(song, false)} data-testid="rep-song-row" className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left active:opacity-70">
+                              <span className="flex-1 min-w-0 flex flex-col gap-1.5">
+                                <span className="line-clamp-2 [overflow-wrap:anywhere] [font-family:var(--font-display)] font-bold text-[20px] leading-[1.15] tracking-[-0.02em]">{song.title}</span>
+                                <span className="flex items-center gap-1.5 min-w-0 bw-label-xs text-muted-foreground">
+                                  {(song.status === 'suggested' || song.status === 'learning') && <span className="shrink-0 text-foreground">{song.status === 'suggested' ? t('Suggested') : t('Learning')} ·</span>}
+                                  <span className="truncate"><SongFacts artist={song.artist} songKey={song.key} bpm={song.bpm} /></span>
+                                </span>
+                                {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
+                                <RowState state={rowState(song.id)} />
+                              </span>
+                              {!!song.duration_seconds && <span className="bw-label-md shrink-0">{formatClock(song.duration_seconds)}</span>}
+                              <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
+                            </button>
+                          </div>
                         ) : (
                           <div data-repertoire-row={rowState(song.id) ?? ''} className="flex items-center gap-3 px-4 py-3 rounded-[24px] bg-card text-card-foreground">
                             <IconButton
@@ -2829,12 +2896,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Its recordings on this device, for every member (nothing without recordings): over the
                         songs only when they are played in the next days, else a line under them. */}
-                    {audioFirst && <OfflineAudioCard personal songs={editorAudio} />}
+                    {audioFirst && <OfflineAudioCard personal songs={editorAudio} bandId={editorBandRef.current.id} />}
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
+                      {strongSet && <SetlistDisplay songs={editorDrawn} />}
                       {/* The page's own line already says how many songs and how long: said once. */}
-                      <div className={songPages && !editMode && editorItems.length > 0 ? 'sr-only' : 'flex items-baseline justify-between gap-3'}>
+                      <div className={strongSet || (songPages && !editMode && editorItems.length > 0) ? 'sr-only' : 'flex items-baseline justify-between gap-3'}>
                         <h2 className="bw-label-sm text-muted-foreground">{editorItems.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorItems.length })}</h2>
                         {editorSongs.length > 0 && (
                           <span className="bw-label-md shrink-0 text-right" aria-label={t('Total running time {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}>
@@ -2894,7 +2962,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               onClick={() => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') })}
                               className="min-w-11 min-h-11 px-1 shrink-0 flex items-center justify-end bw-label-sm"
                             >
-                              {tag}
+                              {strongSet ? <span className="h-7 min-w-10 px-2 rounded-full border border-foreground inline-flex items-center justify-center">{tag}</span> : tag}
                             </button>
                           ) : (
                             <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-sm">{tag}</span>
@@ -2925,7 +2993,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         }}
                       />
                     </section>}
-                    {!audioFirst && <OfflineAudioCard personal line songs={editorAudio} />}
+                    {!audioFirst && <OfflineAudioCard personal line songs={editorAudio} bandId={editorBandRef.current.id} />}
                   </div>
                   {/* Its last songs rest above the mini player. */}
                   <MiniPlayerEndSpacer watch={editMode} />
@@ -3102,7 +3170,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       <>
         <HubLayout
           data-testid="repertoire-hub"
-          title={t('Repertoire')}
+          title={mine ? t('My songs') : t('Repertoire')}
           overline={t('Songs & setlists')}
           context={repertoireLine}
           onBack={onClose}
@@ -3169,7 +3237,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onBack={onClose}
         backLabel={t('Go back')}
         overline={t('Songs & setlists')}
-        title={t('Repertoire')}
+        title={mine ? t('My songs') : t('Repertoire')}
         // Part U · U1.3: the numbers are one line under the title, so the
         // songs start above the fold (the full card stays on iPad and the Duo Display).
         context={repertoireLine}

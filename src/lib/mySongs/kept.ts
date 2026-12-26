@@ -25,7 +25,13 @@ export const keepMySpace = async (userId: string, id: string) => {
   // Just made: the round that keeps repertoires hears of it.
   mySongsChanged();
 };
-export const keepLinks = (userId: string, space: string, links: SongLink[]) => keep(userId, linksKey(userId, space), links);
+/** What the links before said of the recordings saved here is noted first: whose they are, and which one a band replaced. */
+export const keepLinks = async (userId: string, space: string, links: SongLink[]) => {
+  const { noteLent, clearLeftBands } = await import('../offline/leftBands');
+  const replaced = await noteLent(userId, (await keptLinks(userId, space)) ?? [], links).catch(() => false);
+  await keep(userId, linksKey(userId, space), links);
+  if (replaced) void clearLeftBands(userId, []).catch(() => undefined);
+};
 
 /**
  * My place's id for the round that keeps repertoires (never made here); null while there is none.

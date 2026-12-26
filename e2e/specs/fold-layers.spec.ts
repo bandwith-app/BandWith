@@ -255,7 +255,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     await app.settle();
   }
 
-  async function typeOnDeck(app: App, field: Locator, fold: { top: number; bottom: number }, scrolledTo?: number, height?: number) {
+  async function typeOnDeck(app: App, field: Locator, fold: { top: number; bottom: number }, scrolledTo?: number, height?: number, text = 'See you there') {
     const kb = await showKeyboard(app, field, { scrolledTo, height });
     // On the Deck strip between the fold band and the keys; a field taller
     // than that strip (a long text box) rests whole on the Display instead.
@@ -270,8 +270,8 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       expect(at!.shows, `nothing covers the field (${where})`).toBe(true);
     };
     await rests();
-    await field.pressSequentially('See you there');
-    await expect(field).toHaveValue(/See you there/);
+    await field.pressSequentially(text);
+    await expect(field).toHaveValue(new RegExp(escapeRe(text)));
     await rests();
     await kb.hide();
   }
@@ -318,8 +318,8 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
    * message at 850–920, hidden). The field rests on the Display instead.
    */
   test.describe('keyboard over the whole Deck', () => {
-    async function typeOnDisplay(app: App, field: Locator, fold: { top: number; bottom: number }, backInSight = true) {
-      await typeOnDeck(app, field, fold, undefined, DUO_KEYBOARD_DECK_H);
+    async function typeOnDisplay(app: App, field: Locator, fold: { top: number; bottom: number }, backInSight = true, text?: string) {
+      await typeOnDeck(app, field, fold, undefined, DUO_KEYBOARD_DECK_H, text);
       // The rail's search field closes with the keyboard.
       if (!backInSight) return;
       // Keyboard down: the header is pinned again and the field is back in
@@ -435,8 +435,9 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       const fields = sheet.locator('input[type="text"]:visible, input:not([type]):visible');
       await expect(fields.first()).toBeVisible();
       await typeOnDisplay(app, fields.first(), duo!.foldBand!);
-      await typeOnDisplay(app, fields.last(), duo!.foldBand!);
-      // The words box too: the pinned Save above the keyboard must not cover it.
+      // The song's length: minutes and seconds.
+      await typeOnDisplay(app, sheet.getByLabel(app.t('Length'), { exact: true }), duo!.foldBand!, true, '3:30');
+      // The band's note too: the pinned Save above the keyboard must not cover it.
       await typeOnDisplay(app, sheet.locator('textarea:visible').first(), duo!.foldBand!);
       await app.check('Song editor after typing, keyboard over the Deck');
     });

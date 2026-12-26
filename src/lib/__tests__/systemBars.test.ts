@@ -26,6 +26,14 @@ describe('systemBars', () => {
     a();
     expect(metaColor()).toBe('#E5E3E0');
     b();
+
+    // The offline bar lies over every page: one opened under it doesn't take the light icons away.
+    const bar = setStatusBarTone('dark', true);
+    const page = setStatusBarTone('light');
+    expect(metaColor()).toBe('#313131');
+    bar();
+    expect(metaColor()).toBe('#E5E3E0');
+    page();
     meta.remove();
   });
 });

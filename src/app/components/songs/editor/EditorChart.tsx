@@ -109,7 +109,7 @@ export const EditorChart: React.FC<{
       <div className="flex items-center gap-2 pl-4 pr-2 py-2 rounded-[16px] bg-card text-card-foreground">
         <FileMusic className="w-5 h-5 shrink-0 mr-1" aria-hidden />
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span className="bw-body-lg truncate">{chart.title || t('Chord chart')}</span>
+          <span className="bw-body-lg line-clamp-2 [overflow-wrap:anywhere]">{chart.title || t('Chord chart')}</span>
           <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
             {countOf(count)}
             {played > count && ` · ${t('{count} played', { count: played, context: 'bars' })}`}
@@ -161,7 +161,7 @@ export const EditorChart: React.FC<{
         </EditorNote>
       )}
       {/* One line where there is room: in Laptop pose and on a phone on its side the bars start higher. */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         {road && (
           <div role="group" aria-label={t('How the chart is shown')} className="self-start flex max-w-full rounded-full bg-card p-1 overflow-x-auto scrollbar-hide">
             {view(!full, t('With repeats'), false)}
@@ -170,7 +170,7 @@ export const EditorChart: React.FC<{
         )}
         <p className="bw-body-sm text-muted-foreground">{t('Tap a bar or a section’s name to change it.')}</p>
       </div>
-      <div data-bars>
+      <div data-bars className="-mt-2">
         <ChordChartView page chart={out?.chart ?? chart} cells={out?.cells} pick={out ? written(bars.pick, out.cells) : bars.pick} size={24} showSummary={false} className="w-full flex flex-col gap-6" />
       </div>
       <div role="group" aria-label={t('Add a section')} className="flex flex-col gap-2">

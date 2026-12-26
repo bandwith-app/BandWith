@@ -405,15 +405,26 @@ export function useWordsBox({
         const words = wordAt(i);
         const box = (kind: Box['kind'], word: number, n: number, label: string, s: number, e: number) => {
           const q = rect(s, e);
-          if (q) out.push({ key: `${kind}${i}:${word}:${n}`, kind, line: i, word, n, label, x: q.x - 3, y: q.b - LINE + 3, w: q.r - q.x + 6, h: LINE });
+          if (q) out.push({ key: `${kind}${i}:${word}:${n}`, kind, line: i, word, n, label, x: q.x - 3, y: q.b - LINE + 2, w: q.r - q.x + 6, h: LINE + 2 });
         };
         if (isHead(l)) box('head', -1, 0, l.replace(/^\s*#+\s*|^\[|\]$/g, ''), starts[i], end);
         else if (p?.row) {
+          let n = 0;
+          for (const x of l.matchAll(/\[([^\]\s]+)\]/g)) {
+            const was = out[out.length - 1];
+            box('row', -1, n++, x[1], starts[i] + x.index!, starts[i] + x.index! + x[0].length);
+            const now = out[out.length - 1];
+            // Two chords share the room between them: neither lies over the other.
+            if (was?.kind === 'row' && now !== was && was.line === i && was.y === now.y && was.x + was.w > now.x) {
+              const over = (was.x + was.w - now.x) / 2;
+              was.w -= over;
+              now.x += over;
+              now.w -= over;
+            }
+          }
           if (placing) {
-            let n = 0;
-            for (const x of l.matchAll(/\[([^\]\s]+)\]/g)) box('row', -1, n++, x[1], starts[i] + x.index!, starts[i] + x.index! + x[0].length);
             const q = l.trim() ? rect(starts[i] + l.trimEnd().length - 1, starts[i] + l.trimEnd().length) : null;
-            if (q) out.push({ key: `add${i}`, kind: 'add', line: i, word: -1, n, label: '', x: Math.min(q.r + 4, o.width - 44), y: q.b - LINE + 3, w: 44, h: LINE });
+            if (q) out.push({ key: `add${i}`, kind: 'add', line: i, word: -1, n, label: '', x: Math.min(q.r + 4, o.width - 44), y: q.b - LINE + 2, w: 44, h: LINE + 2 });
           }
         } else if (p && placing) {
           words.forEach((w, n) => box('word', n, 0, [w.text, ...(p.words[n]?.chords.map((x) => x.chord) ?? [])].join(', '), w.s, w.e));
@@ -515,6 +526,8 @@ export function useWordsBox({
   };
 
   // ── Drawing ──
+  const caretLine = focused && !placing ? lineAt(sel[0]) : -1;
+  const writingRow = parsed[caretLine]?.row ? caretLine : -1;
   const face = cn(
     'm-0 p-0 text-[20px] font-medium tracking-[-0.005em] whitespace-pre-wrap [overflow-wrap:break-word] [word-break:normal]',
     hasChords || placing ? 'leading-[42px]' : 'leading-[32px]',
@@ -530,6 +543,8 @@ export function useWordsBox({
               {visible.slice(starts[i], starts[i] + l.length)}
             </span>
           );
+        // A line of chords reads as on the page, C G Am F: its brackets show only while it is being written.
+        else if (parsed[i]?.row) bits = l.split(/([[\]♪]+)/).map((x, k) => (k % 2 ? <span key={k} data-quiet={i === writingRow || undefined} data-unseen={i !== writingRow || undefined}>{x}</span> : x));
         else if (v) {
           const out: React.ReactNode[] = [];
           let at = 0;
@@ -560,7 +575,7 @@ export function useWordsBox({
           </React.Fragment>
         );
       }),
-    [lines, starts, voices, visible, t],
+    [lines, starts, voices, visible, parsed, writingRow, t],
   );
   const walkBoxes = (e: React.KeyboardEvent<HTMLButtonElement>, what: string) => {
     const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -572,13 +587,13 @@ export function useWordsBox({
     to.focus();
     if (placing) to.click();
   };
-  const firstChord = boxes.find((b) => b.kind === 'chord')?.key;
+  const firstChord = boxes.find((b) => b.kind === 'chord' || b.kind === 'row')?.key;
   const sectionOf = (line: number) => sections.find((s) => s.heading === line);
   const box = (
     <div className="bw-words relative min-h-[48vh] flex flex-col" data-words data-placing={placing || undefined}>
       {/* One face for both: the text box takes it from here (index.html gives every field 16 px). */}
       <div className={cn(face, 'w-full')}>
-      <div ref={drawn} aria-hidden className="bw-words-drawn w-full">
+      <div ref={drawn} aria-hidden className="bw-words-drawn relative z-[1] pointer-events-none w-full">
         {m.plain ? (
           <>
             {words}
@@ -659,7 +674,7 @@ export function useWordsBox({
         }}
       />
       </div>
-      <div ref={layer} data-spots tabIndex={-1} className="absolute inset-0 pointer-events-none outline-none">
+      <div ref={layer} data-spots tabIndex={-1} className="absolute inset-0 z-[2] pointer-events-none outline-none">
         {boxes.map((b) => {
           if (b.kind === 'chord')
             return (
@@ -673,7 +688,7 @@ export function useWordsBox({
                 tabIndex={!placing && b.key === firstChord ? 0 : -1}
                 className={cn('absolute pointer-events-auto touch-none select-none flex items-end min-w-[28px] h-7 px-1 pb-[3px] rounded-[6px] text-[13px] leading-none font-bold whitespace-nowrap hover:bg-foreground/10', drag?.moved && drag.from.key === b.key && 'opacity-30')}
                 style={{ left: b.x - 4, top: b.y }}
-                onKeyDown={(e) => walkBoxes(e, '[data-chord]')}
+                onKeyDown={(e) => walkBoxes(e, CHORDS)}
                 onPointerDown={(e) => {
                   e.currentTarget.setPointerCapture?.(e.pointerId);
                   setDrag({ from: b, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false });
@@ -740,10 +755,11 @@ export function useWordsBox({
               key={b.key}
               type="button"
               data-place={`${b.line}:${b.word}`}
+              data-row-chord={b.kind === 'row' ? b.n : undefined}
               aria-pressed={on}
-              aria-label={b.kind === 'add' ? t('Add a chord to this line') : b.label}
-              tabIndex={on ? 0 : -1}
-              onKeyDown={(e) => walkBoxes(e, '[data-place]')}
+              aria-label={b.kind === 'add' ? t('Add a chord to this line') : b.kind === 'row' ? t('Chord {chord}', { chord: b.label }) : b.label}
+              tabIndex={on || (!placing && b.key === firstChord) ? 0 : -1}
+              onKeyDown={(e) => walkBoxes(e, placing ? '[data-place]' : CHORDS)}
               onClick={() => pick(b)}
               className={cn(PLACE, on && ON, b.kind === 'add' && 'flex items-end justify-center pb-2')}
               style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
@@ -782,6 +798,8 @@ export function useWordsBox({
     done: () => area.current?.blur(),
   };
 }
+/** Every chord there is to tap while writing: over the words, and in a line of chords. */
+const CHORDS = '[data-chord], [data-row-chord]';
 const PLACE = 'absolute pointer-events-auto rounded-[8px] scroll-my-6 hover:bg-foreground/5';
 // No frame: the words are too close for one.
 const ON = 'outline-none bg-foreground/15 border-b-[3px] border-foreground rounded-b-[3px]';
