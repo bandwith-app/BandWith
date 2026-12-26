@@ -938,7 +938,7 @@ const business: AreaText = {
             { role: "deputy", text: "Voit seulement le cachet proposé dans sa demande. Les admins voient le remplaçant réservé sous **REMPLAÇANTS · {count}** dans Cachet & paiements, ce cachet étant retiré de la caisse du groupe. Les remplaçants ne sont pas marqués payés dans BandWith : paie-les hors de l’app." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "Sur une tablette, l’espace de travail du concert a un onglet **ARGENT** (admins uniquement) avec la même liste de cachet et de paiements." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "Sur une tablette, la page du concert a un onglet **ARGENT** (admins uniquement) avec la même liste de cachet et de paiements." }] },
       ],
     },
     {

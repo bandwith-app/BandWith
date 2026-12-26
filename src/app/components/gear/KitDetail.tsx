@@ -17,12 +17,22 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { KitItemRow, PILL_WRAPS, kitGigLine } from './KitParts';
 
-const Stat: React.FC<{ label: string; value: number; inverse?: boolean }> = ({ label, value, inverse }) => (
-  <div className={cn('flex-1 min-w-min flex flex-col gap-2 px-4 py-3 rounded-[20px]', inverse ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground')}>
-    <span className="bw-label-xs">{label}</span>
-    <DotText text={value} size={24} label={`${label}: ${value}`} />
-  </div>
-);
+/** One number in dots, what is in the kit; the others are words beside it. */
+const Count: React.FC<{ items: number; ready: number; cases: number }> = ({ items, ready, cases }) => {
+  const t = useT();
+  return (
+    <section aria-label={t('Items')} className="flex flex-col gap-3 p-4 rounded-[24px] bg-card text-card-foreground">
+      <span className="bw-label-sm text-muted-foreground">{t('Items')}</span>
+      <span className="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <DotText text={items} size={56} air={2} label={`${t('Items')}: ${items}`} />
+        <span className="flex flex-col gap-1 bw-label-md">
+          <span>{`${t('Ready', { context: 'kit' })}: ${ready}`}</span>
+          <span>{`${t('Cases')}: ${cases}`}</span>
+        </span>
+      </span>
+    </section>
+  );
+};
 
 export const KitDetail: React.FC<{
   kit: GearKit;
@@ -74,11 +84,7 @@ export const KitDetail: React.FC<{
         <ScreenHeader pane onBack={onBack} backLabel={t('Back to kits')} overline={t('Kit · from inventory')} title={kit.name} />
 
         <div className="flex flex-col gap-4 px-4 pt-4 pb-6 max-w-2xl mx-auto w-full">
-          <div className="flex flex-wrap gap-2">
-            <Stat label={t('Items')} value={summary.total} inverse />
-            <Stat label={t('Cases')} value={summary.cases} />
-            <Stat label={t('Ready', { context: 'kit' })} value={summary.ready} />
-          </div>
+          <Count items={summary.total} ready={summary.ready} cases={summary.cases} />
 
           {needsLook > 0 && (
             <div className="flex gap-3 p-4 rounded-[20px] bg-card text-card-foreground" role="status">
@@ -109,10 +115,6 @@ export const KitDetail: React.FC<{
             </button>
           )}
 
-          <div className="flex items-end justify-between gap-3 pt-4">
-            <h2 className="bw-h1">{t('Items')}</h2>
-            <span className="bw-label-sm text-muted-foreground">{summary.total}</span>
-          </div>
 
           {summary.items.length === 0 ? (
             <p className="bw-body-sm text-muted-foreground px-1">{canEdit ? t('No items in this kit yet. Tap Edit to pick them from your inventory.') : t('No items in this kit yet.')}</p>

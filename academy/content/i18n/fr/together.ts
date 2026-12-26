@@ -13,69 +13,50 @@ const together: AreaText = {
     {
       id: "create-a-rehearsal",
       title: "Créer une répétition",
-      summary: "Planifie directement une répétition : qui vient, quand, où, combien ça coûte et ce qu’on travaille.",
+      summary: "Une seule page : le jour, les horaires, le lieu et qui vient. Le reste seulement si besoin.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nouvelle répétition", "planifier une répétition", "répète", "répétition du groupe", "séance"],
       related: ["rehearsal-songs-and-prep-tasks", "create-a-rehearsal-poll", "propose-a-rehearsal", "recurring-rehearsals", "rehearsal-drafts"],
       body: [
-        {
-          type: "p",
-          text: "Les admins planifient directement une répétition quand ils connaissent déjà la date. Si tu veux d’abord savoir quand chacun est libre, lance plutôt un sondage de disponibilités : voir [[create-a-rehearsal-poll]].",
-        },
+        { type: "p", text: "Les admins créent une répétition quand le jour est connu. Pas sûr du jour ? Demande au groupe : voir [[create-a-rehearsal-poll]]." },
         {
           type: "steps",
           title: "Sur un téléphone",
           items: [
-            "Touche **Créer** (le bouton + dans la barre du bas) et choisis **Répétition**. Tu peux aussi ouvrir le **Calendrier**, toucher un jour vide et choisir **Répétition**.",
-            "L’assistant pose les questions dans le même ordre qu’un nouveau concert : **Quoi**, **Quand et où**, **Qui et cachets**, puis **Vérifier et créer**.",
-            "Sur **Quoi**, laisse **Mode de planification** sur **Planifier**.",
-            "Saisis si tu veux un **Titre de la répétition (facultatif)**. Sans titre, la répétition prend le nom de son type de séance, par exemple « Répétition groupe complet ».",
-            "Choisis un **Type de séance** : **Groupe complet**, **Voix**, **Rythmique**, **Acoustique** ou **Autre**. Voix, Rythmique et Acoustique présélectionnent les membres dont l’instrument correspond ; Autre ouvre tout l’effectif. Touche **Suivant**.",
-            "Sur **Quand et où**, sous **Cherche une salle ou un studio…**, saisis le lieu, ou touche l’un des lieux où ton groupe a répété dernièrement. Touche **Pas encore réservé** si tu n’as pas encore réservé de salle.",
-            "Règle la **Date de répétition**, le **Début** et la **Fin**.",
-            "Choisis une **Récurrence** : **Une fois**, **Hebdo**, **2 semaines** ou **Mensuel**. Touche **Suivant**.",
-            "Sur **Qui et cachets**, vérifie l’**Effectif**. Touche un membre pour l’ajouter ou le retirer, ou touche **Tout sélectionner**. Si personne ne correspond à la séance (personne ne chante pour Voix, par exemple), personne n’est choisi et l’effectif le dit : choisis les personnes une par une.",
-            "Sous **Coût de la salle**, choisis **Gratuit** ou **Payé**. Pour une salle payante, saisis le **Coût total du studio** : la carte affiche le montant **Par personne**. Touche **Suivant**.",
-            "Sur **Vérifier et créer**, ajoute si tu veux des morceaux et des tâches de préparation (voir [[rehearsal-songs-and-prep-tasks]]).",
-            "En dernier vient le résumé. Touche **Effectif** ou **Date et studio** pour revenir changer quelque chose.",
-            "Au-dessus du bouton, une ligne dit combien de membres reçoivent une notification. Touche **Créer la répétition**.",
+            "Touche **Créer** (le + de la barre du bas) et choisis **Répétition**. Ou touche un jour libre dans **Calendrier**.",
+            "La page propose le prochain jour sans rien et dit combien de membres sont libres. Touche **Date**, **Début** ou **Fin** pour les changer.",
+            "Écris le **Lieu**, ou touche un lieu où le groupe a répété récemment. Pas encore de salle ? Touche **Pas encore réservé** : la page de la répétition la demande plus tard.",
+            "**Qui vient** commence avec tout le groupe. Touche-le pour une partie seulement : **Voix**, **Rythmique**, **Acoustique**, ou des personnes une par une.",
+            "Touche **Créer la répétition**. La ligne au-dessus dit combien de personnes reçoivent une notification.",
           ],
         },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Une nouvelle répétition : jour, horaires, lieu et qui vient, sur une seule page." },
         {
-          type: "note",
-          tone: "tip",
-          text: "**Suivant** reste désactivé à la deuxième étape tant que la répétition n’a ni lieu ni date, et une ligne sous le lieu le dit. Choisis **Pas encore réservé** si tu n’as pas encore réservé de salle : la page de la répétition te demande le lieu plus tard.",
+          type: "list",
+          title: "Ajoute seulement si besoin",
+          items: [
+            "**Répétition** : **Une fois**, **Hebdo**, **2 semaines** ou **Mensuel** ([[recurring-rehearsals]]).",
+            "**À travailler** et **Tâches et notes** ([[rehearsal-songs-and-prep-tasks]]).",
+            "**Pour un concert** : le concert qu’elle prépare. On peut aussi demander à ses remplaçants.",
+            "**Coût de la salle** : **Gratuit** ou **Payé**. Pour une salle payante, la page montre combien ça fait par personne.",
+          ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Sans connexion, la répétition est gardée sur ton appareil (« Enregistré hors ligne · Synchro dès la connexion ») et envoyée dès que tu es de nouveau en ligne.",
-        },
-        {
-          type: "p",
-          text: "Chaque membre de l’effectif reçoit une notification « Nouvelle répétition » et un push, et la répétition apparaît dans son calendrier avec une carte **Tu viens ?** (voir [[answer-a-rehearsal-invite]]). Tu es marqué présent, sauf si tu t’es retiré de l’effectif : tu gères quand même la répétition.",
-        },
+        { type: "p", text: "Chaque personne qui vient reçoit une notification, et la répétition apparaît dans son calendrier avec **Tu viens ?** ([[answer-a-rehearsal-invite]]). Tu es noté présent, sauf si tu t’enlèves de la liste : tu gères quand même la répétition. **Nom** peut rester vide : la répétition le prend de qui vient." },
+        { type: "note", tone: "tip", text: "Sans connexion, la répétition est gardée sur cet appareil et part quand tu es de nouveau en ligne." },
         {
           type: "devices",
           rows: [
-            {
-              devices: ["tablet"],
-              text: "Sur une tablette, l’assistant tient sur un seul écran avec quatre cartes : **Session**, **Date et heure**, **Lieu et coût** et **Objectif, note et tâches**, plus un **Aperçu en direct** « Tel que le groupe le voit ». La bande des dates affiche **7 prochains jours** avec le nombre de membres libres chaque jour **Des agendas du groupe**. Tu peux aussi écrire un **Objectif / notes (facultatif)** pour le groupe. Touche **Planifier la répétition** quand le compteur des cartes est complet.",
-            },
-            {
-              devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
-              text: "Sur un téléphone à double écran, c’est l’assistant du téléphone qui est utilisé. Les commandes de fermeture et de retour passent dans le rail latéral quand il est affiché.",
-            },
+            { devices: ["tablet"], text: "Un écran avec quatre cartes : **Session**, **Date et heure**, **Lieu et coût** et **Objectif, note et tâches**, avec **Aperçu en direct** à côté. **7 prochains jours** montre combien de membres sont libres chaque jour." },
+            { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Un téléphone à double écran utilise la page du téléphone. Fermer et Retour passent dans la barre latérale quand elle est affichée." },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "Étape 1 de l’assistant de répétition : le type de séance." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Crée, modifie et supprime les répétitions." },
-            { role: "member", text: "Ne peut pas créer de répétition. Le même menu **Créer** propose **Proposer une répétition** à la place : voir [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Les remplaçants ne sont pas membres du groupe et ne voient jamais l’assistant de répétition. Ceux réservés pour un concert sont invités depuis celui-ci : **Pour un concert (facultatif)** et **Remplaçants**." },
+            { role: "member", text: "Ne peut pas en créer : **Créer** montre **Proposer une répétition** ([[propose-a-rehearsal]])." },
+            { role: "deputy", text: "Ne voit jamais cette page. On demande aux remplaçants d’un concert depuis une répétition faite pour ce concert." },
           ],
         },
       ],
@@ -91,13 +72,13 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Les morceaux et les tâches s’ajoutent à la dernière étape de l’assistant (**Vérifier et créer**) ou plus tard depuis [[edit-a-rehearsal]]. Les morceaux deviennent la setlist de la répétition, que les membres voient sous **MORCEAUX À BOSSER** sur la page de la répétition.",
+          text: "Ajoute morceaux et tâches en créant la répétition, dans **À ajouter si besoin**, ou plus tard sur sa page ([[edit-a-rehearsal]]). Les membres voient les morceaux sur la page de la répétition.",
         },
         {
           type: "steps",
           title: "Morceaux",
           items: [
-            "Dans la carte **Setlist**, touche **Ajouter morceaux** et choisis des morceaux de ton répertoire.",
+            "Ouvre **À travailler**, touche **Ajouter morceaux** et choisis-les dans ton répertoire.",
             "Ou touche **Modèle de setlist** pour partir de l’une des setlists enregistrées du groupe. Dans l’éditeur de setlist, tu peux chercher dans la bibliothèque, ajouter un morceau à la main (**Nouveau morceau** ouvre la même fiche que **Ajouter le morceau** : **Titre du morceau \\***, **Artiste original**, tonalité, BPM et durée), puis toucher **OK**. Pour une nouvelle setlist, le **Nom de la setlist** est vide au départ, avec « Nouvelle setlist » en gris : touche :check: à droite du champ pour l’utiliser, ou saisis le tien.",
             "Pour retirer un morceau, touche le X à côté sous **Morceaux choisis**.",
           ],
@@ -106,7 +87,7 @@ const together: AreaText = {
           type: "steps",
           title: "Tâches de préparation",
           items: [
-            "Dans la carte **À préparer**, écris dans **Ajouter une tâche** et touche **+**, ou touche une liste sous **Ou utilise une liste**. Sur téléphone, il y a aussi des suggestions d’**Ajout rapide**, comme **Apporter les grilles** ou **Enregistrer l’audio**.",
+            "Ouvre **Tâches et notes**, écris dans **Ajouter une tâche** et touche **+**, ou utilise une de tes listes.",
             "Sous celle que tu viens d’ajouter, choisis **Qui** s’en charge et **Quand**. Les deux peuvent rester vides.",
             "Touche la flèche d’une tâche pour la modifier ou la retirer.",
           ],
@@ -118,14 +99,14 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Seuls les admins choisissent et modifient la setlist de la répétition. Les membres peuvent l’ouvrir depuis **MORCEAUX À BOSSER** mais pas la modifier.",
+          text: "Seuls les admins choisissent et changent les morceaux de la répétition. Les membres ouvrent la liste avec **SETLIST** mais ne peuvent pas la modifier.",
         },
       ],
     },
     {
       id: "edit-a-rehearsal",
       title: "Modifier une répétition",
-      summary: "Change la date, les horaires, la salle, l’effectif, le coût, les morceaux à bosser, les notes ou les tâches d’une répétition planifiée, directement sur sa page.",
+      summary: "Change le jour, les horaires, le lieu, les personnes, le coût, les morceaux, les notes ou les tâches directement sur la page de la répétition.",
       roles: ["admin"],
       kind: "task",
       keywords: ["changer la répétition", "déplacer la répétition", "reprogrammer", "mettre à jour la répétition"],
@@ -135,14 +116,14 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Ouvre la répétition depuis le **Calendrier** ou l’accueil.",
-            "Touche ce que tu veux changer : **Options** (…) → **Modifier le titre, la date et les horaires** les tuiles **DÉBUT**, **FIN** et **DURÉE**, le crayon à côté du lieu, ou **MODIFIER** à côté de **PRÉSENCES**, **MORCEAUX À BOSSER**, **NOTES POUR LE GROUPE** ou **COÛT DU STUDIO**. Les tâches s’écrivent directement sur la page, sous **TÂCHES**.",
-            "Une feuille s’ouvre avec seulement cette partie. **Titre, date et horaires** a aussi **Récurrence** ; **Effectif** a **Tout sélectionner**.",
+            "Touche ce que tu veux changer : le jour et les horaires, le crayon à côté du lieu, **Présent**, ou **MODIFIER** à côté des morceaux, de **NOTES POUR LE GROUPE** ou de **COÛT DU STUDIO**. Les tâches s’écrivent sur la page, dans **TÂCHES**.",
+            "Une feuille s’ouvre avec cette partie seulement. **Titre, date et horaires** a aussi **Récurrence** ; **Effectif** a **Tout sélectionner**.",
             "Touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé.",
           ],
         },
         {
           type: "p",
-          text: "Fermer la feuille avec **Annuler**, :x:, Retour ou un glissement vers le bas laisse la répétition telle quelle. Si tu as changé quelque chose, **Enregistrer les modifications ?** (pour la formation, **Enregistrer la formation ?**) demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie de la répétition pose la même question. Les morceaux à bosser s’enregistrent avec **Enregistrer** dans la feuille de la setlist.",
+          text: "Fermer la feuille avec **Annuler**, :x:, Retour ou en glissant vers le bas laisse la répétition comme avant. Si tu as changé quelque chose, **Enregistrer les modifications ?** demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie demande la même chose. Les morceaux ont leur propre **Enregistrer** dans la feuille de la setlist.",
         },
         {
           type: "list",
@@ -192,7 +173,7 @@ const together: AreaText = {
     {
       id: "rehearsal-drafts",
       title: "Enregistrer une répétition comme brouillon",
-      summary: "Quitte l’assistant en cours de route et termine la répétition plus tard.",
+      summary: "Laisse une nouvelle répétition en plan et finis-la plus tard.",
       roles: ["admin"],
       kind: "task",
       keywords: ["brouillon", "inachevé", "enregistrer pour plus tard"],
@@ -201,10 +182,10 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans l’assistant, touche **Annuler** ou le bouton de fermeture après avoir saisi quelque chose.",
+            "Dans une nouvelle répétition, ferme la page (:x: ou Retour) après avoir écrit quelque chose.",
             "Dans **Enregistrer cette répétition comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** l’efface, :x: (**Continuer à modifier**) te ramène à l’assistant.",
             "Pour la terminer, ouvre le brouillon depuis Brouillons sur l’accueil, ou depuis son jour dans le calendrier.",
-            "Pour jeter un brouillon que tu as rouvert, ferme l’assistant et touche **Supprimer le brouillon**.",
+            "Pour jeter un brouillon que tu as rouvert, ferme-le et touche **Supprimer le brouillon**.",
           ],
         },
         {
@@ -214,7 +195,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Si l’enregistrement échoue, l’assistant reste ouvert et la répétition est aussi gardée en brouillon : rien de ce que tu as saisi n’est perdu.",
+          text: "Si l’enregistrement échoue, la page reste ouverte et la répétition est aussi gardée en brouillon : rien de ce que tu as écrit n’est perdu.",
         },
         {
           type: "devices",
@@ -233,11 +214,11 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quand tu choisis une **Récurrence** autre que **Une fois**, BandWith enregistre une seule répétition avec une règle de répétition. La liste **À venir** affiche la série une seule fois : une carte avec :refresh: et la fréquence, la date **PROCHAINE** en grand et les deux suivantes. Une date déplacée seule (**DÉPLACÉE AU …**) ou annulée (**DATE ANNULÉE**) a sa propre carte. L’accueil n’affiche que la prochaine date. La grille du mois montre toutes les dates, jusqu’à deux ans à l’avance : la prochaine dans la couleur des répétitions, les suivantes cerclées avec :refresh: (**répétition de la série** dans la légende). Sur la page de la répétition, **PROCHAINES DATES** liste les 8 prochaines (**VOIR PLUS** pour le reste) ; touche une date pour l’ouvrir. Les admins touchent ⋯ sur une date pour **Déplacer cette date** ou **Annuler cette date** seule, ou touchent **MODIFIER TOUTE LA SÉRIE**. Sous **Récurrence**, **Fin** indique quand la série s’arrête : **Jamais**, **À une date** ou **Après…** un certain nombre de fois. Une nouvelle série se termine après 3 mois, et la ligne dessous dit ce que cela donne, par exemple 13 répétitions · CHAQUE MARDI · 22 déc. – 16 mars. Deux semaines avant la fin, les admins voient « Cette série se termine le … » sur l’accueil : **Prolonger** ajoute 3 mois.",
+          text: "Quand **Répétition** n’est pas **Une fois**, BandWith enregistre une seule répétition avec une règle de répétition. La liste **À venir** affiche la série une seule fois : une carte avec :refresh: et la fréquence, la date **PROCHAINE** en grand et les deux suivantes. Une date déplacée seule (**DÉPLACÉE AU …**) ou annulée (**DATE ANNULÉE**) a sa propre carte. L’accueil n’affiche que la prochaine date. La grille du mois montre toutes les dates, jusqu’à deux ans à l’avance : la prochaine dans la couleur des répétitions, les suivantes cerclées avec :refresh: (**répétition de la série** dans la légende). Sur la page de la répétition, **PROCHAINES DATES** liste les 8 prochaines (**VOIR PLUS** pour le reste) ; touche une date pour l’ouvrir. Les admins touchent ⋯ sur une date pour **Déplacer cette date** ou **Annuler cette date** seule, ou touchent **MODIFIER TOUTE LA SÉRIE**. Sous **Répétition**, **Fin** indique quand la série s’arrête : **Jamais**, **À une date** ou **Après…** un certain nombre de fois. Une nouvelle série se termine après 3 mois, et la ligne dessous dit ce que cela donne, par exemple 13 répétitions · CHAQUE MARDI · 22 déc. – 16 mars. Deux semaines avant la fin, les admins voient « Cette série se termine le … » sur l’accueil : **Prolonger** ajoute 3 mois.",
         },
         {
           type: "table",
-          head: ["Récurrence", "Affiché sur la répétition"],
+          head: ["Répétition", "Affiché sur la répétition"],
           rows: [
             ["Une fois", "pas d’étiquette de fréquence : juste RÉPÉTITION"],
             ["Hebdo", "CHAQUE {day}, par exemple CHAQUE MARDI"],
@@ -263,28 +244,28 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Ouvre une répétition depuis le **Calendrier** ou l’accueil. Sa page est bleue, la couleur des répétitions, et comprend ces parties :",
+          text: "Ouvre une répétition depuis **Calendrier** ou l’accueil. De haut en bas, sa page contient :",
         },
         {
           type: "list",
           items: [
-            "**Tu viens ?** : la carte de réponse pour les membres invités (voir [[answer-a-rehearsal-invite]]).",
-            "**Ouvrir Live**, le bouton lecture en haut à droite (dans la barre latérale sur un appareil à double écran), sur les répétitions à venir (le jour de la répétition, c’est plutôt le grand bouton en bas) : les morceaux à travailler avec paroles, accords et la lumière du tempo, l’admin qui guide. Voir [[stage-mode]].",
-            "Tuiles horaires : **DÉBUT**, **FIN** et **DURÉE** (combien d’heures). Le lieu est sous le titre, avec **CARTE**.",
-            "**Régie**, sous les morceaux à travailler (admins) : laisse un membre lancer l’audio des morceaux et faire avancer l’écran de tous, pour cette répétition seulement. Voir [[stage-manager]].",
-            "**PRÉSENCES** : qui est invité et ce qu’il a répondu.",
-            "**MORCEAUX À BOSSER** : jusqu’à huit morceaux, avec **+ {count} AUTRES** et **SETLIST** pour voir toute la liste.",
+            "**Tu viens ?** dans la barre du bas, jusqu’à ta réponse ; ensuite **Ta réponse**, avec **Changer** ([[answer-a-rehearsal-invite]]).",
+            "**Live**, en haut à droite : les morceaux avec paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Le jour de la répétition, **Ouvrir Live** est le grand bouton du bas ; sans morceaux, l’admin y voit **Choisir les morceaux**.",
+            "Le jour, les horaires et la durée, ensemble. Les admins les touchent pour les changer. Le lieu est sous le titre, avec **CARTE**.",
+            "**Régie**, sous les morceaux (admins) : un membre peut lancer l’audio et faire avancer l’écran de tous pour cette répétition seulement ([[stage-manager]]).",
+            "**Présent**, **Notes** et **Tâches** : en un geste, qui vient et les réponses, les notes sur les morceaux, et ce qu’il faut préparer.",
+            "Les morceaux du jour. Touches-en un pour l’ouvrir et le travailler ; **MODIFIER** (admins) ou **SETLIST** ouvre la liste entière.",
             "**NOTES POUR LE GROUPE** : l’objectif ou la note de la répétition, s’il y en a une (les notes par morceau sont sous **NOTES DE RÉPÉTITION**).",
             "**TÂCHES** : ce qu’il faut préparer, qui s’en charge et combien sont faites. Touche une tâche pour la cocher.",
             "**COÛT DU STUDIO** : la salle, les heures, le total et **Partagé entre {count} présents**, avec le montant **CHACUN**.",
-            "En bas : **CHAT RÉPÉTITION** pour les admins et pour les membres qui ont répondu présent. Dans **Options** (…) : **Ajouter au calendrier**, plus **Supprimer cette répétition** pour les admins (qui changent tout le reste avec **MODIFIER** sur chaque partie) ou **Me retirer de cette répétition** pour les membres.",
+            "En bas : **CHAT RÉPÉTITION** pour les admins et les membres qui ont dit qu’ils viennent. **Options** (…) a **Ajouter au calendrier** ; les admins y trouvent aussi **Modifier le titre, la date et les horaires** et **Supprimer cette répétition**, les membres **Me retirer de cette répétition**.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Voit tout ce qui précède, y compris **COÛT DU STUDIO**, et peut modifier ou supprimer la répétition." },
-            { role: "member", text: "Ne voit la répétition que si l’admin l’a mis dans l’effectif. Voit les horaires, la salle, les présences, les morceaux à travailler, les notes et les tâches. La section du coût du studio n’est pas montrée aux membres. Pour se retirer, c’est dans **Options**." },
+            { role: "member", text: "Voit la répétition seulement si l’admin l’y a mis : horaires, lieu, qui vient, morceaux, notes et tâches. Le coût du studio n’est pas montré aux membres. Pour se retirer, c’est dans **Options**." },
             { role: "deputy", text: "Un remplaçant réservé pour le concert voit les répétitions faites pour lui : l’invitation, une nouvelle date, heure ou lieu et l’annulation, dans l’appli ou par e-mail. Si la répétition se répète, il voit à quel rythme et jusqu’à quand, et toutes les dates vont dans son calendrier. Les morceaux sont sur sa page ; les nouveaux morceaux arrivent aux remplaçants sur BandWith en notification, sans e-mail. Il répond **Je serai là** ou **Je ne peux pas**. S’il a dit non et que la date change, le groupe peut lui redemander. Si le concert est annulé, ses répétitions sont aussi annulées pour lui ; quand le concert est rétabli, on lui redemande pour les répétitions encore à venir avant celui-ci. Les autres répétitions du groupe restent cachées." },
           ],
         },
@@ -308,10 +289,9 @@ const together: AreaText = {
           type: "steps",
           title: "Répondre",
           items: [
-            "Ouvre la répétition depuis la notification « Nouvelle répétition » ou depuis le **Calendrier**.",
-            "Sur la carte **Tu viens ?**, touche **PRÉSENT** ou **ABSENT**. La carte indique avant quand répondre (« Réponds d’ici le … pour que l’admin puisse confirmer la salle. »).",
-            "Pour changer plus tard, touche **Changer** sur la carte **Ta réponse** et choisis de nouveau. Si l’app dit que les admins ne sont pas encore prévenus, ta réponse est enregistrée : touche **Réessayer** pour envoyer l’avis.",
-            "Si tu avais répondu peut-être, la carte affiche « Ta réponse était Peut-être. Choisis PRÉSENT ou ABSENT. » : choisis l’une des deux.",
+            "Sur l’accueil, dans **À vous**, ou dans les alertes (la cloche), touche **J'y suis** ou **Je ne peux pas** sur la ligne de la répétition. Ou ouvre la répétition depuis **Calendrier**.",
+            "Sur sa page, **Tu viens ?** est dans la barre du bas, avec **J'y suis** et **Je ne peux pas**. Elle dit quand répondre au plus tard, pour que l’admin confirme la salle.",
+            "Pour la changer, touche **Changer** à côté de **Ta réponse** et choisis de nouveau. Si l’app dit que les admins ne sont pas encore prévenus, ta réponse est enregistrée : touche **Réessayer** pour envoyer l’avis.",
           ],
         },
         {
@@ -323,11 +303,7 @@ const together: AreaText = {
             "À **Tu te retires ?**, touche **Confirmer**. Les admins du groupe sont prévenus.",
           ],
         },
-        {
-          type: "note",
-          tone: "warning",
-          text: "Après avoir répondu **ABSENT** ou t’être retiré, la répétition quitte ton calendrier. Demande à un admin si tu veux être rajouté.",
-        },
+        { type: "note", tone: "tip", text: "Après **Je ne peux pas** ou un retrait, la date reste dans ton Calendrier, en gris, avec **Tu ne peux pas venir**. Si tu peux finalement venir, touche **Je peux venir** : les admins du groupe sont prévenus." },
         {
           type: "devices",
           rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Sur un téléphone à double écran, **Options** se trouve dans le rail latéral avec les autres actions de l’en-tête." }],
@@ -356,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les admins du groupe reçoivent une notification « Nouvelle proposition de répétition » et un push. Dans le **Calendrier**, la proposition apparaît comme **Ta proposition de répétition** avec **Attente admin** et **Ouverte jusqu’au** son dernier jour : le dernier de tes jours préférés dans la semaine qui suit, ou 7 jours sans jour choisi. Elle reste jusqu’à ce qu’un admin en fasse un sondage ou la refuse, ou que ce jour passe : elle quitte alors toutes les listes. Si l’avis n’a pas pu partir, l’app le dit : **Renvoyer** le renvoie, sans créer une seconde proposition.",
+          text: "Les admins du groupe reçoivent une notification. En haut de **Calendrier**, la proposition s’affiche comme **Ta proposition de répétition**, avec **Attente admin**. Elle reste jusqu’à ce qu’un admin en fasse un sondage ou la refuse, ou jusqu’au dernier de tes jours préférés (7 jours sans choix) : puis elle quitte toutes les listes. Si l’avis n’a pas pu partir, l’app le dit : touche **Renvoyer**. Cela ne crée jamais une deuxième proposition.",
         },
         {
           type: "note",
@@ -387,10 +363,10 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Trouve la proposition sur l’accueil dans **À vous** (**Proposition de répétition**) ou dans le **Calendrier** sous **Planification des répétitions**. Sa carte dans le Calendrier affiche **Proposition de répétition d’un membre**, **Proposée par**, les **Jours préférés** et la note. Tu peux aussi l’ouvrir depuis la notification « Nouvelle proposition de répétition ».",
-            "Touche la carte de la proposition, ou son bouton **Créer sondage** (dans la feuille de la notification : **Créer un sondage à partir de la proposition**). Le créateur de sondage s’ouvre avec le thème comme titre, la note, et les jours préférés présélectionnés.",
-            "Ajoute des créneaux et publie comme dans [[create-a-rehearsal-poll]].",
-            "Ou touche **Refuser** pour fermer la proposition sans sondage. Dans **Refuser cette proposition ?**, saisis si tu veux un **Motif (facultatif, … le verra)**, puis touche **Refuser**. Le membre qui l’a proposée reçoit « Proposition de répétition refusée » (notification et push) avec ton motif.",
+            "Trouve la proposition sur l’accueil, dans **À vous**, en haut de **Calendrier** (**Proposition de répétition**, avec le nom de la personne) ou dans sa notification.",
+            "Touche **Créer sondage**. **Demander au groupe** s’ouvre avec le sujet comme nom, la note et les jours préférés déjà choisis.",
+            "Vérifie les jours et publie comme dans [[create-a-rehearsal-poll]].",
+            "Ou ouvre la proposition et touche **Refuser**. Dans **Refuser cette proposition ?**, ajoute une raison si tu veux, puis touche **Refuser**. La personne qui l’a proposée est prévenue, avec ta raison.",
             "Si tu ne fais rien, la proposition quitte la liste après le jour indiqué dans **Ouverte jusqu’au**.",
           ],
         },
@@ -405,8 +381,8 @@ const together: AreaText = {
     // ───────────────────────────── Polls ─────────────────────────────
     {
       id: "create-a-rehearsal-poll",
-      title: "Créer un sondage de disponibilités",
-      summary: "Propose quelques dates au groupe et laisse les membres voter pour celles qui leur conviennent.",
+      title: "Demander au groupe quel jour",
+      summary: "Propose quelques jours et laisse le groupe voter pour ceux qui conviennent.",
       roles: ["admin"],
       kind: "task",
       keywords: ["sondage", "vote", "disponibilités", "trouver une date", "doodle", "sondage de dates"],
@@ -416,49 +392,24 @@ const together: AreaText = {
           type: "steps",
           title: "Sur un téléphone",
           items: [
-            "Touche **Créer** et choisis **Répétition**, puis passe **Mode de planification** sur **Sondage**. Le créateur de **Sondage de dispos** s’ouvre.",
-            "Saisis un **Titre du sondage** : le champ est vide au départ et affiche en gris un titre suggéré, et le :check: à sa droite l’utilise. Laissé vide, le sondage prend le titre suggéré. Si tu veux, ajoute un **Objectif / notes (facultatif)**.",
-            "Sous **Qui vote**, touche un membre pour l’exclure. Tu votes toujours. Si la répétition prépare un concert, choisis-le dans **Pour un concert (facultatif)** : on demande aussi leurs dates aux remplaçants réservés.",
-            "Sous **Lieu, coût et morceaux**, remplis **Lieu / studio** (tape quelques lettres et choisis une suggestion, ou garde ce que tu as tapé), le **Coût de la salle** (le **Partage** montre la part de chacun) et les **Morceaux à travailler** (touche **Ajouter**).",
-            "Ajoute des dates. Avec **Jours d’une semaine**, choisis **Cette semaine** ou **Semaine pro** : les jours du lundi au jeudi encore à venir sont choisis au départ (s’il en reste moins de deux, le créateur s’ouvre sur la semaine pro). Change les **Jours inclus**, règle **Début** et **Fin**, et touche **Ajouter les jours choisis au sondage**. Chaque jour indique combien de membres sont libres. Avec **Une date**, choisis une **Date proposée**, un **Début** et une **Fin**, puis touche **Ajouter le créneau au sondage**.",
-            "Vérifie les **Créneaux proposés**. Retires-en un avec **Retirer le créneau**, ou touche **Tout effacer**.",
-            "Règle si tu veux **Voter avant le** : un jour et une heure (voir [[poll-who-votes-and-deadline]]). Le :x: à côté du jour la retire.",
-            "Au-dessus de **Publier le sondage**, une ligne dit combien de membres reçoivent une notification pour voter. Touche **Publier le sondage**. Si aucun créneau n’a encore été ajouté, les jours choisis sont proposés : la liste vide dit lesquels.",
+            "Touche **Créer**, choisis **Répétition**, puis touche **Pas sûr du jour ?**",
+            "Dans **Quels jours ?**, touche les jours à proposer. Chacun montre combien de membres sont libres. Règle **Début** et **Fin**.",
+            "**Le groupe vote sur** liste ce que tu proposes. Touche **Retirer le créneau** pour en enlever un. **Un autre jour ou d’autres heures** ajoute un jour avec ses propres horaires.",
+            "Si tu veux, règle **Lieu**, **Qui vote** et **Voter avant le** ([[poll-who-votes-and-deadline]]). Le reste est sous **À ajouter si besoin**.",
+            "Touche **Publier le sondage**. La ligne au-dessus dit combien de membres reçoivent une notification pour voter.",
           ],
         },
-        {
-          type: "p",
-          text: "Chaque membre invité à voter reçoit une notification « Vote pour les horaires de répétition » et un push. Le sondage apparaît sur l’accueil dans **À vous** comme **Choisissez la date de répétition**, et dans le **Calendrier** sous **Planification des répétitions** comme **Sondage · Actif**.",
-        },
-        {
-          type: "p",
-          text: "Parti de **Répétition** ? Le sondage garde ce que tu y as réglé : le titre, le lieu, les notes, le jour et les horaires (comme première date), les personnes choisies, les morceaux et le coût de la salle. **Déjà réglé** en haut les liste. Tu as changé d’avis ? **Retour** (en haut ou en bas, ou le bouton Retour du téléphone) revient au formulaire de répétition avec tout cela, et avec les tâches, la récurrence et le type de séance que tu avais réglés. **Fermer** quitte le sondage. Si tu as changé quelque chose, on te demande d’abord (Retour demande aussi si d’autres dates que la première seraient perdues) : **Abandonner ce sondage ?** Touche **Continuer à modifier** ou **Abandonner**. Sans changement, il se ferme tout simplement. Les sondages n’ont pas de brouillon.",
-        },
-        {
-          type: "list",
-          title: "Ce qui empêche de publier",
-          items: [
-            "Pas de créneau : « Ajoute au moins un créneau pour que les membres votent. »",
-            "Une date limite de vote après le premier créneau : « Choisissez un jour avant le premier créneau ».",
-            "Le même jour et la même heure de début ajoutés deux fois : « Ce créneau est déjà ajouté. »",
-          ],
-        },
-        { type: "p", text: "Si l’avis n’a pas pu partir, l’app le dit : **Renvoyer** le renvoie, sans créer un second sondage." },
+        { type: "shot", id: "shot-poll-builder", caption: "Demander au groupe : les jours à proposer, avec le nombre de membres libres." },
+        { type: "p", text: "Chaque votant reçoit une notification. Le sondage reste sur l’accueil, dans **À vous**, et en haut de **Calendrier** jusqu’à ce qu’une date soit fixée." },
+        { type: "p", text: "Ce que tu avais déjà mis dans la nouvelle répétition suit : jour, horaires, lieu, personnes, morceaux et coût de la salle. **Retour** y revient avec tout en place. Si tu quittes après un changement, **Abandonner ce sondage ?** demande d’abord : les sondages n’ont pas de brouillon." },
+        { type: "p", text: "Si l’avis n’a pas pu partir, l’app le dit : touche **Renvoyer**. Cela ne crée jamais un deuxième sondage." },
         {
           type: "devices",
           rows: [
-            {
-              devices: ["tablet"],
-              text: "Sur une tablette, le sondage est un éditeur sur un seul écran, **Répétition** avec « Sondage · les membres votent les dates ». Cartes : **Séance et effectif**, **Créneaux proposés** (une bande de la semaine colorée selon le nombre de membres libres ; touche un jour pour l’ajouter avec les horaires choisis), **Lieu, coût et morceaux** et **Date limite du vote et note**. Un **Aperçu en direct** montre les créneaux « Comme les membres votent », avec la **Favorite**.",
-            },
+            { devices: ["tablet"], text: "Un écran avec quatre cartes : **Séance et effectif**, **Jours à voter**, **Lieu, coût et morceaux** et **Date limite du vote et note**. **Aperçu en direct** montre les jours comme les membres votent. **Déjà réglé** liste ce qui vient de la nouvelle répétition." },
           ],
         },
-        { type: "shot", id: "shot-poll-builder", caption: "Le créateur de sondage de disponibilités." },
-        {
-          type: "note",
-          tone: "privacy",
-          text: "Les décomptes de membres libres viennent des calendriers de chacun, mais seul le nombre s’affiche (« 4 sur 5 libres »), jamais qui est occupé ni pourquoi. **Qui est libre** dans le Calendrier ajoute seulement les jours que les membres ont marqués occupés et les dates du groupe.",
-        },
+        { type: "note", tone: "privacy", text: "Le nombre de membres libres vient des calendriers de chacun, mais seul le nombre s’affiche, jamais qui est pris ni pourquoi." },
       ],
     },
     {
@@ -497,7 +448,7 @@ const together: AreaText = {
     {
       id: "vote-in-a-rehearsal-poll",
       title: "Voter dans un sondage de disponibilités",
-      summary: "Touche les dates qui te vont, ou dis qu’aucune ne convient.",
+      summary: "Touche les jours qui te conviennent, dès l’accueil, ou dis qu’aucun ne va.",
       roles: ["member", "admin"],
       kind: "task",
       keywords: ["voter", "disponibilités", "choisir des dates", "aucune ne convient", "sondage"],
@@ -505,26 +456,25 @@ const together: AreaText = {
       body: [
         {
           type: "steps",
-          title: "Depuis la carte du sondage",
+          title: "Sur l’accueil ou dans les alertes",
           items: [
-            "Sur l’accueil, dans **À vous**, touche **Choisissez la date de répétition** (ou son bouton **Voter**) ; ou trouve la carte **Sondage · Actif** dans le **Calendrier** et touche **Vote** : le vote s’ouvre. Une fois que tu as répondu, un badge indique **Voté** ou **Pas dispo**.",
-            "Touche chaque case de date qui te va. Touche-la de nouveau pour retirer ton vote. Tu peux choisir plusieurs dates.",
-            "Touche **Détails** pour voir chaque date avec « {count}/{total} dispos », la **Favorite** et qui a voté. Après ton vote, les détails se ferment tout seuls (« Fermeture dans …s ») ; touche **Garder ouvert** pour l’éviter.",
-            "Si tu as voté et qu’au final aucune date ne te va, touche **Pas dispo** dans les détails.",
+            "Trouve le sondage dans **À vous** sur l’accueil, ou dans les alertes (la cloche). Ses jours sont déjà là.",
+            "Touche chaque date qui te convient. Touche-la encore pour retirer ton vote.",
+            "Aucune ne te convient ? Touche **Aucune de ces dates**.",
           ],
         },
         {
           type: "steps",
-          title: "Depuis la notification",
+          title: "Depuis le sondage lui-même",
           items: [
-            "Touche le push « Vote pour les horaires de répétition », ou la notification dans la cloche, puis **Vote**.",
-            "Dans **Dispos pour la répétition**, sous **Choisis les dates qui te vont**, touche les dates où tu peux venir.",
-            "Touche **OK**. Si aucune date ne te va, touche plutôt **Pas dispo**.",
+            "Touche le nom du sondage, ou **Voter** à côté, en haut de **Calendrier**.",
+            "Dans **Choisis les dates qui te vont**, touche les dates où tu peux. **Réponses** montre qui a voté quoi, avec la **Favorite**.",
+            "Touche **OK**, ou **Aucune de ces dates**. Pour changer, touche **Changer** à côté du sondage dans **Calendrier**.",
           ],
         },
         {
           type: "p",
-          text: "**Pas dispo** efface tes votes et indique à l’admin qu’aucune date ne te convient : les admins voient « Aucune date ne convient à … ». Si tu votes ensuite pour une date, cette réponse est remplacée. Si elle ne peut pas être envoyée, tes votes restent comme ils étaient : « Non envoyé. Tes votes sont toujours là. » avec **Réessayer**.",
+          text: "**Aucune de ces dates** efface tes votes et dit à l’admin qu’aucune date ne te convient. Voter ensuite pour une date remplace cette réponse. Si l’envoi échoue, tes votes restent comme avant, avec **Réessayer**.",
         },
         {
           type: "list",
@@ -565,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur la carte du sondage, touche **Détails · Valider**. Dans la feuille de la notification, regarde sous **Réponses · Valide une date**.",
+            "Ouvre le sondage : **Valider** à côté, en haut de **Calendrier**, ou son nom sur l’accueil. Regarde dans **Réponses · Valide une date**.",
             "À côté de la date choisie (souvent la **Favorite**), touche **Valider**.",
             "Vérifie le **Lieu de la répétition**. Il reprend le lieu indiqué dans le sondage, ou reste vide : laissé vide, le lieu de la répétition est à définir et sa page te le demande plus tard.",
             "Touche **Confirmer la répétition**. La ligne en dessous dit combien de membres invités reçoivent la répétition dans leur calendrier.",
@@ -601,7 +551,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre **Détails · Valider** sur le sondage, ou ouvre-le depuis sa notification.",
+            "Ouvre le sondage depuis l’accueil, **Calendrier** ou sa notification.",
             "Touche **Supprimer sondage**.",
             "Dans **Supprimer le sondage répétition ?**, touche de nouveau **Supprimer sondage**, ou **Annuler**.",
             "S’il ne peut pas être supprimé (pas de connexion), rien n’est perdu : « Non supprimé. Les votes sont en sécurité. » Les dates et les votes restent ; réessaie.",
@@ -614,7 +564,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Si le sondage était encore ouvert, ceux qui ont voté ou étaient invités à voter reçoivent un push « Sondage annulé : {title} », et l’ancienne notification « Vote pour les horaires de répétition » disparaît de leurs alertes.",
+          text: "Si le sondage était encore ouvert, les personnes qui ont voté ou devaient voter sont prévenues de son annulation, et la question quitte leurs alertes.",
         },
         {
           type: "p",
@@ -643,13 +593,13 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les sondages où tu dois encore voter apparaissent sur l’accueil dans **À vous** ; les admins y voient aussi les propositions envoyées par les membres. Ta propre proposition n’est pas sur l’accueil : tu la trouves dans le **Calendrier**. Toutes les propositions et tous les sondages ouverts sont en haut du **Calendrier** sous **Planification des répétitions (…)**. Dans le **Calendrier**, ils suivent le filtre de groupe.",
+          text: "Les sondages où tu dois encore voter sont sur l’accueil, dans **À vous** ; les admins y voient aussi les propositions des membres. Ta propre proposition n’est pas sur l’accueil : elle est en haut de **Calendrier**, avec toutes les propositions et tous les sondages ouverts. Ils suivent le filtre des groupes.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Publie les sondages, transforme les propositions en sondages, valide les dates, refuse et supprime. N’importe quel admin du groupe peut le faire, pas seulement celui qui a publié." },
-            { role: "member", text: "Propose (une fois par semaine), vote, répond **Pas dispo** et voit qui a voté pour quoi." },
+            { role: "member", text: "Propose (une fois par semaine), vote, répond **Aucune de ces dates** et voit qui a voté quoi." },
             { role: "deputy", text: "Ne participe pas au vote du groupe. Quand un sondage prépare un concert, on demande aussi leurs dates aux remplaçants réservés." },
           ],
         },
@@ -984,7 +934,7 @@ const together: AreaText = {
             ["Un sondage ouvert est supprimé", "Ceux qui ont voté ou étaient invités à voter", "Oui"],
             ["Une répétition est créée, ou tu y es ajouté", "Les membres invités", "Oui"],
             ["La date, l’heure ou le lieu change", "Les personnes de la répétition et les admins du groupe", "Oui"],
-            ["Seuls le nom ou les notes changent", "Les personnes de la répétition et les admins du groupe", "Non, seulement dans la boîte de réception"],
+            ["Seuls le nom ou les notes changent", "Les personnes de la répétition et les admins du groupe", "Non, seulement dans les alertes"],
             ["Une répétition est supprimée", "Les personnes de la répétition et les admins du groupe", "Oui"],
             ["La veille, à partir de 10:00 dans le fuseau horaire du groupe : « Répétition demain : {title} » avec l’heure de début et le lieu", "Ceux qui n’ont pas dit non (sans effectif, tout le groupe) ; pour une répétition qui se répète, à chaque date", "Oui"],
             ["Un membre se retire ou répond", "Les admins du groupe", "Oui pour un retrait"],
@@ -1036,8 +986,8 @@ const together: AreaText = {
       roles: ["member"],
     },
     {
-      q: "Pourquoi je ne peux pas ouvrir la discussion de la répétition ?",
-      a: "Les membres voient **CHAT RÉPÉTITION** après avoir répondu **PRÉSENT**. Si tu as refusé, tu n’y as plus accès.",
+      q: "Pourquoi je ne peux pas ouvrir le chat de la répétition ?",
+      a: "Les membres voient **CHAT RÉPÉTITION** après avoir dit qu’ils viennent. Si tu as dit que tu ne peux pas, tu n’y as plus accès.",
       roles: ["member"],
     },
     {
@@ -1061,13 +1011,11 @@ const together: AreaText = {
 
   glossary: [
     { term: "Proposition de répétition", definition: "La demande de répétition d’un membre, avec un thème et des jours préférés. Elle attend un admin jusqu’à son dernier jour préféré.", see: "propose-a-rehearsal" },
-    { term: "Sondage de dispos", definition: "Une liste de dates proposées sur lesquelles le groupe vote avant qu’un admin en choisisse une.", see: "create-a-rehearsal-poll" },
-    { term: "Créneau proposé", definition: "Une date avec une heure de début et de fin proposée dans un sondage.", see: "create-a-rehearsal-poll" },
-    { term: "Mode de planification", definition: "Le choix entre **Planifier** et **Sondage** quand un admin commence une nouvelle répétition.", see: "create-a-rehearsal" },
+    { term: "Sondage de répétition", definition: "Les jours pour lesquels le groupe vote avant qu’un admin en choisisse un.", see: "create-a-rehearsal-poll" },
     { term: "Qui vote", definition: "Les membres invités à voter dans un sondage. Exclure quelqu’un crée une liste d’invités.", see: "poll-who-votes-and-deadline" },
     { term: "Voter avant le", definition: "Le jour et l’heure où un sondage n’accepte plus de votes. Ensuite, il affiche Vote clos.", see: "poll-who-votes-and-deadline" },
     { term: "Favorite", definition: "La date du sondage qui a le plus de votes pour l’instant.", see: "vote-in-a-rehearsal-poll" },
-    { term: "Pas dispo", definition: "Une réponse au sondage qui veut dire qu’aucune date proposée ne te va. Elle efface tes votes et prévient l’admin.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Aucune de ces dates", definition: "Une réponse à un sondage : aucun jour proposé ne te convient. Elle efface tes votes et prévient l’admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Valider", definition: "Choisir la date gagnante d’un sondage, ce qui crée la répétition.", see: "lock-in-a-poll-date" },
     { term: "Nombre de libres", definition: "Combien de membres n’ont rien d’autre dans leur agenda à un moment donné, par exemple « 4 sur 5 libres ». Seul le nombre s’affiche.", see: "create-a-rehearsal-poll" },
     { term: "Morceaux à travailler", definition: "Les morceaux à bosser pendant une répétition. Ils deviennent la setlist de la répétition.", see: "rehearsal-songs-and-prep-tasks" },

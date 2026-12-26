@@ -289,15 +289,15 @@ export const PlanSection: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-3" data-testid="plan-section">
-      <div className="dark bg-sheet text-sheet-foreground rounded-[24px] p-5 flex flex-col gap-2">
-        <span className="bw-label-sm text-sheet-foreground/70 truncate">{band.name}</span>
+      <div className="bg-card text-card-foreground rounded-[24px] p-5 flex flex-col gap-2">
+        <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{band.name}</span>
         <span className="flex items-center gap-2">
-          <Crown aria-hidden className="w-[22px] h-[22px] text-accent shrink-0" />
+          <Crown aria-hidden className="w-[22px] h-[22px] shrink-0" />
           <span className="bw-h3">{planName(ent)}</span>
         </span>
-        <p className="bw-body-md text-sheet-foreground/85">{planLine(ent, new Date())}</p>
+        <p className="bw-body-md text-muted-foreground">{planLine(ent, new Date())}</p>
         {from && (
-          <p className="bw-body-md text-sheet-foreground/85" data-testid="plan-choose-from">
+          <p className="bw-body-md text-muted-foreground" data-testid="plan-choose-from">
             {from}
           </p>
         )}

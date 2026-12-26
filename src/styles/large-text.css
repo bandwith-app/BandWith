@@ -63,6 +63,14 @@
     font-size: calc(max(16px, min(38px, (100cqi - var(--head-room) - 24px) / (var(--longest) * 0.7))) / var(--bw-text-scale)) !important;
   }
 
+  /* Band's header is the same one, in a box of its own: as tall as its words too. */
+  .bw-large-text [data-band-head] {
+    height: auto !important;
+  }
+  .bw-large-text [data-band-head] > :first-child {
+    position: static;
+  }
+
   /* ── Home's "Coming up" ── */
   .bw-large-text [data-coming-up-row] {
     container-type: inline-size;
