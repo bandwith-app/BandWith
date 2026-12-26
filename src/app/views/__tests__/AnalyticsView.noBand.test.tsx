@@ -27,7 +27,7 @@ const dashboard = { eventStats: { totalRevenue: 0, totalEvents: 0, confirmedEven
 describe('Analytics with no band', () => {
   it('shows the empty state, not a spinner that never ends', () => {
     render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} isAdmin />);
-    expect(screen.queryByRole('status', { name: 'Loading…' })).toBeNull();
+    expect(screen.queryByRole('status', { name: 'Loading your numbers' })).toBeNull();
     expect(document.querySelector('.animate-spin')).toBeNull();
     expect(screen.getByText('No booked gigs this year yet.')).toBeTruthy();
   });

@@ -137,14 +137,14 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
     >
       {/* The same head as New gig and New rehearsal: the arrow, then the name in small. */}
       <header className="shrink-0 bg-background" style={{ paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))' }}>
-        <div className="h-14 px-4 max-w-xl mx-auto w-full flex items-center gap-3 bw-status-clear">
+        <div className="h-14 px-4 max-w-[608px] mx-auto w-full flex items-center gap-3 bw-status-clear">
           <NavBackButton pane size="sm" onClick={close} />
           <h2 id={titleId} className="bw-h2 flex-1 min-w-0 truncate">{tr('New band')}</h2>
         </div>
       </header>
 
       <PeekingScrollContainer className="flex-1">
-        <div className="px-4 pt-4 pb-6 max-w-xl mx-auto w-full flex flex-col gap-6">
+        <div className="px-4 pt-4 pb-6 max-w-[608px] mx-auto w-full flex flex-col gap-6">
           {/* Preview card */}
           <div className="p-5 rounded-[24px] bg-surface-inverse text-surface-inverse-foreground flex items-center gap-4">
             <div className="w-16 h-16 rounded-full bg-accent text-accent-foreground flex items-center justify-center bw-h2 shrink-0">

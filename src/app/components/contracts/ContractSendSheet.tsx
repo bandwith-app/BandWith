@@ -489,7 +489,6 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
                 {t('Preview the PDF')}
               </PillButton>
               <PillField
-                tone="sheet"
                 label={t('Client email')}
                 type="email"
                 inputMode="email"
@@ -501,7 +500,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
                 hint={byLink ? t('BandWith emails the client a link to the contract, with the PDF on its page.') : t('Needed for Email only.')}
                 error={email.trim() && !isValidEmail(email) ? t('Enter a valid email address.') : null}
               />
-              <DocLanguagePicker tone="sheet" value={lang} onChange={setLang} labelClassName="text-sheet-foreground/70" />
+              <DocLanguagePicker value={lang} onChange={setLang} labelClassName="text-sheet-foreground/70" />
               <div className="flex flex-col gap-1 p-4 rounded-[16px] min-w-0 bg-sheet-foreground/[0.08]">
                 <p className="bw-label-sm text-sheet-foreground/70">{t('Message')}</p>
                 <p className="whitespace-pre-wrap bw-body-md [overflow-wrap:anywhere]" lang={lang}>

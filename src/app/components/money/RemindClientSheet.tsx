@@ -10,6 +10,7 @@ import { dateName, useT } from '@/lib/i18n';
 import type { OwingClient } from '@/lib/moneyOverview';
 import { overviewMoney } from './MoneyOverviewCards';
 import { useMarkPaid } from './useMarkPaid';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * A client who owes for a gig with no quote: there is no client page to send, so the admin
@@ -95,7 +96,7 @@ export const RemindClientSheet: React.FC<{
 
   return (
     <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={client.client ? client.title : undefined} title={t('Remind {name}', { name: client.client || client.title })}>
-      <div className="dark flex flex-col gap-4" data-testid="remind-client">
+      <div className="flex flex-col gap-4" data-testid="remind-client">
         <div className="flex flex-col gap-2">
           <label htmlFor="remind-text" className="bw-label-sm text-muted-foreground">{t('Message')}</label>
           <textarea
@@ -107,7 +108,7 @@ export const RemindClientSheet: React.FC<{
           />
         </div>
         {contact === null ? (
-          <p className="bw-label-sm text-muted-foreground" aria-busy="true">{t('Loading…')}</p>
+          <SkeletonRows look="plain" count={3} />
         ) : (
           <>
             {!email && !whatsapp && (

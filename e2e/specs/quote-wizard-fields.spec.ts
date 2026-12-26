@@ -1,10 +1,10 @@
 import { test, expect, type App } from '../fixtures';
-import { isWide, openCreate, openRow } from '../support/flows';
+import { openCreate, openRow } from '../support/flows';
 
 /**
  * Dec 20 feedback, writing a quote (block 7):
  * 121 a new quote starts with no date, and the band is told only once one is picked;
- * 157 Save draft is on every step of the phone wizard;
+ * 157 Save draft is always there;
  * 153 the venue's Country is the band's (the demo band plays in New York);
  * 149 More details holds the company, indoor or outdoor, requests, meals, notes;
  * 124 what was typed survives a reload of the app until saved or discarded.
@@ -13,7 +13,6 @@ import { isWide, openCreate, openRow } from '../support/flows';
 const wizard = (app: App) => app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last();
 test.describe('quote wizard, block 7', () => {
   test('no date until picked; Save draft always there; country and details; kept across a reload', async ({ app }) => {
-    test.skip(await isWide(app), 'the phone page (tablets compose on one screen)');
     await openCreate(app, 'New quote');
     await expect(wizard(app)).toBeVisible();
     await expect(wizard(app).getByRole('button', { name: app.t('Save draft'), exact: true })).toBeVisible();

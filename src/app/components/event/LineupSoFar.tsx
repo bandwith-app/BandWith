@@ -22,7 +22,7 @@ export const LineupStatusTag: React.FC<{ status: LineupStatus; className?: strin
 };
 
 /** One person (a booked sub in the place of who can't): initials, "Name · Instrument", status. */
-export const LineupPersonRow: React.FC<{ person: LineupPerson; tone?: 'card' | 'sheet' }> = ({ person, tone = 'card' }) => {
+export const LineupPersonRow: React.FC<{ person: LineupPerson }> = ({ person }) => {
   const t = useT();
   const sub = person.coveredBy;
   const part = sub?.role || person.instrument;
@@ -31,16 +31,13 @@ export const LineupPersonRow: React.FC<{ person: LineupPerson; tone?: 'card' | '
     <li className="flex items-center gap-3 py-2.5 min-w-0">
       <span
         aria-hidden
-        className={cn(
-          'w-8 h-8 rounded-full flex items-center justify-center bw-label-xs shrink-0',
-          tone === 'sheet' ? 'bg-sheet-foreground text-sheet' : 'bg-background text-foreground',
-        )}
+        className="w-8 h-8 rounded-full flex items-center justify-center bw-label-xs shrink-0 bg-background text-foreground"
       >
         {sub ? lineupInitials(sub.name) : person.initials}
       </span>
       <span className={cn('flex-1 min-w-0 bw-body-md', sub ? '[overflow-wrap:anywhere]' : 'truncate')}>
         <span className="font-semibold">{sub ? sub.name : person.isViewer ? t('You') : person.name}</span>
-        {about && <span className={tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground'}> · {about}</span>}
+        {about && <span className="text-muted-foreground"> · {about}</span>}
       </span>
       <LineupStatusTag status={sub ? 'in' : person.status} />
     </li>
@@ -53,14 +50,12 @@ export const LineupPersonRow: React.FC<{ person: LineupPerson; tone?: 'card' | '
  */
 export const LineupSoFar: React.FC<{
   lineup: LineupSummary;
-  /** `sheet`: on the dark RSVP sheet. */
-  tone?: 'card' | 'sheet';
   /**
    * One line (avatars + "Lineup · 1 of 3 confirmed") that opens the list on
    * tap: the RSVP sheet keeps its answers in reach on a small phone.
    */
   collapsible?: boolean;
-}> = ({ lineup, tone = 'card', collapsible = false }) => {
+}> = ({ lineup, collapsible = false }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
   if (lineup.others.length === 0) return null;
@@ -82,17 +77,13 @@ export const LineupSoFar: React.FC<{
     { key: 'lineup', done: false, count: { done: counts.in, total: people.length }, ...(covers.length ? { covers } : {}), ...(out.length ? { cannot: out.map((p) => p.name) } : {}) },
     t,
   );
-  const muted = tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground';
 
   const avatars = (
     <span className="flex -space-x-2 shrink-0" aria-hidden>
       {people.slice(0, 5).map((p) => (
         <span
           key={p.userId}
-          className={cn(
-            'w-8 h-8 rounded-full border-2 flex items-center justify-center bw-label-xs',
-            tone === 'sheet' ? 'bg-sheet-foreground text-sheet border-sheet' : 'bg-background text-foreground border-card',
-          )}
+          className="w-8 h-8 rounded-full border-2 flex items-center justify-center bw-label-xs bg-background text-foreground border-card"
         >
           {p.coveredBy ? lineupInitials(p.coveredBy.name) : p.initials}
         </span>
@@ -107,22 +98,19 @@ export const LineupSoFar: React.FC<{
           type="button"
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
-          className={cn(
-            'flex items-center gap-3 min-h-12 px-3 rounded-[16px] text-left min-w-0 cursor-pointer',
-            tone === 'sheet' ? 'bg-sheet-foreground/[0.08]' : 'bg-card text-card-foreground',
-          )}
+          className="flex items-center gap-3 min-h-12 px-3 rounded-[16px] text-left min-w-0 cursor-pointer bg-card text-card-foreground"
         >
           {avatars}
           <span className="flex-1 min-w-0 flex flex-col">
             <span className="bw-label-sm truncate">{heading}</span>
-            {summary && <span className={cn('bw-label-xs uppercase truncate', muted)}>{summary}</span>}
+            {summary && <span className="bw-label-xs uppercase truncate text-muted-foreground">{summary}</span>}
           </span>
           <ChevronDown aria-hidden className={cn('w-4 h-4 shrink-0 transition-transform', open && 'rotate-180')} />
         </button>
         {open && (
-          <ul className={cn('flex flex-col divide-y px-3', tone === 'sheet' ? 'divide-sheet-foreground/10' : 'divide-border')}>
+          <ul className="flex flex-col divide-y px-3 divide-border">
             {people.map((p) => (
-              <LineupPersonRow key={p.userId} person={p} tone={tone} />
+              <LineupPersonRow key={p.userId} person={p} />
             ))}
           </ul>
         )}
@@ -132,20 +120,17 @@ export const LineupSoFar: React.FC<{
 
   return (
     <section className="flex flex-col gap-3 min-w-0" aria-label={heading}>
-      <h3 className={cn('bw-label-sm', muted)}>{heading}</h3>
+      <h3 className="bw-label-sm text-muted-foreground">{heading}</h3>
       <div
-        className={cn(
-          'flex flex-col px-4 pt-3 pb-1 rounded-[24px] min-w-0',
-          tone === 'sheet' ? 'bg-sheet-foreground/[0.08]' : 'bg-card text-card-foreground',
-        )}
+        className="flex flex-col px-4 pt-3 pb-1 rounded-[24px] min-w-0 bg-card text-card-foreground"
       >
         <div className="flex items-center justify-between gap-3 pb-2 min-w-0">
           {avatars}
-          <span className={cn('bw-label-xs uppercase text-right min-w-0', muted)}>{summary}</span>
+          <span className="bw-label-xs uppercase text-right min-w-0 text-muted-foreground">{summary}</span>
         </div>
-        <ul className={cn('flex flex-col divide-y', tone === 'sheet' ? 'divide-sheet-foreground/10' : 'divide-border')}>
+        <ul className="flex flex-col divide-y divide-border">
           {people.map((p) => (
-            <LineupPersonRow key={p.userId} person={p} tone={tone} />
+            <LineupPersonRow key={p.userId} person={p} />
           ))}
         </ul>
       </div>

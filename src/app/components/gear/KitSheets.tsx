@@ -345,7 +345,7 @@ export const KitEditorSheet: React.FC<{
                     return (
                       <li key={item.id}>
                         <button type="button" role="checkbox" aria-checked={on} onClick={() => { toggle(item.id); setLooking(true); if (item === match) setAgain(null); }} className="w-full min-h-14 flex items-center gap-3 py-3 text-left">
-                          <DotCheckbox checked={on} activeColor="#fff" checkColor="#000" inactiveColor="rgba(255,255,255,0.5)" />
+                          <DotCheckbox checked={on} />
                           <GearRowText status={item.status}>
                             <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">
                               {item.name}

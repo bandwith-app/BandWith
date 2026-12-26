@@ -181,7 +181,7 @@ export function SetBlocks<S extends SortableSong>({
         zIndex={layerZ}
         portal
       >
-        <div className="dark flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           {sets.map((s, i) =>
             s.uid === moving?.setUid ? null : (
               <ListRow
@@ -218,7 +218,7 @@ export function SetBlocks<S extends SortableSong>({
         zIndex={layerZ}
         portal
       >
-        <div className="dark flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           {menuIndex > 0 && (
             <ListRow
               icon={<ChevronUp />}

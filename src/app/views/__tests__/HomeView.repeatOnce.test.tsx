@@ -61,8 +61,6 @@ describe('Home: a repeating rehearsal is expanded once', () => {
         expandedCard={null as any}
         setExpandedCard={() => {}}
         upcomingRehearsals={[]}
-        currentRehearsal={null}
-        onRehearsalClick={() => {}}
         isHidden={false}
         dashboardData={{ upcomingEvents, recentQuotes: [] } as any}
         isAdmin
@@ -102,8 +100,6 @@ describe('Home: a marked date is never a new series', () => {
         expandedCard={null as any}
         setExpandedCard={() => {}}
         upcomingRehearsals={[occurrence as any]}
-        currentRehearsal={null}
-        onRehearsalClick={() => {}}
         isHidden={false}
         dashboardData={{ upcomingEvents: [], recentQuotes: [] } as any}
         isAdmin
@@ -128,8 +124,6 @@ describe('Home: a series once, other events still shown', () => {
         expandedCard={null as any}
         setExpandedCard={() => {}}
         upcomingRehearsals={[]}
-        currentRehearsal={null}
-        onRehearsalClick={() => {}}
         isHidden={false}
         dashboardData={{ upcomingEvents: [base, ...occ, gig], recentQuotes: [] } as any}
         isAdmin

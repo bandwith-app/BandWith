@@ -140,11 +140,15 @@ describe('L3 (2nd review): the hotel rate says when it is rounded', () => {
     render(<QuoteCreationWizard startAt="validity" initialData={saved as never} onClose={vi.fn()} onCreate={vi.fn()} />);
     await screen.findByText('Editing');
     await settle();
+    fireEvent.click(screen.getByTestId('quote-travel-sound').querySelector('h3 > button')!);
+    await settle();
     const line = () => screen.getByTestId('quote-hotel-line').textContent || '';
     expect(line()).toContain('$333.33 (rounded) = $1,000');
     cleanup();
     render(<QuoteCreationWizard startAt="validity" initialData={{ ...saved, accommodationFee: 900 } as never} onClose={vi.fn()} onCreate={vi.fn()} />);
     await screen.findByText('Editing');
+    await settle();
+    fireEvent.click(screen.getByTestId('quote-travel-sound').querySelector('h3 > button')!);
     await settle();
     expect(line()).toContain('$300 = $900');
     expect(line()).not.toContain('rounded');

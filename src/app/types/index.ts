@@ -5,10 +5,9 @@ export type TabName = 'Home' | 'Events' | 'Chat' | 'More';
 
 // View modes
 export type EventViewMode = 'list' | 'calendar';
-export type RehearsalViewMode = 'index' | 'overview' | 'setlist' | 'tasks';
 
 // Card types for expanded state
-export type ExpandedCardType = 'finance' | 'quotes' | 'rehearsal' | 'fee' | null;
+export type ExpandedCardType = 'finance' | 'quotes' | 'fee' | null;
 
 // Event creation types
 export type CreateEventType = 'gig' | 'quote' | 'rehearsal' | 'personal' | null;

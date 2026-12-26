@@ -157,9 +157,7 @@ describe('a place typed over another', () => {
         onClose={vi.fn()} onCreate={onCreate} />,
     );
     await settle();
-    fireEvent.click(screen.getByRole('button', { name: /Date & venue/ }));
-    await settle();
-    const field = screen.getByPlaceholderText('Search venue or location…');
+    const field = screen.getByPlaceholderText('Venue or address');
     fireEvent.change(field, { target: { value: 'Uncle Ray’s barn' } });
     fireEvent.blur(field);
     await settle();

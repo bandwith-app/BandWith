@@ -1190,7 +1190,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           </div>
 
           {/* ═══ SCROLLABLE CONTENT: the band's, then mine, then the app's (2.0) ═══ */}
-          <div className="px-4 pt-4 pb-2 max-w-xl mx-auto w-full flex flex-col gap-8">
+          <div className="px-4 pt-4 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-8">
             {!laptop && searchField}
             {query.trim() ? (
               results

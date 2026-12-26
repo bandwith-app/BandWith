@@ -149,7 +149,7 @@ export const ExpandedTopBar: React.FC<{
     // (where the bar's flow position is) or it would slide down over the content.
     style={{ top: 'calc(-1 * var(--safe-top))', marginTop: 'calc(-1 * var(--safe-top))', paddingTop: 'var(--safe-top)' }}
   >
-    <div ref={row} className={cn('flex items-center gap-x-3', below ? 'flex-wrap justify-between py-1.5 gap-y-1' : 'h-14')}>
+    <div ref={row} className={cn('max-w-[728px] w-full mx-auto flex items-center gap-x-3', below ? 'flex-wrap justify-between py-1.5 gap-y-1' : 'h-14')}>
       <BackButton onClick={onBack} label={backLabel} />
       <h1 className={cn('bw-h2 min-w-0', below ? 'order-last basis-full py-1' : 'flex-1 truncate')}>
         <span ref={text} className="whitespace-nowrap">{title}</span>

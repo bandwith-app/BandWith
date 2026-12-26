@@ -67,8 +67,6 @@ describe('Home: the RSVP item opens the date it shows', () => {
         expandedCard={null as any}
         setExpandedCard={() => {}}
         upcomingRehearsals={[]}
-        currentRehearsal={null}
-        onRehearsalClick={() => {}}
         isHidden={false}
         dashboardData={{ upcomingEvents, recentQuotes: [] } as any}
         isAdmin={false}

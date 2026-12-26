@@ -103,7 +103,7 @@ describe('177: the balance sheet always opens', () => {
     renderCard();
     fireEvent.click(screen.getByRole('button', { name: /^Ask for the balance: / }));
     const sheet = await screen.findByRole('dialog', { name: 'Final balance' });
-    expect(within(sheet).getByText('Loading…')).toBeTruthy();
+    expect(within(sheet).getByRole('status', { name: 'Loading' })).toBeTruthy();
     reads.pending?.({ data: [quoteRow], error: null });
     expect((await screen.findByTestId('balance-sheet')).textContent).toBe('q-wedding');
   });

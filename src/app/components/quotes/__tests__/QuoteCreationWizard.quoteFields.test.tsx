@@ -172,13 +172,14 @@ describe('153: the country is the band’s', () => {
 // (never today) and opens where the date is picked.
 describe('126: a quote opened with no date', () => {
   const copy = { clientName: 'Maya Chen', eventName: 'Chen wedding', eventType: 'wedding' };
-  it('saved (edit): the date is empty and Date & venue is open', async () => {
+  it('saved (edit): the same page as a new quote, its date empty and in sight', async () => {
     render(<QuoteCreationWizard initialData={{ ...copy, id: 'q2', quoteNumber: 'Q-2026-0014', status: 'DRAFT' } as never} onClose={vi.fn()} onCreate={vi.fn()} />);
     await screen.findByText('Editing');
     await settle();
-    expect(screen.getByText('Pick a date')).toBeTruthy();
-    expect(screen.getByLabelText('Country')).toBeTruthy();
-    expect(screen.queryByDisplayValue('Maya Chen')).toBeNull();
+    expect(within(screen.getByTestId('quote-row-date')).getByText('Pick a date')).toBeTruthy();
+    expect((screen.getByLabelText('Client') as HTMLInputElement).value).toBe('Maya Chen');
+    for (const old of ['Client & occasion', 'Date & venue', 'Lineup & extra sets', 'Pricing, logistics & billing']) expect(screen.queryByText(old)).toBeNull();
+    expect(screen.getByTestId('quote-extras')).toBeTruthy();
   });
   it('a new copy: it has no date, and says one is needed to send it', async () => {
     render(<QuoteCreationWizard initialData={copy as never} onClose={vi.fn()} onCreate={vi.fn()} />);
@@ -192,7 +193,7 @@ describe('126: a quote opened with no date', () => {
 
 // Case 156: "Send with a new date" on an expired quote opens the editor on its validity.
 describe('156: startAt validity', () => {
-  it('opens Pricing, logistics & billing with the Validity field (not the client section)', async () => {
+  it('opens Terms and options, on the Validity field', async () => {
     render(
       <QuoteCreationWizard
         startAt="validity"
@@ -204,7 +205,6 @@ describe('156: startAt validity', () => {
     await screen.findByText('Editing');
     await settle();
     expect(screen.getByTestId('quote-validity')).toBeTruthy();
-    expect(screen.queryByDisplayValue('Maya Chen')).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('quote-validity')), { timeout: 3000 });
   });
 });

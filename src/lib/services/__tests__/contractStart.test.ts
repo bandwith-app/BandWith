@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const h = vi.hoisted(() => ({ quotes: vi.fn(), priv: vi.fn() }));
 vi.mock('@/lib/services/quotes', async (orig) => ({ ...(await orig<typeof import('@/lib/services/quotes')>()), getQuotes: h.quotes }));
 vi.mock('@/lib/services/eventPrivate', async (orig) => ({ ...(await orig<typeof import('@/lib/services/eventPrivate')>()), getEventPrivate: h.priv }));
+vi.mock('../acceptedVersion', () => ({ readAcceptedVersions: async () => ({}), asAccepted: async (q: unknown) => q }));
 
 import { quoteTermsByGig } from '../contractStart';
 

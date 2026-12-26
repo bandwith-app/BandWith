@@ -57,7 +57,7 @@ export const HoldNoteSheet: React.FC<{
             {asked.answer === 'yes' ? <Check className="w-4 h-4 shrink-0" aria-hidden /> : <X className="w-4 h-4 shrink-0" aria-hidden />}
             <span className="min-w-0">{asked.answer === 'yes' ? t("You said you're free") : t("You said you can't")}</span>
           </p>
-          <PillField tone="sheet" label={t('Note for the band (optional)')} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} disabled={sending} />
+          <PillField label={t('Note for the band (optional)')} value={note} maxLength={280} onChange={(e) => setNote(e.target.value)} disabled={sending} />
           {failed && <FormError>{t('Your note was not saved: {error}', { error: t('Check your connection and try again.') })}</FormError>}
         </div>
       )}

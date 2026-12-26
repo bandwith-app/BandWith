@@ -5,9 +5,11 @@ import { cn } from '@/app/components/ui/utils';
 /* ─────────────────────────────────────────────────────────────────────────
  * Part U (U1.7 + U1.4): one control to switch views ("Songs · Setlists ·
  * Suggest", "Overview · Setlist · Rider · Money", "Everyone · Band ·
- * Deputies"). Selected = white surface + black text + a check, never lime.
+ * Deputies"). Selected = the inverse surface + a check, never lime.
  * 44 px tall at least; arrow keys move between tabs (WAI-ARIA tabs).
- * `variant="chips"` is the same control as a scrolling row of filter chips.
+ * `variant="chips"` is the same control as a scrolling row of filter chips;
+ * `variant="fit"` is the track as wide as its words, for wide screens (the gig,
+ * Repertoire and Chat on a tablet): it scrolls where the column is narrow.
  * ───────────────────────────────────────────────────────────────────────── */
 
 export interface SegmentedTab<V extends string> {
@@ -29,8 +31,8 @@ export interface SegmentedTabsProps<V extends string> {
   onChange: (value: V) => void;
   /** Name of the group, read out first ("Repertoire views"). */
   label: string;
-  /** `segmented` (equal widths, in a track; by their words when one has a count or opens a list of names) or `chips` (a scrolling row). */
-  variant?: 'segmented' | 'chips';
+  /** `segmented` (equal widths, in a track; by their words when one has a count or opens a list of names), `chips` (a scrolling row), or `fit` (the track, as wide as its words). */
+  variant?: 'segmented' | 'chips' | 'fit';
   /** Each tab's panel id, when the tabs drive panels (aria-controls). */
   panelId?: (value: V) => string;
   className?: string;
@@ -53,17 +55,26 @@ export function SegmentedTabs<V extends string>({
     refs.current[to]?.focus();
   };
   const chips = variant === 'chips';
+  const fit = variant === 'fit';
   // A row that scrolls: the one selected is in sight, however it was picked.
   const row = React.useRef<HTMLDivElement | null>(null);
-  const at = chips ? tabs.findIndex((x) => x.value === value) : -1;
+  const at = chips || fit ? tabs.findIndex((x) => x.value === value) : -1;
   React.useLayoutEffect(() => {
     const [el, r] = [refs.current[at], row.current];
     if (!el || !r) return;
-    const edge = 16;
-    const [left, right] = [el.offsetLeft - r.offsetLeft - edge, el.offsetLeft - r.offsetLeft + el.offsetWidth + edge];
-    if (left < r.scrollLeft || el.offsetWidth + 2 * edge > r.clientWidth) r.scrollLeft = left;
-    else if (right > r.scrollLeft + r.clientWidth) r.scrollLeft = right - r.clientWidth;
-  }, [at, tabs.length]);
+    const edge = fit ? 4 : 16;
+    // The row alone moves (scrollIntoView could move the page too).
+    const show = () => {
+      const [left, right] = [el.offsetLeft - r.offsetLeft - edge, el.offsetLeft - r.offsetLeft + el.offsetWidth + edge];
+      if (left < r.scrollLeft || el.offsetWidth + 2 * edge > r.clientWidth) r.scrollLeft = left;
+      else if (right > r.scrollLeft + r.clientWidth) r.scrollLeft = right - r.clientWidth;
+    };
+    show();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(show);
+    watch.observe(r);
+    return () => watch.disconnect();
+  }, [at, fit, tabs.length]);
   const named = tabs.some((x) => x.name);
   // With counts the words differ in length: each has the room it needs ("Items · 16" was cut at 390 px).
   const counted = tabs.some((x) => x.count != null);
@@ -76,6 +87,7 @@ export function SegmentedTabs<V extends string>({
         chips
           ? 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-0.5'
           : 'flex p-1 gap-1 rounded-full bg-foreground/[0.06] border border-border',
+        fit && 'self-start w-fit max-w-full overflow-x-auto scrollbar-hide',
         className,
       )}
     >
@@ -107,7 +119,7 @@ export function SegmentedTabs<V extends string>({
               'min-h-11 inline-flex items-center justify-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap',
               'transition-[background-color,color,transform] active:scale-[var(--press-scale,0.97)]',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
-              chips ? 'shrink-0 px-4' : !named ? (counted ? 'flex-auto min-w-0 px-2' : 'flex-1 min-w-0 px-3') : tab.name ? 'flex-auto min-w-0 px-3' : 'flex-auto shrink-0 px-3',
+              chips || fit ? 'shrink-0 px-4' : !named ? (counted ? 'flex-auto min-w-0 px-2' : 'flex-1 min-w-0 px-3') : tab.name ? 'flex-auto min-w-0 px-3' : 'flex-auto shrink-0 px-3',
               selected
                 ? 'bg-surface-inverse text-surface-inverse-foreground'
                 : chips

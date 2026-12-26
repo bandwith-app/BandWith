@@ -13,7 +13,7 @@
 import { clockRange } from '@/lib/clock';
 import { currencySymbol } from '@/lib/currency';
 import { parseLocalDate } from '@/lib/dates';
-import { intlLocale, loadLocale, type Locale } from '@/lib/i18n';
+import { intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 import { chosenOption } from '@/lib/quoteFacts';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { buildClientQuoteSnapshot, type ClientQuoteSnapshot } from '@/lib/services/quoteLinks';
@@ -139,13 +139,13 @@ export async function untoldDifferences(
 type T = (s: string, vars?: Record<string, string | number>) => string;
 
 /** The value as a person reads it. */
-const said = (fact: QuoteFact, v: string | null, t: T): string => {
+const said = (fact: QuoteFact, v: string | null, t: T, tag: string = intlLocale()): string => {
   if (!v) return ['place', 'day', 'hours'].includes(fact) ? t('TBD') : t('none');
   if (fact === 'day' || fact === 'validUntil') {
     const d = parseLocalDate(v);
     if (isNaN(d.getTime())) return v;
-    const day = d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
-    return fact === 'day' ? day : t('valid until {date}', { date: d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) });
+    const day = d.toLocaleDateString(tag, { weekday: 'short', month: 'short', day: 'numeric' });
+    return fact === 'day' ? day : t('valid until {date}', { date: d.toLocaleDateString(tag, { month: 'short', day: 'numeric' }) });
   }
   if (fact === 'hours') {
     const [a, b] = v.split('-');
@@ -164,4 +164,37 @@ export function differenceText(d: QuoteDifference, t: T, accepted = false): stri
   if (d.fact === 'notes') return accepted ? t('Accepted with the notes the client read. Your quote has other notes.') : t('The notes changed.');
   const vars = { client: said(d.fact, d.client, t), quote: said(d.fact, d.quote, t) };
   return accepted ? t('Accepted: {client}. Your quote says {quote}.', vars) : t('The client has: {client}. Your quote says {quote}.', vars);
+}
+
+/** The name of a fact, for a line that only lists them ("Place, Sets"). */
+export function factName(fact: QuoteFact, t: T): string {
+  switch (fact) {
+    case 'day': return t('Date');
+    case 'hours': return t('Time');
+    case 'place': return t('Place');
+    case 'city': return t('City');
+    case 'lineup': return t('Lineup');
+    case 'sets': return t('Sets');
+    case 'price': return t('Price');
+    case 'included': return t('What’s included');
+    case 'deposit': return t('Deposit');
+    case 'validUntil': return t('Valid until');
+    case 'guests': return t('Guests');
+    case 'title': return t('Title');
+    case 'terms': return t('Terms');
+    case 'notes': return t('Notes');
+  }
+}
+
+/** To the client, in their language: what is not as they accepted it, asked as a question. The admin reads it before it goes. */
+export function askAboutChange(differences: readonly QuoteDifference[], lang: Locale): string {
+  const tr: T = (s, vars) => translate(lang, s, vars);
+  const tag = intlLocale(lang);
+  const lines = differences.map((d) => {
+    if (d.fact === 'included') return tr('What’s included changed.');
+    if (d.fact === 'terms') return tr('The terms changed.');
+    if (d.fact === 'notes') return tr('The notes changed.');
+    return tr('You accepted: {client}. It would be: {quote}.', { client: said(d.fact, d.client, tr, tag), quote: said(d.fact, d.quote, tr, tag) });
+  });
+  return [tr('Something changed after you accepted the quote.'), ...lines, tr('Is that OK for you?')].join('\n');
 }
