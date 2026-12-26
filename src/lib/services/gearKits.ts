@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
 import { UserError, userMessage } from '@/lib/userError';
+import { isGone, withoutGone } from '@/lib/heldDeletes';
 import { RefusedError } from '@/lib/saveAction';
 import { todayLocal } from '@/lib/dates';
 import { diffKitItems, validateKitName, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
@@ -47,9 +48,9 @@ export async function listBandKits(bandId: string): Promise<Result<BandKits>> {
   if (error) return { data: null, error: asError(error, t('Could not load the gear kits.')) };
   return {
     data: {
-      kits: (kits.data || []) as GearKit[],
-      links: (links.data || []) as GearKitItemLink[],
-      uses: (uses.data || []) as EventGearKit[],
+      kits: withoutGone('kit', (kits.data || []) as GearKit[]),
+      links: ((links.data || []) as GearKitItemLink[]).filter((l) => !isGone('kit', l.kit_id)),
+      uses: ((uses.data || []) as EventGearKit[]).filter((u) => !isGone('kit', u.kit_id)),
     },
     error: null,
   };

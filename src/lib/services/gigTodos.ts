@@ -12,6 +12,7 @@ import { showAppToast } from '@/lib/appToast';
 import { scheduleDelete } from '@/lib/deferredDelete';
 import { accountEpoch, deviceAccount, onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { clearFormDraft, formDraftKey, readFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { hold, kept as keptTaps, todoOp, type Held } from '@/lib/heldWrites';
 import { t } from '@/lib/i18n';
 import { subscribeToSyncQueue, waitingTaskChanges } from '@/lib/offline/syncQueue';
 import { userMessage } from '@/lib/userError';
@@ -172,7 +173,24 @@ export async function reloadGigTodos(eventId: string): Promise<void> {
   if (k?.reload) await readAgain(k);
 }
 
+/** On this device from the tap, before its turn: the app closed meanwhile, it still goes. */
+function holdTodo(eventDate: string | null, eventId: string, id: string): Held | null {
+  const l = kept(eventId).local.get(id);
+  if (!l) return null;
+  let draft = draftOf(id, l);
+  // Back as it was while the change before it is on its way: that one may land, so this is a change over it.
+  if (l.saved && draft?.done === undefined && keptTaps('tap').some((o) => o.key === todoOp(eventId, id, { drafts: [], originalIds: [], eventDate }).key)) {
+    draft = { ...(draft ?? { id, title: l.now.title }), was: { title: l.now.title, ...draft?.was, done: !l.now.is_completed }, done: l.now.is_completed };
+  }
+  return draft && hold(todoOp(eventId, id, { drafts: [draft], originalIds: [], eventDate }));
+}
+
 function save(gig: Gig, ids: string[]): Promise<void> {
+  const held = ids.map((id) => holdTodo(gig.date, gig.eventId, id));
+  return saveInTurn(gig, ids).finally(() => held.forEach((h) => h?.done()));
+}
+
+function saveInTurn(gig: Gig, ids: string[]): Promise<void> {
   const k = kept(gig.eventId);
   return inTurn(k, async (mine) => {
     const sent: [string, Local, EventTask][] = [];
@@ -454,6 +472,7 @@ export function useGigTodos(eventId: string | null | undefined, event: { date?: 
       key: `todo:${id}`,
       label: task.title,
       message: t('“{title}” removed', { title: task.title }),
+      keep: todoOp(g.eventId, id, { drafts: [], originalIds: [id], eventDate: g.date }),
       run: () => takeOut(g, [id]),
       restore: () => {
         k.hidden.delete(id);
@@ -467,7 +486,8 @@ export function useGigTodos(eventId: string | null | undefined, event: { date?: 
     const k = kept(g.eventId);
     ids.forEach((id) => k.hidden.add(id));
     emit();
-    void takeOut(g, ids).then(({ error: e }) => {
+    const held = ids.map((id) => hold(todoOp(g.eventId, id, { drafts: [], originalIds: [id], eventDate: g.date })));
+    void takeOut(g, ids).finally(() => held.forEach((h) => h?.done())).then(({ error: e }) => {
       if (!e) return;
       ids.forEach((id) => k.hidden.delete(id));
       emit();

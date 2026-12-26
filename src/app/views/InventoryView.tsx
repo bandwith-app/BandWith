@@ -38,6 +38,7 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { NextGigGear } from '@/app/components/gear/NextGigGear';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
+import { deleteOp, isGone, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
 import { flushDeletes, isDeleting, scheduleDelete } from '@/lib/deferredDelete';
 import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
@@ -191,7 +192,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     else {
       if (!at) freshFor.current = bandId;
       setSavedAt(at ?? null);
-      setItems(data || []);
+      setItems(withoutGone('gear', data || []));
     }
     setLoading(false);
   }, [bandId]);
@@ -223,9 +224,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     if (error) setKitsError(true);
     else if (data) {
       if (!kitsFrom) kitsFor.current = bandId;
-      setKits(data.kits);
-      setLinks(data.links);
-      setUses(data.uses);
+      // The copy kept on this device may have one deleted here since.
+      setKits(withoutGone('kit', data.kits));
+      setLinks(data.links.filter((l) => !isGone('kit', l.kit_id)));
+      setUses(data.uses.filter((u) => !isGone('kit', u.kit_id)));
     }
     setGigs(gigRes.data ?? []);
     // A copy can't tell what a delete affects.
@@ -240,6 +242,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     void fetchItems();
     void fetchKits();
   }, savedAt !== null || loadError || kitsError);
+
+  useDeleteRefused(() => {
+    void fetchItems();
+    void fetchKits();
+  });
 
   useEffect(() => {
     if (!tabPicked.current && gigs !== null && !gigs.some((g) => g.date)) setTab('items');
@@ -335,6 +342,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     scheduleDelete({
       key: `kit:${kit.id}`,
       label: kit.name,
+      keep: deleteOp('kit', kit, kit.name),
       // The page may have closed by the time it is deleted.
       run: async () => {
         const out = await deleteKit(kit.id);
@@ -518,6 +526,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     scheduleDelete({
       key: `gear:${item.id}`,
       label: item.name,
+      keep: deleteOp('gear', item, item.name),
       // The page may have closed by the time it is deleted.
       run: async () => {
         const out = await deleteInventoryItem(item.id);

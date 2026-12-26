@@ -7,12 +7,16 @@
  * band switch, and when the page it is about opens. One answer per event, so
  * Home and the inbox always say the same thing about it.
  *
+ * It is on this device from the tap (`keep`, heldWrites.ts): the app closed within those 10 s, it is
+ * sent when it opens again, for the day and time the row showed, unless something newer was said.
+ *
  * After it is sent the row stays off the lists until they are read again
  * (`sent`): it never comes back for a moment as still to answer. Not saved: the
  * row is as it was, and `send` has said why.
  */
 import { useSyncExternalStore } from 'react';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
+import type { ToHold } from '@/lib/heldWrites';
 import { flushDelete, isDeleting, scheduleDelete, undoDelete, UNDO_MS } from '@/lib/deferredDelete';
 
 export type RowAnswer = 'yes' | 'no';
@@ -40,8 +44,11 @@ function put(eventId: string, next: GivenAnswer | null) {
   listeners.forEach((l) => l());
 }
 
-/** Answers for an event. `send` saves it, says what went wrong and rejects when nothing was saved. */
-export function giveAnswer(eventId: string, answer: RowAnswer, send: () => Promise<void>): void {
+/**
+ * Answers for an event. `send` saves it, says what went wrong and rejects when nothing was saved
+ * (with `later`: no signal, and what is kept goes by itself).
+ */
+export function giveAnswer(eventId: string, answer: RowAnswer, send: () => Promise<void>, keep?: ToHold): void {
   if (isDeleting(keyOf(eventId))) return;
   const mine: GivenAnswer = { answer, state: 'waiting', dueAt: Date.now() + UNDO_MS };
   put(eventId, mine);
@@ -49,20 +56,25 @@ export function giveAnswer(eventId: string, answer: RowAnswer, send: () => Promi
     key: keyOf(eventId),
     label: '',
     quiet: true,
+    keep,
     run: async () => {
       put(eventId, { ...mine, state: 'sending' });
+      let later = false;
       try {
         await send();
-      } catch {
-        put(eventId, null);
-        return { error: null };
+      } catch (e) {
+        if (!keep || !(e as { later?: boolean } | null)?.later) {
+          put(eventId, null);
+          return { error: null };
+        }
+        later = true;
       }
       const sent: GivenAnswer = { ...mine, state: 'sent' };
       put(eventId, sent);
       setTimeout(() => {
         if (given[eventId] === sent) put(eventId, null);
       }, SETTLE_MS);
-      return { error: null };
+      return { error: null, later };
     },
     restore: () => put(eventId, null),
   });
