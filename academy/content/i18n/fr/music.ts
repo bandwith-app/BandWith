@@ -28,8 +28,8 @@ const music: AreaText = {
           type: "steps",
           title: "Ouvrir le Répertoire",
           items: [
-            "Sur l’accueil, touche **Répertoire** sous **Outils du groupe**.",
-            "Ou touche ton avatar en haut (**Ouvrir profil et compte**) puis **Répertoire** sous **Outils du groupe**.",
+            "Dans la page **Groupe**, touche **Répertoire**.",
+            "En haut, choisis à qui sont les morceaux affichés : au groupe ou **Mes morceaux**, rien qu’à toi (voir [[my-songs]]). Avec plusieurs groupes, **Tous mes groupes** montre tous les morceaux ensemble.",
           ],
         },
         {
@@ -37,10 +37,10 @@ const music: AreaText = {
           title: "Ce qu’il y a à l’écran",
           items: [
             "**Morceaux** et **Setlists** en haut font passer d’une liste à l’autre. Chacun indique combien il y en a.",
-            "Le champ de recherche filtre la liste affichée : **Chercher morceaux, artistes…** cherche dans les titres et les artistes, **Chercher des setlists…** dans les noms de setlists.",
-            "La ligne sous le titre donne les chiffres : le nombre de morceaux et de setlists, le nombre de morceaux prêts et la durée totale de tous les morceaux.",
-            "Chaque ligne affiche le titre, l’artiste et la tonalité, la durée et le BPM. Une étiquette **Suggéré** ou **À l’étude** apparaît quand le morceau n’est pas encore prêt.",
-            "Le bouton rond **Lecture** à gauche d’une ligne lit l’enregistrement du morceau ou ouvre son lien. Il est grisé quand le morceau n’a ni l’un ni l’autre.",
+            "La recherche regarde dans les morceaux du groupe et dans les tiens, et dit où se trouve chacun. Dans **Setlists**, elle cherche les noms de setlist.",
+            "La grande carte montre un morceau que le groupe apprend, pour le reprendre tout de suite.",
+            "Chaque ligne montre le titre, l’artiste, la tonalité, le BPM et la durée. **Suggéré** ou **À l’étude** vient en premier quand le morceau n’est pas encore prêt.",
+            "Sur téléphone, **Lire** à gauche de la ligne joue l’enregistrement du morceau ou ouvre son lien.",
             "Touche ailleurs sur la ligne pour ouvrir la page du morceau (voir [[song-menu-actions]]).",
             "Au-dessus des morceaux, les admins voient **Suggestions des membres** quand quelque chose attend d’être examiné ; les membres voient toujours **Mes suggestions** (voir [[review-song-suggestions]] et [[suggest-a-change-to-a-song]]). Une ligne **À travailler** s’y affiche aussi quand des morceaux ont des notes de répétition ouvertes pour toi ou pour le groupe : elle ouvre la page **À travailler**.",
           ],
@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Statut", "Signification"],
           rows: [
-            ["**Prêt**", "Le groupe le joue. Les morceaux ajoutés par un admin commencent ici."],
-            ["**À l’étude**", "Le groupe le travaille. Une suggestion approuvée et une liste de morceaux importée commencent ici."],
+            ["**Prêt**", "Le groupe le joue."],
+            ["**À l’étude**", "Le groupe y travaille. Les nouveaux morceaux, les suggestions approuvées et une liste importée commencent ici, sauf si on choisit **Prêt**."],
             ["**Suggéré**", "Un membre l’a proposé. Il attend qu’un admin l’approuve ou le refuse."],
           ],
         },
@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient le titre, la ligne de chiffres, la recherche, les onglets **Morceaux** et **Setlists** avec leurs compteurs, les filtres par statut (**Tout**, **Prêt**, **À l’étude**, et **Suggéré** quand il y a des morceaux suggérés), la ligne des suggestions, les chiffres **Prêt**, **À l’étude** et **Durée totale**, et **Ajouter le morceau** tout en bas. Les morceaux sont des lignes simples avec artiste · tonalité · BPM et un point de statut. Le morceau ou la setlist ouverts s’affichent à côté de la liste, et leur ligne est marquée d’une coche. En portrait, les onglets sont en haut, les morceaux forment un tableau avec les colonnes **Tonalité**, **Tempo** et **Statut**, et le morceau ou la setlist ouverts glissent sur la liste depuis la droite." },
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, **Morceaux** et **Setlists**, les filtres par statut et **Ajouter le morceau** ; le morceau ou la setlist ouverts sont à côté de la liste. En portrait, les morceaux forment un tableau avec **Tonalité**, **Tempo**, **Statut** et **Durée**, et le morceau ouvert glisse par-dessus." },
             { devices: ["duoBook", "duoLand"], text: "Le Répertoire est la page de gauche : l’en-tête, la recherche avec **Ajouter le morceau** à côté, les onglets, les filtres et la liste. Les lignes de morceau affichent artiste · tonalité · BPM sur une ligne. La page de droite montre le morceau ou la setlist ouverts ; tant que rien n’est ouvert, elle indique « Touchez un morceau pour l’écouter, ouvrir les paroles ou le modifier. »" },
             { devices: ["duoLaptop"], text: "La carte **Répertoire du groupe** passe sur la moitié haute (l’écran d’affichage), et les listes restent sur la moitié basse." },
           ],
@@ -948,10 +948,10 @@ const music: AreaText = {
           type: "steps",
           title: "Ajouter une note",
           items: [
-            "Ouvre le morceau dans le lecteur (**Paroles** ou **Grille d’accords**) ou dans le Live.",
-            "Touche **Ajouter une note** (dans le Live, **Note**). **Mes notes** s’activent toutes seules ; la première fois, une feuille explique à quoi elles servent : touche **Compris**.",
+            "Ouvre la page du morceau ou Live. Maintiens une ligne, ou une mesure de la grille, une demi-seconde, puis touche **Note pour moi**.",
+            "Ou touche **Ajouter une note** : c’est dans **Mes réglages**, dans le menu du morceau (dans Live, le bouton est **Note**). **Mes notes** s’activent toutes seules ; la première fois, une feuille explique ce que c’est : touche **Compris**.",
             "Une barre en bas de l’écran indique **Touche la ligne où tu veux la note** : touche la ligne voulue, ou **Tout le morceau** pour une note sur tout le morceau. **Annuler** pour sortir.",
-            "Plus rapide : garde le doigt sur une ligne une demi-seconde. **Note sur cette ligne** s’ouvre : touche **Note pour moi**. Quand tu mènes un morceau dans le Live, garder le doigt sur une ligne propose plutôt de déplacer le groupe : touche **Options**, puis **Note**.",
+            "Quand tu mènes un morceau dans Live, maintenir une ligne propose plutôt de déplacer le groupe : touche **Options**, puis **Note**.",
             "Le même menu copie les paroles : **Copier la ligne** ou **Copier toutes les paroles** (avec Mes notes activées, garder le doigt sur une ligne ouvre ce menu au lieu de sélectionner le texte).",
             "Pour une ligne, choisis sur quoi porte la note : **Toute la ligne**, un de ses mots ou un de ses accords.",
             "Écris dans **Ma note** et touche **Enregistrer la note**.",
@@ -1032,7 +1032,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche le morceau, puis **Suggérer une modification** en bas de sa page. Sur un écran étroit, c’est dans **Options** (•••).",
+            "Dans le répertoire, touche le morceau, ouvre le menu, puis **Options** et **Suggérer une modification**.",
             "Choisis **Paroles ou accords**, **Tonalité, tempo ou durée** ou **Note pour le groupe**. Tu peux en remplir plusieurs : chaque onglet rempli affiche un chiffre sur son bouton, comme **Note pour le groupe · 1**.",
             "Pour une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, règle **Tonalité**, **BPM** ou **Durée** : la ligne en dessous résume ce qui change, par exemple « BPM : de 96 à 104 ». L’admin voit les nouvelles valeurs et les applique avec **Appliquer dans Infos du morceau**.",
             "Pour les paroles ou les accords, modifie le texte dans **Paroles avec accords**. Les accords se mettent entre crochets avant le mot : [Am]mot. La ligne sous la zone résume ce que tu as changé, par exemple « Accords modifiés sur 2 lignes ».",
@@ -1432,7 +1432,7 @@ const music: AreaText = {
           head: ["Action", "Admin", "Membre"],
           rows: [
             ["Lire tous les morceaux, paroles, accords et fichiers", "Oui", "Oui"],
-            ["Ajouter un morceau à la bibliothèque", "Oui, en Prêt", "Le suggère, en Suggéré"],
+            ["Ajouter un morceau à la bibliothèque", "Oui, en apprentissage ou prêt", "Le suggère, en Suggéré"],
             ["Modifier, transposer pour le groupe, modifier les accords, supprimer un morceau", "Oui", "Non : suggère une modification"],
             ["Importer une liste de morceaux", "Oui", "Non"],
             ["Examiner les suggestions", "Oui, toutes celles du groupe", "Ne voit que les siennes"],
@@ -1723,12 +1723,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre la page du morceau, touche **Éditeur**, puis **Expert** et l’onglet **Minutage**. Si le morceau n’a pas encore de BPM, règle-le sous **BPM**.",
+            "Dans la page du morceau, touche **Modifier**, puis **Tempo et bande-son** dans **Détails**. Le BPM est juste au-dessus.",
             "Choisis la **Mesure** : 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
-            "Sous **Décompte : les clics avant de commencer**, choisis **1 mesure** ou **2 mesures**. Deux mesures conviennent aux morceaux lents : la première mesure compte à mi-tempo.",
-            "La ligne en dessous indique où le groupe entre. **Première note sur le temps 1** est le premier temps de la mesure. Si le morceau commence plus tôt, touche − (**Un temps plus tôt**) : en 4/4, **Première note sur le temps 4** est un temps avant la mesure. Touche + (**Un temps plus tard**) pour revenir.",
-            "Si le morceau se joue avec une bande, active **Joué avec une bande** : le groupe suit l’ordre de l’enregistrement, et la bande démarre calée sur la mesure 1 après le décompte.",
-            "Touche **Enregistrer** en bas : le BPM, la mesure et le décompte sont enregistrés ensemble.",
+            "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**. Deux mesures conviennent aux morceaux lents : la première compte à demi-tempo.",
+            "**Où commence le morceau** dit où le groupe entre. **Première note sur le temps 1** est le premier temps de la mesure. Si le morceau commence plus tôt, touche **Un temps plus tôt** : en 4/4, **Première note sur le temps 4** est un temps avant la mesure.",
+            "Sous **Comment vous le jouez**, choisis **Avec une bande-son** si une bande-son vous accompagne : le groupe suit l’ordre de l’enregistrement, et la bande démarre calée sur la mesure 1 après le décompte.",
+            "**Suivre l’enregistrement** contient les changements de tempo, les parties du morceau et le calage des paroles. Chacun a sa fenêtre et s’enregistre tout de suite. Pour le reste, touche **Enregistrer** en haut.",
           ],
         },
         {

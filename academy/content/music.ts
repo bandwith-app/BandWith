@@ -38,8 +38,8 @@ const music: AreaModule = {
           type: "steps",
           title: "Open the Repertoire",
           items: [
-            "On Home, tap **Repertoire** under **Band tools**.",
-            "Or tap your avatar at the top (**Open Identity and Account Hub**) and tap **Repertoire** under **Band tools**.",
+            "On the **Band** page, tap **Repertoire**.",
+            "At the top, pick whose songs you see: the band's or **My songs**, yours alone (see [[my-songs]]). With more than one band, **All my bands** shows every song together.",
           ],
         },
         {
@@ -47,10 +47,10 @@ const music: AreaModule = {
           title: "What is on the screen",
           items: [
             "**Songs** and **Setlists** at the top switch between the two lists. Each shows how many there are.",
-            "The search field filters the list you are on: **Search songs, artists…** matches titles and artists, **Search setlists…** matches setlist names.",
-            "The line under the title gives the numbers: how many songs and setlists there are, how many songs are ready, and the total duration of all songs.",
-            "Each song row shows the title, the artist and key, the duration and the BPM. A **Suggested** or **Learning** tag shows when the song is not ready yet.",
-            "The round **Play** button at the left of a row plays the song's recording or opens its link. It is grayed out when the song has neither.",
+            "The search looks in the band's songs and in yours, and says where each one is. On **Setlists** it matches setlist names.",
+            "The large card shows a song the band is learning, to pick up where you left it.",
+            "Each row shows the title, the artist, the key, the BPM and the length. **Suggested** or **Learning** comes first when the song isn't ready yet.",
+            "On a phone, **Play** at the left of a row plays the song's recording or opens its link.",
             "Tap anywhere else on a song row to open the song's page (see [[song-menu-actions]]).",
             "Above the songs, admins see **Suggestions from members** when something waits for review; members always see **My suggestions** (see [[review-song-suggestions]] and [[suggest-a-change-to-a-song]]). A **To practice** row shows there too when songs have open rehearsal notes for you or the band: it opens the **To practice** page.",
           ],
@@ -59,8 +59,8 @@ const music: AreaModule = {
           type: "table",
           head: ["Status", "Meaning"],
           rows: [
-            ["**Ready**", "The band plays it. Songs an admin adds start here."],
-            ["**Learning**", "The band is working on it. An approved suggestion and an imported song list start here."],
+            ["**Ready**", "The band plays it."],
+            ["**Learning**", "The band is working on it. New songs, approved suggestions and an imported song list start here, unless **Ready** is picked."],
             ["**Suggested**", "A member proposed it. It waits for an admin to approve or reject it."],
           ],
         },
@@ -75,7 +75,7 @@ const music: AreaModule = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "In landscape, a rail on the left holds the title, the numbers line, the search, the **Songs** and **Setlists** tabs with their counts, the status filters (**All**, **Ready**, **Learning**, and **Suggested** when there are suggested songs), the suggestions row, the **Ready**, **Learning** and **Total duration** numbers, and **Add song** at its foot. Songs are flat rows with artist · key · BPM and a status dot. The open song or setlist shows beside the list, and its row is marked with a check. In portrait, the tabs run across the top, the songs are a table with **Key**, **Tempo** and **Status** columns, and the open song or setlist slides over the list from the right." },
+            { devices: ["tablet"], text: "In landscape, a column on the left holds the search, **Songs** and **Setlists**, the filters by status and **Add song**; the open song or setlist shows beside the list. In portrait, the songs are a table with **Key**, **Tempo**, **Status** and **Length**, and the open song slides over it." },
             { devices: ["duoBook", "duoLand"], text: "The Repertoire is the left page: the header, the search with **Add song** beside it, the tabs, the filters and the list. Song rows show artist · key · BPM on one line. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”" },
             { devices: ["duoLaptop"], text: "The **Band repertoire** card moves to the top half (the Display), and the lists stay on the bottom half." },
           ],
@@ -953,10 +953,10 @@ const music: AreaModule = {
           type: "steps",
           title: "Add a note",
           items: [
-            "Open the song in the reader (**Lyrics** or **Chord chart**) or in Live.",
-            "Tap **Add note** (in Live, **Note**). **My notes** turn on by themselves; the first time a sheet explains what they are: tap **Got it**.",
+            "Open the song's page or Live. Hold a line, or a bar of the chart, for half a second, then tap **Note for me**.",
+            "Or tap **Add note**: in **My setup**, in the song's menu (in Live the button is **Note**). **My notes** turn on by themselves; the first time a sheet explains what they are: tap **Got it**.",
             "A bar at the bottom of the screen says **Tap the line for your note**: tap the line you want, or **Whole song** for a note on the whole song. **Cancel** stops.",
-            "Quicker: hold a line for half a second. **Note on this line** opens: tap **Note for me**. While you lead a song in Live, holding a line asks to move the band instead: tap **Options**, then **Note**.",
+            "While you lead a song in Live, holding a line asks to move the band instead: tap **Options**, then **Note**.",
             "The same menu copies the words: **Copy line** or **Copy all lyrics** (with My notes on, holding a line opens this menu instead of selecting the text).",
             "For a line, choose what the note is on: **Whole line**, one of its words, or one of its chords.",
             "Type in **My note** and tap **Save note**.",
@@ -1037,7 +1037,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song, then tap **Suggest a change** at the bottom of its page. On a narrow screen it is in **Options** (•••).",
+            "In the Repertoire, tap the song, open the menu, then **Options** and **Suggest a change**.",
             "Choose **Lyrics or chords**, **Key, tempo or length** or **Note for the band**. You can fill in more than one: each tab you filled shows a count on its button, like **Note for the band · 1**.",
             "For a new key, tempo or length, set **Key**, **BPM** or **Duration**: the line under them says what changes, for example “BPM: 96 to 104”. The admin sees the new values and taps **Apply in Song info** to set them.",
             "For lyrics or chords, change the text in **Lyrics with chords**. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example “Chords changed on 2 lines”.",
@@ -1435,7 +1435,7 @@ const music: AreaModule = {
           head: ["Action", "Admin", "Member"],
           rows: [
             ["Read every song, lyrics, chords and files", "Yes", "Yes"],
-            ["Add a song to the library", "Yes, as Ready", "Suggests it, as Suggested"],
+            ["Add a song to the library", "Yes, as Learning or Ready", "Suggests it, as Suggested"],
             ["Edit, transpose for the band, edit chords, delete a song", "Yes", "No: suggests a change"],
             ["Import a song list", "Yes", "No"],
             ["Review suggestions", "Yes, all of the band's", "Sees only their own"],
@@ -1730,12 +1730,12 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the song's page, tap **Editor**, then **Expert** and the **Timing** tab. If the song has no BPM yet, set it under **BPM**.",
+            "On the song's page, tap **Edit song**, then **Tempo & track** in **Details**. The BPM is just above it.",
             "Pick the **Time signature**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.",
-            "Under **Count-in: clicks before you start**, pick **1 bar** or **2 bars**. Two bars suit slow songs: the first bar counts in half time.",
-            "The line below says where the band comes in. **First note on beat 1** is the first beat of the bar. If the song starts earlier, tap − (**One beat earlier**): in 4/4, **First note on beat 4** is one beat before the bar. Tap + (**One beat later**) to go back.",
-            "If the song is played with a backing track, turn on **Played with a backing track**: the band follows the recording's order, and the track starts lined up with bar 1 after the count-in.",
-            "Tap **Save** at the bottom: the BPM, the time signature and the count-in are saved together.",
+            "Under **Count-in**, pick **1 bar** or **2 bars**. Two bars suit slow songs: the first bar counts in half time.",
+            "**Where the song starts** says where the band comes in. **First note on beat 1** is the first beat of the bar. If the song starts earlier, tap **One beat earlier**: in 4/4, **First note on beat 4** is one beat before the bar.",
+            "Under **How you play it**, pick **With a track** if a backing track plays along: the band then follows the recording's order, and the track starts lined up with bar 1 after the count-in.",
+            "**Following the recording** has the tempo changes, the song parts and the lyrics timing. Each has its own window and saves right away. For the rest, tap **Save** at the top.",
           ],
         },
         {

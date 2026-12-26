@@ -28,8 +28,8 @@ const music: AreaText = {
           type: "steps",
           title: "Aprire il Repertorio",
           items: [
-            "Nella Home, tocca **Repertorio** sotto **Strumenti della band**.",
-            "Oppure tocca il tuo avatar in alto (**Apri profilo e account**) e tocca **Repertorio** sotto **Strumenti della band**.",
+            "Nella pagina **Band**, tocca **Repertorio**.",
+            "In alto scegli di chi sono i brani che vedi: della band o **I miei brani**, solo tuoi (vedi [[my-songs]]). Con più di una band, **Tutte le mie band** mostra tutti i brani insieme.",
           ],
         },
         {
@@ -37,10 +37,10 @@ const music: AreaText = {
           title: "Cosa c’è sulla schermata",
           items: [
             "**Brani** e **Scalette** in alto passano da un elenco all’altro. Ognuno mostra quanti elementi contiene.",
-            "Il campo di ricerca filtra l’elenco in cui sei: **Cerca brani, artisti…** cerca nei titoli e negli artisti, **Cerca scalette…** nei nomi delle scalette.",
-            "La riga sotto il titolo riporta i numeri: quanti brani e quante scalette ci sono, quanti brani sono pronti e la durata totale di tutti i brani.",
-            "Ogni riga mostra il titolo, l’artista e la tonalità, la durata e il BPM. Un’etichetta **Proposto** o **In studio** compare quando il brano non è ancora pronto.",
-            "Il pulsante rotondo **Riproduci** a sinistra della riga fa partire la registrazione del brano o ne apre il link. È grigio quando il brano non ha né l’una né l’altro.",
+            "La ricerca guarda nei brani della band e nei tuoi, e dice dove si trova ognuno. In **Scalette** cerca i nomi delle scalette.",
+            "La scheda grande mostra un brano che la band sta imparando, per riprenderlo subito.",
+            "Ogni riga mostra titolo, artista, tonalità, BPM e durata. **Proposto** o **In studio** viene per primo quando il brano non è ancora pronto.",
+            "Sul telefono, **Riproduci** a sinistra della riga suona la registrazione del brano o apre il suo link.",
             "Tocca un altro punto della riga per aprire la pagina del brano (vedi [[song-menu-actions]]).",
             "Sopra i brani, gli admin vedono **Suggerimenti dei membri** quando c’è qualcosa da rivedere; i membri vedono sempre **I miei suggerimenti** (vedi [[review-song-suggestions]] e [[suggest-a-change-to-a-song]]). Lì compare anche una riga **Da studiare** quando ci sono brani con note di prova aperte per te o per la band: apre la pagina **Da studiare**.",
           ],
@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Stato", "Significato"],
           rows: [
-            ["**Pronto**", "La band lo suona. I brani aggiunti da un admin partono da qui."],
-            ["**In studio**", "La band ci sta lavorando. Un suggerimento approvato e una lista di brani importata partono da qui."],
+            ["**Pronto**", "La band lo suona."],
+            ["**In studio**", "La band ci sta lavorando. I brani nuovi, le proposte approvate e una lista importata partono da qui, se non si sceglie **Pronto**."],
             ["**Proposto**", "L’ha proposto un membro. Aspetta che un admin lo approvi o lo rifiuti."],
           ],
         },
@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "In orizzontale, una colonna a sinistra contiene il titolo, la riga dei numeri, la ricerca, le schede **Brani** e **Scalette** con i loro conteggi, i filtri per stato (**Tutto**, **Pronto**, **In studio**, e **Proposto** quando ci sono brani proposti), la riga dei suggerimenti, i numeri **Pronto**, **In studio** e **Durata totale**, e in fondo **Aggiungi brano**. I brani sono righe semplici con artista · tonalità · BPM e un pallino di stato. Il brano o la scaletta aperti stanno accanto all’elenco, e la loro riga è segnata con una spunta. In verticale, le schede stanno in alto, i brani sono una tabella con le colonne **Tonalità**, **Tempo** e **Stato**, e il brano o la scaletta aperti scorrono sopra l’elenco da destra." },
+            { devices: ["tablet"], text: "In orizzontale, una colonna a sinistra tiene la ricerca, **Brani** e **Scalette**, i filtri per stato e **Aggiungi brano**; il brano o la scaletta aperti sono accanto alla lista. In verticale, i brani sono una tabella con **Tonalità**, **Tempo**, **Stato** e **Durata**, e il brano aperto ci scorre sopra." },
             { devices: ["duoBook", "duoLand"], text: "Il Repertorio è la pagina di sinistra: l’intestazione, la ricerca con **Aggiungi brano** accanto, le schede, i filtri e l’elenco. Le righe dei brani mostrano artista · tonalità · BPM su una riga. La pagina di destra mostra il brano o la scaletta aperti; finché non ne apri uno dice “Tocca un brano per ascoltarlo, aprire il testo o modificarlo.”" },
             { devices: ["duoLaptop"], text: "La scheda **Repertorio della band** passa nella metà superiore (il Display) e gli elenchi restano nella metà inferiore." },
           ],
@@ -948,10 +948,10 @@ const music: AreaText = {
           type: "steps",
           title: "Aggiungere una nota",
           items: [
-            "Apri il brano nel lettore (**Testo** o **Griglia accordi**) o in Live.",
-            "Tocca **Aggiungi nota** (in Live, **Nota**). **Le mie note** si attivano da sole; la prima volta un foglio spiega cosa sono: tocca **Ho capito**.",
+            "Apri la pagina del brano o Live. Tieni premuta una riga, o una battuta della griglia, per mezzo secondo, poi tocca **Nota per me**.",
+            "Oppure tocca **Aggiungi nota**: è in **Le mie impostazioni**, nel menu del brano (in Live il pulsante è **Nota**). **Le mie note** si accendono da sole; la prima volta un foglio spiega cosa sono: tocca **Ho capito**.",
             "Una barra in fondo allo schermo dice **Tocca la riga dove vuoi la nota**: tocca la riga che vuoi, oppure **Tutto il brano** per una nota su tutto il brano. **Annulla** per uscire.",
-            "Più veloce: tieni premuta una riga per mezzo secondo. Si apre **Nota su questa riga**: tocca **Nota per me**. Mentre guidi un brano in Live, tenere premuta una riga chiede invece di spostare la band: tocca **Opzioni**, poi **Nota**.",
+            "Mentre guidi un brano in Live, tenere premuta una riga chiede invece di spostare la band: tocca **Opzioni**, poi **Nota**.",
             "Lo stesso menu copia le parole: **Copia la riga** o **Copia tutto il testo** (con Le mie note attive, tenere premuta una riga apre questo menu invece di selezionare il testo).",
             "Per una riga, scegli a cosa si riferisce la nota: **Tutta la riga**, una delle sue parole o uno dei suoi accordi.",
             "Scrivi in **La mia nota** e tocca **Salva nota**.",
@@ -1032,7 +1032,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca il brano, poi **Suggerisci una modifica** in fondo alla sua pagina. Su uno schermo stretto è in **Opzioni** (•••).",
+            "Nel repertorio, tocca il brano, apri il menu, poi **Opzioni** e **Suggerisci una modifica**.",
             "Scegli **Testo o accordi**, **Tonalità, tempo o durata** oppure **Nota per la band**. Puoi compilarne più di uno: ogni scheda compilata mostra un numero sul suo pulsante, come **Nota per la band · 1**.",
             "Per una nuova tonalità, un nuovo tempo o una nuova durata, imposta **Tonalità**, **BPM** o **Durata**: la riga sotto dice cosa cambia, per esempio “BPM: da 96 a 104”. L’admin vede i nuovi valori e li applica con **Applica in Info sul brano**.",
             "Per testo o accordi, cambia il testo in **Testo con accordi**. Gli accordi vanno tra parentesi quadre prima della parola: [Am]parola. La riga sotto la casella dice cosa hai cambiato, per esempio “Accordi cambiati su 2 righe”.",
@@ -1432,7 +1432,7 @@ const music: AreaText = {
           head: ["Azione", "Admin", "Membro"],
           rows: [
             ["Leggere tutti i brani, testi, accordi e file", "Sì", "Sì"],
-            ["Aggiungere un brano alla libreria", "Sì, come Pronto", "Lo suggerisce, come Proposto"],
+            ["Aggiungere un brano alla libreria", "Sì, come In studio o Pronto", "Lo suggerisce, come Proposto"],
             ["Modificare, trasporre per la band, modificare gli accordi, eliminare un brano", "Sì", "No: suggerisce una modifica"],
             ["Importare una lista di brani", "Sì", "No"],
             ["Rivedere i suggerimenti", "Sì, tutti quelli della band", "Vede solo i propri"],
@@ -1727,12 +1727,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri la pagina del brano, tocca **Editor**, poi **Esperto** e la scheda **Tempi**. Se il brano non ha ancora un BPM, impostalo in **BPM**.",
+            "Nella pagina del brano, tocca **Modifica**, poi **Tempo e base** in **Dettagli**. Il BPM è poco sopra.",
             "Scegli il **Tempo (metro)**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
-            "Sotto **Conteggio: i click prima di partire**, scegli **1 battuta** o **2 battute**. Due battute vanno bene per i brani lenti: la prima battuta conta a metà tempo.",
-            "La riga sotto dice dove entra la band. **Prima nota sul tempo 1** è il primo movimento della battuta. Se il brano parte prima, tocca − (**Un movimento prima**): in 4/4, **Prima nota sul tempo 4** è un movimento prima della battuta. Tocca + (**Un movimento dopo**) per tornare indietro.",
-            "Se il brano si suona con una base, attiva **Suonato con una base**: la band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il conteggio.",
-            "Tocca **Salva** in basso: BPM, tempo (metro) e conteggio si salvano insieme.",
+            "In **Conteggio**, scegli **1 battuta** o **2 battute**. Due battute vanno bene per i brani lenti: la prima conta a metà tempo.",
+            "**Dove parte il brano** dice dove entra la band. **Prima nota sul battito 1** è il primo battito della battuta. Se il brano parte prima, tocca **Un movimento prima**: in 4/4, **Prima nota sul battito 4** è un battito prima della battuta.",
+            "In **Come lo suonate**, scegli **Con una base** se si suona su una base: la band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il conteggio.",
+            "**Seguire la registrazione** ha i cambi di tempo, le parti del brano e i tempi del testo. Ognuno ha la sua finestra e salva subito. Per il resto, tocca **Salva** in alto.",
           ],
         },
         {

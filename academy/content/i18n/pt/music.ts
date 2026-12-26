@@ -28,8 +28,8 @@ const music: AreaText = {
           type: "steps",
           title: "Abrir o Repertório",
           items: [
-            "Na tela Início, toque em **Repertório** em **Ferramentas da banda**.",
-            "Ou toque no seu avatar no alto (**Abrir perfil e conta**) e toque em **Repertório** em **Ferramentas da banda**.",
+            "Na página **Banda**, toque em **Repertório**.",
+            "No alto você escolhe de quem são as músicas: da banda ou **Minhas músicas**, só suas (veja [[my-songs]]). Com mais de uma banda, **Todas as minhas bandas** mostra todas as músicas juntas.",
           ],
         },
         {
@@ -37,10 +37,10 @@ const music: AreaText = {
           title: "O que tem na tela",
           items: [
             "**Músicas** e **Setlists**, no alto, alternam entre as duas listas. Cada uma mostra quantos itens tem.",
-            "O campo de busca filtra a lista em que você está: **Buscar músicas, artistas…** procura em títulos e artistas, **Buscar setlists…** procura nos nomes das setlists.",
-            "A linha abaixo do título traz os números: quantas músicas e setlists existem, quantas músicas estão prontas e a duração total de todas as músicas.",
-            "Cada linha de música mostra o título, o artista e o tom, a duração e o BPM. Uma etiqueta **Sugerida** ou **Aprendendo** aparece quando a música ainda não está pronta.",
-            "O botão redondo **Tocar**, à esquerda da linha, toca a gravação da música ou abre o link dela. Ele fica cinza quando a música não tem nenhum dos dois.",
+            "A busca olha nas músicas da banda e nas suas, e diz onde está cada uma. Em **Setlists**, ela procura pelo nome da setlist.",
+            "O cartão grande mostra uma música que a banda está aprendendo, para retomar na hora.",
+            "Cada linha mostra o título, o artista, o tom, o BPM e a duração. **Sugerida** ou **Aprendendo** vem primeiro quando a música ainda não está pronta.",
+            "No celular, **Reproduzir** à esquerda da linha toca a gravação da música ou abre o link dela.",
             "Toque em qualquer outro ponto da linha para abrir a página da música (veja [[song-menu-actions]]).",
             "Acima das músicas, os admins veem **Sugestões dos membros** quando há algo para revisar; os membros sempre veem **Minhas sugestões** (veja [[review-song-suggestions]] e [[suggest-a-change-to-a-song]]). Uma linha **Para praticar** também aparece ali quando há músicas com notas de ensaio abertas para você ou para a banda: ela abre a página **Para praticar**.",
           ],
@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Status", "Significado"],
           rows: [
-            ["**Pronta**", "A banda toca. As músicas que um admin adiciona começam aqui."],
-            ["**Aprendendo**", "A banda está trabalhando nela. Uma sugestão aprovada e uma lista de músicas importada começam aqui."],
+            ["**Pronta**", "A banda toca essa música."],
+            ["**Aprendendo**", "A banda está trabalhando nela. Músicas novas, sugestões aprovadas e uma lista importada começam aqui, a não ser que se escolha **Pronta**."],
             ["**Sugerida**", "Um membro propôs. Espera um admin aprovar ou recusar."],
           ],
         },
@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Deitado, uma coluna à esquerda traz o título, a linha de números, a busca, as abas **Músicas** e **Setlists** com suas contagens, os filtros por status (**Tudo**, **Pronta**, **Aprendendo** e **Sugerida** quando há músicas sugeridas), a linha das sugestões, os números **Pronta**, **Aprendendo** e **Duração total** e, no pé, **Adicionar música**. As músicas são linhas simples com artista · tom · BPM e um ponto de status. A música ou a setlist aberta aparece ao lado da lista, e a linha dela fica marcada com um visto. Em pé, as abas ficam no alto, as músicas viram uma tabela com as colunas **Tom**, **Andamento** e **Status**, e a música ou a setlist aberta desliza sobre a lista a partir da direita." },
+            { devices: ["tablet"], text: "Na horizontal, uma coluna à esquerda tem a busca, **Músicas** e **Setlists**, os filtros por status e **Adicionar música**; a música ou a setlist aberta fica ao lado da lista. Na vertical, as músicas são uma tabela com **Tom**, **Andamento**, **Status** e **Duração**, e a música aberta desliza por cima." },
             { devices: ["duoBook", "duoLand"], text: "O Repertório é a página da esquerda: o cabeçalho, a busca com **Adicionar música** ao lado, as abas, os filtros e a lista. As linhas de música mostram artista · tom · BPM numa linha só. A página da direita mostra a música ou a setlist aberta; até você abrir uma, ela diz “Toque em uma música para ouvi-la, abrir a letra ou editá-la.”" },
             { devices: ["duoLaptop"], text: "O cartão **Repertório da banda** vai para a metade de cima (o Display), e as listas ficam na metade de baixo." },
           ],
@@ -948,10 +948,10 @@ const music: AreaText = {
           type: "steps",
           title: "Adicionar uma nota",
           items: [
-            "Abra a música no leitor (**Letra** ou **Grade de acordes**) ou no Live.",
-            "Toque em **Adicionar nota** (no Live, **Nota**). **Minhas notas** ligam sozinhas; na primeira vez, uma janela explica o que são: toque em **Entendi**.",
+            "Abra a página da música ou o Live. Segure uma linha, ou um compasso da grade, por meio segundo e toque em **Nota para mim**.",
+            "Ou toque em **Adicionar nota**: fica em **Meus ajustes**, no menu da música (no Live o botão é **Nota**). **Minhas notas** ligam sozinhas; na primeira vez uma folha explica o que são: toque em **Entendi**.",
             "Uma barra embaixo da tela diz **Toque na linha onde você quer a nota**: toque na linha que você quer, ou em **Música inteira** para uma nota na música toda. **Cancelar** sai.",
-            "Mais rápido: segure uma linha por meio segundo. Abre **Nota nesta linha**: toque em **Nota para mim**. Enquanto você conduz uma música no Live, segurar uma linha pergunta se é para mover a banda: toque em **Opções** e depois em **Nota**.",
+            "Enquanto você conduz uma música no Live, segurar uma linha pergunta se quer mover a banda: toque em **Opções** e depois em **Nota**.",
             "O mesmo menu copia a letra: **Copiar a linha** ou **Copiar toda a letra** (com Minhas notas ativadas, segurar uma linha abre este menu em vez de selecionar o texto).",
             "Numa linha, escolha onde fica a nota: **Linha inteira**, uma das palavras ou um dos acordes dela.",
             "Digite em **Minha nota** e toque em **Salvar nota**.",
@@ -1032,7 +1032,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque na música e depois em **Sugerir uma alteração**, embaixo na página dela. Em uma tela estreita, fica em **Opções** (•••).",
+            "No repertório, toque na música, abra o menu, depois **Opções** e **Sugerir uma alteração**.",
             "Escolha **Letra ou cifras**, **Tom, andamento ou duração** ou **Nota para a banda**. Você pode preencher mais de uma: cada aba preenchida mostra um número no botão, como **Nota para a banda · 1**.",
             "Para um novo tom, andamento ou duração, ajuste **Tom**, **BPM** ou **Duração**: a linha embaixo diz o que muda, por exemplo “BPM: de 96 para 104”. O admin vê os novos valores e os aplica com **Aplicar em Informações da música**.",
             "Para letra ou cifras, mude o texto em **Letra com cifras**. Os acordes vão entre colchetes antes da palavra: [Am]palavra. A linha embaixo da caixa diz o que você mudou, por exemplo “Acordes alterados em 2 linhas”.",
@@ -1432,7 +1432,7 @@ const music: AreaText = {
           head: ["Ação", "Admin", "Membro"],
           rows: [
             ["Ler todas as músicas, letras, acordes e arquivos", "Sim", "Sim"],
-            ["Adicionar uma música à biblioteca", "Sim, como Pronta", "Sugere, como Sugerida"],
+            ["Adicionar uma música à biblioteca", "Sim, como aprendendo ou pronta", "Sugere, como Sugerida"],
             ["Editar, transpor para a banda, editar acordes, excluir uma música", "Sim", "Não: sugere uma alteração"],
             ["Importar uma lista de músicas", "Sim", "Não"],
             ["Revisar sugestões", "Sim, todas as da banda", "Vê só as próprias"],
@@ -1723,12 +1723,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra a página da música, toque em **Editor**, depois em **Avançado** e na aba **Tempos**. Se a música ainda não tem BPM, defina-o em **BPM**.",
+            "Na página da música, toque em **Editar música** e depois em **Andamento e base**, em **Detalhes**. O BPM fica logo acima.",
             "Escolha o **Compasso**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
-            "Em **Contagem: cliques antes de começar**, escolha **1 compasso** ou **2 compassos**. Dois compassos combinam com músicas lentas: o primeiro compasso conta em meio tempo.",
-            "A linha embaixo diz onde a banda entra. **Primeira nota no tempo 1** é o primeiro tempo do compasso. Se a música começa antes, toque em − (**Um tempo antes**): em 4/4, **Primeira nota no tempo 4** é um tempo antes do compasso. Toque em + (**Um tempo depois**) para voltar.",
-            "Se a música é tocada com playback, ative **Tocada com playback**: a banda segue a ordem da gravação, e o playback começa alinhado com o compasso 1 depois da contagem.",
-            "Toque em **Salvar**, embaixo: o BPM, o compasso e a contagem são salvos juntos.",
+            "Em **Contagem**, escolha **1 compasso** ou **2 compassos**. Dois compassos combinam com músicas lentas: o primeiro conta em meio tempo.",
+            "**Onde a música começa** diz onde a banda entra. **Primeira nota no tempo 1** é o primeiro tempo do compasso. Se a música começa antes, toque em **Um tempo antes**: em 4/4, **Primeira nota no tempo 4** é um tempo antes do compasso.",
+            "Em **Como vocês tocam**, escolha **Com uma base** se vocês tocam com uma base: a banda segue a ordem da gravação, e a base começa alinhada com o compasso 1 depois da contagem.",
+            "**Seguir a gravação** tem as mudanças de andamento, as partes da música e os tempos da letra. Cada um tem a sua janela e salva na hora. Para o resto, toque em **Salvar** no alto.",
           ],
         },
         {

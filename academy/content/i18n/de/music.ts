@@ -28,8 +28,8 @@ const music: AreaText = {
           type: "steps",
           title: "Repertoire öffnen",
           items: [
-            "Tippe auf Start unter **Band-Werkzeuge** auf **Repertoire**.",
-            "Oder tippe oben auf deinen Avatar (**Profil und Konto öffnen**) und dann unter **Band-Werkzeuge** auf **Repertoire**.",
+            "Tippe auf der Seite **Band** auf **Repertoire**.",
+            "Oben wählst du, wessen Songs du siehst: die der Band oder **Meine Songs**, nur deine (siehe [[my-songs]]). Mit mehreren Bands zeigt **Alle meine Bands** alle Songs zusammen.",
           ],
         },
         {
@@ -37,10 +37,10 @@ const music: AreaText = {
           title: "Was du auf dem Bildschirm siehst",
           items: [
             "**Songs** und **Setlists** oben wechseln zwischen den beiden Listen. Jede zeigt, wie viele es gibt.",
-            "Das Suchfeld filtert die Liste, auf der du gerade bist: **Songs, Künstler suchen…** findet Titel und Künstler, **Setlists suchen…** findet Namen von Setlists.",
-            "Die Zeile unter dem Titel nennt die Zahlen: wie viele Songs und Setlists es gibt, wie viele Songs bereit sind und die Gesamtdauer aller Songs.",
-            "Jede Songzeile zeigt Titel, Künstler und Tonart, die Dauer und das BPM. Ein Etikett **Vorschlag** oder **Wird geübt** erscheint, wenn der Song noch nicht bereit ist.",
-            "Der runde Button **Abspielen** links in einer Zeile spielt die Aufnahme des Songs ab oder öffnet seinen Link. Er ist ausgegraut, wenn der Song beides nicht hat.",
+            "Die Suche schaut in die Songs der Band und in deine und sagt, wo jeder liegt. Unter **Setlists** sucht sie nach den Namen.",
+            "Die große Karte zeigt einen Song, den die Band gerade lernt, zum direkten Weitermachen.",
+            "Jede Zeile zeigt Titel, Künstler, Tonart, BPM und Länge. **Vorschlag** oder **Wird geübt** steht vorn, wenn der Song noch nicht bereit ist.",
+            "Auf dem Handy spielt **Abspielen** links in der Zeile die Aufnahme des Songs ab oder öffnet seinen Link.",
             "Tippe an eine andere Stelle einer Songzeile, um die Seite des Songs zu öffnen (siehe [[song-menu-actions]]).",
             "Über den Songs sehen Admins **Vorschläge der Mitglieder**, wenn etwas auf Prüfung wartet; Mitglieder sehen immer **Meine Vorschläge** (siehe [[review-song-suggestions]] und [[suggest-a-change-to-a-song]]). Dort erscheint auch eine Zeile **Zum Üben**, wenn Songs offene Probennotizen für dich oder die Band haben: Sie öffnet die Seite **Zum Üben**.",
           ],
@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Status", "Bedeutung"],
           rows: [
-            ["**Bereit**", "Die Band spielt ihn. Songs, die ein Admin hinzufügt, starten hier."],
-            ["**Wird geübt**", "Die Band arbeitet daran. Ein angenommener Vorschlag und eine importierte Songliste starten hier."],
+            ["**Bereit**", "Die Band spielt ihn."],
+            ["**Wird geübt**", "Die Band arbeitet daran. Neue Songs, angenommene Vorschläge und eine importierte Liste beginnen hier, außer man wählt **Bereit**."],
             ["**Vorschlag**", "Ein Mitglied hat ihn vorgeschlagen. Er wartet darauf, dass ein Admin ihn annimmt oder ablehnt."],
           ],
         },
@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links den Titel, die Zahlenzeile, die Suche, die Tabs **Songs** und **Setlists** mit ihren Zahlen, die Statusfilter (**Alle**, **Bereit**, **Wird geübt** und **Vorschlag**, wenn es vorgeschlagene Songs gibt), die Zeile mit den Vorschlägen, die Zahlen **Bereit**, **Wird geübt** und **Gesamtdauer** und ganz unten **Song hinzufügen**. Songs sind flache Zeilen mit Interpret · Tonart · BPM und einem Statuspunkt. Der offene Song oder die offene Setlist steht neben der Liste, und die Zeile ist mit einem Häkchen markiert. Im Hochformat liegen die Tabs oben, die Songs sind eine Tabelle mit den Spalten **Tonart**, **Tempo** und **Status**, und der offene Song oder die offene Setlist schiebt sich von rechts über die Liste." },
+            { devices: ["tablet"], text: "Im Querformat stehen links in einer Spalte die Suche, **Songs** und **Setlists**, die Statusfilter und **Song hinzufügen**; der offene Song oder die offene Setlist steht neben der Liste. Im Hochformat sind die Songs eine Tabelle mit **Tonart**, **Tempo**, **Status** und **Dauer**, und der offene Song schiebt sich darüber." },
             { devices: ["duoBook", "duoLand"], text: "Das Repertoire ist die linke Seite: die Kopfzeile, die Suche mit **Song hinzufügen** daneben, die Tabs, die Filter und die Liste. Songzeilen zeigen Interpret · Tonart · BPM in einer Zeile. Die rechte Seite zeigt den offenen Song oder die offene Setlist; solange nichts offen ist, steht dort „Tippe auf einen Song, um ihn abzuspielen, den Text zu öffnen oder ihn zu bearbeiten.“" },
             { devices: ["duoLaptop"], text: "Die Karte **Band-Repertoire** wandert in die obere Hälfte (das Display), die Listen bleiben in der unteren Hälfte." },
           ],
@@ -948,10 +948,10 @@ const music: AreaText = {
           type: "steps",
           title: "Eine Notiz hinzufügen",
           items: [
-            "Öffne den Song im Reader (**Songtext** oder **Akkordchart**) oder in Live.",
-            "Tippe auf **Notiz hinzufügen** (in Live **Notiz**). **Meine Notizen** schalten sich von selbst ein; beim ersten Mal erklärt ein Fenster, was das ist: Tippe auf **Verstanden**.",
+            "Öffne die Seite des Songs oder Live. Halte eine Zeile oder einen Takt im Chart eine halbe Sekunde gedrückt und tippe auf **Notiz für mich**.",
+            "Oder tippe auf **Notiz hinzufügen**: Es steht in **Meine Ansicht**, im Menü des Songs (in Live heißt der Button **Notiz**). **Meine Notizen** gehen von selbst an; beim ersten Mal erklärt ein Blatt, was sie sind: Tippe auf **Verstanden**.",
             "Eine Leiste unten am Bildschirm sagt **Tippe auf die Zeile für deine Notiz**: Tippe auf die gewünschte Zeile oder auf **Ganzer Song** für eine Notiz zum ganzen Song. **Abbrechen** beendet das.",
-            "Schneller: Halte eine Zeile eine halbe Sekunde gedrückt. **Notiz zu dieser Zeile** öffnet sich: Tippe auf **Notiz für mich**. Während du in Live einen Song leitest, fragt das Halten einer Zeile stattdessen, ob die Band dorthin springen soll: Tippe auf **Optionen**, dann auf **Notiz**.",
+            "Wenn du in Live einen Song führst, fragt das Halten einer Zeile stattdessen, ob die Band dorthin springt: Tippe auf **Optionen**, dann auf **Notiz**.",
             "Dasselbe Menü kopiert den Text: **Zeile kopieren** oder **Ganzen Text kopieren** (mit eingeschalteten Meine Notizen öffnet das Halten einer Zeile dieses Menü, statt den Text zu markieren).",
             "Wähle bei einer Zeile, worauf sich die Notiz bezieht: **Ganze Zeile**, eines ihrer Wörter oder einen ihrer Akkorde.",
             "Schreib in **Meine Notiz** und tippe auf **Notiz speichern**.",
@@ -1032,7 +1032,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf den Song, dann unten auf seiner Seite auf **Änderung vorschlagen**. Auf einem schmalen Bildschirm steht es unter **Optionen** (•••).",
+            "Tippe im Repertoire auf den Song, öffne das Menü, dann **Optionen** und **Änderung vorschlagen**.",
             "Wähle **Text oder Akkorde**, **Tonart, Tempo oder Länge** oder **Notiz für die Band**. Du kannst mehr als eins ausfüllen: Jeder ausgefüllte Tab zeigt eine Zahl auf seinem Button, etwa **Notiz für die Band · 1**.",
             "Für eine neue Tonart, ein neues Tempo oder eine neue Länge stellst du **Tonart**, **BPM** oder **Dauer** ein: Die Zeile darunter sagt, was sich ändert, zum Beispiel „BPM: von 96 auf 104“. Der Admin sieht die neuen Werte und übernimmt sie mit **In Song-Infos übernehmen**.",
             "Bei Text oder Akkorden änderst du den Text in **Text mit Akkorden**. Akkorde stehen in Klammern vor dem Wort: [Am]Wort. Die Zeile unter dem Feld sagt, was du geändert hast, zum Beispiel „Akkorde in 2 Zeilen geändert“.",
@@ -1432,7 +1432,7 @@ const music: AreaText = {
           head: ["Aktion", "Admin", "Mitglied"],
           rows: [
             ["Jeden Song, Songtext, Akkorde und Dateien lesen", "Ja", "Ja"],
-            ["Einen Song zur Bibliothek hinzufügen", "Ja, als Bereit", "Schlägt ihn vor, als Vorschlag"],
+            ["Einen Song zur Bibliothek hinzufügen", "Ja, als „wird gelernt“ oder bereit", "Schlägt ihn vor, als Vorschlag"],
             ["Einen Song bearbeiten, für die Band transponieren, Akkorde bearbeiten, löschen", "Ja", "Nein: schlägt eine Änderung vor"],
             ["Eine Songliste importieren", "Ja", "Nein"],
             ["Vorschläge prüfen", "Ja, alle der Band", "Sieht nur die eigenen"],
@@ -1723,12 +1723,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne die Seite des Songs, tippe auf **Editor**, dann auf **Profi** und den Tab **Timing**. Hat der Song noch kein BPM, trag es unter **BPM** ein.",
+            "Tippe auf der Seite des Songs auf **Song ändern**, dann in **Details** auf **Tempo & Playback**. Das Tempo in BPM steht darüber.",
             "Wähle die **Taktart**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8.",
-            "Wähle unter **Einzählen: Klicks vor dem Start** **1 Takt** oder **2 Takte**. Zwei Takte passen zu langsamen Songs: Der erste Takt zählt im halben Tempo.",
-            "Die Zeile darunter sagt, wo die Band einsetzt. **Erster Ton auf Schlag 1** ist der erste Schlag des Takts. Beginnt der Song früher, tippe auf − (**Einen Schlag früher**): Im 4/4 ist **Erster Ton auf Schlag 4** ein Schlag vor dem Takt. Tippe auf + (**Einen Schlag später**), um zurückzugehen.",
-            "Wird der Song mit Playback gespielt, schalte **Mit Playback gespielt** ein: Die Band folgt der Reihenfolge der Aufnahme, und das Playback startet nach dem Einzählen passend zu Takt 1.",
-            "Tippe unten auf **Speichern**: BPM, Taktart und Einzählen werden zusammen gespeichert.",
+            "Wähle unter **Einzählen** **1 Takt** oder **2 Takte**. Zwei Takte passen zu langsamen Songs: Der erste zählt im halben Tempo.",
+            "**Wo der Song einsetzt** sagt, wo die Band einsetzt. **Erster Ton auf Schlag 1** ist der erste Schlag des Takts. Beginnt der Song früher, tippe auf **Einen Schlag früher**: Im 4/4 ist **Erster Ton auf Schlag 4** ein Schlag vor dem Takt.",
+            "Wähle unter **So spielt ihr ihn** **Mit Playback**, wenn ein Playback mitläuft: Die Band folgt dann der Reihenfolge der Aufnahme, und das Playback startet nach dem Einzähler genau auf Takt 1.",
+            "**Der Aufnahme folgen** enthält Tempowechsel, Songteile und Text-Timing. Jedes hat ein eigenes Fenster und speichert sofort. Für den Rest tippst du oben auf **Speichern**.",
           ],
         },
         {
