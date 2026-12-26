@@ -8893,6 +8893,9 @@ const dict: Dictionary = {
   "Tap a chord to change it. To add one, tap a word, then Chord.": "Toca un acorde para cambiarlo. Para añadir uno, toca una palabra y luego Acorde.",
   "To add a chord, tap a word, then Chord.": "Para añadir un acorde, toca una palabra y luego Acorde.",
   "Go back in the song": "Volver atrás en la canción",
+  "Travel fee: check it, the place changed": "Coste del viaje: revísalo, el lugar cambió",
+  "The place changed: travel is worked out again": "El lugar cambió: el viaje se calculó de nuevo",
+  "Keep {amount}": "Dejar {amount}",
 };
 
 export default dict;
