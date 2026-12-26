@@ -8,7 +8,7 @@ import { brokenWords } from '../support/largeText';
  * "Set up"; a tool in use shows its numbers.
  */
 const tools = (app: App) => app.page.getByTestId('band-tools').filter({ visible: true }).first();
-const row = (app: App, name: string) => tools(app).getByRole('button', { name: new RegExp(`^${app.t(name)}\\s`, 'i') });
+const row = (app: App, name: string) => tools(app).getByRole('button', { name: new RegExp(`^${app.t(name)}:?\\s`, 'i') });
 
 /** The demo band with no songs, gear, contracts or lists; its people stay. */
 const emptyBand = (app: App) =>
@@ -24,7 +24,9 @@ test.skip(({ profileId }) => profileId === 'duo-laptop', 'Home is the Band desk 
 
 test('@smoke @desktop a band in use: its numbers, and no "Set up"', async ({ app }) => {
   await tools(app).scrollIntoViewIfNeeded();
-  await expect(row(app, 'Repertoire')).toContainText(/\d/);
+  // 2.0, a phone: one tile per tool, its numbers in the name it is read with; rows write them too.
+  await expect(row(app, 'Repertoire')).toHaveAccessibleName(/\d/);
+  if (!(await tools(app).getByTestId('band-tool-tiles').count())) await expect(row(app, 'Repertoire')).toContainText(/\d/);
   await expect(tools(app).getByText(app.t('Set up'), { exact: true })).toHaveCount(0);
   await expect(tools(app).getByText(app.t('Set these up once. Every gig and rehearsal uses them.'))).toHaveCount(0);
   await app.check('Band tools, a band in use');
