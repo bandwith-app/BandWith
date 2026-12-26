@@ -58,7 +58,8 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
   const size = tri && canTriplet(staff, len) ? tripletOf(len) : dot && len > 3 ? len * 1.5 : len, next = cur < total(staff) ? snap(notes, staff, cur, size) : null;
   const tooBig = () => setTold(t('The chart has no room left. Take a phrase out, or write a shorter one.'));
   const put = (p?: Phrase) => { setTold(''); const ok = onChange(p); if (!ok) tooBig(); return ok; };
-  const save = (l: Note[], s: Staff = staff, forWhom = name) => put(l.length ? { xml: toXml(l, s, forWhom), bars: s.bars, name: forWhom } : undefined);
+  const inKey = chart.key ? { key: chart.key } : {};
+  const save = (l: Note[], s: Staff = staff, forWhom = name) => put(l.length ? { xml: toXml(l, s, forWhom), bars: s.bars, name: forWhom, ...inKey } : undefined);
   const low = soundsLow(name) && !drums;
   const hear = (n: Pick<Note, 'p' | 'a'>) => void sound([{ t: 0, d: 0.35, m: drums ? undefined : midi(n, staff.fifths) + (staff.tr ?? 0) }], low);
   const halt = () => { stop.current?.(); stop.current = null; setNow(null); };
@@ -189,12 +190,11 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
         <Key label={picked ? t('Make it a rest') : t('Rest')} onClick={rest}><RestSign /></Key>
         {!drums && ([[1, '♯', t('Sharp')], [-1, '♭', t('Flat')], [0, '♮', t('Natural')]] as const).map(([a, g, l]) => <Key key={a} label={l} on={!!heard && alterOf(heard, staff.fifths) === a && (a !== 0 || keyAlter(staff.fifths, heard.p) !== 0)} off={!heard} onClick={() => bend(a)}><span aria-hidden>{g}</span></Key>)}
         <Key label={t('Delete the note')} off={!notes.length} onClick={back}><Trash2 className="w-5 h-5" aria-hidden /></Key>
-        {!wide && !drums && <>
+        {!drums && <>
           <Key label={t('Lower octave')} off={oct <= 1} onClick={() => setOct(oct - 1)}><Minus className="w-4 h-4" aria-hidden /></Key>
           <Key label={t('Higher octave')} off={oct >= 6} onClick={() => setOct(oct + 1)}><Plus className="w-4 h-4" aria-hidden /></Key>
           <span data-oct className="sr-only" aria-live="polite">C{oct}</span>
         </>}
-        {wide && drums && <PillButton size="md" variant="outline" fullWidth={false} className="col-span-3" onClick={() => add({ p: 30 })}>{t('Hit')}</PillButton>}
       </div>
     </div>
   );
@@ -203,9 +203,9 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
   const tone = (m: number) => { const h = spell(m, staff.fifths); if (picked) swap(picked, h.a == null ? { p: h.p, a: undefined } : h); else add(h); };
   const flats = staff.fifths < 0 ? -1 : 1;
   const piano = drums ? <PillButton size="md" variant="outline" onClick={() => add({ p: 30 })}>{t('Hit')}</PillButton> : (
-    <div role="group" aria-label={t('Piano')} data-piano className="relative shrink-0 flex h-[92px] rounded-[10px] overflow-hidden border-[1.5px] border-foreground touch-manipulation select-none">
-      {whites.map((s, i) => { const m = 12 * (oct + 1) + s; return <button key={s} type="button" aria-label={pitchName({ t: 0, len: 0, ...spell(m, 0) }, 0)} onClick={() => tone(m)} className={cn('flex-1 min-w-0 flex items-end justify-center pb-1.5 bw-label-xs bg-background text-foreground active:bg-card', i && 'border-l border-foreground/40')}>{s % 12 === 0 ? `C${oct + s / 12}` : ''}</button>; })}
-      {blacks.map(([s, i]) => { const m = 12 * (oct + 1) + s; return <button key={s} type="button" aria-label={pitchName({ t: 0, len: 0, ...spell(m, flats) }, flats)} onClick={() => tone(m)} style={{ left: `${i * 10 - 3.2}%` }} className="absolute top-0 h-[56px] w-[6.4%] rounded-b-[5px] bg-foreground active:opacity-70" />; })}
+    <div role="group" aria-label={t('Piano')} data-piano className="relative shrink-0 w-full max-w-[520px] self-center flex h-[92px] rounded-[10px] overflow-hidden border-[1.5px] border-foreground touch-manipulation select-none">
+      {whites.map((s, i) => { const m = 12 * (oct + 1) + s; return <button key={s} type="button" aria-label={pitchName({ t: 0, len: 0, ...spell(m, 0) }, 0)} onClick={() => tone(m)} className={cn('flex-1 min-w-0 flex items-end justify-center pb-1.5 bw-label-xs bg-white text-black active:bg-neutral-200', i && 'border-l border-black/40')}>{s % 12 === 0 ? `C${oct + s / 12}` : ''}</button>; })}
+      {blacks.map(([s, i]) => { const m = 12 * (oct + 1) + s; return <button key={s} type="button" aria-label={pitchName({ t: 0, len: 0, ...spell(m, flats) }, flats)} onClick={() => tone(m)} style={{ left: `${i * 10 - 3.2}%` }} className="absolute top-0 h-[56px] w-[6.4%] rounded-b-[5px] bg-black active:opacity-70" />; })}
     </div>
   );
   const shownName = playerName(name, t);
@@ -242,7 +242,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
         <>
           <p role="status" data-status className="bw-body-sm text-muted-foreground">{status}</p>
           {tools}
-          {!wide && piano}
+          {piano}
         </>
       )}
       <div className="flex items-center flex-wrap gap-2 pt-1">

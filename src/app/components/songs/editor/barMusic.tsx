@@ -13,6 +13,7 @@ import { scoreBarIndex } from '@/lib/score/parts';
 import { scoreText, useSongScore } from '@/lib/score/store';
 import { chartFits, staffAt } from '@/lib/songPage/barMusic';
 import { editBar } from '@/lib/songPage/build';
+import { phrasesInKey } from '@/lib/transpose';
 import { cn } from '@/app/components/ui/utils';
 import { PhraseBox } from './PhraseBox';
 import { RhythmBox } from './RhythmBox';
@@ -79,7 +80,8 @@ const lastPlayer = () => { try { return localStorage.getItem(PLAYER_KEY) || 'Gui
 /** Any bar of a phrase opens it, and the panel stays on the bar that carries it while its bars change. */
 export const PhrasePad: React.FC<BarMusicProps> = (props) => <Carried key={props.at.join(':')} {...props} />;
 
-const Carried: React.FC<BarMusicProps> = ({ chart, at: [s, b], change, wide, song }) => {
+const Carried: React.FC<BarMusicProps> = ({ chart: draft, at: [s, b], change, wide, song }) => {
+  const chart = phrasesInKey(draft);
   const [player, setPlayer] = React.useState(lastPlayer);
   const userId = useOptionalAuth()?.user?.id;
   const digital = useSongScore(song?.band_id, song?.id);

@@ -31,7 +31,7 @@ export const TakeSheet: React.FC<{ from: { xml: string; name?: string }; chart: 
   const under = k === 1 ? t('It goes under bar {bar} of the chart.', { bar: at[1] + 1 }) : t('It goes under bars {from}–{to} of the chart.', { from: at[1] + 1, to: at[1] + k });
   return (
     <BwSheet tone="light" open zIndex={130} onClose={onClose} overline={<span className="normal-case break-all">{from.name ?? t('The song’s score')}</span>} title={t('Take a phrase')}
-      footer={<PillButton disabled={!take || !!take.time || take.silent} onClick={() => take && onTake({ xml: take.cut, bars: k, name: take.name, ...(take.up ? { up: take.up } : {}) })}>{t('Put it in the chart')}</PillButton>}>
+      footer={<PillButton disabled={!take || !!take.time || take.silent} onClick={() => take && onTake({ xml: take.cut, bars: k, name: take.name, ...(take.up ? { up: take.up } : {}), ...(chart.key ? { key: chart.key } : {}) })}>{t('Put it in the chart')}</PillButton>}>
       {!parts.length ? <p role="alert" className="bw-body-md">{t('No notes in this file.')}</p> : (
         <div className="flex flex-col gap-4">
           <div role="group" aria-label={t('Part')} className="flex flex-wrap gap-2">

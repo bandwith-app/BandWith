@@ -3,7 +3,8 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import type { ChartBar, SongChart } from '@/lib/ireal';
-import { addPhraseBar, dropPhraseBar, readPhrase, toXml, type Staff } from '@/lib/phrase';
+import { addPhraseBar, dropPhraseBar, readPhrase, soundOf, toXml, type Staff } from '@/lib/phrase';
+import { phrasesInKey, prefersFlats, transposeChart, transposeChord, transposeKey } from '@/lib/transpose';
 import { editBar } from '@/lib/songPage/build';
 import { takeFrom } from '@/lib/songPage/barMusic';
 import { PhrasePad, RhythmButton, RhythmPad } from '../editor/barMusic';
@@ -110,9 +111,9 @@ describe('Phrase on the staff', () => {
     tap('Remove the phrase');
     expect(at.bar(0)).not.toHaveProperty('phrase');
   });
-  it('writes with the letter keys on a large screen, in the chart’s key, with no piano', () => {
+  it('writes with the letter keys on a large screen, in the chart’s key, with the piano under them', () => {
     const at = mount(PhrasePad, chartOf(bars(1), { key: 'G' }), [0, 0], { wide: true });
-    expect(screen.queryByRole('group', { name: 'Piano' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Piano' })).toBeTruthy();
     const staff = screen.getByRole('group', { name: /^Staff, 1 bar/ });
     fireEvent.keyDown(staff, { key: 'f' });
     fireEvent.keyDown(staff, { key: '2' });
@@ -121,6 +122,19 @@ describe('Phrase on the staff', () => {
     expect(notesOf(at.bar()).map((n) => n.len)).toEqual([12, 24]);
     // A quarter and a half are in: one beat is left, and a half doesn't fit it.
     expect(screen.getByText('That length doesn’t fit there. Pick a shorter one.')).toBeTruthy();
+  });
+  it('writes from the piano on a large screen too', () => {
+    const at = mount(PhrasePad, chartOf(bars(1)), [0, 0], { wide: true });
+    tap('E4');
+    expect(notesOf(at.bar()).map((n) => n.p)).toEqual([30]);
+    expect(at.bar().phrase!.key).toBe('C');
+  });
+  it('keeps the piano’s keys light and dark in both themes', () => {
+    mount(PhrasePad, chartOf(bars(1)));
+    const white = screen.getByRole('button', { name: 'C4' }).className, black = screen.getByRole('button', { name: 'C♯4' }).className;
+    expect(white).toContain('bg-white');
+    expect(black).toContain('bg-black');
+    expect(white + black).not.toMatch(/bg-(background|foreground)/);
   });
   it('doesn’t write what the saved chart has no room for, and says so', () => {
     const at = mount(PhrasePad, chartOf([{ chords: ['C'], text: 'x'.repeat(240_000) }]));
@@ -147,6 +161,47 @@ describe('a take from a file', () => {
   });
   it('says when the bars are in another time', () => {
     expect(takeFrom(file({ ...want, beats: 3 }), 'P1', 0, 1, want)!.time).toBe('3/4');
+  });
+});
+
+/** `transposeChart` as 1.1.0 ships it (354cd63c0, src/lib/transpose.ts): it knows nothing of phrases. */
+const transpose110 = (chart: SongChart, semitones: number): SongChart => {
+  if (!semitones) return chart;
+  const flats = prefersFlats(chart.key, semitones);
+  return {
+    ...chart,
+    ...(chart.key ? { key: transposeKey(chart.key, semitones) } : {}),
+    sections: chart.sections.map((s) => ({ ...s, bars: s.bars.map((b) => ({ ...b, chords: b.chords.map((c) => transposeChord(c, semitones, flats)) })) })),
+  };
+};
+
+describe('a chart 1.1.0 has transposed', () => {
+  const written = (key = 'C') => chartOf([{ chords: ['C'], phrase: { xml: toXml([{ t: 0, len: 12, p: 28 }], { bars: 1, beats: 4, type: 4, fifths: 0, clef: 'G' }, 'Keys'), bars: 1, name: 'Keys', key: 'C' } }], { key });
+  const heard = (c: SongChart) => soundOf(c.sections[0].bars[0].phrase!)[0].m;
+  it('draws and plays the phrase in the chart’s key, the shortest way', () => {
+    // C4 is 60.
+    for (const [by, m] of [[2, 62], [-3, 57], [5, 65], [7, 55], [12, 60]]) {
+      const moved = transpose110(written(), by);
+      expect(moved.sections[0].bars[0].phrase!.up).toBeUndefined();
+      expect([by, heard(phrasesInKey(moved))]).toEqual([by, m]);
+      expect(heard(transposeChart(moved, 0))).toBe(m);
+    }
+  });
+  it('goes on from there when it is transposed again here', () => {
+    const c = transposeChart(transpose110(written(), 2), 2);
+    expect(c.key).toBe('E');
+    expect(heard(c)).toBe(64);
+    expect(phrasesInKey(c)).toBe(c);
+  });
+  it('leaves a chart alone when its phrases are in its key, or it has none', () => {
+    for (const c of [written(), chartOf(), chartOf(bars(1), { key: undefined })]) expect(phrasesInKey(c)).toBe(c);
+  });
+  it('shows it in the new key in the panel, and keeps it there when a note is added', () => {
+    const at = mount(PhrasePad, transpose110(written(), 2));
+    tap('E4');
+    expect(at.bar().phrase!.key).toBe('D');
+    expect(readPhrase(at.bar().phrase!.xml)!.staff.fifths).toBe(2);
+    expect(notesOf(at.bar()).map((n) => n.p)).toEqual([29, 30]);
   });
 });
 

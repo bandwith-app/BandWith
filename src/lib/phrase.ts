@@ -19,6 +19,8 @@ export interface Phrase {
   name: string;
   /** Semitones from the key it is written in to the chart's. */
   up?: number;
+  /** The chart's key when `up` was worked out: 1.1.0 moves a chart and leaves its phrases behind. */
+  key?: string;
 }
 /** `t` and `len` in ticks, 12 to the quarter. `p`: letter and octave (C4 = 28). `a`: its own sharp, flat or natural; none, the key's. */
 export interface Note { t: number; len: number; p: number; a?: number }
