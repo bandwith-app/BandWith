@@ -543,7 +543,7 @@ export const AskDeputySheet: React.FC<{
           <p role="alert" className="bw-body-sm text-destructive py-4">{t('Could not load the subs. Try again.')}</p>
         ) : ranked.length === 0 ? (
           <div className="flex flex-col gap-3 py-4">
-            <p className="bw-body-sm text-muted-foreground">{t('No subs yet. Add them in Band members, under Subs.')}</p>
+            <p className="bw-body-sm text-muted-foreground">{t('No subs yet. Add them in Members, under Subs.')}</p>
             {onManage && (
               <PillButton variant="outline" size="md" onClick={onManage}>
                 {t('Add subs')}

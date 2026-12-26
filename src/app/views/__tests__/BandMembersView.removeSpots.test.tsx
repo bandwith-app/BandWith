@@ -77,7 +77,7 @@ const askRemove = async () => {
 };
 
 describe('192: removing a member shows the gigs that lose them', () => {
-  it('lists the gigs before Remove, then each one offers Find a sub over Band members', async () => {
+  it('lists the gigs before Remove, then each one offers Find a sub over Members', async () => {
     const onOpenEvent = vi.fn();
     const onClose = vi.fn();
     render(<BandMembersView onClose={onClose} onOpenEvent={onOpenEvent} />);

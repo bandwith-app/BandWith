@@ -172,7 +172,7 @@ describe('Band members: invites say what happened (H3)', () => {
     expect(screen.queryByText(/Email not sent/)).toBeNull();
   });
 
-  it('216 from Settings: asked to delete the band, Band members opens the Delete sheet', async () => {
+  it('216 from Settings: asked to delete the band, Members opens the Delete sheet', async () => {
     setRoster([me]);
     requestDeleteBandSheet('b1');
     render(<BandMembersView onClose={() => {}} />);

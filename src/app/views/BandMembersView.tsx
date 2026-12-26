@@ -754,7 +754,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   );
 
   // Two lines: the first word, then the rest ("Band / members").
-  const [titleFirst, ...titleRest] = t('Band members').split(' ');
+  const [titleFirst, ...titleRest] = t('Members').split(' ');
   const screenTitle = titleRest.length ? <>{titleFirst}<br />{titleRest.join(' ')}</> : titleFirst;
 
   if (!bandFeatures || bandsNotLoaded) {
@@ -1378,7 +1378,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       <AskAdminHere.Provider value={askAdminHere}>
         <HubLayout
           data-testid="members-hub"
-          title={t('Band members')}
+          title={t('Members')}
           overline={selectedBand?.name}
           context={memberContext}
           onBack={onClose}
@@ -1418,7 +1418,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         onBack={onClose}
         overline={selectedBand?.name}
         title={screenTitle}
-        collapseTitle={t('Band members')}
+        collapseTitle={t('Members')}
         // Part U · U1.3: the counts are one line, the people come first.
         context={memberContext}
         actions={

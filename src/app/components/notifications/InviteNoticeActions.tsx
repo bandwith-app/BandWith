@@ -131,7 +131,7 @@ export const InviteNoticeActions: React.FC<{
           ? { text: t('Email already sent to {name} a few minutes ago.', { name }) }
           : result.emailSent
           ? { text: t('Invite sent again to {email}.', { email: name.replace(/\.+$/, '') }) }
-          : { text: t('Invite renewed for {name}. Email not sent: share the link from Band members.', { name }), warn: true },
+          : { text: t('Invite renewed for {name}. Email not sent: share the link from Members.', { name }), warn: true },
       );
     } catch (e) {
       // Joined meanwhile: nothing to send again (review L1).
@@ -143,7 +143,7 @@ export const InviteNoticeActions: React.FC<{
       const status = (e as { status?: number; context?: { status?: number } } | null);
       setError(
         status?.context?.status === 404 || status?.status === 404
-          ? t('This invite was canceled. Invite them again from Band members.')
+          ? t('This invite was canceled. Invite them again from Members.')
           : t('We couldn’t send the invite. Try again.'),
       );
     } finally {
