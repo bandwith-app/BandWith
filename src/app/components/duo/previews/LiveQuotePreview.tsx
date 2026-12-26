@@ -1,4 +1,5 @@
 import React from 'react';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 
@@ -64,8 +65,6 @@ export const LiveQuotePreview: React.FC<LiveQuotePreviewProps> = ({
 }) => {
   const t = useT();
   const place = [venue?.trim(), city?.trim()].filter(Boolean).join(', ');
-  const chip: React.CSSProperties = { backgroundColor: 'var(--accent-quote-fg)', color: 'var(--accent-quote)' };
-  const tint: React.CSSProperties = { backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)' };
   return (
     <div className="flex flex-col gap-3 px-4 pt-4 pb-6" aria-live="polite">
       <p className="bw-label-sm text-muted-foreground">{t('Live preview')}</p>
@@ -75,16 +74,7 @@ export const LiveQuotePreview: React.FC<LiveQuotePreviewProps> = ({
         style={{ backgroundColor: 'var(--accent-quote)', color: 'var(--accent-quote-fg)' }}
         aria-label={t('Quote preview')}
       >
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center" style={chip}>
-            {t('Quote')}{quoteNumber ? ` · ${quoteNumber}` : ''}
-          </span>
-          {typeLabel && (
-            <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center" style={tint}>
-              {typeLabel}
-            </span>
-          )}
-        </div>
+        <MetaLine className="bw-label-xs" text={[t('Quote'), quoteNumber, typeLabel].filter(Boolean).join(' · ')} />
         <h2 className="bw-display [overflow-wrap:anywhere]">{title}</h2>
         <div className="flex flex-col gap-3 bw-body-md">
           <p className="[overflow-wrap:anywhere]">

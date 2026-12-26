@@ -249,7 +249,9 @@ test.describe('one new band in New York, on every page', () => {
       });
       await app.setRole('member');
       await openEvent(app, GIG);
-      const own = eventDetail(app).getByLabel(new RegExp(`[$]${NINA}\\b`)).first();
+      // "Your fee · $180" is written on its tile (2.0); a wider card names it instead.
+      const re = new RegExp(`[$]${NINA}\\b`);
+      const own = eventDetail(app).getByText(re).or(eventDetail(app).getByLabel(re)).filter({ visible: true }).first();
       await own.scrollIntoViewIfNeeded();
       await expect(own).toBeVisible();
       for (const others of [app.page.getByText(/[$](1,200|220)\b/), app.page.getByLabel(/[$](1,200|220)\b/)]) await expect(others.filter({ visible: true })).toHaveCount(0);

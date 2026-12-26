@@ -117,8 +117,9 @@ test.describe('@smoke block 3 Practice', () => {
   test('51 an opened setlist: Play setlist for everyone, Edit apart for admins, durations on the rows', async ({ app }, info) => {
     await rooftopOfThree(app);
     const panel = await openSetlist(app, 'Rooftop set');
-    // "3 songs · 9 min" under the name.
-    await expect(panel).toContainText(new RegExp(`${app.t('{count} songs', { count: 3 })} · \\d+ min`));
+    // How long it is, large, and "3 songs" beside it; on the Duo as a laptop, "3 songs · 9 min" over the name.
+    await expect(panel).toContainText(app.t('{count} songs', { count: 3 }), { ignoreCase: true });
+    if (info.project.name !== 'duo-laptop') await expect(panel.getByTestId('setlist-display').getByRole('img')).toHaveAccessibleName(app.t('Total running time {duration}', { duration: '9 min' }));
     for (const [title, time] of [['Superstition', '4:05'], ['Ferry Lights', '0:32'], ['Valerie', '3:53']]) {
       await expect(panel.getByText(title, { exact: true })).toBeVisible();
       await expect(panel).toContainText(time);

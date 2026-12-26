@@ -109,6 +109,15 @@ describe('a quote notification lights what it is about', () => {
     expect(lit()[0]).toMatch(/^(You replied|Opened), no answer yet/);
   });
 
+  it('opened by the client, who also asked something: the line that says it was opened, not the question', async () => {
+    mocks.state.mockResolvedValue(read(link({ status: 'discussing' }), [msg('v1', 'viewed', '', 0), msg('a1', 'client_message', 'Can you do two sets?', 1)]));
+    ask('viewed');
+    show();
+    await wait(400);
+    expect(lit()).toHaveLength(1);
+    expect(lit()[0]).toMatch(/^Opened by the client/);
+  });
+
   it('an answer undone since: where the quote is now, never "gone"', async () => {
     mocks.state.mockResolvedValue(read(link({ status: 'sent' })));
     ask('answer');

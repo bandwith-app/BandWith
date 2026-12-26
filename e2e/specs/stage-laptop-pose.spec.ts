@@ -2,14 +2,15 @@ import type { BrowserContext, Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, SEED, fullScreenOf } from '../support/flows';
 import { openWith } from '../support/rehearsal';
+import { backToSong, liveTransport, openSetlistView, PLAY } from '../support/live';
 
 /**
  * Stage mode on the iPhone Duo in Laptop pose, with the device's real
  * status-bar inset. The duo-laptop profile has no safe area (a browser has
  * none), so the offline bar there is 42pt tall. On the device (simulator,
  * iOS 27.2: env(safe-area-inset-top) 82pt, the clock block; bottom 34pt) the
- * bar pads by that inset and ends at 124pt: the floor wedge's first rows
- * ("Rooftop Session", the timer, "1 / 10") sat under it. These tests give the
+ * bar pads by that inset and ends at 124pt: the first row of the upright half
+ * (now the song's name and what comes next) sat under it. These tests give the
  * page the device's insets through the variables the app reads first
  * (--safe-area-inset-*, theme.css), as Capacitor does on Android.
  *
@@ -100,37 +101,37 @@ const box = async (el: Locator) => (await el.boundingBox())!;
 test.describe('Stage mode in Laptop pose with the device’s status-bar inset', () => {
   test.use({ autoOpen: false });
 
-  test('@laptop no signal: the floor wedge starts below the offline bar’s real bottom (the song, a song’s words, Song only)', async ({ app, context }) => {
+  test('@laptop no signal: the upright half starts below the offline bar’s real bottom (the song, the setlist, full screen)', async ({ app, context }) => {
     test.slow();
     await openStage(app, context, { offline: true });
     const cached = app.t('You’re offline · showing saved info');
-    const display = app.page.getByRole('region', { name: app.t('Now playing') });
+    const display = app.page.locator('.bw-fold-display');
 
-    const bottom = await expectBarAbove(app, cached, 'the wedge');
+    const bottom = await expectBarAbove(app, cached, 'the song');
     // The bar pads by the inset: taller than the profile's own 42pt.
     expect(bottom).toBeGreaterThan(DEVICE_INSETS.top + 30);
-    const firstRow = await box(display.getByText(SEED.gigToday, { exact: false }).first());
-    expect(firstRow.y, 'the gig’s name is below the bar').toBeGreaterThanOrEqual(bottom);
-    const counter = await box(display.getByText(/^1\s*\/\s*\d+$/).first());
-    expect(counter.y, 'the song counter is below the bar').toBeGreaterThanOrEqual(bottom);
-    await app.check('laptop wedge offline, device inset');
+    const name = await box(display.locator('[data-v2-title]'));
+    expect(name.y, 'the song’s name is below the bar').toBeGreaterThanOrEqual(bottom);
+    await expect(display.locator('[data-v2-title]')).toContainText('Superstition');
+    await app.check('laptop song offline, device inset');
 
-    await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-    await app.settle();
-    await expectBarAbove(app, cached, 'the wedge, a song’s words');
+    await openSetlistView(app);
+    await expectBarAbove(app, cached, 'the setlist');
+    await backToSong(app);
 
     await (await fullScreenOf(app)).click();
+    await app.page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Close'), exact: true }).click();
     await app.settle();
-    await expectBarAbove(app, cached, 'the wedge, Song only');
-    await app.check('laptop wedge offline, Song only, device inset');
+    await expectBarAbove(app, cached, 'the song, full screen');
+    await app.check('laptop song offline, full screen, device inset');
     await context.setOffline(false);
   });
 
-  test('@laptop with signal the wedge keeps its top: the first row starts at the clock block’s top, not below it', async ({ app, context }) => {
+  test('@laptop with signal the upright half keeps its top: the song’s name starts at the clock block’s top, not below it', async ({ app, context }) => {
     await openStage(app, context, { offline: false });
-    const display = app.page.getByRole('region', { name: app.t('Now playing') });
-    const firstRow = await box(display.getByText(SEED.gigToday, { exact: false }).first());
-    expect(firstRow.y).toBeLessThan(DEVICE_INSETS.top / 2);
+    const display = app.page.locator('.bw-fold-display');
+    const name = await box(display.locator('[data-v2-title]'));
+    expect(name.y).toBeLessThan(DEVICE_INSETS.top / 2);
   });
 
   test('@laptop the count-in strip sits whole on the Display, the song under it, and leaves the Deck and its Stop free', async ({ app, context, duo }) => {
@@ -138,8 +139,8 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     const fold = duo!.foldBand!;
     const clock = duo!.regions.status!;
     await openStage(app, context, { offline: false });
-    const deck = app.page.getByRole('region', { name: app.t('Song controls') });
-    await deck.getByRole('button', { name: app.t('Count in the band'), exact: true }).click();
+    const deck = app.page.locator('.bw-fold-deck');
+    await liveTransport(app.page).getByRole('button', { name: app.t(PLAY) }).click();
     const countdown = app.page.getByRole('dialog', { name: app.t('Count-in · {title}', { title: 'Superstition' }) });
     await expect(countdown).toBeVisible();
     const number = countdown.getByTestId('countin-number');
@@ -170,8 +171,7 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     const stop = await box(deckStop);
     expect(stop.y, 'the Deck’s Stop is below the fold').toBeGreaterThanOrEqual(fold.bottom);
     expect(stop.height).toBeGreaterThanOrEqual(44);
-    const rail = await box(app.page.locator('.bw-duo-rail').filter({ visible: true }).first());
-    expect(stop.y + stop.height, 'and above the rail').toBeLessThanOrEqual(rail.y);
+    expect(stop.y + stop.height, 'and above the screen’s bottom inset').toBeLessThanOrEqual(app.page.viewportSize()!.height - DEVICE_INSETS.bottom + 1);
     expect(await deckStop.evaluate(tappable), 'nothing covers the Deck’s Stop').toBe(true);
     await deckStop.click();
     await expect(countdown).toHaveCount(0);
@@ -183,7 +183,7 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     const fold = duo!.foldBand!;
     await openStage(app, context, { offline: true });
     const cached = app.t('You’re offline · showing saved info');
-    await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Count in the band'), exact: true }).click();
+    await liveTransport(app.page).getByRole('button', { name: app.t(PLAY) }).click();
     const countdown = app.page.getByRole('dialog', { name: app.t('Count-in · {title}', { title: 'Superstition' }) });
     const number = countdown.getByTestId('countin-number');
     await expect(number).toHaveText(/^\d$/, { timeout: 8_000 });
@@ -194,7 +194,7 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     expect(title.y, 'the song’s name is below the bar').toBeGreaterThanOrEqual(offline.y + offline.height);
     expect(num.y, 'the number is below the bar').toBeGreaterThanOrEqual(offline.y + offline.height);
     expect(strip.y + strip.height, 'the strip ends above the fold').toBeLessThanOrEqual(fold.top);
-    await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Stop the count-in'), exact: true }).click();
+    await liveTransport(app.page).getByRole('button', { name: app.t('Stop the count-in'), exact: true }).click();
     await expect(countdown).toHaveCount(0);
     await context.setOffline(false);
   });

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { lineupWords } from '@/lib/lineupWords';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -32,7 +33,7 @@ import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { DotText, Toggle } from '@/app/components/bw';
-import { HeaderAction, IconButton, NavBackButton, Tag } from '@/app/components/bw/Screen';
+import { HeaderAction, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { RailCover } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { FoldCard } from '@/app/components/bw/FoldCard';
@@ -348,9 +349,10 @@ const QuoteAccordionCard: React.FC<{
             <span className="bw-label-sm text-muted-foreground">{stepNumber}</span>
             <span className="bw-label-sm text-foreground">{title}</span>
             {hasWarning && (
-              <Tag variant="outline" icon={<AlertCircle />} className="text-foreground border-foreground">
+              <span className="inline-flex items-center gap-1.5 bw-label-sm text-foreground">
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
                 {warningLabel ?? t('Needs attention')}
-              </Tag>
+              </span>
             )}
           </div>
           <span className="bw-body-sm text-muted-foreground truncate">{summary}</span>
@@ -1396,9 +1398,23 @@ const QuoteWizardForm: React.FC<
   }, [pricingLoaded, allMusicians.length, travelDistanceKm, distanceUnit, pricingSettings.custom_services, pricingSettings.core_members_count]);
 
   // Distance & Flexible Travel Calculation
-  const [travelPending, setTravelPending] = useState<'auto' | 'manual' | null>(null);
+  const [travelPending, setTravelPendingState] = useState<'auto' | 'manual' | null>(null);
+  // Counted: asked for again in the moment the last one was answered, 'auto' stayed 'auto', nothing priced it and
+  // Save waited for a fee that never came.
+  const [travelAsks, setTravelAsks] = useState(0);
+  const setTravelPending = useCallback((next: React.SetStateAction<'auto' | 'manual' | null>) => {
+    setTravelPendingState(next);
+    if (typeof next === 'string') setTravelAsks(n => n + 1);
+  }, []);
   // A venue picked before the band's list landed (its origin address is in the list).
-  const [venuePending, setVenuePending] = useState<string | null>(null);
+  // A new quote started with its place ("Only a possible date?"): its miles are asked for too, as when it is picked here.
+  const [venuePending, setVenuePending] = useState<{ place: string } | null>(() => {
+    const from = initialData;
+    if (!from || restored || isSavedQuote(from) || !from.venueName || venueIsTbd(from.venueName) || from.travelDistanceKm != null || from.travelFee) return null;
+    return { place: [from.venueAddress || from.venueName, from.venueCity].filter(Boolean).join(', ') };
+  });
+  // The one already asked for: the answer can be drawn before the null that takes it off, and it was asked again and again.
+  const venueAskedRef = useRef<{ place: string } | null>(null);
   // Another band: the distance is priced again at its rates (unless the fee was typed).
   const [travelBandId, setTravelBandId] = useState(currentBandId);
   if (travelBandId !== currentBandId) {
@@ -1415,7 +1431,7 @@ const QuoteWizardForm: React.FC<
         setIsCalculatingDistance(false);
         setTravelDistanceKm(undefined);
         setTravelPending('manual');
-        setVenuePending(venueLoc);
+        setVenuePending({ place: venueLoc });
       } else if ((travelDistanceKm ?? 0) > 0 && !travelFeeTypedRef.current) {
         // A distance typed by hand: priced again at the new band's rates.
         setTravelPending('manual');
@@ -1465,7 +1481,7 @@ const QuoteWizardForm: React.FC<
   };
   const handleCalculateDistance = async (venueLoc: string, originOverride?: string) => {
     if (!pricingLoadedRef.current) {
-      setVenuePending(venueLoc);
+      setVenuePending({ place: venueLoc });
       return;
     }
     const originAddress =
@@ -1477,6 +1493,8 @@ const QuoteWizardForm: React.FC<
       const changed = placeChangedRef.current;
       placeChangedRef.current = null;
       if (changed && !(found && changed === 'picked')) setTravelNote(found && !travelFeeTypedRef.current ? 'again' : 'check');
+      // Asked for again from a new HQ, and found: nothing left to check.
+      else if (!changed && found && !travelFeeTypedRef.current) setTravelNote((n) => (n === 'check' ? null : n));
     };
     if (!venueLoc || !originAddress) return answered(false);
     const seq = ++routeSeqRef.current;
@@ -1573,10 +1591,10 @@ const QuoteWizardForm: React.FC<
   // A distance waiting to be priced: from the band's list, once it has landed (a fee from
   // the defaults' rates stayed on the quote after the list came, Codex 12-15).
   useEffect(() => {
-    if (!venuePending || !pricingLoaded) return;
-    const venue = venuePending;
+    if (!venuePending || !pricingLoaded || venueAskedRef.current === venuePending) return;
+    venueAskedRef.current = venuePending;
     setVenuePending(null);
-    void handleCalculateDistance(venue);
+    void handleCalculateDistance(venuePending.place);
   });
   useEffect(() => {
     if (!travelPending || !pricingLoaded) return;
@@ -1598,7 +1616,7 @@ const QuoteWizardForm: React.FC<
       setTravelMode(included ? 'included' : 'separate');
       setTravelIncluded(included);
     }
-  }, [travelPending, pricingLoaded, travelDistanceKm, pricingSettings, computeTravelFeeForDistance]);
+  }, [travelPending, travelAsks, pricingLoaded, travelDistanceKm, pricingSettings, computeTravelFeeForDistance, setTravelPending]);
 
   // Totals
   const vatRateRaw = useMemo(() => {
@@ -2987,18 +3005,12 @@ const QuoteWizardForm: React.FC<
             {[t('{distance} one way', { distance: formatDistance(travelDistanceKm, distanceUnit) }), travelAllowance()].join(' · ')}
           </span>
         )}
-        <span className="truncate">
+        <span className="min-w-0 [overflow-wrap:anywhere]">
           {hqPlace ? t('From band HQ: {place}', { place: hqPlace }) : t('No band HQ set yet')}
         </span>
-        <span aria-hidden>·</span>
-        <button
-          type="button"
-          onClick={() => setHqSettingsOpen(true)}
-          aria-label={hqPlace ? t('Change band HQ') : t('Set band HQ')}
-          className="shrink-0 underline underline-offset-2 text-foreground cursor-pointer"
-        >
+        <PillButton size="sm" variant="outline" fullWidth={false} className="shrink-0" onClick={() => setHqSettingsOpen(true)} aria-label={hqPlace ? t('Change band HQ') : t('Set band HQ')}>
           {hqPlace ? t('Change') : t('Set it')}
-        </button>
+        </PillButton>
       </p>
     );
   };
@@ -3033,12 +3045,13 @@ const QuoteWizardForm: React.FC<
               <label className="flex items-center gap-2">
                 <span className="bw-label-sm">{t('Travel')}</span>
                 <input
+                  // No arrows of the browser: a tap in the middle of the box hit one, and 45 became 145.
                   type="number"
                   min="0"
                   {...distanceInput('pill')}
                   placeholder={distanceUnit}
                   aria-label={distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km')}
-                  className={cn('w-20 px-3 rounded-full bw-body-sm font-medium outline-none placeholder:opacity-60', quiet ? 'h-11 bg-field text-foreground' : 'h-7 bg-[var(--wizard-accent-fg)]/10')}
+                  className={cn('w-20 px-3 rounded-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bw-body-sm font-medium outline-none placeholder:opacity-60', quiet ? 'h-11 bg-field text-foreground' : 'h-7 bg-[var(--wizard-accent-fg)]/10')}
                 />
                 <NumberPickButton
                   size="sm"
@@ -3053,7 +3066,7 @@ const QuoteWizardForm: React.FC<
             )}
           </div>
           {!quiet && (
-            <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center whitespace-nowrap shrink-0 bg-[var(--wizard-accent-fg)] text-[var(--wizard-accent)]">
+            <span className="bw-label-xs whitespace-nowrap shrink-0">
               {modeLabel}
             </span>
           )}
@@ -3409,7 +3422,7 @@ const QuoteWizardForm: React.FC<
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
           <FieldLabel>{t('Event date')}</FieldLabel>
-          {seasonLabel && <Tag variant="quote">{seasonLabel}</Tag>}
+          {seasonLabel && <span className="bw-label-xs text-muted-foreground">{seasonLabel}</span>}
         </div>
         <DatePicker
           value={eventDate}
@@ -4131,7 +4144,7 @@ const QuoteWizardForm: React.FC<
             placeholder={t('Where the quote goes')}
           />
         </FormRow>
-        <FormRow label={t('Date')} side={seasonLabel ? <Tag variant="quote">{seasonLabel}</Tag> : undefined} testId="quote-row-date" cue="pick">
+        <FormRow label={t('Date')} side={seasonLabel ? <span className="bw-label-xs text-muted-foreground">{seasonLabel}</span> : undefined} testId="quote-row-date" cue="pick">
           <DatePicker
             value={eventDate}
             onChange={d => {
@@ -4193,7 +4206,8 @@ const QuoteWizardForm: React.FC<
           ].join(' · ')}
         >
           <div className="flex flex-col gap-4 pb-1">
-            {setsFields}
+            {/* The fold is the card: with a second one inside, 120 ran into its +. */}
+            <div className="[&>.grid>*]:p-0 [&>.grid>*]:rounded-none [&>.grid]:gap-6">{setsFields}</div>
             {renderLineupAndExtraSetsSection()}
           </div>
         </FoldCard>
@@ -4861,13 +4875,7 @@ const QuoteWizardForm: React.FC<
         <header className="shrink-0 px-4 pb-4 bg-background" style={headerPadTop}>
           <div className="max-w-xl mx-auto w-full flex items-start gap-3">
             <div className="flex-1 min-w-0 flex flex-col gap-2">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]">
-                  {t('Editing')}
-                </span>
-                <Tag variant="subtle">{initialData?.quoteNumber || t('Quote')}</Tag>
-                {eventType && <Tag variant="subtle">{eventTypeLabel(eventType)}</Tag>}
-              </div>
+              <MetaLine className="bw-label-sm text-muted-foreground" text={[t('Editing'), initialData?.quoteNumber || t('Quote'), eventType ? eventTypeLabel(eventType) : null].filter(Boolean).join(' · ')} />
               <h1 className="bw-h1 [overflow-wrap:anywhere]">{getEffectiveTitle()}</h1>
               <span className="bw-body-sm text-muted-foreground">
                 {[formattedDateStr, clockRange(eventTimeStart, eventTimeEnd), venueName || t('Venue TBD')].filter(Boolean).join(' · ')}
@@ -4914,6 +4922,19 @@ const QuoteWizardForm: React.FC<
   }
 
   // ── TABLET COMPOSER (Figma iPad · 06 "Quote / New") ─────────
+  // What is still missing, never in the way: only the day is needed to send. On every layout, above the button that waits.
+  const missingLine = !eventDate ? (
+    <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-needed" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
+      {t('Pick the date to send it. You can save it as a draft without one.')}
+    </p>
+  ) : datePassed ? (
+    <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-gone" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
+      {t('This date has already passed. Change it to send the quote.')}
+    </p>
+  ) : !clientName.trim() ? (
+    <p data-testid="quote-still-missing" className="bw-body-sm text-muted-foreground">{t('Still missing: the client’s name.')}</p>
+  ) : null;
+
   const renderComposer = () => {
     const landscape = composerLayout.landscape;
     const tr = (source: string, vars?: Record<string, string | number>) => translate(docLang, source, vars);
@@ -5053,7 +5074,7 @@ const QuoteWizardForm: React.FC<
 
     const row = (label: string, value: React.ReactNode) => (
       <div className="flex items-baseline justify-between gap-3 py-2.5 border-b border-border last:border-b-0 min-w-0">
-        <span className="bw-body-md text-muted-foreground min-w-0 truncate">{label}</span>
+        <span className="bw-body-md text-muted-foreground shrink-0 max-w-[60%] [overflow-wrap:break-word]">{label}</span>
         <span className="bw-label-md text-foreground text-right min-w-0 [overflow-wrap:anywhere]">{value}</span>
       </div>
     );
@@ -5109,7 +5130,7 @@ const QuoteWizardForm: React.FC<
       <article
         lang={docLang}
         aria-label={t('Quote preview')}
-        className="rounded-[20px] bg-white text-black p-5 flex flex-col gap-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)] min-w-0"
+        className="rounded-[20px] bg-white text-black p-5 flex flex-col gap-3 min-w-0"
       >
         <div className="flex items-start justify-between gap-3">
           <span className="w-9 h-9 rounded-[10px] bg-black text-[var(--accent-gig)] flex items-center justify-center bw-label-sm shrink-0">
@@ -5181,6 +5202,8 @@ const QuoteWizardForm: React.FC<
         footer={
           // Figma iPad · 06: Share (PDF, link, any channel) and Send quote
           // (the client's link by email, straight away). Both save first.
+          <div className="flex flex-col gap-3">
+          {missingLine}
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-3">
             <PillButton
               size="lg"
@@ -5201,6 +5224,7 @@ const QuoteWizardForm: React.FC<
             >
               {t('Preview & send')}
             </PillButton>
+          </div>
           </div>
         }
       >
@@ -5304,18 +5328,7 @@ const QuoteWizardForm: React.FC<
   );
   const stepActions = (
     <div className="flex flex-col gap-3">
-      {/* What is still missing, never in the way: only the day is needed to send. */}
-      {!eventDate ? (
-        <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-needed" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
-          {t('Pick the date to send it. You can save it as a draft without one.')}
-        </p>
-      ) : datePassed ? (
-        <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-gone" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
-          {t('This date has already passed. Change it to send the quote.')}
-        </p>
-      ) : !clientName.trim() ? (
-        <p data-testid="quote-still-missing" className="bw-body-sm text-muted-foreground">{t('Still missing: the client’s name.')}</p>
-      ) : null}
+      {missingLine}
       <div className={cn(laptopPose && 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] gap-3')}>
         {/* In the laptop pose the header with Save draft is under the quote's preview. */}
         {laptopPose && (

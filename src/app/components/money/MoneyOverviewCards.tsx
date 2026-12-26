@@ -1,13 +1,10 @@
 import React, { useState } from 'react';
-import { ChevronRight } from '@/app/components/icons';
+import { AlertTriangle, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { BwSheet, Card } from '@/app/components/bw/Screen';
+import { Card } from '@/app/components/bw/Screen';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { MetaLine } from '@/app/components/ui/MetaLine';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { ActionError } from '@/app/components/bw/SaveStatus';
-import { useLoad } from '@/lib/loadState';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
@@ -15,11 +12,8 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
 import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, OverviewTotals } from '@/lib/moneyOverview';
-import { fetchLinkedQuote } from '@/app/components/event/QuoteSections';
-import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
-import { RemindClientSheet } from './RemindClientSheet';
-import { useWayBack } from '@/app/hooks/useAfterClose';
+import { askWord, canAsk, useAskClient } from './useAskClient';
 
 /**
  * The cards of the money overview in Analytics (plan F6). Admins only: they
@@ -88,23 +82,17 @@ export const MoneyCard: React.FC<{ title: string; side?: React.ReactNode; fold?:
 
 // ------------------------------------------------------------------ the six numbers
 
-const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; tone?: 'accent' | 'inverse' | 'loss'; hint?: string; currency?: string | null; testPrefix?: string }> = ({ id, label, value, tone, hint, currency, testPrefix = 'money-tile' }) => (
+const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; tone?: 'inverse'; hint?: string; currency?: string | null; testPrefix?: string }> = ({ id, label, value, tone, hint, currency, testPrefix = 'money-tile' }) => (
   <div
     data-testid={`${testPrefix}-${id}`}
     className={cn(
       'min-w-0 flex flex-col gap-1 px-3.5 py-3 rounded-[18px]',
-      tone === 'accent'
-        ? 'bg-accent text-accent-foreground'
-        : tone === 'inverse'
-          ? 'bg-surface-inverse text-surface-inverse-foreground'
-          : tone === 'loss'
-            ? 'bg-destructive/15 text-destructive'
-            : 'bg-foreground/[0.06]',
+      tone === 'inverse' ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-foreground/[0.06]',
     )}
   >
-    <dt className="bw-label-sm truncate">{label}</dt>
+    <dt className="bw-label-sm [overflow-wrap:anywhere]">{label}</dt>
     <dd className="text-[19px] leading-6 font-bold tracking-[-0.01em] tabular-nums [overflow-wrap:anywhere]">{overviewMoney(value, currency)}</dd>
-    {hint && <dd className="bw-label-xs opacity-70 truncate">{hint}</dd>}
+    {hint && <dd className="bw-label-xs opacity-70 [overflow-wrap:anywhere]">{hint}</dd>}
   </div>
 );
 
@@ -121,12 +109,12 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
       testId="money-overview"
     >
       <dl className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
-        <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} tone="accent" />
+        <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} />
         <Tile id="collected" label={t('Collected')} value={totals.collected} />
         <Tile id="toCollect" label={t('To collect')} value={totals.toCollect} />
         <Tile id="musicians" label={t('Musicians')} value={totals.musicians} />
         <Tile id="expenses" label={t('Expenses')} value={totals.expenses} />
-        <Tile id="net" label={t('Expected profit')} value={totals.net} tone={totals.net < 0 ? 'loss' : 'inverse'} />
+        <Tile id="net" label={t('Expected profit')} value={totals.net} tone="inverse" />
       </dl>
       {overview.otherTotals.map((o) => (
         <OtherCurrencyTiles key={o.currency} totals={o} threeAcross={threeAcross} />
@@ -155,7 +143,7 @@ const OtherCurrencyTiles: React.FC<{ totals: OtherCurrencyTotals; threeAcross?: 
         <Tile id="toCollect" label={t('To collect')} value={o.toCollect} {...tile} />
         <Tile id="musicians" label={t('Musicians')} value={o.musicians} {...tile} />
         <Tile id="expenses" label={t('Expenses')} value={o.expenses} {...tile} />
-        <Tile id="net" label={t('Expected profit')} value={o.net} tone={o.net < 0 ? 'loss' : undefined} {...tile} />
+        <Tile id="net" label={t('Expected profit')} value={o.net} {...tile} />
       </dl>
     </section>
   );
@@ -176,8 +164,11 @@ const ProfitRow: React.FC<{ g: OverviewGigLine; onOpenEvent?: (eventId: string) 
       {/* The list item stays a list item; the row inside is the button (screen readers, axe). */}
       <div {...(onOpenEvent ? card : {})} className="flex flex-col gap-1 min-w-0">
         <div className="flex items-baseline justify-between gap-3 min-w-0">
-          <span className="bw-label-md truncate">{title}</span>
-          <span className={cn('bw-label-md shrink-0 tabular-nums', g.profit < 0 && 'text-destructive')}>{m(g.profit)}</span>
+          <span className="bw-label-md line-clamp-2 [overflow-wrap:anywhere]">{title}</span>
+          <span className="shrink-0 flex items-center gap-1">
+            <span className="bw-label-md tabular-nums">{m(g.profit)}</span>
+            {onOpenEvent && <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
+          </span>
         </div>
         <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
           {shortDay(g.date)} · {t('Fee {fee} − musicians {musicians} − expenses {expenses}', { fee: m(g.fee), musicians: m(g.musicians), expenses: m(g.expenses) })}
@@ -216,67 +207,6 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
 // ------------------------------------------------------------------ clients who owe
 
 /**
- * Loads the gig's quote, then opens the existing final balance sheet (a reminder is sent only
- * from there, by hand). "Set up payments" as on the gig (178): the sheet closes, Pricing opens,
- * and (183, review M1) the sheet opens again when Pricing closes, saved or not. While Pricing is
- * open the sheet stays mounted, closed, so what was typed (other payments, note, cash note, due
- * date, ways) is still there on the way back; `resume` tells the sheet it is that way back.
- */
-const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: number; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onHide: () => void; onReopen: () => void; onOpenEvent?: (eventId: string) => void }> = ({ client, open, resume, bandId, bandName, onClose, onChanged, onOpenBandSettings, onHide, onReopen, onOpenEvent }) => {
-  const t = useT();
-  // 177: the sheet opens at once. It says it is loading, then shows the balance (in the same
-  // place, review L4), or that the quote did not load, with Try again (never nothing, never
-  // stuck until the page is left). A quote no longer there (deleted, or not visible) says so,
-  // with the gig to open instead (review L5): trying again would not bring it back.
-  const load = useLoad(() => fetchLinkedQuote(client.eventId, client.quoteId ?? undefined), [client.eventId, client.quoteId]);
-  if (load.status !== 'ready' || !load.data) {
-    const gone = load.status === 'ready';
-    return (
-      <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={t('Admin only')} title={t('Final balance')}>
-        <div className="dark flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
-          {gone ? (
-            <ActionError
-              message={t('This quote is no longer there')}
-              action={onOpenEvent ? { label: t('Open the gig'), onClick: () => { onClose(); onOpenEvent(client.eventId); } } : undefined}
-            />
-          ) : load.status === 'error' ? (
-            <LoadFailed message={t('Couldn’t load the quote')} onRetry={load.retry} />
-          ) : (
-            <p className="bw-label-sm text-muted-foreground">{t('Loading…')}</p>
-          )}
-        </div>
-      </BwSheet>
-    );
-  }
-  return (
-    <BalanceRequestSheet
-      open={open}
-      // The loading sheet was in this place: the balance shows there, without rising again.
-      // Back from Pricing it rises as any sheet.
-      appear={resume > 0}
-      onClose={onClose}
-      quote={load.data}
-      bandId={bandId}
-      bandName={bandName}
-      eventId={client.eventId}
-      onChanged={onChanged}
-      onOpenGig={onOpenEvent ? (eventId) => { onClose(); onOpenEvent(eventId); } : undefined}
-      resume={resume}
-      onOpenPricing={
-        onOpenBandSettings
-          ? () => {
-              onHide();
-              onOpenBandSettings(onReopen);
-            }
-          : undefined
-      }
-    />
-  );
-};
-
-const canAsk = (c: OwingClient) => !!c.quoteId || c.late;
-
-/**
  * A client who owes. A tap anywhere on the row opens the gig (178), where the balance is
  * asked too. The button stays on a row with a quote to send the balance from, and on every late
  * one: with no quote, a message of the admin's own (RemindClientSheet). With no way to open the
@@ -286,7 +216,7 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
   const t = useT();
   const openGig = onOpenEvent ? () => onOpenEvent(c.eventId) : undefined;
   const card = useCardOpen(openGig ?? (() => onAsk(c)));
-  const action = c.asked || !c.quoteId ? t('Remind') : t('Ask for the balance');
+  const action = askWord(c, t);
   const asks = canAsk(c);
   const name = c.client || c.title || t('Untitled');
   return (
@@ -299,14 +229,14 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
         className="w-full min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         <span className="flex-1 min-w-0 flex flex-col gap-1">
-          <span className={cn('flex items-baseline gap-2 bw-label-xs', c.late ? 'text-destructive' : 'text-muted-foreground')}>
-            <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', c.late ? 'bg-destructive-solid' : 'bg-muted-foreground/60')} />
+          <span className={cn('flex items-center gap-2 bw-label-xs', c.late ? 'text-foreground' : 'text-muted-foreground')}>
+            {c.late ? <AlertTriangle aria-hidden className="w-3.5 h-3.5 shrink-0" /> : <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-muted-foreground/60" />}
             {c.late
               ? c.daysLate === 1 ? t('{count} day late', { count: c.daysLate }) : t('{count} days late', { count: c.daysLate })
               : t('Due {date}', { date: shortDay(c.dueDate) })}
             {c.asked ? ` · ${t('Asked')}` : ''}
           </span>
-          <span className={ROW_TITLE}>{name}</span>
+          <span className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:break-word]')}>{name}</span>
           <MetaLine
             className="bw-label-sm text-muted-foreground"
             text={[c.client ? c.title : null, number, c.late ? t('Due {date}', { date: shortDay(c.dueDate) }) : null].filter(Boolean).join(' · ')}
@@ -343,10 +273,7 @@ export const ClientsOweCard: React.FC<{
   onOpenBandSettings?: (afterClose?: () => void) => void;
 }> = ({ owing, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
   const t = useT();
-  // Review M1: the client whose balance sheet is mounted, whether it shows (closed while Pricing is open), and the way back from Pricing.
-  const [balance, setBalance] = useState<{ client: OwingClient; open: boolean; resume: number } | null>(null);
-  const ask = (c: OwingClient) => setBalance((b) => ({ client: c, open: true, resume: b?.client.eventId === c.eventId ? b.resume : 0 }));
-  const reopen = useWayBack<OwingClient>(`balance:owing:${bandId}`, (c) => setBalance((b) => ({ client: c, open: true, resume: (b?.client.eventId === c.eventId ? b.resume : 0) + 1 })));
+  const { ask, layer } = useAskClient({ bandId, bandName, wayBack: 'owing', onChanged, onOpenEvent, onOpenBandSettings });
   // One total per currency (180).
   const total = sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency })));
   // The one lime button of the page: the client latest to pay (the list's order).
@@ -366,25 +293,7 @@ export const ClientsOweCard: React.FC<{
           })}
         </ul>
       )}
-      {balance && !balance.client.quoteId && (
-        <RemindClientSheet key={balance.client.eventId} open={balance.open} onClose={() => setBalance(null)} client={balance.client} bandName={bandName} onOpenEvent={onOpenEvent} />
-      )}
-      {balance?.client.quoteId && (
-        <BalanceLayer
-          key={balance.client.eventId}
-          client={balance.client}
-          open={balance.open}
-          resume={balance.resume}
-          bandId={bandId}
-          bandName={bandName}
-          onClose={() => setBalance(null)}
-          onChanged={onChanged}
-          onOpenBandSettings={onOpenBandSettings}
-          onHide={() => setBalance((b) => (b ? { ...b, open: false } : b))}
-          onReopen={() => reopen(balance.client)}
-          onOpenEvent={onOpenEvent}
-        />
-      )}
+      {layer}
     </section>
   );
 };

@@ -124,10 +124,8 @@ export const ReadinessSection: React.FC<{
     if (openAsked > 0) setUnfolded(true);
   }, [openAsked]);
   const rootRef = useRef<HTMLElement>(null);
-  const shownFor = useRef(0);
   useEffect(() => {
-    if (!unfolded || shownFor.current === openAsked) return;
-    shownFor.current = openAsked;
+    if (!unfolded || !openAsked) return;
     onAskedShown?.(rootRef.current);
   }, [unfolded, openAsked, onAskedShown]);
   const listShown = !oneRow || unfolded;

@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { act, render, screen, cleanup } from '@testing-library/react';
 import { OfflineBanner } from '../OfflineBanner';
 import { useShowsStageSong } from '@/lib/stageSong';
 
@@ -150,5 +150,85 @@ describe('in Live, the bar waits for the next song', () => {
     rerender(page(false, 'song 1'));
     rerender(page(false, null));
     expect(screen.getByRole('status')).toHaveTextContent('You’re offline');
+  });
+});
+
+// Run 3 on GitHub (bell-count): "Back online" pushed the Inbox down 42 px for 3.5 s, and a tap on a row missed it.
+describe('on every page, the bar waits for the next one', () => {
+  const say = vi.fn();
+  const bar = (online: boolean, page: string, more: Partial<React.ComponentProps<typeof OfflineBanner>> = {}) => (
+    <OfflineBanner isOnline={online} wasOffline={online} page={page} onSay={say} {...more} />
+  );
+  const room = () => document.documentElement.style.getPropertyValue('--offline-h');
+  afterEach(() => { say.mockClear(); vi.useRealTimers(); });
+
+  it('signal lost with a page open: nothing moves, the words are said at once; the next page has the bar', () => {
+    const { rerender } = render(bar(true, 'home', { wasOffline: false }));
+    rerender(bar(false, 'home'));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(room()).toBe('');
+    expect(say).toHaveBeenCalledTimes(1);
+    expect(say).toHaveBeenCalledWith('You’re offline · showing saved info');
+    rerender(bar(false, 'inbox'));
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline');
+    expect(room()).not.toBe('');
+  });
+
+  it('back online with the bar there: its room stays, only the words change; it leaves with the page', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(bar(false, 'home'));
+    const before = room();
+    expect(before).not.toBe('');
+    rerender(bar(true, 'home'));
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(screen.getByRole('status')).toHaveTextContent('Back online · up to date');
+    expect(room()).toBe(before);
+    expect(say).not.toHaveBeenCalled();
+    rerender(bar(true, 'inbox'));
+    expect(room()).toBe('');
+  });
+
+  it('lost and back on the same page: both said, nothing ever moves', () => {
+    const { rerender } = render(bar(true, 'home', { wasOffline: false }));
+    rerender(bar(false, 'home'));
+    rerender(bar(true, 'home'));
+    expect(say.mock.calls.map((c) => c[0])).toEqual(['You’re offline · showing saved info', 'Back online · up to date']);
+    expect(room()).toBe('');
+  });
+
+  it('a page opened just after the signal is back has no bar: it was said already', () => {
+    const { rerender } = render(bar(false, 'home'));
+    rerender(bar(true, 'home'));
+    expect(screen.getByRole('status')).toHaveTextContent('Back online');
+    rerender(bar(true, 'inbox'));
+    expect(room()).toBe('');
+    expect(say).not.toHaveBeenCalled();
+  });
+
+  it('the message never says the opposite of the bar', () => {
+    const { rerender } = render(bar(true, 'home', { wasOffline: false }));
+    rerender(bar(false, 'home'));
+    rerender(bar(false, 'inbox'));
+    // The bar is there: the message over the page goes.
+    expect(say).toHaveBeenLastCalledWith(null);
+  });
+
+  it('the app comes back to the front: the bar is as it should be', () => {
+    const { rerender } = render(bar(true, 'home', { wasOffline: false }));
+    rerender(bar(false, 'home'));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline');
+  });
+
+  it('in Live it is Live that says it: no message over the song', () => {
+    const Live = () => (useShowsStageSong('song 1'), null);
+    const { rerender } = render(<>{bar(true, 'home', { wasOffline: false })}<Live /></>);
+    rerender(<>{bar(false, 'home')}<Live /></>);
+    expect(say).not.toHaveBeenCalled();
+    expect(room()).toBe('');
+    // The phone locked and unlocked between two lines: the words stay where they are.
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(room()).toBe('');
   });
 });

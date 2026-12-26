@@ -126,10 +126,7 @@ export const QuoteOptionsComparison: React.FC<QuoteOptionsComparisonProps> = ({
                 {caption && <span className="bw-body-sm text-muted-foreground">{caption}</span>}
                 <span
                   data-testid="quote-option-diff"
-                  className={cn(
-                    'self-start mt-1 inline-flex items-center h-6 px-2.5 rounded-full bw-label-xs tabular-nums',
-                    idx === 0 ? 'bg-field text-muted-foreground' : 'bg-surface-inverse text-surface-inverse-foreground',
-                  )}
+                  className={cn('mt-1 bw-label-xs tabular-nums', idx === 0 && 'text-muted-foreground')}
                 >
                   {diff}
                 </span>

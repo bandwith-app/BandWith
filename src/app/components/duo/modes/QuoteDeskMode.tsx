@@ -176,7 +176,8 @@ export const QuoteDeskMode: React.FC<QuoteDeskModeProps> = ({
           <p className="bw-label-sm uppercase text-muted-foreground">{t('Quote')}{quoteNumber ? ` · ${quoteNumber}` : ''}</p>
           <h1 className="bw-h2 [overflow-wrap:anywhere]">{title || t('Untitled quote')}</h1>
           <p className="bw-body-sm text-muted-foreground">
-            {[clientCompany || clientName, dayLabel(eventDate), venue].filter(Boolean).join(' · ') || t('Client not set')}
+            {/* A quote with no title of its own has the client's name as its title: said once. */}
+            {[clientCompany || (clientName !== title ? clientName : null), dayLabel(eventDate), venue].filter(Boolean).join(' · ') || (clientName ? null : t('Client not set'))}
           </p>
         </div>
         <p className="flex flex-col items-end shrink-0">

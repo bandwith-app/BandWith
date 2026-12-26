@@ -308,13 +308,9 @@ export const MyMoneySheet: React.FC<{
             ))}
             {/* A custom range is one band's statement (review L5): in All bands, pick a band first. */}
             {scope !== ALL_BANDS && (
-              <button
-                type="button"
-                onClick={() => setOtherPeriod(true)}
-                className="min-h-11 px-2 bw-label-sm underline underline-offset-4 cursor-pointer"
-              >
+              <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setOtherPeriod(true)}>
                 {t('Another period')}
-              </button>
+              </PillButton>
             )}
           </div>
           {scope === ALL_BANDS && (
@@ -337,7 +333,7 @@ export const MyMoneySheet: React.FC<{
                 <ul className="flex flex-col gap-2" aria-label={t('Bands')}>
                   {bandLines.map((l) => (
                     <li key={l.id} className={`${tile} flex-row items-baseline justify-between gap-3`} data-testid="my-money-band-row">
-                      <span className="bw-label-md min-w-0 truncate">{l.name}</span>
+                      <span className="bw-label-md min-w-0 [overflow-wrap:anywhere]">{l.name}</span>
                       <span className="bw-label-md tabular-nums text-right break-words min-w-0">{l.total}</span>
                     </li>
                   ))}
@@ -401,13 +397,13 @@ export const MyMoneySheet: React.FC<{
             <div className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-14" data-testid="my-payout-pref">
               <span className="min-w-0 flex flex-col">
                 <span className="bw-label-xs text-muted-foreground">{t('HOW I GET PAID')}</span>
-                <span className="bw-label-sm truncate">
+                <span className="bw-label-sm [overflow-wrap:anywhere]">
                   {pref ? [methods[pref.method], cleanHandle(pref.method, pref.handle)].filter(Boolean).join(' · ') : t('Not set')}
                 </span>
               </span>
-              <button type="button" onClick={() => setPrefOpen(true)} className="shrink-0 min-h-11 px-3 bw-label-sm underline underline-offset-4 cursor-pointer">
+              <PillButton size="sm" variant="outline" fullWidth={false} className="shrink-0" onClick={() => setPrefOpen(true)}>
                 {pref ? t('Change') : t('Add')}
-              </button>
+              </PillButton>
             </div>
           )}
           {makeError && <FormError>{makeError}</FormError>}

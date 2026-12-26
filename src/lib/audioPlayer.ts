@@ -68,6 +68,8 @@ let loadToken = 0;
 /** Its file isn't in the element yet; `held`: paused meanwhile, it waits when it comes. */
 let fetching = false;
 let held = false;
+/** The load that already plays the song's other recording: tried once. */
+let otherTried = 0;
 
 const SHARE_DRIVE = () =>
   t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
@@ -167,6 +169,15 @@ const element = (): HTMLAudioElement => {
   audio.addEventListener('error', () => {
     if (!state.track) return;
     const src = audio!.currentSrc || audio!.src;
+    // Nothing came from the link: the song's other recording saved here, if its band replaced it.
+    if (/^https?:/.test(src) && !src.includes('_capacitor_file_') && !state.duration && otherTried !== loadToken) {
+      const token = loadToken;
+      void playOther(token, state.position).then((plays) => !plays && token === loadToken && failed(src));
+      return;
+    }
+    failed(src);
+  });
+  const failed = (src: string) => {
     if (!isOnline() && /^https?:/.test(src) && !src.includes('_capacitor_file_')) {
       set({ status: 'error', error: NOT_SAVED() });
       return;
@@ -181,7 +192,7 @@ const element = (): HTMLAudioElement => {
           ? SHARE_ONEDRIVE()
           : t("Can't play this recording here."),
     });
-  });
+  };
   return audio;
 };
 
@@ -206,7 +217,7 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promis
   fetching = true;
   held = false;
   set({ track, ref, status: 'loading', position: at, duration: 0, error: null, sourceUrl: null });
-  const saved = await savedAudioUrl(ref);
+  const saved = await savedAudioUrl(ref, track.id);
   if (token !== loadToken) {
     if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
     return;
@@ -220,6 +231,8 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promis
   const resolved = isOnline() ? await resolveSongFileUrl(ref) : null;
   if (token !== loadToken) return;
   if (!resolved) {
+    if (await playOther(token, at)) return;
+    if (token !== loadToken) return;
     set({ status: 'error', error: isOnline() ? t("This recording's link isn't valid.") : NOT_SAVED() });
     return;
   }
@@ -233,11 +246,31 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promis
       if (token !== loadToken || (e as { stale?: boolean })?.stale) return;
       // Drive's answer (403/404: private or deleted) or a page instead of audio: how to share it.
       const notAudio = !!(e as { drive?: boolean } | null)?.drive;
+      if (await playOther(token, at)) return;
+      if (token !== loadToken) return;
       set({ status: 'error', error: transferHttpStatus(e) || notAudio ? SHARE_DRIVE() : t("Can't play this recording here.") });
       return;
     }
   }
   await start(a, url, token, at);
+}
+
+/** With nothing from the link (a weak signal): the song's other recording, when its band replaced it and that one is here. */
+async function playOther(token: number, at: number): Promise<boolean> {
+  const { track, ref } = state;
+  if (!track || !ref || token !== loadToken || otherTried === token) return false;
+  otherTried = token;
+  const url = await savedAudioUrl(ref, track.id, true).catch(() => null);
+  if (token !== loadToken) {
+    if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+    return false;
+  }
+  if (!url) return false;
+  dropCopy();
+  if (url.startsWith('blob:')) blobUrl = url;
+  set({ error: null, sourceUrl: null });
+  await start(element(), url, token, at);
+  return true;
 }
 
 async function start(a: HTMLAudioElement, url: string, token: number, at: number): Promise<void> {

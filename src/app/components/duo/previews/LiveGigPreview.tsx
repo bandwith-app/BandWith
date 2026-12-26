@@ -1,6 +1,6 @@
 import React from 'react';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { Calendar, MapPin, Users } from '@/app/components/icons';
-import { Tag } from '@/app/components/bw/Screen';
 import { useT } from '@/lib/i18n';
 
 /**
@@ -64,11 +64,7 @@ export const LiveGigPreview: React.FC<LiveGigPreviewProps> = ({
         style={{ backgroundColor: accent, color: accentFg }}
         aria-label={t('{kind} preview', { kind: kindLabel })}
       >
-        <div className="flex items-center gap-2 flex-wrap">
-          <Tag variant="solid">{kindLabel}</Tag>
-          {typeLabel && typeLabel !== kindLabel && <span className="bw-label-xs">{typeLabel}</span>}
-          {setting && <span className="bw-label-xs opacity-85">{setting}</span>}
-        </div>
+        <MetaLine className="bw-label-xs" text={[kindLabel, typeLabel !== kindLabel ? typeLabel : null, setting].filter(Boolean).join(' · ')} />
         <h2 className={compact ? 'bw-h1 line-clamp-2 [overflow-wrap:anywhere]' : 'bw-display-lg [overflow-wrap:anywhere]'}>{title}</h2>
 
         <div className="flex items-start gap-2">

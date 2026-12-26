@@ -559,8 +559,8 @@ export const CountInButton: React.FC<{
   onPress: () => void;
   className?: string;
   play?: boolean;
-  /** Rehearsals: the band plays this song (Pause) or is paused in it (Resume, from `place`). */
-  band?: 'pause' | 'resume';
+  /** The band plays this song (Stop; in rehearsals Pause) or is paused in it (Resume, from `place`). */
+  band?: 'stop' | 'pause' | 'resume';
   place?: string;
 }> = ({ counting, onPress, className, play, band, place }) => {
   const t = useT();
@@ -569,11 +569,11 @@ export const CountInButton: React.FC<{
       <button
         type="button"
         onClick={onPress}
-        aria-label={band === 'pause' ? t('Pause the song for everyone') : place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
+        aria-label={band === 'stop' ? t('Stop the song for everyone') : band === 'pause' ? t('Pause the song for everyone') : place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
         className={cn('min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white', className)}
       >
-        {band === 'pause' ? <Pause className="w-5 h-5" aria-hidden /> : <Play className="w-5 h-5" aria-hidden />}
-        <span className="bw-label-xs mt-1">{band === 'pause' ? t('Pause') : t('Resume')}</span>
+        {band === 'stop' ? <Square className="w-5 h-5" aria-hidden /> : band === 'pause' ? <Pause className="w-5 h-5" aria-hidden /> : <Play className="w-5 h-5" aria-hidden />}
+        <span className="bw-label-xs mt-1">{band === 'stop' ? t('Stop') : band === 'pause' ? t('Pause') : t('Resume')}</span>
       </button>
     );
   const Icon = play && !counting ? Play : Timer;

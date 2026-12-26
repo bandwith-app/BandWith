@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import { ArrowUpRight } from '@/app/components/icons';
+import { AlertCircle, ArrowUpRight } from '@/app/components/icons';
 import { supabase, getAuthCallbackUrl } from '@/lib/supabase';
 import { authErrorMessage } from '@/lib/authErrors';
 import { callbackProblemText } from '@/lib/authCallback';
@@ -8,20 +8,32 @@ import {
   SIGNUP_CODE_OTP_TYPE,
   SIGNUP_CODE_RESEND_COOLDOWN_MS,
   codeDigits,
+  codeFromText,
   resendWaitSeconds,
   signupCodeErrorKind,
   signupCodeErrorMessage,
 } from '@/lib/signupCode';
+import { ActionSheet } from '@/app/components/bw/Sheets';
 import { BackButton, FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { WizardTop } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
+import { Capacitor } from '@capacitor/core';
 import { isKeyboardOpen, requestFieldReveal } from '@/lib/keyboardInsets';
 import { useLaptopKeyboard } from '@/app/hooks/useLaptopKeyboard';
+import { canReadClipboard, clipboardBlocked, readClipboardText } from '@/lib/clipboardText';
+import { mailFor, openMailApp, webmailFor, type OpenMail } from '@/lib/openMail';
+import { clearPendingSignup, loadPendingSignup, savePendingSignup, type PendingSignup } from '@/lib/pendingSignup';
+
+/** What the onboarding was doing, kept with the page in case the phone closes the app. */
+export type KeepWithCode = Pick<PendingSignup, 'path' | 'invite'>;
 
 interface ConfirmEmailCodeProps {
   /** The address the code was sent to. */
   email: string;
+  /** The screen this page belongs to: it opens on it again if the phone closed the app meanwhile. */
+  from: PendingSignup['from'];
+  keep?: KeepWithCode;
   /** Left out (Sign in, E-13): a plain Back, no step count. */
   step?: number;
   total?: number;
@@ -51,12 +63,19 @@ interface ConfirmEmailCodeProps {
  * the link older app versions use). Typing the code here confirms the address
  * and signs the person in, so the phone app never hands over to the browser.
  *
+ * The way to the code is through the mail app: "Open mail" opens the inbox (or
+ * isn't there), "Paste code" brings the code in with one tap (the clipboard is
+ * read only then), and the page is as it was left on the way back, even if the
+ * phone closed the app meanwhile (lib/pendingSignup).
+ *
  * Laid out like the Create account form (`.bw-fold-form`): on the Duo in
  * Laptop pose the title holds the Display and the code and buttons lie on the
  * Deck, nothing across the fold.
  */
 export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   email,
+  from,
+  keep,
   step,
   total,
   onBack,
@@ -76,7 +95,13 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
     };
   }, []);
 
-  const [code, setCode] = useState('');
+  /** Left for the mail app, and the phone closed this one: as it was. */
+  const [kept] = useState(() => {
+    const entry = loadPendingSignup();
+    return entry?.email === email && entry.from === from ? entry : null;
+  });
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const [code, setCode] = useState(kept?.code ?? '');
   const [verifying, setVerifying] = useState(false);
   const verifyingRef = useRef(false);
   /** The code itself was refused (wrong, expired): shown on the field. */
@@ -84,21 +109,56 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   /** Anything else (no connection, too many attempts, a resend that failed). */
   const [error, setError] = useState<string | null>(null);
   /** When the last code went out: the sign-up itself, then each "Send a new code". */
-  const [sentAt, setSentAt] = useState(() => Date.now());
+  const [sentAt, setSentAt] = useState(() => kept?.sentAt ?? Date.now());
   /** False until this screen sends a code itself (codeSentEarlier): its age is unknown. */
-  const [sentKnown, setSentKnown] = useState(!codeSentEarlier);
+  const [sentKnown, setSentKnown] = useState(kept?.sentKnown ?? !codeSentEarlier);
   const [resend, setResend] = useState<'idle' | 'sending' | 'sent'>('idle');
   /**
    * "Send a new code" waits until then: a minute after every email (Supabase
    * sends one a minute per address), the sign-up's own included, or as long
    * as Supabase says when it refuses one for coming too soon.
    */
-  const [resendAt, setResendAt] = useState(() => (codeSentEarlier ? Date.now() : Date.now() + SIGNUP_CODE_RESEND_COOLDOWN_MS));
+  const [resendAt, setResendAt] = useState(() => kept?.resendAt ?? (codeSentEarlier ? Date.now() : Date.now() + SIGNUP_CODE_RESEND_COOLDOWN_MS));
   const [now, setNow] = useState(() => Date.now());
   const waitSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000));
   // Checking a code and sending a new one never overlap: a new code makes the
   // one being checked worthless, and would empty the field under its answer.
   const resendingRef = useRef(false);
+
+  const keepPath = keep?.path ?? null;
+  const keepInvite = keep?.invite ?? null;
+  useEffect(() => {
+    savePendingSignup({ from, path: keepPath, invite: keepInvite, email, code, sentAt, sentKnown, resendAt });
+  }, [from, keepPath, keepInvite, email, code, sentAt, sentKnown, resendAt]);
+  // Left (right code, Back, sign in): nothing to come back to. A closed app never gets here.
+  useEffect(() => clearPendingSignup, []);
+
+  const [canPaste, setCanPaste] = useState(canReadClipboard);
+  /** Under the field: nothing to paste. */
+  const [pasteNote, setPasteNote] = useState(false);
+  const [mail, setMail] = useState<OpenMail | null>(() => {
+    const href = webmailFor(email);
+    return href && !Capacitor.isNativePlatform() ? { kind: 'web', href } : null;
+  });
+  const [choosingMail, setChoosingMail] = useState(false);
+  useEffect(() => {
+    let on = true;
+    void mailFor(email).then((found) => on && setMail(found));
+    return () => {
+      on = false;
+    };
+  }, [email]);
+
+  // Back from the mail app or its tab: ready for the code.
+  useEffect(() => {
+    const back = () => {
+      // (Not under the sheet that asks which mail app.)
+      if (document.visibilityState !== 'visible' || document.activeElement?.closest('[role=dialog]')) return;
+      fieldRef.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, []);
 
   // Android's system Back (and Escape) does what the Back button here does:
   // the Create account form, its fields kept. Without it the onboarding's own
@@ -114,7 +174,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   const laptopKeyboard = useLaptopKeyboard();
   const verifyBarRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!codeError || !isKeyboardOpen()) return;
+    if (!(codeError || pasteNote) || !isKeyboardOpen()) return;
     const frame = requestAnimationFrame(() => {
       const message = formRef.current?.querySelector<HTMLElement>('[role="alert"]');
       const bar = verifyBarRef.current;
@@ -132,7 +192,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
       message.scrollIntoView?.({ block: 'nearest' });
     });
     return () => cancelAnimationFrame(frame);
-  }, [codeError, laptopKeyboard]);
+  }, [codeError, pasteNote, laptopKeyboard]);
 
   // A dead link from the email (any callback problem that isn't its own
   // sentence): on this screen the way out is a new code.
@@ -177,6 +237,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
     if (verifyingRef.current || resendingRef.current || token.length !== SIGNUP_CODE_LENGTH) return;
     verifyingRef.current = true;
     setVerifying(true);
+    setPasteNote(false);
     setError(null);
     setCodeError(null);
     try {
@@ -197,20 +258,59 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   const accept = (next: string) => {
     setCode(next);
     setCodeError(null);
+    setPasteNote(false);
     setError(null);
     if (next.length === SIGNUP_CODE_LENGTH && next !== code) void verify(next);
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     // A whole code replaces what was typed, wherever the cursor is. Anything
-    // shorter goes in as typed text (and is cleaned by onChange).
-    const pasted = codeDigits(e.clipboardData.getData('text'));
-    if (pasted.length !== SIGNUP_CODE_LENGTH) return;
+    // shorter goes in as typed text (and is cleaned by onChange); a longer
+    // number (a phone, a date) is not cut into a code.
+    const text = e.clipboardData.getData('text');
+    if (!codeFromText(text) && codeDigits(text).length !== SIGNUP_CODE_LENGTH) return;
     e.preventDefault();
-    setCode(pasted);
-    setCodeError(null);
+    takeCode(text);
+  };
+
+  /** The code in a copied text, checked at once; without one, said so and the field left as it was. */
+  const takeCode = (text: string) => {
+    const found = codeFromText(text);
     setError(null);
-    void verify(pasted);
+    setCodeError(null);
+    if (!found) {
+      setPasteNote(true);
+      return;
+    }
+    setCode(found);
+    void verify(found);
+  };
+
+  /** Paste code: the only place the clipboard is read, on the tap. Its text is never kept or logged. */
+  const pasteCode = async () => {
+    if (verifyingRef.current || resendingRef.current) return;
+    let text: string | null = null;
+    try {
+      text = await readClipboardText();
+    } catch {
+      // iPhone's own "Paste" not tapped, or refused: the person's choice, no error.
+      if (await clipboardBlocked()) setCanPaste(false);
+    }
+    if (!mountedRef.current) return;
+    if (text !== null) takeCode(text);
+    fieldRef.current?.focus({ preventScroll: true });
+  };
+
+  const openApp = async (id: string) => {
+    setError(null);
+    if (!(await openMailApp(id)) && mountedRef.current) {
+      setError(t('We couldn’t open your mail app. Open it yourself and copy the code.'));
+    }
+  };
+  const openMail = () => {
+    if (mail?.kind === 'web') window.open(mail.href, '_blank', 'noopener,noreferrer');
+    else if (mail?.apps.length === 1) void openApp(mail.apps[0].id);
+    else if (mail) setChoosingMail(true);
   };
 
   const handleResend = async () => {
@@ -245,6 +345,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
     // The code sent before no longer works.
     setCode('');
     setCodeError(null);
+    setPasteNote(false);
     setSentAt(Date.now());
     setSentKnown(true);
     waitFor(SIGNUP_CODE_RESEND_COOLDOWN_MS);
@@ -253,11 +354,22 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
 
   const [sentBefore, sentAfter = ''] = (codeSentEarlier
     ? t('Confirm your email first. Enter the {digits}-digit code we emailed to {email}, or send a new one.', { digits: SIGNUP_CODE_LENGTH, email: '\u0000' })
-    : t(
+    : canPaste
+      ? t('We sent a {digits}-digit code to {email}. Copy it from the email and paste it here.', { digits: SIGNUP_CODE_LENGTH, email: '\u0000' })
+      : t(
         'We sent a {digits}-digit code to {email}. Enter it here to confirm your address and finish creating your account.',
         { digits: SIGNUP_CODE_LENGTH, email: '\u0000' },
       )
   ).split('\u0000');
+
+  const busy = verifying || resend === 'sending';
+  /** What shares the field's line: a column each, none left empty. */
+  const beside = [canPaste, laptopKeyboard && mail, laptopKeyboard].filter(Boolean);
+  const openMailButton = mail && (
+    <PillButton variant="outline" fullWidth={false} onClick={openMail} className={laptopKeyboard ? 'shrink-0 h-[52px]' : 'grow'}>
+      {t('Open mail')}
+    </PillButton>
+  );
 
   return (
     // `bw-code-*`: the narrower measure and quiet links of a computer window (onboarding-desktop.css).
@@ -290,12 +402,15 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
       >
         {error && <FormError>{error}</FormError>}
         <div className="flex flex-col gap-2">
+        {/* The label and a refusal take the line's whole width; between them the
+            field and what goes with it, side by side. */}
         {/* Duo Laptop pose, keyboard up: only a strip above the keys (or none:
             the field then rests on the Display above the fold) is left, and
             Verify below the field ended under the keys. There Verify joins
             the field's line (index.css hides the field's label visually). */}
-        <div data-bw-field-box className="bw-code-line flex items-start gap-3">
+        <div data-bw-field-box className="bw-code-line grid gap-x-2 items-center" style={{ gridTemplateColumns: ['minmax(0, 1fr)', ...beside.map(() => 'auto')].join(' ') }}>
         <PillField
+          ref={fieldRef}
           label={t('Confirmation code')}
           type="text"
           name="one-time-code"
@@ -310,27 +425,48 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
           spellCheck={false}
           enterKeyHint="done"
           placeholder={'0'.repeat(SIGNUP_CODE_LENGTH)}
-          readOnly={verifying || resend === 'sending'}
+          readOnly={busy}
           // A refusal is about the digits in the field: never on an empty one.
           error={code ? codeError : null}
           // The last digit sends the code and the screen changes: said before it happens.
           aria-describedby={hintId}
-          className="bw-code-field flex-1 min-w-0"
-          inputClassName="text-center text-[24px] tracking-[0.3em] tabular-nums placeholder:tracking-[0.3em]"
+          className="bw-code-field contents [&>label]:col-span-full [&>label]:row-start-1 [&>label]:mb-2 [&>div]:row-start-2 [&>div]:col-start-1 [&>p]:row-start-3 [&>p]:col-span-full [&>p]:mt-2 max-[340px]:[&>div>svg]:hidden"
+          // Small phones: six digits and the button beside them, whole (at 320 px the error keeps its words and red line).
+          inputClassName="text-center text-[24px] max-[374px]:text-[20px] tracking-[0.3em] tabular-nums placeholder:tracking-[0.3em]"
           autoFocus
         />
+        {canPaste && (
+          <PillButton
+            variant="outline"
+            fullWidth={false}
+            onClick={() => void pasteCode()}
+            // The keyboard stays as it is: the field keeps the focus.
+            onMouseDown={(e) => e.preventDefault()}
+            disabled={busy}
+            className="bw-code-paste row-start-2 shrink-0 h-[52px]"
+          >
+            {t('Paste code')}
+          </PillButton>
+        )}
+        {laptopKeyboard && openMailButton && <div className="row-start-2 flex">{openMailButton}</div>}
         {laptopKeyboard && (
           <PillButton
             type="submit"
             fullWidth={false}
             loading={verifying}
             disabled={code.length !== SIGNUP_CODE_LENGTH || resend === 'sending'}
-            className="shrink-0 h-[52px]"
+            className="row-start-2 shrink-0 h-[52px]"
           >
             {t('Verify')}
           </PillButton>
         )}
         </div>
+        {pasteNote && (
+          <p role="alert" className="flex items-start gap-2 text-[14px] leading-[1.4] font-medium">
+            <AlertCircle className="w-5 h-5 shrink-0" aria-hidden />
+            {t('There’s no {digits}-digit code to paste. Copy it from the email and try again.', { digits: SIGNUP_CODE_LENGTH })}
+          </p>
+        )}
         <p id={hintId} className="text-[14px] leading-[1.4] text-muted-foreground">
           {t('The code is checked as soon as you enter the last digit.')} {t('No email? Check your spam folder.')}
         </p>
@@ -344,9 +480,15 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
         ref={verifyBarRef}
         className="bw-code-verify shrink-0 px-4 pt-3 pb-3 bg-background [html[data-keyboard=open][data-bw-posture=tabletop]_&]:hidden [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:sticky [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:bottom-0 [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:z-10 [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:py-2"
       >
+        {/* Side by side, so both are in sight above the keyboard; too long in some
+            language or on a small phone, Verify goes on top. */}
         {!laptopKeyboard && (
+          <div className="flex flex-wrap-reverse gap-2">
+          {openMailButton}
           <PillButton
             type="submit"
+            fullWidth={false}
+            className="grow"
             form="confirm-email-code-form"
             loading={verifying}
             disabled={code.length !== SIGNUP_CODE_LENGTH || resend === 'sending'}
@@ -354,8 +496,17 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
           >
             {t('Verify')}
           </PillButton>
+          </div>
         )}
       </div>
+      {mail?.kind === 'apps' && (
+        <ActionSheet
+          open={choosingMail}
+          onClose={() => setChoosingMail(false)}
+          title={t('Open mail')}
+          actions={mail.apps.map((app) => ({ key: app.id, label: app.name, onSelect: () => void openApp(app.id) }))}
+        />
+      )}
       <div className="bw-code-actions shrink-0 px-4 flex flex-col gap-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <PillButton variant="ghost" size="md" onClick={handleResend} loading={resend === 'sending'} disabled={waitSeconds > 0 || verifying}>
           {waitSeconds === 0

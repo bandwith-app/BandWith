@@ -143,14 +143,9 @@ export const PayoutPrefSheet: React.FC<{
         </p>
 
         {current && (
-          <button
-            type="button"
-            disabled={!!saving || !online}
-            onClick={() => void save(null)}
-            className="self-start min-h-11 bw-label-sm underline underline-offset-4 cursor-pointer disabled:opacity-60"
-          >
+          <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" disabled={!!saving || !online} onClick={() => void save(null)}>
             {t('Remove my preference')}
-          </button>
+          </PillButton>
         )}
         {!online && <p className="bw-body-sm text-muted-foreground" data-testid="payout-pref-offline">{t('Needs internet: you’re offline.')}</p>}
         {error && <FormError>{error}</FormError>}

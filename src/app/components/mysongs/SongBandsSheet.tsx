@@ -154,11 +154,11 @@ export const SongBandsSheet: React.FC<{
         : { label: r.state === 'news' || r.state === 'waiting' ? t('See') : sendLabel(r), run: () => go(r.id) };
 
   const footer = !at ? null : state === 'news' ? (
-    <div className="flex flex-col gap-2">
-      <PillButton onClick={() => void take(taken)} loading={busy} disabled={unanswered.length > 0}>
+    <div className="flex flex-wrap items-center gap-2 [&>*]:flex-[1_1_13rem]">
+      <PillButton onClick={() => void take(taken)} loading={busy} disabled={unanswered.length > 0} className="!flex-[2_1_13rem]">
         {unanswered.length > 0 ? t('Choose first: {part}', { part: partLabel(unanswered[0].part, t) }) : news.length === 1 ? t('Take their change') : t('Take their changes')}
       </PillButton>
-      <PillButton variant="ghost" size="md" onClick={() => void take([])} disabled={busy}>{t('Keep mine')}</PillButton>
+      <PillButton variant="ghost" size="md" onClick={() => void take([])} disabled={busy}>{t('Keep mine', { context: 'version' })}</PillButton>
     </div>
   ) : state === 'accepted' || state === 'same' ? (
     <PillButton variant="outline" onClick={() => onOpenInBand(at.id, link!.source_song_id!)}>{t('Open it in {band}', { band: at.name })}</PillButton>

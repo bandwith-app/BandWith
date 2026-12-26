@@ -20,6 +20,11 @@ vi.mock('@/lib/services/pricing', async (orig) => {
   };
   return { ...real, getBandPricing: vi.fn(async () => list), calculateTravelFeeFromSettings: (km: number) => (km - 10) * 2 };
 });
+vi.mock('../BandPricingModal', async (orig) => {
+  const { DEFAULT_BAND_PRICING } = await import('@/lib/services/pricing');
+  const list = { ...DEFAULT_BAND_PRICING, country: 'US', currency: 'USD', free_travel_radius_km: 10, default_travel_included: false, band_origin_address: 'Beacon, NY' };
+  return { ...(await orig<object>()), BandPricingModal: ({ onSaved }: { onSaved?: (s: unknown) => void }) => <button onClick={() => onSaved?.(list)}>new HQ</button> };
+});
 vi.mock('@/app/components/ui/TimePicker', () => ({ TimePicker: () => null }));
 const route = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: route, venueFields: () => ({}), searchVenues: vi.fn(async () => []) }));
@@ -141,8 +146,7 @@ describe('a place typed over another', () => {
     await open();
     await retype('Uncle Ray’s barn');
     fireEvent.click(screen.getByRole('button', { name: 'Preview & send' }));
-    await settle();
-    expect(screen.getAllByTestId('quote-travel-changed').some((e) => within(screen.getByRole('dialog', { name: /Preview/ })).queryByText(e.textContent!))).toBe(true);
+    expect(within(await screen.findByRole('dialog', { name: /Preview/ }, { timeout: 5000 })).getByText(CHECK)).toBeTruthy();
   });
 
   it('a saved quote: a fee its miles do not explain was written by a person, and stays', async () => {
@@ -168,5 +172,29 @@ describe('a place typed over another', () => {
     await settle();
     expect(onCreate.mock.calls.slice(-1)[0][0]).toMatchObject({ venueName: 'Uncle Ray’s barn', travelFee: 80 });
     expect(needsTravelCheck('q1')).toBe(false);
+  });
+
+  it('a new HQ from where the place is found: worked out, nothing left to check', async () => {
+    await open();
+    await retype('Uncle Ray’s barn');
+    expect(screen.getByTestId('quote-travel-changed').textContent).toContain(CHECK);
+    route.mockResolvedValue({ distanceKm: 30 });
+    fireEvent.click(screen.getByRole('button', { name: /Travel, sound and hotel/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change band HQ' }));
+    fireEvent.click(await screen.findByText('new HQ'));
+    await settle();
+    expect(screen.queryByTestId('quote-travel-changed')).toBeNull();
+  });
+
+  it('a new quote started with its place ("Only a possible date?"): travel is worked out for it', async () => {
+    const onCreate = vi.fn();
+    render(<QuoteCreationWizard initialData={{ eventDate: '2027-06-12', venueName: 'Liberty Hall', venueCity: 'Albany' } as never} onClose={vi.fn()} onCreate={onCreate} />);
+    await screen.findByText('New quote');
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await vi.waitFor(() => expect(onCreate).toHaveBeenCalled(), { timeout: 4000 });
+    expect(onCreate.mock.calls.slice(-1)[0][0]).toMatchObject({ venueName: 'Liberty Hall', travelDistanceKm: 60, travelFee: 100 });
+    expect(route).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('quote-travel-changed')).toBeNull();
   });
 });

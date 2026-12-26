@@ -30,14 +30,16 @@ const change = <T extends object>(key: string, read: () => Promise<T>, by: (all:
 export const changeAudioBands = (userId: string, by: (all: AudioBands) => void): Promise<void> => change(keyOf(userId), () => savedAudioBands(userId), by);
 
 /**
- * Recordings a band replaced after lending them to a song of mine: the one saved here, and the new one. The
- * old one plays until the new one is on the device too (regiaAudio.ts), then it goes (offline/leftBands.ts).
+ * Recordings a band replaced after lending them to a song of mine, for each link: its songs (mine and the
+ * band's), the ones before (the last one first) and the new one. The one before plays until the new one is on
+ * the device too, and the new one answers for the old in a copy not read again yet (regiaAudio.ts); a link's
+ * recordings never play for another song. The old file goes when the new one is here (offline/leftBands.ts).
  */
-export type ReplacedAudio = Record<string, string>;
+export type ReplacedAudio = Record<string, { songs: string[]; was: string[]; is: string }>;
 const replacedKey = (userId: string) => getCacheKey(userId, 'global', REPLACED_AUDIO_KEY);
 export const replacedAudio = async (userId: string): Promise<ReplacedAudio> => {
   const all = await getOfflineItemStrict<ReplacedAudio>(replacedKey(userId));
-  return all && !Array.isArray(all) ? all : {};
+  return Object.fromEntries(Object.entries(all ?? {}).filter(([, r]) => Array.isArray(r?.was) && Array.isArray(r.songs)));
 };
 export const changeReplacedAudio = (userId: string, by: (all: ReplacedAudio) => void): Promise<void> => change(replacedKey(userId), () => replacedAudio(userId), by);
 

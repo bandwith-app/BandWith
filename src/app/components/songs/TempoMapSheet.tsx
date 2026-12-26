@@ -259,7 +259,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
     if (f) void readFile(f);
   };
 
-  const round = 'w-12 h-12 shrink-0 flex items-center justify-center rounded-full border border-white/30 text-white disabled:opacity-30';
+  const round = 'w-11 h-11 min-[390px]:w-12 min-[390px]:h-12 shrink-0 flex items-center justify-center rounded-full border border-white/30 text-white disabled:opacity-30';
   const dur = track?.durationMs ?? Math.max(downbeat + 10_000, (segments[segments.length - 1]?.at ?? 0) + 10_000);
   const ticks = React.useMemo(
     () => (clickSegs.length ? beatTimes(clickSegs, downbeat, beatsPerBar, dur).filter((b) => b.bar) : []),
@@ -372,14 +372,14 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
 
         <fieldset className="flex flex-col gap-2">
           <legend className="bw-label-sm text-white/60 mb-2">{t('Bar 1 starts at')}</legend>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 min-[390px]:gap-2">
             <button type="button" className={round} onClick={() => nudge(-NUDGE_BIG)} disabled={downbeat <= 0} aria-label={t('Earlier by {n} ms', { n: NUDGE_BIG })}>
               <Minus className="w-5 h-5" />
             </button>
             <button type="button" className={round} onClick={() => nudge(-NUDGE_SMALL)} disabled={downbeat <= 0} aria-label={t('Earlier by {n} ms', { n: NUDGE_SMALL })}>
               <Minus className="w-3.5 h-3.5" />
             </button>
-            <output className="bw-num flex-1 text-center" style={{ fontFamily: 'var(--font-mono)' }} aria-live="polite">
+            <output className="bw-num flex-1 min-w-0 text-center" style={{ fontFamily: 'var(--font-mono)' }} aria-live="polite">
               {clockMs(downbeat)}
             </output>
             <button type="button" className={round} onClick={() => nudge(NUDGE_SMALL)} aria-label={t('Later by {n} ms', { n: NUDGE_SMALL })}>

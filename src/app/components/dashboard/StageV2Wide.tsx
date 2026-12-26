@@ -17,6 +17,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { chordLabel, keyText } from '@/lib/ireal';
+import { ChevronDown } from '@/app/components/icons';
 
 /** Where the song body draws the chords (SongViews bodyChordSource): NOW reads the same place. */
 export type ChordSource = 'chart' | 'lyric' | null;
@@ -26,7 +27,7 @@ import { useTranspose } from '@/app/components/ui/Transpose';
 import { resolveStartCue, setlistLine } from '@/lib/setlistAware';
 import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { placeText, useFollowFrame, statusText, type FollowTempo } from './StageFollow';
-import { OfflinePill } from './StageV2';
+import { LiveStatus } from './StageV2';
 import { useWholeOrHidden } from './wholeOrHidden';
 import { cueWords, type CrewMember } from './StageSetlist';
 
@@ -223,39 +224,59 @@ export const StageV2TitleRow: React.FC<{
   /** While peeking: stay on this song (on your own). */
   onStay?: () => void;
   accent: string;
-  /** Not connected: the pill's words (null online). */
+  /** Not connected: its words, in place of who leads (null online). */
   offline?: string | null;
+  /** "E♭m · 120 BPM", in the key I read. */
+  facts?: string | null;
+  /** The setlist's own view (skip, order, add a song), as from the strip on a phone. */
+  onSetlist?: () => void;
+  skipped?: ReadonlySet<string>;
   className?: string;
-}> = ({ songs, index, mode, leader, onStay, accent, offline, className }) => {
+}> = ({ songs, index, mode, leader, onStay, accent, offline, facts, onSetlist, skipped, className }) => {
   const t = useT();
   const song = songs[index];
   if (!song) return null;
-  const facts = [keyText(song.key), song.bpm ? t('{bpm} BPM', { bpm: song.bpm }) : null].filter(Boolean).join(' · ');
   const lit = leader || mode === 'following' || !mode;
+  const next = setlistLine(songs, index, skipped)?.next;
   return (
     // The title has priority: number + title take their whole width (truncated only past the
-    // row's own width); key · BPM, the offline pill and the role chip wrap to a second line
+    // row's own width); key · BPM and who leads (or "Offline") wrap to a second line
     // when they don't fit beside it (the Duo's Laptop top half, narrow panes).
     <div data-v2-title-row className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0', className)}>
-      <div data-v2-title className="flex items-baseline gap-3 min-w-0 max-w-full shrink-0">
+      <div data-v2-title className="relative flex items-center gap-3 min-h-11 min-w-0 max-w-full shrink-0">
         <span className="bw-num text-white/60 shrink-0" style={MONO}>
           {String(index + 1).padStart(2, '0')}/{String(songs.length).padStart(2, '0')}
         </span>
         <h2 className="bw-h1 uppercase truncate min-w-0" aria-live="polite">
           {song.title}
         </h2>
+        {onSetlist && (
+          // Over the whole name: the same tap as on a phone.
+          <button
+            type="button"
+            onClick={() => {
+              haptic.tap();
+              onSetlist();
+            }}
+            aria-label={t('{where} {title}. {next}. Open the setlist', {
+              where: `${String(index + 1).padStart(2, '0')}/${String(songs.length).padStart(2, '0')}`,
+              title: song.title,
+              next: next ? t('Next: {title}', { title: next.title }) : t('Last song'),
+            })}
+            className="shrink-0 before:absolute before:inset-0 before:content-['']"
+          >
+            <ChevronDown className="w-6 h-6 text-white" aria-hidden />
+          </button>
+        )}
       </div>
       <div data-v2-title-meta className="flex flex-1 items-center gap-3 min-w-fit">
         {facts && (
-          <span className="bw-label-xs normal-case text-white/60 shrink-0 hidden sm:inline" style={MONO}>
+          <span className="bw-label-xs normal-case text-white/60 shrink-0" style={MONO}>
             <AccText text={facts} />
           </span>
         )}
-        {offline && <OfflinePill text={offline} className="ml-auto" />}
-        <span className={cn('shrink-0 inline-flex items-center gap-2 min-h-9 px-3 rounded-full bg-white/10 bw-label-xs', !offline && 'ml-auto')} style={MONO}>
-          <span aria-hidden className="w-2 h-2 rounded-full" style={{ backgroundColor: lit ? accent : 'rgba(255,255,255,0.4)' }} />
-          {roleChip(mode, leader, t)}
-        </span>
+        <LiveStatus text={offline ?? roleChip(mode, leader, t)} offline={!!offline} lit={lit} accent={accent} room={t('Offline · band via Bluetooth')} className="ml-auto justify-end min-h-9" />
+        <span role="status" className="sr-only">{offline ?? ''}</span>
         {mode === 'peeking' && onStay && (
           <button
             type="button"
@@ -324,7 +345,7 @@ export const StageV2Rail: React.FC<{
                 <span className="bw-num shrink-0 opacity-70" style={MONO}>
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <span className={cn('flex-1 min-w-0 truncate text-lg font-semibold', !current && !next && 'text-white', struck && 'line-through text-white/40')}>
+                <span className={cn('flex-1 min-w-0 line-clamp-2 py-1 text-lg leading-tight font-semibold [overflow-wrap:anywhere]', !current && !next && 'text-white', struck && 'line-through text-white/40')}>
                   {s.title}
                   {struck && <span className="sr-only"> · {t('struck off')}</span>}
                 </span>
@@ -374,8 +395,10 @@ export const StageV2TopDeck: React.FC<{
   accent: string;
   chordSource?: ChordSource;
   offline?: string | null;
+  facts?: string | null;
+  onSetlist?: () => void;
   className?: string;
-}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, className }) => {
+}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, facts, onSetlist, className }) => {
   const t = useT();
   const where = useWhere(follow, t);
   const line = setlistLine(songs, index, skipped);
@@ -422,7 +445,7 @@ export const StageV2TopDeck: React.FC<{
           );
         })}
       </ol>
-      <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} />
+      <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} facts={facts} onSetlist={onSetlist} skipped={skipped} />
       <div className="flex items-end justify-between gap-4 min-h-0">
         <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} />
         {where && (

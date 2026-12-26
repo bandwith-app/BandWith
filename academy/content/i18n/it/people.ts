@@ -654,7 +654,7 @@ const people: AreaText = {
     // ── Gear ─────────────────────────────────────────────────────────────
     {
       id: "gear-inventory",
-      title: "Strumentazione",
+      title: "Attrezzatura",
       summary: "L’elenco dell’attrezzatura della band con categorie, stato, posizione e proprietario di ogni oggetto.",
       roles: ["admin", "member"],
       kind: "reference",
@@ -665,8 +665,8 @@ const people: AreaText = {
           type: "steps",
           title: "Aprirla",
           items: [
-            "Nella Home, sotto **Strumenti della band**, tocca **Strumentazione**.",
-            "Oppure tocca il tuo avatar, poi il riquadro **Strumentazione** sotto **Strumenti della band**.",
+            "Nella Home, sotto **Strumenti della band**, tocca **Attrezzatura**.",
+            "Oppure tocca il tuo avatar, poi il riquadro **Attrezzatura** sotto **La band**.",
           ],
         },
         {
@@ -709,7 +709,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "In **Strumentazione**, tocca **Aggiungi attrezzatura** (admin) o **Aggiungi la mia attrezzatura** (membri).",
+            "In **Attrezzatura**, tocca **Aggiungi attrezzatura** (admin) o **Aggiungi la mia attrezzatura** (membri).",
             "Sotto **Che cos’è?**, scrivi il nome e premi Invio, oppure tocca **Aggiungi**. Il campo è subito pronto per l’oggetto successivo.",
             "Più di uno? Scrivi quanti sono dopo il nome, per esempio “Shure SM58 x4”. Una riga sotto il campo dice come è stato letto, e **Tieni come scritto** lo rimette com’era.",
             "Hai già un elenco? Incollalo, un oggetto per riga. Controlla le righe, togli quello che non vuoi, poi tocca **Aggiungi {count} elementi**.",
@@ -774,7 +774,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "In **Strumentazione**, apri la scheda **Kit** e tocca **Nuovo kit**.",
+            "In **Attrezzatura**, apri la scheda **Kit** e tocca **Nuovo kit**.",
             "Scrivi il **Nome del kit** (fino a 80 caratteri).",
             "Sotto **Cosa contiene**, scrivi in **Cerca o aggiungi attrezzatura** e spunta quello che la band ha già. Quello che non ha ancora lo aggiungi lì: va insieme nell’attrezzatura e nel kit.",
             "In **Dettagli** c’è posto per le **Note**, per esempio come si carica.",

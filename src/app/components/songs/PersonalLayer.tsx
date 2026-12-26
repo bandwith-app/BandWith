@@ -440,7 +440,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
               className={cn(btn, stage && 'px-3', picking && (stage ? 'bg-white text-black border-white' : 'bg-foreground text-background border-foreground'))}
             >
               <Pencil className="w-4 h-4" aria-hidden />
-              {stage ? t('Note') : t('Add note')}
+              {stage && parts !== 'controls' ? t('Note') : t('Add note')}
             </button>
             {show && (
               <>

@@ -62,12 +62,18 @@ export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, lo
   };
 
   return (
-    <AuthScreen top={<BackButton onClick={onBack} />} bodyClassName="pt-2 gap-5">
-      <Kicker overline={t('Your band')} title={t('Join my band')} className={CLOCK_CLEAR_END} />
-      <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px] -mt-1">
-        {t('Your bandleader sends the invite from BandWith. Open its link, or paste the code here.')}
-      </p>
-
+    <AuthScreen
+      top={<BackButton onClick={onBack} />}
+      head={
+        <>
+          <Kicker overline={t('Your band')} title={t('Join my band')} className={CLOCK_CLEAR_END} />
+          <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
+            {t('Your bandleader sends the invite from BandWith. Open its link, or paste the code here.')}
+          </p>
+        </>
+      }
+      bodyClassName="pt-5 gap-5"
+    >
       <div className="flex flex-col gap-3">
         <PillField
           label={t('Invite code or link')}

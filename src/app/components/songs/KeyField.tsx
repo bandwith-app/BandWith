@@ -76,7 +76,8 @@ export const KeyField: React.FC<KeyFieldProps> = ({ label, value, onChange, id, 
             !shown && (sheet ? 'text-white/40' : 'text-muted-foreground'),
           )}
         >
-          <option value="">{t('Key')}</option>
+          {/* The label above already says "Key": saying it again was cut on a small phone ("Tonalité"). */}
+          <option value="">{hideLabel ? t('Key') : '–'}</option>
           {custom && <option value={custom}>{custom}</option>}
           <optgroup label={t('Major')}>
             {SONG_KEY_ROOTS.map((k) => (

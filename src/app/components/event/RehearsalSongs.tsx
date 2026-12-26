@@ -1,4 +1,4 @@
-import { SONG_TITLE } from '@/app/components/strong/SongRows';
+import { SONG_TITLE, SongKey } from '@/app/components/strong/SongRows';
 import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -56,7 +56,7 @@ export const RehearsalSongs: React.FC<{
                   <span className={SONG_TITLE}>{song.title}</span>
                   {song.setlistNotes && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{song.setlistNotes}</span>}
                 </span>
-                {song.key && <span className="bw-label-md normal-case shrink-0">{song.key}</span>}
+                <SongKey songKey={song.key} />
               </button>
               {(before.length > 0 || own.length > 0) && (
                 <div className="pb-2 flex flex-col">

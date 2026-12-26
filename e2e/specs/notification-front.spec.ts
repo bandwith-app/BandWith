@@ -122,10 +122,12 @@ const SCREENS: Record<string, Open> = {
     await app.settle();
   },
   'the song editor': async (app) => {
+    await openRepertoire(app);
     await openSongEditor(app, 'Paper Boats');
   },
   Live: async (app) => { await openEvent(app, SEED.gigToday); await openLive(app, SEED.gigToday); },
   'the chord editor': async (app) => {
+    await openRepertoire(app);
     await openSongEditor(app, 'Ferry Lights', 'Chords');
   },
   'a quote': async (app, i) => { await push(app, { screen: 'quotes', quoteId: i.quote }); await app.settle(); },
@@ -388,7 +390,8 @@ test('the last tap wins: a gig still loading never lands over the page tapped af
     await app.page.waitForTimeout(2500);
     expect(await inFront(row.page(app)), `${event} then ${last}`).toBe(true);
     await expect(eventDetail(app).filter({ hasText: SEED.wedding })).toHaveCount(0);
-    await expect(app.page.getByRole('dialog')).toHaveCount(0);
+    // Money is a page announced as a dialog (2.0): no sheet over it.
+    await expect(app.page.locator('[role="dialog"]:not([data-bw-page])')).toHaveCount(0);
   }
 });
 

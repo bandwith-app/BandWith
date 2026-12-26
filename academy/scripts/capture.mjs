@@ -457,9 +457,9 @@ const RECIPES = {
   'people-deputy-gigs': ['click:Settings', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
   'people-deputy-gigs@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
   'people-deputy-gigs@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
-  'people-gear': ['click:Settings', 'wait:1200', 'click:Gear & inventory', 'wait:1500'],
-  'people-gear@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Gear & inventory', 'wait:1500'],
-  'people-gear@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Gear & inventory', 'wait:1500'],
+  'people-gear': ['click:Settings', 'wait:1200', 'click:Gear', 'wait:1500'],
+  'people-gear@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500'],
+  'people-gear@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500'],
   // The quote cards start with the client ("Year-end gala: $4,700" is the pipeline's bar).
   'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'click:Northwind Conferences', 'wait:1800', 'top:Client confirmation|24'],
   'quote-share': ['click:Active quotes', 'wait:1200', 'click:Rachel Kim 40th birthday party', 'wait:1800', 'click:Share quote', 'wait:2500', 'scroll:Client language'],

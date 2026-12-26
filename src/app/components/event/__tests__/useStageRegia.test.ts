@@ -287,6 +287,19 @@ describe('useStageRegia (stage manager mode)', () => {
     expect(result.current.readiness.ready).toBe(2);
   });
 
+  it('nothing comes down from the link (a weak signal): the recording before it plays, asked for by the song itself', async () => {
+    playableMock.mockImplementation(async (ref: string, _song: string, noAnswer?: boolean) => (noAnswer ? { url: 'local:before', local: true } : { url: `https://x/${ref}`, local: false }));
+    const { result, players } = setup();
+    act(() => result.current.turnOn());
+    players[0].load = vi.fn(async (url: string) => (players[0].loaded.push(url), url === 'local:before'));
+    await act(async () => {
+      await result.current.play(1);
+    });
+    expect(players[0].loaded).toEqual(['https://x/sb://song-files/b/audio/2.mp3', 'local:before']);
+    expect(playableMock.mock.calls.map((c) => c.slice(1))).toEqual([['s2'], ['s2', true]]);
+    expect(result.current.error).toBeNull();
+  });
+
   it('Play on a song whose link gives no audio: it says which song, why and what to do', async () => {
     downloadMock.mockImplementation(async (ref: string) => (ref.endsWith('2.mp3') ? { ok: false, reason: 'link' } : { ok: true }));
     playableMock.mockImplementation(async (ref: string) => ({ url: `https://x/${ref}`, local: false }));

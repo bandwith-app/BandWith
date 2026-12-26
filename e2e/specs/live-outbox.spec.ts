@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED } from '../support/flows';
+import { openEvent, eventDetail, liveOptions, SEED } from '../support/flows';
+import { openSetlistView } from '../support/live';
 import { openWith } from '../support/rehearsal';
 
 /**
@@ -11,7 +12,6 @@ import { openWith } from '../support/rehearsal';
  * request while the browser is offline (dev builds), like the real one.
  */
 
-const isLaptop = () => test.info().project.name === 'duo-laptop';
 const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
 const waiting = (app: App, n: number) =>
   app.page.getByRole('status').filter({ hasText: n === 1 ? app.t('1 change waiting for signal') : app.t('{n} changes waiting for signal', { n }) });
@@ -48,14 +48,13 @@ async function stageWithoutSignal(app: App, context: import('@playwright/test').
   await app.settle();
   await expect(stageDialog(app)).toBeAttached();
   await app.settle();
-  // The first song (Superstition), with its lyrics.
-  await stageDialog(app).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-  await app.settle();
+  // Live opens on the first song (Superstition), with its lyrics.
 }
 
 async function writeNote(app: App, body: string) {
-  const stage = stageDialog(app);
-  await stage.getByRole('button', { name: app.t('Add note') }).first().click();
+  // My notes are in Live's Options: Add note, then where.
+  await liveOptions(app, stageDialog(app)).click();
+  await app.page.locator('[data-v2-options-notes]').getByRole('button', { name: app.t('Add note') }).click();
   // First time only: what My notes are, then on to the note.
   const gotIt = app.page.getByRole('button', { name: app.t('Got it'), exact: true });
   if (await gotIt.isVisible({ timeout: 1500 }).catch(() => false)) await gotIt.click();
@@ -69,7 +68,6 @@ test.describe('Changes with no signal, as member', () => {
   test.use({ role: 'member' });
 
   test('@smoke a note written offline is kept on the phone, then sent when the signal is back', async ({ app, context }) => {
-    test.skip(isLaptop(), 'Stage controls live on the other screen in laptop posture');
     test.slow();
     await stageWithoutSignal(app, context);
 
@@ -79,7 +77,7 @@ test.describe('Changes with no signal, as member', () => {
     await expect(waiting(app, 1).first()).toBeVisible();
     await expect(waiting(app, 1).first()).not.toContainText(/sync/i);
     // The note is there at once, on this phone.
-    await expect(stageDialog(app).getByText('Capo 2 on the last chorus').first()).toBeAttached();
+    await expect(app.page.getByText('Capo 2 on the last chorus').filter({ visible: true }).first()).toBeVisible();
     await app.check('stage note kept offline');
 
     await context.setOffline(false);
@@ -91,7 +89,6 @@ test.describe('Changes with no signal, as member', () => {
   });
 
   test('a note for the band written offline reaches the admin when the signal is back', async ({ app, context }) => {
-    test.skip(isLaptop(), 'Stage controls live on the other screen in laptop posture');
     test.slow();
     await stageWithoutSignal(app, context);
 
@@ -116,7 +113,6 @@ test.describe('Changes with no signal, as leader', () => {
   test.use({ role: 'admin' });
 
   test('@smoke the leader reorders offline: the new order stays, "Saved on this device", saved for the band when back online', async ({ app, context }) => {
-    test.skip(isLaptop(), 'Stage controls live on the other screen in laptop posture');
     test.slow();
     await openEvent(app, SEED.gigToday);
     await expect(
@@ -125,6 +121,7 @@ test.describe('Changes with no signal, as leader', () => {
     await context.setOffline(true);
     await app.button('Open Live', { exact: true }).first().click();
     await app.settle();
+    await openSetlistView(app);
     const stage = stageDialog(app);
     const handle = stage.getByRole('button', { name: app.t('Reorder {title}', { title: 'Superstition' }) });
     await handle.focus();

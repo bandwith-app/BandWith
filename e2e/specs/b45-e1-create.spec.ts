@@ -69,7 +69,8 @@ test('@smoke 72 a gig with no start time says Time TBD: page, sub request, invit
   }
   await openEvent(app, 'Tech Summit Afterparty');
   const detail = eventDetail(app);
-  await expect(detail).toContainText(app.t('Time TBD'));
+  // The words with the date, or on the row of the night's times: Show, TBD (2.0).
+  await expect(detail).toContainText(/Time TBD|Show\s*TBD/i);
   const text = (await detail.innerText()).replace(/\s+/g, ' ');
   expect(text, 'no start time made up on the page').not.toMatch(/\b7(:00)?\s?PM\b|19:00/);
   await expect(detail.getByTestId('ed-set-time')).toBeVisible();
@@ -291,7 +292,7 @@ test('@smoke 91 Missing info opens the missing field', async ({ app }) => {
     await app.settle();
   }
   // The chip, not the card's own button (named by the card's text, chip included).
-  await card.getByRole('button', { name: /^\d+ details missing$/ }).click();
+  await card.getByRole('button', { name: /\d+ details missing$/ }).click();
   const pop = app.page.getByTestId('missing-info').filter({ visible: true }).first();
   await expect(pop).toBeVisible();
   // At rest first: a click that finds it still sliding in three times scrolls the page
