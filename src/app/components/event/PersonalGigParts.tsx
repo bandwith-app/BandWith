@@ -62,7 +62,7 @@ export const ScheduleConflictCard: React.FC<{
   };
 
   return (
-    <section className="dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-3">
+    <section className="bg-card rounded-[16px] p-5 flex flex-col gap-3">
       <span className="bw-label-sm inline-flex items-center gap-2">
         <AlertTriangle className="w-4 h-4 text-foreground" aria-hidden />
         {t('SCHEDULE CONFLICT')}
@@ -79,7 +79,7 @@ export const ScheduleConflictCard: React.FC<{
       )}
       {onNotify && conflict.band_id && conflict.eventId && (
         <PillButton
-          variant="primary"
+          variant="outline"
           size="md"
           onClick={notify}
           loading={state === 'sending'}

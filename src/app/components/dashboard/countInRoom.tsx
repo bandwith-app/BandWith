@@ -45,6 +45,9 @@ export const useCountInStrip = () => useSyncExternalStore(subscribe, () => strip
 /** How much of a scrolling box's top the strip covers now. */
 export const countInCover = (boxTop: number): number => (strip ? Math.max(0, strip.bottom - boxTop) : 0);
 
+/** Lines to read after the first while the band is counted in. */
+const AHEAD = 2;
+
 /** Air between the strip and the song. */
 const GAP = 12;
 
@@ -188,9 +191,13 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
     const r = el.getBoundingClientRect();
     const top = Math.max(box.getBoundingClientRect().top, now.bottom);
     const bottom = Math.min(box.getBoundingClientRect().bottom, window.innerHeight);
-    if (r.top >= top && r.bottom <= bottom) return;
-    // A third of the way down what can be read, as the follow scroll puts it.
-    const room = Math.max(0, bottom - top - r.height);
+    // Read with the lines after it: on a phone sideways the rows above the song left the first one alone.
+    const lines = el.matches('[data-line]') ? Array.from(root.querySelectorAll('[data-line]')).filter((l) => l.textContent?.trim()) : [el];
+    const last = lines[Math.min(lines.length - 1, lines.indexOf(el) + AHEAD)] ?? el;
+    const ends = Math.max(r.bottom, last.getBoundingClientRect().bottom);
+    if (r.top >= top && ends <= bottom) return;
+    // A third of the way down what can be read, as the follow scroll puts it, if the lines after it fit there.
+    const room = Math.max(0, bottom - top - (ends - r.top));
     box.scrollTop = Math.max(0, box.scrollTop + r.top - top - Math.max(GAP, room / 3));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` reads this render's first line
   }, [ref, mine, now, songId, startsAt]);

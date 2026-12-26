@@ -65,7 +65,10 @@ test('@smoke Live: every run-of-show time fits its tile', async ({ app }) => {
       const edge = parseFloat(getComputedStyle(tile).borderLeftWidth) > 0 ? 1 : -0.5;
       const out: string[] = [];
       if (t.right > bounds.right + 0.5) out.push(`tile "${tile.textContent}" past the row`);
-      for (const line of Array.from(tile.querySelectorAll('span'))) {
+      // What is seen: "Next step" is only for screen readers.
+      const words = document.createTreeWalker(tile, NodeFilter.SHOW_TEXT);
+      for (let line = words.nextNode(); line; line = words.nextNode()) {
+        if (!line.textContent?.trim() || line.parentElement?.closest('.sr-only')) continue;
         const range = document.createRange();
         range.selectNodeContents(line);
         const r = range.getBoundingClientRect();

@@ -1059,6 +1059,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // 2.0: one line always, the screen belongs to the setlist; only the two-pane split has a column for a big title.
   const compactHead = !split;
   const phone = usePhoneScreen();
+  const leadingLabel = phone && skipOffered ? t('Leading') : t('Leading · the band follows you');
   // A phone or the closed Duo on its side: the Stage manager card scrolls with the song in one column,
   // and the follow scroll takes it off the top. Its head (Turn off, full screen, back to the card) then
   // pins atop the column, during playback and after Stop (release gate 3, D7-follow).
@@ -1573,9 +1574,10 @@ export const StageMode: React.FC<StageModeProps> = ({
                       showSave
                         ? saveLabel(live.saveState, t)
                         : leadsBand
-                          ? phone && skipOffered ? t('Leading') : t('Leading · the band follows you')
+                          ? leadingLabel
                           : t('Offline')
                     }
+                    room={leadingLabel}
                     accentColor={accentColor}
                   />
                 ) : live.followMode === 'peeking' && live.peekUntil && live.stayHere ? (
@@ -2401,15 +2403,20 @@ const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>) =>
           ? t('Saved')
           : t('Live');
 
-/** Leader's live dot and status. */
-const LiveStatus: React.FC<{ on: boolean; label: string; accentColor: string }> = ({ on, label, accentColor }) => (
+/**
+ * Leader's live dot and status. `room`: the words it shows most of the time. A shorter "Offline" or
+ * "Saved" keeps their room, or the row would go back beside the tabs and the song would move up a line.
+ */
+const LiveStatus: React.FC<{ on: boolean; label: string; room: string; accentColor: string }> = ({ on, label, room, accentColor }) => (
   <span className="flex items-center gap-2 bw-label-xs text-white/80 whitespace-nowrap min-w-0" role="status">
     <span
       aria-hidden
       className="w-2 h-2 rounded-full shrink-0"
       style={on ? { backgroundColor: accentColor } : { border: '1px solid rgba(255,255,255,0.6)' }}
     />
-    <span className="truncate">{label}</span>
+    <span data-room={room} className="grid min-w-0 after:content-[attr(data-room)] after:invisible after:h-0 after:overflow-hidden">
+      <span className="truncate">{label}</span>
+    </span>
   </span>
 );
 
