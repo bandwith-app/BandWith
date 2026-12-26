@@ -66,7 +66,7 @@ describe('offline: says how old what you see is (offline phase 1)', () => {
 
   it('never updated on this phone: the old words', () => {
     render(<OfflineBanner isOnline={false} wasOffline={false} lastSyncedAt={null} />);
-    expect(screen.getByText('You’re offline · showing cached info')).toBeInTheDocument();
+    expect(screen.getByText('You’re offline · showing saved info')).toBeInTheDocument();
   });
 
   it('changes waiting come first', () => {

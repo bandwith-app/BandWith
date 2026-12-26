@@ -38,27 +38,27 @@ describe("the venue's answer on the rider card", () => {
   });
 
   it('the rider card says who approved it and who and when', () => {
-    render(<RiderStatusCard rider={good} eventTitle="Hudson Valley Wedding" />);
+    render(<RiderStatusCard rider={good} />);
     const box = screen.getByRole('group', { name: "The venue's answer" });
     expect(within(box).getByText(`Approved by Jane D., production manager, ${shortDate(AT)}`)).toBeTruthy();
-    expect(screen.getByText('LOOKS GOOD')).toBeTruthy();
+    expect(screen.getByText(/ · LOOKS GOOD$/)).toBeTruthy();
   });
 
   it('"Needs changes" comes with the note', () => {
-    render(<RiderStatusCard rider={changes} eventTitle="Hudson Valley Wedding" />);
+    render(<RiderStatusCard rider={changes} />);
     const box = screen.getByRole('group', { name: "The venue's answer" });
     expect(within(box).getByText(/Changes asked by Jane D\., production manager/)).toBeTruthy();
     expect(within(box).getByText('“We only have two wedges.”')).toBeTruthy();
-    expect(screen.getByText('NEEDS CHANGES')).toBeTruthy();
+    expect(screen.getByText(/ · NEEDS CHANGES$/)).toBeTruthy();
   });
 
   it('sent and not answered (or a new version since): waiting for the venue', () => {
-    render(<RiderStatusCard rider={sent} eventTitle="Hudson Valley Wedding" />);
+    render(<RiderStatusCard rider={sent} />);
     expect(within(screen.getByRole('group', { name: "The venue's answer" })).getByText('Waiting for the venue')).toBeTruthy();
   });
 
   it('a rider not sent yet has no answer box', () => {
-    render(<RiderStatusCard rider={{ ...sent, sentAt: null, status: 'draft' }} eventTitle="Hudson Valley Wedding" />);
+    render(<RiderStatusCard rider={{ ...sent, sentAt: null, status: 'draft' }} />);
     expect(screen.queryByRole('group', { name: "The venue's answer" })).toBeNull();
   });
 

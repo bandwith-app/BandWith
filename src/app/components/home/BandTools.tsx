@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronRight } from '@/app/components/icons';
+import { AlertCircle, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
@@ -21,7 +21,8 @@ export interface BandTool {
   state: 'filled' | 'empty' | 'unknown';
   /** The live line when filled; what the tool is for when empty. */
   line?: string;
-  attention?: boolean;
+  /** What is broken, late or missing, in words ("1 in repair"): said with its mark. */
+  attention?: string;
   onOpen: () => void;
 }
 
@@ -70,8 +71,11 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
                   className="relative w-full min-w-0 min-h-[84px] flex flex-col items-start justify-between gap-3 p-4 text-left text-foreground cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <Icon className="w-5 h-5" aria-hidden />
-                  {tool.attention && <span aria-hidden className="absolute top-4 right-4 w-2 h-2 rounded-full bg-destructive-solid" />}
-                  <span className="bw-label-xs max-w-full [overflow-wrap:anywhere]">{tool.label}</span>
+                  {tool.attention && <AlertCircle aria-hidden data-attention className="absolute top-[18px] right-4 w-4 h-4" />}
+                  <span className="max-w-full flex flex-col gap-1 bw-label-xs [overflow-wrap:anywhere]">
+                    <span>{tool.label}</span>
+                    {tool.attention && <span className="text-muted-foreground">{tool.attention}</span>}
+                  </span>
                 </button>
               </li>
             );
@@ -99,7 +103,7 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
                   <span className={ROW_TITLE}>{tool.label}</span>
                   {tool.line && (
                     <span className={cn('flex items-baseline gap-2', tool.state === 'filled' ? 'bw-label-sm' : 'bw-body-sm', tool.attention ? 'text-foreground' : 'text-muted-foreground')}>
-                      {tool.attention && <span aria-hidden className="w-2 h-2 rounded-full bg-destructive-solid shrink-0" />}
+                      {tool.attention && <AlertCircle aria-hidden data-attention className="w-4 h-4 shrink-0 -my-0.5 translate-y-[3px]" />}
                       <span className="min-w-0 break-words">{tool.line}</span>
                     </span>
                   )}

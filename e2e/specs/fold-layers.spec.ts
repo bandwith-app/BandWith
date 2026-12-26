@@ -2,6 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { openReadiness } from '../support/event';
 import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, openPollBuilder, quoteMore, quotePage, rehearsalPlace, SEED } from '../support/flows';
+import { howToStart, toYourBand } from '../support/arrival';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { DUO_KEYBOARD_DECK_H, focusedField, showKeyboard } from '../support/keyboard';
 import { editSongSection } from '../support/songs';
@@ -203,9 +204,11 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
     await app.check('Sub gigs');
   });
 
-  test('@laptop first arrival: "Your band" keeps its choices off the fold', async ({ app }) => {
+  test('@laptop first arrival: "How do you start?" and "Your band" keep their choices off the fold', async ({ app }) => {
     await leaveBand(app, false);
-    await expect(app.page.getByLabel(app.t('Band name'), { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(howToStart(app)).toBeVisible({ timeout: 30_000 });
+    await app.check('How do you start?');
+    await toYourBand(app);
     await app.check('Your band');
   });
 
