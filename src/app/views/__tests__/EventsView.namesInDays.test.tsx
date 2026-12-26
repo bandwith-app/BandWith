@@ -39,7 +39,8 @@ const day = (title: string) => [...host.querySelectorAll('[data-month-day]')].fi
 
 describe('a name inside its day', () => {
   it('goes on two lines between its words; a word wider than the day ends in "…", never on the next line', () => {
-    const words = [...day('Philharmonic').querySelectorAll('.inline-block')];
+    // The band's dot is an inline block too, with no words in it.
+    const words = [...day('Philharmonic').querySelectorAll('.inline-block')].filter((w) => w.textContent);
     expect(words.map((w) => w.textContent)).toEqual(['Metropolitan', 'Philharmonic', 'Evening']);
     for (const w of words) expect(w.className).toContain('truncate');
     expect(words[0].parentElement!.className).toContain('line-clamp-2');
