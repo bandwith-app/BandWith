@@ -29,7 +29,8 @@
      YOUR / SCHEDULE, / YOUR WAY.) and stops well before the closed Duo's
      clock / camera block (top right, from x 382; 174 tall on the simulator). */
   :root[data-bw-rail] .bw-welcome .bw-welcome-title {
-    font-size: clamp(34px, 6.8dvh, 56px);
+    /* The title sets its own size (WholeTitle): here the height does. */
+    font-size: clamp(34px, 6.8dvh, 56px) !important;
     max-width: 7.5em;
   }
   :root[data-bw-rail] .bw-welcome .bw-welcome-lede {
@@ -70,7 +71,7 @@
   :root[data-bw-rail] .bw-welcome .bw-welcome-title {
     grid-column: 1;
     grid-row: 3;
-    font-size: clamp(26px, min(7.4dvh, 5vw), 40px);
+    font-size: clamp(26px, min(7.4dvh, 5vw), 40px) !important;
   }
   :root[data-bw-rail] .bw-welcome .bw-welcome-lede {
     grid-column: 1;

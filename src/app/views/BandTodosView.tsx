@@ -309,8 +309,8 @@ export const BandTodosView: React.FC<{
               <span aria-hidden className="bw-label-sm text-muted-foreground">{t('For which one')}</span>
               <div className="flex flex-wrap gap-2">
                 {(moreTargets ? targets : targets.slice(0, 3)).map((x) => (
-                  <Selector key={x.id} size="md" selected={x.id === target.id} onClick={() => setTargetId(x.id)}>
-                    {[x.title, x.date ? shortDay(x.date) : null].filter(Boolean).join(' · ')}
+                  <Selector key={x.id} size="md" selected={x.id === target.id} end={x.date ? shortDay(x.date) : null} onClick={() => setTargetId(x.id)}>
+                    {x.title}
                   </Selector>
                 ))}
                 {!moreTargets && targets.length > 3 && (
