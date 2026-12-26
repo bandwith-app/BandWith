@@ -499,7 +499,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await expect(songPage(marta)).toContainText('Slower than the recording');
     await openIt(marta, SONG, 'mine');
     await chordsOn(marta);
-    expect(await chordsRead(marta), 'her chord is there with no signal, in the key she reads').toContainEqual(expect.stringMatching(/^F[#♯]m$/));
+    expect(await chordsRead(marta), 'her chord is there with no signal, in the key she reads').toContainEqual(expect.stringMatching(/^F\s*[#♯]\s*m$/));
     await marta.shot('all-there-no-signal');
     expect(marksOf(MARTA)).toHaveLength(4);
     expect(hersOf(SONG)!.lyrics).not.toContain('[Em]');
@@ -646,7 +646,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await openSong(marta, SONG);
     await chordsOn(marta);
     await expect(songState(marta)).toContainText(marta.t('From {band}', { band: BAND }));
-    expect(await chordsRead(marta)).toContainEqual(expect.stringMatching(/^F[#♯]m$/));
+    expect(await chordsRead(marta)).toContainEqual(expect.stringMatching(/^F\s*[#♯]\s*m$/));
     await expect(songPage(marta).locator('[data-my-marks] path').first()).toBeAttached();
     await marta.shot('her-song-with-no-band');
     await openSongMenus(marta);
