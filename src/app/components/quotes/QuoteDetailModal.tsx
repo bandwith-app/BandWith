@@ -145,12 +145,15 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isDepositOpen, setIsDepositOpen] = useState(start === 'deposit' && quote.status === 'ACCEPTED');
   // The bar at the bottom: the client section puts its one main button there.
   const [bar, setBar] = useState<HTMLElement | null>(null);
+  const [gigStatus, setGigStatus] = useState<string | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const menuId = useId();
   // System Back and Escape close the quote, back to the list it was opened
   // from (12-20 case 8), not the whole Quotes page. Its own sheets, opened
   // later, take Back first.
   useSystemBack(true, onClose);
+  // The open menu first: Back and Escape close it, not the quote under it.
+  useSystemBack(!!menuAnchor, () => setMenuAnchor(null));
   // Editable until the client accepts or declines; a sent quote's edit is a new version of the client's page.
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
   // 12-20 #144: why Edit is off, and the way to change it.
@@ -199,7 +202,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   };
 
   const displayTitle = quote.eventTitle || quote.eventName || t('Untitled');
-  const eventTypeLabel = quote.eventType ? getEventTypeLabel(quote.eventType) : '';
+  const eventTypeLabel = quote.eventType ? t(getEventTypeLabel(quote.eventType)) : '';
   // 156: the status the list shows (an open quote past its date is Expired), never another one here.
   const shownStatus = shownQuoteStatus(quote.status, quote.validUntil);
   const statusLabel = STATUS_LABEL[shownStatus] || shownStatus;
@@ -279,7 +282,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
     { label: t('Guests'), value: quote.guestCount ? `~${quote.guestCount}` : t('TBD') },
     {
       label: t('Musicians'),
-      value: String(quoteBandSize(quote, pricing?.core_members_count)),
+      value: quoteBandSize(quote, pricing?.core_members_count) ? String(quoteBandSize(quote, pricing?.core_members_count)) : t('Not set'),
     },
   ].filter(Boolean) as { label: string; value: string }[];
 
@@ -353,8 +356,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           className="bg-transparent border-0 rounded-none p-0 min-w-0"
         />
       </FoldCard>
-      {/* Who can keep the date free (178): the members' answers to the hold. */}
-      {quote.convertedToEventId && isUuid(quote.convertedToEventId) && !['DECLINED', 'EXPIRED'].includes(String(quote.status)) && (
+      {/* Who can keep the date free (178): the members' answers to the hold. Once the gig is confirmed
+          they answer for the gig itself, and "until you confirm" is no longer true. */}
+      {quote.convertedToEventId && isUuid(quote.convertedToEventId) && !['DECLINED', 'EXPIRED'].includes(String(quote.status)) && (quote.status !== 'ACCEPTED' || gigStatus === 'tentative' || gigStatus === 'pending') && (
         <DateHoldAnswers eventId={quote.convertedToEventId} />
       )}
       {(quote.quoteNumber || validLabel || sentLine) && (
@@ -386,7 +390,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         )}
       >
         {/* ═══ HERO (quote colour) ═══ */}
-        <header className="w-full bg-accent-quote text-accent-quote-foreground">
+        <header className="shrink-0 w-full bg-accent-quote text-accent-quote-foreground">
           <div
             className="max-w-[640px] mx-auto w-full px-4 pb-14 flex flex-col gap-5"
             style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
@@ -401,7 +405,11 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 aria-haspopup="menu"
                 aria-expanded={!!menuAnchor}
                 aria-controls={menuAnchor ? menuId : undefined}
-                onClick={(e) => setMenuAnchor((open) => (open ? null : (e.currentTarget as HTMLElement)))}
+                onClick={(e) => {
+                  // Read now: React may run the updater once the tap is over (the quote is still loading), when the event has no button any more.
+                  const button = e.currentTarget as HTMLElement;
+                  setMenuAnchor((open) => (open ? null : button));
+                }}
               />
             </div>
 
@@ -433,7 +441,10 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
             <div className="flex items-end justify-between gap-3">
               <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
-                <span className="bw-label-md max-w-full [overflow-wrap:anywhere]">{quote.clientCompany || quote.clientName || t('Client TBD')}</span>
+                {/* Said once: with no title of its own, the client's name is the title. */}
+                {(quote.clientCompany || quote.clientName) !== displayTitle && (
+                  <span className="bw-label-md max-w-full [overflow-wrap:anywhere]">{quote.clientCompany || quote.clientName || t('Client TBD')}</span>
+                )}
                 <span className="mt-1 min-h-6 px-2 py-1 rounded-[6px] bw-label-xs inline-block max-w-full leading-[16px]" style={heroTintStyle}>
                   {heroDateTime}
                 </span>
@@ -499,6 +510,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 onRenew={onEdit && canEdit ? () => onEdit(quote) : undefined}
                 onCopy={onDuplicate ? () => onDuplicate(quote) : undefined}
                 answeredElsewhere={byPhone}
+                onGigStatus={setGigStatus}
               >
                 {parts}
               </QuoteClientLink>
@@ -517,7 +529,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           role="region"
           aria-label={t('Next step')}
           data-testid="quote-bar"
-          className="bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)] empty:hidden [&>*]:mx-auto [&>*]:max-w-[640px]"
+          className="bw-ed-primary-bar bw-quote-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)] flex flex-col items-center gap-2 empty:hidden [&>*]:w-full [&>*]:max-w-[640px]"
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         />
       </motion.div>

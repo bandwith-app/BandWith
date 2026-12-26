@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED } from '../support/flows';
-import { EVENT_IDS, openEditor, sectionEdit } from '../support/event';
+import { EVENT_IDS, openLineupEditor } from '../support/event';
 import { ME, openPoll } from '../models/poll.steps';
 
 /**
@@ -360,10 +360,10 @@ test.describe('admin', () => {
     await app.page.reload();
     await app.settle();
     await openEvent(app, SEED.wedding);
-    const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+    const sheet = await openLineupEditor(app);
     const row = sheet.locator('[data-answer]').filter({ has: app.page.getByRole('checkbox', { name: 'Marta C.', exact: true }) }).first();
     await expect(row).toContainText(app.t("Can't make it"));
-    await expect(sheet.locator('[data-answer="confirmed"]').first()).toContainText(app.t("You're in"));
+    await expect(sheet.locator('[data-answer="confirmed"]').first()).toContainText(app.t('Going'));
     await shot(app, '80');
     const dialogs = await app.page.getByRole('dialog').count();
     await row.getByRole('button', { name: app.t('Find a sub', { context: 'button' }), exact: true }).click();
@@ -426,8 +426,9 @@ test.describe('admin', () => {
     await openCreate(app, 'New rehearsal');
     const answers = app.page.getByTestId('rehearsal-preview-answers').filter({ visible: true }).first();
     await expect(answers).toBeVisible();
-    await expect(answers).toContainText(app.t("You're in"));
-    await expect(answers).toContainText(app.t("Can't make it"));
+    // The same two words the band presses on the rehearsal.
+    await expect(answers).toContainText(app.t("I'm in"));
+    await expect(answers).toContainText(app.t("I can't"));
     await expect(answers).not.toContainText(app.t('Maybe'));
     await answers.scrollIntoViewIfNeeded();
     await shot(app, '310');

@@ -204,7 +204,7 @@ describe('Money: two admins edit the same movement', () => {
     fireEvent.change(field(sheet, /^Amount/), { target: { value: '45' } });
     save(sheet);
     const said = await within(sheet).findByText(/Someone else changed this transaction meanwhile/);
-    expect(said.textContent).toMatch(/Guitar strings · equipment · -\S60\.00 · Nov 12, 2026/i);
+    expect(said.textContent).toMatch(/Guitar strings · equipment · -\S60 · Nov 12, 2026/i);
     expect(field(sheet, /^Amount/).value).toBe('45');
     // What was not changed here shows theirs.
     expect(field(sheet, 'Description').value).toBe('Guitar strings');

@@ -55,6 +55,15 @@ describe('Audio on this device (gig setlist)', () => {
     expect(downloadAudio).toHaveBeenCalledTimes(1);
   });
 
+  it('nothing played soon: one line with the same download, and what it is for still read out', async () => {
+    render(<OfflineAudioCard personal line songs={songs} />);
+    const line = await screen.findByRole('group', { name: 'Audio on this device' });
+    expect(line.className).not.toContain('bg-card');
+    expect(screen.getByText('Download it now: the songs play with no internet.').className).toContain('sr-only');
+    fireEvent.click(screen.getByRole('button', { name: 'Download audio' }));
+    expect(await screen.findByText('Audio on this device 2/2')).toBeTruthy();
+  });
+
   it('shows the progress while downloading', async () => {
     render(<OfflineAudioCard songs={songs} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Download audio' }));

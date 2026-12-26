@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
-import { openChatTab, openHub } from '../support/hub';
+import { ROW_NOW, openChatTab, openHub } from '../support/hub';
 import { settle } from '../support/settle';
 
 /**
@@ -46,8 +46,8 @@ async function tapHubRow(app: App, row: Locator, deckTop: number) {
 const hubRow = (app: App, source: string | RegExp): Locator =>
   app.page
     .locator('.bw-pane-hub')
-    .filter({ has: app.page.getByRole('heading', { name: app.t('Who you are'), exact: true }) })
-    .getByRole('button', { name: typeof source === 'string' ? new RegExp(`^${escapeRe(app.t(source))}`, 'i') : source })
+    .filter({ has: app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }) })
+    .getByRole('button', { name: typeof source === 'string' ? new RegExp(`^${escapeRe(app.t(ROW_NOW[source] ?? source))}`, 'i') : source })
     .first();
 
 /** Tags the page's own fold splits, so a test can tell them from the layer's. */

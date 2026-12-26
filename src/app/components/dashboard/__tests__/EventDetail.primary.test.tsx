@@ -166,4 +166,38 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
     expect(bar()).toBeNull();
   });
+
+  it('the evening of the gig, not over yet: the pay is coming up, not owed (2.0)', async () => {
+    members.list = [
+      { userId: 'u-1', name: 'Marcus Reed', initials: 'MR', role: 'Drums', fee: 450, status: 'confirmed', paidAt: null },
+      { userId: 'u-2', name: 'Lena Ortiz', initials: 'LO', role: 'Vocals', fee: 450, status: 'confirmed', paidAt: null },
+    ];
+    render(<EventDetail event={gig(today)} onClose={vi.fn()} isAdmin currentUserId="u-1" startOnFee />);
+    const total = await screen.findByTestId('payouts-total');
+    expect(total.textContent).toMatch(/COMING UP · 2/);
+    expect(screen.queryByText(/PAYOUTS DUE/)).toBeNull();
+    expect(screen.getByRole('button', { name: /^Mark all as/ }).getAttribute('data-variant')).toBe('outline');
+  });
+
+  it('a member never reads what only an admin can do, on any day', async () => {
+    for (const date of [today, '2099-06-12']) {
+      const { unmount } = render(<EventDetail event={gig(date)} onClose={vi.fn()} isAdmin={false} canRespond userResponse="accepted" currentUserId="u-2" />);
+      await waitFor(() => expect(screen.getAllByText('Harbor Lights').length).toBeGreaterThan(0));
+      await new Promise((r) => setTimeout(r, 30));
+      expect(screen.queryByText(/still open/)).toBeNull();
+      expect(screen.queryByRole('region', { name: 'Show readiness' })).toBeNull();
+      unmount();
+    }
+  });
+
+  it('played: a load-in and soundcheck nobody wrote are gone; before it they ask to be set', async () => {
+    const { unmount } = render(<EventDetail event={gig('2020-06-12')} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
+    await waitFor(() => expect(screen.getAllByText('SHOW').length).toBeGreaterThan(0));
+    expect(screen.queryByText('LOAD-IN')).toBeNull();
+    expect(screen.queryByText('SOUNDCHECK')).toBeNull();
+    unmount();
+    render(<EventDetail event={{ ...gig('2020-06-12'), loadInTime: '17:00' }} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
+    await waitFor(() => expect(screen.getAllByText('LOAD-IN').length).toBeGreaterThan(0));
+    expect(screen.queryByText('SOUNDCHECK')).toBeNull();
+  });
 });

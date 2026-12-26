@@ -36,17 +36,7 @@ export const FLAG_DEFAULTS = {
    */
   digital_scores: false,
   /**
-   * The song page that opens on the music (Repertoire 2.0, docs/flags.md).
-   * OFF until the 2.0 blocks are in; per band before that.
-   */
-  song_page_v2: false,
-  /**
-   * My songs: each musician's own songs beside the band's (docs/flags.md).
-   * OFF until 325 and its followers are applied.
-   */
-  my_songs: false,
-  /**
-   * The stronger look of Home, a gig and the Repertoire (docs/flags.md). A
+   * The stronger look of Home and the Repertoire (docs/flags.md). A
    * proposal: OFF until the owner decides.
    */
   strong_look: false,

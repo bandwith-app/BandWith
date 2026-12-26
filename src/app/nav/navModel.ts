@@ -37,6 +37,8 @@ export type HubId =
   | 'gear'
   | 'contracts'
   | 'templates'
+  | 'todos' // every to-do of the coming gigs (2.0)
+  | 'riders' // the band's rider and each gig's (2.0)
   | 'deputy'
   | 'pricing' // arg: the first tab
   | 'past' // past events
@@ -96,6 +98,8 @@ export const HUB_SECTION: Record<HubId, Section | null> = {
   gear: 'Settings',
   contracts: 'Settings',
   templates: 'Settings',
+  todos: 'Settings',
+  riders: 'Settings',
   deputy: 'Settings',
   pricing: 'Settings',
   past: 'Events',

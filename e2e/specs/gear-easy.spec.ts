@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, SEED, systemBack } from '../support/flows';
-import { addByEnter, gigKit, itemForm, openAddGear, seen, shot } from '../support/gear';
+import { addByEnter, bandGear, gigKit, itemForm, openAddGear, seen, shot } from '../support/gear';
 import { chip, openHubPage } from '../support/hub';
 import { openWith } from '../support/rehearsal';
 
@@ -72,8 +72,10 @@ async function pasteTen(app: App) {
 async function packTheVan(app: App) {
   await openEvent(app, SEED.wedding);
   const kit = await gigKit(app);
-  // The two that need a look come first.
-  const boxes = kit.getByRole('checkbox');
+  // What I bring first, whole; the band's gear under it, one tap away: the two that need a look come first.
+  await expect(kit.getByRole('status').first()).toHaveText(app.t('{done} of {total} packed', { done: 0, total: 1 }));
+  const band = await bandGear(app, kit);
+  const boxes = band.getByRole('checkbox');
   await expect(boxes.first()).toContainText('DI boxes');
   await expect(boxes.first()).toContainText(app.t('In repair'));
   await shot(app, 'gear-07-gig-kit');
@@ -83,12 +85,11 @@ async function packTheVan(app: App) {
   // In repair, taken anyway: said on the row.
   await boxes.first().click();
   await expect(boxes.first()).toContainText(app.t('Packed anyway'));
-  await expect(kit.getByRole('status')).toHaveText(app.t('{done} of {total} packed', { done: 2, total: 13 }));
+  await expect(band.getByRole('status')).toHaveText(app.t('{done} of {total} packed', { done: 2, total: 12 }));
   await shot(app, 'gear-08-two-packed');
   await app.check('A gig’s kit, two packed');
-  await kit.getByRole('button', { name: app.t('+ {count} MORE ITEMS', { count: 7 }) }).click();
-  for (const box of await boxes.all()) if (!(await box.isChecked())) await box.click();
-  await expect(kit.getByRole('status')).toHaveText(app.t('All {count} packed', { count: 13 }));
+  for (const box of await kit.getByRole('checkbox').all()) if (!(await box.isChecked())) await box.click();
+  await expect(kit.getByRole('status')).toHaveText([app.t('{done} of {total} packed', { done: 1, total: 1 }), app.t('All {count} packed', { count: 12 })]);
   await expect.poll(async () => (await app.readDb()).event_gear_packed.filter((r) => r.packed).length).toBe(13);
   await kit.scrollIntoViewIfNeeded();
   await shot(app, 'gear-09-all-packed');
@@ -165,7 +166,7 @@ test.describe('pack the van', () => {
   test('@smoke no signal: the tick stays and waits, and goes when the signal is back', async ({ app }) => {
     await openEvent(app, SEED.wedding);
     const kit = await gigKit(app);
-    const box = kit.getByRole('checkbox').nth(2);
+    const box = (await bandGear(app, kit)).getByRole('checkbox').nth(2);
     await app.page.context().setOffline(true);
     await box.click();
     await expect(box).toBeChecked();
@@ -191,10 +192,12 @@ test.describe('a member', () => {
     });
     await openEvent(app, SEED.wedding);
     const kit = await gigKit(app);
-    await expect(kit.getByRole('status')).toHaveText(app.t('{done} of {total} packed', { done: 1, total: 13 }));
+    await expect(kit.getByRole('status')).toHaveText([app.t('{done} of {total} packed', { done: 0, total: 1 }), app.t('{done} of {total} packed', { done: 1, total: 12 })]);
     const first = kit.getByRole('checkbox').first();
     await first.click();
     await expect(first).toBeChecked();
+    const band = await bandGear(app, kit);
+    await expect(band.getByRole('checkbox', { name: /XR18 mixer/ })).toContainText(new RegExp(`${app.t('Packed')} · \\S`));
     await shot(app, 'gear-15-member');
   });
 });

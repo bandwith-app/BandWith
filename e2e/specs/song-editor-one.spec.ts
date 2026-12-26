@@ -86,16 +86,47 @@ test('Lyrics & chords: the words are edited and every chord stays on its word', 
   const before = await chords.allTextContents();
   expect(before.length).toBeGreaterThan(1);
   const words = await box.inputValue();
-  // A line written over the first one, with the real keyboard events.
+  // The section's name, without the sign it is stored with.
+  expect(words).not.toContain('#');
+  // A line written before the first one, with the real keyboard events.
+  const from = words.indexOf('\n') + 1;
   await box.focus();
-  await box.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(0, 0));
+  await box.evaluate((e: HTMLTextAreaElement, at) => e.setSelectionRange(at, at), from);
   await app.page.keyboard.type('Two three four');
   await app.page.keyboard.press('Enter');
-  await expect(box).toHaveValue(`Two three four\n${words}`);
+  await expect(box).toHaveValue(`${words.slice(0, from)}Two three four\n${words.slice(from)}`);
   await expect(chords).toHaveText(before);
   await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
   await expect(songEditor(app)).toHaveCount(0);
   editor = await openEditor(app);
   await editor.locator('[data-editor-tabs] [data-tab="words"]').click();
   await expect(editor.locator('[data-chord]')).toHaveText(before);
+});
+
+test('Chart: one bar corrected, the others stay; opened and closed, nothing to save', async ({ app, profileId }) => {
+  test.skip(profileId !== 'phone-portrait', 'the same on every screen');
+  let editor = await edit(app, 'Harbor Lights');
+  await editor.locator('[data-editor-tabs] [data-tab="chart"]').click();
+  const bars = editor.locator('[data-bars] [data-cell]');
+  const before = await bars.allTextContents();
+  const pad = editor.locator('[data-bars-pad]');
+  const done = pad.getByRole('button', { name: app.t('Done'), exact: true });
+  await bars.nth(1).click();
+  await expect(pad).toBeVisible();
+  // The bar being corrected is never under its own tools.
+  await expect(editor.locator('[data-picked]')).toBeInViewport();
+  await app.check('song editor, a bar of the chart');
+  await done.click();
+  await expect(editor.getByRole('button', { name: app.t('Save'), exact: true })).toHaveAttribute('aria-disabled', 'true');
+  await bars.nth(1).click();
+  await pad.locator('input').fill('Bm7');
+  await done.click();
+  const after = await bars.allTextContents();
+  expect(after[1]).toContain('Bm7');
+  expect(after.filter((_, i) => i !== 1)).toEqual(before.filter((_, i) => i !== 1));
+  await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await expect(songEditor(app)).toHaveCount(0);
+  editor = await openEditor(app);
+  await editor.locator('[data-editor-tabs] [data-tab="chart"]').click();
+  await expect(editor.locator('[data-bars] [data-cell]')).toHaveText(after);
 });

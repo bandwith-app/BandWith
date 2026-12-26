@@ -1041,15 +1041,15 @@ const business: AreaText = {
     },
     {
       id: "analytics",
-      title: "Estadísticas (Análisis de datos)",
+      title: "Dinero (Estadísticas)",
       summary: "El año de la banda en números: el resumen de dinero, eventos, entradas y salidas, tipos de concierto, pagos, exportaciones y estadísticas por miembro.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["estadísticas", "análisis", "datos", "ingresos por tipo", "resumen de dinero", "entradas y salidas", "informes", "analytics"],
       related: ["money-overview", "exports-and-year-end", "money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "En Inicio, en **Herramientas de la banda**, toca **Estadísticas**. La pantalla se llama **Análisis de datos**, con el nombre de la banda y el año encima. Abarca el año natural en curso." },
-        { type: "shot", id: "analytics", caption: "Análisis de datos: el resumen de dinero, los totales de eventos y la variación de los ingresos." },
+        { type: "p", text: "En Inicio, en **Herramientas de la banda**, toca **Estadísticas**. La pantalla se llama **Dinero**, con el nombre de la banda y el año encima. Abarca el año natural en curso." },
+        { type: "shot", id: "analytics", caption: "Dinero: el resumen de dinero, los totales de eventos y la variación de los ingresos." },
         {
           type: "table",
           head: ["Tarjeta", "Qué muestra"],
@@ -1062,9 +1062,8 @@ const business: AreaText = {
             ["**Beneficio por concierto**", "El caché de cada concierto menos sus músicos y sus gastos."],
             ["**Ingresos por tipo de evento**", "Los conciertos cerrados de este año agrupados por tipo (boda, empresa, fiesta privada, festival, club, bar, concierto, otro), de mayor a menor, con el número de conciertos, el importe y su porcentaje. Los ensayos y los conciertos personales quedan fuera."],
             ["**Pagos pendientes**", "Una tarjeta por cada concierto terminado que aún debe dinero a los músicos: a quién se debe qué, el total y **Marcar todos como enviados**."],
-            ["**Músicos · totales del año**", "Los conciertos de cada músico, su total, lo pagado, lo enviado sin confirmar y lo que queda por pagar."],
+            ["**Músicos**", "Los conciertos de cada músico, su total, lo pagado, lo enviado sin confirmar y lo que queda por pagar. Una sola lista, con lo que han tocado: consulta [[member-stats]]."],
             ["**Exportaciones y cierre de año**", "Archivos CSV por fecha de pago y los totales del año por músico; consulta [[exports-and-year-end]]."],
-            ["**Miembros**", "Estadísticas del año por miembro; consulta [[member-stats]]."],
           ],
         },
         { type: "note", tone: "privacy", text: "Las estadísticas se abren desde un botón solo para admins. El resumen de dinero, los cachés por tipo, los pagos y las exportaciones salen de datos que solo pueden leer los admins." },
@@ -1072,7 +1071,7 @@ const business: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "En una tablet la pantalla va en dos columnas: el lado del cliente a la izquierda, el de la banda a la derecha." },
-            { devices: ["duoBook", "duoLand"], text: "Con un móvil de doble pantalla abierto, **Beneficio por concierto**, **Ingresos por tipo de evento**, **Pagos pendientes**, **Músicos · totales del año** y **Exportaciones y cierre de año** pasan a la segunda pantalla, titulada **De dónde viene**." },
+            { devices: ["duoBook", "duoLand"], text: "Con un móvil de doble pantalla abierto, **Beneficio por concierto**, **Ingresos por tipo de evento**, **Pagos pendientes**, **Músicos** y **Exportaciones y cierre de año** pasan a la segunda pantalla, titulada **De dónde viene**." },
             { devices: ["duoLaptop"], text: "En postura portátil, el resumen de dinero y los totales de eventos van en la mitad de arriba." },
           ],
         },
@@ -1087,7 +1086,7 @@ const business: AreaText = {
       keywords: ["resumen de dinero", "contratado", "cobrado", "por cobrar", "neto", "beneficio", "beneficio previsto", "beneficio por concierto", "criterio de caja", "entradas", "salidas", "clientes que deben", "vencido", "pago atrasado", "totales del año"],
       related: ["analytics", "exports-and-year-end", "invoice-and-receipt", "final-balance", "gig-expenses-and-mileage", "payouts-due", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "En Inicio, en **Herramientas de la banda**, toca **Estadísticas**. La pantalla empieza por **Resumen de dinero**, del año en curso. Es solo para admins, y todos los importes llevan dos decimales." },
+        { type: "p", text: "En Inicio, en **Herramientas de la banda**, toca **Estadísticas**. La pantalla empieza por **Resumen de dinero**, del año en curso. Es solo para admins, y los céntimos aparecen solo cuando los hay." },
         {
           type: "table",
           head: ["Casilla", "Qué cuenta"],
@@ -1118,7 +1117,7 @@ const business: AreaText = {
           title: "Concierto a concierto, músico a músico",
           items: [
             "**Beneficio por concierto**: el caché de cada concierto menos sus músicos menos sus gastos. Es el mismo número que el fondo de la banda en la tarjeta del caché del concierto. El pago de un músico que también escribiste como gasto del concierto se cuenta una sola vez, y su fila en el concierto lo dice.",
-            "**Músicos · totales del año**: los conciertos de cada músico, su total del año, lo pagado, lo que has enviado y aún no han confirmado, y lo que queda por pagar.",
+            "**Músicos**: los conciertos de cada músico, su total del año, lo pagado, lo que has enviado y aún no han confirmado, y lo que queda por pagar.",
           ],
         },
         {

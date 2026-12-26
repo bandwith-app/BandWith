@@ -32,7 +32,8 @@ const addQuoteInEuros = (db: Record<string, Row[]>) => {
   });
 };
 
-const list = (app: App) => app.page.locator('section').filter({ has: app.page.getByRole('heading', { name: app.t('Quotes'), exact: true }) }).last();
+const list = (app: App) => app.page.locator('.bw-pane-hub').filter({ has: app.page.getByRole('heading', { name: app.t('Quotes'), exact: true }) }).last();
+const quoteRow = (app: App, title: string) => list(app).getByRole('listitem').filter({ hasText: title }).first();
 
 async function openQuotes(app: App) {
   await app.page.getByRole('button', { name: new RegExp(app.t('ACTIVE QUOTES'), 'i') }).first().click();
@@ -62,9 +63,9 @@ test('@smoke Quotes: one total per currency, gig dates, search and filters (#150
   await app.check('Quotes: pipeline in dollars and in euros');
 
   // #150: the gig's date and when it was sent.
-  const gala = list(app).getByRole('button').filter({ hasText: 'Year-end gala' }).first();
-  await expect(gala.getByTestId('quote-card-dates')).toContainText(/\w{3}\s*\d{1,2}/);
-  await expect(gala).toContainText(/sent \w{3} \d{1,2}/);
+  await expect(quoteRow(app, 'Year-end gala').getByTestId('quote-card-dates')).toContainText(/\w{3}\s*\d{1,2}/);
+  // Once the client has written, that is what the row says; the one still waiting says when it was sent.
+  await expect(quoteRow(app, 'Festival Lyon')).toContainText(/sent \w{3} \d{1,2}/);
 
   // Search and the filters come with the magnifying glass.
   await app.page.getByRole('button', { name: app.t('Search quotes') }).filter({ visible: true }).first().click();
@@ -87,8 +88,7 @@ test('@smoke Quotes: one total per currency, gig dates, search and filters (#150
 test('Home counts the same open quotes as the list (#155)', async ({ app }) => {
   await app.editDb((db) => addQuoteInEuros(db as Record<string, Row[]>));
   // Draft, discussing and the one in euros: the accepted wedding is settled.
-  const metric = app.page.getByRole('button', { name: new RegExp(app.t('ACTIVE QUOTES'), 'i') }).first();
-  await expect(metric.getByLabel(`${app.t('ACTIVE QUOTES')}: 3`)).toBeVisible();
+  await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('ACTIVE QUOTES'))}: 3$`, 'i') }).filter({ visible: true }).first()).toBeVisible();
   await openQuotes(app);
   const open = app.page.getByTestId('quotes-pipeline').filter({ visible: true }).first();
   await expect(open).toContainText(app.t('{count} open quotes', { count: 2 }));
@@ -149,7 +149,7 @@ test('Pricing › Sets & add-ons: a service opens whole, description included (#
     };
   });
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Pricing, fees & services'))}`, 'i') }).first().click();
+  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}`, 'i') }).first().click();
   await expect(app.page.getByRole('button', { name: app.t('Close pricing') }).first()).toBeVisible();
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Sets & add-ons'))}`) }).filter({ visible: true }).first().click();
   await app.page.getByTestId('pricing-service-open').filter({ hasText: 'Cocktail set' }).first().click();

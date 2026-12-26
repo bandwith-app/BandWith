@@ -4,6 +4,7 @@
  * its own copy and works from it; the account has the one of the last device that chose something.
  * What belongs to the device (text size, Fit the screen, a song's own key) never leaves it.
  */
+import React from 'react';
 import { supabase } from '@/lib/supabase';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { getIsNetworkOnline, subscribeNetworkStatus } from '@/lib/offline/networkState';
@@ -13,6 +14,8 @@ import { NONE, readHabit, type Habit } from './habit';
 export const OPENS_KEY = 'bw-song-opens';
 /** The chords over the words, on every song. */
 export const CHORDS_KEY = 'bw-song-chords';
+/** The chart's repeat signs; 'off': every bar, in the order it is played. */
+const REPEATS_KEY = 'bw-song-repeats';
 export const HABIT_KEY = 'bw-song-habit';
 /** How many times this person opened the menus themselves. */
 export const MENUS_KEY = 'bw-song-menus';
@@ -22,7 +25,7 @@ const DIGITAL_KEY = 'bw-song-view-digital';
 /** When something was last chosen here, and whose choices these are. */
 const AT_KEY = 'bw-song-prefs-at';
 const OWNER_KEY = 'bw-song-prefs-of';
-const PLAIN = { opens: OPENS_KEY, chords: CHORDS_KEY, live: LIVE_KEY, digital: DIGITAL_KEY } as const;
+const PLAIN = { opens: OPENS_KEY, chords: CHORDS_KEY, live: LIVE_KEY, digital: DIGITAL_KEY, repeats: REPEATS_KEY } as const;
 const ALL = [...Object.values(PLAIN), HABIT_KEY, MENUS_KEY, AT_KEY];
 /** The choices kept here changed from outside this page: read them again. */
 export const SONG_PREFS = 'bw:song-prefs';
@@ -64,6 +67,19 @@ export const openedByHand = (): number => {
 export const keepOpenedByHand = (opened: number) => {
   put(MENUS_KEY, JSON.stringify({ opened }));
   songPrefsChanged();
+};
+
+const repeatSigns = () => get(REPEATS_KEY) !== 'off';
+const onPrefs = (l: () => void) => {
+  window.addEventListener(SONG_PREFS, l);
+  return () => window.removeEventListener(SONG_PREFS, l);
+};
+/** Charts keep their repeat signs (the usual way); off: written out in full, here, in Practice and in Live. */
+export const useRepeatSigns = (): boolean => React.useSyncExternalStore(onPrefs, repeatSigns, () => true);
+export const keepRepeatSigns = (on: boolean) => {
+  put(REPEATS_KEY, on ? null : 'off');
+  songPrefsChanged();
+  window.dispatchEvent(new Event(SONG_PREFS));
 };
 
 const here = (): SongPrefs => {

@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSongEditor, saveSongSection, songAction, songEditor, songPage } from '../support/songs';
+import { editOpenSong, openRepertoire, openSongEditor, saveSongSection, songAction, songEditor, songPage } from '../support/songs';
 import { setWriteFaults } from '../support/b2';
 
 /**
@@ -36,10 +36,10 @@ test.describe('a song changed with no signal', () => {
     await songAction(app, title, 'Back to learning');
     await expect(toast(app, 'Saved on this device, sent when you’re back online.')).toBeVisible();
     await shot(app, 'status');
-    // The page stays up and works: the editor opens from it.
-    await songPage(app).getByRole('button', { name: app.t('Editor'), exact: true }).click();
-    const editor = songEditor(app);
-    await editor.getByRole('group', { name: app.t('Editor mode') }).getByRole('button', { name: app.t('Easy'), exact: true }).click();
+    // The page stays up and works: the editor opens from it. (The status is changed in Options, which stay open.)
+    await app.page.keyboard.press('Escape');
+    await app.settle();
+    const editor = await editOpenSong(app);
     await editor.getByLabel(app.t('Title'), { exact: true }).fill(`${title} (late)`);
     await saveSongSection(app);
     await expect(songEditor(app)).toHaveCount(0);

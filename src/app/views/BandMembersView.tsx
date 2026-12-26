@@ -44,6 +44,7 @@ import {
   updateMemberBandDetails,
   searchUsers,
 } from '@/lib/services/bands';
+import { canPickContact, pickContactEmail } from '@/lib/pickContact';
 import { AlreadyInBandError, inviteToBand } from '@/lib/services/invitations';
 import type { BandMember } from '@/lib/services/bands';
 import { DotText } from '@/app/components/bw';
@@ -75,6 +76,7 @@ import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayo
 import { useAlive } from '@/lib/useAlive';
 import { listMemberGigsToCome, type MemberGig } from '@/lib/services/lineupSpots';
 import { must, useLoad } from '@/lib/loadState';
+import { placeOf } from '@/lib/bandTab';
 
 /** Small stat card (Figma: label + 24pt dot value). */
 const StatCard: React.FC<{ label: string; value: number; delay: number }> = ({ label, value, delay }) => (
@@ -1088,7 +1090,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         <div className="flex flex-col gap-4">
           {paidPlan ? (
             <p className="bw-body-md text-sheet-foreground/80">
-              {t('{band} has a paid plan. End the plan in Settings first, then you can delete the band.', { band: selectedBand?.name || t('the band') })}
+              {t('{band} has a paid plan. End the plan in {place} first, then you can delete the band.', { place: placeOf('plan', t), band: selectedBand?.name || t('the band') })}
             </p>
           ) : (
             <>
@@ -1234,6 +1236,23 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               )
             )}
           </label>
+
+          {canPickContact() && (
+            <PillButton
+              variant="outline"
+              size="sm"
+              icon={<Users className="w-[18px] h-[18px]" />}
+              onClick={async () => {
+                const email = await pickContactEmail();
+                if (email === null) return;
+                setErrorAction(null);
+                setError(email ? null : t('That contact has no email address.'));
+                if (email) setSearchQuery(email);
+              }}
+            >
+              {t('Import from contacts')}
+            </PillButton>
+          )}
 
           {/* Access first: chosen before the Invite button below (UX review 12-15). */}
           <section className="flex flex-col gap-3">

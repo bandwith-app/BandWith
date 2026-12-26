@@ -53,13 +53,22 @@ export const allSetlists = (lists: Lists, bands: BandWithMembers[]): Setlist[] =
  * screen, working on my own space, or on another of my bands. The band open in
  * the rest of the app never changes from here. Off: the Repertoire as it is.
  */
-export const RepertoirePlaces: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const RepertoirePlaces: React.FC<{
+  children: React.ReactNode;
+  /** Asked for My songs by name (the Band page, Home with no band): how many times. 0: the band's. */
+  askedMine?: number;
+}> = ({ children, askedMine = 0 }) => {
   const { selectedBand, bands: all } = useBand();
   const { user } = useAuth();
-  const on = useMySongsOn(selectedBand?.id);
+  const on = useMySongsOn();
   const bands = React.useMemo(() => all.filter(isRealBand), [all]);
   const openBand = selectedBand && isRealBand(selectedBand) ? selectedBand : null;
-  const [mine, setMine] = React.useState(false);
+  const [mine, setMine] = React.useState(askedMine > 0);
+  const [mineAsk, setMineAsk] = React.useState(askedMine);
+  if (mineAsk !== askedMine) {
+    setMineAsk(askedMine);
+    if (askedMine > 0) setMine(true);
+  }
   /** The bands' half: null, the open band; 'all'; or another band's id. */
   const [picked, setPicked] = React.useState<string | null>(null);
   /** In "all": the band of the song or setlist opened. */

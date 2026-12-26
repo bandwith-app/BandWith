@@ -58,18 +58,9 @@ vi.mock('@/app/components/onboarding/ProfileSetup', () => {
   const C = () => <p>profile</p>;
   return { default: C, ProfileSetup: C };
 });
-vi.mock('@/app/components/onboarding/CompletionScreen', () => {
-  const C = (p: { onComplete: () => void }) => <button onClick={p.onComplete}>go to dashboard</button>;
-  return { default: C, CompletionScreen: C };
-});
-
 vi.mock('@/app/components/onboarding/JoinMyBand', () => {
   const C = (p: { onSubmitCode: (code: string) => void }) => <button onClick={() => p.onSubmitCode('tokA')}>paste code</button>;
   return { default: C, JoinMyBand: C };
-});
-vi.mock('@/app/components/onboarding/IntentSelector', () => {
-  const C = (p: { onSelectJoin: () => void; onSelectBand: () => void }) => <><button onClick={p.onSelectJoin}>join</button><button onClick={p.onSelectBand}>band</button></>;
-  return { default: C, IntentSelector: C };
 });
 vi.mock('@/app/components/notifications/PendingInvitesPrompt', () => ({ PendingInvitesPrompt: () => null }));
 vi.mock('@/lib/onboardingBandLogo', () => ({ storeOnboardingBandLogo: async () => {} }));
@@ -122,18 +113,17 @@ describe('sign-up', () => {
     expect(h.previews).toBe(1);
   });
 
+  const tap = async (name: string | RegExp) => {
+    const button = await screen.findByText(name, undefined, { timeout: 5000 });
+    await act(async () => { button.click(); });
+  };
+
   const lastStep = async () => {
     setDeviceAccount('A');
     h.user = { id: 'A', email: 'a@example.test' };
     const view = render(tree());
     await settle();
-    await act(async () => {
-      h.steps?.startOnboarding('solo');
-      h.steps?.setProfileData({ fullName: 'Lena Moss', instruments: ['bass'] });
-      h.steps?.goToStep(99);
-    });
-    const last = await screen.findByText('go to dashboard', undefined, { timeout: 5000 });
-    await act(async () => { last.click(); });
+    await tap(/No band yet/);
     await waitFor(() => expect(h.finish).toBeTruthy());
     return view;
   };
@@ -159,14 +149,10 @@ describe('sign-up', () => {
     const view = render(tree());
     return view;
   };
-  const tap = async (name: string) => {
-    const button = await screen.findByText(name, undefined, { timeout: 5000 });
-    await act(async () => { button.click(); });
-  };
 
   it.each([['directly'], ['after a sign-out']])('an invite code A pasted, answered once B is in (%s): B doesn’t get A’s invite', async (how) => {
     const view = await signedInAsA();
-    await tap('join');
+    await tap('I have an invite');
     h.hold = true;
     await tap('paste code');
     if (how !== 'directly') {
@@ -179,21 +165,28 @@ describe('sign-up', () => {
     expect(h.steps).toMatchObject({ path: null, inviteToken: null, inviteData: null });
   });
 
-  it('A’s band made once B is in: B is not moved past "Name your band"', async () => {
+  it('A’s band made once B is in: B is not taken Home with it', async () => {
     const view = await signedInAsA();
-    await tap('band');
+    await tap('Create a band');
     const input = await waitFor(() => {
       const el = document.querySelector<HTMLInputElement>('input:not([type=file])');
       expect(el).toBeTruthy();
       return el!;
     }, { timeout: 5000 });
     await act(async () => { fireEvent.change(input, { target: { value: 'Velvet Static' } }); });
-    await act(async () => { [...document.querySelectorAll('button')].filter((b) => !b.disabled).pop()!.click(); });
+    await tap('Guitar');
+    if (!document.querySelector('input[autocomplete=name]')) throw new Error('the name is asked');
+    await act(async () => { fireEvent.change(document.querySelector('input[autocomplete=name]')!, { target: { value: 'Lena Moss' } }); });
+    await tap('Create the band');
     await waitFor(() => expect(h.band).toBeTruthy());
     await be(view, 'B');
     await act(async () => { h.steps?.startOnboarding('creator'); h.steps?.goToStep(1); });
     await act(async () => { h.band?.(); });
-    await settle(2600);
+    await settle(300);
     expect(h.steps).toMatchObject({ currentStep: 1, bandId: null });
+    expect(onComplete).not.toHaveBeenCalled();
+    // And B starts from the question, not in the form A was filling.
+    expect(await screen.findByText('How do you start?')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Velvet Static')).toBeNull();
   }, 15_000);
 });

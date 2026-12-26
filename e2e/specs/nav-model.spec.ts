@@ -1,4 +1,5 @@
 import { test, expect, type App } from '../fixtures';
+import { lastTabName } from '../support/tabs';
 import type { Locator, Page } from '@playwright/test';
 import path from 'node:path';
 import { escapeRe, eventDetail, isWide, openCreate, SEED, systemBack, quoteMore } from '../support/flows';
@@ -28,7 +29,7 @@ const push = (page: Page, detail: Record<string, unknown>) =>
 const eventId = async (app: App, title: string) => ((await app.readDb()).events as Array<{ id: string; title: string }>).find((e) => e.title === title)!.id;
 
 const tapItem = async (app: App, name: 'Home' | 'Calendar' | 'Chat' | 'Settings') => {
-  await visible(app, new RegExp(`^${app.t(name)}(,.*)?$`)).click();
+  await visible(app, name === 'Settings' ? lastTabName(app.t) : new RegExp(`^${app.t(name)}(,.*)?$`)).click();
   await app.settle();
 };
 
@@ -54,7 +55,7 @@ test.describe('navigation model', () => {
     await hubRow(app, "Your band's plan").or(hubRow(app, 'Your band’s plan')).click();
     await app.settle();
     // The Settings item (on the iPhone Duo's rail, the profile that opens it).
-    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Settings')}|${app.t('Close profile')}|${app.t('Open profile')}`));
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}|${app.t('Close profile')}|${app.t('Open profile')}`));
     expect((await lit(app.page)).join(' ')).not.toMatch(new RegExp(`^${app.t('Chat')}`));
   });
 
@@ -121,7 +122,7 @@ test.describe('navigation model', () => {
     await expect(eventDetail(app)).toBeInViewport();
     // Closing it returns to where I was: Settings.
     await systemBack(app);
-    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Settings')));
+    expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}`));
   });
 
   test('25: the last tap wins', async ({ app }) => {
@@ -258,7 +259,7 @@ test.describe('navigation model', () => {
 
   test('7: Cancel on a quote’s edit returns to that quote', async ({ app }) => {
     await openQuote(app);
-    await paneWith(app, /Rachel Kim/i).last().getByRole('button', { name: /^Edit/i }).first().click();
+    await quoteMore(app, 'Edit quote');
     await app.settle();
     await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true })).not.toHaveCount(0);
     await app.page.getByRole('button', { name: new RegExp(`^(${app.t('Cancel')}|${app.t('Close quote wizard')})$`) }).filter({ visible: true }).first().click();
@@ -433,11 +434,11 @@ test.describe('navigation model', () => {
     // folds while the suggestion is open beside the songs.
     if (test.info().project.name === 'ipad-landscape') {
       await expect(app.page.locator('.bw-hub-shell[data-bw-hub-folded]')).toHaveCount(1);
-      expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Settings')));
+      expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}`));
     }
     await shot(app.page, '18-inbox-page');
-    // Back closes the suggestion, then the song list it came with, then the Inbox shows again.
-    for (let i = 0; i < 3 && !(await inbox.first().isVisible()); i++) await systemBack(app);
+    // One Back: straight to the Inbox, not through Suggestions and the Repertoire, never opened (12-25).
+    await systemBack(app);
     await expect(suggestion).toHaveCount(0);
     await expect(inbox.first()).toBeVisible();
     // The list is there, with the other items still to handle (review 2 H1).

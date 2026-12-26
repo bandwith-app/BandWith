@@ -122,6 +122,14 @@ const sendUnsyncedQueue = async (userId: string | undefined): Promise<void> => {
   } catch {
     /* what is left stays queued */
   }
+  // An answer the band's admins weren't told of: once more, 3 s at most. Still untold, it is kept
+  // for this account (KEEP_ON_SIGN_OUT_PREFIXES) and goes at its next sign-in.
+  try {
+    const { resendUntold, untoldAnswers } = await import('./answerNotice');
+    if (untoldAnswers(userId).length > 0) await Promise.race([resendUntold(userId), new Promise((r) => setTimeout(r, 3000))]);
+  } catch {
+    /* kept */
+  }
 };
 
 interface AuthProviderProps {

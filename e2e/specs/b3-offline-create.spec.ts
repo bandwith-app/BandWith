@@ -39,13 +39,12 @@ test.describe('317: a song and a setlist made with no signal', () => {
     await openRepertoire(app);
     await app.page.context().setOffline(true);
 
-    // Add song: the sheet closes as after a normal add, the song is in the list, waiting.
-    await app.page.getByRole('button', { name: app.t('Add song'), exact: true }).filter({ visible: true }).first().click();
-    const sheet = app.page.getByRole('dialog', { name: app.t('Add song', { context: 'title' }) }).filter({ visible: true });
-    await sheet.getByRole('button', { name: new RegExp(`^${app.t('Write it')}`) }).click();
-    await sheet.getByLabel(app.t('Song title *')).fill(SONG);
-    await sheet.getByRole('button', { name: app.t('Add song'), exact: true }).click();
-    await expect(sheet).toBeHidden();
+    // Add song: the page closes as after a normal add, the song is in the list, waiting. A title is enough.
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Add song')}`) }).filter({ visible: true }).first().click();
+    const add = app.page.getByTestId('song-add-page');
+    await add.getByRole('textbox', { name: app.t('Title'), exact: true }).fill(SONG);
+    await add.getByRole('button', { name: app.t('Save'), exact: true }).click();
+    await expect(add).toHaveCount(0);
     await expect(waiting(app, SONG)).toBeVisible();
     // Said to the end: that the library couldn't be checked for the same song.
     const said = app.page.locator('.bw-toast').getByText(app.t('We couldn’t check whether it’s already in your library.'));

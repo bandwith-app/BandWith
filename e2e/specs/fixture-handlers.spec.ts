@@ -68,7 +68,7 @@ test('the urgent pop-up comes up during the tap on the avatar: the hub opens', a
         root.insertAdjacentHTML('beforeend', '<div class="popup" role="dialog" aria-modal="true"><button aria-label=${JSON.stringify(t('Dismiss alert'))} onclick="this.closest(\\'.popup\\').remove()">Dismiss</button></div>');
       };
       avatar.addEventListener('mousedown', popup);
-      avatar.addEventListener('click', () => { popup(); root.insertAdjacentHTML('beforeend', '<h1>${t('Who you are')}</h1>'); });
+      avatar.addEventListener('click', () => { popup(); root.insertAdjacentHTML('beforeend', '<input type="search" aria-label="${t('Find a tool or a setting')}">'); });
     </script>
   `);
   await openHub(app);

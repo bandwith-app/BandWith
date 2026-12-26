@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent } from '../support/flows';
-import { openHub } from '../support/hub';
+import { hubRow, openHub } from '../support/hub';
 import { isLaptop, liveDialog, openLive, openWithFocusSongs, WEEKLY } from '../support/live';
 import { expectHelp } from '../support/academy';
 import { editSongSection, saveSongSection } from '../support/songs';
@@ -143,7 +143,7 @@ test.describe('voice parts in Live mode', () => {
       rows.songs.find((s) => s.title === 'Paper Boats')!.lyrics = LYRICS;
     });
     await openHub(app);
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
+    await hubRow(app, 'Repertoire').click();
     await app.settle();
     // Block 3: the words are edited in the song page's Editor (Expert › Words).
     const form = await editSongSection(app, 'Paper Boats', 'lyrics');

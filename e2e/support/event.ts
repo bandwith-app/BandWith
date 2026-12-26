@@ -89,6 +89,32 @@ export async function saveSheet(app: App, sheet: Locator) {
   await app.settle();
 }
 
+/**
+ * The lineup's editor: its EDIT on the page, or, when a gig's day has everyone going and the lineup
+ * is a tile alone (phones, 2.0), "Edit lineup" in the sheet the tile opens.
+ */
+export async function openLineupEditor(app: App): Promise<Locator> {
+  const edit = sectionEdit(app, 'LINEUP');
+  const tile = eventDetail(app).getByTestId('tile-lineup');
+  await expect(edit.or(tile).first()).toBeVisible();
+  if (await edit.isVisible()) return openEditor(app, edit, 'Lineup');
+  await tile.click();
+  return openEditor(app, app.page.getByRole('button', { name: app.t('Edit lineup'), exact: true }), 'Lineup');
+}
+
+/** Who is in the lineup, read where everybody is listed: the sheet the page's lineup opens. */
+export async function expectLineup(app: App, who: { has?: string[]; not?: string[] }) {
+  await lineupList(app).or(eventDetail(app).getByTestId('tile-lineup')).first().click();
+  const sheet = app.page.getByRole('dialog').last();
+  await expect(sheet).toBeVisible();
+  for (const name of who.has ?? []) await expect(sheet).toContainText(name, { ignoreCase: true });
+  for (const name of who.not ?? []) await expect(sheet).not.toContainText(name, { ignoreCase: true });
+  await app.settle();
+  await app.page.keyboard.press('Escape');
+  await expect(sheet.getByText(app.t('Lineup'), { exact: true }).or(sheet.getByText(app.t('Attendance'), { exact: true }))).toHaveCount(0);
+  await app.settle();
+}
+
 /** The lineup list on the overview (the button that opens its details). */
 export const lineupList = (app: App) =>
   eventDetail(app).getByRole('button', { name: app.t('Open lineup details') });

@@ -198,6 +198,8 @@ interface SetlistManagerViewProps {
   onClose: () => void;
   /** No band (solo schedule): "Band required" offers this. */
   onCreateBand?: () => void;
+  /** Setlists of a gig or a rehearsal in the next days: having their audio on the device comes first. */
+  soonSetlists?: readonly string[];
 }
 
 type ViewMode = 'songs' | 'setlists';
@@ -247,7 +249,7 @@ type OwnAsk = SpotAsk & { id: string };
 /** The last one opened: left and opened again by hand, the Repertoire doesn't open it once more. */
 let openedAsk = 0;
 
-export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand }) => {
+export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
   const strongOn = useStrongLook(selectedBand?.id);
@@ -321,7 +323,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [showAddSetlist, setShowAddSetlist] = useState(false);
   const [openSongId, setOpenSongId] = useState<string | null>(null);
   // Repertoire 2.0 (song_page_v2): an admin adds a song on the editor's own screen.
-  const songPageV2 = useSongPageV2(selectedBand?.id);
+  const songPageV2 = useSongPageV2();
   const addOnPage = songPageV2 && isAdmin;
   /** Just added there: the list goes to it. */
   const [addedSongId, setAddedSongId] = useState<string | null>(null);
@@ -336,7 +338,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // Another song opened in the list beside it: that one's Back is the list.
     if (cameFor && !cameFor.setlistId && openSongId && openSongId !== cameFor.id) setCameFor(null);
   }, [openSongId, cameFor]);
-  const songPages = useSongPageV2(selectedBand?.id);
+  const songPages = useSongPageV2();
   const practice = usePracticeSession();
   const [setPageOpen, setSetPageOpen] = useState(false);
   const [goesOn, setGoesOn] = useState(setlistGoesOn);
@@ -1665,6 +1667,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     [editorRows, lentFiles],
   );
   /** For "Audio on this device": every song with a recording. */
+  const audioFirst = !!editingSetlistId && !!soonSetlists?.includes(editingSetlistId);
   const editorAudio = useMemo(() => editorSongs.map((s) => ({ title: s.title, audio: s.audio_url || undefined })), [editorSongs]);
 
   /** Running time of the setlist, plus songs with no duration. */
@@ -2854,13 +2857,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       </div>
                     )}
 
-                    {/* Its recordings on this device, for every member (nothing without recordings). */}
-                    <OfflineAudioCard personal songs={editorAudio} />
+                    {/* Its recordings on this device, for every member (nothing without recordings): over the
+                        songs only when they are played in the next days, else a line under them. */}
+                    {audioFirst && <OfflineAudioCard personal songs={editorAudio} />}
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
                       {strongSet && <SetlistDisplay songs={editorDrawn} />}
-                      <div className={cn('flex items-baseline justify-between gap-3', strongSet && 'sr-only')}>
+                      {/* The page's own line already says how many songs and how long: said once. */}
+                      <div className={strongSet || (songPages && !editMode && editorItems.length > 0) ? 'sr-only' : 'flex items-baseline justify-between gap-3'}>
                         <h2 className="bw-label-sm text-muted-foreground">{editorItems.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorItems.length })}</h2>
                         {editorSongs.length > 0 && (
                           <span className="bw-label-md shrink-0 text-right" aria-label={t('Total running time {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}>
@@ -2910,7 +2915,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           const song = songsById.get(item.songId);
                           const own = song && ownKeyOf(song);
                           if (!song || (!own && !canEditThis)) return null;
-                          const tag = own ? <KeyTag own={own} inSet={item.key} /> : <span aria-hidden>–</span>;
+                          const tag = own ? <KeyTag own={own} inSet={item.key} framed={canEditThis && !!item.rowId} /> : <span aria-hidden>–</span>;
                           return canEditThis && item.rowId ? (
                             <button
                               type="button"
@@ -2951,6 +2956,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         }}
                       />
                     </section>}
+                    {!audioFirst && <OfflineAudioCard personal line songs={editorAudio} />}
                   </div>
                   {/* Its last songs rest above the mini player. */}
                   <MiniPlayerEndSpacer watch={editMode} />

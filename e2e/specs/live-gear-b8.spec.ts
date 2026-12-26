@@ -169,10 +169,20 @@ test.describe('264 · a gig with no gear kit', () => {
       db.event_gear_kits = [];
     });
     await openEvent(app, SEED.wedding);
-    const gear = await gigGear(app);
-    await expect(gear).toContainText(app.t('No kit yet'));
-    await shot(app, '264-gig-no-kit');
-    await gear.getByRole('button', { name: app.t('Make a gear kit'), exact: true }).click();
+    // Phones: its tile, which says there is none and opens the new kit itself.
+    await expect(eventDetail(app).getByTestId('detail-tiles').or(eventDetail(app).getByRole('tablist')).filter({ visible: true }).first()).toBeVisible();
+    if (await visible(eventDetail(app).getByTestId('detail-tiles')).count()) {
+      const tile = visible(eventDetail(app).getByTestId('tile-kit'));
+      await expect(tile).toContainText(app.t('Gear kit'));
+      await expect(tile).toContainText(app.t('None yet'));
+      await shot(app, '264-gig-no-kit');
+      await tile.click();
+    } else {
+      const gear = await gigGear(app);
+      await expect(gear).toContainText(app.t('No kit yet'));
+      await shot(app, '264-gig-no-kit');
+      await gear.getByRole('button', { name: app.t('Make a gear kit'), exact: true }).click();
+    }
     const sheet = app.page.getByRole('dialog', { name: new RegExp(app.t('New kit')) });
     await expect(sheet).toBeVisible();
     await shot(app, '264-new-kit-from-gig');

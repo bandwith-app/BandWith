@@ -1,6 +1,6 @@
 import React from 'react';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
-import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, Lock, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
+import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, ListMusic, Lock, MessageCircle, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -44,6 +44,8 @@ export interface YourTurnHandlers {
   onPay: (eventId: string, date?: string) => void;
   onVote: (pollId: string) => void;
   onBuildPoll: (pollId: string) => void;
+  /** The members' song suggestions, to review (admins). */
+  onReviewSuggestions?: () => void;
   onFollowUp: (quoteId: string) => void;
   onPractise: (songId: string, title?: string | null) => void;
   /** 246: an accepted quote, to make its gig (admins). */
@@ -338,6 +340,26 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         tone: 'gig',
         action: t('Extend'),
         onAction: () => h.onOpenResidency?.(item.seriesId),
+      };
+    case 'question':
+      return {
+        icon: <MessageCircle />,
+        kind: t('Asked you a question'),
+        title: item.title || item.client || t('Quote'),
+        meta: item.title ? item.client : '',
+        tone: 'quote',
+        action: t('Reply'),
+        onAction: () => h.onFollowUp(item.quoteId),
+      };
+    case 'suggestions':
+      return {
+        icon: <ListMusic />,
+        kind: t('Suggestions from members'),
+        title: item.count === 1 ? t('1 to review') : t('{count} to review', { count: item.count }),
+        meta: '',
+        tone: 'muted',
+        action: t('Open', { context: 'verb' }),
+        onAction: () => h.onReviewSuggestions?.(),
       };
     case 'quote':
       return {

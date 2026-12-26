@@ -25,6 +25,8 @@ import type { Song } from '@/lib/services/songs';
 import type { LineTiming } from '@/lib/lineTiming';
 import { semitoneLabel, transposeKey } from '@/lib/transpose';
 import { useFit } from '@/lib/songPage/useFit';
+import { hasRoad } from '@/lib/songPage/play';
+import { keepRepeatSigns, useRepeatSigns } from '@/lib/songPage/prefs';
 import { SongMainRow, SongMenuBar, QuickRow, useTabLabel, type QuickItem } from './SongMenus';
 import { SizeControl, SongSetupSheet } from './SongSetupSheet';
 import { byAssist, useSongMenus } from './useSongMenus';
@@ -169,7 +171,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     }
   };
   const chartHere = read.tab === 'structure';
-  const fit = useFit(body, fitOn && chartHere, `${song.id}|${p.written.semitones}|${song.updated_at ?? ''}`, false, over);
+  const signs = useRepeatSigns();
+  const fit = useFit(body, fitOn && chartHere, `${song.id}|${signs}|${p.written.semitones}|${song.updated_at ?? ''}`, false, over);
   const shownSize = chartHere && fit != null ? fit : size;
   // An uploaded page has its own size and key.
   const paper = read.tab === 'score' && !digital;
@@ -316,8 +319,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       <KeyTag own={p.written.key!} inSet={moved} className="text-foreground" />
       {semitones !== 0 && (
         <span className="font-semibold text-[color:var(--accent-personal-ink)]">
-          <span className="sr-only">{t('My key')}: </span>
-          <AccText text={keyNow!} />
+          {t('My key')} <AccText text={keyNow!} />
         </span>
       )}
     </span>
@@ -589,7 +591,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               </div>
             )}
           </div>
-          {set && !live && <NextCard set={set} onTurn={turn} />}
+          {/* Where the menu is always there (computer, two panes, a song with nothing to read) its row is enough. */}
+          {set && !live && over && <NextCard set={set} onTurn={turn} inMenu={menus.shown} />}
         </div>
       </div>
 
@@ -648,6 +651,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         read={read}
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
         fit={chartHere ? { on: fitOn, tooLong: fit == null, set: keepFit } : null}
+        repeats={chartHere && hasRoad(content.chart) ? { on: signs, set: keepRepeatSigns } : null}
         songKey={canKey ? { key: songKey, semitones, set: p.onSemitones, own: moved ? p.written.key : null } : null}
         play={p.canPlay ? play : null}
         isAdmin={isAdmin}

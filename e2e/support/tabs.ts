@@ -18,6 +18,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export type TabName = 'Home' | 'Calendar' | 'Create' | 'Chat' | 'Settings';
 type T = (source: string) => string;
 
+/** The last tab is the band's page ("Band"); for a person with no band, "Settings" (lib/bandTab.ts). */
+export const lastTabName = (t: T): RegExp => new RegExp(`^(${t('Band')}|${t('Settings')})$`);
+
 /** Something only the Calendar screen draws (in Laptop pose too, on the Planner's Deck). */
 export const calendarScreen = (page: Page, t: T): Locator => page.getByRole('group', { name: t('Filter by type'), exact: true });
 /** Something only the Chat screen draws. */

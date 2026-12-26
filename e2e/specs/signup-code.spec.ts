@@ -1,4 +1,5 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
+import { howToStart, toYourBand } from '../support/arrival';
 import { checkWholeScreen } from '../support/flows';
 import { LOCALES } from '../support/i18n';
 
@@ -86,11 +87,12 @@ test('@smoke sign up, type the code from the email, and the onboarding goes on',
   // Typed as people type it, a slip included: digits only, and the sixth one verifies.
   await codeField(app).fill('');
   await codeField(app).pressSequentially('48a29 13');
-  await expect(heading(app, 'What brings you here?')).toBeVisible();
+  await expect(howToStart(app)).toBeVisible();
   // In, with no second password prompt.
   await expect(app.page.getByPlaceholder('you@yourband.com')).toHaveCount(0);
   await expect(codeField(app)).toHaveCount(0);
-  await app.check('What brings you here? after the code');
+  await app.check('How do you start?, after the code');
+  await toYourBand(app);
 });
 
 test('Send a new code, once the minute is over: the button says so and rests, the old digits are gone', async ({ app }) => {
@@ -106,13 +108,13 @@ test('Send a new code, once the minute is over: the button says so and rests, th
   await expect(codeField(app)).toHaveValue('');
   await expect(app.page.getByRole('alert')).toHaveCount(0);
   await codeField(app).fill(CODE);
-  await expect(heading(app, 'What brings you here?')).toBeVisible();
+  await expect(howToStart(app)).toBeVisible();
 });
 
 test('the whole code pasted at once verifies too', async ({ app }) => {
   await signUp(app);
   await codeField(app).fill(` ${CODE.slice(0, 3)} ${CODE.slice(3)} `);
-  await expect(heading(app, 'What brings you here?')).toBeVisible();
+  await expect(howToStart(app)).toBeVisible();
 });
 
 test('confirmed through the link instead: "I’ve confirmed it: sign in" opens the sign-in screen', async ({ app }) => {

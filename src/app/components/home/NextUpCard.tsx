@@ -310,8 +310,16 @@ function dayTimes(e: NextUpEvent, isRehearsal: boolean, t: (k: string) => string
 }
 
 /** Admin, no dates ahead: a dashed card with the next step. Member: a calm line. */
-export const NextUpEmpty: React.FC<{ isAdmin: boolean; onNewGig?: () => void; onDateOnHold?: () => void; onPersonalGig?: () => void }> = ({ isAdmin, onNewGig, onDateOnHold, onPersonalGig }) => {
+export const NextUpEmpty: React.FC<{ isAdmin: boolean; onNewGig?: () => void; onDateOnHold?: () => void; onPersonalGig?: () => void; quiet?: boolean }> = ({ isAdmin, onNewGig, onDateOnHold, onPersonalGig, quiet }) => {
   const t = useT();
+  // The first date's button is in Start here, beside it.
+  if (quiet) {
+    return (
+      <div className="rounded-[24px] border-[1.5px] border-dashed border-border p-5" data-testid="next-up-empty">
+        <span className={ROW_TITLE}>{t('No upcoming dates')}</span>
+      </div>
+    );
+  }
   // A solo account has no band to wait for: its dates are the ones it adds.
   if (onPersonalGig) {
     return (

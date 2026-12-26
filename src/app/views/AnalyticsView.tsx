@@ -23,7 +23,7 @@ import { openPlanScreen } from '@/lib/planLimit';
 import { analyticsWindowStart, inAnalyticsWindow, monthBeforeWindow, windowCutsInto } from '@/lib/analyticsWindow';
 import { MemberStatsCard } from '@/app/components/dashboard/MemberStatsCard';
 import { AnalyticsPayoutsCard, type PayoutPerson } from '@/app/components/dashboard/AnalyticsPayoutsCard';
-import { usePayoutsDue } from '@/app/hooks/usePayoutsDue';
+import { usePayoutsStatus } from '@/app/hooks/usePayoutsDue';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { personName, personInitials } from '@/lib/personName';
@@ -53,6 +53,8 @@ interface AnalyticsViewProps {
   onSelectMonth?: (yyyyMm: string) => void;
   /** Opens a gig (178): a client who owes, a profit row. */
   onOpenEvent?: (eventId: string) => void;
+  /** A payout a musician says has not arrived: its gig, on Fee & payouts. */
+  onOpenPayouts?: (eventId: string) => void;
   /** Money flow, where income and expenses are typed: the same money in and out. */
   onOpenMoneyFlow?: () => void;
   /** Pricing → Payment, from the balance sheet's "Set up payments", as on the gig (178); `afterClose` reopens the sheet (183). */
@@ -124,7 +126,7 @@ export const StatCard: React.FC<{ label: string; value: string | number; accent?
   </motion.div>
 );
 
-export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboardData: sharedData, isAdmin = true, onSelectMonth, onOpenEvent, onOpenMoneyFlow, onOpenBandSettings, dashboardLoad }) => {
+export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboardData: sharedData, isAdmin = true, onSelectMonth, onOpenEvent, onOpenPayouts, onOpenMoneyFlow, onOpenBandSettings, dashboardLoad }) => {
   const { code: currencyCode } = useCurrency(); // re-render money labels when the band currency changes
   const t = useT();
   const { selectedBand } = useBand();
@@ -274,7 +276,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const overview = isAdmin ? mo.overview : null;
 
   // Payouts still due after a show (admins only; Figma "Phone · Next / Analytics").
-  const payoutsRaw = usePayoutsDue(isAdmin ? bandId : null, user?.id, isAdmin);
+  const { due: payoutsRaw, awaiting } = usePayoutsStatus(isAdmin ? bandId : null, user?.id, isAdmin);
+  // Sent, and the musician says it hasn't arrived: it waits for an admin like a payout still to send.
+  const notArrived = isAdmin ? awaiting.filter((a) => a.flaggedAt) : [];
   const payoutGigs = isAdmin ? payoutsRaw ?? [] : [];
   const bandMembers = (selectedBand as { members?: { user_id?: string; instrument?: string; profile?: Parameters<typeof personName>[0] }[] } | null)?.members;
   const payoutPeople = useMemo(() => {
@@ -408,8 +412,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   ) : null;
 
   const payoutsCard =
-    payoutGigs.length > 0 ? (
-      <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} first={!overview?.owing.length} />
+    payoutGigs.length > 0 || notArrived.length > 0 ? (
+      <AnalyticsPayoutsCard gigs={payoutGigs} notArrived={notArrived} onOpenPayouts={onOpenPayouts ?? onOpenEvent} people={payoutPeople} leads={!overview?.owing.length} first={!overview?.owing.some((c) => c.quoteId || c.late)} />
     ) : isAdmin && payoutsRaw && bandId ? (
       <section className="flex flex-col gap-3" data-testid="money-payouts" aria-label={t('You owe musicians')}>
         <MoneyHead title={t('You owe musicians')} />
@@ -450,6 +454,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // 179: the money overview did not load. Its place says so, with Try again: never its cards
   // gone without a word, nor the older "Total revenue" as if nothing had happened.
   const moFailed = isAdmin && mo.status === 'error';
+  const [mineRetry, setMineRetry] = useState(0);
   // Nothing of the band's money loaded: said once, and one Try again reads it all.
   const allFailed = moFailed && !overview && dashFailed && feesFailed;
   // 179 review M2: the dashboard's figures (gigs counted, revenue) that did not load.
@@ -495,6 +500,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
               if (!allFailed) return;
               dash?.retry();
               retryFees();
+              setMineRetry((n) => n + 1);
             }}
             retrying={mo.retrying}
           />
@@ -688,7 +694,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // The viewer's own: what they are owed and what they earned (2.0).
   const mineCard =
     bandId && userId ? (
-      <MyEarningsCard bandId={String(bandId)} bandName={selectedBand?.name} userId={userId} name={payoutPeople[userId]?.name ?? t('Member')} today={toLocalDateString(now)} />
+      <MyEarningsCard bandId={String(bandId)} bandName={selectedBand?.name} userId={userId} name={payoutPeople[userId]?.name ?? t('Member')} today={toLocalDateString(now)} failureSaid={allFailed} retry={mineRetry} />
     ) : null;
 
   // Per member this year (admins: whole band; members: themselves). With the overview, one card:

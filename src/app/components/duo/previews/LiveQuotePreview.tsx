@@ -28,7 +28,7 @@ export interface LiveQuotePreviewProps {
   timeLabel?: string | null;
   venue?: string | null;
   city?: string | null;
-  /** e.g. "Full band (5) · 2 × 120 min". */
+  /** e.g. "Full band · 5 musicians · 2 sets of 120 min". */
   lineup: string;
   lineupNames?: string[];
   /** Breakdown rows (lineup, extras, travel, discount, VAT). */

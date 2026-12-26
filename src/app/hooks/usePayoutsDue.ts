@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { getEventMemberPayouts } from '@/lib/services/payouts';
+import { getEventMemberPayouts, getPayoutNotes } from '@/lib/services/payouts';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { sharesLocked } from '@/lib/payouts';
 import { payoutsAwaiting, payoutsDue, PAYOUTS_CHANGED, NOT_GIG_TYPES, type AwaitingPayout, type GigPayouts } from '@/lib/payoutsDue';
@@ -87,7 +87,17 @@ export function usePayoutsStatus(
         );
       }
     }
-    setResult({ due: locked ? payoutsDue({ ...input, locked }) : due, awaiting: payoutsAwaiting(input) });
+    const awaiting = payoutsAwaiting(input);
+    // Admins: who said "I haven't received this" (254). Unread, the payouts still say "not confirmed".
+    if (isAdmin && awaiting.length > 0) {
+      const notes = await getPayoutNotes([...new Set(awaiting.map((a) => a.eventId))]);
+      if (isCancelled()) return;
+      for (const a of awaiting) {
+        const flaggedAt = notes.data.find((n) => n.eventId === a.eventId && n.userId === a.userId)?.flaggedAt;
+        if (flaggedAt) a.flaggedAt = flaggedAt;
+      }
+    }
+    setResult({ due: locked ? payoutsDue({ ...input, locked }) : due, awaiting });
   }, [bandId, viewerId, isAdmin]);
 
   useEffect(() => {

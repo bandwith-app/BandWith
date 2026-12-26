@@ -26,7 +26,7 @@ async function newGigClient(app: import('../fixtures').App) {
 test.describe('leaving a form asks', () => {
   test('@smoke 21: Edit profile, Back asks "Save your changes?"', async ({ app }) => {
     await openHub(app);
-    await app.page.locator('.bw-pane-hub').getByRole('button', { name: app.t('Edit'), exact: true }).first().click();
+    await app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Edit profile'))}`) }).first().click();
     const name = app.page.getByLabel(app.t('Full name'));
     await expect(name).toBeVisible();
     await app.settle();
@@ -56,12 +56,12 @@ test.describe('leaving a form asks', () => {
     await expect(money).toHaveCount(0);
     await expect(name).toHaveValue('Leo Marino');
     // Rates and band settings open in front of the hub: the profile is there as typed after them.
-    for (const entry of ['Pricing, fees & services', 'Band settings']) {
+    for (const entry of ['Prices & quotes']) {
       await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(entry))}`) }).filter({ visible: true }).first().click();
       const close = app.page.getByRole('button', { name: app.t('Close pricing') });
       await expect(close).toBeVisible();
       await app.settle();
-      await shot(app, `21-over-the-hub-${entry === 'Band settings' ? 'branding' : 'rates'}`);
+      await shot(app, '21-over-the-hub-rates');
       await close.click();
       await expect(close).toHaveCount(0);
       await expect(name).toHaveValue('Leo Marino');

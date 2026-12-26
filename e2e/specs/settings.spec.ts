@@ -19,7 +19,7 @@ test.describe('Account hub as admin', () => {
       await expect(hubRow(app, row), row).toBeVisible();
     }
     await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Members'))} \\(\\d+\\)`) }).first()).toBeVisible();
-    await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('PRICING, FEES & SERVICES'))}`, 'i') }).first()).toBeVisible();
+    await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}`, 'i') }).first()).toBeVisible();
     await app.check('Account hub');
   });
 
@@ -52,7 +52,7 @@ test.describe('Account hub as admin', () => {
 
   test('Pricing: every tab opens, healthy, and shows Save changes', async ({ app }) => {
     await openHub(app);
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('PRICING, FEES & SERVICES'))}`, 'i') }).first().click();
+    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}`, 'i') }).first().click();
     await app.settle();
     for (const tab of PRICING_TABS) {
       await test.step(tab, async () => {
@@ -110,7 +110,7 @@ test.describe('Account hub as member', () => {
   test('@smoke a member sees no band settings, pricing or contracts, and no invite', async ({ app }) => {
     await openHub(app);
     await expect(hubRow(app, 'Gear & inventory')).toBeVisible();
-    await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('PRICING, FEES & SERVICES'))}`, 'i') })).toHaveCount(0);
+    await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}`, 'i') })).toHaveCount(0);
     await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('BAND SETTINGS'))}$`, 'i') })).toHaveCount(0);
     await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Contracts & docs'))}`, 'i') })).toHaveCount(0);
     await app.check('Account hub (member)');

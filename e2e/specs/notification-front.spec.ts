@@ -2,7 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import type { NotificationTarget } from '../../src/lib/notificationRouting';
 import { keepEditing, question, setReadFaults, setWriteFaults } from '../support/b2';
-import { escapeRe, eventDetail, openCreate, openEvent, openEventOptions, pickGigDate, SEED, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, openCreate, openEvent, openEventOptions, pickGigDate, quoteTitle, SEED, systemBack } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { FOCUS, liveDialog, openLive, openWithFocusSongs, type SeedNote } from '../support/live';
 import { openRepertoire, openSong, songPage } from '../support/songs';
@@ -264,7 +264,7 @@ for (const tag of ['', ' @duo-book'])
     await vis(app.page.getByRole('button', { name: app.t('New quote'), exact: true })).first().click();
     await expect(form).toBeVisible();
     expect(await late.count(), 'the quote is not open yet').toBe(0);
-    const title = form.getByLabel(app.t('Event title')).first();
+    const title = await quoteTitle(app);
     await title.fill('Pier 40 Holiday Party');
     await land();
     await expect(ask, 'the quote is read: the app asks').toBeVisible();

@@ -39,6 +39,7 @@ export interface SortableSong {
   uid: string;
   title?: string;
   artist?: string;
+  songId?: string;
 }
 
 interface SortableSongListProps<S extends SortableSong> {
@@ -155,6 +156,7 @@ function SortableRow({
   return (
     <li
       ref={setNodeRef}
+      data-setlist-song={song.songId}
       {...(canReorder ? listeners : {})}
       onContextMenu={canReorder ? (e) => e.preventDefault() : undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}

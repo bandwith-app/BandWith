@@ -59,8 +59,8 @@ describe('a late client with no quote can be reminded, and stands out', () => {
 
   it('has the first action, the filled one', () => {
     render(<ClientsOweCard owing={list} bandId="band-1" bandName="Velvet Static" onChanged={vi.fn()} onOpenEvent={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Remind: Alex Rivera' }).className).toContain('bg-surface-inverse');
-    expect(screen.getByRole('button', { name: 'Ask for the balance: Jordan Lee' }).className).not.toContain('bg-surface-inverse');
+    expect(screen.getByRole('button', { name: 'Remind: Alex Rivera' }).className).toContain('bg-accent');
+    expect(screen.getByRole('button', { name: 'Ask for the balance: Jordan Lee' }).className).not.toContain('bg-accent');
   });
 
   it('writes the message for the client’s own email or phone, and says nothing is recorded', async () => {

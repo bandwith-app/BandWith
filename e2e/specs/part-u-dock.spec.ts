@@ -1,4 +1,5 @@
 import { test, expect, type App } from '../fixtures';
+import { lastTabName } from '../support/tabs';
 import { openChatTab, openHub } from '../support/hub';
 import { isWide } from '../support/flows';
 
@@ -102,7 +103,7 @@ test('@smoke iPad nav is docked to the edge and stays over hubs', async ({ app }
 
   // Settings (the identity hub): its last rows end above the bar too (the
   // "Settings & account" row half under the portrait bar took the tap).
-  await dock(app).getByRole('button', { name: app.t('Settings'), exact: true }).click();
+  await dock(app).getByRole('button', { name: lastTabName(app.t) }).click();
   await app.settle();
   expect(await coveredByNav(app)).toEqual([]);
   await app.check('Members beside the docked nav');

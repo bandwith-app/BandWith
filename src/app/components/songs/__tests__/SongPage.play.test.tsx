@@ -56,6 +56,8 @@ const audio = vi.hoisted(() => {
     ended,
   };
 });
+const playPracticeSong = vi.hoisted(() => vi.fn(() => true));
+vi.mock('@/lib/practiceSession', async (orig) => ({ ...(await orig<typeof import('@/lib/practiceSession')>()), playPracticeSong }));
 vi.mock('@/lib/audioPlayer', async () => {
   const { useSyncExternalStore } = await import('react');
   const sub = (l: () => void) => {
@@ -583,6 +585,86 @@ describe('Play from here', () => {
   });
 });
 
+describe('repeat signs', () => {
+  // Verse twice, with two endings, then the chorus: G D | Em (1) | G D | C (2) | C D.
+  const turns = {
+    ...song,
+    chord_chart: {
+      ...(song.chord_chart as object),
+      sections: [
+        { label: 'Verse', bars: [{ chords: ['G'], repeatStart: true }, bar('D'), { chords: ['Em'], ending: 1, repeatEnd: true }, { chords: ['Am'], ending: 2 }] },
+        { label: 'Chorus', bars: ['C', 'F'].map(bar) },
+      ],
+    },
+  } as unknown as Song;
+  const PLAYED = ['0:0', '0:1', '0:2', '0:0:2', '0:1:2', '0:3', '1:0', '1:1'];
+  const cells = () => [...page().querySelectorAll('[data-cell]')].map((x) => x.getAttribute('data-cell'));
+  const now = () => [...page().querySelectorAll('[data-cell][data-follow-now]')].map((x) => x.getAttribute('data-cell')).join();
+  const heading = () => page().querySelector('[data-chart-section][data-follow-now] h3')?.textContent;
+  const signs = () => {
+    if (away()) tap(music());
+    tap(within(page()).getByRole('button', { name: 'My setup' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Repeat signs' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' }).pop()!);
+  };
+  const open = () => {
+    localStorage.setItem('bw-song-opens', 'structure');
+    show({ song: turns });
+  };
+
+  it('off: every bar in the order it is played, each lit in its turn, with its own section', () => {
+    localStorage.setItem('bw-song-repeats', 'off');
+    open();
+    expect(cells()).toEqual(PLAYED);
+    press();
+    wait(COUNTED);
+    const seen = PLAYED.map(() => {
+      const x = [now(), heading()];
+      wait(2000);
+      return x;
+    });
+    expect(seen.map((x) => x[0])).toEqual(PLAYED);
+    expect(seen.map((x) => x[1])).toEqual([...Array(6).fill('Verse'), 'Chorus', 'Chorus']);
+  });
+
+  it('changed while it plays: the same bar goes on, in both forms', () => {
+    open();
+    expect(cells()).toEqual(['0:0', '0:1', '0:2', '0:3', '1:0', '1:1']);
+    press();
+    // The second time through the verse, its second bar.
+    wait(COUNTED + 8000);
+    expect(now()).toBe('0:1');
+    signs();
+    expect(cells()).toEqual(PLAYED);
+    expect(now()).toBe('0:1:2');
+    expect(state()).toBe('playing');
+    signs();
+    expect(now()).toBe('0:1');
+    wait(2000);
+    expect(now()).toBe('0:3');
+  });
+
+  it('a bar held in the full chart plays from that time, not from the nearest one', () => {
+    localStorage.setItem('bw-song-repeats', 'off');
+    open();
+    const el = page().querySelector('[data-cell="0:1:2"]')!;
+    fireEvent.pointerDown(el, { button: 0, pointerType: 'touch', clientX: 10, clientY: 10 });
+    wait(700);
+    fireEvent.pointerUp(el);
+    fireEvent.click(screen.getByRole('button', { name: /Play from here/ }));
+    wait(COUNTED);
+    expect(now()).toBe('0:1:2');
+  });
+
+  it('a chart with no repeats has nothing to choose', () => {
+    localStorage.setItem('bw-song-opens', 'structure');
+    show();
+    if (away()) tap(music());
+    tap(within(page()).getByRole('button', { name: 'My setup' }));
+    expect(screen.queryByRole('switch', { name: 'Repeat signs' })).toBeNull();
+  });
+});
+
 describe('opened from a setlist', () => {
   const set = (over: Partial<SongInSetlist> = {}): SongInSetlist => ({
     name: 'Rooftop set',
@@ -613,15 +695,21 @@ describe('opened from a setlist', () => {
     const setlist = set();
     show({ setlist });
     expect(page().querySelector('[data-song-head]')!.textContent).toContain('3 of 11 · Rooftop set');
+    const card = () => page().querySelector('[data-next-card]')!;
+    if (!away()) tap(music());
+    expect(away()).toBeTruthy();
+    expect(card().className).not.toContain('invisible');
+    tap(card().querySelector('button:last-of-type')!);
+    expect(setlist.go).toHaveBeenLastCalledWith(1, false);
+    // The menu open: the same songs are in its row, so the card leaves them to it and keeps its room.
     tap(music());
+    expect(card().className).toContain('invisible');
     const row = page().querySelector('[data-set-row]')!;
     expect(row.textContent).toContain('Paper Boats');
     tap(within(row as HTMLElement).getByRole('button', { name: 'Go on to Paper Boats' }));
     expect(setlist.go).toHaveBeenLastCalledWith(1, false);
     tap(within(row as HTMLElement).getByRole('button', { name: 'Go back to Ferry Lights' }));
     expect(setlist.go).toHaveBeenLastCalledWith(-1, false);
-    tap(page().querySelector('[data-next-card] button:last-of-type')!);
-    expect(setlist.go).toHaveBeenLastCalledWith(1, false);
   });
 
   it('played in another key here: the title says it, the chords move, mine on top; the song alone stays as it is', () => {
@@ -719,6 +807,87 @@ describe('opened from a setlist', () => {
     expect(away()).toBe(false);
   });
 
+  it('the phone locked before a song with no recording: it waits, and is counted in once unlocked', () => {
+    show({ setlist: set({ start: { n: 1, wait: true } }) });
+    wait(1000);
+    hide('hidden');
+    wait(60_000);
+    expect(soon()).toBeTruthy();
+    hide('visible');
+    wait(3100);
+    expect(state()).toBe('counting');
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+  });
+
+  it('locked while it plays without a recording: counted in again from that bar once unlocked, never hours later', () => {
+    show({ setlist: set() });
+    press();
+    wait(COUNTED + 4100);
+    expect(state()).toBe('playing');
+    hide('hidden');
+    wait(30_000);
+    hide('visible');
+    wait(10);
+    expect(state()).toBe('counting');
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+    hide('hidden');
+    wait(20 * 60_000);
+    hide('visible');
+    wait(5000);
+    expect(state()).toBe('paused');
+  });
+
+  it('paused by hand, then locked: it stays paused; a song on its own does too', () => {
+    show({ setlist: set() });
+    press();
+    wait(COUNTED + 100);
+    press();
+    hide('hidden');
+    hide('visible');
+    wait(5000);
+    expect(state()).toBe('paused');
+    cleanup();
+    show();
+    press();
+    wait(COUNTED + 100);
+    hide('hidden');
+    hide('visible');
+    wait(5000);
+    expect(state()).toBe('paused');
+  });
+
+  it('the recording before ended with the phone locked: this one starts at once, no clock to wait for', () => {
+    playPracticeSong.mockClear();
+    hide('hidden');
+    show({ song: withFile, setlist: set({ start: { n: 1, wait: true } }) });
+    expect(playPracticeSong).toHaveBeenCalledTimes(1);
+    expect(soon()).toBeNull();
+  });
+
+  it('nothing to play in it and the phone locked: on to the next at once', () => {
+    const empty = { ...song, lyrics: '', chord_chart: null } as unknown as Song;
+    const setlist = set({ start: { n: 1, wait: true } });
+    show({ song: empty, setlist });
+    hide('hidden');
+    expect(setlist.go).toHaveBeenCalledWith(1, true);
+  });
+
+  it('locked during the count of a recording: the recording starts at once, nobody sees the count', async () => {
+    show({ song: withFile, setlist: set() });
+    press();
+    await flush();
+    wait(800);
+    expect(state()).toBe('counting');
+    hide('hidden');
+    await flush();
+    expect(audio.log.filter((l) => l.startsWith('play') || l.startsWith('toggle')).length).toBeGreaterThan(0);
+    hide('visible');
+    wait(100);
+    expect(state()).toBe('playing');
+  });
+
   it('Play setlist: the first song is counted in at once', () => {
     show({ setlist: set({ index: 0, prev: null, start: { n: 7, wait: false } }) });
     wait(10);
@@ -744,6 +913,15 @@ describe('opened from a setlist', () => {
     audio.next = { duration: 0, error: 'Couldn’t load' };
     show({ song: withFile, setlist: set({ start: { n: 1, wait: true } }) });
     wait(3100);
+    await flush();
+    wait(COUNTED + 100);
+    expect(state()).toBe('playing');
+    expect(page().querySelector('[data-song-error]')).toBeNull();
+    cleanup();
+    audio.reset();
+    // The first one (Play setlist), or after one with nothing to play: it starts at once, and nobody chose it either.
+    audio.next = { duration: 0, error: 'Couldn’t load' };
+    show({ song: withFile, setlist: set({ start: { n: 2, wait: false } }) });
     await flush();
     wait(COUNTED + 100);
     expect(state()).toBe('playing');

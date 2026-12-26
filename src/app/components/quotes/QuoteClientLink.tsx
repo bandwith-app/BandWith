@@ -88,6 +88,8 @@ export interface QuoteClientLinkProps {
   startReply?: boolean;
   /** 2.0: the band's own record of an answer given by phone, under where it stands. */
   answeredElsewhere?: React.ReactNode;
+  /** An accepted quote's gig, once read: its status, '' without a gig. */
+  onGigStatus?: (status: string) => void;
   /** 2.0: the quote's own parts (prices, client), between its history and the link's tools. */
   children?: React.ReactNode;
 }
@@ -130,6 +132,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   bar,
   startReply,
   answeredElsewhere,
+  onGigStatus,
   children,
 }) => {
   const t = useT();
@@ -250,6 +253,11 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const reloadGig = gigLoad.reload;
   // L-2: a read that shows the gig confirmed or played ends an old failure.
   const gigReadStatus = gigLoad.data ? gigLoad.data.status : undefined;
+  const onGigStatusRef = useRef(onGigStatus);
+  onGigStatusRef.current = onGigStatus;
+  useEffect(() => {
+    if (gigLoad.data !== undefined) onGigStatusRef.current?.(String(gigReadStatus || '').toLowerCase());
+  }, [gigLoad.data, gigReadStatus]);
   useEffect(() => {
     if (gigReadStatus) noteQuoteGigStatus(quote.id, gigReadStatus);
   }, [gigReadStatus, confirmFailure, quote.id]);
@@ -645,7 +653,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
 
   // ── 2.0: where it stands, then its one next step ──────────────────────────
   const clientName = (quote.clientCompany || quote.clientName || '').trim();
-  const toClient = (named: string, plain: string) => (clientName ? t(named, { name: clientName }) : t(plain));
+  // Each text is written out where it is used, so the check of the translations sees it.
+  const toClient = (named: (name: string) => string, plain: string) => (clientName ? named(clientName) : plain);
 
   /** The page's main button: in the bar at the bottom of the quote, or here when it has none (a test, an embed). */
   const mainButton = (act: PageAct | null) => {
@@ -738,7 +747,11 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {t('The client gets a personal link: they accept it, decline it or ask you a question without an account, and you see it here.')}
             </p>
           </Card>
-          {mainButton({ label: toClient('Send to {name}', 'Send to client'), icon: <Send className="w-4 h-4" />, onClick: () => onSend('sent') })}
+          {mainButton(
+            turn.step === 'renew' && onRenew
+              ? { label: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew }
+              : { label: toClient((name) => t('Send to {name}', { name }), t('Send to client')), icon: <Send className="w-4 h-4" />, onClick: () => onSend('sent') },
+          )}
         </section>
         {answeredElsewhere}
         {children}
@@ -764,12 +777,15 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       : status === 'declined'
         ? onCopy ? { label: t('Make a copy'), icon: <Copy className="w-4 h-4" />, onClick: onCopy } : null
         : asking
-          ? { label: toClient('Reply to {name}', 'Reply to the client'), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply }
+          ? { label: toClient((name) => t('Reply to {name}', { name }), t('Reply to the client')), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply }
           : expired
             ? onRenew ? { label: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew } : null
             : unannounced
               ? { label: t('Send the update'), icon: <Send className="w-4 h-4" />, onClick: () => onSend('updated') }
-              : { label: toClient('Remind {name}', 'Remind client'), icon: <Bell className="w-4 h-4" />, onClick: () => onSend('reminder') };
+              : turn.step === 'remind'
+                ? { label: toClient((name) => t('Remind {name}', { name }), t('Remind client')), icon: <Bell className="w-4 h-4" />, onClick: () => onSend('reminder') }
+                : // Told a moment ago: the client gets a few days (quoteTurn). A reminder stays among the link's tools.
+                  null;
 
   const said = (m: QuoteActivity) => (
     <li
@@ -782,7 +798,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     >
       {m.body}
       <span className="block mt-1 bw-label-xs opacity-60">
-        {(m.kind === 'band_reply' ? t('You') : fromPrevious(m) ? t('Previous client') : recipientName) + ' · ' + when(m.created_at)}
+        {(m.kind === 'band_reply' ? t('You') : fromPrevious(m) ? t('Previous client') : recipientName) + ' · '}
+        <span className="whitespace-nowrap">{when(m.created_at)}</span>
       </span>
     </li>
   );
@@ -872,6 +889,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     if (link.first_viewed_at) {
       return <p className="bw-body-md">{t('{name} opened it on {date}. No answer yet.', { name: recipientName, date: dayText(link.first_viewed_at) })}</p>;
     }
+    if (turn.state === 'sent_today') return <p className="bw-body-md">{t('You get a notification when {name} answers.', { name: recipientName })}</p>;
     return lastSent ? <p className="bw-body-md">{t('Sent on {date}. {name} hasn’t opened it yet.', { name: recipientName, date: dayText(lastSent) })}</p> : null;
   };
 
@@ -943,7 +961,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           {!asking && replyForm}
           {!asking && !revoked && !writing && (
             <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<MessageSquare className="w-4 h-4" />} onClick={openReply}>
-              {toClient('Write to {name}', 'Write to the client')}
+              {toClient((name) => t('Write to {name}', { name }), t('Write to the client'))}
             </PillButton>
           )}
         </Card>
@@ -992,8 +1010,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {copied ? t('Copied!') : t('Copy link')}
             </PillButton>
           )}
-          {/* Not the page's own button now (a question comes first): still one tap here. */}
-          {!revoked && !final && !expired && (asking || unannounced) && (
+          {/* Not the page's own button now (a question first, or sent only now): still one tap here. */}
+          {!revoked && !final && !expired && turn.step !== 'remind' && (
             <PillButton variant="outline" size="md" className="col-span-2" icon={<Bell className="w-4 h-4" />} onClick={() => onSend('reminder')}>
               {t('Remind client')}
             </PillButton>

@@ -17,6 +17,8 @@ import { openToPractise, useToPractisePage } from '../toPractisePage';
 import { __resetPracticeSession, startPractice, usePracticeSession } from '../practiceSession';
 import { forgetPollSongs, keepPollSongs, retryPollSongs, usePollSongsWaiting } from '../pollSongsRetry';
 import { clearUnsavedPartsForTests, putUnsavedPart, retryUnsavedParts, unsavedParts, useUnsavedParts } from '../unsavedEventParts';
+import { homeAsks, publishHomeAsks } from '../homeAsks';
+import { useUntoldAnswers } from '@/app/hooks/useUntoldAnswers';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 // Audit Dec 22, H1: account A's session ends by itself (expired, or another tab),
@@ -179,6 +181,27 @@ describe('what did not save, when the account leaves', () => {
     done(true);
     expect(await run).toBe(false);
     expect(tasks.retry).not.toHaveBeenCalled();
+  });
+});
+
+describe('what Home shows, when the account leaves', () => {
+  it('the questions on Home go with it', () => {
+    publishHomeAsks({ bandId: 'b1', settled: true, keys: new Set(['event:e1']) });
+    setDeviceAccount(null);
+    expect(homeAsks()).toBeNull();
+  });
+
+  it('an answer the admins weren’t told of: B never sees it, A finds it again', () => {
+    localStorage.setItem('bw:untold_answers:A', JSON.stringify([{ eventId: 'e1', status: 'declined', memberUserId: 'A', title: 'Harbor Lights' }]));
+    const { result } = renderHook(() => useUntoldAnswers('A'));
+    expect(result.current).toHaveLength(1);
+    act(() => { setDeviceAccount(null); });
+    expect(result.current).toEqual([]);
+    act(() => { setDeviceAccount('B'); });
+    expect(result.current).toEqual([]);
+    act(() => { setDeviceAccount('A'); });
+    expect(result.current).toHaveLength(1);
+    localStorage.removeItem('bw:untold_answers:A');
   });
 });
 

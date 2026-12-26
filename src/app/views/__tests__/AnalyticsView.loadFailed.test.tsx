@@ -37,7 +37,7 @@ vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'ban
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'leo' } }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => null }));
 vi.mock('@/app/hooks/useData', () => ({ useDashboardData: () => dash.state }));
-vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsDue: () => [] }));
+vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsStatus: () => ({ due: [], awaiting: [] }) }));
 vi.mock('@/app/components/dashboard/MemberStatsCard', () => ({ MemberStatsCard: () => <div data-testid="member-stats" /> }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
 vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => false }));

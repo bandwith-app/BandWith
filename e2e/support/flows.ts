@@ -261,6 +261,16 @@ export async function openCreate(app: App, item: string) {
   await app.settle();
 }
 
+/** The form of a quote, new or saved: its title ("Kind of event and details" on the phone's one page). */
+export async function quoteTitle(app: App): Promise<Locator> {
+  await openRow(app, 'Kind of event and details');
+  return app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last().getByLabel(app.t('Event title')).filter({ visible: true }).first();
+}
+
+/** One of an accepted quote's steps ("Deposit", "Gig", "Balance"), with its own button. */
+export const quoteStep = (app: App, step: string) =>
+  app.page.getByTestId('quote-next-steps').filter({ visible: true }).last().getByRole('listitem').filter({ hasText: new RegExp(`^${escapeRe(app.t(step))}`) });
+
 /** An open quote's page (2.0): its total is on it in every state. */
 export const quotePage = (app: App) => app.page.getByTestId('quote-total').filter({ visible: true }).last();
 
@@ -340,6 +350,12 @@ export async function leaveBand(app: App, keepDeputyGigs: boolean) {
   await app.page.reload();
 }
 
+/** Live's own Options: on the Duo in the side rail, elsewhere in its header; never the gig page's, which sits under Live. */
+export const liveOptions = (app: App, live: Locator): Locator => {
+  const button = (host: Locator) => host.getByRole('button', { name: app.t('Options'), exact: true });
+  return button(live).or(button(app.page.locator('.bw-duo-rail'))).filter({ visible: true }).last();
+};
+
 /**
  * A control of Live that is set once (the count-in's options, "Play audio here", Full screen): since
  * 2.0 in Live's Options on every screen; the floor wedge of the Laptop pose keeps its own on top.
@@ -347,7 +363,7 @@ export async function leaveBand(app: App, keepDeputyGigs: boolean) {
 export async function liveControl(app: App, live: Locator, name: string): Promise<Locator> {
   const found = () => app.page.getByRole('button', { name: app.t(name), exact: true }).or(app.page.getByRole('switch', { name: app.t(name), exact: true })).filter({ visible: true });
   if (!(await found().count())) {
-    await live.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).last().click();
+    await liveOptions(app, live).click();
     await app.settle();
   }
   await expect(found().last()).toBeVisible();

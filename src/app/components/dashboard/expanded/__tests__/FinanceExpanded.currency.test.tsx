@@ -46,11 +46,11 @@ describe('Money: a gig expense in another currency (review M5)', () => {
       />,
     );
     const row = screen.getByRole('button', { name: /Train to Lyon/ });
-    expect(row.textContent).toContain('-€120.00');
+    expect(row.textContent).toContain('-€120');
     expect(row.textContent).not.toContain('$');
     const eur = screen.getByTestId('finance-other-EUR');
-    expect(eur.textContent).toContain('Money out €120.00');
-    expect(eur.textContent).toContain('Left −€120.00');
+    expect(eur.textContent).toContain('Money out €120');
+    expect(eur.textContent).toContain('Left −€120');
     expect(eur.textContent).not.toContain('$');
   });
 });

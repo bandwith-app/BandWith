@@ -12,6 +12,8 @@ import { UndoDeleteToast } from '@/app/components/ui/UndoDeleteToast';
 import { allowAndroidInstalls, androidInstallMessage, openAndroidUpdate, useAndroidInstallState, useAndroidUpdate } from '@/lib/androidUpdate';
 import { askAgainIfTyped, runGuarded, type Guard } from '@/lib/unsavedGuard';
 import { askToLeaveLive } from '@/lib/liveAsk';
+import { homeQuotes } from '@/lib/homeQuotes';
+import { isMemberDate } from '@/lib/memberDates';
 import { useFocusReturn } from '@/app/hooks/useFocusReturn';
 import { useOutsideNames, useRereadOn } from '@/app/hooks/useDayLineups';
 import { useHandOver } from '@/app/hooks/useHandOver';
@@ -115,7 +117,7 @@ import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEdito
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
 import { openSongSuggestions, closeSongSuggestions, closeSuggestChange, songSuggestionsOpen, type SuggestionsScreen } from "@/lib/services/songSuggestions";
 import type { PageInFrontRef } from "@/app/nav/useBeneath";
-import { REPERTOIRE_LIST, openSongAt, type SongTarget } from "@/lib/songEdit";
+import { REPERTOIRE_LIST, openSongAt, type SetlistPlace, type SongTarget } from "@/lib/songEdit";
 import { setSongPageOpener } from "@/lib/practiceOpen";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
@@ -208,8 +210,11 @@ const AnalyticsView = lazyLayer(() => import("@/app/views/AnalyticsView").then(m
 const InventoryView = lazyLayer(() => import("@/app/views/InventoryView").then(m => ({ default: m.InventoryView })));
 /** One empty list for the inbox filter (same array every render). */
 const NO_NOTIFICATIONS: never[] = [];
+const NO_TARGETS: never[] = [];
 const ContractsView = lazyLayer(() => import("@/app/views/ContractsView").then(m => ({ default: m.ContractsView })));
 import type { ContractPrefill } from "@/app/views/ContractsView";
+const BandTodosView = lazyLayer(() => import("@/app/views/BandTodosView").then(m => ({ default: m.BandTodosView })));
+const RidersView = lazyLayer(() => import("@/app/views/RidersView").then(m => ({ default: m.RidersView })));
 const TaskTemplatesView = lazyLayer(() => import("@/app/views/TaskTemplatesView").then(m => ({ default: m.TaskTemplatesView })));
 const CreateEventModal = lazyLayer(() => import("@/app/components/dashboard/CreateEventModal").then(m => ({ default: m.CreateEventModal })));
 const QuoteCreationWizard = lazyLayer(() => import("@/app/components/quotes/QuoteCreationWizard").then(m => ({ default: m.QuoteCreationWizard })));
@@ -272,7 +277,7 @@ import type { BandRequiredReason } from "@/app/components/band/BandRequired";
 import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { giveAnswer, givenAnswers as givenNow, sendAnswerNow, undoAnswer, useGivenAnswers, type RowAnswer } from "@/lib/rowAnswer";
-import { useLaunchAsk } from "@/lib/homeAsks";
+import { useLaunchAsk, useOffHome } from "@/lib/homeAsks";
 import { eventTypeOf, rowInviteOf } from "@/lib/rowInvite";
 import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
@@ -324,6 +329,7 @@ import { AnalyticsConsentSheet } from "@/app/components/settings/AnalyticsConsen
 import { AppLockAskSheet } from "@/app/components/settings/AppLockAskSheet";
 import { useAppLockAsk, useAppLockAskOpen } from "@/app/hooks/useAppLockAsk";
 import { useAudioPrefetch } from "@/app/hooks/useAudioPrefetch";
+import { localToday, prefetchSetlistIds } from "@/lib/audioPrefetch";
 import { useRepertoirePrefetch } from '@/app/hooks/useRepertoirePrefetch';
 import { useMySongsOn } from '@/lib/mySongs/flag';
 import { useMySpaceId } from '@/lib/mySongs/kept';
@@ -335,6 +341,7 @@ import { findPack } from "@/lib/livePackStore";
 import { isFlagOn, startAppFlags } from "@/lib/appFlags";
 import { useLiveOutboxFlush } from "@/app/hooks/useLiveOutbox";
 import { useLayerOpen } from "@/app/hooks/useLayerOpen";
+import { SoloStart } from "@/app/components/home/SoloStart";
 import { useSiteSetlistFirst } from "@/app/hooks/useWaitingSiteSetlist";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
@@ -347,6 +354,7 @@ import { linkSetlistIfNone } from '@/lib/services/linkSetlist';
 import { lineupRetry, readLineup } from '@/lib/lineupRetry';
 import { mapEventStatus, isQuoteRow, isCancelledGig, isCancelledStatus } from '@/lib/eventStatus';
 import { homeQuoteStats } from '@/lib/quotePipeline';
+import { placeOf, setTabHasNoBand } from '@/lib/bandTab';
 
 /** persistMembers' answer: the lineup was not written (Dec 20 feedback 78). */
 const lineupSaveFailed = (result: string): boolean =>
@@ -517,6 +525,8 @@ export default function AuthenticatedApp() {
   // Solo schedule = an account that may not use band features: it is in no
   // real band (src/lib/bandFeatures.ts, the one rule for every band-only gate).
   const isSolo = !useBandFeatures();
+  // The texts that say where something is name the menu's last item as it is written now.
+  useEffect(() => setTabHasNoBand(isSolo), [isSolo]);
 
   // Scroll direction for bottom nav label shrink
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -734,7 +744,7 @@ export default function AuthenticatedApp() {
     const onRefused = (e: globalThis.Event) => {
       const d = (e as CustomEvent<{ userId?: string; kind?: string; full?: boolean }>).detail;
       if (d?.userId !== user?.id) return;
-      const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+      const place = placeOf('offline', t);
       // A full list is cleared there: one tap away.
       const review = { label: t('Review'), onClick: () => openSettingsRef.current('offline') };
       // Fees or a lineup the server refused, with no room to keep them there: they wait on this device.
@@ -913,7 +923,7 @@ export default function AuthenticatedApp() {
     const kept = dropped.filter((d) => d.kept).length;
     // One gig's changes: its own page has the button. Else the list in Settings.
     const place = notSavedOnGig(dropped, readRefusedLiveOps(user?.id).length, t, (id) => eventTitleRef.current(id))
-      ?? `${t('Settings & account')} › ${t('Offline & live')}`;
+      ?? placeOf('offline', t);
     // The fees someone else changed meanwhile (282): why, and for which gig.
     const feesOf = kept === dropped.length ? changedMeanwhile('fee', dropped, t, (id) => eventTitleRef.current(id)) : null;
     // Cancelled by another admin while it was being edited: said, and it stays cancelled.
@@ -1001,6 +1011,8 @@ export default function AuthenticatedApp() {
   
   const { events: masterEventsList, loading: eventsLoading, error: eventsError, staleSince: eventsStaleSince, known: eventsKnown, refetch: refetchEvents } = useEvents(allMyBandIds, undefined, !bandsLoading && !bandsError && allMyBandIds.length === 0);
   // Dec 20 feedback 87/303: a failed read says so (Calendar, Home), never "Nothing scheduled".
+  // No band and no dates yet: Home starts with "Start here", and asks for the first date only there.
+  const startHere = isSolo && !eventsLoading && !eventsError && !masterEventsList?.length;
   const eventsLoadProps = { loadFailed: !!eventsError, staleSince: eventsStaleSince, onRetryLoad: () => void refetchEvents() };
   // Back online: the dashboard reads the server again instead of the copy
   // saved on this phone (its own catch-up can run before the state flips).
@@ -1031,6 +1043,8 @@ export default function AuthenticatedApp() {
   
   // ═══ LOCAL CLIENT-SIDE BAND PILL FILTER (instant, <1ms) ═══
   const [selectedBandPill, setSelectedBandPill] = useState<string>('all');
+  // An invitation or a poll that just arrived, until Home's row or the pop-up has it.
+  const [liveAsk, setLiveAsk] = useState<import('@/lib/services/notifications').Notification | null>(null);
   const [urgentNotification, setUrgentNotification] = useState<import('@/lib/services/notifications').Notification | null>(null);
   // The urgent pop-up never draws over an open sheet, modal or Stage mode:
   // it waits for it to close (watched only while one is waiting).
@@ -1067,17 +1081,17 @@ export default function AuthenticatedApp() {
       // A re-sent invite for a gig already answered needs no pop-up.
       const eventId = notif.data?.event_id as string | undefined;
       if (!eventId || !user?.id) {
-        setUrgentNotification(notif);
+        setLiveAsk(notif);
         return;
       }
       // Case 298: answered on this phone and waiting to be sent: not asked again.
       void invitePrompt(eventId, user.id).then((prompt) => {
         if (prompt === 'settled') markRowsReadRef.current([notif.id]);
-        else if (prompt === 'ask') setUrgentNotification(notif);
+        else if (prompt === 'ask') setLiveAsk(notif);
       });
     },
     onNewRehearsalPoll: (notif) => {
-      setUrgentNotification(notif);
+      setLiveAsk(notif);
     },
   });
 
@@ -1094,7 +1108,7 @@ export default function AuthenticatedApp() {
   // quote, another admin recorded a payment. Shown once on its own card
   // (FinanceAttentionPopup), after the pop-ups that need an answer.
   const [financeSeenTick, setFinanceSeenTick] = useState(0);
-  const financePending = useMemo(
+  const financeNews = useMemo(
     () => pendingFinanceAttention(realNotifications, { userId: user?.id, isAdminOfBand: isAdminOfNoticeBand }),
     // financeSeenTick: read the seen list again once the card is closed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1104,6 +1118,8 @@ export default function AuthenticatedApp() {
     if (user?.id) markFinanceSeen(user.id, ids);
     setFinanceSeenTick((n) => n + 1);
   }, [user?.id]);
+  // 2.0: an accepted quote Home already asks to turn into a gig needs no card.
+  const financePending = useOffHome(financeNews, settleFinanceAttention);
   // A setlist brought from the website opens its own sheet (App.tsx): What's new comes after it.
   const siteSetlistFirst = useSiteSetlistFirst(user?.id);
   const anyLayer = useLayerOpen(!!urgentNotification || financePending.length > 0 || analyticsAsk.due || siteSetlistFirst.seen);
@@ -1200,6 +1216,26 @@ export default function AuthenticatedApp() {
     },
   );
 
+
+  // One that arrives while the app is open: on Home its row comes with the fresh dates, elsewhere the pop-up says it.
+  useEffect(() => {
+    if (!liveAsk) return;
+    void refetchEvents();
+    void refetchRehearsalPolls();
+    setMembersRefreshKey((k) => k + 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveAsk]);
+  useLaunchAsk(
+    liveAsk,
+    (n) => {
+      askedOnHome.current.add(n.id);
+      setLiveAsk(null);
+    },
+    (n) => {
+      setLiveAsk(null);
+      if (!openedThisVisit.current.has(n.id)) setUrgentNotification(n);
+    },
+  );
 
   const handleOpenUrgentNotification = useCallback(async (notif: import('@/lib/services/notifications').Notification) => {
     // Answered now: the spot another notification asked for must not light behind the sheet.
@@ -1473,11 +1509,12 @@ export default function AuthenticatedApp() {
   const myBandIds = useMemo(() => (bandsLoading ? null : (realBands ?? []).map((b) => b.id)), [bandsLoading, realBands]);
   useLivePackPrefetch(events, user?.id, myBandIds);
   // The repertoire's lyrics and setlists, once a day (same choice), and My songs with them.
-  const mySpaceId = useMySpaceId(user?.id, useMySongsOn(realBand?.id));
+  const mySongs = useMySongsOn();
+  const mySpaceId = useMySpaceId(user?.id, mySongs);
   const keptPlaces = useMemo(() => myBandIds && (mySpaceId ? [...myBandIds, mySpaceId] : myBandIds), [myBandIds, mySpaceId]);
   useRepertoirePrefetch(user?.id, keptPlaces);
   // How they read their songs, the same on every device of theirs (331).
-  const songPagesOn = useSongPageV2(realBand?.id);
+  const songPagesOn = useSongPageV2();
   useEffect(() => (songPagesOn && user?.id ? startSongPrefs(user.id) : undefined), [songPagesOn, user?.id]);
   // Remote kill switches (app_flags, docs/flags.md): read at start, on resume and back online.
   useEffect(() => startAppFlags(), []);
@@ -1536,6 +1573,12 @@ export default function AuthenticatedApp() {
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(0, 60);
   }, [events, realBand?.id]);
+
+  /** "Ask Leo M.": who can do what a member can't. */
+  const askBandAdmin = useMemo(() => {
+    const names = (realBand?.members ?? []).filter((m) => m.role === 'admin' && m.is_active !== false).map((m) => m.stage_name || personName(m.profile, '')).filter(Boolean);
+    return names.length > 0 ? t('Ask {name}', { name: names.slice(0, 2).join(` ${t('or')} `) }) : t('Ask a band admin');
+  }, [realBand?.members]);
 
   const eventVisibility = useMemo(() => ({
     userId: user?.id,
@@ -2059,6 +2102,8 @@ export default function AuthenticatedApp() {
 
   // "Review payouts" (Home's payouts due): open the gig on its Fee & payouts sheet.
   const [feeOnOpen, setFeeOnOpen] = useState<string | null>(null);
+  /** Back from a song opened from a gig's setlist: that setlist again. */
+  const [setlistOnOpen, setSetlistOnOpen] = useState<(SetlistPlace & { eventId: string }) | null>(null);
   const handleReviewPayouts = useCallback((eventDbId: string) => {
     setFeeOnOpen(eventDbId);
     void navigateToEvent(eventDbId);
@@ -2139,7 +2184,7 @@ export default function AuthenticatedApp() {
     [askBandFor],
   );
   /** A song on its own page (Repertoire 2.0) from a gig, Home or To practice: the Repertoire comes in front with it, and its Back is where it was opened from. */
-  const openSongPageFrom = (bandId: string | null | undefined, target: SongTarget) =>
+  const openSongPageFrom = (bandId: string | null | undefined, target: SongTarget, onBack?: () => void) =>
     inItemBand(bandId, 'open it', async () => {
       // A band just switched to: let it render first, as a notification does.
       if (bandId && bandId !== realBand?.id) await new Promise((r) => setTimeout(r, 150));
@@ -2151,7 +2196,7 @@ export default function AuthenticatedApp() {
       nav.openHub('repertoire', undefined, { again: true });
       const inFront = nav.now().stack.length > from.stack.length;
       if (inFront && reopen) reopensRef.current.push({ depth: from.stack.length, place: placeKey(topOf(from)), goes, left: true, open: reopen });
-      openSongAt({ ...target, page: true, back: inFront ? () => nav.close('repertoire') : (reopen ?? undefined) });
+      openSongAt({ ...target, page: true, back: inFront ? () => { onBack?.(); nav.close('repertoire'); } : (reopen ?? undefined) });
     });
   const openSongPageFromRef = useRef(openSongPageFrom);
   openSongPageFromRef.current = openSongPageFrom;
@@ -2370,8 +2415,11 @@ export default function AuthenticatedApp() {
         // The repertoire beneath (the leading page on the open Duo / iPad),
         // the suggestion on top.
         closeLayersFor("view");
+        // Not there already: it leaves with the suggestion, so one Back is enough (12-25).
+        const at = nav.now();
         setShowSetlistManager(true);
-        openSongSuggestions(d.suggestionId ? { suggestionId: String(d.suggestionId) } : {});
+        const withIt = nav.now().stack.length !== at.stack.length || placeKey(topOf(nav.now())) !== placeKey(topOf(at));
+        openSongSuggestions(d.suggestionId ? { suggestionId: String(d.suggestionId), ...(withIt ? { leave: () => setShowSetlistManager(false) } : {}) } : {});
       } else if (d.screen === "deputyGigs") {
         closeLayersFor("view");
         setShowDeputyGigs(true);
@@ -2526,6 +2574,17 @@ export default function AuthenticatedApp() {
 
   const [showBandMembers, setShowBandMembers] = useLayerFlag(nav, 'members');
   const [showSetlistManager, setShowSetlistManager] = useLayerFlag(nav, 'repertoire');
+  // My songs asked for by name: the Repertoire opens on them, and on the band's again the next time.
+  const [askedMine, setAskedMine] = useState(0);
+  useEffect(() => {
+    if (!showSetlistManager) setAskedMine(0);
+  }, [showSetlistManager]);
+  const openMySongs = () => runGuarded(() => {
+    closeLyrics();
+    closeChordEditor();
+    setAskedMine((n) => n + 1);
+    setShowSetlistManager(true);
+  });
   // Leaving the repertoire takes its suggestions screen with it: on the iPad
   // and the open Duo it would otherwise stay in the trailing pane, over the
   // next screen.
@@ -2593,6 +2652,9 @@ export default function AuthenticatedApp() {
   // Dec 20 feedback #114: the quote left in Quotes after its date was deleted.
   const [quoteLeft, setQuoteLeft] = useState<string | null>(null);
   const [showTaskTemplates, setShowTaskTemplates] = useLayerFlag(nav, 'templates');
+  // 2.0: every to-do of the coming gigs, and every rider, each on its own page of the Band section.
+  const [showTodos, setShowTodos] = useLayerFlag(nav, 'todos');
+  const [showRiders, setShowRiders] = useLayerFlag(nav, 'riders');
   const [showPastEvents, setShowPastEvents] = useLayerFlag(nav, 'past');
   /** A residency's page (250), by series id. */
   const [openResidency, setOpenResidency] = useLayerValue<{ seriesId: string; bandId?: string }>(nav, 'residency', {
@@ -2658,6 +2720,8 @@ export default function AuthenticatedApp() {
     setShowInventory(false);
     setShowContracts(false);
     setShowTaskTemplates(false);
+    setShowTodos(false);
+    setShowRiders(false);
     setShowPricingModal(false);
   }, [isSolo]);
   // With no band, Chat is a tab only while the account has a chat to read
@@ -2668,6 +2732,8 @@ export default function AuthenticatedApp() {
     if (!chatTabShown && !chatsLoading && activeTab === 'Chat') setActiveTab('Events');
   }, [chatTabShown, chatsLoading, activeTab]);
   const [sharingQuote, setSharingQuote] = useState<Partial<Quote> | null>(null);
+  /** The new quote's "saved · Open", shown once its sending screen closes. */
+  const toastAfterShareRef = useRef<ReturnType<typeof createdToast> | null>(null);
   // "Send quote" in the iPad composer: the share sheet emails the client's link by itself.
   const [sharingAutoSend, setSharingAutoSend] = useState(false);
   // Point 10: "Send the update" after an edit of a quote the client already has.
@@ -2763,6 +2829,8 @@ export default function AuthenticatedApp() {
     : showSetlistManager ? 'setlists'
     : showBandMembers ? 'members'
     : showTaskTemplates ? 'taskTemplates'
+    : showTodos ? 'todos'
+    : showRiders ? 'riders'
     : showPastEvents ? 'pastGigs'
     : showDeputyGigs ? 'deputyGigs'
     : null;
@@ -3323,7 +3391,7 @@ export default function AuthenticatedApp() {
     return () => { alive = false; };
     // Recount when a library screen closes or the hub opens, so the numbers
     // follow what was just added or removed.
-  }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showSetlistManager]);
+  }, [realBand?.id, user?.id, isAdminOfBand, isIdentityOpen, isControlDeckOpen, showInventory, showContracts, showTaskTemplates, showTodos, showSetlistManager]);
 
   useEffect(() => {
     if (rehearsalIndex >= upcomingRehearsals.length && upcomingRehearsals.length > 0) setRehearsalIndex(upcomingRehearsals.length - 1);
@@ -3353,7 +3421,7 @@ export default function AuthenticatedApp() {
   // A hub (members, library, gear, documents, templates, analytics,
   // settings, archive) takes the list column: the navigation model opens it
   // with no detail, and closing it brings back what was there (src/app/nav).
-  const hubOpen = showBandMembers || showSetlistManager || showInventory || showContracts || showTaskTemplates || showAnalytics || showSettings || showPastEvents || showDeputyGigs;
+  const hubOpen = showBandMembers || showSetlistManager || showInventory || showContracts || showTaskTemplates || showTodos || showRiders || showAnalytics || showSettings || showPastEvents || showDeputyGigs;
   // Switching band closes a gig of the band left behind: on the Duo and the
   // iPad it would otherwise stay in the trailing pane beside the new band's
   // home. Personal gigs (no band) stay open.
@@ -3794,6 +3862,8 @@ export default function AuthenticatedApp() {
     showInventory,
     showContracts,
     showTaskTemplates,
+    showTodos,
+    showRiders,
     showPastEvents,
     showDeputyGigs,
     isControlDeckOpen,
@@ -3881,6 +3951,8 @@ export default function AuthenticatedApp() {
     showInventory,
     showContracts,
     showTaskTemplates,
+    showTodos,
+    showRiders,
     showPastEvents,
     showDeputyGigs,
     isControlDeckOpen,
@@ -4334,7 +4406,10 @@ export default function AuthenticatedApp() {
           } else if (!templateTasks?.length || gigId) {
             // Dec 20 feedback 113: the saved quote opens from its toast.
             const savedQuoteId = String(savedQuote.id);
-            setSaveToast(createdToast(t, 'quote', () => runGuarded(() => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }), { number: savedQuote.quote_number }));
+            const savedToast = createdToast(t, 'quote', () => runGuarded(() => { closeLayersFor("card"); setQuoteFocus(savedQuoteId); setExpandedCard("quotes"); }), { number: savedQuote.quote_number });
+            // The sending screen opens over it: the toast waits for that to close, so it never covers a way to send.
+            if (wantsShare && !ctx.openShare) toastAfterShareRef.current = savedToast;
+            else setSaveToast(savedToast);
           } else {
             // Review M3: a to-do list with no date to hold it is said, not dropped in silence.
             setSaveToast(quoteSavedNotice(savedQuote.quote_number, { tasks: templateTasks?.length ?? 0, hasEvent: !!gigId }));
@@ -6127,7 +6202,7 @@ export default function AuthenticatedApp() {
         );
         const kept = !!user?.id && keepRefused(user.id, refused, 'refused', 'changed');
         return withStale({ message, type }, kept
-          ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title: refused.title, place: `${t('Settings & account')} › ${t('Offline & live')}` })
+          ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title: refused.title, place: placeOf('offline', t) })
           : `${feesStaleText()} ${eventChangeText(refused, t)}`);
       };
 
@@ -6687,11 +6762,7 @@ export default function AuthenticatedApp() {
     const bandEvents = (masterEventsList || []).filter(e => {
       if (optimisticallyHiddenEventIds.includes(e.id)) return false;
       if (realBand?.id && e.band_id && e.band_id !== realBand.id) return false;
-      if (!isAdmin && user?.id) {
-        const members = eventMembersMap[e.id] || [];
-        const myMembership = members.find(m => m.userId === user.id);
-        if (!myMembership || myMembership.status === 'declined') return false;
-      }
+      if (!isAdmin && user?.id && !isMemberDate(e, eventMembersMap, user.id)) return false;
       return true;
     });
 
@@ -6780,11 +6851,7 @@ export default function AuthenticatedApp() {
       const isQuoteOrDraft = s === 'quoted' || s === 'quote' || s === 'tentative' || s === 'draft' || s === 'pending';
       if (!isRehearsal && (!isConfirmedGig || isQuoteOrDraft)) return false;
 
-      if (!isAdmin && user?.id && e.id) {
-        const members = eventMembersMap[e.id] || [];
-        const myMembership = members.find((m: any) => m.userId === user.id);
-        if (!myMembership || myMembership.status === 'declined') return false;
-      }
+      if (!isAdmin && user?.id && e.id && !isMemberDate(e, eventMembersMap, user.id)) return false;
 
       return true;
     });
@@ -6821,7 +6888,7 @@ export default function AuthenticatedApp() {
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
       // Until the quotes are read the first time, whether one was declined isn't known.
       possibleEvents: quotesLoading && !realQuotes?.length ? [] : possibleGigs(upcomingQuoteEvents, realQuotes ?? [], todayStr),
-      recentQuotes: isAdmin ? (dashboardData?.recentQuotes || []) : [],
+      recentQuotes: isAdmin ? homeQuotes(realQuotes, dashboardData?.recentQuotes) : [],
     };
   }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap, realQuotes, quotesLoading]);
 
@@ -6932,9 +6999,14 @@ export default function AuthenticatedApp() {
             with slow answers that exit never finished ("wait" then never
             mounted the new band's home: an empty screen). HomeView re-keys its
             own content per band, so the new band still animates in. */}
+        {startHere && !isMenuOpen && (activeTab === "Home" || activeTab === "More") && (
+          <div className="pb-8">
+            <SoloStart onOpenMySongs={mySongs ? openMySongs : undefined} onAddDate={() => { setEditingPersonalGig(null); setShowPersonalGigModal(true); }} onJoinBand={() => setIsBandSwitcherOpen(true)} onCreateBand={handleRequestCreateBand} />
+          </div>
+        )}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={datesUnread === 'waiting' && !eventsError} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={datesUnread === 'waiting' && !eventsError} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
@@ -6949,7 +7021,7 @@ export default function AuthenticatedApp() {
               if (action === "Setlist & Repertoire") setShowSetlistManager(true);
               if (action === "Inventory") setShowInventory(true);
               if (action === "Contracts & Riders" && isAdminOfBand(realBand?.id)) setShowContracts(true);
-              if (action === "Task Templates") setShowTaskTemplates(true);
+              if (action === "Task Templates") setShowTodos(true);
             }} isSolo={isSolo}
             rehearsalPolls={rehearsalPolls}
             onConvertProposal={handleConvertProposal}
@@ -7044,6 +7116,8 @@ export default function AuthenticatedApp() {
             if (l === "INVENTORY") setShowInventory(true);
             if (l === "REPERTOIRE") setShowSetlistManager(true);
             if (l === "TEMPLATES") setShowTaskTemplates(true);
+            if (l === "TODOS") setShowTodos(true);
+            if (l === "RIDERS") setShowRiders(true);
             if (l === "DOCUMENTS") setShowContracts(true);
           }))}
           entityCounts={entityCounts}
@@ -7056,6 +7130,8 @@ export default function AuthenticatedApp() {
           // In front of the hub, which stays as it was with the profile beside it (21: a typed name).
           onOpenBandSettings={() => withBand(() => openPricingOver('branding'))}
           onAddEntity={handleRequestCreateBand}
+          // Every band, New band and Join with a code, in the sheet Home opens; with no band, the way in with a code.
+          onSwitchBand={() => setIsBandSwitcherOpen(true)}
           onOpenPricing={() => withBand(() => openPricingOver('rates'))}
           // Over the hub: closing them returns to it (9).
           onOpenSettings={(section) => {
@@ -7063,6 +7139,7 @@ export default function AuthenticatedApp() {
           }}
           deputyBandCount={deputyBandCount}
           onOpenMyMoney={isSolo ? undefined : () => openMyMoney()}
+          onOpenMySongs={mySongs ? openMySongs : undefined}
           // Like every other hub page: opened over the hub, so Back returns to it.
           onOpenDeputyGigs={() => runGuarded(() => {
             closeLyrics();
@@ -7192,7 +7269,7 @@ export default function AuthenticatedApp() {
                 // layers hide it. The quote editor opened from a gig's options
                 // is one: in portrait the tab bar covered its Save (urgent 12-20).
                 !!expandedCard || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || isCreateEventOpen || !!editingLinkedQuote || showNewChat || showCreateBand || showPersonalGigModal || showProposeRehearsalModal
-              : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || !!editingLinkedQuote || showEditProfile || showNewChat
+              : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showTodos || showRiders || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || !!editingLinkedQuote || showEditProfile || showNewChat
         }
         isAdmin={isAdmin}
         isSolo={isSolo}
@@ -7203,7 +7280,7 @@ export default function AuthenticatedApp() {
       <React.Suspense fallback={null}>
         <AnimatePresence>
           {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
-          {showSetlistManager && <RepertoirePlaces key="setlist-manager"><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} /></RepertoirePlaces>}
+          {showSetlistManager && <RepertoirePlaces key="setlist-manager" askedMine={askedMine}><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} soonSetlists={prefetchSetlistIds(events, () => true, localToday())} /></RepertoirePlaces>}
           {showSettings && (
             <SettingsView
               key="settings"
@@ -7230,6 +7307,7 @@ export default function AuthenticatedApp() {
               // here; "Set up payments" opens Pricing over Analytics, as from the gig, and the
               // balance sheet comes back after (183).
               onOpenEvent={(eventId) => { setCalendarFocusMonth(null); void navigateToEvent(eventId); }}
+              onOpenPayouts={(eventId) => { setCalendarFocusMonth(null); handleReviewPayouts(eventId); }}
               onOpenMoneyFlow={isAdmin ? () => setExpandedCard("finance") : undefined}
               onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
             />
@@ -7251,6 +7329,35 @@ export default function AuthenticatedApp() {
             />
           )}
           {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} />}
+          {showTodos && realBand && (
+            <BandTodosView
+              key="band-todos"
+              onBack={() => setShowTodos(false)}
+              bandId={realBand.id}
+              userId={user?.id}
+              canEdit={isAdminOfBand(realBand.id)}
+              askWho={askBandAdmin}
+              people={bandTaskPeople(realBand.members, t('Member'))}
+              targets={isAdminOfBand(realBand.id) ? templateTargetEvents : NO_TARGETS}
+              onOpenEvent={(eventId, date, todoId) => {
+                void navigateToEvent(eventId, date);
+                askSpot({ kind: 'todo', id: todoId }, { scope: eventId });
+              }}
+              onNewEvent={() => handleCreateEvent('gig')}
+              onOpenLists={() => setShowTaskTemplates(true)}
+            />
+          )}
+          {showRiders && realBand && (
+            <RidersView
+              key="band-riders"
+              onBack={() => setShowRiders(false)}
+              band={realBand}
+              isAdmin={isAdminOfBand(realBand.id)}
+              userId={user?.id}
+              askWho={askBandAdmin}
+              onNewGig={() => handleCreateEvent('gig')}
+            />
+          )}
           {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} people={bandTaskPeople(realBand.members, t('Member'))} onNotify={(message, undo) => setSaveToast({ message, type: 'success', ...(undo ? { action: { label: t('Undo'), onClick: undo } } : {}) })} onUseTemplate={(template, kind) => {
             setShowTaskTemplates(false);
             setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset, required: !!t.required, who: t.who?.filter((id) => (realBand.members || []).some((m: any) => m.user_id === id)) })));
@@ -7590,11 +7697,24 @@ export default function AuthenticatedApp() {
             {sharingQuote && (
               <QuoteShareModal
                 isOpen={!!sharingQuote}
-                onClose={() => { setSharingQuote(null); setSharingAutoSend(false); setSharingKind('sent'); }}
+                onClose={() => {
+                  setSharingQuote(null);
+                  setSharingAutoSend(false);
+                  setSharingKind('sent');
+                  const waiting = toastAfterShareRef.current;
+                  toastAfterShareRef.current = null;
+                  if (waiting) setSaveToast(waiting);
+                }}
                 quote={sharingQuote}
                 kind={sharingKind}
                 autoSendEmail={sharingAutoSend}
-                onSent={() => { refetchExpandedQuotes(); }}
+                // Home's drafts come from the dashboard's own read: left alone, a quote just sent stayed there as a draft.
+                onSent={() => {
+                  refetchExpandedQuotes();
+                  refetchDashboard?.();
+                  // "Quote saved" after it left would be yesterday's news.
+                  if (toastAfterShareRef.current) toastAfterShareRef.current = { ...toastAfterShareRef.current, message: t('Quote sent') };
+                }}
                 bandId={realBand?.id ? String(realBand.id) : (selectedBand?.id ? String(selectedBand.id) : 'default')}
                 bandName={realBand?.name || selectedBand?.name || 'Band'}
                 onOpenBandSettings={() => openPricingOver('branding')}
@@ -7791,6 +7911,8 @@ export default function AuthenticatedApp() {
             // Over the gig, which stays with its edits beneath (review H2).
             onOpenResidency={(seriesId: string) => nav.openHub('residency', { seriesId, bandId: selectedEvent.band_id }, { over: true })}
             startInStage={!!stageOnOpen && stageOnOpen === selectedEvent.eventId}
+            startOnSetlist={setlistOnOpen?.eventId === selectedEvent.eventId ? setlistOnOpen : null}
+            onSetlistShown={() => setSetlistOnOpen(null)}
             startOnFee={!!feeOnOpen && feeOnOpen === selectedEvent.eventId}
             startOnLivePack={!!livePackOnOpen && livePackOnOpen === selectedEvent.eventId}
             currentUserId={user?.id}
@@ -7823,9 +7945,9 @@ export default function AuthenticatedApp() {
             // in front (sheets over it close); closing it comes back to the gig.
             onOpenSong={
               !selectedEvent.band_id || realBands.some((b) => b.id === selectedEvent.band_id)
-                ? (target) =>
+                ? (target, from) =>
                     // The song itself, in the gig's setlist (Repertoire 2.0): its Back is this gig.
-                    target.page ? openSongPageFrom(selectedEvent.band_id, { setlistId: selectedEvent.setlistId, ...target }) :
+                    target.page ? openSongPageFrom(selectedEvent.band_id, { setlistId: selectedEvent.setlistId, ...target }, from && selectedEvent.eventId ? () => setSetlistOnOpen({ ...from, eventId: selectedEvent.eventId! }) : undefined) :
                     inItemBand(selectedEvent.band_id, "open it", async () => {
                       // A band just switched to: let it render first, as a notification does.
                       if (selectedEvent.band_id && selectedEvent.band_id !== realBand?.id) await new Promise((r) => setTimeout(r, 150));

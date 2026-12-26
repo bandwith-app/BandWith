@@ -1,4 +1,4 @@
-// Migrations 325 and 328: My songs, a private place of one's own for songs and setlists.
+// Migration 325: My songs, a private place of one's own for songs and setlists.
 // On the whole real schema. Checks:
 //   1. the place: made once, one per person, no member row, never in the person's bands;
 //   2. its owner does there what an admin does in a band: songs, lyrics, setlists, scores, files;
@@ -7,26 +7,29 @@
 //   4. the apps can't write the owner, rename the place or delete it;
 //   5. every table with a band_id but the songs' own refuses it or drops the row, chats included;
 //   6. a real band is as before;
-//   7. deleting the account notes the place and takes it, songs and all; the others' stay.
-// Failing first: with /dev/null as the migrations there is no place (ERROR); with /dev/null as
-// 328 only, part 7 FAILs: the place's id is not noted, so its files would stay.
+//   7. deleting the account notes the place and takes it, songs and all; the others' stay;
+//   8. the undo written in 325, run as written: the schema is again what it was, word for word, and
+//      an account can still be deleted.
+// Failing first: with /dev/null as the migration there is no place (ERROR).
 //
-//   cd <dir with @electric-sql/pglite@0.5.15> && node my_songs_space.pglite.mjs <repo>
-//   node my_songs_space.pglite.mjs <repo> <325-file> /dev/null   # before 328: FAILs expected
+//   cd <dir with @electric-sql/pglite@0.5.15> && node my_songs_space.pglite.mjs <repo> [325-file]
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
 import { readFileSync } from 'node:fs';
 
 const REPO = process.argv[2];
-const MIGS = [process.argv[3] ?? `${REPO}/supabase/migrations/325_my_songs_space.sql`, process.argv[4] ?? `${REPO}/supabase/migrations/328_my_songs_account_deletion.sql`];
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/325_my_songs_space.sql`;
 const { fullSchema } = await import(`file://${REPO}/supabase/tests/fixtures/full-schema.mjs`);
+const { undoOf, schemaOf, schemaDiff } = await import(`file://${REPO}/supabase/tests/fixtures/undo.mjs`);
 process.on('unhandledRejection', (e) => { console.log('ERROR', e?.message ?? e); process.exit(2); });
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) fails++; console.log(cond ? 'ok  ' : 'FAIL', msg); };
 
 const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '324' });
-for (let i = 0; i < 2; i++) for (const m of MIGS) await db.exec(readFileSync(m, 'utf8')); // twice: same result
+const before = await schemaOf(db);
+for (let i = 0; i < 2; i++) await db.exec(readFileSync(MIG, 'utf8')); // twice: same result
+const forUndo = await db.clone();
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [LEO, MARTA, PRIYA, OTTO] = [1, 2, 3, 4].map(id);
@@ -88,6 +91,11 @@ await did('hears it again', await as(LEO, `SELECT 1 FROM storage.objects WHERE n
 await did('uploads a score', await as(LEO, `INSERT INTO storage.objects (bucket_id, name, owner, metadata) VALUES ('song-scores', $1, $2, '{"size": 1000}')`, [`${mine}/${SONG}/score.musicxml`, LEO]));
 await did('saves the score', await as(LEO, `SELECT bw_save_score($1, $2, 'score.musicxml', '[{"id": "P1", "name": "Voice"}]'::jsonb, NULL, 'file', '{}'::jsonb)`, [SONG, `${mine}/${SONG}/score.musicxml`]));
 await did('reads the score', await as(LEO, `SELECT 1 FROM song_scores WHERE song_id = $1`, [SONG]));
+for (const [bucket, name] of [['band-branding', `${mine}/logo.png`], ['quotes', `quotes/${mine}/offer.pdf`], ['band-files', `${mine}/rider.pdf`]]) {
+  ok(!!(await as(LEO, `INSERT INTO storage.objects (bucket_id, name, owner) VALUES ($1, $2, $3)`, [bucket, name, LEO])).error, `nothing of his place goes in ${bucket}`);
+  const hers = await as(PRIYA, `INSERT INTO storage.objects (bucket_id, name, owner) VALUES ($1, $2, $3)`, [bucket, name.replace(mine, VELVET), PRIYA]);
+  ok(!hers.error && hers.n === 1, `an admin's file for the band still does${hers.error ? `: ${hers.error}` : ''}`);
+}
 await did('deletes a song', await as(LEO, `DELETE FROM songs WHERE id = $1`, [SONG2]));
 ok(!(await q(`SELECT 1 FROM notifications WHERE band_id = $1`, [mine])).length && !(await q(`SELECT 1 FROM song_suggestions WHERE band_id = $1`, [mine])).length, 'nobody is told, nothing waits for a review');
 
@@ -190,6 +198,34 @@ ok(!threw, `Auth lets the person go${threw ? `: ${threw}` : ''}`);
 // Somebody removed from Auth by hand: their place goes with them.
 await q(`DELETE FROM auth.users WHERE id = $1`, [MARTA]);
 ok(!(await q(`SELECT 1 FROM bands WHERE id = $1`, [hers])).length, 'a person removed by hand leaves no place behind');
+
+// ── 8. The undo ─────────────────────────────────────────────────────────────
+{
+  const u = forUndo;
+  await u.exec(`INSERT INTO auth.users (id, email) VALUES ('${LEO}', 'leo@example.com'), ('${PRIYA}', 'priya@example.com');
+    INSERT INTO profiles (id, full_name, email) VALUES ('${LEO}', 'Leo', 'leo@example.com'), ('${PRIYA}', 'Priya', 'priya@example.com') ON CONFLICT (id) DO NOTHING;
+    INSERT INTO bands (id, name, created_by) VALUES ('${VELVET}', 'Velvet Static', '${PRIYA}');
+    INSERT INTO band_members (band_id, user_id, role) VALUES ('${VELVET}', '${LEO}', 'member');
+    INSERT INTO bands (id, name, personal_owner) VALUES ('${id(71)}', 'My songs', '${LEO}'), ('${id(72)}', 'My songs', '${PRIYA}');
+    INSERT INTO songs (id, band_id, title, status) VALUES ('${id(81)}', '${id(71)}', 'Kitchen Radio', 'ready'), ('${id(82)}', '${id(72)}', 'Porch Song', 'ready'), ('${id(83)}', '${VELVET}', 'Harbor Lights', 'ready');
+    INSERT INTO setlists (id, band_id, name) VALUES ('${id(91)}', '${id(71)}', 'Solo set');
+    INSERT INTO setlist_songs (setlist_id, song_id, position) VALUES ('${id(91)}', '${id(81)}', 1);`);
+  let said = null;
+  try { await u.exec(undoOf(MIG)); } catch (e) { said = e.message; }
+  ok(!said, `the undo runs with places in use${said ? `: ${said}` : ''}`);
+  if (said) await u.exec('ROLLBACK');
+  const left = schemaDiff(before, await schemaOf(u));
+  ok(!left.length, `the schema is what it was (${left.slice(0, 12).join('; ') || `${before.size} things the same`})`);
+  ok((await u.query('SELECT title FROM songs')).rows.map((x) => x.title).join() === 'Harbor Lights', 'the places went with their songs; the band\'s stay');
+  said = null;
+  try {
+    await u.query(`SELECT bw_account_deletion_begin('${LEO}')`);
+    await u.query(`SELECT bw_prepare_account_deletion('${LEO}')`);
+    await u.query(`SELECT bw_account_deletion_finish('${LEO}')`);
+    await u.query(`DELETE FROM auth.users WHERE id = '${LEO}'`);
+  } catch (e) { said = e.message; }
+  ok(!said, `an account can still be deleted${said ? `: ${said}` : ''}`);
+}
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');
 process.exit(fails ? 1 : 0);

@@ -19,7 +19,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
   onComplete,
 }) => {
   const t = useT();
-  const { setProfileData, profileData, path, bandData, inviteToken } = useOnboarding();
+  const { setProfileData, profileData, path, bandData, inviteToken, inviteData } = useOnboarding();
   const { user, profile } = useAuth();
 
   // Pre-fill from OAuth if available
@@ -146,7 +146,9 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
           loading={isSubmitting}
           trailingIcon={<ArrowUpRight className="w-5 h-5" />}
         >
-          {t('Continue')}
+          <span className="block max-w-[240px] truncate">
+            {path === 'joiner' && inviteData?.band?.name ? t('Join {band}', { band: inviteData.band.name }) : t('Continue')}
+          </span>
         </PillButton>
       }
     >

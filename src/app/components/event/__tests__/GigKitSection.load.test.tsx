@@ -56,7 +56,7 @@ describe('gig gear section', () => {
     svc.load.mockResolvedValueOnce({ data: loaded, error: null });
     svc.add.mockResolvedValueOnce({ error: { message: 'new row violates row-level security policy', code: '42501' } });
     render(<GigKitSection eventId="e1" bandId="b1" canEdit />);
-    fireEvent.click(await screen.findByRole('button', { name: 'PICK A KIT: GEAR KIT' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick a kit' }));
     fireEvent.click(await screen.findByRole('checkbox', { name: /Club kit/ }));
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain('Not saved. Only band admins can do this.');
@@ -79,5 +79,19 @@ describe('gig gear section', () => {
     expect(tile.textContent).toMatch(/2/);
     expect(tile.textContent).not.toMatch(/3/);
     expect(screen.queryByText('Gear kit')).toBeNull();
+  });
+
+  it('something broken in what I bring is said on the tile, not only in the list it opens', async () => {
+    const item = (id: string, status: string) => ({ id, band_id: 'b1', name: id, status, category: 'Other', quantity: 1, owner_id: 'u-1' });
+    svc.load.mockResolvedValue({
+      data: {
+        uses: [{ kit_id: 'k1', event_id: 'e1' }], kits: [kit],
+        links: ['Amp', 'Pedals'].map((id, i) => ({ kit_id: 'k1', inventory_id: id, position: i })),
+        inventory: [item('Amp', 'maintenance'), item('Pedals', 'available')],
+      },
+      error: null,
+    });
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit tile />);
+    expect((await screen.findByRole('button', { name: /^You bring/ })).textContent).toContain('1 needs a look');
   });
 });

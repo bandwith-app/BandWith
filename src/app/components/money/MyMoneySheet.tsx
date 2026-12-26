@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { DotText } from '@/app/components/bw';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
+import { cn } from '@/app/components/ui/utils';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
@@ -281,7 +282,8 @@ export const MyMoneySheet: React.FC<{
         overline={(scope === ALL_BANDS ? t('All bands') : shownBandName) || undefined}
         title={t('My money')}
         footer={
-          <PillButton variant="primary" onClick={download} disabled={!rows} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
+          // One lime button: the money to confirm, when there is some.
+          <PillButton variant={totals && totals.sent > 0 ? 'outline' : 'primary'} onClick={download} disabled={!rows} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
             {/* Phones open the share sheet (D-12). */}
             {Capacitor.isNativePlatform() ? t('Share statement') : t('Download statement')}
           </PillButton>
@@ -326,9 +328,9 @@ export const MyMoneySheet: React.FC<{
 
           {rows && totals && (
             <>
-              <div className="rounded-[24px] bg-accent text-accent-foreground px-4 py-4 flex flex-col gap-2 min-w-0" data-testid="my-money-total">
+              <div className="rounded-[24px] bg-foreground/[0.08] px-4 py-4 flex flex-col gap-2 min-w-0" data-testid="my-money-total">
                 <span className="bw-label-sm">{t('OWED TO YOU · {year}', { year })}</span>
-                <DotText text={mainTotal} size={32} label={mainTotal} />
+                <DotText text={mainTotal} size={mainTotal.length > 8 ? 32 : 48} label={mainTotal} />
                 {otherTotals.length > 0 && <span className="bw-label-md tabular-nums break-words" data-testid="my-money-total-other">{otherTotals.join(' · ')}</span>}
               </div>
               {bandLines.length > 0 && (
@@ -353,10 +355,10 @@ export const MyMoneySheet: React.FC<{
                   </div>
                 )}
                 <div className={tile} data-testid="my-money-played">
-                  <span className="bw-label-xs text-muted-foreground">{t('GIGS PLAYED')}</span>
+                  <span className="bw-label-xs text-muted-foreground">{t('FROM GIGS PLAYED')}</span>
                   <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, played, formatMoney)}</span>
                 </div>
-                <div className={`${tile} col-span-2 min-[520px]:col-span-1`} data-testid="my-money-upcoming">
+                <div className={cn(tile, !(totals.sent > 0) && 'col-span-2 min-[520px]:col-span-1')} data-testid="my-money-upcoming">
                   <span className="bw-label-xs text-muted-foreground">{t('COMING UP')}</span>
                   <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.upcoming, formatMoney)}</span>
                 </div>
