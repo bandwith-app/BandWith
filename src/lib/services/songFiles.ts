@@ -286,6 +286,9 @@ const isOwnCopy = (ref: string | null | undefined, songId: string): ref is strin
   return parts.length === 3 && parts[1] !== 'suggestions' && parts[2].startsWith(`${songId}-`);
 };
 
+/** The same file, moved from a member's suggestions to the band's own folder (197). */
+export const isMovedCopy = (from: string | null | undefined, to: string | null | undefined, songId: string): boolean => isSuggestionFile(from) && isOwnCopy(to, songId);
+
 async function adoptOne(client: AdoptClient, songId: string, field: Field, busyWait: BusyWait): Promise<{ ref?: string; error?: Error }> {
   const bucket = client.storage.from(SONG_FILES_BUCKET);
   const { data: claim, error: claimError } = await client.rpc('bw_song_file_adopt_begin', { p_song_id: songId, p_field: field });

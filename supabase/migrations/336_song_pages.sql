@@ -8,14 +8,17 @@
 --                       where each part of the song starts on them (starts), so they move with the music
 --   song-pages (bucket) the added files, <band>/<song>/<name>, private
 --   chart_ref           the first file the row was made on. Another file in chart_url: these are not its
---                       pages, and the row goes with the file (songs_pages_left)
+--                       pages, and the row goes with the file (songs_pages_left). The same file moved from a
+--                       suggestion's folder to the band's (197): the row follows it
 --
 --   bw_save_song_pages(song, chart_ref, files, pages, starts, seen)
 --                       the whole row at once, after its files are up. seen: updated_at as it was read (null:
 --                       there was none); changed since, nothing is written ({"status": "conflict"})
 --   bw_song_pages_unused(band)
 --                       files of the band no song uses: those of a song deleted, or of an upload that
---                       stopped halfway. The app deletes them. A file in use can't be deleted
+--                       stopped halfway, a week later. The app deletes them. A file in use can't be deleted.
+--                       It asks after it saves pages in that band: until then they stay, and count for its storage
+--   song_page_files_left  the files of a row that went, and when: the week starts there
 --
 -- Who: the band's members read, its admins write, and only through the functions. In My songs, its owner.
 -- A song brought from a band plays the band's own pages while I'm in it: the app asks by chart_ref.
@@ -25,7 +28,7 @@
 -- app_flags 'song_pages': the app offers to add and order pages only where this row is on. Without 336 there
 -- is no row, and it offers nothing.
 --
--- Additive, idempotent: no row of a song is changed. Needs 161, 173, 320, 325. Run 161 or 325 again: run 336 again.
+-- Additive, idempotent: no row of a song is changed. Needs 161, 173, 197, 320, 325. Run 161 or 325 again: run 336 again.
 --
 -- To take it off (the added photos can't be seen any more, the first file stays): empty the bucket
 -- song-pages in Storage, then
@@ -38,7 +41,8 @@
 -- DROP POLICY IF EXISTS bw_song_pages_delete ON storage.objects;
 -- DROP FUNCTION IF EXISTS public.bw_trg_song_pages_left(), public.bw_save_song_pages(uuid, text, jsonb, jsonb, jsonb, timestamptz),
 --   public.bw_song_pages_unused(uuid), public.bw_song_page_file_used(text), public.bw_song_page_file_allowed(text);
--- DROP TABLE IF EXISTS public.song_pages;
+-- DROP TABLE IF EXISTS public.song_pages, public.song_page_files_left;
+-- DROP FUNCTION IF EXISTS public.bw_trg_song_page_files_left();
 -- DELETE FROM public.app_flags WHERE key = 'song_pages';
 -- DO $u$
 -- DECLARE
@@ -117,10 +121,24 @@ CREATE POLICY "Members can view the pages of a song" ON public.song_pages
 SELECT public.bw_guard_personal_bands();
 
 -- ── Another first file: these were not its pages ────────────────────────────
+-- The same file in its other folder is not another one: a suggestion's file moves from the member's folder to the
+-- band's (197), by bw_song_file_adopt_repoint, which writes the move down first, or by the repair in
+-- bw_song_file_sweep_list, under the same name. The pages go with it; who has them open can still save.
 CREATE OR REPLACE FUNCTION public.bw_trg_song_pages_left()
 RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $$
+DECLARE
+  -- sb: / '' / song-files / <band> / suggestions / <who> / chart / <name>
+  v_from text[] := string_to_array(OLD.chart_url, '/');
 BEGIN
+  IF OLD.band_id = NEW.band_id AND starts_with(OLD.chart_url, 'sb://song-files/' || NEW.band_id::text || '/suggestions/')
+     AND (EXISTS (SELECT 1 FROM song_file_adoptions a
+                   WHERE a.song_id = NEW.id AND a.field = 'chart_url' AND a.state = 'repointed'
+                     AND public.bw_song_file_ref(a.from_path) = OLD.chart_url AND public.bw_song_file_ref(a.to_path) = NEW.chart_url)
+          OR (array_length(v_from, 1) = 8 AND v_from[8] <> ''
+              AND NEW.chart_url = 'sb://song-files/' || NEW.band_id::text || '/' || v_from[7] || '/' || v_from[8])) THEN
+    UPDATE song_pages SET chart_ref = NEW.chart_url WHERE song_id = NEW.id AND chart_ref = OLD.chart_url;
+  END IF;
   DELETE FROM song_pages WHERE song_id = NEW.id AND chart_ref IS DISTINCT FROM NEW.chart_url;
   RETURN NULL;
 END;
@@ -129,6 +147,30 @@ REVOKE ALL ON FUNCTION public.bw_trg_song_pages_left() FROM PUBLIC, anon, authen
 DROP TRIGGER IF EXISTS songs_pages_left ON public.songs;
 CREATE TRIGGER songs_pages_left AFTER UPDATE OF chart_url ON public.songs
   FOR EACH ROW WHEN (NEW.chart_url IS DISTINCT FROM OLD.chart_url) EXECUTE FUNCTION public.bw_trg_song_pages_left();
+
+-- The files of a row that went, and when: nobody is told to delete them for a week, however old they are, so that
+-- pages lost by mistake can still be put back. No key on the band or the song: they may be going too.
+CREATE TABLE IF NOT EXISTS public.song_page_files_left (
+  path text PRIMARY KEY,
+  left_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE public.song_page_files_left IS 'Files of a song_pages row that was deleted, and when (336): kept a week before the app may tidy them.';
+ALTER TABLE public.song_page_files_left ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.song_page_files_left FROM PUBLIC, anon, authenticated;
+CREATE OR REPLACE FUNCTION public.bw_trg_song_page_files_left()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+BEGIN
+  INSERT INTO song_page_files_left (path) SELECT DISTINCT f ->> 'path' FROM jsonb_array_elements(OLD.files) f WHERE f ->> 'path' IS NOT NULL
+  ON CONFLICT (path) DO UPDATE SET left_at = now();
+  DELETE FROM song_page_files_left WHERE left_at < now() - interval '60 days';
+  RETURN NULL;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.bw_trg_song_page_files_left() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS song_pages_files_left ON public.song_pages;
+CREATE TRIGGER song_pages_files_left AFTER DELETE ON public.song_pages
+  FOR EACH ROW WHEN (jsonb_array_length(OLD.files) > 0) EXECUTE FUNCTION public.bw_trg_song_page_files_left();
 
 -- ── The files ───────────────────────────────────────────────────────────────
 INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -229,7 +271,7 @@ BEGIN
 END;
 $$;
 
-/** Files of the band no song uses, a hundred at a time. One of the last hour may be an admin's, going up now. */
+/** Files of the band no song uses, a hundred at a time. Only a week after they came, or after their song let them go. */
 CREATE OR REPLACE FUNCTION public.bw_song_pages_unused(p_band_id uuid)
 RETURNS SETOF text LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path TO 'public'
 AS $$
@@ -240,7 +282,8 @@ BEGIN
   RETURN QUERY
     SELECT o.name::text FROM storage.objects o
      WHERE o.bucket_id = 'song-pages' AND starts_with(o.name, p_band_id::text || '/')
-       AND o.created_at < now() - interval '1 hour' AND NOT public.bw_song_page_file_used(o.name)
+       AND o.created_at < now() - interval '7 days' AND NOT public.bw_song_page_file_used(o.name)
+       AND NOT EXISTS (SELECT 1 FROM song_page_files_left l WHERE l.path = o.name AND l.left_at > now() - interval '7 days')
      ORDER BY o.name LIMIT 100;
 END;
 $$;

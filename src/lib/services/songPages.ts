@@ -67,7 +67,7 @@ export async function sendPageFiles(bandId: string, songId: string, draft: Pages
   return sent;
 }
 
-export type PagesSaved = { paper: SongPaper | null; conflict?: false } | { conflict: true; theirs: SongPaper | null };
+export type PagesSaved = { paper: SongPaper | null; conflict?: false } | { conflict: true; theirs: SongPaper | null; gone: string[] };
 
 /** Someone else's pages, saved while these were being made. */
 const CONFLICT = 'conflict';
@@ -92,9 +92,12 @@ export async function savePages(userId: string | null | undefined, song: { id: s
     const answer = (data ?? {}) as { status?: string; updated_at?: string | null; unused?: string[] };
     if (answer.status === CONFLICT) {
       await takeBack(sent);
-      await loadPapers(userId, [song.chart_url]);
+      const read = await loadPapers(userId, [song.chart_url]);
       const theirs = heldPaper(userId, song.chart_url, song.id);
-      return { conflict: true, theirs: theirs?.songId === song.id ? theirs : null };
+      const row = theirs?.songId === song.id ? theirs : null;
+      // A photo they took out is deleted with their save: mine can't show it any more.
+      const there = new Set((row?.files ?? []).map((f) => f.path));
+      return { conflict: true, theirs: row, gone: read ? draft.files.map((f) => f.path).filter((p) => !there.has(p)) : [] };
     }
     if (answer.status !== 'saved') throw new Error('not saved');
     const paper: SongPaper | null = answer.updated_at ? { songId: song.id, bandId: song.band_id, chartRef: song.chart_url, files, pages, starts, updatedAt: answer.updated_at } : null;
@@ -126,7 +129,7 @@ export async function tidyPages(bandId: string | null | undefined, now = false):
 
 /**
  * The files of these songs' pages, before the songs go: once they are gone,
- * nothing says which song they were of (tidyPages finds them, an hour later).
+ * nothing says which song they were of (tidyPages finds them, a week later).
  */
 export async function pageFilesOf(songIds: readonly string[]): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();

@@ -88,7 +88,7 @@ describe('the pages of a gig on the device', () => {
   });
   it('leave with the band', async () => {
     await keepPages('u', [{ songId: 's', chart }]);
-    await dropScores('u', 'b');
+    await dropScores('u');
     expect([...h.device.keys()]).toEqual([]);
   });
   it('an old link to the same storage says its band; another site has none', () => {

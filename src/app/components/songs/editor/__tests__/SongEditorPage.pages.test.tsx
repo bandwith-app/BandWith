@@ -164,6 +164,26 @@ describe('the pages of a score, in the editor', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(db.calls.map((c) => c.p_seen)).toEqual(['p1', 'p9']);
   });
+  it('changed by someone who took out a photo I still have: the page is named, and Save again works with the rest', async () => {
+    const [X, Y] = ['x', 'y'].map((n) => ({ path: `band-1/song-1/${n}.jpg`, name: `${n}.jpg` }));
+    const page = (id: string, file?: string) => ({ id, n: 1, w: 1, h: 1, ...(file ? { file } : {}) });
+    db.pages = { song_id: 'song-1', band_id: 'band-1', chart_ref: CHART, files: [X, Y], pages: [page('1'), page('px', X.path), page('py', Y.path)], starts: [], updated_at: 'p1' };
+    open();
+    await waitFor(() => expect(pages()).toHaveLength(3));
+    await add([photo(1)], 4);
+    db.answer = 'conflict';
+    db.pages = { ...db.pages, files: [Y], pages: [page('1'), page('py', Y.path)], updated_at: 'p9' };
+    await save();
+    expect(await screen.findByText(/deleted your page 2\. Save again to keep the rest of yours/)).toBeTruthy();
+    expect(pages()).toHaveLength(3);
+    db.answer = 'saved';
+    await save();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    const sent = db.calls.at(-1)! as { p_seen: string; p_files: { path: string }[] };
+    expect(sent.p_seen).toBe('p9');
+    expect(sent.p_files.map((f) => f.path)).not.toContain(X.path);
+    expect(sent.p_files).toHaveLength(2);
+  });
   it('with no signal the pages stay here and it says so; the song is not queued without them', async () => {
     open();
     await waitFor(() => expect(pages()).toHaveLength(2));

@@ -19,6 +19,12 @@ UNION ALL
 SELECT 'the pages go with their first file',
        EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.songs'::regclass AND tgname = 'songs_pages_left' AND tgenabled <> 'D')
 UNION ALL
+SELECT 'a file that only moves keeps its pages, and what goes waits a week',
+       strpos(pg_get_functiondef('public.bw_trg_song_pages_left()'::regprocedure), 'UPDATE song_pages SET chart_ref = NEW.chart_url') > 0
+       AND strpos(pg_get_functiondef('public.bw_song_pages_unused(uuid)'::regprocedure), '7 days') > 0
+       AND EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.song_pages'::regclass AND tgname = 'song_pages_files_left' AND tgenabled <> 'D')
+       AND NOT has_table_privilege('authenticated', 'public.song_page_files_left', 'SELECT')
+UNION ALL
 SELECT 'My songs can hold pages, bands keep their guard',
        NOT EXISTS (SELECT 1 FROM pg_trigger WHERE tgrelid = 'public.song_pages'::regclass AND tgname = 'aa_bw_personal_band')
        AND public.bw_personal_band_tables() @> ARRAY['song_pages']

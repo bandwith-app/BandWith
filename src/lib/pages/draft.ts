@@ -63,5 +63,13 @@ export function firstPicked(picked: readonly PickedFile[]): PagesDraft | null {
   return withPicked({ chart: null, pages: ownPages(first.count, first.w, first.h), starts: [], files: [], adds: {}, seen: null }, rest);
 }
 
+/** Without the pages of these files, which are no longer there. `were`: their numbers. */
+export function withoutFiles(d: PagesDraft, gone: readonly string[]): { pages: PagesDraft; were: number[] } {
+  const lost = (p: Page) => !!p.file && gone.includes(p.file);
+  const all = d.pages ?? [];
+  const were = all.flatMap((p, i) => (lost(p) ? [i + 1] : []));
+  return { were, pages: { ...(were.length ? withPages(d, all.filter((p) => !lost(p))) : d), files: d.files.filter((f) => !gone.includes(f.path)) } };
+}
+
 /** These pages instead: a start on one that went goes too. */
 export const withPages = (d: PagesDraft, pages: Page[]): PagesDraft => ({ ...d, pages, starts: startsOn(pages, d.starts) });

@@ -16,10 +16,10 @@ import { validLineTiming } from '@/lib/lineTiming';
 import { retapLineNumbers } from '@/lib/lineTimingCarry';
 import { keptOnPhoneText, saveSongEditOrQueue } from '@/lib/offline/repertoireQueue';
 import { safeDecode } from '@/lib/safeDecode';
-import { pagesOf } from '@/lib/pages/draft';
+import { pagesOf, withoutFiles } from '@/lib/pages/draft';
 import { NotSavedError, useSaveAction } from '@/lib/saveAction';
 import { linkFields } from '@/lib/services/quickAddSong';
-import { classifySongFile, prepareSongFile, removeSongFiles, safeHttpsUrl, songFileAccept, uploadSongFile } from '@/lib/services/songFiles';
+import { classifySongFile, isMovedCopy, prepareSongFile, removeSongFiles, safeHttpsUrl, songFileAccept, uploadSongFile } from '@/lib/services/songFiles';
 import { savePages, sendPageFiles, takeBack, type Sent } from '@/lib/services/songPages';
 import { getBandGenres, type Song } from '@/lib/services/songs';
 import {
@@ -369,7 +369,7 @@ export function useSongEdit({
       };
       if (pages) {
         // A bandmate put another score there meanwhile: these are not its pages.
-        if (!saved.chart_url || (pages.chart !== null && pages.chart !== saved.chart_url)) {
+        if (!saved.chart_url || (pages.chart !== null && pages.chart !== saved.chart_url && !isMovedCopy(pages.chart, saved.chart_url, saved.id))) {
           await takeBack(pageFiles);
           allBut((d) => ({ status: d.status, pages: null }));
           throw new UserError(t('Someone changed the score of this song meanwhile: its pages are the new ones. The rest is saved.'));
@@ -380,7 +380,14 @@ export function useSongEdit({
           throw e;
         });
         if (wrote.conflict) {
-          allBut((d) => ({ status: d.status, pages: { ...pages, chart, seen: wrote.theirs?.updatedAt ?? null } }));
+          const { pages: left, were } = withoutFiles(pages, wrote.gone);
+          if (left.pages && !left.pages.length) {
+            allBut((d) => ({ status: d.status, pages: null }));
+            throw new UserError(t('Someone changed the pages of this song meanwhile and deleted yours: its pages are the new ones. The rest is saved.'));
+          }
+          allBut((d) => ({ status: d.status, pages: { ...left, chart, seen: wrote.theirs?.updatedAt ?? null } }));
+          if (were.length === 1) throw new UserError(t('Someone changed the pages of this song meanwhile and deleted your page {page}. Save again to keep the rest of yours, or discard to keep theirs.', { page: were[0] }));
+          if (were.length) throw new UserError(t('Someone changed the pages of this song meanwhile and deleted your pages {pages}. Save again to keep the rest of yours, or discard to keep theirs.', { pages: were.join(', ') }));
           throw new UserError(t('Someone changed the pages of this song meanwhile. Save again to keep yours, or discard to keep theirs.'));
         }
       }
