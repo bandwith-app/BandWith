@@ -824,7 +824,7 @@ export type SetlistStateSong = { song_id: string; set_number: number; id?: strin
 export type SetlistState = { name: string; songs: SetlistStateSong[] };
 
 /** A setlist's rows as a save left them, in play order (188 `rows`). */
-export type SavedSetlistRow = { id: string; song_id: string; set_number: number; position: number; /** Only when this save wrote it. */ key?: string | null };
+export type SavedSetlistRow = { id: string; song_id: string; set_number: number; position: number; /** The key it is played in here (330): only when this save wrote some. */ key?: string | null };
 
 /**
  * Stored rows → their running order, as SetlistState has it: each with its
@@ -877,6 +877,8 @@ const setlistEntry = (entry: SetlistSongInput) => {
     song_id: item.song_id,
     set_number: setNumber,
     ...('notes' in item && item.notes !== undefined ? { notes: item.notes } : {}),
+    // Not sent, the row keeps the one it has (340).
+    ...('key' in item && item.key !== undefined ? { key: item.key || null } : {}),
   };
 };
 
@@ -911,6 +913,9 @@ export const replaceSetlistSongs = async (
     if (!res?.error) {
       const out = (res?.data ?? {}) as { previous?: PreviousSetlistRow[]; conflict?: boolean; current?: SetlistState; rows?: SavedSetlistRow[] };
       if (out.conflict && out.current) return { error: null, conflict: out.current };
+      // The keys went with the songs (340).
+      if (out.rows?.some((r) => 'key' in r)) return { error: null, previous: Array.isArray(out.previous) ? out.previous : [], rows: out.rows };
+      // A database without 340: after them.
       const keys = await putSetlistKeys(setlistId, songs);
       // Not saved whole: sent again, it finds its songs there and writes the keys.
       if (keys.error) return { error: keys.error };
@@ -936,8 +941,9 @@ export const replaceSetlistSongs = async (
 const noKeyColumn = (e: unknown) => ['42703', 'PGRST204'].includes(String((e as { code?: unknown } | null)?.code ?? ''));
 
 /**
- * The keys of a setlist just saved (330), on the row each song has now: 188 knows nothing of them, and gives a song
- * its old row with the key it had there. The n-th time a song is in the list is its n-th row. `of`: row id → key.
+ * The keys of a setlist just saved (330), on the row each song has now, where the save can't be known to have written
+ * them (a database without 340, whose 188 gives a song its old row with the key it had there; an answer that never came).
+ * The n-th time a song is in the list is its n-th row. `of`: row id → key.
  */
 export async function putSetlistKeys(setlistId: string, songs: SetlistSongInput[]): Promise<{ error: Error | null; of: Map<string, string | null> }> {
   const of = new Map<string, string | null>();

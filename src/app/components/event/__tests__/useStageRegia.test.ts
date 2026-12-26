@@ -429,6 +429,23 @@ describe('useStageRegia (stage manager mode)', () => {
     expect(result.current.nextPlayable).toBe(1);
   });
 
+  // Dec 26: with the song it played removed from the setlist, Play next went back to the first one.
+  it('the song playing is removed: Play next starts from its old place, and from the band’s song once it is gone', async () => {
+    const songs: RegiaSong[] = [1, 2, 3, 4].map((n) => ({ id: `r${n}`, songId: `s${n}`, title: `Song ${n}`, audio: `sb://song-files/b/audio/${n}.mp3` }));
+    const { result, rerender } = setup();
+    rerender({ songs, currentId: 'r2' });
+    act(() => result.current.turnOn());
+    await act(async () => {
+      await result.current.play(1);
+    });
+    expect(result.current.status).toBe('playing');
+    // Removed by someone: useStageLive keeps it in its place while the band is on it.
+    expect([result.current.nextPlayable, result.current.nextIndex]).toEqual([2, 2]);
+    // The band moves on by hand, so it is gone; its track goes on: next is the song they are on.
+    rerender({ songs: [songs[0], songs[2], songs[3]], currentId: 'r3' });
+    expect([result.current.nextPlayable, result.current.nextIndex]).toEqual([1, 1]);
+  });
+
   it('another admin turning it on takes it over: the audio here stops', async () => {
     const { result, bridge: br, players } = setup();
     act(() => result.current.turnOn());

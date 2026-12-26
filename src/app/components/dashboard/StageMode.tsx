@@ -184,6 +184,8 @@ export interface StageLiveControls {
   startOver?: () => void;
   /** …a member, and the leader is on another song: `startOver` goes there. */
   leaderElsewhere?: boolean;
+  /** The song on screen was removed from the setlist (its title): shown in its artist's place, said here (useStageLive). */
+  removed?: string | null;
   /** Live v2 (band flag live_v2): follow with peek, chord-level sync. */
   v2?: boolean;
   /** Live v2 (followPeek.ts): following / peeking / on your own. Absent: following is a plain switch. */
@@ -1384,7 +1386,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             onSelect={(i) => live?.select(i)}
             accent={accentColor}
             chordSource={chordSource}
-            offline={v2Offline} facts={v2Facts}
+            offline={v2Offline} removed={!!live?.removed} facts={v2Facts}
             onSetlist={() => setView('setlist')}
             className="bw-status-clear-shift"
           />
@@ -1392,7 +1394,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         ) : v2Layout === 'rail' ? (
           <>
             <div style={{ gridColumn: 2, gridRow: 1 }} className="bw-status-clear-shift">
-              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live?.skipped} />
+              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live?.skipped} />
             </div>
             <div style={{ gridColumn: 1, gridRow: '1 / span 3' }} className="min-h-0 flex flex-col">
               <TransposeProvider semitones={semitones} songKey={lyricsKey}>
@@ -1426,6 +1428,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             follow={follow}
             accent={accentColor}
             offline={v2Offline}
+            removed={!!live?.removed}
             facts={v2Facts}
             leader={!!live?.isLeader}
             leaderName={live?.leaderName}
@@ -1695,7 +1698,9 @@ export const StageMode: React.FC<StageModeProps> = ({
                       showSave
                         ? saveLabel(live.saveState, t)
                         : leadsBand
-                          ? leadingLabel
+                          ? live.removed
+                            ? t('Removed from the setlist')
+                            : leadingLabel
                           : t('Offline')
                     }
                     room={leadingLabel}
@@ -1986,7 +1991,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   display={
                     <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
                       {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
-                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
+                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
                       {mine && <MyNotesBar className="shrink-0" parts="content" />}
                       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                         <FollowArea follow={follow} accent={accentColor}>
@@ -2417,6 +2422,11 @@ export const StageMode: React.FC<StageModeProps> = ({
         onConfirm={takeLeadNow}
         onCancel={cancelTake}
       />
+      {live?.removed && (
+        <span role="status" className="sr-only">
+          {t('{title} was removed from the setlist', { title: live.removed })}
+        </span>
+      )}
       {takenShown && (
         <div
           role="status"

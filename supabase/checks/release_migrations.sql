@@ -37,6 +37,7 @@
 -- 206 redefines: redefined_functions.sql checks its final body; here their columns and checks),
 -- 207 (new functions only, none redefined later: its columns, functions and trigger),
 -- 330, 331 and 332 (2.0; no function of their own: a column, a table, two rows of app_flags),
+-- 340 (2.0; lines in the live bw_save_setlist_songs, read in its row),
 -- 210 (new functions only, none redefined later: its table, functions and trigger),
 -- 208 (new functions only: its table, policies and the trigger on events),
 -- 208 (its table, policies and the trigger on events; 209 redefines its function:
@@ -307,7 +308,7 @@ marker(m, f, txt) AS (VALUES
   ('187', 'bw_quote_link_message', 'WHERE a.link_id = v_link.id AND a.kind = ''client_message'' AND a.created_at > now() - interval ''1 hour'';'),
   ('187', 'bw_quote_link_set_outcome', 'WHERE e.id = public.bw_quote_gig_id(p_quote_id)'),
   ('187', 'bw_quote_link_set_outcome', 'PERFORM 1 FROM public.quotes q WHERE q.id = p_quote_id FOR UPDATE;'),
-  ('188', 'bw_save_setlist_songs', 'AS k(id uuid, song_id uuid, pos int, set_number int, has_notes boolean, notes text)'),
+  ('188', 'bw_save_setlist_songs', 'AS k(id uuid, song_id uuid, pos int, set_number int, has_notes boolean, notes text'),
   ('188', 'bw_save_setlist_songs', 'FROM jsonb_to_recordset(v_plan) AS k(id uuid, pos int)'),
   ('188', 'bw_save_setlist_songs', 'FROM n JOIN prev p ON p.id = n.want AND p.song_id = n.song_id'),
   ('188', 'bw_save_setlist_songs', 'v_exp := CASE WHEN jsonb_typeof(p_expected -> ''songs'') = ''array'' THEN p_expected -> ''songs'' ELSE ''[]''::jsonb END;'),
@@ -774,7 +775,8 @@ source(m, pr) AS (VALUES
   ('336', '#814'),
   ('337', '#814'),
   ('338', '#814'),
-  ('339', '#814')
+  ('339', '#814'),
+  ('340', '#814')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1637,6 +1639,12 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_invite_sweep' AND strpos(src, 'later_night') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_stats' AND strpos(src, 'bw_event_nights') > 0),
           'functions bw_event_night_from and bw_event_nights, not callable by users; a line or two more in five live-pack bodies and in bw_member_stats'),
+  -- 340 (2.0): a setlist's keys saved with its songs, in one transaction.
+  ('340', EXISTS (SELECT 1 FROM body WHERE n = 'bw_save_setlist_songs' AND strpos(src, 'key = CASE WHEN k.has_key THEN k.key ELSE ss.key END') > 0
+                    AND strpos(src, '(setlist_id, song_id, position, set_number, notes, key)') > 0 AND strpos(src, 'jsonb_build_object(''key'', ss.key)') > 0)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), true),
+          'bw_save_setlist_songs reads and gives back each song''s key, signed-in users only'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

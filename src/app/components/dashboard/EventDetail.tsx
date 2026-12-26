@@ -117,6 +117,7 @@ import { seriesUpcomingDates } from '@/lib/series';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
 import { prefetchStageKey } from '@/lib/stageBleNative';
+import { getSong } from '@/lib/services/songs';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
@@ -1482,6 +1483,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     () => (event.eventId ? { id: `${event.eventId}:${event.date}`, start: startOf(event.date, event.timeSet === false ? undefined : event.time) } : undefined),
     [event.eventId, event.date, event.timeSet, event.time],
   );
+  /** The band is on a song removed before this phone opened the gig: read from the repertoire, in the key it had here. */
+  const readRemoved = useCallback(
+    async (row: { id: string; songId: string; key?: string; setNumber?: number }) => {
+      const { data } = await getSong(row.songId);
+      if (!data) return null;
+      return withScore(stageSongOf(songFromRow({ id: row.id, song_id: row.songId, set_number: row.setNumber, key: row.key, song: data }, t('Unknown Song'))), scores);
+    },
+    [scores, t],
+  );
   const stageLive = useStageLive({
     eventId: isPersonalGig ? undefined : event.eventId,
     setlistId: event.setlistId,
@@ -1493,6 +1503,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     regia: regiaBridge,
     v2: liveV2,
     resume: liveResume,
+    readRemoved,
+    unread: setlistError,
   });
   // Stage manager mode: a device wired to the mixer (an admin's, or the
   // member's named for this event) plays the songs' audio; Play moves the
@@ -5342,6 +5354,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             takeLead: stageLive.takeLead,
             startOver: stageLive.resumed ? stageLive.startOver : undefined,
             leaderElsewhere: stageLive.leaderElsewhere,
+            removed: stageLive.removed,
           }}
           // Stage mode's Exit: it asks first while the band's audio, beat light or Play run (case 241).
           onClose={() => (stageExitRef.current ? stageExitRef.current() : setIsStageOpen(false))}
