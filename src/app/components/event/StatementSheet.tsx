@@ -38,6 +38,7 @@ export const StatementGigList: React.FC<{
   const words = usePayoutWords();
   // One word per step (D-7): Coming up › Owed › Sent › Paid.
   const statusWord = { paid: t('Paid'), sent: t('Sent, not confirmed'), due: t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
+  const firstSent = (rows.find((r) => r.eventId === focusEventId && statementStatus(r, today) === 'sent') ?? rows.find((r) => statementStatus(r, today) === 'sent'))?.eventId;
   const focusRef = React.useRef<HTMLLIElement | null>(null);
   useEffect(() => {
     if (focusEventId) focusRef.current?.scrollIntoView?.({ block: 'center' });
@@ -89,7 +90,8 @@ export const StatementGigList: React.FC<{
                   <>
                     <PillButton
                       size="sm"
-                      variant="primary"
+                      // The first one to confirm is the lime button; the others wait their turn.
+                      variant={r.eventId === firstSent ? 'primary' : 'outline'}
                       fullWidth={false}
                       loading={confirming === r.eventId}
                       disabled={!!confirming}

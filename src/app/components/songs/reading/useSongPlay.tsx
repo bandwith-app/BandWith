@@ -137,7 +137,12 @@ export interface SongPlayArgs {
   on: boolean;
   /** Played to its end with no file of its own (a file's end is the app's player's to say). */
   onEnd?: () => void;
+  /** In a setlist that goes on by itself: a phone locked for a while doesn't end it. */
+  goesOn?: boolean;
 }
+
+/** Away for longer than this, nothing starts by itself when the page is seen again. */
+export const AWAY_MS = 5 * 60_000;
 
 /**
  * Playing in the song's page (Repertoire 2.0, block 2): one engine for its file, for the song's BPM
@@ -147,7 +152,7 @@ export interface SongPlayArgs {
  * What is on screen is what is happening: with a file, the audio itself says whether it plays (a
  * call or another app that takes it leaves the page paused on that bar).
  */
-export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd }: SongPlayArgs): SongPlay {
+export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, goesOn = false }: SongPlayArgs): SongPlay {
   const online = useOnline();
   const own = React.useMemo(() => sourcesOf(song), [song]);
   const [picked, setPicked] = React.useState<PlaySource | null>(null);
@@ -478,13 +483,32 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd }: 
 
   // Another app in front (or a call): with no sound of its own there is nothing to go on with, and a
   // count nobody sees starts nothing. A file goes on, as today.
+  // In a setlist nobody presses Play again: its file starts without the count, and without one the song
+  // is counted in again, from the same bar, once somebody is there to read it.
+  const left = React.useRef<{ bar: number; at: number } | null>(null);
   const hidden = React.useRef<() => void>(() => undefined);
   hidden.current = () => {
-    if (silentOn || run || ask) pause();
+    left.current = null;
+    if (!silentOn && !run && !ask) return;
+    if (goesOn && run && fileMode && mine) {
+      setRun(null);
+      if (fileStarted.current) return;
+      setGoing(true);
+      togglePlay();
+      return;
+    }
+    if (goesOn) left.current = { bar: barNow(), at: Date.now() };
+    pause();
+  };
+  const seen = React.useRef<() => void>(() => undefined);
+  seen.current = () => {
+    const from = left.current;
+    left.current = null;
+    if (from && goesOn && (phase === 'paused' || phase === 'stopped') && Date.now() - from.at <= AWAY_MS) begin(from.bar);
   };
   React.useEffect(() => {
     if (!on) return;
-    const see = () => document.visibilityState === 'hidden' && hidden.current();
+    const see = () => (document.visibilityState === 'hidden' ? hidden.current() : seen.current());
     document.addEventListener('visibilitychange', see);
     return () => document.removeEventListener('visibilitychange', see);
   }, [on]);
@@ -618,8 +642,8 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd }: 
       if (at.line) bar = barForLine(ctx, at.line, near);
       if (bar == null && at.section != null) bar = barForSection(ctx, { lyric: at.section }, near);
       else if (bar == null && at.cell && ctx.timeline.source === 'chart') {
-        const [s, b] = at.cell.split(':').map(Number);
-        bar = barForCell(ctx, s, b, near);
+        const [s, b, n] = at.cell.split(':').map(Number);
+        bar = barForCell(ctx, s, b, near, n);
       }
       if (bar == null) return null;
       const to = bar;

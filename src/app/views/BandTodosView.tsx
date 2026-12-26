@@ -6,6 +6,7 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronDown, ChevronRight, ListChecks, Loader2, Plus, LayoutTemplate } from '@/app/components/icons';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
@@ -36,6 +37,8 @@ export interface TodoTarget {
 const MANY = 8;
 
 const shortDay = (iso: string) => parseLocalDate(iso).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+/** A date stays on one line: "Tue, Nov" with "17" alone under it reads badly. */
+const whole = (date: string) => date.replace(/ /g, '\u00a0');
 
 const Row: React.FC<{ todo: ShownTodo; who: string; today: string; onToggle: () => void; onOpen: () => void }> = ({ todo, who, today, onToggle, onOpen }) => {
   const t = useT();
@@ -54,7 +57,7 @@ const Row: React.FC<{ todo: ShownTodo; who: string; today: string; onToggle: () 
               ? t('Due tomorrow')
               : t('Due {date}', { date: shortDay(due) });
   const tone = todo.event.type === 'rehearsal' ? 'bg-accent-rehearsal' : 'bg-accent-gig';
-  const gig = [todo.event.title || t('Untitled'), todo.day ? shortDay(todo.day) : null].filter(Boolean).join(' · ');
+  const gig = [todo.event.title || t('Untitled'), todo.day ? whole(shortDay(todo.day)) : null].filter(Boolean).join(' · ');
   const meta = [who || null, dueText].filter(Boolean).join(' · ');
   return (
     <li className="flex items-stretch" data-testid="band-todo">
@@ -142,6 +145,8 @@ export const BandTodosView: React.FC<{
   const [moreTargets, setMoreTargets] = useState(false);
   const target = targets.find((x) => x.id === targetId) ?? targets[0] ?? null;
 
+  // Anyone in the band can tick: a refusal is never "Only band admins can do this".
+  const why = (error: unknown) => (isRefusal(error) ? t('Not saved. You can’t change this anymore: ask a band admin.') : userMessage(error, t('Not saved')));
   const tick = async (todo: ShownTodo) => {
     const done = !todo.is_completed;
     haptic.confirm();
@@ -149,13 +154,13 @@ export const BandTodosView: React.FC<{
       label: t('Undo'),
       onClick: async () => {
         const error = await setDone({ ...todo, is_completed: done }, !done);
-        if (error) showAppToast(userMessage(error, t('Not saved')), 'error');
+        if (error) showAppToast(why(error), 'error');
       },
     });
     const error = await setDone(todo, done);
     if (error) {
       dismissAppToast(undo);
-      showAppToast(userMessage(error, t('Not saved')), 'error', isRefusal(error) ? undefined : { label: t('Try again'), onClick: () => tick(todo) });
+      showAppToast(why(error), 'error', isRefusal(error) ? undefined : { label: t('Try again'), onClick: () => tick(todo) });
     }
   };
 
@@ -169,6 +174,8 @@ export const BandTodosView: React.FC<{
   const open = groups ? groups.mine.length + groups.band.length : 0;
   const nothing = groups && open === 0;
   const add = canEdit && targets.length > 0;
+  const laptop = useLaptopPose();
+  const first = groups?.mine[0] ?? groups?.band[0];
 
   return (
     <motion.div
@@ -186,7 +193,19 @@ export const BandTodosView: React.FC<{
         overline={groups ? (open === 0 ? t('Nothing open') : t('{count} open', { count: open })) : t('For each gig and rehearsal')}
         title={t('To-dos')}
         actions={<AcademyHelpButton article="todo-and-task-templates" />}
-      />
+        className="max-w-2xl mx-auto w-full"
+      >
+        {/* iPhone Duo as a laptop: the first to-do large on the Display; its row, to tick, is on the Deck. */}
+        {laptop && first && (
+          <div className="bw-hub-fold flex flex-col gap-2" aria-hidden data-testid="first-todo">
+            <span className="bw-label-sm text-muted-foreground">{groups?.mine.length ? t('Yours', { context: 'todos' }) : t('The rest of the band')}</span>
+            <span className="bw-display-lg [overflow-wrap:anywhere]">{first.title}</span>
+            <span className="bw-label-sm text-muted-foreground">
+              {[first.event.title || t('Untitled'), first.day ? whole(shortDay(first.day)) : null].filter(Boolean).join(' · ')}
+            </span>
+          </div>
+        )}
+      </ScreenHeader>
       <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: add ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
         <SavedCopyLine savedAt={savedAt} />
         {!groups ? (
@@ -220,9 +239,9 @@ export const BandTodosView: React.FC<{
               </Card>
             ) : (
               <>
-                <section className="flex flex-col gap-3" aria-label={t('Yours')}>
+                <section className="flex flex-col gap-3" aria-label={t('Yours', { context: 'todos' })}>
                   <HomeLabel turn={groups.mine.length > 0} meta={groups.mine.length > 0 ? String(groups.mine.length) : undefined}>
-                    {t('Yours')}
+                    {t('Yours', { context: 'todos' })}
                   </HomeLabel>
                   {groups.mine.length > 0 ? (
                     <Rows list={groups.mine}>{(x) => row(x, true)}</Rows>

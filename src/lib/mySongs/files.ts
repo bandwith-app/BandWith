@@ -5,6 +5,7 @@ import type { SongLink } from '@/lib/services/mySongs';
 export interface BandFiles {
   audio_url: string | null;
   recordingFrom: string;
+  recordingBandId: string | null;
   chart_url: string | null;
   chartFrom: string;
   /** The digital score, where it lives. */
@@ -20,6 +21,7 @@ export function bandFilesOf(links: readonly SongLink[]): BandFiles | null {
   return {
     audio_url: audio?.files?.audio_url ?? null,
     recordingFrom: audio?.band_name ?? '',
+    recordingBandId: audio?.band_id ?? null,
     chart_url: chart?.files?.chart_url ?? null,
     chartFrom: chart?.band_name ?? '',
     score: score ? { bandId: score.band_id, songId: score.source_song_id! } : null,

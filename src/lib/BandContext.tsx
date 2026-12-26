@@ -224,10 +224,17 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       // The cached data was read for the roles of the last band list: a role
       // changed (member made admin, admin made member) drops it, and the data
       // hooks fetch again (offline/storage.ts syncCachedRoles).
-      const rolesSynced = syncCachedRoles(
-        user.id,
-        Object.fromEntries(fetchedBands.map((b) => [b.id, b.user_role || 'member'])),
-      ).catch(() => false);
+      const syncRoles = () => syncCachedRoles(user.id, Object.fromEntries(fetchedBands.map((b) => [b.id, b.user_role || 'member'])));
+      // A band I'm no longer in: what this device kept of it goes (offline/leftBands.ts), looked for
+      // before a role change clears the copies that say which recordings are whose.
+      const looked = import('./offline/leftBands')
+        .then(async (m) => {
+          const missing = await m.bandsMissing(user.id, fetchedBands.map((b) => b.id));
+          return () => m.clearLeftBands(user.id, missing);
+        })
+        .catch(() => null);
+      const rolesSynced = looked.then(syncRoles).catch(() => false);
+      void Promise.all([looked, rolesSynced]).then(([clear]) => clear?.()).catch(() => undefined);
       // Same bands and rosters as on screen: keep the objects, so a refresh
       // (picker opened, app back in front) doesn't redraw or refetch anything.
       if (openBand && bandsUnchanged(bandsRef.current, fetchedBands)) {

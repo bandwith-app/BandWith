@@ -44,7 +44,7 @@ export const SongDiff: React.FC<{ from: string | null | undefined; to: string | 
             ⋯
           </div>
         ) : (
-          <div key={i} className={cn('flex gap-2 px-2 py-1 rounded-[12px]', b.op === 'add' && 'bg-accent/25', b.op === 'del' && 'opacity-60')}>
+          <div key={i} className={cn('flex gap-2 px-2 py-1 rounded-[12px]', b.op === 'add' && 'bg-foreground/10', b.op === 'del' && 'opacity-60')}>
             <span className="w-3 shrink-0 select-none bw-label-md self-center" role={b.op === 'same' ? undefined : 'img'} aria-label={b.op === 'add' ? t('Added') : b.op === 'del' ? t('Removed') : undefined}>
               {b.op === 'add' ? '+' : b.op === 'del' ? '−' : ''}
             </span>

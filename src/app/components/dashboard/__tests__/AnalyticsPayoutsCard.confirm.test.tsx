@@ -155,3 +155,23 @@ describe('Money, "Mark as sent" asks first (12-20 #175)', () => {
     expect((document.activeElement as HTMLElement).className).toMatch(/focus:ring-2/);
   });
 });
+
+// Money walk, Dec 25: a musician tapped "I haven't received this" and Money kept saying nothing.
+describe('Money, a payout a musician says has not arrived', () => {
+  const said = { eventId: 'e0', title: 'Montauk party', date: '2026-12-01', userId: 'ava', fee: 250, paidAt: '2026-12-05T15:00:00Z', overdue: false, flaggedAt: '2026-12-18T15:00:00Z' };
+  it('comes first: who, which gig, when, and the gig to open', () => {
+    const onOpenPayouts = vi.fn();
+    render(<AnalyticsPayoutsCard gigs={[gig]} notArrived={[said]} onOpenPayouts={onOpenPayouts} people={people} first />);
+    const row = screen.getAllByRole('listitem')[0];
+    expect(row.textContent).toBe('Says it hasn’t arrived · Dec 18AvaMontauk party · Sent Dec 5$250Open gig');
+    fireEvent.click(within(row).getByRole('button', { name: 'Open gig: Montauk party' }));
+    expect(onOpenPayouts).toHaveBeenCalledWith('e0');
+    // What is still to send stays the total: that payout was sent.
+    expect(screen.getByTestId('money-head').textContent).toBe('You owe musicians$1,300');
+  });
+  it('is shown also when nothing else is due', () => {
+    render(<AnalyticsPayoutsCard gigs={[]} notArrived={[said]} people={people} />);
+    expect(screen.getByTestId('payout-not-arrived')).toBeTruthy();
+    expect(screen.getByTestId('money-head').textContent).toBe('You owe musicians');
+  });
+});

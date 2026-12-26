@@ -105,7 +105,8 @@ test.describe('solo account: nothing band-only is offered', () => {
 
     // Earnings: the fee counts as upcoming pay on Home, next to the gig.
     await app.tab('Home');
-    await expect(app.page.getByLabel(new RegExp(`^${escapeRe(app.t('PAY COMING UP'))}: \\D*150$`)).first()).toBeVisible();
+    // Home's cards on two panes, one line of numbers on a phone (2.0): the same words.
+    await expect(app.page.getByLabel(new RegExp(`^(${escapeRe(app.t('PAY COMING UP'))}|${escapeRe(app.t('Pay coming up'))}): \\D*150$`)).first()).toBeVisible();
     await expect(app.page.getByText('Riverside solo set').filter({ visible: true }).first()).toBeVisible();
     await look(app, 'solo Home with a gig');
   });

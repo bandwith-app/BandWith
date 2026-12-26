@@ -213,7 +213,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
       const { data, error } = await getSongSuggestion(focusId);
       if (seq !== loadSeq.current || scopeRef.current !== forScope) return;
       if (error) oneFailed = true;
-      else if (data && data.band_id === bandId && data.status !== 'withdrawn') one = data;
+      else if (data && data.band_id === bandId && data.status !== 'withdrawn' && (!mine.createdBy || data.created_by === mine.createdBy)) one = data;
     }
     setLoadError(null);
     setListFailed(false);
@@ -334,8 +334,11 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   // The open suggestion's own Back first: edits made in "Accept with changes" are asked about (case 61).
   const detailLeave = React.useRef<(() => boolean) | null>(null);
   const back = () => {
-    if (selected) setSelectedId(null);
-    else closeSongSuggestions();
+    const leave = screen?.leave;
+    // Opened from a notification: back to where it was tapped, not through a list nobody opened.
+    if (selected && !(leave && selected.id === focusId)) return setSelectedId(null);
+    closeSongSuggestions();
+    leave?.();
   };
   const systemBack = () => {
     if (selected && detailLeave.current?.()) return;
@@ -378,7 +381,7 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
               song={songs[selected.song_id]}
               onBack={back}
               onDone={() => {
-                setSelectedId(null);
+                back();
                 void load();
               }}
             />

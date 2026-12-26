@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileMusic, Mic, Music2, Plus, RotateCcw, Upload, X } from '@/app/components/icons';
+import { FileMusic, Mic, Music2, Plus, RotateCcw, Trash2, Upload } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { ChordChartView } from '@/app/components/ui/ChordChart';
@@ -115,13 +115,10 @@ export const EditorChart: React.FC<{
             {played > count && ` · ${t('{count} played', { count: played, context: 'bars' })}`}
           </span>
         </span>
-        <IconButton label={t('Replace the chart')} icon={<Upload />} variant="ghost" onClick={onImport} />
-        <IconButton
-          label={t('Remove the chart')}
-          icon={<X />}
-          variant="ghost"
-          onClick={bars.remove}
-        />
+        <PillButton size="sm" variant="outline" fullWidth={false} aria-label={t('Replace the chart')} onClick={onImport}>
+          {t('Replace')}
+        </PillButton>
+        <IconButton label={t('Remove the chart')} icon={<Trash2 />} variant="ghost" size="sm" onClick={bars.remove} />
       </div>
       {chart.source === 'audio-analysis' && beforeAnalysis && (
         <EditorNote

@@ -159,6 +159,7 @@ import {
   resetLivePackMemory,
   runLivePackPrefetch,
   savePackSongs,
+  dropPacksOf,
   sweepPacks,
   packOpenedEvent,
   sweepGonePacks,
@@ -481,7 +482,13 @@ describe('runLivePackPrefetch', () => {
     answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats'), row('ss2', 'song2', 'Harbor Lights')], error: null });
     expect(await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events, online: true, force: ['e1'] })).toBe(1);
     expect((await readPack(me, 'b1', 'e1'))?.songs).toHaveLength(2);
+    // A list that didn't load is no band left.
     await sweepPacks(me, []);
+    expect(await readPack(me, 'b1', 'e1')).not.toBeNull();
+    await dropPacksOf(me, ['b2']);
+    expect(await readPack(me, 'b1', 'e1')).not.toBeNull();
+    await dropPacksOf(me, ['b1']);
+    expect(await readPack(me, 'b1', 'e1')).toBeNull();
     expect(status.forgotten).toEqual(['e1']);
   });
 

@@ -1,10 +1,11 @@
 import type { Locator } from '@playwright/test';
 import { test, expect } from '../fixtures';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, openSongMenus, songPage } from '../support/songs';
 
 /**
  * A line of chords only (an intro, stored by songImport.ts as "♪ [C] [G]"):
- * one compact row of chords on the song page and in Practise full screen,
+ * one compact row of chords on the song page (Repertoire 2.0: Practise is gone,
+ * the song plays there),
  * with no stray "♪" under it. "|" is a thin bar line, two spaces a wider
  * gap between bars, "x2" a small note (11-30, after the Mirage cleanup).
  */
@@ -28,7 +29,7 @@ async function expectChordRows(where: Locator, what: string) {
   expect(row.x + row.width, `${what}: the row fits the screen`).toBeLessThanOrEqual(vp.width + 1);
 }
 
-test('@smoke a line of chords only is one compact row on the song page and in Practice', async ({ app }) => {
+test('@smoke a line of chords only is one compact row on the song page, gone with the chords', async ({ app }) => {
   // "Lyrics & chords" (the chord rows hide in the Lyrics view).
   await app.page.evaluate(() => localStorage.setItem('bw-song-view', 'chords'));
   await app.editDb((db) => {
@@ -40,22 +41,12 @@ test('@smoke a line of chords only is one compact row on the song page and in Pr
   await expectChordRows(songPage(app), 'song page');
   await app.check('Song page with chord rows');
 
-  await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
-  await app.settle();
-  const reader = app.page.getByRole('dialog', { name: / · Paper Boats$/ }).filter({ visible: true });
-  await expect(reader).toBeVisible();
-  // Full screen means on top: the reader, not the song page under it (iPad portrait had them at the same z).
-  const onTop = await reader.evaluate((el) => {
-    const b = el.getBoundingClientRect();
-    return el.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
-  });
-  expect(onTop, 'Practice opens over the song page').toBe(true);
-  await expectChordRows(reader, 'Practice');
-  await app.check('Practice with chord rows');
-
+  // Practice (the reader over the page) is gone: the song is read and played here.
   // Lyrics only: the chord rows go away, nothing of them is left.
-  await reader.getByRole('tab', { name: app.t('Lyrics'), exact: true }).click();
-  await expect(reader.locator('[data-chord-row]')).toHaveCount(0);
-  await expect(reader).not.toContainText('♪');
-  await expect(reader).toContainText('Hold the line');
+  await openSongMenus(app);
+  await songPage(app).locator('[data-menu="bottom"] [data-chords]').click();
+  await expect(songPage(app).locator('[data-chord-row]').filter({ visible: true })).toHaveCount(0);
+  await expect(songPage(app)).not.toContainText('♪');
+  await expect(songPage(app)).toContainText('Hold the line');
+  await app.check('Song page, lyrics only');
 });

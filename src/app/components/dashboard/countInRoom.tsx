@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { drawnCell } from '@/lib/songPage/drawnCell';
 
 /**
  * The count-in strip (StageCountIn) lies over the top of whichever Live screen
@@ -132,7 +133,7 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
   /** The first line (or bar, or section) to play. */
   const first = (root: HTMLElement): Element | null =>
     (firstLine && root.querySelector(`[data-line="${firstLine}"]`)) ||
-    (firstCell && root.querySelector(`[data-cell="${firstCell}"]`)) ||
+    (firstCell && drawnCell(root, firstCell)) ||
     (resumed
       ? null
       : Array.from(root.querySelectorAll('[data-line]')).find((l) => !l.hasAttribute('data-chord-row') && l.textContent?.trim()) ||

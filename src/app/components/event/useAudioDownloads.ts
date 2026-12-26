@@ -36,7 +36,9 @@ export interface AudioDownloadProgress {
  * so the files can come down days before, with internet. downloadAudio shares
  * one download per file, so both at once don't fetch it twice.
  */
-export function useAudioDownloads(refs: string[]) {
+export function useAudioDownloads(refs: string[], /** Whose they are. */ bandId?: string | null) {
+  const bandRef = useRef(bandId);
+  bandRef.current = bandId;
   const [cached, setCached] = useState<Set<string>>(new Set());
   const [downloading, setDownloading] = useState<AudioDownloadProgress | null>(null);
   const [audio, setAudio] = useState<Record<string, SongAudio>>({});
@@ -108,7 +110,7 @@ export function useAudioDownloads(refs: string[]) {
           setDownloading({ done, total, progress: (done + (progress ?? 0)) / total });
         };
         show(0);
-        const result = await downloadAudio(ref, show);
+        const result = await downloadAudio(ref, show, bandRef.current);
         if (result.ok) {
           have.add(ref);
           setCached(new Set(have));

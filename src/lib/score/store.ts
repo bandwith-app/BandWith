@@ -172,6 +172,14 @@ export async function dropScores(userId: string, keepBands: string[] = []): Prom
   for (const k of going) await removeOfflineItem(k);
 }
 
+/** Those of these bands, left: a download still on its way keeps nothing either. */
+export async function dropScoresOf(userId: string, bands: readonly string[]): Promise<void> {
+  for (const b of bands) {
+    drops.set(`${userId}:${b}`, (drops.get(`${userId}:${b}`) ?? 0) + 1);
+    for (const k of (await listOfflineKeys(getCacheKey(userId, b, ''))).filter(isScoreKey)) await removeOfflineItem(k);
+  }
+}
+
 /** The song has no score any more: its copies go. */
 async function forget(userId: string | null | undefined, bandId: string, songId: string) {
   await removeOfflineItem(rowKey(userId, bandId, songId));

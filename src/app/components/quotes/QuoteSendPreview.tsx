@@ -30,6 +30,8 @@ export interface QuoteSendPreviewProps {
   busy?: boolean;
   /** Something still changes the amounts (a route's travel fee being priced): wait, then draw (audit 12-17 02 #8). */
   pending?: boolean;
+  /** The place changed and nobody has checked the travel fee since: said before it goes. */
+  travelCheck?: boolean;
 }
 
 /**
@@ -49,6 +51,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
   onShare,
   busy,
   pending = false,
+  travelCheck = false,
 }) => {
   const t = useT();
   const alive = useAlive();
@@ -106,6 +109,9 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
       className="bw-sheet-roomy"
       footer={
         <div className="flex flex-col gap-2">
+          {travelCheck && (
+            <p role="status" data-testid="quote-travel-changed" className="bw-body-sm font-bold text-foreground text-center">{t('Travel fee: check it, the place changed')}</p>
+          )}
           <p className="bw-body-sm text-muted-foreground text-center">
             {email
               ? t('Saves the quote and emails {email} the link to it, with the PDF.', { email })
@@ -140,7 +146,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
         )}
         {pages && (
           <div id={summaryId} className="sr-only" data-testid="quote-preview-summary">
-            <p>{[quote.clientName, quote.eventName].filter(Boolean).join(' · ')}</p>
+            <p>{[...new Set([quote.clientName, quote.eventName].filter(Boolean))].join(' · ')}</p>
             {options.length > 1 ? (
               <ul>
                 {options.map((o) => (

@@ -37,7 +37,7 @@ export interface Quote {
   
   // Event Info
   event_name?: string;
-  event_type?: string;
+  event_type?: string | null;
   event_date?: string;
   event_time_start?: string;
   event_time_end?: string;
@@ -1703,7 +1703,8 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
     client_phone: textOrNull(q.clientPhone),
     client_company: textOrUndefined(q.clientCompany),
     event_name: textOrUndefined(q.eventName || q.eventTitle),
-    event_type: textOrUndefined(q.eventType),
+    // No kind said, or taken back: null, so an edit clears it too.
+    event_type: q.eventType === undefined ? undefined : textOrNull(q.eventType),
     event_date: textOrUndefined(q.eventDate),
     event_time_start: textOrUndefined(q.eventTimeStart),
     event_time_end: textOrUndefined(q.eventTimeEnd),
@@ -1921,7 +1922,7 @@ export const dbQuoteToAppQuote = (
   clientPhone: q.client_phone ?? undefined,
   clientCompany: q.client_company,
   eventName: q.event_name || '',
-  eventType: (q.event_type || 'other') as AppQuote['eventType'],
+  eventType: (q.event_type || '') as AppQuote['eventType'],
   eventDate: q.event_date || '',
   eventTimeStart: q.event_time_start ? q.event_time_start.slice(0, 5) : '',
   eventTimeEnd: q.event_time_end ? q.event_time_end.slice(0, 5) : undefined,
