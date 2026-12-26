@@ -661,11 +661,11 @@ describe('what the band writes on the song (block 9)', () => {
     press('Signs');
     const own = screen.getByRole('textbox', { name: 'Your own words' });
     fireEvent.change(own, { target: { value: 'D.S. al Coda' } });
-    press('Set');
+    press('Add');
     expect(screen.getByText('Repeats change the order played. Write the part out in the lyrics.')).toBeInTheDocument();
     expect(save().getAttribute('aria-disabled')).toBe('true');
     fireEvent.change(own, { target: { value: 'drums only' } });
-    press('Set');
+    press('Add');
     expect((await saved()).band_marks.signs).toEqual([{ a: 'slow, conductor, slow|0|1', w: 'conductor,', l: 2, t: 'drums only' }]);
   });
 

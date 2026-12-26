@@ -102,7 +102,7 @@ export const SignPad: React.FC<{
         <span className="mt-1">
           {waits ? (
             <PillButton type="submit" size="md" variant="dark" fullWidth={false}>
-              {t('Set', { context: 'verb' })}
+              {t('Add')}
             </PillButton>
           ) : (
             <PillButton size="md" variant="outline" fullWidth={false} onClick={onDone}>
