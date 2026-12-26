@@ -55,6 +55,9 @@ import type { SongDraft } from '@/lib/songDraft';
 import { APP_TOAST_EVENT } from '@/lib/appToast';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
+
 // Signed in, as the app says it to the offline queue (a song's save looks there first).
 beforeEach(() => setOfflineQueueUser('me'));
 

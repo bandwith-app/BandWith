@@ -1509,12 +1509,12 @@ export default function AuthenticatedApp() {
   const myBandIds = useMemo(() => (bandsLoading ? null : (realBands ?? []).map((b) => b.id)), [bandsLoading, realBands]);
   useLivePackPrefetch(events, user?.id, myBandIds);
   // The repertoire's lyrics and setlists, once a day (same choice), and My songs with them.
-  const mySongs = useMySongsOn(realBand?.id);
+  const mySongs = useMySongsOn();
   const mySpaceId = useMySpaceId(user?.id, mySongs);
   const keptPlaces = useMemo(() => myBandIds && (mySpaceId ? [...myBandIds, mySpaceId] : myBandIds), [myBandIds, mySpaceId]);
   useRepertoirePrefetch(user?.id, keptPlaces);
   // How they read their songs, the same on every device of theirs (331).
-  const songPagesOn = useSongPageV2(realBand?.id);
+  const songPagesOn = useSongPageV2();
   useEffect(() => (songPagesOn && user?.id ? startSongPrefs(user.id) : undefined), [songPagesOn, user?.id]);
   // Remote kill switches (app_flags, docs/flags.md): read at start, on resume and back online.
   useEffect(() => startAppFlags(), []);

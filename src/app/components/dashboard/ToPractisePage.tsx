@@ -65,7 +65,7 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
   const bandName = band?.bands?.find((b) => b.id === bandId)?.name ?? (band?.selectedBand?.id === bandId ? band?.selectedBand?.name : undefined);
   const on = useBandFlag(bandId, 'rehearsal_notes');
   const { notes, hidden, practised, hide, loaded, unread } = useBandNotes(bandId, userId, on);
-  const songPages = useSongPageV2(bandId);
+  const songPages = useSongPageV2();
   const again = () => window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED, { detail: { bandId } }));
   useBackOnline(again, !!unread);
   // What's new (Part N): the page is opened, its "New" badges go (Home, Repertoire).

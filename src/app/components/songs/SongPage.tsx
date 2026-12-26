@@ -341,7 +341,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const [preferred, setPreferred] = useSongViewPreference(digital);
   const [scoreView, setScoreView] = React.useState(false);
   // The page that opens on the music picks its view its own way.
-  const reading = useSongPageV2(song.band_id);
+  const reading = useSongPageV2();
   const readable = React.useMemo(() => ({ lyrics, chart, score, digital }), [lyrics, chart, score, digital]);
   const read = useReadingView(song.id, readable);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.

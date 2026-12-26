@@ -74,7 +74,7 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
   const itsPage = !!song && (!setlist || setlist.page) && onScreen?.id === song.id ? onScreen.as : null;
   // Its words, chart or score: on its page, where it goes on playing from the same point.
   const openBand = useOptionalBand()?.selectedBand?.id;
-  const pages = useSongPageV2(p.track?.bandId ?? openBand);
+  const pages = useSongPageV2();
   const toPage = usePlayerFromSongs() && pages;
   const shown = !!song && !inReader && itsPage !== 'page';
   const sides = setlist && shown ? practiceSides(setlist, reader) : null;
