@@ -39,4 +39,17 @@ describe('sayLockedIn', () => {
     expect(show).toHaveBeenLastCalledWith('Done!', 'success');
     expect(toast).toHaveBeenCalledTimes(1);
   });
+
+  // Run 7, a phone on its side: "Open it to try again" stood over the very row to open.
+  it('"Open it to try again" has the button that opens it; with nothing to try again, none', () => {
+    const show = vi.fn();
+    const open = vi.fn();
+    sayLockedIn({ unsaved: songs }, 'Done!', show, open);
+    const action = show.mock.lastCall![2];
+    expect(action.label).toBe('Open');
+    action.onClick();
+    expect(open).toHaveBeenCalledTimes(1);
+    sayLockedIn({ unsaved: { songs: 0, link: true } }, 'Done!', show, open);
+    expect(show).toHaveBeenLastCalledWith('Rehearsal confirmed, but the poll couldn’t be linked to it.', 'error');
+  });
 });

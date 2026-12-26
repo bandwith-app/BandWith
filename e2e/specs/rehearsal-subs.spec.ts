@@ -254,3 +254,22 @@ test('the sub’s page says a rehearsal repeats and that it is a new date (#743)
   await expect(app.page.getByText('Show', { exact: true })).toHaveCount(0);
   await shot(app, 'h1-sub-page');
 });
+
+test('a setlist’s own New rehearsal: its songs are in, and leaving at once goes back to it @smoke', async ({ app }) => {
+  await openHubPage(app, 'Repertoire');
+  await app.page.getByRole('tab', { name: new RegExp(`^${escapeRe(app.t('Setlists'))}`) }).or(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Setlists'))}`) })).filter({ visible: true }).first().click();
+  await app.settle();
+  await app.page.getByRole('button', { name: /Rooftop set/i }).filter({ visible: true }).last().click();
+  await app.settle();
+  await app.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).last().click();
+  await app.settle();
+  await app.page.getByRole('dialog').getByRole('button', { name: app.t('New rehearsal'), exact: true }).click();
+  await app.settle();
+  // One page on the phone, the composer on wide screens: the songs are counted on both.
+  await expect(app.page.getByText(app.t('{count} songs', { count: 11 })).filter({ visible: true }).last()).toBeVisible();
+  await shot(app, 'setlist-new-rehearsal');
+  await app.page.getByRole('button', { name: app.t('Close rehearsal wizard'), exact: true }).filter({ visible: true }).first().click();
+  await app.settle();
+  await expect(app.page.getByText(app.t('Save this rehearsal as a draft?'))).toHaveCount(0);
+  await expect(app.page.getByRole('heading', { name: /Rooftop set/i }).filter({ visible: true }).first()).toBeVisible();
+});
