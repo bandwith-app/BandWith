@@ -18,7 +18,7 @@ jobs:
       matrix:
         # One server each: the parts run side by side.
         # band, evening, quote, twobands, late: whole days with three people (App 2.0).
-        # songs: a band's week on its songs, its database new too (325 to 336).
+        # songs: a band's week on its songs, its database new too (325 to 337).
         part: [rehearse, stage, newcomer, band, evening, quote, twobands, late, songs]
     runs-on: ubuntu-latest
     timeout-minutes: 60
