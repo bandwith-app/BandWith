@@ -6,6 +6,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useT } from '@/lib/i18n';
 import type { SongContent, SongView } from '@/lib/songFormat';
 import { chordsUsed } from '@/lib/songPage/shapes';
+import { usePencilInHand } from '@/lib/songPage/pencilInHand';
 import { useBandMarks, useGuitarChords } from '@/lib/songPage/prefs';
 import { transposeChord } from '@/lib/transpose';
 
@@ -19,8 +20,10 @@ const CARD_H = 172;
  * with the chords over the words. Moved to another key they are the app's own:
  * a shape drawn by hand can't move.
  */
-export const SongShapes: React.FC<{ content: SongContent; view: SongView | null | undefined; /** Two columns: they stand at the right of the words. */ beside: boolean; /** The song plays, or a finger writes on it: a tap on a chord is a tap on the page. */ off: boolean; children: React.ReactNode }> = ({ content, view, beside, off, children }) => {
+export const SongShapes: React.FC<{ content: SongContent; view: SongView | null | undefined; /** Two columns: they stand at the right of the words. */ beside: boolean; /** The song plays, or a finger writes on it: a tap on a chord is a tap on the page. */ off: boolean; children: React.ReactNode }> = ({ content, view, beside, off: busy, children }) => {
   const t = useT();
+  const pencil = usePencilInHand();
+  const off = busy || pencil;
   const { semitones, flats } = useTranspose();
   const marksOn = useBandMarks();
   const mine = useGuitarChords();

@@ -5,6 +5,7 @@ import { SongBody } from '@/app/components/ui/SongViews';
 import { TransposeProvider } from '@/app/components/ui/Transpose';
 import type { SongView } from '@/lib/songFormat';
 import { keepBandMarks, keepGuitarChords } from '@/lib/songPage/prefs';
+import { PencilInHand } from '@/lib/songPage/pencilInHand';
 import { SONG_PAGE_V2_DEVICE_KEY } from '@/lib/songPageV2';
 import { SongShapes } from '../SongShapes';
 
@@ -98,5 +99,17 @@ describe('a tap on a chord', () => {
     fireEvent.click(chord(0));
     expect(one()).toBeNull();
     expect(page).toHaveBeenCalledTimes(1);
+  });
+  it('with the pencil in hand a tap on a chord writes: no shape', () => {
+    const song = { lyrics: LYRICS, marks: {} };
+    render(
+      <PencilInHand.Provider value>
+        <SongShapes content={song} view="chords" beside={false} off={false}>
+          <SongBody page song={song} view="chords" size={20} />
+        </SongShapes>
+      </PencilInHand.Provider>,
+    );
+    fireEvent.click(chord(0));
+    expect(one()).toBeNull();
   });
 });
