@@ -55,7 +55,7 @@ export const QuoteLeftSheet: React.FC<QuoteLeftSheetProps> = ({ open, onRetry, o
       }
     >
       <div data-testid="quote-left" className="flex items-start gap-3 bw-body-md text-muted-foreground">
-        <AlertCircle className="w-5 h-5 shrink-0 text-warning" aria-hidden />
+        <AlertCircle className="w-5 h-5 shrink-0 text-foreground" aria-hidden />
         <p>
           {failedAgain
             ? t('The quote could not be deleted this time either. Open it to delete it from Quotes.')

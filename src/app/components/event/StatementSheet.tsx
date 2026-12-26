@@ -72,10 +72,10 @@ export const StatementGigList: React.FC<{
                   {[words.day(r.date), bandOf?.(r.eventId), moved ? movedLine(r, status) : statusWord[status]].filter(Boolean).join(' · ')}
                 </span>
                 {moved && r.note && <span className="bw-body-sm text-muted-foreground truncate">{r.note}</span>}
-                {status === 'sent' && !onConfirm && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
+                {status === 'sent' && !onConfirm && <span className="bw-body-sm text-foreground truncate">{t('Not confirmed yet')}</span>}
                 {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>}
                 {canFlag && flaggedAt && (
-                  <span className="bw-body-sm text-warning break-words" data-testid="payout-flagged">
+                  <span className="bw-body-sm text-foreground break-words" data-testid="payout-flagged">
                     {status === 'sent' ? t('You told the admins it hasn’t arrived · {date}', { date: words.day(flaggedAt.slice(0, 10)) }) : t('You reminded the admins · {date}', { date: words.day(flaggedAt.slice(0, 10)) })}
                   </span>
                 )}

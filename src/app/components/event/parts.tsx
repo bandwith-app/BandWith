@@ -91,8 +91,8 @@ export interface ResolvedMember {
 
 export const MEMBER_STATUS: Record<ResolvedMember['status'], { label: string; color: string }> = {
   confirmed: { label: 'CONFIRMED', color: 'var(--success)' },
-  pending: { label: 'PENDING', color: 'var(--warning)' },
-  maybe: { label: 'MAYBE', color: 'var(--warning)' },
+  pending: { label: 'PENDING', color: 'transparent' },
+  maybe: { label: 'MAYBE', color: 'transparent' },
   declined: { label: 'DECLINED', color: 'var(--destructive-solid)' },
 };
 
@@ -154,7 +154,8 @@ export const MemberRow: React.FC<{
       <span
         className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
       >
-        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: status.color }} />
+        {/* No answer yet, or a maybe: an empty dot. */}
+        <span className={cn('w-2 h-2 rounded-full', status.color === 'transparent' && 'border-[1.5px] border-current')} style={{ backgroundColor: status.color }} />
         {shownLabel[status.label] ?? status.label}
       </span>
     </span>
@@ -170,7 +171,9 @@ export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; ahead?: boolea
   const t = useT();
   if (sent && !paid) return <Tag variant="outline">{t('SENT', { context: 'payout' })}</Tag>;
   if (paid) return <Tag variant="accent">{t('PAID')}</Tag>;
-  return <Tag variant="outline">{ahead ? t('COMING UP') : t('OWED', { context: 'payout' })}</Tag>;
+  // Nothing to do about it yet: words, not a pill like a button's.
+  if (ahead) return <span className="bw-label-xs text-muted-foreground">{t('COMING UP')}</span>;
+  return <Tag variant="outline">{t('OWED', { context: 'payout' })}</Tag>;
 };
 
 export const initialsOf = (name: string): string =>
