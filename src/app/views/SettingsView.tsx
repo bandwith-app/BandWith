@@ -4,7 +4,7 @@ import { readLocalPref, loadNotificationPrefs, saveNotificationPref } from '@/li
 import { exportMyData } from '@/lib/services/dataExport';
 import { Toggle, IconButton, NavBackButton, PillButton, Selector, SectionBack } from '@/app/components/bw';
 import { BarTitle } from '@/app/components/bw/BarTitle';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { BrandLogo } from '@/app/components/ui/BrandLogo';
 import {
   Bell,
