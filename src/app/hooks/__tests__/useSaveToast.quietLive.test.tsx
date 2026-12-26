@@ -77,6 +77,22 @@ describe('useSaveToast, Quiet Live', () => {
     expect(result.current[0]?.message).toBe('Undo it?');
   });
 
+  it('one of Live’s own still up when Live closes: what waited comes after it, none is lost', () => {
+    const { result } = renderHook(() => useSaveToast());
+    const live = render(<Live />);
+    act(() => result.current[1]({ message: 'Not saved.', type: 'error' }));
+    act(() => result.current[1]({ message: 'Couldn’t send it.', type: 'error' }));
+    act(() => result.current[1]({ message: 'Couldn’t save your order.', type: 'error', inLive: true }));
+    act(() => live.unmount());
+    const seen: (string | undefined)[] = [];
+    for (let i = 0; i < 4; i++) {
+      seen.push(result.current[0]?.message);
+      act(() => result.current[1](null));
+      act(() => vi.advanceTimersByTime(300));
+    }
+    expect(seen).toEqual(['Couldn’t save your order.', 'Not saved.', 'Couldn’t send it.', undefined]);
+  });
+
   it('Live’s own answer shows over it', () => {
     const { result } = renderHook(() => useSaveToast());
     render(<Live />);

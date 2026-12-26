@@ -51,7 +51,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Silêncio durante o Live",
         items: [
           "Enquanto o Live está aberto, as notificações do BandWith não aparecem nem tocam: elas esperam em Avisos com o número vermelho, e uma linha diz quantas chegaram quando você fecha o Live. Fora do Live é igual enquanto toca uma música, um clique ou uma contagem.",
-          "No Android, toque em **Permitir** ao lado de **Silencie ligações e notificações durante o Live**, uma vez só, e ative o acesso para o BandWith. A partir daí o Não perturbe liga com o Live e desliga depois: ligações e outros apps ficam mudos e fora da tela. Os alarmes ainda tocam.",
+          "No Android, toque em **Permitir** ao lado de **Silencie ligações e notificações durante o Live**, uma vez só, e ative o acesso para o BandWith. A partir daí o Não perturbe liga com o Live e desliga depois: ligações e outros apps ficam mudos. Em um celular mais antigo, uma ligação ainda pode aparecer na tela e, se o seu próprio Não perturbe já estiver ligado, é ele que decide quem pode tocar. Os alarmes ainda tocam.",
           "No iPhone e no iPad, um app não pode ligar o Não Perturbe. Toque em **Como** ao lado de **Silencie as ligações durante o Live**: com esses passos ele liga sozinho sempre que o BandWith está aberto. No iPad, desative também as ligações que vêm do seu iPhone.",
           "No computador, ative você o Não perturbe: uma página da web não consegue silenciar outros programas.",
           "A linha aparece antes da primeira música, nunca sobre uma que já começou. Se você fechar, ela está em **Ajustes** › **Notificações**.",

@@ -35,6 +35,8 @@ const useAsk = () => {
   if (device === 'device') return t('Turn on Do Not Disturb on this device');
   return t('Silence calls during Live');
 };
+/** Android 7 to 9: one Do Not Disturb for everybody, and the person's own stays. */
+const useOwnOn = () => useT()('Your own Do Not Disturb is on. The calls it allows still ring.');
 const isApple = () => ['iphone', 'ipad'].includes(quietDevice());
 
 export function QuietLiveRow({ regia, started, over = false, className }: {
@@ -46,6 +48,7 @@ export function QuietLiveRow({ regia, started, over = false, className }: {
 }) {
   const t = useT();
   const ask = useAsk();
+  const ownOn = useOwnOn();
   const row = useQuietRow({ mixer: !!regia?.on && intoMixer(regia.output), started });
   const [steps, setSteps] = React.useState(false);
   React.useEffect(() => {
@@ -67,7 +70,7 @@ export function QuietLiveRow({ regia, started, over = false, className }: {
   if (over) return null;
   if (!row) return room.current && room.current.song === song ? <div aria-hidden data-quiet-room className="shrink-0" style={{ height: room.current.px }} /> : null;
   const android = quietDevice() === 'android';
-  const button = isApple() ? t('How') : android ? (row === 'off' ? t('Settings') : t('Allow')) : null;
+  const button = isApple() ? t('How') : android ? (row === 'ask' ? t('Allow') : t('Settings')) : null;
   return (
     <div ref={el} data-quiet-live={row} className={cn('flex items-center gap-2 min-w-0 shrink-0', className)}>
       {row === 'quiet' ? <Check aria-hidden className="w-5 h-5 text-white/95 shrink-0" /> : <BellOff aria-hidden className="w-5 h-5 text-white/95 shrink-0" />}
@@ -76,7 +79,9 @@ export function QuietLiveRow({ regia, started, over = false, className }: {
           ? `${t('This device goes quiet in Live.')} ${t('Alarms still ring.')}`
           : row === 'off'
             ? t('Do Not Disturb didn’t turn on: check BandWith in the settings.')
-            : ask}
+            : row === 'own'
+              ? ownOn
+              : ask}
       </p>
       {row !== 'quiet' && button && (
         <button
@@ -161,13 +166,14 @@ export function useQuietReminder(regia: { on: boolean; output: AudioOutput | nul
   const row = useQuietRow({ mixer: regia.on && intoMixer(regia.output), started });
   const known = useQuietKnown();
   const set = useQuietFocusSet();
-  return !row && known !== 'yes' && !set && !started;
+  return !row && known !== 'yes' && known !== 'own' && !set && !started;
 }
 
 /** Settings › Notifications: always there, also once the row in Live was closed. */
 export function QuietLiveSetting() {
   const t = useT();
   const ask = useAsk();
+  const ownOn = useOwnOn();
   const known = useQuietKnown();
   const set = useQuietFocusSet();
   const [steps, setSteps] = React.useState(false);
@@ -188,7 +194,9 @@ export function QuietLiveSetting() {
         ? `${t('Do Not Disturb turns on with Live and off after it.')} ${t('Alarms still ring.')}`
         : known === 'off'
           ? t('Do Not Disturb didn’t turn on: check BandWith in the settings.')
-          : own
+          : known === 'own'
+            ? ownOn
+            : own
       : set
         ? t('You set Do Not Disturb with BandWith. Tap for the steps.')
         : own;
