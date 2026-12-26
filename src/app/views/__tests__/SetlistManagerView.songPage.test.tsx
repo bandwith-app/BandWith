@@ -379,6 +379,8 @@ describe('the screen changes size (a tablet turned, a foldable opened)', () => {
     render(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click((await screen.findAllByText('Valerie'))[0]);
     fireEvent.click(within(await page()).getByRole('button', { name: 'Edit song', hidden: true }));
+    // The pencil opens on what was being read, the words: the title is on Details.
+    fireEvent.click(await screen.findByRole('tab', { name: 'Details' }));
     const title = () => document.querySelector<HTMLInputElement>('[data-editor-title]')!;
     await waitFor(() => expect(title()).toBeTruthy());
     title().focus();
