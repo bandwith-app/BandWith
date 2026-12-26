@@ -1,6 +1,6 @@
-import { LearningCard, SetlistDisplay, SongLine } from '@/app/components/strong/SongRows';
+import { LearningCard, SetlistDisplay, SongFacts } from '@/app/components/strong/SongRows';
 import { songShape } from '@/lib/songShape';
-import { useBandLook, useStrongLook } from '@/lib/strongLook';
+import { useStrongLook } from '@/lib/strongLook';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { raiseAboveOpenPanes, revealMenu, MENU_SCROLL_MARGIN } from '@/lib/raiseLayer';
@@ -251,7 +251,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
   const strongOn = useStrongLook(selectedBand?.id);
-  const lookOf = useBandLook();
   // No real band (src/lib/bandFeatures.ts): there is no band library to load,
   // ever. Songs only need a place to be kept: when the personal band exists,
   // this is one of the gates to lift.
@@ -1698,10 +1697,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const editorDrawn = strongSet
     ? editorBlocks.flatMap((b, i) => b.songs.map((it) => {
         const song = songsById.get(it.songId);
-        return { title: song?.title ?? '', seconds: song?.duration_seconds || 0, shape: songShape(song), setNumber: i + 1 };
+        return { title: song?.title ?? '', seconds: song?.duration_seconds || 0, setNumber: i + 1 };
       }))
     : [];
-  const editorLongest = Math.max(0, ...editorDrawn.map((x) => x.seconds));
   /** The website's lines under the title, as far as they still hold. */
   const aboutText = fromSite && fromSite.id === editingSetlistId
     ? siteAboutText(fromSite.about, editorBlocks.filter((b) => b.songs.length).length)
@@ -1913,8 +1911,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   // strong_look, phones: one song large, the others flat with their shape. Tablets and the Duo keep the list as it is.
   const strong = strongOn && !hubShell;
-  const bandLook = lookOf(selectedBand?.id);
-  const longestSong = strong ? Math.max(0, ...filteredSongs.map((x) => x.duration_seconds || 0)) : 0;
   const learning = strong && viewMode === 'songs' && !all && !mine && !searchQuery ? shownSongs.filter((x) => x.status === 'learning') : [];
   // The first with a shape to show, else the first.
   const toLearn = learning.find((x) => x.duration_seconds && songShape(x)) ?? learning[0];
@@ -1923,10 +1919,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       type="button"
       aria-label={isAdmin ? `${t('Suggestions from members')}, ${pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions })}` : t('My suggestions')}
       onClick={() => openSongSuggestions({ bandId: selectedBand?.id })}
-      className="relative ml-auto h-9 px-3 rounded-full bg-card inline-flex items-center gap-2 bw-label-sm cursor-pointer after:absolute after:-inset-y-1 after:inset-x-0"
+      className="relative h-9 px-3 rounded-full border-[1.5px] border-foreground inline-flex items-center gap-2 bw-label-sm cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
     >
-      <MessageSquare className="w-4 h-4" aria-hidden />
-      {isAdmin ? <span aria-hidden className="min-w-5 h-5 px-1 rounded-full bg-accent text-accent-foreground inline-flex items-center justify-center bw-label-xs">{pendingSuggestions}</span> : <span>{pendingSuggestions > 0 ? pendingSuggestions : t('Suggestions')}</span>}
+      <MessageSquare className="w-4 h-4 shrink-0" aria-hidden />
+      <span aria-hidden>{isAdmin ? (pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions })) : t('My suggestions')}</span>
     </button>
   ) : null;
 
@@ -2065,11 +2061,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {toLearn && (
               <LearningCard
                 title={toLearn.title}
-                line={[toLearn.artist, toLearn.key, toLearn.bpm ? `${toLearn.bpm} BPM` : null].filter(Boolean).join(' · ') || t('Unknown artist')}
+                line={<SongFacts artist={toLearn.artist} songKey={toLearn.key} bpm={toLearn.bpm} />}
                 seconds={toLearn.duration_seconds}
                 shape={songShape(toLearn)}
                 count={learning.length}
-                look={bandLook}
                 onOpen={() => openSongRow(toLearn, false)}
               />
             )}
@@ -2191,20 +2186,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         ) : strong ? (
                           <div data-repertoire-row={rowState(song.id) ?? ''} className="flex items-center gap-3 py-2">
                             <IconButton label={t('Play {title}', { title: song.title })} size="sm" icon={<Play />} disabled={!canPlay} onClick={() => handlePlaySong(song, true)} />
-                            <button type="button" onClick={() => openSongRow(song, false)} data-testid="rep-song-row" className="flex-1 min-w-0 flex flex-col gap-1 text-left active:opacity-70">
-                              <span className="w-full flex items-baseline gap-3">
-                                <span className="flex-1 min-w-0 truncate [font-family:var(--font-display)] font-bold text-[19px] leading-[1.15] tracking-[-0.02em]">{song.title}</span>
-                                <span className="bw-label-md shrink-0">{formatClock(song.duration_seconds)}</span>
+                            <button type="button" onClick={() => openSongRow(song, false)} data-testid="rep-song-row" className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left active:opacity-70">
+                              <span className="flex-1 min-w-0 flex flex-col gap-1.5">
+                                <span className="line-clamp-2 [overflow-wrap:anywhere] [font-family:var(--font-display)] font-bold text-[20px] leading-[1.15] tracking-[-0.02em]">{song.title}</span>
+                                <span className="flex items-center gap-1.5 min-w-0 bw-label-xs text-muted-foreground">
+                                  {(song.status === 'suggested' || song.status === 'learning') && <span className="shrink-0 text-foreground">{song.status === 'suggested' ? t('Suggested') : t('Learning')} ·</span>}
+                                  <span className="truncate"><SongFacts artist={song.artist} songKey={song.key} bpm={song.bpm} /></span>
+                                </span>
+                                {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
+                                <RowState state={rowState(song.id)} />
                               </span>
-                              <span className="w-full flex items-center gap-2">
-                                {song.status === 'suggested' && <Tag variant="outline">{t('Suggested')}</Tag>}
-                                {song.status === 'learning' && <Tag>{t('Learning')}</Tag>}
-                                <span className="flex-1 min-w-0 bw-body-sm text-muted-foreground truncate">{[song.artist, song.key].filter(Boolean).join(' · ') || t('Unknown artist')}</span>
-                                {song.bpm ? <span className="bw-label-xs text-muted-foreground shrink-0">{song.bpm} BPM</span> : null}
-                              </span>
-                              <SongLine seconds={song.duration_seconds} shape={songShape(song)} longest={longestSong} look={bandLook} cols={92} />
-                              {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
-                              <RowState state={rowState(song.id)} />
+                              {!!song.duration_seconds && <span className="bw-label-md shrink-0">{formatClock(song.duration_seconds)}</span>}
+                              <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
                             </button>
                           </div>
                         ) : (
@@ -2866,7 +2859,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
-                      {strongSet && <SetlistDisplay songs={editorDrawn} look={lookOf(editorBandRef.current.id)} />}
+                      {strongSet && <SetlistDisplay songs={editorDrawn} />}
                       <div className={cn('flex items-baseline justify-between gap-3', strongSet && 'sr-only')}>
                         <h2 className="bw-label-sm text-muted-foreground">{editorItems.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorItems.length })}</h2>
                         {editorSongs.length > 0 && (
@@ -2927,7 +2920,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               onClick={() => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') })}
                               className="min-w-11 min-h-11 px-1 shrink-0 flex items-center justify-end bw-label-sm"
                             >
-                              {tag}
+                              {strongSet ? <span className="h-7 min-w-10 px-2 rounded-full border border-foreground inline-flex items-center justify-center">{tag}</span> : tag}
                             </button>
                           ) : (
                             <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-sm">{tag}</span>
@@ -2952,12 +2945,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                   <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>
                                 )}
                               </span>
-                              {strongSet ? (
-                                <span className="shrink-0 w-[84px] flex flex-col items-end gap-1.5">
-                                  <span className="bw-label-sm tabular-nums">{formatClock(song?.duration_seconds)}</span>
-                                  {song && <SongLine className="w-full" cols={26} seconds={song.duration_seconds} shape={songShape(song)} longest={editorLongest} look={lookOf(editorBandRef.current.id)} />}
-                                </span>
-                              ) : <span className="bw-label-sm shrink-0 tabular-nums">{formatClock(song?.duration_seconds)}</span>}
+                              <span className="bw-label-sm shrink-0 tabular-nums">{formatClock(song?.duration_seconds)}</span>
                             </>
                           );
                         }}

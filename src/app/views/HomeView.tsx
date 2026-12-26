@@ -47,7 +47,7 @@ import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
-import { useStrongLook } from '@/lib/strongLook';
+import { calmMarks, useStrongLook } from '@/lib/strongLook';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
@@ -382,11 +382,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const t = useT();
   // Use the band context for role, fall back to prop for backwards compatibility
   const { isAdmin: isAdminFromContext, selectedBand: contextBand, bands: myBands } = useBand();
+  const strong = useStrongLook(contextBand?.id);
   // People in several bands: whose event it is, on Next up and Coming up (lib/bandColor).
-  const myBandMarks = useMemo(() => bandMarks(myBands), [myBands]);
+  const myBandMarks = useMemo(() => (strong ? calmMarks(bandMarks(myBands)) : bandMarks(myBands)), [myBands, strong]);
   const bandMarkOf = (event: any) => (event?.band_id ? myBandMarks[event.band_id] : undefined);
   const isAdmin = isAdminFromContext ?? _isAdminProp;
-  const strong = useStrongLook(contextBand?.id);
   // Laptop pose: the Band desk covers the whole screen, so the Home under it
   // is out of reach (no taps, focus or screen reader), not just out of sight.
   const underDesk = useLaptopPose();

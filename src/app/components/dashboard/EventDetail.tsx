@@ -150,12 +150,10 @@ import { READINESS_ROW_ACTION, ReadinessSection } from '@/app/components/event/R
 import { eventPrimary } from '@/lib/eventPrimary';
 import type { ReadinessKey } from '@/lib/readiness';
 import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
-import { BandChip } from '@/app/components/strong/BandChip';
 import { CardGrow, cardLeft } from '@/app/components/strong/CardGrow';
 import { BigDate } from '@/app/components/strong/BigDate';
 import { MusicDisplay } from '@/app/components/strong/MusicDisplay';
-import { useBandLook, useStrongLook } from '@/lib/strongLook';
-import { songShape } from '@/lib/songShape';
+import { useStrongLook } from '@/lib/strongLook';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
 import {
   dayBefore,
@@ -416,6 +414,9 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
 };
 
 /** The date and hours in the hero; with onEdit (a rehearsal's admins) a tap changes them. */
+/** strong_look: what is only to read, one line of words with a dot between them. */
+const FACTS = "flex items-center gap-x-1.5 gap-y-1 flex-wrap [&>span:not(:last-child)]:after:content-['·'] [&>span:not(:last-child)]:after:pl-0.5";
+
 const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => void }> = ({ onEdit, children, ...rest }) => {
   const t = useT();
   const look = 'mt-1.5 min-h-5 px-2 py-1 rounded-[4px] bw-label-xs max-w-full text-left';
@@ -532,7 +533,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const railChrome = useRailOwnsChrome();
   const { selectedBand, bands } = useBand();
   const strong = useStrongLook(event.band_id);
-  const bandLook = useBandLook()(event.band_id);
   const [grownFrom] = useState(() => (strong ? cardLeft([event.eventId, event.id]) : null));
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Counts the times this detail was closed. ACCEPT / DECLINE close it at
@@ -2431,11 +2431,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           set.songs.map((sg) => ({ ...((sg.source ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1 })),
         )
     : setlistSongs;
-  // The same songs as drawn: their length and their sections, as saved.
-  const displaySongs = previewSongs.map((s) => {
-    const row = s as PreviewSong & { lyrics?: string | null; chart?: unknown; chord_chart?: unknown };
-    return { title: s.title, seconds: parseDurationSeconds(s.duration), shape: songShape(row), setNumber: s.setNumber };
-  });
+  // The same songs as drawn: their length, as saved.
+  const displaySongs = previewSongs.map((s) => ({ title: s.title, seconds: parseDurationSeconds(s.duration), setNumber: s.setNumber }));
   /** The setlist sheet: the editor ('edit', admins) or the whole list read-only ('view', "+ N more songs"). */
   const openSetlistSheet = (mode: 'edit' | 'view') => {
     setSetlistViewOnly(mode === 'view');
@@ -2625,7 +2622,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // A repeating rehearsal: this date only, or the whole series (audit 05 #4).
   const repeatingRehearsal = isRehearsal && !!event.is_recurring && !!event.recurrence_rule;
 
-  const chip = (label: React.ReactNode, style: React.CSSProperties, key?: React.Key, extra?: string) => (
+  const chip = (label: React.ReactNode, style: React.CSSProperties, key?: React.Key, extra?: string) => strongGig ? (
+    // A fact, not a button: words, no pill.
+    <span key={key} className={cn('bw-label-sm inline-flex items-center gap-1 whitespace-nowrap', extra)}>
+      {label}
+    </span>
+  ) : (
     <span
       key={key}
       className={cn('h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap', extra)}
@@ -2705,11 +2707,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             setIsStageOpen(true);
           }}
           aria-label={openStageLabel}
-          className="min-h-11 pl-2 pr-3 -mr-1 rounded-full flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
+          className={cn('rounded-full flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer', strongHero ? "relative h-9 pl-2.5 pr-3.5 border-[1.5px] border-current after:absolute after:-inset-1.5 after:content-['']" : 'min-h-11 pl-2 pr-3 -mr-1')}
           style={isGigDay ? heroChipStyle : undefined}
         >
           {/* A visible word (audit 12-15 C-9): a bare Play triangle read as "play the audio". */}
-          <Play className="w-5 h-5" />
+          <Play className={strongHero ? 'w-4 h-4' : 'w-5 h-5'} />
           <span aria-hidden className="bw-label-sm">{t('Live')}</span>
         </button>
       )}
@@ -2763,7 +2765,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const musicDisplay = showMusic ? (
     <div {...spot('details')} data-spot-around className={cn(dayView && '-mt-4')}>
       <MusicDisplay
-        look={bandLook}
         fact={setlistFact}
         detail={[totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : '', noLengthText].filter(Boolean).join(' · ')}
         onOpenSetlist={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
@@ -3662,6 +3663,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // ─── The hero's pieces, each written once (the stronger look places them its own way) ───
   const heroChips = (
     <>
+      {strongGig && !isPersonalGig && event.band_name && chip(<span className="truncate">{event.band_name}</span>, heroTintStyle, 'band', 'min-w-0 max-w-full')}
       {chip(primaryChip, heroChipStyle)}
       {/* On the day "You're in" says it: a gig still open to be called off has its own chip. */}
       {statusChips.filter((tag) => !(dayView && answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, heroChipStyle, `s-${i}`))}
@@ -3683,13 +3685,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             )
           : null}
       {answerInHero && (
-        <span data-testid="ed-gig-answered" {...spot('answer')} className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap" style={heroChipStyle}>
+        <span data-testid="ed-gig-answered" {...spot('answer')} className={cn('inline-flex items-center gap-1 whitespace-nowrap', strongGig ? 'bw-label-sm' : 'h-4 px-1.5 rounded-full bw-label-xs')} style={strongGig ? undefined : heroChipStyle}>
           <Check className="w-3 h-3" aria-hidden />
           {t("You're in")}
         </span>
       )}
       {!isPersonalGig && subTypeEyebrow && chip(subTypeEyebrow, heroTintStyle)}
-      {!isPersonalGig && event.band_name && (strongGig ? <BandChip look={bandLook} name={event.band_name} size="xs" quiet={heroTintStyle} /> : chip(event.band_name, heroTintStyle, undefined, 'truncate max-w-[140px]'))}
+      {!strongGig && !isPersonalGig && event.band_name && chip(event.band_name, heroTintStyle, undefined, 'truncate max-w-[140px]')}
     </>
   );
   const heroSettingAsk = (
@@ -3700,7 +3702,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           type="button"
           onClick={() => openEdit('venue')}
           data-testid="ed-setting-ask"
-          className="relative h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer border border-current after:absolute after:-inset-3 after:content-['']"
+          className={cn("relative rounded-full inline-flex items-center gap-1 whitespace-nowrap cursor-pointer border border-current after:absolute after:content-['']", strongHero ? 'h-7 px-2.5 bw-label-sm after:-inset-2' : 'h-4 px-1.5 bw-label-xs after:-inset-3')}
         >
           <Plus className="w-2.5 h-2.5" aria-hidden />
           {t('Indoor or outdoor?')}
@@ -3731,6 +3733,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         title={hasValidLocation ? t('Open {place} in Maps', { place: fullLocationQuery }) : t('Venue TBD')}
         className={cn(
           'group inline-flex items-center gap-1 text-left max-w-full',
+          strongHero && "relative min-w-0 after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']",
           hasValidLocation ? 'cursor-pointer active:opacity-70' : 'cursor-default opacity-75'
         )}
       >
@@ -3738,13 +3741,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         <span
           className={cn(
             'bw-label-md truncate',
-            hasValidLocation && 'underline decoration-dotted decoration-1 underline-offset-[3px]'
+            hasValidLocation && !strongHero && 'underline decoration-dotted decoration-1 underline-offset-[3px]'
           )}
         >
           {venueShown}
         </span>
         {hasValidLocation && (
-          <span className="inline-flex items-center gap-0.5 shrink-0 px-1.5 h-[18px] rounded-full border border-current/40 bw-label-xs opacity-85">
+          <span className={cn('inline-flex items-center gap-0.5 shrink-0 rounded-full border bw-label-xs', strongHero ? 'px-2.5 h-7 ml-1 border-current' : 'px-1.5 h-[18px] border-current/40 opacity-85')}>
             {t('MAP')}
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
           </span>
@@ -3757,10 +3760,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           onClick={() => openEdit('venue')}
           aria-label={t('Edit venue')}
           title={t('Edit venue')}
-          className="w-8 h-8 -my-2 shrink-0 rounded-full inline-flex items-center justify-center cursor-pointer active:opacity-70"
+          className="relative w-8 h-8 -my-2 shrink-0 rounded-full after:absolute after:-inset-1.5 after:content-[''] inline-flex items-center justify-center cursor-pointer active:opacity-70"
         >
-          <span className="w-[22px] h-[22px] rounded-full inline-flex items-center justify-center" style={heroTintStyle}>
-            <Pencil className="w-3 h-3" aria-hidden />
+          <span className={cn('rounded-full inline-flex items-center justify-center', !strongHero && 'w-[22px] h-[22px]')} style={strongHero ? undefined : heroTintStyle}>
+            <Pencil className={strongHero ? 'w-4 h-4' : 'w-3 h-3'} aria-hidden />
           </span>
         </button>
       )}
@@ -3814,6 +3817,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         onAnimationComplete={measureToastClear}
         // Until it is ready its spots answer nobody, not another page's ask either.
         {...spotScope(spotsReady ? event.eventId : 'loading')}
+        data-strong={strongGig || undefined}
         className="bw-pane-detail bw-event-detail fixed inset-0 z-[90] flex flex-col overflow-hidden bg-background text-foreground select-none"
         // iPhone Duo: the event colour runs under the rail (Figma "Event detail").
         style={railChrome ? { backgroundColor: theme.accentColor } : undefined}
@@ -3895,11 +3899,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {strongHero ? (
                 <>
-                  <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={112} />
-                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={[40, 36, 32, 28]} maxLines={2} wholeWords expandable className="bw-display-lg" />
-                  <div className="flex items-center gap-1 flex-wrap">
-                    {heroChips}
-                  </div>
+                  <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
+                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={[28, 24, 21]} maxLines={2} wholeWords expandable className="bw-display" />
+                  <div className={cn('-mt-1', FACTS)}>{heroChips}</div>
                   <div className="flex items-end justify-between gap-3">
                     <div {...spot('details', null, 'date')} className="flex-1 min-w-0 flex flex-col items-start gap-1">{heroVenue}</div>
                     <div className="shrink-0">{heroAside}</div>
@@ -3910,12 +3912,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {/* Chips + title | dot-matrix date */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
-                  <div className="flex items-center gap-1 flex-wrap">
+                  <div className={strongGig ? FACTS : 'flex items-center gap-1 flex-wrap'}>
                     {heroChips}
                     {heroSettingAsk}
                   </div>
 
-                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={FIT.stage} maxLines={3} wholeWords expandable className="bw-display-lg" />
+                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig ? [28, 24, 21] : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
                 </div>
 
                 <div
@@ -3944,7 +3946,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     {...spot('details', null, 'date')}
                     // A rehearsal has no time tiles: its hours are changed here.
                     onEdit={isRehearsal ? editTimes : undefined}
-                    style={heroTintStyle}
+                    // Only to read: no pill around it.
+                    style={strongGig ? { padding: 0 } : heroTintStyle}
                   >
                     <span className="whitespace-nowrap">{heroDatePart}</span>
                     {/* On the day the card right under it has the times. */}

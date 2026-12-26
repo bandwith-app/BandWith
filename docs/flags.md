@@ -215,8 +215,8 @@ On: the Repertoire has two places, the band's and My songs; a search looks in bo
 
 ## Rollout flag: `strong_look` (per band, OFF by default)
 
-The stronger look (2.0): on phones, Home, a band's gig and the Repertoire have one large thing each (the date, what comes next, the song being learned), the band's color on its name and on its music, and the music drawn as a line of dots. Same functions and same ways in; tablets and the open Duo keep their layout. Same system and statements as `song_page_v2`, key `strong_look`; no migration. On a test device: localStorage `bw-strong-look` = `on` or `off`.
+The stronger look (2.0): on phones, Home, a band's gig and the Repertoire have one large thing each (the date, what comes next, the song being learned), and the setlist is drawn as a line of dots, each song as wide as it lasts with its number under it. Same functions and same ways in; tablets and the open Duo keep their layout. Same system and statements as `song_page_v2`, key `strong_look`; no migration. On a test device: localStorage `bw-strong-look` = `on` or `off`.
 
-- The color is the one the band already has in Calendar and Home (`src/lib/bandColor.ts`): chosen by an admin, else always the same for that band. With one band and none chosen the music is black or white.
-- A song's shape comes from its chart, else from the headings of its lyrics (`src/lib/songShape.ts`). No named parts: a flat line. No length: small dots in a setlist, no line in a list. Nothing is guessed.
-- "All my bands" reads the songs whole while it is on (their parts are in the chart and the lyrics), instead of the short list columns. Before it goes to everyone, save the shape with the song.
+- What can be touched: a filled or outlined button does something; an arrow opens a page; a pencil changes that thing; everything else is words to read.
+- Bands are told apart only where they are mixed (Home, "All my bands"), by a small mark beside the name, from a calm set (`CALM_COLORS` in `src/lib/strongLook.ts`) drawn in place of the saved color. The saved color is not changed.
+- Too few lengths for a line (more than one song in five without): the songs are counted instead. A song's parts are shown only when the band named them (chart, or headings of the lyrics). Nothing is guessed.

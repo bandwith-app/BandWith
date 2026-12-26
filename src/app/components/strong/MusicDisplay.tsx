@@ -5,41 +5,41 @@ import { timeTileParts } from '@/app/components/event/format';
 import { durationLabel } from '@/lib/gigDuration';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
-import { canDraw, type SongShape } from '@/lib/songShape';
+import { canDraw } from '@/lib/songShape';
 import { DotText } from '@/app/components/bw/DotText';
-import type { BandLook } from '@/lib/strongLook';
 import { MusicDots } from './MusicDots';
 
 export interface DisplaySong {
   title: string;
   seconds: number;
-  shape: SongShape | null;
   setNumber?: number;
 }
 
 /** Black in both themes: where the app shows music (the live screen, the player), and only there. */
 export const DISPLAY = 'dark bg-sheet text-sheet-foreground';
+/** The music on it: the page's off-white, a step quieter than the words. */
+export const MUSIC = 'text-[color:var(--bw-music,#BDBAB4)]';
 
-/** Each set as long as its music, all on one scale. */
-export const SetLines: React.FC<{ songs: DisplaySong[]; look: BandLook; cols?: number; sweep?: boolean }> = ({ songs, look, cols, sweep }) => {
+/** Each set on its line, as long as its music, its songs by number: all on one scale. */
+export const SetLines: React.FC<{ songs: DisplaySong[]; sweep?: boolean }> = ({ songs, sweep }) => {
   const t = useT();
-  const sets = new Map<number, DisplaySong[]>();
-  for (const s of songs) sets.set(s.setNumber ?? 1, [...(sets.get(s.setNumber ?? 1) ?? []), s]);
+  const sets = new Map<number, { size: number; label: string }[]>();
+  songs.forEach((s, i) => sets.set(s.setNumber ?? 1, [...(sets.get(s.setNumber ?? 1) ?? []), { size: s.seconds, label: String(i + 1) }]));
   const rows = [...sets.entries()].sort(([a], [b]) => a - b);
-  const lengthOf = (list: DisplaySong[]) => list.reduce((n, s) => n + s.seconds, 0);
+  const lengthOf = (list: { size: number }[]) => list.reduce((n, s) => n + s.size, 0);
   const longest = Math.max(...rows.map(([, list]) => lengthOf(list)));
   return (
-    <span className="flex flex-col gap-2 w-full" style={{ '--dot-off': 'rgba(255,255,255,0.16)' } as React.CSSProperties}>
+    <span className="flex flex-col gap-1.5 w-full">
       {rows.map(([n, list]) => (
-        <span key={n} className="flex items-center gap-3 w-full">
+        <span key={n} className="flex items-start gap-3 w-full">
           {rows.length > 1 && (
             <span className="w-[46px] shrink-0 flex flex-col gap-1">
               <span className="bw-label-xs">{t('Set {n}', { n })}</span>
               {lengthOf(list) > 0 && <span className="bw-label-xs text-muted-foreground normal-case">{durationLabel(Math.round(lengthOf(list) / 60), t)}</span>}
             </span>
           )}
-          <span className="flex-1 min-w-0" style={{ color: look.ink?.onDark ?? '#FFFFFF' }}>
-            <MusicDots songs={list} seconds={longest} cols={cols ?? (rows.length > 1 ? 56 : 66)} grid sweep={sweep} />
+          <span className={cn('flex-1 min-w-0', MUSIC)}>
+            <MusicDots pieces={list} total={longest} cols={rows.length > 1 ? 52 : 62} sweep={sweep} />
           </span>
         </span>
       ))}
@@ -99,53 +99,53 @@ export interface DisplayTime {
 }
 
 /**
- * The night and its music, on one black display: the times in their order,
- * then the setlist as it will sound. It holds what were three time tiles and
- * the setlist's, with the same two ways in.
+ * The night and its music, on one black display: the times in their order
+ * (facts, and one pencil that changes them), then the setlist, which opens
+ * whole from its arrow. It holds what were three time tiles and the setlist's.
  */
 export const MusicDisplay: React.FC<{
   times?: DisplayTime[];
   onEditTimes?: () => void;
   songs: DisplaySong[];
-  look: BandLook;
   /** "11 songs · 38 min"; null: still being read. */
   fact: string | null;
   /** What stands beside the number of songs when they can't be drawn: "11 min · 9 with no length". */
   detail?: string;
   onOpenSetlist: () => void;
-}> = ({ times = [], onEditTimes, songs, look, fact, detail, onOpenSetlist }) => {
+}> = ({ times = [], onEditTimes, songs, fact, detail, onOpenSetlist }) => {
   const t = useT();
   const drawn = canDraw(songs);
   const counted = !drawn && songs.length > 0;
   const way = (
     <span aria-hidden className="flex items-center gap-2 bw-label-xs text-muted-foreground">
       {t('Setlist')}
-      <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+      <ArrowUpRight className="w-[18px] h-[18px] shrink-0 text-foreground" />
     </span>
   );
-  const Times = onEditTimes ? 'button' : 'div';
   return (
     <section data-testid="music-display" className={cn(DISPLAY, 'rounded-[24px] overflow-hidden')}>
       {times.length > 0 && (
-        <Times
-          {...(onEditTimes ? { type: 'button' as const, onClick: onEditTimes, 'aria-label': `${times.map((x) => `${x.label} ${x.value}`).join(', ')} · ${t('Edit date & times')}` } : {})}
-          className={cn('relative w-full px-4 pt-3.5 pb-2.5 grid gap-2 text-left', onEditTimes && 'cursor-pointer active:opacity-80')}
-          style={{ gridTemplateColumns: `repeat(${times.length}, minmax(0, auto))`, justifyContent: 'space-between' }}
-        >
-          {times.map((x) => {
-            const [main, suffix] = timeTileParts(x.value);
-            return (
-              <span key={x.key} {...x.spot} className="flex flex-col gap-1.5 min-w-0">
-                <span className="bw-label-xs text-muted-foreground truncate">{x.label}</span>
-                <span className="flex items-baseline gap-1 whitespace-nowrap">
-                  <span className="bw-num !text-[20px]">{main}</span>
-                  {suffix && <span className="bw-label-xs">{suffix}</span>}
-                </span>
-              </span>
-            );
-          })}
-          {onEditTimes && <Pencil className="absolute right-3.5 top-3.5 w-3 h-3 text-muted-foreground" aria-hidden />}
-        </Times>
+        <div className="relative w-full px-4 pt-3 pb-2.5 flex items-end gap-2">
+          <dl className="flex-1 min-w-0 flex justify-between gap-2">
+            {times.map((x) => {
+              const [main, suffix] = timeTileParts(x.value);
+              return (
+                <div key={x.key} {...x.spot} className="flex flex-col gap-1.5 min-w-0">
+                  <dt className="bw-label-xs text-muted-foreground truncate">{x.label}</dt>
+                  <dd className="flex items-baseline gap-0.5 whitespace-nowrap">
+                    <span className="bw-num !text-[18px]">{main}</span>
+                    {suffix && <span className="bw-label-xs">{suffix}</span>}
+                  </dd>
+                </div>
+              );
+            })}
+          </dl>
+          {onEditTimes && (
+            <button type="button" onClick={onEditTimes} aria-label={t('Edit date & times')} title={t('Edit date & times')} className="relative shrink-0 w-6 h-6 -mr-1 flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-2.5 after:content-['']">
+              <Pencil className="w-4 h-4" aria-hidden />
+            </button>
+          )}
+        </div>
       )}
       <button
         type="button"
@@ -154,7 +154,7 @@ export const MusicDisplay: React.FC<{
           haptic.tap();
           onOpenSetlist();
         }}
-        className={cn('w-full min-h-[58px] px-4 pb-3.5 pt-2.5 flex flex-col gap-2.5 text-left cursor-pointer active:opacity-80', times.length > 0 && 'border-t border-border')}
+        className={cn('w-full min-h-[58px] px-4 pb-2.5 pt-2.5 flex flex-col gap-2 text-left cursor-pointer active:opacity-80', times.length > 0 && 'border-t border-border')}
       >
         <span className="sr-only">{t('Setlist')}</span>
         {counted ? (
@@ -165,7 +165,7 @@ export const MusicDisplay: React.FC<{
             {way}
           </span>
         )}
-        {drawn && <SetLines songs={songs} look={look} sweep />}
+        {drawn && <SetLines songs={songs} sweep />}
       </button>
     </section>
   );

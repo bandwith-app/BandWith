@@ -19,8 +19,6 @@ import { eventKindOf, type EventKind } from '@/app/components/bw/EventMark';
 import { BandDot } from '@/app/components/bw/BandDot';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import type { BandMark } from '@/lib/bandColor';
-import { BAND_INKS } from '@/lib/strongLook';
-import { BandChip } from '@/app/components/strong/BandChip';
 import { leaveCard } from '@/app/components/strong/CardGrow';
 import { BigDate } from '@/app/components/strong/BigDate';
 import { NextStep } from '@/app/components/strong/NextStep';
@@ -165,16 +163,30 @@ export const NextUpCard: React.FC<{
     >
       <div className="flex items-start gap-3">
         <div className="flex-1 min-w-0 flex flex-col gap-3" data-day-head={day ? '' : undefined}>
+          {strong ? (
+            // Facts, not buttons: words on one line.
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 bw-label-sm [&>span:not(:last-child)]:after:content-['·'] [&>span:not(:last-child)]:after:pl-1.5">
+              <span>{typeLabel}</span>
+              {until ? <span>{t('Until {time}', { time: until })}</span> : isToday ? <span>{t('Today')}</span> : statusLabel && <span>{statusLabel}</span>}
+              {band && (
+                <span data-band-chip className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
+                  <BandDot color={band.color} />
+                  <span className="min-w-0 truncate">{band.name}</span>
+                </span>
+              )}
+            </div>
+          ) : (
           <div className="flex flex-wrap gap-2">
             <Tag solid>{typeLabel}</Tag>
             {until ? <Tag>{t('Until {time}', { time: until })}</Tag> : day ? <Tag>{day.when}</Tag> : isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
-            {strong && band ? <BandChip look={{ name: band.name, color: band.color, ink: BAND_INKS[band.color.key], many: true }} size="md" /> : band && (
+            {band && (
               <span data-band-chip className={cn('inline-flex items-center gap-1.5 h-7 px-3 rounded-full bw-label-sm min-w-0 max-w-full', INK_SOFT)}>
                 <BandDot color={band.color} />
                 <span className="min-w-0 truncate">{band.name}</span>
               </span>
             )}
           </div>
+          )}
           {strong && (steps.length > 0 ? <NextStep steps={steps} rehearsal={isRehearsal} personal={kind === 'personal'} /> : <BigDate date={event.date} size={84} grid={false} />)}
           <FitText as="h3" text={event.title || t('Untitled Event')} sizes={day ? DAY_TITLE : strong ? STRONG_TITLE : FIT.display} maxLines={2} wholeWords className="bw-display-lg uppercase leading-[0.95]" data-day-title={day ? '' : undefined} style={day ? ({ '--longest': longestWord(event.title || t('Untitled Event')) } as React.CSSProperties) : undefined} />
         </div>
@@ -219,7 +231,13 @@ export const NextUpCard: React.FC<{
                   </span>
                 ))}
               </span>
-              <span className="bw-label-sm">{t('{done} of {total} in', places)}</span>
+              {steps.length > 0 ? (
+                // On the day the faces and what is ready share a line.
+                <span className="bw-label-sm">
+                  <span aria-hidden>{places.done}/{places.total}</span>
+                  <span className="sr-only">{t('{done} of {total} in', places)}</span>
+                </span>
+              ) : <span className="bw-label-sm">{t('{done} of {total} in', places)}</span>}
             </span>
           )}
           {readiness && (
@@ -227,7 +245,7 @@ export const NextUpCard: React.FC<{
             <button
               type="button"
               onClick={onOpenReadiness ?? onOpen}
-              className={cn('min-h-11 -my-3 flex items-center gap-2 text-left', steps.length > 0 && going.length > 0 && 'flex-1 basis-[9.5rem] min-w-0 justify-end', 'bw-label-sm rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]')}
+              className={cn('min-h-11 -my-3 flex items-center gap-2 text-left', steps.length > 0 && going.length > 0 && 'flex-1 basis-[9.5rem] min-w-0 justify-between pl-2', 'bw-label-sm rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]')}
             >
               <MetaLine
                 text={[
