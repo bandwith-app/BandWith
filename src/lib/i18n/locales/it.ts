@@ -9042,6 +9042,7 @@ const dict: Dictionary = {
   "That’s a repeat: it’s under Repeats.": "È un ritornello: sta sotto Ritornelli.",
   "Sign: {sign}": "Segno: {sign}",
   "Sign: {sign}. Change it on the chart": "Segno: {sign}. Cambialo nella griglia",
+  "Your own signs stay": "I tuoi segni restano",
   "Your signs stay in your song": "I tuoi segni restano nella tua canzone",
   "Chords and signs of {name}": "Accordi e segni di {name}",
   "What the band wrote on the song": "Quello che la band ha scritto sul brano",
