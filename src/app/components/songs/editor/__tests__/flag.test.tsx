@@ -42,5 +42,5 @@ it('on: the one editor, from the song’s Options', async () => {
   await waitFor(() => expect(screen.getByTestId('song-editor').querySelector('[data-editor-tabs]')).toBeTruthy());
   const editor = screen.getByTestId('song-editor');
   expect(editor.textContent).not.toContain('Expert');
-  expect([...editor.querySelectorAll('[role="tab"]')].map((x) => x.textContent)).toEqual(['Details', 'Lyrics & chords']);
+  expect([...editor.querySelectorAll('[role="tab"]')].map((x) => x.textContent)).toEqual(['Details', 'Lyrics & chords', 'Chart']);
 });

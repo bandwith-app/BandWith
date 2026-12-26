@@ -91,6 +91,9 @@ describe('arrangement: matched to the chart as it is now', () => {
     expect(arrangementOrder({ v: 1, order: [{ at: 9, label: 'Bridge' }, { at: 0, label: 'Verse' }] }, sections)).toEqual([0]);
     expect(arrangementOrder({ v: 1, order: [{ at: 9, label: 'Bridge' }] }, sections)).toBeNull();
   });
+  it('"Verse 1" written once as "Verse", with a repeat: the same place still plays it', () => {
+    expect(arrangementOrder({ v: 1, order: [{ at: 0, label: 'Verse 1' }, { at: 2, label: 'Verse 2' }, { at: 1, label: 'Solo 1' }] }, sections)).toEqual([0, 2]);
+  });
   it('the order as written is no arrangement', () => {
     expect(arrangementOrder({ v: 1, order: sections.map((s, i) => ({ at: i, label: s.label })) }, sections)).toBeNull();
   });
