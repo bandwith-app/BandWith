@@ -4076,7 +4076,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               <div className="flex items-center justify-between gap-2 h-11 -mt-1">
-                <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} />
+                <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} offlineMark />
                 {!heroUnderBar && <p className="bw-label-md flex-1 min-w-0 truncate">{event.title}</p>}
                 {topBarActions}
               </div>

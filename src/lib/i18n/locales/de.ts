@@ -8939,6 +8939,7 @@ const dict: Dictionary = {
   "{name} on {day} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} am {day} ist nicht bestätigt. Wenn ein Admin es bestätigt, steht es von selbst wieder in deinem Kalender.",
   "{name} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} ist nicht bestätigt. Wenn ein Admin es bestätigt, steht es von selbst wieder in deinem Kalender.",
   "{name} isn't on your calendar now. Ask an admin if you expected it.": "{name} steht gerade nicht in deinem Kalender. Frag einen Admin, wenn du es erwartet hast.",
+  "{name}, offline": "{name}, offline",
 };
 
 export default dict;
