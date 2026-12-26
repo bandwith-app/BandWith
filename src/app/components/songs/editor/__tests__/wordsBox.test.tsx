@@ -255,8 +255,16 @@ describe('a line of chords only', () => {
     expect(row()[2].getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(within(screen.getByRole('group', { name: 'Chords of the song' })).getByRole('button', { name: 'G' }));
     expect(now).toBe(ROW.replace('[Am]', '[G]'));
-    // The line is written as it is stored; only its brackets are quiet.
+    // The line is written as it is stored; it is read as on the page.
     expect(seen(box.value).split('\n')[1]).toBe('♪ [C] [G]  [G] | [F]  x2');
-    expect([...document.querySelectorAll('.bw-words-drawn [data-quiet]')].map((e) => e.textContent).join('')).toBe('♪[][][][]');
+    const signs = (what: string) => [...document.querySelectorAll(`.bw-words-drawn [${what}]`)].map((e) => e.textContent).join('');
+    expect(signs('data-unseen')).toBe('♪[][][][]');
+    // Its brackets are seen only with the caret in it.
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    act(() => box.focus());
+    caret(box, '| [F]');
+    expect([signs('data-quiet'), signs('data-unseen')]).toEqual(['♪[][][][]', '']);
+    caret(box, 'Ferry');
+    expect([signs('data-quiet'), signs('data-unseen')]).toEqual(['', '♪[][][][]']);
   });
 });

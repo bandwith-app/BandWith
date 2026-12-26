@@ -84,7 +84,8 @@
 }
 
 /* Lyrics & chords: two layers with the same words in the same place. The drawn
-   one is seen; the text box over it holds the caret, its letters are clear. */
+   one is seen; the text box under it holds the caret and the selection, so the
+   words stay black on it, and takes the taps. Its letters are clear. */
 .bw-words-typed {
   font: inherit;
   letter-spacing: inherit;
@@ -100,14 +101,20 @@
 .bw-words-typed::selection {
   background: color-mix(in srgb, var(--accent) 45%, transparent);
 }
+.dark .bw-words-typed::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
 /* A name still to be written says so, and is no letter of the text. */
 .bw-words-drawn [data-empty]::after {
   content: attr(data-empty);
   opacity: 0.7;
 }
-/* The brackets of a line of chords: there, but the chords are read first. */
+/* A line of chords, C G Am F: its brackets keep their room, and are seen only while the line is written. */
 .bw-words-drawn [data-quiet] {
-  opacity: 0.3;
+  opacity: 0.35;
+}
+.bw-words-drawn [data-unseen] {
+  opacity: 0;
 }
 /* The voices as on the page, without moving a letter: the plain word keeps the
    place, the styled one lies over it. */
