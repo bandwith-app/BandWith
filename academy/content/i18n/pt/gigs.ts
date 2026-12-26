@@ -589,7 +589,7 @@ const gigs: AreaText = {
             "Falta responder? Uma barra fixa embaixo pergunta **Você topa?** com **Estou dentro** e **Não posso** ([[answer-a-gig-invitation]]).",
             "Antes do show, os admins: **Ver o que falta** lista o que ainda falta, cada coisa com o seu caminho ([[show-readiness]]). Se não falta nada, não há botão.",
             "Antes do show, os membros: as tarefas que deram a você, ou **Repassar as músicas**.",
-            "No dia: **Abrir o Live**. A página começa com o próximo horário, **Rotas** e, em uma linha, o que ainda falta.",
+            "No dia: **Abrir o Live**. A página começa com o próximo horário, **Como chegar** e, em uma linha, o que ainda falta.",
             "Depois, para os admins: **Marcar como enviado** enquanto houver músicos a pagar ([[fee-and-payouts-on-a-gig]]).",
           ],
         },
@@ -1648,7 +1648,7 @@ const gigs: AreaText = {
           type: "list",
           items: [
             "**A seguir** mostra o seu próximo show ou ensaio: quando, onde, a chegada e a passagem de som, e quantos vão. Os admins também veem quanto está pronto e o que falta. Um show que passa da meia-noite fica aqui até terminar.",
-            "No dia do show, o botão grande é **Live**, que abre o show direto no Live, com **Rotas** ao lado. Nos outros dias, **Abrir** abre o show, assim como tocar no cartão.",
+            "No dia do show, o botão grande é **Live**, que abre o show direto no Live, com **Como chegar** ao lado. Nos outros dias, **Abrir** abre o show, assim como tocar no cartão.",
             "**Sua vez** lista **Pagamentos pendentes** para os admins ou **Você tem {amount} a receber** para os membros. Veja [[fee-and-payouts-on-a-gig]].",
             "**Rascunhos** (admins): seus shows, ensaios e orçamentos inacabados. Shows e ensaios só você vê; um orçamento, também os outros admins da banda.",
           ],

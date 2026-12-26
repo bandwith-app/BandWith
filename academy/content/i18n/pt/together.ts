@@ -116,7 +116,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abra o ensaio pelo **Calendário** ou pela tela Início.",
-            "Toque no que quer mudar: o dia e os horários, o lápis ao lado do lugar, **Vou**, ou **EDITAR** ao lado das músicas, de **NOTAS PARA A BANDA** ou de **CUSTO DO ESTÚDIO**. As tarefas são escritas na própria página, em **TAREFAS**.",
+            "Toque no que quer mudar: o dia e os horários, o lápis ao lado do lugar, **Quem vai**, ou **EDITAR** ao lado das músicas, de **NOTAS PARA A BANDA** ou de **CUSTO DO ESTÚDIO**. As tarefas são escritas na própria página, em **TAREFAS**.",
             "Abre um painel só com essa parte. **Título, data e horários** também tem **Repete**; **Elenco** tem **Selecionar todos**.",
             "Toque em **Salvar**. O botão fica desativado até algo mudar.",
           ],
@@ -253,7 +253,7 @@ const together: AreaText = {
             "**Live**, no alto à direita: as músicas com letra, acordes e luz do tempo, com o admin conduzindo ([[stage-mode]]). No dia do ensaio, **Abrir o Live** é o botão grande de baixo; sem músicas ainda, o admin vê ali **Escolher músicas**.",
             "O dia, os horários e a duração, juntos. Os admins tocam para mudar. O lugar fica sob o título, com **MAPA**.",
             "**Cabine**, sob as músicas (admins): um membro pode tocar o áudio e mover a tela de todos só neste ensaio ([[stage-manager]]).",
-            "**Vou**, **Notas** e **Tarefas**: a um toque, quem vem e o que respondeu, as notas das músicas e o que preparar.",
+            "**Quem vai**, **Notas** e **Tarefas**: a um toque, quem vem e o que respondeu, as notas das músicas e o que preparar.",
             "As músicas do dia. Toque em uma para abrir e praticar; **EDITAR** (admins) ou **SETLIST** abre a lista toda.",
             "**NOTAS PARA A BANDA**: o objetivo ou a nota do ensaio, quando houver (as notas por música ficam em **NOTAS DO ENSAIO**).",
             "**TAREFAS**: o que preparar, quem faz e quantas estão feitas. Toque numa tarefa para marcá-la.",

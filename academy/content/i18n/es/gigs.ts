@@ -581,7 +581,7 @@ const gigs: AreaText = {
           type: "list",
           title: "El botón de abajo es el siguiente paso",
           items: [
-            "¿Falta tu respuesta? Una barra fija abajo pregunta **¿Te apuntas?** con **Estoy** y **No puedo** ([[answer-a-gig-invitation]]).",
+            "¿Falta tu respuesta? Una barra fija abajo pregunta **¿Te apuntas?** con **Me apunto** y **No puedo** ([[answer-a-gig-invitation]]).",
             "Antes del concierto, los admins: **Ver qué falta** enumera lo que falta, cada cosa con su camino ([[show-readiness]]). Si no falta nada, no hay botón.",
             "Antes del concierto, los miembros: las tareas que te dieron, o **Repasa las canciones**.",
             "El día del concierto: **Abrir Live**. La página empieza con la próxima hora, **Cómo llegar** y, en una línea, lo que falta.",
@@ -1354,7 +1354,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Responde con un toque",
           items: [
-            "En Inicio, en **Te toca**, o en el buzón (la campana), en **Pendiente de respuesta**: toca **Estoy** o **No puedo** en la línea del concierto.",
+            "En Inicio, en **Te toca**, o en el buzón (la campana), en **Pendiente de respuesta**: toca **Me apunto** o **No puedo** en la línea del concierto.",
             "Tu respuesta aparece en su sitio, con **Deshacer** y **Añadir una nota** para los admins.",
           ],
         },
@@ -1364,7 +1364,7 @@ const gigs: AreaText = {
           items: [
             "Toca la línea para abrir el concierto: cuándo, dónde, **Tu caché**, quién más toca y la setlist.",
             "Si ese día ya tienes algo, la app lo dice antes de que respondas.",
-            "En la barra de abajo, **¿Te apuntas?**, toca **Estoy** o **No puedo**.",
+            "En la barra de abajo, **¿Te apuntas?**, toca **Me apunto** o **No puedo**.",
           ],
         },
         { type: "p", text: "¿Sin conexión? Tu respuesta y tu nota se quedan en el dispositivo y se envían cuando vuelvas a tener red." },
@@ -1431,7 +1431,7 @@ const gigs: AreaText = {
           title: "Qué ve la banda",
           items: [
             "Cada músico de la formación recibe una sola invitación para todas las noches, solo con su propio pago.",
-            "Responde una vez: **Estoy en todas las noches**, o **Algunas noches no puedo** para marcar las que no puede. En esas noches los admins ven cómo buscar un sustituto, como en cualquier concierto ([[find-a-deputy]]).",
+            "Responde una vez: **Me apunto todas las noches**, o **Algunas noches no puedo** para marcar las que no puede. En esas noches los admins ven cómo buscar un sustituto, como en cualquier concierto ([[find-a-deputy]]).",
             "La lista del calendario muestra la residencia como una sola tarjeta: “Residencia”, sus días (vie y sáb) con el icono de repetición, la próxima noche y las dos siguientes. El Inicio solo muestra su próxima noche. Una noche que necesita atención (alguien fuera, sin sustituto todavía) aparece aparte. Cada noche lleva el icono de repetición en el calendario.",
           ],
         },
@@ -1514,7 +1514,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Cómo responde",
           items: [
-            "En **¿Puedes ir?**, el sustituto responde **Estoy**, **Aún no sé** o **No puedo**, con un mensaje opcional a la banda. La página que se abre desde el enlace tiene las mismas tres respuestas.",
+            "En **¿Puedes ir?**, el sustituto responde **Me apunto**, **Aún no sé** o **No puedo**, con un mensaje opcional a la banda. La página que se abre desde el enlace tiene las mismas tres respuestas.",
             "El estado pasa a **El puesto es tuyo**, **Confirmarás más adelante** o **Dijiste que no puedes**. **Cambiar tu respuesta** le permite cambiarla.",
             "Si la banda cambia después la fecha, los horarios o el lugar, la petición muestra **Algo cambió** con los valores antiguos y nuevos, y pregunta **Sigue bien**. El sustituto también recibe el aviso: un push en la app, o un email si no tiene cuenta.",
             "El día antes del concierto, un sustituto que dijo que sí recibe un recordatorio con la carga, la hora de inicio y el lugar (por email si no tiene cuenta).",

@@ -116,7 +116,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Apri la prova dal **Calendario** o dalla Home.",
-            "Tocca quello che vuoi cambiare: giorno e orari, la matita accanto al luogo, **Ci sono**, o **MODIFICA** accanto ai brani, a **NOTE PER LA BAND** o a **COSTO SALA**. Le cose da fare si scrivono sulla pagina, in **COSE DA FARE**.",
+            "Tocca quello che vuoi cambiare: giorno e orari, la matita accanto al luogo, **Chi c’è**, o **MODIFICA** accanto ai brani, a **NOTE PER LA BAND** o a **COSTO SALA**. Le cose da fare si scrivono sulla pagina, in **COSE DA FARE**.",
             "Si apre un foglio con solo quella parte. **Titolo, data e orari** ha anche **Si ripete**; **Organico** ha **Seleziona tutti**.",
             "Tocca **Salva**. Resta disattivato finché non cambi qualcosa.",
           ],
@@ -253,7 +253,7 @@ const together: AreaText = {
             "**Live**, in alto a destra: i brani con testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Il giorno della prova, **Apri Live** è il pulsante grande in basso; se non ci sono ancora brani, lì l’admin vede **Scegli i brani**.",
             "Il giorno, gli orari e quanto dura, insieme. Gli admin li toccano per cambiarli. Il luogo è sotto il titolo, con **MAPPA**.",
             "**Regia**, sotto i brani (admin): un membro può far partire l’audio e muovere lo schermo di tutti solo per questa prova ([[stage-manager]]).",
-            "**Ci sono**, **Note** e **Cose da fare**: a un tocco chi viene e cosa ha risposto, le note prese sui brani e le cose da preparare.",
+            "**Chi c’è**, **Note** e **Da fare**: a un tocco chi viene e cosa ha risposto, le note prese sui brani e le cose da preparare.",
             "I brani del giorno. Toccane uno per aprirlo e provarlo; **MODIFICA** (admin) o **SCALETTA** apre l’elenco intero.",
             "**NOTE PER LA BAND**: l’obiettivo o la nota della prova, quando c’è (le note per brano sono in **NOTE DELLA PROVA**).",
             "**COSE DA FARE**: che cosa preparare, chi lo fa e quante sono fatte. Toccane una per spuntarla.",

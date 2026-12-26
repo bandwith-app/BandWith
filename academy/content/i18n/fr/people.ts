@@ -471,7 +471,7 @@ const people: AreaText = {
           title: "Ce que voit le remplaçant",
           items: [
             "« {band} cherche un remplaçant pour cette date. » avec la date, les horaires d’installation, de balance et de concert, la salle, la ville, le rôle et le cachet proposé, et « Le concert revient au premier remplaçant qui dit oui. »",
-            "Trois réponses : **J'y suis**, **Pas encore sûr**, **Je ne peux pas**, et **Message au groupe (facultatif)**.",
+            "Trois réponses : **Je viens**, **Pas encore sûr**, **Je ne peux pas**, et **Message au groupe (facultatif)**.",
             "Après un oui : « La place est à toi. », la setlist de ce concert, l’adresse, **Ouvrir dans Plans** et **Ajouter à ton agenda** (**Calendrier Apple · Outlook**, **Google Agenda**, ou **S'abonner · se met à jour tout seul**).",
             "**Modifier ta réponse** reste disponible jusqu’au concert.",
             "Si le groupe modifie le concert après la réponse : **Quelque chose a changé** avec les anciennes et les nouvelles valeurs, et **Toujours OK** ou **Je ne peux plus**.",
@@ -549,7 +549,7 @@ const people: AreaText = {
           items: [
             "Le titre du concert et le groupe, avec un statut : **En attente de ta réponse**, **La place est à toi**, **Tu confirmeras plus tard**, **Tu as dit que tu ne pouvais pas**, **Déjà couvert**, **Demande retirée**, **Concert annulé** ou **Concert terminé**.",
             "Date, installation, balance, concert, salle, ville, rôle et **Cachet proposé**. L’adresse apparaît après un oui.",
-            "Pour répondre : **J'y suis**, **Pas encore sûr** ou **Je ne peux pas**, avec un message facultatif. Plus tard, **Modifier ta réponse**.",
+            "Pour répondre : **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message facultatif. Plus tard, **Modifier ta réponse**.",
             "Si le concert a changé : **Quelque chose a changé**, puis **Toujours OK** ou **Je ne peux plus**.",
             "Après un oui : **Ouvrir dans Plans**, **Ajouter au calendrier**, **Google Agenda** et **M'abonner à mes concerts**.",
           ],
