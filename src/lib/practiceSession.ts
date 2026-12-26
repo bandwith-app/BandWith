@@ -275,7 +275,7 @@ function show(
 }
 
 const playSong = (song: PracticeSongRow) =>
-  void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics }, song.audio_url!);
+  void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id }, song.audio_url!);
 
 /** The page of the setlist's song, asked for by the mini player or by Resume: the Repertoire opens it (takePracticePage). */
 export const PRACTICE_PAGE = 'bw:practice-page';

@@ -1025,7 +1025,7 @@ const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gon
   const play = async () => {
     setPlayError(null);
     try {
-      await playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics }, song.audio_url!);
+      await playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id }, song.audio_url!);
     } catch (e) {
       setPlayError(userMessage(e, t('Could not play the recording.')));
     }

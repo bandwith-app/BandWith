@@ -637,6 +637,9 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const audios = (['recording', 'track'] as const).flatMap((role): { role: SongFileRole; ref: string }[] => (sounds[role] ? [{ role, ref: sounds[role]! }] : []));
   const roleName = (role: SongFileRole) => (role === 'track' ? t('Backing track') : t('Recording'));
   const ownAudio = (ref: string) => ref === current.audio_url || ref === current.other_audio_url;
+  const placeOf = (ref: string) => (ownAudio(ref) ? current.band_id : lent?.recordingBandId);
+  /** Two uploads of one place: kept on this device together. */
+  const both = audios.length > 1 && audios.every(({ ref }) => isStoredSongFile(ref)) && placeOf(audios[0].ref) === placeOf(audios[1].ref);
   /** Where each is heard: on stage only the one the band plays the song with. */
   const audioUse = (role: SongFileRole) =>
     audios.length < 2 ? t('Practice, Live, rehearsals') : (role === 'track') === !!current.backing_track ? (role === 'track' ? t('Live, rehearsals') : t('Practice, Live, rehearsals')) : role === 'recording' ? t('Practice') : null;
@@ -764,7 +767,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           ))}
         </ul>
       )}
-      {audios.map(({ role, ref }) => isStoredSongFile(ref) && <SavedAudioRow key={ref} audioUrl={ref} what={audios.length > 1 ? roleName(role) : undefined} bandId={ownAudio(ref) ? current.band_id : lent?.recordingBandId} />)}
+      {both ? (
+        <SavedAudioRow key={`${sounds.recording}|${sounds.track}`} audioUrl={sounds.recording!} andUrl={sounds.track!} bandId={placeOf(sounds.recording!)} />
+      ) : (
+        audios.map(({ role, ref }) => isStoredSongFile(ref) && <SavedAudioRow key={ref} audioUrl={ref} what={audios.length > 1 ? roleName(role) : undefined} bandId={placeOf(ref)} />)
+      )}
       {isAdmin && (
         <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit('files')}>
           {t('Add a file')}

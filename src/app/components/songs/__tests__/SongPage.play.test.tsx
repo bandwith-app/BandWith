@@ -210,7 +210,10 @@ describe('a recording and a backing track (335)', () => {
   });
   it('Files has both, each with its own Play', async () => {
     show({ song: two });
-    tap(within(page()).getByRole('button', { name: /Files/ }));
+    tap(within(music()).getByRole('tabpanel'));
+    tap(within(page()).getByRole('button', { name: 'Options' }));
+    await flush();
+    tap(screen.getByRole('button', { name: /^Files/ }));
     await flush();
     const plays = screen.getAllByRole('button', { name: /^Play · example\.com/ });
     expect(plays.map((b) => b.getAttribute('aria-label'))).toEqual(['Play · example.com · take.mp3', 'Play · example.com · track.mp3']);

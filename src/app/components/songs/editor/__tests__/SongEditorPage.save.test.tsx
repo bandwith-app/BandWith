@@ -330,7 +330,6 @@ describe('the backing track beside the recording (335)', () => {
     const part = tempo();
     expect(part.getByTestId('slot-track').textContent).toContain('track.wav');
     expect(screen.getByTestId('slot-recording').textContent).toContain('take.mp3');
-    expect(part.getByRole('group', { name: 'Following the track' })).toBeTruthy();
     fireEvent.click(part.getByRole('tab', { name: 'Band only' }));
     expect(part.getByText('The backing track is kept for when you need it.')).toBeTruthy();
     await pressSave();

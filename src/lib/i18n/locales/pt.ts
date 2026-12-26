@@ -9006,6 +9006,8 @@ const dict: Dictionary = {
   "Where the music starts on the track, and any speed-ups or slow-downs.": "Onde a música começa no playback, e cada aceleração ou desaceleração.",
   "Save the song first: this follows the file it is played with.": "Salve a música primeiro: isto segue o arquivo com que ela é tocada.",
   "Live, rehearsals": "Live, ensaios",
+  "They play with no internet.": "Tocam sem internet.",
+  "Save them to play them with no internet.": "Salve os dois para tocar sem internet.",
 };
 
 export default dict;
