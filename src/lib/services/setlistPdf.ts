@@ -1,6 +1,7 @@
 import { buildTaggedPdf, recordCanvasText, type PdfTextRun } from './pdfDocument';
 import { formatHoursMinutes } from '@/lib/songGenres';
 import { getLocale, t } from '@/lib/i18n';
+import { semitoneLabel } from '@/lib/transpose';
 
 /**
  * Setlist → printable PDF (A4, one or more pages): set by set, with the
@@ -12,6 +13,8 @@ export interface SetlistPdfSong {
   title: string;
   artist?: string | null;
   key?: string | null;
+  /** How far that key is from the song's own, in this setlist. */
+  moved?: number;
   bpm?: number | null;
   durationSeconds?: number | null;
   setNumber: number;
@@ -143,7 +146,7 @@ export function generateSetlistPdf(opts: {
       c.fillStyle = MUTED;
       c.font = `500 28px ${MONO}`;
       c.fillText(String(n).padStart(2, '0'), M, y + 44);
-      const right = [s.key, s.bpm ? `${s.bpm} BPM` : null, clock(s.durationSeconds)].filter(Boolean).join('  ·  ');
+      const right = [s.key && s.moved ? `${s.key} ${semitoneLabel(s.moved)}` : s.key, s.bpm ? `${s.bpm} BPM` : null, clock(s.durationSeconds)].filter(Boolean).join('  ·  ');
       c.font = `400 26px ${MONO}`;
       const rightW = c.measureText(right).width;
       const textX = M + 80;

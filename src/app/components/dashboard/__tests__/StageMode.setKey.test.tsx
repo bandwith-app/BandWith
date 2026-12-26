@@ -66,6 +66,20 @@ describe('a setlist’s own key in Live', () => {
     expect(words()).toMatch(/\bD\b/);
     expect(words()).not.toMatch(/\bF\b/);
     cleanup();
+    // Without its words the key is large, and says by how much.
+    render(<FloorWedgeMode songs={of('D')} title="Rooftop Session" lyricsOn={false} onLyricsOnChange={vi.fn()} />);
+    expect(document.querySelector('dd [data-moved="2"]')!.textContent).toContain('D +2');
+    cleanup();
     act(() => updatePosture(computePosture({ viewport: { w: 393, h: 852 } })));
+  });
+
+  it('says by how much in the list of songs too; a song in its own key says only that', () => {
+    const list = (key: string | null) => render(<StageMode kind="gig" title="Rooftop Session" dateLabel="Fri 8 Jan" date="2027-01-08" steps={[]} songs={of(key)} live={live} onClose={vi.fn()} />);
+    list('D');
+    expect(screen.getByRole('button', { name: /Paper Boats/ }).querySelector('[data-moved="2"]')!.textContent).toContain('D +2');
+    cleanup();
+    list(null);
+    expect(document.querySelector('[data-moved]')).toBeNull();
+    expect(document.body.textContent).not.toContain('+0');
   });
 });

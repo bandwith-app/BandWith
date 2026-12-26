@@ -37,12 +37,10 @@ describe('the line at the top of my song', () => {
 });
 
 describe('the same in the list', () => {
-  it('says the band in full, and is readable in the row open now (its color is turned over)', () => {
-    const { container, rerender } = render(<SongStateLine links={[link('b', { proposal: { id: 'p', status: 'pending' } as never }), link('a')]} song={song} />);
-    expect(container.textContent).toBe('Waiting for Night Owls · 2 bands');
+  it('says the band in full, in the color of its row (it is turned over in the one open now)', () => {
+    const { container } = render(<SongStateLine links={[link('b', { proposal: { id: 'p', status: 'pending' } as never }), link('a')]} song={song} />);
+    expect(container.textContent).toBe('Waiting for Night Owls');
     expect(container.querySelector('.truncate')).toBeNull();
-    expect(container.querySelector('.text-muted-foreground')).not.toBeNull();
-    rerender(<SongStateLine on links={[link('a')]} song={song} />);
     expect(container.querySelector('.text-muted-foreground')).toBeNull();
   });
 });

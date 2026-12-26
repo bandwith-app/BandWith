@@ -2,8 +2,11 @@ import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
 import { DotText } from '@/app/components/bw/DotText';
 import { FitText } from '@/app/components/bw/FitText';
+import { AccText } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
+import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { keyText } from '@/lib/ireal';
+import { setShift } from '@/lib/songPage/setKeys';
 import { formatDuration } from '@/lib/songFields';
 import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
@@ -17,18 +20,19 @@ import { ROW_TITLE } from '@/app/components/home/HomeLabel';
  * The song being learned, large, on the black display, with its parts in
  * order by the names the band gave them. `count`: how many are being learned.
  */
-export const LearningCard: React.FC<{ title: string; line: React.ReactNode; seconds?: number | null; shape: SongShape | null; count: number; onOpen: () => void }> = ({ title, line, seconds, shape, count, onOpen }) => {
+export const LearningCard: React.FC<{ title: string; artist?: string | null; songKey?: string | null; bpm?: number | null; seconds?: number | null; shape: SongShape | null; count: number; onOpen: () => void }> = ({ title, artist, songKey, bpm, seconds, shape, count, onOpen }) => {
   const t = useT();
   return (
     <button type="button" data-testid="learning-card" onClick={onOpen} className={cn(DISPLAY, 'w-full rounded-[24px] px-4 pt-3.5 pb-3.5 flex flex-col gap-3 text-left cursor-pointer active:opacity-90')}>
       <span className="w-full flex items-start gap-2 bw-label-xs">
-        <span className="flex-1 min-w-0 pt-1 line-clamp-2 text-muted-foreground">
-          <span className="text-foreground">{t('Learning')}{count > 1 ? ` · ${count}` : ''}</span> · {line}
-        </span>
+        <span className="flex-1 min-w-0 pt-1">{t('Learning')}{count > 1 ? ` · ${count}` : ''}</span>
         <ArrowUpRight className="w-[18px] h-[18px] shrink-0" aria-hidden />
       </span>
       <span className="w-full flex items-center gap-3">
-        <FitText as="span" text={title} sizes={[34, 30, 26, 22, 19]} maxLines={2} wholeWords className="flex-1 min-w-0 bw-display !leading-[0.95]" />
+        <span className="flex-1 min-w-0 flex flex-col gap-1.5">
+          <FitText as="span" text={title} sizes={[34, 30, 26, 22, 19]} maxLines={2} wholeWords className="bw-display !leading-[0.95]" />
+          <SongFactsRow artist={artist} songKey={songKey} bpm={bpm} />
+        </span>
         {!!seconds && <span className="shrink-0 bw-num !text-[18px]">{formatDuration(seconds)}</span>}
       </span>
       {shape && (
@@ -43,50 +47,68 @@ export const LearningCard: React.FC<{ title: string; line: React.ReactNode; seco
 
 const keyAndTempo = (songKey?: string | null, bpm?: number | null) => {
   const key = keyText(songKey ?? undefined);
-  return key || bpm ? <span className="whitespace-nowrap">{key && <span className="normal-case">{key}</span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</span> : null;
+  return key || bpm ? <span className="whitespace-nowrap">{key && <span className="normal-case"><AccText text={key} /></span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</span> : null;
 };
 
-/** A song's key at the end of its row: "E♭m", never "Ebm" or "EBM". */
-export const SongKey: React.FC<{ songKey?: string | null }> = ({ songKey }) => {
+/** A song's key at the end of its row: "E♭m", never "Ebm" or "EBM". `own`: the song's, when this setlist may play it in another. */
+export const SongKey: React.FC<{ songKey?: string | null; own?: string | null }> = ({ songKey, own }) => {
   const key = keyText(songKey ?? undefined);
-  return key ? <span className="bw-label-md normal-case shrink-0">{key}</span> : null;
-};
-
-/** Artist, key and tempo on one line: the key as it is written ("Dm", never "DM"). */
-export const SongFacts: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null }> = ({ artist, songKey, bpm }) => {
-  const t = useT();
-  const rest = keyAndTempo(songKey, bpm);
-  return <>{artist || (rest ? '' : t('Unknown artist'))}{artist && rest ? ' · ' : ''}{rest}</>;
+  if (setShift(songKey, own)) return <KeyTag own={own!} inSet={songKey} className="text-[15px]" />;
+  return key ? <span className="bw-label-md normal-case shrink-0"><AccText text={key} /></span> : null;
 };
 
 /**
- * The same facts under a song in a list, whole: what doesn't fit goes to a second line, never cut.
- * `before`, its state or its band, breaks off first: the artist, the key and the tempo stay together,
- * and a key is never alone on its line.
+ * Where a song is, with its key: "Velvet Static · G", "Only you · C". The key goes with the name's last
+ * word and is never alone; a name longer than the line wraps, whole. `after`: what is said of it there.
+ * `own`: the key it comes from (the band's, for my version), to say how far this one is.
  */
-export const SongFactsRow: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null; before?: React.ReactNode; /** On the lit row of the song that is open. */ on?: boolean }> = ({ artist, songKey, bpm, before, on }) => {
-  const t = useT();
-  const rest = keyAndTempo(songKey, bpm);
-  const name = artist || (rest ? '' : t('Unknown artist'));
+export const SongPlace: React.FC<{ name: string; icon?: React.ReactNode; songKey?: string | null; own?: string | null; after?: string | null; className?: string }> = ({ name, icon, songKey, own, after, className }) => {
+  const key = keyText(songKey ?? undefined);
   const cut = name.lastIndexOf(' ') + 1;
   return (
-    <Facts className={cn('bw-label-xs', !on && 'text-muted-foreground')}>
-      {before && <span className={cn(!on && 'text-foreground', 'inline-flex items-center gap-1.5 max-w-full')}>{before}</span>}
-      {!name ? <span className="whitespace-nowrap">{rest}</span> : (
-        <span className="max-w-full min-w-0">
-          {rest && !bpm ? (
-            <span className="[overflow-wrap:anywhere]">{name.slice(0, cut)}<span className="inline-block max-w-full">{name.slice(cut)} · {rest}</span></span>
-          ) : (
-            <Facts>
-              <span className="max-w-full [overflow-wrap:anywhere]">{name}</span>
-              {rest && <span className="whitespace-nowrap">{rest}</span>}
-            </Facts>
-          )}
+    <span data-song-place className={cn('inline-flex items-center gap-1.5 min-h-4 max-w-full', className)}>
+      {icon}
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        {name.slice(0, cut)}
+        <span className="inline-block max-w-full">
+          {name.slice(cut)}
+          {key && <> · {setShift(songKey, own) ? <KeyTag own={own!} inSet={songKey} /> : <span className="normal-case"><AccText text={key} /></span>}</>}
+          {after && ` · ${after}`}
         </span>
-      )}
-    </Facts>
+      </span>
+    </span>
   );
 };
+
+/**
+ * What stands under a song's title, always in this order (owner, Dec 26): the artist on a line; then where
+ * the song is with its key, its tempo and its state. What is missing leaves no space. Whole, never cut.
+ * `where`: its SongPlaces, which say the key; without them (one band's own list) the key opens the line.
+ */
+export const SongFactsRow: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null; where?: React.ReactNode; state?: string | null; /** Not on the page's own color: the lit row, a sheet. */ on?: boolean }> = ({ artist, songKey, bpm, where, state, on }) => {
+  const facts = keyAndTempo(where ? null : songKey, bpm);
+  return (
+    <>
+      {artist && <span className={cn('bw-label-xs [overflow-wrap:anywhere]', on ? 'opacity-75' : 'text-muted-foreground')}>{artist}</span>}
+      {(where || facts || state) && (
+        <Facts className="bw-label-xs">
+          {where && <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1.5 max-w-full">{where}</span>}
+          {facts}
+          {state && <span className="max-w-full [overflow-wrap:anywhere]">{state}</span>}
+        </Facts>
+      )}
+    </>
+  );
+};
+
+/** A song's words in any list: its title, then SongFactsRow's lines. `children`: a line only some rows have. */
+export const SongWords: React.FC<React.ComponentProps<typeof SongFactsRow> & { title: string; children?: React.ReactNode }> = ({ title, children, ...facts }) => (
+  <span data-song-lines className="flex-1 min-w-0 flex flex-col gap-1.5">
+    <span className={ROW_TITLE}>{title}</span>
+    <SongFactsRow {...facts} />
+    {children}
+  </span>
+);
 
 /** A row of a list of songs: flat between two lines; the one that is open beside the list is lit, a little past the text's edges. */
 export const songRow = (open: boolean) => cn(

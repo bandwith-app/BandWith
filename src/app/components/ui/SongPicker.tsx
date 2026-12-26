@@ -5,6 +5,7 @@ import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { getSongs, type Song } from '@/lib/services/songs';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { SongFactsRow } from '@/app/components/strong/SongRows';
 import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
 import { useBand } from '@/lib/BandContext';
 import { genresOf, parseGenres, songHasGenre } from '@/lib/songGenres';
@@ -346,7 +347,6 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                 {displayed.map(song => {
                   const isChecked = allSelected.has(song.id);
                   const inSet = selectedIds.includes(song.id) && !multiSelected.has(song.id) && !unselected.has(song.id);
-                  const subtitle = [song.artist || t('Unknown artist'), parseGenres(song.genre).join(', ')].filter(Boolean).join(' · ');
                   return (
                     <button
                       key={song.id}
@@ -359,7 +359,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                       )}
                     >
                       <DotCheck checked={isChecked} />
-                      <span className="flex-1 min-w-0 flex flex-col">
+                      <span className="flex-1 min-w-0 flex flex-col gap-1.5">
                         <span className="flex items-center gap-2 min-w-0">
                           <span className={cn(LIST_TITLE, 'min-w-0 text-[17px] text-sheet-foreground')}>{song.title}</span>
                           {inSet && (
@@ -373,7 +373,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                             </Tag>
                           )}
                         </span>
-                        <span className="bw-body-sm text-sheet-foreground/85 truncate">{subtitle}</span>
+                        <SongFactsRow on artist={song.artist} songKey={song.key} state={parseGenres(song.genre).join(', ')} />
                       </span>
                       {song.duration_seconds ? (
                         <span className="bw-label-sm text-sheet-foreground/85 shrink-0 tabular-nums">

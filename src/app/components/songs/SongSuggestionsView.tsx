@@ -51,7 +51,7 @@ import { useVoiceSafeText } from './VoiceSafeText';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useMusicPage } from '@/lib/musicPlace';
 import { Facts } from '@/app/components/strong/Facts';
-import { SONG_TITLE, songRow } from '@/app/components/strong/SongRows';
+import { SONG_TITLE, SongFactsRow, songRow } from '@/app/components/strong/SongRows';
 import { DiffView } from './DiffView';
 import { VersionReview } from './VersionReview';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
@@ -445,8 +445,8 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                         <button type="button" onClick={() => setSelectedId(s.id)} className={songRow(false)}>
                           <span className="flex-1 min-w-0 flex flex-col gap-1.5">
                             <span className={SONG_TITLE}>{s.song_title || t('Song')}</span>
+                            <SongFactsRow artist={songs[s.song_id ?? '']?.artist} songKey={songs[s.song_id ?? '']?.key} state={kindLabel(s, t)} />
                             <Facts className="bw-label-xs text-muted-foreground">
-                              <span className="text-foreground">{kindLabel(s, t)}</span>
                               {s.status !== 'pending' && <span className="text-foreground">{statusLabel(s.status, t)}</span>}
                               {isAdmin && <span className="[overflow-wrap:anywhere]">{authorName(s.created_by, s.author, t('Member'), t('Former member'))}</span>}
                               <span className="whitespace-nowrap">{shortDate(s.created_at)}</span>

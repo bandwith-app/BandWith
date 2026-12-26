@@ -57,7 +57,7 @@ describe('setlist PDF is readable by a screen reader', () => {
       bandName: 'The Hudson Five',
       songs: [
         { title: 'Volare', artist: 'Domenico Modugno', key: 'G', bpm: 120, durationSeconds: 200, setNumber: 1 },
-        { title: 'Café del Mar', setNumber: 2 },
+        { title: 'Café del Mar', key: 'D', moved: -1, setNumber: 2 },
       ],
     });
     const pdf = await bytesOf(blob);
@@ -76,6 +76,9 @@ describe('setlist PDF is readable by a screen reader', () => {
     // Title first, then key · BPM · time, then the next song.
     expect(details).toBeGreaterThan(volare);
     expect(cafe).toBeGreaterThan(details);
+    // In another key than its own: by how much, with a minus also in the text a search finds.
+    expect(pdf).toContain(`/ActualText <${utf16('D \u22121')}>`);
+    expect(pdf).toContain('<44202D31>');
   });
 
   it('follows the app language', async () => {

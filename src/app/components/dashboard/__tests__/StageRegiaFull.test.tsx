@@ -95,6 +95,13 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(within(layer()).getByRole('button', { name: 'Back to admin' })).toBeTruthy();
   });
 
+  it('a song this setlist plays in another key says by how much, the others only their key', () => {
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={[songs[0], { ...songs[1], key: 'B', ownKey: 'C' }, songs[2]]} live={live()} regia={regia()} onClose={vi.fn()} />);
+    const list = within(layer()).getByRole('list', { name: 'Setlist' });
+    expect(list.querySelectorAll('[data-moved]')).toHaveLength(1);
+    expect(list.querySelector('[data-moved="-1"]')!.textContent).toContain('B \u22121');
+  });
+
   it('a row tap only cues the song here: the band and the audio stay put', () => {
     const r = regia({ status: 'playing', loadedId: 'r1' });
     const l = live();

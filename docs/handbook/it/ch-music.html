@@ -16,7 +16,7 @@
     <li><b class="ui">Songs</b> e <b class="ui">Setlists</b> in alto passano da un elenco all'altro; ciascuno indica quanti elementi contiene.</li>
     <li>La ricerca guarda nei brani della band e nei propri, e dice dove si trova ognuno. In <b class="ui">Setlists</b> cerca i nomi delle scalette.</li>
     <li>La scheda grande mostra un brano che la band sta imparando, per riprenderlo subito.</li>
-    <li>Ogni riga mostra titolo, artista, tonalità, BPM e durata. <b class="ui">Suggested</b> o <b class="ui">Learning</b> viene per primo quando il brano non è ancora pronto.</li>
+    <li>Ogni brano ha tre righe: il titolo, l'artista, poi la tonalità e i BPM. <b class="ui">Suggested</b> o <b class="ui">Learning</b> viene dopo, quando il brano non è ancora pronto. La durata è a destra. In <b class="ui">All</b>, la terza dice ogni band che lo suona, con la sua tonalità.</li>
     <li>Sul telefono, <b class="ui">Play</b> a sinistra della riga suona la registrazione del brano o apre il suo link.</li>
     <li>Toccando un altro punto della riga si apre la pagina del brano (vedi <a data-ref="song-menu-actions">La pagina del brano</a>).</li>
     <li>Sopra i brani l'admin vede <b class="ui">Suggestions from members</b> quando c'è qualcosa da esaminare; il membro vede sempre <b class="ui">My suggestions</b> (vedi <a data-ref="review-song-suggestions">Esaminare i suggerimenti</a> e <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica</a>). Lì compare anche la riga <b class="ui">To practice</b> quando ci sono brani con note di prova aperte per sé o per la band: apre la pagina <b class="ui">To practice</b>.</li>
@@ -35,7 +35,7 @@
     <div data-role="deputy">Il sostituto non è membro della band e non ha il Repertoire: vede solo i gig per cui è stato chiamato e, una volta confermato, le loro prove (vedi <a data-ref="deputy-gigs">Gig da sostituto</a>).</div>
   </div>
   <div class="devnote" data-devices="tablet">In orizzontale, una colonna a sinistra tiene la ricerca, <b class="ui">Songs</b> e <b class="ui">Setlists</b>, i filtri per stato e <b class="ui">Add song</b>; il brano o la scaletta aperti sono accanto alla lista. In verticale, i brani sono una tabella con <b class="ui">Key</b>, <b class="ui">Tempo</b>, <b class="ui">Status</b> e <b class="ui">Length</b>, e il brano aperto ci scorre sopra.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">Il Repertoire è la pagina di sinistra: l'intestazione, la ricerca con <b class="ui">Add song</b> accanto, le schede, i filtri e l'elenco. Le righe dei brani mostrano artista · tonalità · BPM su una riga. La pagina di destra mostra il brano o la setlist aperti; finché non se ne apre uno dice «Tap a song to play it, open its lyrics or edit it.»</div>
+  <div class="devnote" data-devices="duoBook,duoLand">Il Repertoire è la pagina di sinistra: l'intestazione, la ricerca con <b class="ui">Add song</b> accanto, le schede, i filtri e l'elenco. La pagina di destra mostra il brano o la setlist aperti; finché non se ne apre uno dice «Tap a song to play it, open its lyrics or edit it.»</div>
   <div class="devnote" data-devices="duoLaptop">La scheda <b class="ui">Band repertoire</b> passa nella metà superiore (il Display), gli elenchi restano nella metà inferiore.</div>
   <figure class="shot" data-shot="music-repertoire" data-device="phone"><figcaption>Il Repertoire sull'elenco dei brani.</figcaption></figure>
 
@@ -734,7 +734,7 @@
     <li>Toccare <b class="ui">Done</b>. La nuova tonalità è salvata per tutta la band, solo in questa scaletta.</li>
   </ol>
   <ul>
-    <li>La riga mostra la nuova tonalità e di quanto si è spostata. Aperto da questa scaletta e in Live, il brano mostra gli accordi in quella tonalità.</li>
+    <li>La riga mostra la nuova tonalità e, subito dopo, di quanti semitoni è lontana da quella del brano: <b class="ui">D +2</b>. Lo stesso nella pagina del brano, in Live, nelle prove e nel PDF della scaletta. Aperto da questa scaletta e in Live, il brano mostra gli accordi in quella tonalità.</li>
     <li>Per tornare alla tonalità del brano si riapre il foglio: un pulsante sotto la tonalità lo fa con un tocco.</li>
     <li>La tonalità personale (<b class="ui">My key</b>) parte da quella in cui la scaletta suona il brano, e resta visibile solo a chi la imposta.</li>
     <li>Una registrazione, una base e uno spartito caricato non possono cambiare tonalità: restano come sono, e il foglio lo dice.</li>

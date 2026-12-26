@@ -135,6 +135,14 @@ describe('opened from a notification', () => {
     expect(screen.queryByText('Hoboken Waltz')).toBeNull();
   });
 
+  it('a row: title, artist, then the key and what is suggested (owner, Dec 26)', async () => {
+    db.rows = [suggestion('g1', 'new_song', 's1', 'Ferry Lights')];
+    db.songs = [{ ...song('s1', 'Ferry Lights'), key: 'C' }];
+    render(<SongSuggestionsView />);
+    act(() => openSongSuggestions());
+    expect((await screen.findByText('Ferry Lights')).closest('button')!.textContent).toMatch(/^Ferry LightsThe Hudson LineCNew song/);
+  });
+
   it('opened from its list: Back is the list', async () => {
     db.rows = [suggestion('g1', 'lyrics', 's1', 'Ferry Lights'), suggestion('g2', 'note', 's1', 'Hoboken Waltz')];
     db.songs = [song('s1', 'Ferry Lights')];

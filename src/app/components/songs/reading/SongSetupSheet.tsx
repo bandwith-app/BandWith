@@ -115,8 +115,8 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
           </Setting>
         )}
         {songKey && (
-          <Setting label={t('My key')} hint={songKey.own && songKey.key ? t('The setlist plays it in {key}. Yours, only on this device', { key: `${drawnKey(songKey.key)} (${semitoneLabel(setShift(songKey.key, songKey.own))})` }) : t('This song, only on this device')}>
-            <TransposeControl semitones={songKey.semitones} songKey={songKey.key} onChange={songKey.set} />
+          <Setting label={t('My key')} hint={songKey.own && songKey.key ? t('The setlist plays it in {key}. Yours, only on this device', { key: `${drawnKey(songKey.key)} ${semitoneLabel(setShift(songKey.key, songKey.own))}` }) : t('This song, only on this device')}>
+            <TransposeControl semitones={songKey.semitones} songKey={songKey.key} own={songKey.own} onChange={songKey.set} />
           </Setting>
         )}
         {repeats && (

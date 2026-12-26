@@ -17,6 +17,8 @@ export interface PreviewSong {
   artist?: string;
   duration?: string;
   key?: string;
+  /** The song's own key, when this setlist plays it in another (livePack.songFromRow). */
+  ownKey?: string;
   setNumber?: number;
   songId?: string;
   /** What there is to read on stage: its words, or only a chart (a score file counts). */
@@ -138,7 +140,7 @@ export const SetlistReadOnly: React.FC<{
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <SongKey songKey={song.key} />
+                <SongKey songKey={song.key} own={song.ownKey} />
                 {song.duration && <span className="bw-label-sm text-muted-foreground tabular-nums">{song.duration}</span>}
                 {songId && <ArrowUpRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
               </div>

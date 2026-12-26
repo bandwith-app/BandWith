@@ -34,7 +34,7 @@ const music: AreaText = {
             "**Canciones** y **Setlists**, arriba, cambian entre las dos listas. Cada una muestra cuántas hay.",
             "La búsqueda mira en las canciones de la banda y en las tuyas, y dice dónde está cada una. En **Setlists** busca por el nombre de la setlist.",
             "La tarjeta grande muestra una canción que la banda está aprendiendo, para retomarla enseguida.",
-            "Cada fila muestra el título, el artista, el tono, los BPM y la duración. **Sugerida** o **Aprendiendo** va primero cuando la canción aún no está lista.",
+            "Cada canción tiene tres líneas: el título, el artista y luego el tono y los BPM. **Sugerida** o **Aprendiendo** va después cuando la canción aún no está lista. La duración está a la derecha. En **Todo**, la tercera línea dice cada banda que la toca, con su tono.",
             "En el teléfono, **Reproducir** a la izquierda de la fila reproduce la grabación de la canción o abre su enlace.",
             "Toca cualquier otra parte de una fila para abrir la página de la canción (consulta [[song-menu-actions]]).",
             "Encima de las canciones, los admins ven **Sugerencias de los miembros** cuando hay algo pendiente de revisar; los miembros siempre ven **Mis sugerencias** (consulta [[review-song-suggestions]] y [[suggest-a-change-to-a-song]]). Ahí también aparece una fila **Para practicar** cuando hay canciones con notas de ensayo abiertas para ti o para la banda: abre la página **Para practicar**.",
@@ -61,7 +61,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "En horizontal, una columna a la izquierda tiene la búsqueda, **Canciones** y **Setlists**, los filtros por estado y **Añadir canción**; la canción o la setlist abierta está junto a la lista. En vertical, las canciones son una tabla con **Tono**, **Tempo**, **Estado** y **Duración**, y la canción abierta se desliza por encima." },
-            { devices: ["duoBook", "duoLand"], text: "El Repertorio es la página izquierda: la cabecera, la búsqueda con **Añadir canción** al lado, las pestañas, los filtros y la lista. Las filas de canción muestran artista · tono · BPM en una línea. La página derecha muestra la canción o la setlist abierta; hasta que abres una dice «Toca una canción para escucharla, abrir la letra o editarla.»" },
+            { devices: ["duoBook", "duoLand"], text: "El Repertorio es la página izquierda: la cabecera, la búsqueda con **Añadir canción** al lado, las pestañas, los filtros y la lista. La página derecha muestra la canción o la setlist abierta; hasta que abres una dice «Toca una canción para escucharla, abrir la letra o editarla.»" },
             { devices: ["duoLaptop"], text: "La tarjeta **Repertorio de la banda** pasa a la mitad de arriba (la pantalla), y las listas se quedan en la mitad de abajo." },
           ],
         },
@@ -1322,7 +1322,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "La fila muestra la nueva tonalidad y cuánto se movió. Abierta desde este setlist y en Live, la canción muestra los acordes en esa tonalidad.",
+            "La fila muestra la nueva tonalidad y, justo después, a cuántos semitonos está de la de la canción: **D +2**. Igual en la página de la canción, en Live, en los ensayos y en el PDF del setlist. Abierta desde este setlist y en Live, la canción muestra los acordes en esa tonalidad.",
             "Para volver a la tonalidad de la canción, abre de nuevo el panel: un botón bajo la tonalidad lo hace con un toque.",
             "Tu tonalidad (**Mi tonalidad**) cuenta desde la que usa el setlist, y sigue siendo solo tuya.",
             "Una grabación, una pista de acompañamiento y una partitura subida no pueden cambiar de tonalidad: se quedan como están, y el panel lo dice.",

@@ -1,5 +1,6 @@
 import React from 'react';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { SongFactsRow } from '@/app/components/strong/SongRows';
 import { AlertCircle, Check, FileMusic, Loader2, RefreshCw, Search, X } from '@/app/components/icons';
 import { BwSheet, PillButton, PillField } from '@/app/components/bw';
 import { chartSource, chartSummary } from '@/app/components/ui/ChordChart';
@@ -256,11 +257,10 @@ export const ReceivedChartSheet: React.FC = () => {
                   onClick={() => void attach(s)}
                   className="w-full min-h-12 px-3 py-2 rounded-2xl text-left flex items-center gap-2 hover:bg-sheet-foreground/[0.06] active:bg-sheet-foreground/[0.12] disabled:opacity-60"
                 >
-                  <span className="flex-1 min-w-0 flex flex-col">
+                  <span className="flex-1 min-w-0 flex flex-col gap-1.5">
                     <span className={LIST_TITLE}>{s.title}</span>
-                    <span className="bw-body-sm text-sheet-foreground/70 truncate">
-                      {[s.artist, s.chord_chart ? t('Has a chord chart: it will be replaced') : null].filter(Boolean).join(' · ')}
-                    </span>
+                    <SongFactsRow on artist={s.artist} songKey={s.key} />
+                    {s.chord_chart && <span className="bw-body-sm text-sheet-foreground/70">{t('Has a chord chart: it will be replaced')}</span>}
                   </span>
                   {busy === s.id && <Loader2 className="w-4 h-4 animate-spin shrink-0" />}
                 </button>

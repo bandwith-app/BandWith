@@ -49,7 +49,7 @@ const music: AreaModule = {
             "**Songs** and **Setlists** at the top switch between the two lists. Each shows how many there are.",
             "The search looks in the band's songs and in yours, and says where each one is. On **Setlists** it matches setlist names.",
             "The large card shows a song the band is learning, to pick up where you left it.",
-            "Each row shows the title, the artist, the key, the BPM and the length. **Suggested** or **Learning** comes first when the song isn't ready yet.",
+            "Each row has three lines: the title, the artist, then the key and the BPM. **Suggested** or **Learning** comes after them when the song isn't ready yet. The length is on the right. In **All**, the third line is each band that plays it, with its key.",
             "On a phone, **Play** at the left of a row plays the song's recording or opens its link.",
             "Tap anywhere else on a song row to open the song's page (see [[song-menu-actions]]).",
             "Above the songs, admins see **Suggestions from members** when something waits for review; members always see **My suggestions** (see [[review-song-suggestions]] and [[suggest-a-change-to-a-song]]). A **To practice** row shows there too when songs have open rehearsal notes for you or the band: it opens the **To practice** page.",
@@ -76,7 +76,7 @@ const music: AreaModule = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "In landscape, a column on the left holds the search, **Songs** and **Setlists**, the filters by status and **Add song**; the open song or setlist shows beside the list. In portrait, the songs are a table with **Key**, **Tempo**, **Status** and **Length**, and the open song slides over it." },
-            { devices: ["duoBook", "duoLand"], text: "The Repertoire is the left page: the header, the search with **Add song** beside it, the tabs, the filters and the list. Song rows show artist · key · BPM on one line. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”" },
+            { devices: ["duoBook", "duoLand"], text: "The Repertoire is the left page: the header, the search with **Add song** beside it, the tabs, the filters and the list. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”" },
             { devices: ["duoLaptop"], text: "The **Band repertoire** card moves to the top half (the Display), and the lists stay on the bottom half." },
           ],
         },
@@ -1366,7 +1366,7 @@ const music: AreaModule = {
         {
           type: "list",
           items: [
-            "The row shows the new key with how far it moved. Opened from this setlist and in Live, the song shows its chords in that key.",
+            "The row shows the new key and, right after it, how many semitones it is from the song's own: **D +2**. So do the song's page, Live, rehearsals and the setlist's PDF. Opened from this setlist and in Live, the song shows its chords in that key.",
             "To go back to the song's own key, open the sheet again: a button under the key does it in one tap.",
             "Your own key (**My key**) counts from the key the setlist plays it in, and is still only yours.",
             "A recording, a backing track and an uploaded score can't change key: they stay as they are, and the sheet says so.",

@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSong, openSongOptions, songPage, turnTo } from '../support/songs';
+import { editorPart, openRepertoire, openSong, openSongMenus, openSongOptions, songPage, turnTo } from '../support/songs';
 
 /**
  * My songs (Repertoire 2.0, migrations 325 to 327; flag my_songs, on for everyone): a musician's own songs beside the bands', and what goes from one to the other.
@@ -119,6 +119,8 @@ test('my version saved: no band changes until I say so', async ({ app, profileId
   await songPage(app).locator('[data-way-in]').click();
   await songPage(app).getByRole('button', { name: app.t('Edit song'), exact: true }).click();
   const editor = app.page.getByTestId('song-editor').filter({ visible: true });
+  // It opens on the words that were being read.
+  await editorPart(app, 'details');
   await editor.locator('[data-editor-step="bpm"] input').first().fill('84');
   await editor.getByRole('button', { name: app.t('Save'), exact: true }).filter({ visible: true }).first().click();
   const ask = app.page.getByRole('dialog').filter({ has: app.page.getByTestId('update-bands-sheet') });
@@ -147,9 +149,12 @@ test('in a band’s setlist my version keeps the band’s place, and Previous an
   await (await openSongOptions(app)).getByRole('button', { name: new RegExp(`^${app.t('Make my version')}`) }).click();
   await expect(version(app)).toContainText(app.t('My version'));
   await expect(at).toHaveText(place);
+  // A page just opened is read: its menu, with Previous and Next, is asked for.
+  await openSongMenus(app);
   await turnTo(app, -1).click();
   await expect(at).not.toHaveText(place);
   await expect(songPage(app).getByText(app.t('My version'), { exact: true })).toHaveCount(0);
+  await openSongMenus(app);
   await turnTo(app, 1).click();
   await expect(at).toHaveText(place);
   await expect(version(app)).toContainText('Velvet Static');

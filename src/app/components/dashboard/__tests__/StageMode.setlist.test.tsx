@@ -62,6 +62,7 @@ const songs: StageSong[] = [
     songId: 's3',
     title: 'Valerie',
     key: 'Eb',
+    ownKey: 'E',
     bpm: 112,
     lyrics: 'Rain on the rooftop, late',
     startCue: { who: { instrument: 'Drums' }, how: 'drum_fill', bars: 1 },
@@ -129,6 +130,9 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
     expect(card.textContent).not.toContain('Valerie');
     expect(card).toHaveAttribute('aria-label', 'Up next: Valerie');
     expect(card.textContent).toContain('112 BPM');
+    // This setlist plays it a semitone down.
+    expect(card.querySelector('[data-moved="-1"]')!.textContent).toContain('E♭ \u22121');
+    expect(card.textContent).toContain('Key E♭');
     expect(card.textContent).toContain('You start: drum fill · on E♭ · 1 bar');
     expect(card.querySelector('[data-cue-mine]')).not.toBeNull();
     cleanup();

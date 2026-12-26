@@ -976,7 +976,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
                   </button>
                 ))}
               </div>
-              {shownView !== 'lyrics' && (shownView === 'score' ? !!digital : hasChords) && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />}
+              {shownView !== 'lyrics' && (shownView === 'score' ? !!digital : hasChords) && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} own={ownKey} />}
             </div>
           )}
         </div>

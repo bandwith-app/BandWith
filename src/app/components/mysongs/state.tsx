@@ -1,6 +1,6 @@
-import { cn } from '@/app/components/ui/utils';
 import React from 'react';
 import { AlertCircle, Check, Clock, Lock, RefreshCw, Users } from '@/app/components/icons';
+import { SongPlace } from '@/app/components/strong/SongRows';
 import { useT } from '@/lib/i18n';
 import { stateOfLink, type SongLink } from '@/lib/services/mySongs';
 import type { LinkState, SongFields } from '@/lib/mySongs/versions';
@@ -43,18 +43,16 @@ export const StateIcon: React.FC<{ state: LinkState | null; className?: string }
   return <Icon className={className} aria-hidden />;
 };
 
-/** A song's line in the list: where it stands, in a few words. `on`: in the row open now, on the inverse color. */
-export const SongStateLine: React.FC<{ links: SongLink[]; song: SongFields; on?: boolean }> = ({ links, song, on = false }) => {
+/** Where a song of mine stands, in a few words, then its key: on its row in a list. How many bands it is in is said on its page. */
+export const SongStateLine: React.FC<{ links: SongLink[]; song: SongFields; songKey?: string | null }> = ({ links, song, songKey }) => {
   const t = useT();
   const main = mainLink(links, song);
   return (
-    <span className={cn('flex items-start gap-1.5 bw-label-xs min-w-0', on ? 'opacity-70' : 'text-muted-foreground')}>
-      <StateIcon state={main?.state ?? null} className="w-3.5 h-3.5 shrink-0" />
-      {/* Two lines before it is cut: the band's name is what it is about. */}
-      <span className="min-w-0 line-clamp-2 break-words">
-        {main ? stateText(main.state, main.link.band_name, t) : t('Only you')}
-        {links.length > 1 && <span className="whitespace-nowrap"> · {t('{count} bands', { count: links.length })}</span>}
-      </span>
-    </span>
+    <SongPlace
+      icon={<StateIcon state={main?.state ?? null} className="w-3.5 h-3.5 shrink-0" />}
+      name={main ? stateText(main.state, main.link.band_name, t) : t('Only you')}
+      songKey={songKey}
+      own={main?.link.song?.key}
+    />
   );
 };

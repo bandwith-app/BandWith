@@ -13,6 +13,7 @@
  */
 import React, { useEffect, useRef, useState } from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
+import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -39,6 +40,8 @@ export interface WideSong {
   id?: string;
   title: string;
   key?: string;
+  /** The song's own key, when this setlist plays it in another. */
+  ownKey?: string;
   bpm?: number;
   startCue?: Record<string, unknown>;
   setlistStartCue?: Record<string, unknown>;
@@ -377,7 +380,7 @@ export const StageV2Rail: React.FC<{
                 </span>
                 {keyText(s.key) && (
                   <span className="bw-label-xs normal-case shrink-0 opacity-70" style={MONO}>
-                    <AccText text={keyText(s.key)} />
+                    <KeyTag own={s.ownKey ?? s.key!} inSet={s.key} />
                   </span>
                 )}
               </button>

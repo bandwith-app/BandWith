@@ -305,13 +305,14 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     const inD = [{ ...songs[0], key: 'D', ownKey: 'C' }, ...songs.slice(1)];
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={inD} bandId="band-1" live={live().controls} onClose={onClose} />);
     const facts = () => document.querySelector('[data-v2-facts]')!;
-    expect(facts().querySelector('[data-moved]')).toHaveTextContent('D (+2)');
+    expect(facts().querySelector('[data-moved]')).toHaveTextContent('D +2');
     expect(facts()).toHaveTextContent(/· 120 BPM$/);
     expect(screen.getByRole('button', { name: /^01\/\d\d Canal Street, D, 2 semitones up from C\. Next: .*Open the setlist$/ })).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Options' })[0]);
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('button', { name: 'Up a semitone' }));
-    expect(facts()).toHaveTextContent(/^My key (D♯|E♭) · 120 BPM$/);
-    expect(facts().querySelector('[data-moved]')).toBeNull();
+    // Mine too says how far it is from the song's own key.
+    expect(facts()).toHaveTextContent(/^My key (D♯|E♭) \+3.* · 120 BPM$/);
+    expect(facts().querySelector('[data-moved="3"]')).toBeTruthy();
   });
 
   it.each([['a phone', 360, 740], ['iPad landscape', 1194, 834], ['iPad portrait', 834, 1194]])('%s: over uploaded pages, the key they are printed in comes after the one being played', (_, w, h) => {
@@ -334,18 +335,18 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     // The same key: it isn't said twice.
     expect(facts()).toHaveTextContent(/^C · 120 BPM$/);
     mine('Up a semitone');
-    expect(facts()).toHaveTextContent(/^My key (C♯|D♭) · Pages in C · 120 BPM$/);
+    expect(facts()).toHaveTextContent(/^My key (C♯|D♭) \+1.* · Pages in C · 120 BPM$/);
     // The words follow the key: nothing over them.
     view('Lyrics');
-    expect(facts()).toHaveTextContent(/^My key (C♯|D♭) · 120 BPM$/);
+    expect(facts()).toHaveTextContent(/^My key (C♯|D♭) \+1.* · 120 BPM$/);
     // The setlist's key, also read aloud.
     show({ key: 'D', ownKey: 'C' });
     expect(facts()).not.toHaveTextContent('Pages in');
     view('Score');
-    expect(facts()).toHaveTextContent(/D \(\+2\).* · Pages in C · 120 BPM$/);
+    expect(facts()).toHaveTextContent(/D \+2.* · Pages in C · 120 BPM$/);
     if (w < 700) expect(document.querySelector('[data-v2-strip] [aria-description]')).toHaveAttribute('aria-description', 'D, 2 semitones up from C · Pages in C · 120 BPM');
     mine('Down a semitone');
-    expect(facts()).toHaveTextContent(/^My key (C♯|D♭) · Pages in C · 120 BPM$/);
+    expect(facts()).toHaveTextContent(/^My key (C♯|D♭) \+1.* · Pages in C · 120 BPM$/);
     // Mine back on the page's own key: they agree.
     mine('Down a semitone');
     expect(facts()).toHaveTextContent(/^My key C · 120 BPM$/);
@@ -362,7 +363,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(sheet.getByText('Only for you')).toBeTruthy();
     fireEvent.click(sheet.getByRole('button', { name: 'Up a semitone' }));
     fireEvent.click(sheet.getByRole('button', { name: 'Up a semitone' }));
-    expect(document.querySelector('[data-v2-strip-facts]')).toHaveTextContent('My key D · 120 BPM');
+    expect(document.querySelector('[data-v2-strip-facts]')).toHaveTextContent(/^My key D \+2.* · 120 BPM$/);
   });
 
   it('track playing: the transport says "Track + band" under the state (this song only)', () => {
