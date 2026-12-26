@@ -205,6 +205,17 @@ describe('My money: "Received" and how I get paid', () => {
     { eventId: 'b', title: 'Summer Fest Opening', date: '2026-11-25', venue: 'Riverside Bandshell', fee: 300, paidAt: 'T', method: 'venmo', paidOn: '2026-11-27', note: null, receivedAt: null },
   ];
 
+  it('what an admin closed is not "Received": a quiet line says so, and it is not owed', async () => {
+    getMemberStatement.mockResolvedValue({ data: [sentRows[0], { ...sentRows[1], receivedAt: '2026-12-28T10:00:00Z', closedByAdmin: true }], error: null });
+    render(<MyMoneySheet {...props} />);
+    await screen.findByRole('list', { name: 'Gigs' });
+    expect(screen.getByTestId('my-money-paid').textContent).toContain('$250.00');
+    expect(screen.getByTestId('my-money-closed').textContent).toBe('$300.00 closed by the admin');
+    expect(screen.getByTestId('my-money-played').textContent).toContain('$550.00');
+    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$0.00')).toBeTruthy();
+    expect(screen.queryByTestId('my-money-sent')).toBeNull();
+  });
+
   it('a payout sent and not confirmed is not "paid" yet; "Received" closes it', async () => {
     getMemberStatement.mockResolvedValue({ data: sentRows, error: null });
     confirmPayoutReceived.mockResolvedValue({ data: { event_id: 'b', user_id: 'me', received_at: '2026-12-01T12:00:00Z', by_member: true }, error: null });

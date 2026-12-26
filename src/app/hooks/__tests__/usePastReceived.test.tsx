@@ -13,6 +13,7 @@ vi.mock('@/lib/services/payouts', () => ({
     data: [
       { event_id: 'fest', user_id: 'leo', received_at: '2026-11-12T10:00:00Z', by_member: true, by_admin: false },
       { event_id: 'gala', user_id: 'me', received_at: '2026-11-13T10:00:00Z', by_member: true, by_admin: false },
+      { event_id: 'loft', user_id: 'me', received_at: '2026-11-14T10:00:00Z', by_member: false, by_admin: true },
     ],
     error: null,
     supported: true,
@@ -23,8 +24,10 @@ import { usePastReceived } from '../usePastReceived';
 
 describe('usePastReceived (review L8)', () => {
   it('only the viewer’s own receipt makes their payout confirmed', async () => {
-    const { result } = renderHook(() => usePastReceived([], ['fest', 'gala']));
-    await waitFor(() => expect(Object.keys(result.current.ownConfirmed)).toHaveLength(2));
-    expect(result.current.ownConfirmed).toEqual({ fest: false, gala: true });
+    const { result } = renderHook(() => usePastReceived([], ['fest', 'gala', 'loft']));
+    await waitFor(() => expect(Object.keys(result.current.ownConfirmed)).toHaveLength(3));
+    expect(result.current.ownConfirmed).toEqual({ fest: false, gala: true, loft: true });
+    // Closed by an admin: they never said it arrived.
+    expect(result.current.ownClosed).toEqual({ loft: true });
   });
 });

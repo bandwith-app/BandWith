@@ -113,7 +113,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   const sentGigs = rawPastEvents.filter((e) => e.eventId && userPaidMap[e.eventId] === true && isBillable(e)).map((e) => e.eventId as string);
   // What came in this year, by the day it came in, for the bands the viewer manages (Analytics' "Money in").
   const managedBands = bands.filter((b) => matchesBandFilter(b.id, bandFilter) && (isAdminOfBand ? isAdminOfBand(b.id) : isAdmin)).map((b) => ({ id: b.id, currency: b.currency }));
-  const { depositReceived, ownConfirmed, clientReceived } = usePastReceived(depositGigs, sentGigs, managedBands, currentYear, paymentsKey(allEvents.filter((e) => e.band_id && managesGig(e))));
+  const { depositReceived, ownConfirmed, ownClosed, clientReceived } = usePastReceived(depositGigs, sentGigs, managedBands, currentYear, paymentsKey(allEvents.filter((e) => e.band_id && managesGig(e))));
 
   // Payment shown per gig: the client's payment where the viewer manages the
   // gig (band admin, own personal gig), else their own payout when known.
@@ -124,15 +124,18 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
     return (e: EventData) => {
       const pay = pastPayState(e, manages(e), userPaidMap);
       const sentOnly = pay?.kind === 'own' && pay.paid && !!e.eventId && ownConfirmed[e.eventId] === false;
-      return pay ? { ...pay, paid: pay.paid && !sentOnly, sentOnly } : null;
+      // Closed by an admin: they never said it arrived, and nobody owes it. Under neither filter.
+      const closed = pay?.kind === 'own' && pay.paid && !!e.eventId && !!ownClosed[e.eventId];
+      return pay ? { ...pay, paid: pay.paid && !sentOnly && !closed, sentOnly, closed } : null;
     };
-  }, [isAdminOfBand, isAdmin, userPaidMap, ownConfirmed]);
+  }, [isAdminOfBand, isAdmin, userPaidMap, ownConfirmed, ownClosed]);
   // Which payment the filter is about (none known: no filter).
   const payKinds = useMemo(() => pastPayKinds(rawPastEvents.map(payStateOf)), [rawPastEvents, payStateOf]);
   const activePayFilter: PayFilter = payKinds ? payFilter : 'All';
 
+  const isUnpaid = (pay: ReturnType<typeof payStateOf>) => !!pay && !pay.paid && !pay.closed;
   const unpaidCount = useMemo(
-    () => rawPastEvents.filter((e) => payStateOf(e)?.paid === false).length,
+    () => rawPastEvents.filter((e) => isUnpaid(payStateOf(e))).length,
     [rawPastEvents, payStateOf],
   );
 
@@ -140,7 +143,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   const filteredEvents = useMemo(() => {
     let result = [...rawPastEvents];
     if (activePayFilter === 'Paid') result = result.filter((e) => payStateOf(e)?.paid === true);
-    if (activePayFilter === 'Unpaid') result = result.filter((e) => payStateOf(e)?.paid === false);
+    if (activePayFilter === 'Unpaid') result = result.filter((e) => isUnpaid(payStateOf(e)));
 
     // Sort descending (most recent past first)
     result.sort((a, b) => {
@@ -170,6 +173,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         ownFee: userFeeMap,
         ownPaid: userPaidMap,
         ownConfirmed,
+        ownClosed,
         clientReceived,
         mainCurrency: currencyCode,
         bandCurrency: (id) => bands.find((b) => b.id === id)?.currency,
@@ -183,8 +187,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([code, v]) => formatQuoteMoney(v, currencySymbol(code), intlLocale()))
         .join(' · ');
-    return { gigsCount, ...money, receivedText: short(money.received), toCollectText: short(money.toCollect), otherIn: others(money.otherReceived), otherDue: others(money.otherToCollect) };
-  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, ownConfirmed, clientReceived]);
+    return { gigsCount, ...money, receivedText: short(money.received), toCollectText: short(money.toCollect), otherIn: others(money.otherReceived), otherDue: others(money.otherToCollect), closedText: [money.closed > 0 ? formatQuoteMoney(money.closed, sym(), intlLocale()) : '', others(money.otherClosed)].filter(Boolean).join(' · ') };
+  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, ownConfirmed, ownClosed, clientReceived]);
 
   // Group the list by month (Figma: "NOVEMBER 2026" headings).
   const groups = useMemo(() => {
@@ -242,6 +246,11 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
           {/* One dot per gig played */}
           <Metric label={t('Played in {year}', { year: currentYear })} value={unread ? '—' : metrics.gigsCount} fill={metrics.gigsCount / 48} />
         </div>
+        {metrics.closedText && !unread && (
+          <p className="-mt-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="past-closed">
+            {t('{amount} closed by the admin', { amount: metrics.closedText })}
+          </p>
+        )}
         {(metrics.otherIn || metrics.otherDue) && (
           // 180: a gig saved in another currency is never added into the figures above.
           <p className="-mt-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="past-other-currencies">
@@ -304,6 +313,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     ? (pay.paid ? t('Client paid') : t('Client unpaid'))
                     : sentOnly
                     ? t('Sent, not received yet')
+                    : pay.closed
+                    ? t('Closed by the admin')
                     : (pay.paid ? t('Received') : t('Owed', { context: 'payout' }))
                   : isGig ? '' : isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Draft');
                 const norm = normalizeDateStr(event.date);
@@ -327,7 +338,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                   note:
                     pay && !isCancelledGig(event) ? (
                       <>
-                        <StatusDot tone={sentOnly ? 'wait' : isPaid ? 'yes' : 'no'} />
+                        <StatusDot tone={sentOnly || pay.closed ? 'wait' : isPaid ? 'yes' : 'no'} />
                         {statusLabel}
                       </>
                     ) : statusLabel ? (

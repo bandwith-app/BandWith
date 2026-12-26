@@ -14,6 +14,8 @@ import { LineupStatusTag } from '@/app/components/event/LineupSoFar';
 import { supabase } from '@/lib/supabase';
 import { getMemberStats } from '@/lib/services/memberStats';
 import { stillOwed, type MemberStats } from '@/lib/memberStats';
+import { statementTotals } from '@/lib/payouts';
+import { getMemberStatement } from '@/lib/services/payouts';
 import { memberNext, type MemberNextItem } from '@/lib/memberNext';
 import { getActiveSymbol, money } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
@@ -134,6 +136,7 @@ export const MemberDetail: React.FC<{
   });
 
   const [stats, setStats] = useState<MemberStats | null | undefined>(undefined);
+  const [closed, setClosed] = useState(0);
   const [next, setNext] = useState<MemberNextItem[] | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [myMoneyOpen, setMyMoneyOpen] = useState(false);
@@ -143,10 +146,23 @@ export const MemberDetail: React.FC<{
     setStats(undefined);
     if (!canSeeMoney) return;
     const today = toLocalDateString(new Date());
-    getMemberStats(bandId, `${year}-01-01`, `${year}-12-31`, today).then(({ data, error }) => {
+    void (async () => {
+      const { data, error } = await getMemberStats(bandId, `${year}-01-01`, `${year}-12-31`, today);
+      const mine = error ? null : data.find((s) => s.user_id === member.user_id) ?? null;
+      // The stats count what an admin closed as paid; their statement says which. "Received" is never said without it.
+      let shut = 0;
+      if (!cancelled && mine && mine.paid > 0) {
+        const st = await getMemberStatement(bandId, member.user_id, `${year}-01-01`, `${year}-12-31`);
+        if (st.error) {
+          if (!cancelled) setStats(null);
+          return;
+        }
+        shut = statementTotals(st.data.filter((r) => r.date < today), today).closed;
+      }
       if (cancelled) return;
-      setStats(error ? null : data.find((s) => s.user_id === member.user_id) ?? null);
-    });
+      setClosed(shut);
+      setStats(mine);
+    })().catch(() => !cancelled && setStats(null));
     return () => {
       cancelled = true;
     };
@@ -194,8 +210,8 @@ export const MemberDetail: React.FC<{
   };
 
   const gigs = stats ? stats.gigs_played + stats.gigs_upcoming : 0;
-  // 223: `paid` is only payouts that are closed; money sent and not confirmed has its own line.
-  const paid = stats?.paid ?? 0;
+  // 223: `paid` is only payouts that are closed; money sent and not confirmed, and what an admin closed, have their own line.
+  const paid = Math.max(0, Math.round(((stats?.paid ?? 0) - closed) * 100) / 100);
   const sent = stats?.sent ?? 0;
   const owed = stats ? stillOwed(stats) : 0;
   const dayLabel = (day: string) =>
@@ -277,20 +293,22 @@ export const MemberDetail: React.FC<{
               </section>
               <section
                 className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-4 py-3 min-w-0"
-                aria-label={
+                aria-label={[
                   sent > 0
                     ? t('Received {year}: {amount}, {sent} not received yet, {owed} owed', { year, amount: money(paid, 'auto'), sent: money(sent, 'auto'), owed: money(owed, 'auto') })
-                    : t('Received {year}: {amount}, {owed} owed', { year, amount: money(paid, 'auto'), owed: money(owed, 'auto') })
-                }
+                    : t('Received {year}: {amount}, {owed} owed', { year, amount: money(paid, 'auto'), owed: money(owed, 'auto') }),
+                  closed > 0 ? t('{amount} closed by the admin', { amount: money(closed, 'auto') }) : null,
+                ].filter(Boolean).join(', ')}
               >
                 <span className="flex flex-col gap-1 min-w-0">
                   <span className="bw-label-sm text-muted-foreground">{t('Received · {year}', { year })}</span>
                   <span className={ROW_TITLE}>{money(paid, 'auto')}</span>
                 </span>
-                {(sent > 0 || owed > 0) && (
+                {(sent > 0 || owed > 0 || closed > 0) && (
                   <span className="flex flex-col gap-1 bw-label-sm sm:text-right">
                     {sent > 0 && <span data-testid="paid-tile-sent">{t('{amount} not received yet', { amount: money(sent, 'auto') })}</span>}
                     {owed > 0 && <span>{t('{amount} owed', { amount: money(owed, 'auto') })}</span>}
+                    {closed > 0 && <span data-testid="paid-tile-closed" className="text-muted-foreground">{t('{amount} closed by the admin', { amount: money(closed, 'auto') })}</span>}
                   </span>
                 )}
               </section>

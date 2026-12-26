@@ -44,6 +44,14 @@ describe('musician statements', () => {
     expect(screen.getByTestId('statement-due').textContent).toContain('$250.00');
   });
 
+  it('what an admin closed is not in “Received”: it has its own quiet line', async () => {
+    getMemberStatement.mockResolvedValue({ data: [{ ...rows[0], receivedAt: '2026-08-10T10:00:00Z', closedByAdmin: true }, rows[1]], error: null });
+    render(<StatementSheet {...props} />);
+    expect((await screen.findByTestId('statement-closed')).textContent).toBe('$200.00 closed by the admin');
+    expect(screen.getByTestId('statement-paid').textContent).toContain('$0.00');
+    expect(screen.getByTestId('statement-due').textContent).toContain('$250.00');
+  });
+
   it('another musician, last year', async () => {
     render(<StatementSheet {...props} />);
     fireEvent.click(screen.getByRole('button', { name: 'Jonah R.' }));

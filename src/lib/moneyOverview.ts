@@ -72,13 +72,17 @@ export interface OverviewPayout {
    * paid payout is paid, as it was.
    */
   receivedAt?: string | null;
+  /** Closed by an admin with no "Received" from the musician: money out, never "received". */
+  closedByAdmin?: boolean;
 }
 
 /**
- * Paid = confirmed by who received it (M1): what every total, month and
+ * Paid = confirmed by who received it (M1), or closed by an admin: what every total, month and
  * export of the band's money counts as paid out.
  */
 export const isPaidOut = (p: Pick<OverviewPayout, 'paidAt' | 'receivedAt'>): boolean => !!p.paidAt && payoutState(p) === 'paid';
+/** Of those, the ones an admin closed: said apart wherever "Received" is said. */
+export const isClosedByAdmin = (p: Pick<OverviewPayout, 'paidAt' | 'receivedAt' | 'closedByAdmin'>): boolean => isPaidOut(p) && !!p.closedByAdmin;
 /** Sent by the band, still waiting for the member's "Received". */
 export const isSentUnconfirmed = (p: Pick<OverviewPayout, 'paidAt' | 'receivedAt'>): boolean => payoutState(p) === 'sent';
 
@@ -87,10 +91,16 @@ export const isSentUnconfirmed = (p: Pick<OverviewPayout, 'paidAt' | 'receivedAt
  * payouts. `receipts` null: the database has none yet (before 221) and the
  * rows are left as they are, paid as before.
  */
-export function withReceipts(rows: OverviewRows, receipts: { event_id: string; user_id: string; received_at: string }[] | null): OverviewRows {
+export function withReceipts(rows: OverviewRows, receipts: { event_id: string; user_id: string; received_at: string; by_admin?: boolean }[] | null): OverviewRows {
   if (!receipts) return rows;
-  const at = new Map(receipts.map((r) => [`${r.event_id}:${r.user_id}`, r.received_at]));
-  return { ...rows, payouts: rows.payouts.map((p) => ({ ...p, receivedAt: p.paidAt ? at.get(`${p.eventId}:${p.userId}`) ?? null : null })) };
+  const at = new Map(receipts.map((r) => [`${r.event_id}:${r.user_id}`, r]));
+  return {
+    ...rows,
+    payouts: rows.payouts.map((p) => {
+      const got = p.paidAt ? at.get(`${p.eventId}:${p.userId}`) : undefined;
+      return { ...p, receivedAt: got?.received_at ?? null, ...(got?.by_admin ? { closedByAdmin: true } : {}) };
+    }),
+  };
 }
 
 export interface OverviewDeputy {
@@ -427,6 +437,8 @@ export interface MusicianYear {
   total: number;
   /** Confirmed by them (M1). */
   paid: number;
+  /** Closed by an admin without their "Received": not in `paid`, and nothing left to pay. */
+  closed: number;
   /** Sent, not confirmed yet: not in `paid`, and nothing left to pay. */
   sent: number;
   due: number;
@@ -568,17 +580,18 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
 
   // Per musician, on the year's gigs; their fees in other currencies apart (180).
   const currencyOfGig = new Map(yearGigs.map((g) => [g.id, otherOf(g)]));
-  const people = new Map<string, { name: string | null; gigs: number; total: number; paid: number; sent: number; other: Record<string, number> }>();
+  const people = new Map<string, { name: string | null; gigs: number; total: number; paid: number; closed: number; sent: number; other: Record<string, number> }>();
   for (const p of rows.payouts) {
     if (!yearIds.has(p.eventId) || !countsAsMusician(p)) continue;
-    const row = people.get(p.userId) ?? { name: null, gigs: 0, total: 0, paid: 0, sent: 0, other: {} };
+    const row = people.get(p.userId) ?? { name: null, gigs: 0, total: 0, paid: 0, closed: 0, sent: 0, other: {} };
     row.name = row.name ?? p.name;
     row.gigs += 1;
     const cur = currencyOfGig.get(p.eventId);
     if (cur) row.other[cur] = (row.other[cur] ?? 0) + cents(p.fee);
     else {
       row.total += cents(p.fee);
-      if (isPaidOut(p)) row.paid += cents(p.fee);
+      if (isClosedByAdmin(p)) row.closed += cents(p.fee);
+      else if (isPaidOut(p)) row.paid += cents(p.fee);
       else if (isSentUnconfirmed(p)) row.sent += cents(p.fee);
     }
     people.set(p.userId, row);
@@ -590,8 +603,9 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
       gigs: r.gigs,
       total: money(r.total),
       paid: money(r.paid),
+      closed: money(r.closed),
       sent: money(r.sent),
-      due: money(r.total - r.paid - r.sent),
+      due: money(r.total - r.paid - r.closed - r.sent),
       other: Object.fromEntries(Object.entries(r.other).map(([k, c]) => [k, money(c)])),
     }))
     .sort((a, b) => b.total - a.total || (a.name ?? '').localeCompare(b.name ?? '') || a.userId.localeCompare(b.userId));
