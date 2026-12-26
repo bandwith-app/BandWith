@@ -27,15 +27,17 @@
 --   I did (one sign, name, color or shape added, changed, moved or taken off):
 --   all of mine stay as they are, and nothing of the band's is added.
 -- Touched: not what song_links.base says, sign by sign: the word it is on (its
--- line, capitals and punctuation aside) and what it says. In doubt (I rewrote
--- the very line a sign is on), touched: mine stay.
+-- line; once I changed the words, capitals and punctuation aside) and what it
+-- says. In doubt (I rewrote the very line a sign is on), touched: mine stay.
 -- For this song_links.base and what the app is told of the band's song carry
 -- band_marks (bw_song_fields); a song of mine that was linked by its name has a
 -- base with none, so the first take brings the band's. It is no part to propose:
 -- a proposal still doesn't carry them. Anything in the column that isn't as the
 -- app writes it counts as nothing there: a take never fails for it.
 -- Known: a band's change of its signs alone is no news in My songs; it comes
--- with the next take. Once I touched mine, the band's are only on its own song. The same rule in the app (demo): bandMarks.ts takeMarks,
+-- with the next take. Once I touched mine, the band's are only on its own song.
+-- A sign I moved between two lines that differ only in punctuation, in a song
+-- whose words I changed too, reads as not moved. The same rule in the app (demo): bandMarks.ts takeMarks,
 -- one list of cases for both (supabase/tests/fixtures/marks-take.json).
 -- "Alex updated ..." (107) is unchanged: with only this changed it says that
 -- the song was updated, with no field named.
@@ -105,7 +107,7 @@
 -- END
 -- $u$;
 -- DROP FUNCTION IF EXISTS public.bw_take_band_marks(uuid, jsonb, jsonb, text[]), public.bw_link_base(public.songs, uuid),
---   public.bw_said_marks(jsonb);
+--   public.bw_said_marks(jsonb, boolean);
 -- UPDATE public.song_links SET base = base - 'band_marks' WHERE base ? 'band_marks';
 -- ALTER TABLE public.songs DROP COLUMN IF EXISTS band_marks;
 -- COMMIT;
@@ -174,16 +176,17 @@ CREATE TRIGGER bw_live_pack_song
   EXECUTE FUNCTION public.bw_trg_live_pack_song();
 
 -- ── The band's version of a song of mine (326) ──────────────────────────────
-/** All that is said on a song, to compare: each sign and color by its word, without the line's number, capitals and punctuation.
+/** All that is said on a song, to compare: each sign and color by its word, without the line's number.
+    p_same_words: my words are still the base's, so any other place is a move; if not, capitals and punctuation don't count.
     What isn't as the app writes it is not there. The copy of the chart's signs (bars) goes with the chart. */
-CREATE OR REPLACE FUNCTION public.bw_said_marks(p jsonb)
+CREATE OR REPLACE FUNCTION public.bw_said_marks(p jsonb, p_same_words boolean)
 RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path TO 'public'
 AS $$
   SELECT coalesce(jsonb_object_agg(x.key, x.v) FILTER (WHERE x.v NOT IN ('null', 'false', '{}', '[]')), '{}')
     FROM (SELECT e.key, CASE
                    WHEN e.key IN ('signs', 'tints') THEN
                      (SELECT coalesce(jsonb_agg(o.v ORDER BY o.v), '[]')
-                        FROM (SELECT i - 'l' - 'w' || jsonb_build_object('a', regexp_replace(lower(i ->> 'a'), '[^[:alnum:]|]+', '', 'g')) AS v
+                        FROM (SELECT i - 'l' - 'w' || jsonb_build_object('a', CASE WHEN p_same_words THEN i ->> 'a' ELSE regexp_replace(lower(i ->> 'a'), '[^[:alnum:]|-]+', '', 'g') END) AS v
                                 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(e.value) = 'array' THEN e.value ELSE '[]' END) i
                                WHERE jsonb_typeof(i) = 'object' AND jsonb_typeof(i -> 'a') = 'string') o)
                    WHEN e.key IN ('names', 'inks', 'shapes') AND jsonb_typeof(e.value) <> 'object' THEN 'null'
@@ -200,6 +203,7 @@ DECLARE
   m public.songs%ROWTYPE;
   v_mine jsonb;
   v_words boolean;
+  v_same boolean;
   v_marks jsonb;
   v_bars jsonb;
   v_kept jsonb := p_now || jsonb_build_object('band_marks', p_base -> 'band_marks');
@@ -209,7 +213,8 @@ BEGIN
   SELECT * INTO m FROM songs WHERE id = p_song_id;
   v_mine := public.bw_song_fields(m);
   v_words := 'words' = ANY (p_parts) OR public.bw_same_song_part(v_mine, p_now, 'words');
-  v_marks := CASE WHEN v_words AND public.bw_said_marks(p_base -> 'band_marks') = public.bw_said_marks(m.band_marks) THEN p_now -> 'band_marks' ELSE m.band_marks END;
+  v_same := public.bw_same_song_part(p_base, v_mine, 'words');
+  v_marks := CASE WHEN v_words AND public.bw_said_marks(p_base -> 'band_marks', v_same) = public.bw_said_marks(m.band_marks, v_same) THEN p_now -> 'band_marks' ELSE m.band_marks END;
   v_marks := CASE WHEN jsonb_typeof(v_marks) = 'object' THEN v_marks - 'bars' ELSE '{}' END;
   v_bars := CASE WHEN 'chart' = ANY (p_parts) OR public.bw_same_song_part(v_mine, p_now, 'chart') THEN p_now -> 'band_marks' -> 'bars' ELSE m.band_marks -> 'bars' END;
   IF jsonb_typeof(v_bars) = 'array' THEN v_marks := v_marks || jsonb_build_object('bars', v_bars); END IF;
@@ -228,7 +233,7 @@ AS $$
     FROM songs m WHERE m.id = p_mine;
 $$;
 
-REVOKE ALL ON FUNCTION public.bw_said_marks(jsonb), public.bw_take_band_marks(uuid, jsonb, jsonb, text[]), public.bw_link_base(public.songs, uuid) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_said_marks(jsonb, boolean), public.bw_take_band_marks(uuid, jsonb, jsonb, text[]), public.bw_link_base(public.songs, uuid) FROM PUBLIC, anon, authenticated;
 
 -- The two copies of a song and 235's "not ready any more": one name more in each list, in the live bodies.
 -- 326's compared song and its "take": the marks too; the links it and 327 write: their base.

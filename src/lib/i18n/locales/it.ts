@@ -6794,6 +6794,7 @@ const dict: Dictionary = {
   "A file or a link": "Un file o un link",
   "Chart · uploads when you save": "Spartito · si carica quando salvi",
   "Remove the chart": "Rimuovi lo spartito",
+  "Remove the chart|song": "Rimuovi la griglia",
   "Or paste a link": "Oppure incolla un link",
   "Link (YouTube, Spotify or a recording)": "Link (YouTube, Spotify o una registrazione)",
   "An admin sees your suggestion and adds it to the band’s songs.": "Un admin vede il tuo suggerimento e lo aggiunge ai brani della band.",
