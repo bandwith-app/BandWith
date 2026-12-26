@@ -187,6 +187,7 @@ import { useWaitingFees } from '@/app/hooks/useWaitingFees';
 import { withWaitingFees } from '@/lib/services/eventFees';
 import { useOverviewEdit, type OverviewToast } from '@/app/components/event/edit/useOverviewEdit';
 import { EventSpots, LINEUP_ON_PAGE, oneFrame, useEventSpotsReady } from '@/app/components/event/EventSpots';
+import { AlsoThatDay, alsoOn } from '@/app/components/event/AlsoThatDay';
 import { WhyYouAreHere } from '@/app/components/notifications/WhyYouAreHere';
 import { spot, spotScope, type SpotLoaded } from '@/lib/spotlight';
 import { EDIT_CARDS, type EditCard, type EditKind } from '@/lib/eventOverviewEdit';
@@ -4242,6 +4243,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {/* Above the home indicator: what a notification lights. */}
                 <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
                 <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+                  {/* A residency checks each of its nights itself. */}
+                  {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
                   {showRsvpCard && event.seriesId ? (
                     <ResidencyAnswerBar
                       seriesId={event.seriesId}

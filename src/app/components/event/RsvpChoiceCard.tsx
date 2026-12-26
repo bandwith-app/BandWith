@@ -104,7 +104,8 @@ export const RsvpChoiceCard: React.FC<{
               key={o.value}
               role="radio"
               aria-checked={on}
-              variant={on ? 'primary' : 'outline'}
+              // Not answered yet: the two buttons of Home, the inbox and a gig's page.
+              variant={on || (!answered && o.value === 'confirmed') ? 'primary' : bar && !answered ? 'white' : 'outline'}
               size="md"
               className="px-2"
               onClick={() => choose(o.value)}
