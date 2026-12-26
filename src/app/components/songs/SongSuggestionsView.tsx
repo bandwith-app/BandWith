@@ -18,6 +18,8 @@ import { intlLocale, useT } from '@/lib/i18n';
 import { personName } from '@/lib/personName';
 import { openReport } from '@/lib/moderation';
 import { authorName } from '@/lib/formerMember';
+import { notifySongUpdated } from '@/lib/services/setlistNotify';
+import type { SongField } from '@/lib/setlistChanges';
 import { userMessage } from '@/lib/userError';
 import { useAskBeforeUnload, useUnsavedGuard } from '@/lib/unsavedGuard';
 import { openLyrics } from '@/lib/lyrics';
@@ -677,6 +679,15 @@ export const SuggestionDetail: React.FC<{
     onDone();
   };
 
+  // The band hears of a change made in Song info after the answer: its author has just read "accepted" (327).
+  const news = React.useRef<SongField[] | null>(null);
+  const answerThenTell = async (kind: 'apply' | 'edit') => {
+    await run(kind);
+    const fields = news.current;
+    news.current = null;
+    if (fields && s.song_id) void notifySongUpdated(s.song_id, fields);
+  };
+
   const withdraw = async () => {
     if (busy) return;
     setBusy('withdraw');
@@ -930,9 +941,10 @@ export const SuggestionDetail: React.FC<{
           song={song as unknown as Song}
           initial={details.proposed}
           overline={t('Suggested by {name}', { name: author })}
+          onTell={(fields) => (news.current = fields)}
           onSaved={() => {
             setApplyOpen(false);
-            void run('apply');
+            void answerThenTell('apply');
           }}
         />
       )}
@@ -943,9 +955,10 @@ export const SuggestionDetail: React.FC<{
           open={editSong}
           onClose={() => setEditSong(false)}
           song={song as unknown as Song}
+          onTell={(fields) => (news.current = fields)}
           onSaved={() => {
             setEditSong(false);
-            void run('edit');
+            void answerThenTell('edit');
           }}
         />
       )}

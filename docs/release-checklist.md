@@ -125,7 +125,7 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run the migration it names again, and all the ones after it.
    - the dry run again, with `release-dry-run-second-half.sql`: OK, "every migration is in, and so is everything the apps ask for".
 
-**The database can stay like this for days.** Old apps work as before, and nobody sees anything new until step 5, but the notices of 323 (a gig made with its setlist tells once, hours and dates as the app writes them).
+**The database can stay like this for days.** Old apps work as before, and nobody sees anything new until step 5, but the notices: those of 323 (a gig made with its setlist tells once, hours and dates as the app writes them), and from 327 on whose correction to a song is accepted is told once, not twice.
 
 **It can also stop half way**, after any of them: old apps work the same. What can't happen is the 2.0 app out before 336.
 

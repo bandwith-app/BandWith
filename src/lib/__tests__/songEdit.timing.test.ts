@@ -11,9 +11,10 @@ const svc = vi.hoisted(() => ({
   saveLyrics: vi.fn(async (..._a: unknown[]): Promise<{ error: Error | null; conflict?: string | null }> => ({ error: null })),
   saveChart: vi.fn(async (..._a: unknown[]): Promise<{ error: Error | null; stale?: true }> => ({ error: null })),
   toast: vi.fn(),
+  told: vi.fn(async (..._a: unknown[]) => {}),
 }));
 vi.mock('@/lib/services/songs', () => ({ updateSong: svc.updateSong, saveSongLyricsIfUnchanged: svc.saveLyrics, saveSongIfChartUnchanged: svc.saveChart }));
-vi.mock('@/lib/services/setlistNotify', () => ({ notifySongUpdated: async () => {} }));
+vi.mock('@/lib/services/setlistNotify', () => ({ notifySongUpdated: svc.told }));
 vi.mock('@/lib/services/songFiles', () => ({ removeSongFiles: async () => {}, isStoredSongFile: () => false }));
 vi.mock('@/lib/appToast', () => ({ showAppToast: svc.toast }));
 // What the server holds now (null: the read fails, the save uses what the editor opened with).
@@ -42,6 +43,19 @@ beforeEach(() => {
   db.stored = null;
   svc.saveLyrics.mockClear();
   svc.toast.mockClear();
+});
+
+describe('telling the band of a save', () => {
+  it('once, by the save itself; or left to who asks to tell it later', async () => {
+    svc.told.mockClear();
+    await saveSongEdit(song(), { key: 'D' });
+    expect(svc.told).toHaveBeenCalledWith('s1', ['key']);
+    svc.told.mockClear();
+    const tell = vi.fn();
+    await saveSongEdit(song(), { key: 'D' }, { tell });
+    expect(tell).toHaveBeenCalledWith(['key']);
+    expect(svc.told).not.toHaveBeenCalled();
+  });
 });
 
 describe('saving the lyrics keeps the line timing (case 40)', () => {
