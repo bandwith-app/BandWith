@@ -12,8 +12,10 @@
 --   2. Offline copies. The window (178) and the refresh (170) look at the next night; a changed setlist
 --      makes the copies of any series still going "not ready" (235).
 --      A series is offered once. Its next nights are told only to who downloaded after the last time
---      they were told: "Not now", or no answer, ends it for that series (the day-before reminder stays
---      for what doesn't repeat). An invitation keeps its night in data.night: no night is told twice.
+--      they were told: "Not now", or no answer, ends it for that series. The day-before reminder stays as
+--      today, for what doesn't repeat and for a series' first night. An invitation keeps its night in data.night: no night is told twice.
+--      Who downloaded is remembered on their last invitation (data.downloaded), written when the phone
+--      writes its row: the phone takes the row off when the copy expires, before the next night comes.
 --      A copy is ready only for the night it was made for (bw_live_pack_night_passed marks the others
 --      with 235's partial, before an invitation and before an admin's Remind); the phone reports its next save.
 --      "Today" is the band's day (292's bw_sub_email_today), no longer the server's: at 8 PM in New York
@@ -24,7 +26,7 @@
 --      to come. Gigs, money, declined, and rehearsals that don't repeat: as before.
 --
 -- Seven live functions get a line or two in the body they have now, so what other migrations put there
--- stays: same rights, same search_path. No table, column, row or grant changes, and older apps read the
+-- stays: same rights, same search_path. One trigger more, on live_pack_status. No table, column or grant changes, and older apps read the
 -- same columns. Idempotent. Needs 170, 178, 182, 198, 216, 223, 235 and 292.
 -- Run one of 170, 178, 198, 223 or 235 again: run 339 again.
 --
@@ -53,7 +55,8 @@
 --   END LOOP;
 -- END
 -- $u$;
--- DROP FUNCTION IF EXISTS public.bw_339_lines(), public.bw_live_pack_night_passed(uuid), public.bw_event_nights(date, boolean, jsonb, date, date), public.bw_event_night_from(date, boolean, jsonb, date);
+-- DROP TRIGGER IF EXISTS bw_live_pack_status_told ON public.live_pack_status;
+-- DROP FUNCTION IF EXISTS public.bw_339_lines(), public.bw_live_pack_downloaded(), public.bw_live_pack_night_passed(uuid), public.bw_event_nights(date, boolean, jsonb, date, date), public.bw_event_night_from(date, boolean, jsonb, date);
 -- COMMIT;
 -- @end
 -- Check: supabase/checks/339_repeat_nights.sql. Test: supabase/tests/repeat_nights.pglite.mjs
@@ -130,6 +133,34 @@ AS $f$
      AND public.bw_event_night_from(coalesce(e.event_date, e.date), true, e.recurrence_rule, (s.downloaded_at AT TIME ZONE z.zone)::date) < w.event_date;
 $f$;
 REVOKE ALL ON FUNCTION public.bw_live_pack_night_passed(uuid) FROM PUBLIC, anon, authenticated;
+
+-- A copy written down by a phone: the person's last invitation to that series keeps it, for the next night. An
+-- hour of difference between the phone's clock and the server's is no reason to forget it; an old copy written
+-- again with its old day is no answer to a newer invitation.
+CREATE OR REPLACE FUNCTION public.bw_live_pack_downloaded()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.events e WHERE e.id = NEW.event_id AND e.is_recurring) THEN
+    UPDATE public.notifications o
+       SET data = o.data || jsonb_build_object('downloaded', NEW.downloaded_at)
+     WHERE o.id = (SELECT i.id FROM public.notifications i
+                    WHERE i.user_id = NEW.user_id AND i.type = 'live_pack_ready' AND i.data ->> 'kind' = 'invite' AND i.data ->> 'event_id' = NEW.event_id::text
+                    ORDER BY i.created_at DESC LIMIT 1)
+       AND NOT o.data ? 'downloaded'
+       AND NEW.downloaded_at > o.created_at - interval '1 hour';
+  END IF;
+  RETURN NULL;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_live_pack_downloaded() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_live_pack_status_told ON public.live_pack_status;
+CREATE TRIGGER bw_live_pack_status_told
+  AFTER INSERT OR UPDATE OF downloaded_at ON public.live_pack_status
+  FOR EACH ROW EXECUTE FUNCTION public.bw_live_pack_downloaded();
 
 -- What changes in the live functions, line by line. Kept, so the undo and the check read the same list.
 CREATE OR REPLACE FUNCTION public.bw_339_lines()
@@ -220,7 +251,13 @@ $a$,
     SELECT w.*, m.u, coalesce(pr.live_pack_auto, false) AS auto,
            -- 339: one that repeats is offered once; its next nights only to who downloaded since the last time.
            coalesce(e.is_recurring, false) AS repeats,
-           (SELECT max(s.downloaded_at) FROM public.live_pack_status s WHERE s.event_id = w.event_id AND s.user_id = m.u) AS downloaded,
+           w.event_date = public.bw_event_night_from(coalesce(e.event_date, e.date), true, e.recurrence_rule, coalesce(e.event_date, e.date)) AS first_night,
+           -- Their last invitation says it; a copy from before 339 is still on its own row.
+           EXISTS (SELECT 1 FROM (SELECT o.data, o.created_at FROM public.notifications o
+                                   WHERE o.user_id = m.u AND o.type = 'live_pack_ready' AND o.data ->> 'kind' = 'invite' AND o.data ->> 'event_id' = w.event_id::text
+                                   ORDER BY o.created_at DESC LIMIT 1) i
+                    WHERE i.data ? 'downloaded'
+                       OR EXISTS (SELECT 1 FROM public.live_pack_status s WHERE s.event_id = w.event_id AND s.user_id = m.u AND s.downloaded_at > i.created_at)) AS downloaded,
            EXISTS (SELECT 1 FROM public.notifications o
                     WHERE o.user_id = m.u AND o.type = 'live_pack_ready' AND o.data ->> 'kind' = 'invite' AND o.data ->> 'event_id' = w.event_id::text
                       -- An invitation from before 339 has no night: it was the first one's.
@@ -237,10 +274,10 @@ $a$,
       v_band := r.band_id;
       v_today := public.bw_sub_email_today(r.band_id);
     END IF;
-    IF r.sent = 0 OR (r.repeats AND NOT r.told AND r.downloaded > r.last_sent) THEN
+    IF r.sent = 0 OR (r.repeats AND NOT r.told AND r.downloaded) THEN
 $b$),
     ('public.bw_live_pack_invite_sweep(uuid)', $a$    ELSIF r.sent = 1 AND r.event_date = current_date + 1 AND $a$,
-     $b$    ELSIF r.sent = 1 AND NOT r.repeats AND r.event_date = v_today + 1 AND $b$),
+     $b$    ELSIF r.sent = 1 AND (r.first_night OR NOT r.repeats) AND r.event_date = v_today + 1 AND $b$),
     -- Member numbers: a rehearsal that repeats brings its nights in the period.
     -- Worked out once (materialized), not again for each member.
     ('public.bw_member_stats(uuid, date, date, date)', $a$  WITH ev AS (
