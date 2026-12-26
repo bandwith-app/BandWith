@@ -597,7 +597,8 @@ const rpcError = (error: { message?: string; code?: string; hint?: string; detai
  * changed kept their removed musician's fee in its total while the lineup
  * was refused, and every retry was refused again. `lineup` null: only the
  * quote (updateQuote, as before). A database without the function: the two
- * calls of round 5. `onlyIf`: updateQuote's; with a lineup it is read just before the call.
+ * calls of round 5. `onlyIf`: updateQuote's; with a lineup it is checked under the quote's lock, in the
+ * same transaction (bw_quote_save_current, 342), or on a database before 342 read just before the call.
  */
 export const saveQuoteWithLineup = async (
   quoteId: string,
@@ -609,11 +610,6 @@ export const saveQuoteWithLineup = async (
     const r = await updateQuote(quoteId, updates, onlyIf);
     return { data: r.data, lineup: null, error: r.error };
   }
-  if (onlyIf) {
-    const { data: now, error: unread } = await supabase.from('quotes').select('updated_at').eq('id', quoteId).maybeSingle();
-    if (unread) return { data: null, lineup: null, error: rpcError(unread) };
-    if (now?.updated_at !== onlyIf) return { data: null, lineup: null, error: quoteMoved() };
-  }
   const rows = (list: Omit<QuoteMusician, 'id' | 'quote_id' | 'created_at'>[]) => list.map((m) => ({
     user_id: m.user_id ?? null,
     name: m.name,
@@ -622,18 +618,28 @@ export const saveQuoteWithLineup = async (
     is_external: !!m.is_external,
     is_available: m.is_available !== false,
   }));
-  const { data, error } = await supabase.rpc('bw_quote_save_with_lineup', {
+  const args = {
     p_quote_id: quoteId,
     p_updates: updates,
     p_musicians: rows(lineup.musicians),
     ...(Array.isArray(lineup.base) ? { p_base: rows(lineup.base) } : {}),
-  });
+  };
+  const checked = onlyIf ? await supabase.rpc('bw_quote_save_current', { ...args, p_read_at: onlyIf }) : null;
+  const before342 = !checked || isMissingRpc(checked.error);
+  if (onlyIf && before342) {
+    const { data: now, error: unread } = await supabase.from('quotes').select('updated_at').eq('id', quoteId).maybeSingle();
+    if (unread) return { data: null, lineup: null, error: rpcError(unread) };
+    if (now?.updated_at !== onlyIf) return { data: null, lineup: null, error: quoteMoved() };
+  }
+  const { data, error } = before342 ? await supabase.rpc('bw_quote_save_with_lineup', args) : checked;
   if (error && isMissingRpc(error)) {
     const q = await updateQuote(quoteId, updates);
     if (q.error || !q.data) return { data: null, lineup: null, error: q.error };
     const l = await saveQuoteLineup(quoteId, lineup.musicians, lineup.base);
     return { data: q.data, lineup: l.data, error: null, lineupError: l.error };
   }
+  // No quote to save on: gone, or no longer this person's to change. The editor reads it again and says which.
+  if (error && onlyIf && error.code === 'P0002') return { data: null, lineup: null, error: quoteMoved() };
   if (error) return { data: null, lineup: null, error: rpcError(error) };
   const r = (data || {}) as { quote?: Quote; lineup?: { musicians?: QuoteMusician[]; event_id?: string | null; synced?: boolean; confirmed?: boolean } };
   const l = r.lineup || {};

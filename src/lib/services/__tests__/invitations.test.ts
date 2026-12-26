@@ -107,6 +107,12 @@ describe('acceptInvitation', () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
     await expect(acceptInvitation({ token: TOKEN })).rejects.toMatchObject({ code: 'network' });
   });
+
+  // 342: a visitor is refused before the function answers "not_authenticated".
+  it('the session ended meanwhile: asks to sign in, not to try again', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'permission denied for function bw_accept_invitation' } });
+    await expect(acceptInvitation({ token: TOKEN })).rejects.toMatchObject({ code: 'not_authenticated' });
+  });
 });
 
 describe('inviteToBand', () => {

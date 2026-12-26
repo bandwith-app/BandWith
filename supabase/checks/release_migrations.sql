@@ -653,7 +653,8 @@ marker(m, f, txt) AS (VALUES
   ('341', 'bw_event_notice_day', 'IF v_skip ? to_char(v_cur, ''YYYY-MM-DD'') THEN v_out := v_cur; ELSE v_last := v_cur; END IF;'),
   ('341', 'bw_trg_app_notice_next_night', 'IF v_day = v_first THEN RETURN NEW; END IF;'),
   ('342', 'bw_quote_tell_apart', 'DO UPDATE SET state = excluded.state, told_at = now() WHERE t.state <> excluded.state;'),
-  ('342', 'bw_quote_apart_text', '"de":"{name} möchte annehmen"')
+  ('342', 'bw_quote_apart_text', '"de":"{name} möchte annehmen"'),
+  ('342', 'bw_quote_save_current', 'IF FOUND AND v_at IS DISTINCT FROM p_read_at THEN')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1685,10 +1686,17 @@ FROM (VALUES
   ('342', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'PERFORM public.bw_quote_tell_apart(v_link.quote_id); -- 342') > 0)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_tell_apart(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_tell_apart(uuid)'), 'EXECUTE'), true)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_save_current(uuid,timestamptz,jsonb,jsonb,jsonb)'), 'EXECUTE') AND NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_save_current(uuid,timestamptz,jsonb,jsonb,jsonb)'), 'EXECUTE'), false)
+          AND (SELECT count(*) = 3 FROM body WHERE n IN ('bw_sub_email_gate', 'bw_sub_email_withdrawn', 'bw_trg_band_member_left_spots') AND strpos(src, 'public.bw_event_night_from(') > 0)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_accept_invitation(uuid,uuid)'), 'EXECUTE')
+                           OR has_function_privilege('anon', to_regprocedure('public.bw_decline_invitation(uuid)'), 'EXECUTE')
+                           OR has_function_privilege('anon', to_regprocedure('public.bw_my_pending_invitations()'), 'EXECUTE')
+                           OR has_function_privilege('anon', to_regprocedure('public.bw_trg_song_updated_by()'), 'EXECUTE')
+                           OR has_function_privilege('authenticated', to_regprocedure('public.bw_trg_song_updated_by()'), 'EXECUTE'), true)
           AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.quote_apart_told') AND c.relrowsecurity)
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.quote_apart_told'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND NOT coalesce(has_table_privilege('anon', to_regclass('public.quote_apart_told'), 'SELECT, INSERT, UPDATE, DELETE'), true),
-          'a line in bw_quote_link_respond, functions bw_quote_tell_apart and bw_quote_apart_text (no app calls them), table quote_apart_told (closed)'),
+          'a line in bw_quote_link_respond, functions bw_quote_tell_apart and bw_quote_apart_text (no app calls them), table quote_apart_told (closed); bw_quote_save_current, signed-in users only; anon can’t call the invitation functions (044) nor 285’s trigger one'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

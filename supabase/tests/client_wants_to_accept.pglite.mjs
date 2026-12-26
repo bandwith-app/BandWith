@@ -5,7 +5,13 @@
 //      line: accepted, with the usual notice;
 //   3. nothing at all for: a page that is only behind, a wrong token, an old version, no name, a decline, an expired quote;
 //   4. no price, date or word of the client in it; the closed table; something broken in there never stops the page;
-//   5. twice, the check, the rights, the undo.
+//   5. two admins save the same quote and its lineup: the second, from the version of before, is refused and nothing of
+//      theirs is written; the current version is saved; a member, a visitor, no version: refused as 185's own save;
+//   6. a series whose first night, still ahead, was taken out: the sub's email, its gate and the notice of a member who
+//      left say the next one; without nights taken out, and with none left, as before;
+//   7. as in production, a visitor can call the three invitation functions and a song's trigger one: no more; who is
+//      signed in still can, and a saved song still says who changed it;
+//   8. twice, the check, the rights, the undo.
 // Failing first: with /dev/null as 342 the first lines fail.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node client_wants_to_accept.pglite.mjs <repo>
@@ -25,6 +31,8 @@ const same = (is, want, msg) => ok(JSON.stringify(is) === JSON.stringify(want), 
 
 const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '341' });
 await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon`);
+// Supabase's own default for a table in public: RLS decides.
+await db.exec(`GRANT SELECT, UPDATE ON quotes TO authenticated; GRANT SELECT ON quote_musicians TO authenticated`);
 // Live, quotes has these columns and its status is plain text.
 await db.exec(`ALTER TABLE quotes ADD COLUMN IF NOT EXISTS deposit_amount numeric, ADD COLUMN IF NOT EXISTS accepted_at timestamptz, ADD COLUMN IF NOT EXISTS responded_at timestamptz,
   ADD COLUMN IF NOT EXISTS response_type varchar(20), ADD COLUMN IF NOT EXISTS rejection_reason text`);
@@ -59,6 +67,11 @@ for (const u of ADMINS) await q(`INSERT INTO band_members (band_id, user_id, rol
 await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'member')`, [BAND, MEMBER]);
 await q(`INSERT INTO band_members (band_id, user_id, role, is_active) VALUES ($1, $2, 'admin', false)`, [BAND, AWAY]);
 await db.exec(`SET session_replication_role = origin`);
+
+// Production's state: Supabase's default grant to anon stayed on these.
+const OPEN = ['bw_accept_invitation(uuid,uuid)', 'bw_decline_invitation(uuid)', 'bw_my_pending_invitations()', 'bw_trg_song_updated_by()'];
+for (const f of OPEN) await db.exec(`GRANT EXECUTE ON FUNCTION public.${f} TO anon, authenticated`);
+await db.exec(`GRANT SELECT, UPDATE ON songs TO authenticated`);
 
 const before = await schemaOf(db);
 await db.exec(readFileSync(MIG, 'utf8'));
@@ -149,15 +162,119 @@ const told = (Q, kind = 'gig_apart') => q(`SELECT user_id, type, title, body, da
   }
 }
 
-// ── 5. twice, the check, the rights, the undo ──────────────────────────────
+// ── 5. a quote and its lineup, saved over the version that was open ─────────
+{
+  const { Q } = await quote({ title: 'Loft party' });
+  const has = !!(await one(`SELECT to_regprocedure('public.bw_quote_save_current(uuid,timestamptz,jsonb,jsonb,jsonb)') AS f`)).f;
+  const at = async () => (await one(`SELECT updated_at::text AS a FROM quotes WHERE id = $1`, [Q])).a;
+  const row = (name, fee) => ({ user_id: null, name, instrument: 'Sax', fee, is_external: true, is_available: true });
+  const save = async (who, read, fee, list, base) => {
+    // Before 342: the app looks, then calls 185's.
+    const sql = has ? `SELECT bw_quote_save_current($1, $2, $3, $4, $5) AS v` : `SELECT bw_quote_save_with_lineup($1, $2, $3, $4) AS v`;
+    const args = [Q, ...(has ? [read] : []), JSON.stringify({ base_fee: fee }), JSON.stringify(list), base === undefined ? null : JSON.stringify(base)];
+    await db.exec(`BEGIN; SET LOCAL ROLE ${who ? 'authenticated' : 'anon'}; SET LOCAL request.jwt.claims = '${JSON.stringify({ sub: who, role: who ? 'authenticated' : 'anon' })}'`);
+    try {
+      const r = await db.query(sql, args);
+      await db.exec('COMMIT');
+      return r.rows[0].v;
+    } catch (e) {
+      await db.exec('ROLLBACK');
+      return { error: e.message, hint: e.hint, code: e.code };
+    }
+  };
+  const now = async () => {
+    const r = await one(`SELECT base_fee::float AS fee, (SELECT jsonb_agg(name ORDER BY name) FROM quote_musicians WHERE quote_id = $1) AS names FROM quotes WHERE id = $1`, [Q]);
+    return [r.fee, r.names];
+  };
+  const opened = await at();
+  // Both admins opened it. The second has looked ("still the one I opened"), and in that moment the first saves a new price.
+  const [ana, ben] = ADMINS;
+  const first = await save(ana, opened, 2600, [row('Tess', 200)], []);
+  same([first.error, await now()], [undefined, [2600, ['Tess']]], 'the first admin’s price and lineup are saved');
+  ok((await at()) !== opened, 'and the quote is another version');
+  const second = await save(ben, opened, 1900, [row('Omar', 150)]);
+  same([second.hint, await now()], ['BW_QUOTE_MOVED', [2600, ['Tess']]], 'the second, from the version of before: refused, and nothing of it is written over the first');
+  if (has) {
+    const again = await save(ben, await at(), 1900, [row('Tess', 200), row('Omar', 150)], [row('Tess', 200)]);
+    same([again.quote?.base_fee === 1900, again.lineup?.musicians?.length, await now()], [true, 2, [1900, ['Omar', 'Tess']]], 'from the version of now: saved, and it answers as 185’s');
+    const stale = await save(ben, await at(), 1700, [row('Omar', 150)], [row('Omar', 150)]);
+    same([stale.hint, await now()], ['BW_LINEUP_CHANGED', [1900, ['Omar', 'Tess']]], '185’s own check of the lineup still holds, and its refusal takes the price back too');
+    same((await save(ben, null, 1, []))?.hint, 'BW_QUOTE_MOVED', 'no version sent: refused');
+    const v = await at();
+    const plain = async (who) => {
+      await db.exec(`BEGIN; SET LOCAL ROLE authenticated; SET LOCAL request.jwt.claims = '${JSON.stringify({ sub: who, role: 'authenticated' })}'`);
+      const e = await db.query(`SELECT bw_quote_save_with_lineup($1, '{"base_fee": 1}', '[]', NULL)`, [Q]).then(() => null, (x) => [x.message, x.code]);
+      await db.exec('ROLLBACK');
+      return e;
+    };
+    for (const [who, what] of [[MEMBER, 'a member'], [AWAY, 'an admin who left']]) {
+      const e = await save(who, v, 1, []);
+      same([e.error, e.code], await plain(who), `${what}: 185’s own refusal (${e.error})`);
+    }
+    ok(/permission denied/.test((await save(null, v, 1, [])).error ?? ''), 'a visitor can’t call it');
+    same(await now(), [1900, ['Omar', 'Tess']], 'and nothing changed');
+  }
+}
+
+// ── 6. a first night taken out is no night ─────────────────────────────────
+{
+  const [FIRST, NEXT] = [await day(3), await day(10)];
+  await q(`INSERT INTO auth.users (id, email) VALUES ($1, 'leaver@example.com')`, [id(20)]);
+  await q(`INSERT INTO profiles (id, full_name, email) VALUES ($1, 'Jo Kim', 'leaver@example.com') ON CONFLICT (id) DO UPDATE SET full_name = excluded.full_name`, [id(20)]);
+  const says = async (rule) => {
+    const [E, D, R] = [id(next++), id(next++), id(next++)];
+    await db.exec(`SET session_replication_role = replica`);
+    await q(`DELETE FROM sub_email_outbox`);
+    await q(`DELETE FROM notifications`);
+    await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'member')`, [BAND, id(20)]);
+    await q(`INSERT INTO events (id, band_id, title, event_type, status, event_date, date, is_recurring, recurrence_rule, created_by) VALUES ($1, $2, 'Friday residency', 'gig', 'confirmed', $3, $3, true, $4, $5)`, [E, BAND, FIRST, JSON.stringify(rule), ADMINS[0]]);
+    await q(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, $2, 'accepted')`, [E, id(20)]);
+    await q(`INSERT INTO band_deputies (id, band_id, name, email) VALUES ($1, $2, 'Sam Ortiz', 'sam@example.com')`, [D, BAND]);
+    await q(`INSERT INTO deputy_requests (id, band_id, event_id, deputy_id, deputy_name, role, status, token, created_by, responded_at, answered_email) VALUES ($1, $2, $3, $4, 'Sam Ortiz', 'Drums', 'available', $5, $6, now(), 'sam@example.com')`, [R, BAND, E, D, R.replace(/-/g, '').padEnd(64, 'a'), ADMINS[0]]);
+    await db.exec(`SET session_replication_role = origin`);
+    await q(`SELECT bw_sub_email_withdrawn($1)`, [R]);
+    const email = (await one(`SELECT payload -> 'gigs' -> 0 ->> 'date' AS d FROM sub_email_outbox WHERE request_id = $1 AND kind = 'withdrawn'`, [R]))?.d;
+    await q(`SELECT bw_sub_email_gate($1, 'changed', NULL, NULL, NULL, '{}'::jsonb, NULL)`, [R]);
+    const gate = (await one(`SELECT event_day::text AS d FROM sub_email_outbox WHERE request_id = $1 AND kind = 'changed'`, [R]))?.d;
+    await q(`DELETE FROM band_members WHERE band_id = $1 AND user_id = $2`, [BAND, id(20)]);
+    const notice = JSON.stringify(await q(`SELECT title, body, data FROM notifications WHERE user_id = $1 AND body LIKE '%Friday residency%'`, [ADMINS[0]]));
+    const short = async (d) => (await one(`SELECT to_char($1::date, 'FMMon FMDD') AS d`, [d])).d + ')';
+    const inNotice = notice.includes(await short(NEXT)) ? NEXT : notice.includes(await short(FIRST)) ? FIRST : notice;
+    await db.exec(`SET session_replication_role = replica; DELETE FROM events WHERE id = '${E}'; SET session_replication_role = origin`);
+    return [email, gate, inNotice];
+  };
+  same(await says({ freq: 'weekly', count: 6 }), [FIRST, FIRST, FIRST], 'the first night is on: its date, in the email, its gate and the notice of who left');
+  same(await says({ freq: 'weekly', count: 6, skip_dates: [FIRST] }), [NEXT, NEXT, NEXT], 'taken out while still ahead: the next night in all three');
+  same(await says({ freq: 'weekly', until: FIRST, skip_dates: [FIRST] }), [FIRST, FIRST, FIRST], 'no night left: the date it had, as before');
+}
+
+// ── 7. the rights ───────────────────────────────────────────────────────────
+{
+  const can = async (role) => (await q(`SELECT has_function_privilege($1, 'public.' || f, 'EXECUTE') AS can FROM unnest($2::text[]) WITH ORDINALITY x(f, n) ORDER BY n`, [role, OPEN])).map((r) => r.can);
+  same([await can('anon'), await can('authenticated')], [[false, false, false, false], [true, true, true, false]], 'a visitor calls none of the four; who is signed in keeps the three about invitations');
+  const none = id(900);
+  ok(/permission denied/.test((await as('anon', null, `SELECT bw_accept_invitation($1, NULL)`, [none]))[0].error), 'a visitor is refused');
+  same([(await as('authenticated', MEMBER, `SELECT bw_accept_invitation($1, NULL)`, [none]))[0].error, (await as('authenticated', MEMBER, `SELECT * FROM bw_my_pending_invitations()`)).length], ['invite_not_found', 0], 'signed in: the same answers as before');
+  ok((await as('anon', null, `SELECT bw_decline_invitation_by_token($1)`, [none]))[0].error !== undefined && !/permission denied/.test((await as('anon', null, `SELECT bw_decline_invitation_by_token($1)`, [none]))[0].error ?? ''), 'declining from the link with no account is still there');
+  await db.exec(`SET session_replication_role = replica`);
+  await q(`INSERT INTO songs (id, band_id, title) VALUES ($1, $2, 'Harbor Lights')`, [id(901), BAND]);
+  await db.exec(`SET session_replication_role = origin`);
+  await as('authenticated', ADMINS[1], `UPDATE songs SET title = 'Harbor Light' WHERE id = $1`, [id(901)]);
+  same((await one(`SELECT updated_by FROM songs WHERE id = $1`, [id(901)])).updated_by, ADMINS[1], 'a song saved by an admin still says who changed it');
+}
+
+// ── 8. twice, the check, the rights, the undo ──────────────────────────────
 const mine = await schemaOf(db);
 await db.exec(readFileSync(MIG, 'utf8'));
 same(schemaDiff(mine, await schemaOf(db)), [], 'run twice: the same');
 const check = async () => q(readFileSync(`${REPO}/supabase/checks/342_client_wants_to_accept.sql`, 'utf8'));
 const rows = await check();
-ok(rows.length === 4 && rows.every((r) => r.ok === true), `its check: every row true (${rows.filter((r) => !r.ok).map((r) => r.what)})`);
+ok(rows.length === 7 && rows.every((r) => r.ok === true), `its check: every row true (${rows.filter((r) => !r.ok).map((r) => r.what)})`);
 await db.exec(undoOf(MIG));
 await db.exec(undoOf(MIG));
+// The undo gives no rights back to a visitor.
+same(await q(`SELECT 1 FROM unnest($1::text[]) f WHERE has_function_privilege('anon', 'public.' || f, 'EXECUTE')`, [OPEN]), [], 'the undo leaves the four closed');
+for (const f of OPEN) await db.exec(`GRANT EXECUTE ON FUNCTION public.${f} TO anon, authenticated`);
 const left = schemaDiff(before, await schemaOf(db));
 ok(left.length === 0, `the undo, run twice, leaves the database of before (${left.join('; ')})`);
 await db.exec(readFileSync(MIG, 'utf8'));
