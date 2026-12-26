@@ -3,7 +3,7 @@ import { render, screen, cleanup, act, fireEvent } from '@testing-library/react'
 
 // The offline bar counts every change that waits on this phone. It counted
 // only the offline queue (gigs and rehearsals edited offline): with two notes
-// written in Stage mode and no signal it still said "showing cached info",
+// written in Stage mode and no signal it still said "showing what’s saved on this device",
 // while Stage's own tag said "2 changes waiting for signal".
 
 const sendWaitingNow = vi.fn(async (_userId: string) => ({ left: 0, refused: 0, refusedNotes: 0, busy: false }));
@@ -45,7 +45,7 @@ describe('the offline bar counts every change waiting on this phone', () => {
     queueLiveOp(ME, note('n2'));
     render(<AppOfflineBanner userId={ME} isOnline={false} wasOffline={false} />);
     expect(screen.getByRole('status')).toHaveTextContent('You’re offline · 2 changes waiting for signal');
-    expect(screen.queryByText(/showing cached info/)).toBeNull();
+    expect(screen.queryByText(/showing what’s saved on this device/)).toBeNull();
   });
 
   // Final review of 1.2.0: 40 and 32 px. Measured in Chrome with these: 45 and 44 px, the bar still 42.
@@ -75,16 +75,16 @@ describe('the offline bar counts every change waiting on this phone', () => {
   it('another account’s changes on this phone are not mine', () => {
     queueLiveOp('u-2', note('n1'));
     render(<AppOfflineBanner userId={ME} isOnline={false} wasOffline={false} />);
-    expect(screen.getByRole('status')).toHaveTextContent('You’re offline · showing cached info');
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline · showing what’s saved on this device');
   });
 
-  it('nothing waits: "showing cached info"; a note written while the bar shows is counted at once, and leaves when sent', () => {
+  it('nothing waits: "showing what’s saved on this device"; a note written while the bar shows is counted at once, and leaves when sent', () => {
     render(<AppOfflineBanner userId={ME} isOnline={false} wasOffline={false} />);
-    expect(screen.getByRole('status')).toHaveTextContent('You’re offline · showing cached info');
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline · showing what’s saved on this device');
     act(() => queueLiveOp(ME, note('n1')));
     expect(screen.getByRole('status')).toHaveTextContent('You’re offline · 1 change waiting for signal');
     act(() => writeLiveOutbox(ME, []));
-    expect(screen.getByRole('status')).toHaveTextContent('You’re offline · showing cached info');
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline · showing what’s saved on this device');
   });
 
   it('back online: "sending 2 changes", and Send now sends the offline queue and the Stage changes', () => {
