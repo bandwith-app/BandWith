@@ -46,6 +46,8 @@ import { useMyTodos, useMyTodosUnread } from '@/lib/services/myTodos';
 import { todosChanged } from '@/lib/todos';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
+import { useBackInFront } from '@/app/hooks/useBackInFront';
+import type { QuoteTurn } from '@/lib/quoteTurn';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
@@ -211,7 +213,8 @@ interface HomeViewProps {
   /** "Review payouts": opens the gig on its Fee & payouts sheet. */
   onReviewPayouts?: (eventId: string) => void;
   /** A quote accepted (246): opens it on the quotes card, where its gig is made. */
-  onOpenQuote?: (quoteId: string) => void;
+  /** `turn`: from a row of "Your turn", the step its button names. */
+  onOpenQuote?: (quoteId: string, turn?: QuoteTurn) => void;
   /** Members: "My money", their own pay in this band (a gig to show first). */
   onOpenMyMoney?: (eventId?: string, date?: string) => void;
   /** Admins: a series ending in two weeks, 3 more months (owner request Dec 15). */
@@ -774,6 +777,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     if (lastNews.current && newsKey !== lastNews.current) reloadMoney();
     lastNews.current = newsKey;
   }, [newsKey, reloadMoney]);
+  // Marked paid, or asked, by another admin meanwhile.
+  useBackInFront(reloadMoney, 60_000, !!asksOf);
   const { ask: askClient, layer: askClientLayer } = useAskClient({
     bandId: asksOf ?? '',
     bandName: contextBand?.name || '',
@@ -882,7 +887,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       onQuickAction?.('Setlist & Repertoire');
       openSongSuggestions({});
     },
-    onOpenQuote: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
+    onOpenQuote: (quoteId, turn) => (onOpenQuote ? onOpenQuote(quoteId, turn) : setExpandedCard('quotes')),
     onAckDate: (quoteId) => void ackDate(quoteId),
     onExtendSeries,
     onAskClient: askClient,

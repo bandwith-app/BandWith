@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { BLOCKS_CHANGED, withoutBlocked } from '@/lib/blockedPeople';
 import { chatsGone, isGone, onChatsGone, type ChatsGone } from '@/lib/chatsGone';
 import { onAppResume } from '@/lib/appResume';
+import { useBackInFront } from '@/app/hooks/useBackInFront';
 import { startCatchUp, startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { createChatSync, CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
 import { useAuth } from '@/lib/AuthContext';
@@ -1590,6 +1591,8 @@ export const useExpandedQuotesData = (bandId: string | null) => {
 
   useRefetchOnRoleChange(fetchData);
   useCatchUpWhen(sameKey && !!error, fetchData);
+  // Another admin sent, changed or answered one meanwhile: no notice says it.
+  useBackInFront(fetchData, 60_000, isAuthenticated && !!bandId);
 
   return { quotes: data.quotes, stats: data.stats, loading: sameKey ? loading : true, error: sameKey ? error : null, refetch: fetchData };
 };
