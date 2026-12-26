@@ -7,6 +7,8 @@
  * admins pass it and members never do.
  */
 
+import { coverOf, placeTaken, type CoverableMember } from './covers';
+
 export type ReadinessKey = 'time' | 'venue' | 'setlist' | 'lyrics' | 'rider' | 'contract' | 'lineup' | 'tasks' | 'deposit';
 
 export interface ReadinessItem {
@@ -16,6 +18,8 @@ export interface ReadinessItem {
   count?: { done: number; total: number };
   /** Lineup: who said no, by name. They are not in the count. */
   cannot?: string[];
+  /** Lineup: the subs booked, and whose place each one takes. They are in the count. */
+  covers?: { sub: string; name: string }[];
   /** Rider: its version and where it stands. Contract: signed or not. */
   state?: 'none' | 'draft' | 'sent' | 'agreed' | 'changed' | 'changes' | 'unsigned' | 'signed';
   version?: number;
@@ -27,15 +31,14 @@ export interface ReadinessInput {
   /** The gig has a venue (not "TBD"). */
   venueSet: boolean;
   /** Event members with their RSVP status. */
-  lineup: { userId?: string | null; status?: string | null; name?: string | null }[];
+  lineup: (CoverableMember & { name?: string | null })[];
   /**
-   * Admins only (deputy requests are theirs to read): the declined members a
-   * deputy is free to replace. A declined member with no deputy is an empty
-   * place, so for the admins the lineup stays to do until a deputy says yes or
-   * they take the member off the gig. Leave it out where it isn't known
-   * (members). It never changes the count, which is the same for everyone.
+   * Who plays for whom was read (lineup's coveredBy), and an empty place is this
+   * person's to fill (admins). A member who said no and has no sub is an empty
+   * place: the lineup stays to do until a sub says yes or they take the member
+   * off the gig. A sub's yes counts as the member's, for everyone.
    */
-  coveredIds?: readonly string[];
+  subsKnown?: boolean;
   setlistSongs: number;
   /** Setlist songs with lyrics or a chord chart (only counted with a setlist). */
   lyricsCovered?: number;
@@ -116,21 +119,20 @@ export const riderReadinessInput = (
 
 const NEXT_ORDER: ReadinessKey[] = ['time', 'venue', 'lineup', 'setlist', 'contract', 'deposit', 'rider', 'lyrics', 'tasks'];
 
-/** Who is waited for and how many of them said yes: someone who said no is not. The same count for everyone. */
+/** Who is waited for and how many of them said yes: someone who said no is not, unless a sub plays for them. The same count for everyone. */
 export function lineupPlaces(lineup: ReadinessInput['lineup']): { done: number; total: number } {
-  const status = (m: { status?: string | null }) => (m.status || '').toLowerCase();
   return {
-    done: lineup.filter((m) => status(m) === 'confirmed').length,
-    total: lineup.filter((m) => status(m) !== 'declined').length,
+    done: lineup.filter(placeTaken).length,
+    total: lineup.filter((m) => (m.status || '').toLowerCase() !== 'declined' || !!coverOf(m)).length,
   };
 }
 
 export function computeReadiness(input: ReadinessInput): Readiness {
   const places = lineupPlaces(input.lineup);
-  const declined = input.lineup.filter((m) => (m.status || '').toLowerCase() === 'declined');
+  const covers = input.lineup.flatMap((m) => { const c = coverOf(m); return c ? [{ sub: c.name, name: m.name || '' }] : []; });
+  const declined = input.lineup.filter((m) => (m.status || '').toLowerCase() === 'declined' && !coverOf(m));
   // Admins: a "no" nobody is covering leaves a place to fill.
-  const covered = declined.filter((m) => !!m.userId && input.coveredIds?.includes(m.userId)).length;
-  const empty = input.coveredIds ? declined.length - covered : 0;
+  const empty = input.subsKnown ? declined.length : 0;
   const tasksDone = input.tasks.filter((task) => task.is_completed).length;
 
   // Time and venue show on the gig's header: they only count while missing.
@@ -158,8 +160,9 @@ export function computeReadiness(input: ReadinessInput): Readiness {
   }
   every.push({
     key: 'lineup',
-    done: places.total + covered > 0 && places.done === places.total && empty === 0,
+    done: places.total > 0 && places.done === places.total && empty === 0,
     count: places,
+    ...(covers.length ? { covers } : {}),
     ...(declined.length ? { cannot: declined.map((m) => m.name || '') } : {}),
   });
   if (input.tasks.length > 0) {

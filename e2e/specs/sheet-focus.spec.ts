@@ -152,7 +152,7 @@ async function openCreateBand(app: App): Promise<Locator> {
 test('@smoke Create band from the band switcher takes the focus (Duo: beside the docked switcher)', async ({ app }) => {
   const create = await openCreateBand(app);
   await expect.poll(() => focusInside(create), 'focus moves into Create band').toBe(true);
-  // Close is a stop of the cycle: in its header (phone, iPad), or on the Duo
+  // The arrow is a stop of the cycle: in its header (phone, iPad), or on the Duo
   // in the rail's actions, the last stops (Shift+Tab from the start wraps
   // there; WebKit's own Tab skips buttons, the trap's wrap does not).
   const rail = app.page.locator('[data-bw-trap-include]');
@@ -160,9 +160,9 @@ test('@smoke Create band from the band switcher takes the focus (Duo: beside the
     await create.evaluate((el) => (el as HTMLElement).focus());
     await app.page.keyboard.press('Shift+Tab');
     expect(await app.page.evaluate(() => !!document.activeElement?.closest('[data-bw-trap-include]')), 'Shift+Tab wraps to the rail').toBe(true);
-    await expect(rail.getByRole('button', { name: app.t('Close'), exact: true })).toBeVisible();
+    await expect(rail.getByRole('button', { name: app.t('Back'), exact: true })).toBeVisible();
   } else {
-    await expect(create.getByRole('button', { name: app.t('Close'), exact: true })).toBeVisible();
+    await expect(create.getByRole('button', { name: app.t('Back'), exact: true })).toBeVisible();
   }
   await cycle(app, create, 'Tab', Math.min(await tabStops(create), 40) + 2);
   await cycle(app, create, 'Shift+Tab', 4);

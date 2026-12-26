@@ -137,6 +137,10 @@
 .bw-song-reading [data-follow-on] :is([data-chart-section], [data-structure-section])[data-follow-now] > h3 {
   color: var(--fg);
 }
+/* A long rest, counted on the bar ("2/4"): on the lime of that bar it is read in the page's own ink. */
+.bw-song-reading [data-follow-on] [data-cell][data-follow-now] > .bw-rest-count {
+  color: inherit;
+}
 /* The bar cursor: the app's own line and knob, a finger's height. */
 .bw-song-reading [data-song-cursor] {
   -webkit-appearance: none;

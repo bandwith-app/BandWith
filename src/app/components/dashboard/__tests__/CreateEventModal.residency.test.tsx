@@ -149,10 +149,11 @@ describe('gig wizard · residency entry', () => {
       expect(preview).toHaveTextContent('Blue Note, New York');
       expect(preview).toHaveTextContent('Ada Admin, Leo Drums');
       expect(preview).not.toHaveTextContent('Date TBD');
-      // Back to one night: the gig preview again.
+      // One arrow only, the form's own: back to one night, the gig preview again. New gig's arrow steps aside.
       fireEvent.click(screen.getByRole('button', { name: 'Back' }));
       expect(screen.queryByRole('region', { name: 'Residency preview' })).toBeNull();
       expect(screen.getByRole('region', { name: 'Gig preview' })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: 'Back' }).length).toBeGreaterThan(0);
     } finally {
       pose.laptop = false;
     }

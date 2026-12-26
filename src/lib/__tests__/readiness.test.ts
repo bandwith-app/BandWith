@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { coveredByDeputies } from '../services/deputies';
+import { withCovers } from '../covers';
 import { computeReadiness, notNeededOf, riderReadinessInput, type ReadinessInput } from '../readiness';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 
@@ -40,27 +41,33 @@ describe('computeReadiness', () => {
       { userId: 'marcus', status: 'declined' },
     ];
 
+    const withSub = (userId: string) => withCovers(lineup, [{ userId, name: 'Sam Oduya', role: 'Piano' }]);
+
     it('leaves an empty place: the lineup is not complete', () => {
-      expect(line({ lineup, coveredIds: [] })).toMatchObject({ done: false, count: { done: 1, total: 1 } });
-      expect(computeReadiness({ ...ready, lineup, coveredIds: [] }).next?.key).toBe('lineup');
+      expect(line({ lineup, subsKnown: true })).toMatchObject({ done: false, count: { done: 1, total: 1 } });
+      expect(computeReadiness({ ...ready, lineup, subsKnown: true }).next?.key).toBe('lineup');
     });
 
     it('is settled once a deputy is free, or once the admin takes them off the gig', () => {
-      expect(line({ lineup, coveredIds: ['marcus'] })).toMatchObject({ done: true, count: { done: 1, total: 1 } });
-      expect(line({ lineup: lineup.slice(0, 1), coveredIds: [] })).toMatchObject({ done: true, count: { done: 1, total: 1 } });
+      expect(line({ lineup: withSub('marcus'), subsKnown: true })).toMatchObject({ done: true, count: { done: 2, total: 2 }, covers: [{ sub: 'Sam Oduya' }] });
+      expect(line({ lineup: lineup.slice(0, 1), subsKnown: true })).toMatchObject({ done: true, count: { done: 1, total: 1 } });
     });
 
     it('a deputy for someone who is coming after all changes nothing', () => {
-      expect(line({ lineup, coveredIds: ['dana'] })).toMatchObject({ done: false, count: { done: 1, total: 1 } });
+      expect(line({ lineup: withSub('dana'), subsKnown: true })).toMatchObject({ done: false, count: { done: 1, total: 1 } });
     });
 
-    it('members, who cannot read the deputies, keep a count without the declined', () => {
+    it('members count the sub too: the same number for everyone', () => {
+      expect(line({ lineup: withSub('marcus') })).toMatchObject({ done: true, count: { done: 2, total: 2 } });
+    });
+
+    it('members, while nobody covers, keep a count without the declined', () => {
       expect(line({ lineup })).toMatchObject({ done: true, count: { done: 1, total: 1 } });
     });
 
     it('only a deputy who said yes covers the place', () => {
-      const rows = (['pending', 'maybe', 'unavailable', 'cancelled', 'available'] as const).map((status) => ({ status, replaces_user_id: status }));
-      expect(coveredByDeputies([...rows, { status: 'available', replaces_user_id: null }])).toEqual(['available']);
+      const rows = (['pending', 'maybe', 'unavailable', 'cancelled', 'available'] as const).map((status) => ({ status, replaces_user_id: status, deputy_name: 'Sam Oduya', role: null }));
+      expect(coveredByDeputies([...rows, { status: 'available', replaces_user_id: null, deputy_name: 'Ana', role: null }])).toEqual([{ userId: 'available', name: 'Sam Oduya', role: null }]);
     });
   });
 
@@ -191,22 +198,28 @@ describe('the lineup after a no', () => {
     { userId: 'marta', status: 'pending', name: 'Marta Kim' },
     { userId: 'nora', status: 'declined', name: 'Nora Reyes' },
   ];
-  const line = (coveredIds?: string[]) => computeReadiness({ timeSet: true, venueSet: true, setlistSongs: 0, tasks: [], lineup, coveredIds }).items.find((i) => i.key === 'lineup')!;
-  const words = (coveredIds?: string[]) =>
-    readinessItemLabel(line(coveredIds), ((x: string, v?: Record<string, unknown>) => x.replace(/\{(\w+)\}/g, (_, k) => String(v?.[k]))) as never);
+  type Of = typeof lineup;
+  const covered = (of: Of) => withCovers(of, [{ userId: 'nora', name: 'Sam Oduya', role: null }]);
+  const line = (of: Of = lineup, subsKnown?: boolean) => computeReadiness({ timeSet: true, venueSet: true, setlistSongs: 0, tasks: [], lineup: of, subsKnown }).items.find((i) => i.key === 'lineup')!;
+  const words = (of?: Of, subsKnown?: boolean) =>
+    readinessItemLabel(line(of, subsKnown), ((x: string, v?: Record<string, unknown>) => x.replace(/\{(\w+)\}/g, (_, k) => String(v?.[k]))) as never);
 
   it('reads the same for the admin and a member: the no is not waited for, and is named', () => {
     expect(words()).toBe('Lineup · 1 of 2 confirmed · Nora Reyes can’t be there');
-    expect(words([])).toBe(words());
-    expect(words(['nora'])).toBe(words());
+    expect(words(lineup, true)).toBe(words());
+  });
+
+  it('a sub said yes: the place is taken, and the line says who plays for whom', () => {
+    expect(words(covered(lineup))).toBe('Lineup · 2 of 3 confirmed · Sam Oduya plays for Nora Reyes');
+    expect(words(covered(lineup), true)).toBe(words(covered(lineup)));
   });
 
   it('stays to do for the admin while nobody covers the empty place', () => {
     const allYes = lineup.map((m) => (m.status === 'pending' ? { ...m, status: 'confirmed' } : m));
-    const done = (coveredIds?: string[]) =>
-      computeReadiness({ timeSet: true, venueSet: true, setlistSongs: 0, tasks: [], lineup: allYes, coveredIds }).items.find((i) => i.key === 'lineup')!.done;
-    expect(done([])).toBe(false);
-    expect(done(['nora'])).toBe(true);
-    expect(done()).toBe(true);
+    const done = (of: Of, subsKnown?: boolean) =>
+      computeReadiness({ timeSet: true, venueSet: true, setlistSongs: 0, tasks: [], lineup: of, subsKnown }).items.find((i) => i.key === 'lineup')!.done;
+    expect(done(allYes, true)).toBe(false);
+    expect(done(covered(allYes), true)).toBe(true);
+    expect(done(allYes)).toBe(true);
   });
 });

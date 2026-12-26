@@ -11,6 +11,7 @@ import type { SpotFocus } from '@/lib/spotlight';
 import type { Change, ChangeKind, ChangesAbove } from '@/lib/whatChanged';
 import { FIND_SUB } from '@/app/components/event/EventSpots';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
+import { coverOf, withCovers, type CoveredBy } from '@/lib/covers';
 import { useGigReadinessState, type GigReadinessState, type ReadinessGig } from '@/app/hooks/useGigReadiness';
 import { nextStepOf, stepCopy, type GetStartedStep } from './GetStarted';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
@@ -73,25 +74,28 @@ export interface DayPerson {
   name: string;
   userId?: string;
   status?: string;
+  /** Who plays in their place, when they can't. */
+  coveredBy?: CoveredBy | null;
 }
 
 /** Who has not said yes, by name; the ones who have, as a line. */
 export const DayLineup: React.FC<{
   lineup: DayPerson[];
-  coveredIds: readonly string[];
   me?: string;
   canFindSub: boolean;
   /** Undefined: read now. Else it is the copy from before: names, never "Everyone is in". */
   unread?: 'waiting' | 'failed';
   onRetry: () => void;
   onOpen: (focus: SpotFocus) => void;
-}> = ({ lineup, coveredIds, me, canFindSub, unread, onRetry, onOpen }) => {
+}> = ({ lineup, me, canFindSub, unread, onRetry, onOpen }) => {
   const t = useT();
   const places = lineupPlaces(lineup);
   const is = (m: DayPerson, s: string) => (m.status || '').toLowerCase() === s;
   const going = lineup.filter((m) => is(m, 'confirmed'));
   const allIn = !unread && going.length === lineup.length;
-  const open = lineup.filter((m) => !is(m, 'confirmed')).sort((a, b) => Number(is(b, 'declined')) - Number(is(a, 'declined')));
+  // First the places still empty, then who has not answered, then whom a sub plays for.
+  const rank = (m: DayPerson) => (coverOf(m) ? 2 : is(m, 'declined') ? 0 : 1);
+  const open = lineup.filter((m) => !is(m, 'confirmed')).sort((a, b) => rank(a) - rank(b));
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="day-lineup">
       <HomeLabel as="h3" meta={lineup.length > 0 && !unread ? t('{done} of {total} in', places) : undefined}>{t('Lineup')}</HomeLabel>
@@ -99,20 +103,32 @@ export const DayLineup: React.FC<{
       {unread === 'failed' && <LoadFailed compact message={lineup.length > 0 ? t('Couldn’t update. This is a saved copy.') : t('Couldn’t load the lineup')} noSignal={lineup.length > 0 ? t('Couldn’t update. This is a saved copy.') : t('Not loaded')} onRetry={onRetry} />}
       {(lineup.length > 0 || !unread) && <ul className={cn(LIST, '@container')}>
         {lineup.length === 0 && <Row icon={<UserPlus className="w-4 h-4" />} title={t('No musicians on the lineup yet')} onOpen={() => onOpen({ kind: 'lineup' })} />}
-        {open.map((m, i) => (
+        {open.map((m, i) => {
+          const sub = coverOf(m);
+          return sub ? (
+          // Their place is taken: who plays, and for whom.
+          <Row
+            key={m.userId ?? i}
+            icon={personInitials({ full_name: sub.name })}
+            title={sub.name}
+            line={m.userId === me ? t('plays for you') : t('plays for {name}', { name: m.name })}
+            onOpen={() => onOpen({ kind: 'lineup', id: m.userId })}
+          />
+          ) : (
           <Row
             key={m.userId ?? i}
             icon={personInitials({ full_name: m.name })}
             title={m.userId === me ? t('You') : m.name}
-            line={is(m, 'declined') ? (m.userId && coveredIds.includes(m.userId) ? t('Can’t be there · a sub is free') : t('Can’t be there')) : is(m, 'maybe') ? t('Maybe') : t('No answer yet')}
+            line={is(m, 'declined') ? t('Can’t be there') : is(m, 'maybe') ? t('Maybe') : t('No answer yet')}
             onOpen={() => onOpen({ kind: 'lineup', id: m.userId })}
-            action={canFindSub && is(m, 'declined') && m.userId && !coveredIds.includes(m.userId) ? {
+            action={canFindSub && is(m, 'declined') && m.userId ? {
               label: t('Find a sub', { context: 'button' }),
               name: `${t('Find a sub', { context: 'button' })}: ${m.userId === me ? t('You') : m.name}`,
               onClick: () => onOpen({ kind: 'lineup', id: m.userId, parts: [FIND_SUB] }),
             } : undefined}
           />
-        ))}
+          );
+        })}
         {going.length > 0 && (
           <Row
             icon={<Check className="w-4 h-4" />}
@@ -187,14 +203,14 @@ export const DayNext: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only as a page over it closes
   }, [inView]);
   // A rehearsal with no lineup of its own is for the whole band: nobody was asked by name.
-  const people = lineup && (gig || lineup.length > 0) ? lineup : null;
+  const people = lineup && (gig || lineup.length > 0) ? (state.covers ? withCovers(lineup, state.covers) : lineup) : null;
   if (!lineup) {
     return unread === 'failed' ? <LoadFailed compact message={t('Couldn’t load the lineup')} noSignal={t('Not loaded')} onRetry={onRetryLineup} /> : <Waiting label={t('Loading…')} />;
   }
   if (!people && !gig) return null;
   return (
     <div data-day-columns className="grid gap-6 items-start @min-[720px]:grid-cols-2">
-      {people && <DayLineup lineup={people} coveredIds={state.coveredIds} me={me} canFindSub={!!gig} unread={unread} onRetry={onRetryLineup} onOpen={onOpen} />}
+      {people && <DayLineup lineup={people} me={me} canFindSub={!!gig} unread={unread} onRetry={onRetryLineup} onOpen={onOpen} />}
       {gig && <DayMissing state={state} onOpen={onOpen} />}
     </div>
   );

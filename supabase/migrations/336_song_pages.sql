@@ -28,7 +28,8 @@
 -- app_flags 'song_pages': the app offers to add and order pages only where this row is on. Without 336 there
 -- is no row, and it offers nothing.
 --
--- Additive, idempotent: no row of a song is changed. Needs 161, 173, 197, 320, 325. Run 161 or 325 again: run 336 again.
+-- Additive, idempotent: no row of a song is changed. Needs 161, 173, 197, 320, 325. Run 325 again: run 336 again.
+-- Run 161 again: 325 (its trigger on new bands) and all that comes after it.
 --
 -- To take it off (the added photos can't be seen any more, the first file stays): empty the bucket
 -- song-pages in Storage, then

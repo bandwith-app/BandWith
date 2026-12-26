@@ -30,8 +30,9 @@ export function readinessItemLabel(item: ReadinessItem, t: T): string {
       return item.done ? t('Venue set') : t('No venue yet');
     case 'lineup': {
       const count = c && c.total > 0 ? t('Lineup · {done} of {total} confirmed', { done: c.done, total: c.total }) : null;
-      if (!item.cannot) return count ?? t('No musicians on the lineup yet');
-      return `${count ?? t('Lineup')} · ${lineupNo(item, t)}`;
+      const subs = (item.covers ?? []).map((c) => t('{sub} plays for {name}', c));
+      if (!item.cannot && !subs.length) return count ?? t('No musicians on the lineup yet');
+      return [count ?? t('Lineup'), ...subs, lineupNo(item, t)].filter(Boolean).join(' · ');
     }
     case 'setlist':
       return c && c.total > 0 ? t('Setlist · {count} songs', { count: c.total }) : t('No setlist yet');

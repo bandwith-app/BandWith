@@ -386,12 +386,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     const drawn = chartHere ? body.current?.querySelector<HTMLElement>('[data-chart-size]') : null;
     step(d, drawn ? Math.round(parseFloat(getComputedStyle(drawn).fontSize)) || undefined : fitted ? shownSize : undefined);
   };
+  // The band's own pages stay in the key they are printed in: over them mine isn't said.
+  const readUp = paper ? 0 : semitones;
   // "Ebm" → "E♭m": drawn with the app's own flat and sharp.
-  const keyNow = songKey ? drawnKey(transposeKey(songKey, semitones)) : null;
+  const keyNow = songKey ? drawnKey(transposeKey(songKey, readUp)) : null;
   const keyText = keyNow && (
     <span className="whitespace-nowrap">
       <AccText text={keyNow} />
-      {semitones !== 0 && ` (${semitoneLabel(semitones)})`}
+      {readUp !== 0 && ` (${semitoneLabel(readUp)})`}
     </span>
   );
   /** Played in another key in this setlist: that one, in bold, then mine; the setlist's name stays with the place in it. */
@@ -403,7 +405,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   ) : (
     keyText
   );
-  const mine = !!moved && semitones !== 0;
+  const mine = !!moved && readUp !== 0;
   const placeInSet = usePlaceInSet();
   const factsOf = (previous: boolean) => [
     ...(keyFact ? [<React.Fragment key="key">{keyFact}</React.Fragment>] : []),

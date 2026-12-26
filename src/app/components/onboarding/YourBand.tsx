@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Camera, ChevronDown, InstrumentIcon, ListMusic, User, X } from '@/app/components/icons';
 import { useOnboarding, INSTRUMENTS } from '@/lib/OnboardingContext';
 import { useAuth } from '@/lib/AuthContext';
-import { AuthScreen, FormError, Kicker, PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { AuthScreen, FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { CurrencyPicker } from '@/app/components/bw/CurrencyPicker';
 import { cn } from '@/app/components/ui/utils';
 import { placeCurrency, type CurrencyCode } from '@/lib/currency';
@@ -17,7 +17,7 @@ import { useWaitingSiteSetlist } from '@/app/hooks/useWaitingSiteSetlist';
 import { siteEncoreSets, siteTitleKey } from '@/lib/siteSetlist';
 import { siteSetlistName } from '@/lib/services/siteSetlistApply';
 import { useT } from '@/lib/i18n';
-import { WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
+import { WizardTop, wizardStep } from './OnboardingChrome';
 
 export interface AboutYou {
   fullName: string;
@@ -143,14 +143,11 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, error =
     <AuthScreen
       // The button stays in reach under the choices, on a phone and in a short computer window (onboarding-desktop.css).
       className="bw-auth-pin-cta [&>.shrink-0:last-child]:sticky [&>.shrink-0:last-child]:bottom-0 [&>.shrink-0:last-child]:z-[2] [&>.shrink-0:last-child]:bg-background"
-      top={<WizardTop onBack={onBack} step={step} total={total} />}
+      top={<WizardTop onBack={onBack} step={step} total={total} title={t('Your band')} />}
       head={
-        <>
-          <Kicker overline={t('Last step')} title={t('Your band')} className={CLOCK_CLEAR_END} />
-          <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
-            {t('Songs, bandmates and your first date come next, on Home.')}
-          </p>
-        </>
+        <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
+          {t('Songs, bandmates and your first date come next, on Home.')}
+        </p>
       }
       bodyClassName="pt-6 gap-6"
       footer={

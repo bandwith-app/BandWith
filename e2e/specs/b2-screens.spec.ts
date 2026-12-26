@@ -284,7 +284,7 @@ test('@smoke 215: New sub, the X asks before what was typed is lost', async ({ a
   await expect(name).toHaveValue('Sam Rivera');
 });
 
-test('@smoke 215: New band, the X asks before what was typed is lost', async ({ app }) => {
+test('@smoke 215: New band, the arrow asks before what was typed is lost', async ({ app }) => {
   await openHub(app);
   const entry = app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`${escapeRe(app.t('New band'))}$`) }).filter({ visible: true }).first();
   await show(app, entry);
@@ -293,7 +293,7 @@ test('@smoke 215: New band, the X asks before what was typed is lost', async ({ 
   await expect(name).toBeVisible();
   await app.settle();
   await name.fill('The Ferry Lights');
-  await button(app, 'Close').last().click();
+  await button(app, 'Back').last().click();
   await expectQuestion(app, 'Leave without saving?', null);
   await shot(app, '215-new-band-question');
 });

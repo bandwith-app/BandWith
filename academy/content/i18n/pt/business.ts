@@ -1317,7 +1317,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Em **Tarefas**, toque em **+** (**Nova lista de tarefas**).",
+            "Em **Tarefas**, toque em **Nova lista de tarefas** embaixo.",
             "Digite o **Nome da lista** (por exemplo “Preparação do festival”).",
             "Em **Tarefas**, escreva em **Adicionar uma tarefa** (por exemplo “Carregar os in-ears”) e aperte Enter ou toque em **+**. Se você colar várias linhas, cada linha vira uma tarefa.",
             "Abaixo da que você acabou de adicionar, escolha **Quem** faz a cada vez e **Quando**: **2 semanas antes**, **1 semana antes**, **3 dias antes**, **Na véspera**, **No próprio dia** ou **No dia seguinte**. Os dois podem ficar vazios. O campo já está pronto para a próxima.",

@@ -683,7 +683,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   /** Case 266: what an item the user can't change says, to read (sheet: dark; pane: light). */
   const readOnlyBody = (item: InventoryItem, light: boolean) => (
     <div className="flex flex-col gap-5">
-      <dl className={cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-white/[0.06] divide-white/10')}>
+      <dl className={cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-sheet-foreground/[0.08] divide-white/10')}>
         {(
           [
             [t('Where'), item.location?.trim() || '—'],
@@ -816,7 +816,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               </p>
             )}
             {!hubShell && canEdit && !kitsError && !loadError && (
-              <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+              <div className="bw-sticky-cta sticky bottom-0 mt-auto -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => openKitEditor('new')}>
                   {t('New kit')}
                 </PillButton>

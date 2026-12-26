@@ -191,6 +191,14 @@
   --ring: #D5FB46;
 }
 
+/* One gray on dark sheets: a card in a sheet is the sheet's own gray step (bg-sheet-foreground/[0.08]),
+   not the dark theme's page card, which read as a second, lighter gray. */
+.bg-sheet .dark,
+.bg-sheet.dark,
+.dark .bg-sheet {
+  --card: rgb(255 255 255 / 0.08);
+}
+
 /* ═══ Safe System Insets on Android Native & WebViews ═══ */
 .is-android,
 :root[data-platform="android"] {

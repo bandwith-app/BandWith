@@ -15,7 +15,7 @@ SELECT 'the five live functions know it, with the size limits',
           OR (proname = 'bw_song_suggestion_text' AND prosrc LIKE '%version.title%' AND prosrc LIKE '%version.body%')
           OR (proname = 'bw_trg_song_suggested' AND prosrc LIKE '%from_my_songs%')
           OR (proname = 'bw_review_song_suggestion' AND prosrc LIKE '%Update BandWith to review this%')
-          OR (proname = 'bw_notify_song_updated' AND prosrc LIKE '%bw_song_proposed_quietly%'))), NULL
+          OR (proname = 'bw_notify_song_updated' AND prosrc LIKE '%bw_song_proposed_quietly%' AND prosrc LIKE '%g.reviewed_by = v_uid%'))), NULL
 UNION ALL
 SELECT 'the two calls are for people signed in, the inner ones for nobody',
        (SELECT count(*) = 2 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_propose_song', 'bw_review_song_version')

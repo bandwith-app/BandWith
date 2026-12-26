@@ -251,6 +251,12 @@
     overflow-wrap: break-word;
     flex-shrink: 1;
   }
+  /* The Duo half folded: Play and the setlist's arrows, reached without looking, as tall as at the normal size. */
+  .bw-large-text [data-deck] button[data-variant] {
+    min-height: 64px;
+    min-width: 64px;
+    border-radius: 32px;
+  }
   /* Two to a row where their words fit ("WhatsApp" went past the screen), else one under the other. */
   .bw-large-text button[data-variant].min-w-fit {
     min-width: min-content;
@@ -308,6 +314,10 @@
     white-space: normal;
     text-align: left;
     flex-shrink: 1;
+  }
+  /* In a row that slides sideways they keep their size: shrunk, they fell one on the other (Gear's categories). */
+  .bw-large-text .overflow-x-auto > button[data-chip] {
+    flex-shrink: 0;
   }
   .bw-large-text button[data-chip] .truncate {
     white-space: normal;

@@ -31,7 +31,7 @@ GRANT INSERT, UPDATE, DELETE ON public.bands TO authenticated; GRANT SELECT, INS
 
 let bad = 0;
 const ok = (c, m) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', m); };
-const fingerprint = async (d = db) => JSON.stringify((await d.query(FINGERPRINT)).rows[0]);
+const fingerprint = async (d = db) => JSON.stringify((await d.exec(FINGERPRINT)).find((x) => x.rows?.[0]?.fingerprint).rows[0]);
 const run = async (sql, d = db) => {
   const t = Date.now();
   try { const r = await d.exec(sql); return `${r.map((x) => x.rows?.[0]?.result).filter(Boolean).join()} (${Date.now() - t} ms)`; } catch (e) { await d.exec('ROLLBACK').catch(() => {}); return `ERROR ${e.message}`; }
@@ -47,6 +47,9 @@ const naive = await db.clone();
 await naive.exec(`BEGIN;\n${read(fileOf(early[0]))}\nROLLBACK;`);
 ok(before !== (await fingerprint(naive)), `${early[0]} with its own COMMIT left in would have been saved: release-dry-run.mjs takes it out`);
 await naive.close();
+
+// Sent in pieces, each statement on its own, the dry run would save: the fingerprint file, run first, says so.
+r = await run(FINGERPRINT.replace(/^(BEGIN|ROLLBACK);$/gm, '').replace('AS one;', 'AS one; COMMIT;')); ok(/one_session.*does not exist/.test(r), `the fingerprint file sent in pieces: ${r}`);
 
 // It must be able to fail.
 const last = early.at(-1), cut = RUN.lastIndexOf(`-- ===== supabase/migrations/${last}_`), end = RUN.indexOf('-- Half way:', cut);

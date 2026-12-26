@@ -126,8 +126,8 @@ describe('planNudge: where the heads-up and the plan sheet are asked', () => {
   });
 
   it('no dead ends: Make admin over the limit, storage full on a suggestion, the Analytics window', async () => {
-    expect(await read('src/app/views/BandMembersView.tsx')).toMatch(/label=\{t\('Make admin'\)\}[\s\S]{0,400}onClick=\{\(\) => showPlanLimit\(\{ key: 'admins'/);
-    expect(await read('src/app/views/BandMembersView.tsx')).not.toMatch(/label=\{t\('Make admin'\)\}[^\n]*disabled/);
+    expect(await read('src/app/views/BandMembersView.tsx')).toMatch(/label: t\('Make admin'\)[\s\S]{0,700}run: \(\) => showPlanLimit\(\{ key: 'admins'/);
+    expect(await read('src/app/views/BandMembersView.tsx')).not.toMatch(/label: t\('Make admin'\)[^\n]*disabled/);
     expect(await read('src/lib/services/songSuggestions.ts')).toMatch(/storageFullError\(bandId\)/);
     expect(await read('src/app/views/SetlistManagerView.tsx')).toMatch(/storageFullError\(selectedBand\?\.id\)/);
     expect(await read('src/app/views/AnalyticsView.tsx')).toMatch(/isAdmin && \([\s\S]{0,200}onClick=\{openPlanScreen\}/);

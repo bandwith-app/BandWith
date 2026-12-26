@@ -193,7 +193,9 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
         : [];
     // On the chart a closing sign has its own room at the end of its bar.
     const ends = view === 'chart' ? [...root.querySelectorAll('[data-cell]')].map((c) => { const row = c.querySelector(':scope > .flex-1'); const pad = row ? parseFloat(getComputedStyle(row).paddingRight) || 0 : 0; return row && pad > fontOf(row) * 0.4 ? Math.round(pad) : 0; }) : [];
-    const next: PencilPage = { view, places: spotsOf(root, lyrics).map(({ a, r }, i) => ({ a, r: local(r), ...(ends[i] ? { end: ends[i] } : {}) })), notes, printed, width: root.clientWidth || o.width, part, parts, px, wide: widthOf(px) };
+    // And under the bar, in the same cell, the strip with "2×" or "D.S. al Coda".
+    const feet = view === 'chart' ? [...root.querySelectorAll('[data-cell]')].map((c) => (c.querySelector(':scope > .flex-1') ? parseFloat(getComputedStyle(c).paddingBottom) || 0 : 0)) : [];
+    const next: PencilPage = { view, places: spotsOf(root, lyrics).map(({ a, r }, i) => ({ a, r: local(r), ...(ends[i] ? { end: ends[i] } : {}), ...(feet[i] ? { foot: feet[i] } : {}) })), notes, printed, width: root.clientWidth || o.width, part, parts, px, wide: widthOf(px) };
     setPage((was) => (was && JSON.stringify(was) === JSON.stringify(next) ? was : next));
   }, [root, lyrics, view, rev, px, notes, part, parts, needs, written]);
 

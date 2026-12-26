@@ -30,7 +30,7 @@ export function statements(sql) {
   const push = (end) => { if (bare.trim()) list.push({ start, end, bare: bare.replace(/\s+/g, ' ').trim() }); start = end; bare = ''; };
   while (i < sql.length) {
     const two = sql.slice(i, i + 2);
-    if (two === '--') { const e = sql.indexOf('\n', i); i = e < 0 ? sql.length : e; continue; }
+    if (two === '--') { const e = sql.slice(i).search(/[\r\n]/); i = e < 0 ? sql.length : i + e; continue; } // a lone \r ends it too, for Postgres
     if (two === '/*') { let d = 1; i += 2; while (d && i < sql.length) { if (sql.startsWith('/*', i)) { d++; i += 2; } else if (sql.startsWith('*/', i)) { d--; i += 2; } else i++; } bare += ' '; continue; }
     const c = sql[i];
     if (c === "'" || c === '"') {
@@ -108,8 +108,8 @@ const file = (before, first) => { const set = [...first, ...late]; const sql = `
 -- Built from ${sha} by scripts/release-dry-run.mjs, old apps ${oldApps.join(' ')}. Do not edit by hand.
 -- One transaction, ROLLED BACK at the end: nothing is saved. It holds locks on
 -- live tables while it runs, so run it at a quiet hour. A lock it can't get in
--- 3 seconds stops it (nothing saved): run it again.
--- No error = all good: every check below raises an error when it fails.
+-- 5 seconds (each migration's own limit, for one lock) stops it (nothing saved): run it again.
+-- Good only if it answers DRY RUN OK: every check below raises an error when it fails.
 BEGIN;
 SET LOCAL lock_timeout = '3s';
 SET LOCAL statement_timeout = '60s';
@@ -184,8 +184,12 @@ return sql; };
 const whole = file(earlier, early);
 writeFileSync(`${out}/release-dry-run.sql`, whole);
 writeFileSync(`${out}/release-dry-run-second-half.sql`, file([...earlier, ...early], []));
-writeFileSync(`${out}/release-dry-run-fingerprint.sql`, `-- Read only. Run it before and after release-dry-run.sql: the two rows must be the same.
-SELECT count(*) AS objects, md5(string_agg(x, E'\\n' ORDER BY x COLLATE "C")) AS fingerprint FROM (
+writeFileSync(`${out}/release-dry-run-fingerprint.sql`, `-- Saves nothing. Run it before and after release-dry-run.sql: the two rows must be the same.
+-- First it proves that this file reaches the database in one piece, as the dry run must: sent statement by
+-- statement, each on its own, it stops here ("one_session" does not exist). Then don't run the dry run.
+BEGIN;
+CREATE TEMP TABLE one_session ON COMMIT DROP AS SELECT 1 AS one;
+SELECT (SELECT count(*) FROM pg_temp.one_session) AS one_session, count(*) AS objects, md5(string_agg(x, E'\\n' ORDER BY x COLLATE "C")) AS fingerprint FROM (
   SELECT 'f ' || p.oid::regprocedure::text || md5(p.prosrc) || coalesce(p.proacl::text, '') || p.prosecdef::text || coalesce(p.proconfig::text, '') AS x FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
   UNION ALL SELECT 'c ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || a.attnotnull::text || coalesce(a.attacl::text, '')
     FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND NOT a.attisdropped
@@ -196,6 +200,7 @@ SELECT count(*) AS objects, md5(string_agg(x, E'\\n' ORDER BY x COLLATE "C")) AS
   UNION ALL SELECT 'j ' || jobname || schedule || command FROM cron.job
   UNION ALL SELECT 'b ' || id || public::text || coalesce(file_size_limit::text, '') FROM storage.buckets
 ) s;
+ROLLBACK;
 `);
 console.log(`${set.length} migrations from ${sha.slice(0, 9)}: ${early.join(' ')} | ${late.join(' ') || '(no second half)'}\n${whole.split('\n').length} lines, ${statements(whole).length} statements; earlier ones required: ${earlier.length}`);
 // Not checked by the dry run: read these by hand.
