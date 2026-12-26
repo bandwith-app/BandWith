@@ -1694,7 +1694,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // One that couldn't be loaded has nothing to change yet: Try again first.
   const editMode = canEditThis && setlistEditing && !editorLoadFailed;
   // strong_look: the setlist drawn, while reading it on a phone.
-  const strongSet = strongOn && !hubShell && !editMode && editorTotals.seconds > 0;
+  const strongSet = strongOn && !hubShell && !editMode && editorItems.length > 0;
   const editorDrawn = strongSet
     ? editorBlocks.flatMap((b, i) => b.songs.map((it) => {
         const song = songsById.get(it.songId);
@@ -1926,7 +1926,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       className="relative ml-auto h-9 px-3 rounded-full bg-card inline-flex items-center gap-2 bw-label-sm cursor-pointer after:absolute after:-inset-y-1 after:inset-x-0"
     >
       <MessageSquare className="w-4 h-4" aria-hidden />
-      {isAdmin ? <span aria-hidden>{pendingSuggestions}</span> : <span>{pendingSuggestions > 0 ? pendingSuggestions : t('Suggestions')}</span>}
+      {isAdmin ? <span aria-hidden className="min-w-5 h-5 px-1 rounded-full bg-accent text-accent-foreground inline-flex items-center justify-center bw-label-xs">{pendingSuggestions}</span> : <span>{pendingSuggestions > 0 ? pendingSuggestions : t('Suggestions')}</span>}
     </button>
   ) : null;
 

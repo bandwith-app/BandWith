@@ -427,12 +427,12 @@ const FirstHead: React.FC<{ item: TurnItem; row: RowView; lead: Lead }> = ({ ite
   // A question about a day has no other name: the day is its title.
   const named = row.title !== (lead ? holdDay(lead.day) : '');
   return (
-    <span className="flex-1 min-w-0 flex flex-col gap-3">
-      {amount ? <>{kind}<DotText text={amount} size={64} /></> : lead ? <BigDate date={lead.day} size={84} grid={false} top={kind} /> : null}
-      <span className="flex flex-col gap-1.5">
-        {named && <FitText as="span" text={row.title} sizes={[30, 26, 22, 19]} maxLines={2} wholeWords className="bw-display !leading-[0.95]" data-part="title" />}
-        {meta && <MetaLine text={meta} className="bw-label-sm text-muted-foreground" />}
-      </span>
+    <span className="flex-1 min-w-0 flex flex-col gap-2">
+      {amount ? <>{kind}<DotText text={amount} size={64} /></> : lead ? <BigDate date={lead.day} size={74} grid={false} top={kind} under={meta ? <MetaLine text={meta} className="bw-label-xs text-muted-foreground" /> : undefined} /> : null}
+      {(named || amount) && <span className="flex flex-col gap-1.5">
+        {named && <FitText as="span" text={row.title} sizes={[28, 24, 20]} maxLines={2} wholeWords className="bw-display !leading-[0.95]" data-part="title" />}
+        {amount && meta && <MetaLine text={meta} className="bw-label-sm text-muted-foreground" />}
+      </span>}
     </span>
   );
 };
@@ -470,7 +470,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={strong ? { ...row, meta: under ? '' : meta } : row} lead={lead} />;
   if (row.ask || row.body) {
     return (
-      <li {...card} className="flex flex-col gap-3 px-4 pt-3 pb-4 @min-[560px]:flex-row @min-[560px]:items-center" data-turn={item.kind}>
+      <li {...card} className={cn('flex flex-col px-4 pt-3 @min-[560px]:flex-row @min-[560px]:items-center', large ? 'gap-2.5 pb-3.5' : 'gap-3 pb-4')} data-turn={item.kind}>
         <button
           type="button"
           data-card-primary
@@ -499,7 +499,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
     );
   }
   return (
-    <li {...card} className="flex flex-wrap items-center gap-3 px-4 py-3 min-h-[72px]" data-turn={item.kind}>
+    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 px-4 py-3 min-h-[72px]', under && 'pb-2.5', under ? 'gap-y-0' : 'gap-y-3')} data-turn={item.kind}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
       {/* The payout's button has three words: on a phone it goes under the amount, not beside a name cut in two. */}
       <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', item.kind === 'payout' && isAdmin && !strong ? 'basis-[17rem]' : large || under ? 'basis-full' : 'basis-[min-content]')}>
@@ -513,6 +513,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
         // The row's subject is in the name: "Pay: Summer Fest Opening, Payouts due".
         aria-label={`${row.action}: ${row.subject ?? row.title}, ${row.kind}`}
         className={cn(
+          under && '-mt-1.5',
           'ml-auto shrink-0 min-h-11 min-w-11 px-4 rounded-full bw-label-sm whitespace-nowrap',
           'transition-transform active:scale-[var(--press-scale,0.97)]',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',

@@ -44,6 +44,11 @@ const lighter = (hex: string, by: number): string =>
   `#${[0, 1, 2].map((i) => Math.round(channel(hex, i) + (255 - channel(hex, i)) * by).toString(16).padStart(2, '0')).join('')}`;
 /** A darker one, for a drawing on the light theme's page and cards (3:1 or more). */
 const darker = (hex: string, by: number): string => `#${[0, 1, 2].map((i) => Math.round(channel(hex, i) * (1 - by)).toString(16).padStart(2, '0')).join('')}`;
+/** Only as dark as it takes: an orange stays orange, away from the red of errors. */
+const onPage = (hex: string): string => {
+  for (let by = 0; by < 0.5; by += 0.02) if (contrast(darker(hex, by), '#E4E2DE') >= 3.1) return darker(hex, by);
+  return darker(hex, 0.5);
+};
 
 export interface BandInk {
   /** The band's color as a surface (its name on it). */
@@ -58,7 +63,7 @@ export interface BandInk {
 
 export const bandInk = (key: BandColorKey): BandInk => {
   const hex = bandColorHex(key);
-  return { fill: hex, onFill: contrast(hex, '#000000') >= contrast(hex, '#FFFFFF') ? '#000000' : '#FFFFFF', onDark: lighter(hex, 0.28), onLight: darker(hex, 0.18) };
+  return { fill: hex, onFill: contrast(hex, '#000000') >= contrast(hex, '#FFFFFF') ? '#000000' : '#FFFFFF', onDark: lighter(hex, 0.28), onLight: onPage(hex) };
 };
 export const BAND_INKS = Object.fromEntries(BAND_COLORS.map((c) => [c.key, bandInk(c.key)])) as Record<BandColorKey, BandInk>;
 

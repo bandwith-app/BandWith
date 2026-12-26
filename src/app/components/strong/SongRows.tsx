@@ -3,18 +3,19 @@ import { DotText } from '@/app/components/bw/DotText';
 import { FitText } from '@/app/components/bw/FitText';
 import { cn } from '@/app/components/ui/utils';
 import { formatDuration } from '@/lib/songFields';
+import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
 import type { BandLook } from '@/lib/strongLook';
-import type { SongShape } from '@/lib/songShape';
-import { DISPLAY, SetLines, type DisplaySong } from './MusicDisplay';
+import { canDraw, type SongShape } from '@/lib/songShape';
+import { DISPLAY, SetLines, SongCount, type DisplaySong } from './MusicDisplay';
 import { MusicDots, ShapeWords } from './MusicDots';
 
 /** The color a band's music is drawn in: on the page and on the black display (black or white with nothing to tell apart). */
 const inkVars = (look: BandLook) => ({ '--ink-l': look.ink?.onLight ?? 'currentColor', '--ink-d': look.ink?.onDark ?? 'currentColor' }) as React.CSSProperties;
 
-/** One song as a line of dots, as wide as it lasts beside the longest of its list. No length saved: no line. */
+/** One song as a line of dots, as wide as it lasts beside the longest of its list. No length or no named sections saved: no line, there is nothing to show. */
 export const SongLine: React.FC<{ seconds?: number | null; shape: SongShape | null; longest: number; look: BandLook; cols?: number; className?: string }> = ({ seconds, shape, longest, look, cols = 72, className }) =>
-  !seconds || !longest ? null : (
+  !seconds || !longest || !shape ? null : (
     <span className={cn('block text-[color:var(--ink-l)] dark:text-[color:var(--ink-d)]', className)} style={inkVars(look)}>
       <MusicDots compact songs={[{ seconds, shape }]} seconds={longest} cols={cols} />
       <ShapeWords shape={shape} />
@@ -47,8 +48,8 @@ export const LearningCard: React.FC<{ title: string; line: string; seconds?: num
           {/* The names stand under their part; one with no room for its name goes without. */}
           <span aria-hidden className="w-full flex">
             {shape!.map((s, i) => (
-              <span key={i} className="min-w-0 overflow-hidden whitespace-nowrap text-ellipsis bw-label-xs !text-[9px] text-muted-foreground pr-1" style={{ width: `${(s.size / total) * 100}%` }}>
-                {s.size / total >= 0.09 ? s.name : ''}
+              <span key={i} className="min-w-0 overflow-hidden whitespace-nowrap bw-label-xs !text-[9px] text-muted-foreground pr-1" style={{ width: `${(s.size / total) * 100}%` }}>
+                {(s.size / total) * 300 >= s.name.length * 6 + 4 ? s.name : ''}
               </span>
             ))}
           </span>
@@ -62,7 +63,15 @@ export const LearningCard: React.FC<{ title: string; line: string; seconds?: num
 export const SetlistDisplay: React.FC<{ songs: DisplaySong[]; look: BandLook; className?: string }> = ({ songs, look, className }) => {
   const t = useT();
   const minutes = Math.round(songs.reduce((n, s) => n + s.seconds, 0) / 60);
-  if (minutes <= 0) return null;
+  if (!songs.length) return null;
+  const missing = songs.filter((s) => !(s.seconds > 0)).length;
+  if (!canDraw(songs)) {
+    return (
+      <section data-testid="setlist-display" aria-label={t('Setlist')} className={cn(DISPLAY, 'rounded-[24px] p-4', className)}>
+        <SongCount songs={songs} detail={[minutes > 0 ? durationLabel(minutes, t) : '', missing === 1 ? t('1 with no length') : t('{count} with no length', { count: missing })].filter(Boolean).join(' · ')} />
+      </section>
+    );
+  }
   const long = minutes >= 60;
   const sets = new Set(songs.map((s) => s.setNumber ?? 1)).size;
   return (

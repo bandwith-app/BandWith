@@ -16,8 +16,10 @@ export const BigDate: React.FC<{
   grid?: boolean;
   /** Over the day and month, which then stand on one line. */
   top?: React.ReactNode;
+  /** Under them, instead of how far off it is. */
+  under?: React.ReactNode;
   className?: string;
-}> = ({ date, size = 124, label, grid = true, top, className }) => {
+}> = ({ date, size = 124, label, grid = true, top, under, className }) => {
   const t = useT();
   const d = date ? parseLocalDate(date) : null;
   const ok = !!d && !isNaN(d.getTime());
@@ -33,7 +35,7 @@ export const BigDate: React.FC<{
             top ? <span key={x} className="bw-display !text-[30px] !leading-[0.9]">{x}</span> : <FitText key={x} text={x} sizes={small ? [26, 22, 18] : [44, 36, 28, 22]} maxLines={1} className="bw-display !leading-[0.9]" />
           ))}
         </span>
-        {when && <span className="bw-label-md">{when}</span>}
+        {under ?? (when && <span className="bw-label-md">{when}</span>)}
       </div>
     </div>
   );

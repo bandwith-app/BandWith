@@ -1,0 +1,72 @@
+import { render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { daySteps } from '@/lib/gigDaySteps';
+import type { BandLook } from '@/lib/strongLook';
+import { BigDate } from '../BigDate';
+import { cardLeft, leaveCard } from '../CardGrow';
+import { MusicDisplay, type DisplaySong } from '../MusicDisplay';
+import { NextStep } from '../NextStep';
+import { SetlistDisplay, SongLine } from '../SongRows';
+
+const look: BandLook = { name: 'Velvet Static', ink: null, color: null, many: false };
+const songs = (known: number): DisplaySong[] => Array.from({ length: 12 }, (_, i) => ({ title: `Song ${i + 1}`, seconds: i < known ? 200 : 0, shape: null }));
+/** What a screen reader gets: the names of the pictures and the words not hidden. */
+const heard = (el: Element): string => {
+  if (el.getAttribute('aria-hidden') === 'true') return '';
+  if (el.getAttribute('aria-label')) return ` ${el.getAttribute('aria-label')} `;
+  return [...el.childNodes].map((n) => (n.nodeType === 3 ? n.textContent : n instanceof Element ? heard(n) : '')).join(' ');
+};
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2026, 10, 16, 15, 0));
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('read out once, as words', () => {
+  it('the date', () => {
+    const { container } = render(<BigDate date="2026-11-20" />);
+    expect(heard(container).trim()).toMatch(/^Friday, November 20\s+in 4 days$/i);
+  });
+  it('the time that comes next, not again in the list under it', () => {
+    const { container } = render(<NextStep steps={daySteps('2026-11-16', { loadIn: '17:00', soundcheck: '18:30', show: '21:00', end: '23:30' })} />);
+    const words = heard(container);
+    expect(words.match(/Load-in/g)).toHaveLength(1);
+    expect(words.match(/5 PM/g)).toHaveLength(1);
+    expect(words).toContain('Show 9 PM–11:30 PM');
+  });
+});
+
+describe('few lengths known: the songs are counted, nothing is drawn', () => {
+  it('on the gig', () => {
+    render(<MusicDisplay songs={songs(3)} look={look} fact="12 songs" detail="10 min · 9 with no length" onOpenSetlist={() => {}} />);
+    const tile = screen.getByTestId('tile-setlist');
+    expect(screen.getByRole('img', { name: '12 songs' })).toBeTruthy();
+    expect(tile.textContent).toContain('9 with no length');
+    expect(tile.textContent).toContain('Song 12');
+    expect(tile.querySelector('.bw-music-in')).toBeNull();
+  });
+  it('on the setlist, and the time line when they are all there', () => {
+    const { container, rerender } = render(<SetlistDisplay songs={songs(3)} look={look} />);
+    expect(container.querySelector('.bw-music-in')).toBeNull();
+    rerender(<SetlistDisplay songs={songs(12)} look={look} />);
+    expect(container.querySelector('.bw-music-in')).not.toBeNull();
+  });
+  it('a song with no named sections has no line in a list', () => {
+    const { container } = render(<SongLine seconds={200} shape={null} longest={200} look={look} />);
+    expect(container.innerHTML).toBe('');
+  });
+});
+
+describe('the card that becomes the page', () => {
+  it('only for the event tapped, and never with reduced motion', () => {
+    leaveCard('ev-1', document.body);
+    expect(cardLeft(['ev-2'])).toBeNull();
+    expect(cardLeft([undefined, 'ev-1'])).not.toBeNull();
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    expect(cardLeft(['ev-1'])).toBeNull();
+  });
+});

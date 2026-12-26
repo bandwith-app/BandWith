@@ -2758,12 +2758,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : '',
                 noLengthText,
               ].filter(Boolean).join(' · ');
-  const musicDisplay = strongGig ? (
-    <div {...spot('details')} data-spot-around>
+  // Black is where music is: with no songs yet, the times and the setlist stay in their tiles.
+  const showMusic = strongGig && previewSongs.length > 0 && !setlistUnloaded;
+  const musicDisplay = showMusic ? (
+    <div {...spot('details')} data-spot-around className={cn(dayView && '-mt-4')}>
       <MusicDisplay
         look={bandLook}
         fact={setlistFact}
-        warn={setlistUnloaded}
+        detail={[totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : '', noLengthText].filter(Boolean).join(' · ')}
         onOpenSetlist={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
         songs={displaySongs}
         onEditTimes={editTimes}
@@ -2823,7 +2825,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         {musicDisplay}
         {detailTiles && !isRehearsal && (
           <DetailTiles>
-            {!strongGig && (
+            {!showMusic && (
               <DetailTile
                 testId="tile-setlist"
                 label={t('Setlist')}
@@ -4003,7 +4005,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {inHead(<>
               {dayView && (
                 <GigDayCard
-                  strong={strong && detailTiles}
                   date={event.date}
                   times={{ loadIn: event.loadInTime, soundcheck: isPersonalGig ? undefined : event.soundcheckTime, show: event.time, end: event.endTime }}
                   formatTime={formatEventTime}
@@ -4114,7 +4115,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {/* ─── TIME TILES (a rehearsal's are the hero's one line, the day of a gig its card) ─── */}
-              {timeTiles && !dayView && !isRehearsal && !strongGig && <div className="bw-ed-times-sheet">{timeTiles}</div>}
+              {timeTiles && !dayView && !isRehearsal && !showMusic && <div className="bw-ed-times-sheet">{timeTiles}</div>}
               {/* No start time yet: one tap to the time (Dec 20 feedback 72). */}
               {!isQuote && !isPast && !event.time && editTimes && !dayView && (
                 <PillButton

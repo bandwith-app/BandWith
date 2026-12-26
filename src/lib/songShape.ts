@@ -39,13 +39,19 @@ export function songShape(song: { lyrics?: string | null; chord_chart?: unknown;
   return named.map((s) => ({ ...s, level: levelOf(s.name) }));
 }
 
+/** Enough lengths to draw a time line: all of them, or all but one in five. Else the songs are counted, not drawn. */
+export const canDraw = (songs: { seconds: number }[]): boolean => {
+  const missing = songs.filter((s) => !(s.seconds > 0)).length;
+  return songs.length > 0 && missing * 5 <= songs.length && missing < songs.length;
+};
+
 export interface DrawnSong {
   /** First column and how many. */
   at: number;
   cols: number;
   /** The height of each column; null: the empty one between two sections. */
   levels: (SectionLevel | null)[];
-  /** No length known: drawn hollow, as wide as a short song. */
+  /** No length known: one column of small dots, no width is claimed. */
   unknown: boolean;
   shaped: boolean;
 }
@@ -86,9 +92,7 @@ const spread = (shape: SongShape | null, cols: number, parts: boolean): (Section
  */
 export function drawSet(songs: { seconds: number; shape: SongShape | null }[], seconds: number, cols: number, parts = false): DrawnSong[] {
   if (!songs.length) return [];
-  const known = songs.map((s) => s.seconds).filter((s) => s > 0);
-  const short = known.length ? Math.min(...known) : 1;
-  const sizes = songs.map((s) => (s.seconds > 0 ? s.seconds : short));
+  const sizes = songs.map((s) => Math.max(0, s.seconds));
   const total = sizes.reduce((a, b) => a + b, 0);
   const width = Math.max(songs.length, Math.min(cols, Math.round((total / Math.max(seconds, total)) * cols)));
   const gap = width >= songs.length * 7 ? 2 : width >= songs.length * 3 ? 1 : 0;

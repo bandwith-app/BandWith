@@ -5,7 +5,8 @@ import { timeTileParts } from '@/app/components/event/format';
 import { durationLabel } from '@/lib/gigDuration';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
-import type { SongShape } from '@/lib/songShape';
+import { canDraw, type SongShape } from '@/lib/songShape';
+import { DotText } from '@/app/components/bw/DotText';
 import type { BandLook } from '@/lib/strongLook';
 import { MusicDots } from './MusicDots';
 
@@ -46,6 +47,49 @@ export const SetLines: React.FC<{ songs: DisplaySong[]; look: BandLook; cols?: n
   );
 };
 
+/**
+ * Too few lengths for a time line: how many songs, large, and what is known
+ * for sure, where each set starts or the first and the last. Never a drawing.
+ */
+export const SongCount: React.FC<{ songs: DisplaySong[]; detail?: string; size?: number; aside?: React.ReactNode }> = ({ songs, detail, size = 46, aside }) => {
+  const t = useT();
+  const n = songs.length;
+  const unit = (n === 1 ? t('{count} song', { count: '' }) : t('{count} songs', { count: '' })).trim();
+  const sets = [...new Set(songs.map((s) => s.setNumber ?? 1))].sort((a, b) => a - b);
+  const rows =
+    sets.length > 1
+      ? sets.map((k) => {
+          const list = songs.filter((s) => (s.setNumber ?? 1) === k);
+          return { key: String(k), label: t('Set {n}', { n: k }), title: list[0].title, end: String(list.length) };
+        })
+      : n > 1
+        ? [{ key: 'first', label: t('First song'), title: songs[0].title, end: '' }, { key: 'last', label: t('Last song'), title: songs[n - 1].title, end: '' }]
+        : [{ key: 'only', label: t('First song'), title: songs[0].title, end: '' }];
+  return (
+    <span className="w-full flex flex-col gap-2.5">
+      <span className="w-full flex items-center gap-2.5">
+        <DotText text={n} size={size} label={`${n} ${unit}`} />
+        <span className="flex-1 min-w-0 flex flex-col gap-1">
+          <span className="w-full flex items-start gap-2">
+            <span aria-hidden className="flex-1 min-w-0 bw-display !text-[24px] !leading-none">{unit}</span>
+            {aside}
+          </span>
+          {detail && <span className="bw-label-xs text-muted-foreground">{detail}</span>}
+        </span>
+      </span>
+      <span className="w-full flex flex-col gap-1.5 pt-2.5 border-t border-border">
+        {rows.map((r) => (
+          <span key={r.key} className="w-full flex items-baseline gap-3">
+            <span className="shrink-0 min-w-[46px] bw-label-xs text-muted-foreground">{r.label}</span>
+            <span className="flex-1 min-w-0 truncate [font-family:var(--font-display)] font-bold text-[16px] leading-[1.15] tracking-[-0.02em]">{r.title}</span>
+            {r.end && <span className="shrink-0 bw-label-xs text-muted-foreground">{t('{count} songs', { count: r.end })}</span>}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+};
+
 export interface DisplayTime {
   key: string;
   label: string;
@@ -66,11 +110,19 @@ export const MusicDisplay: React.FC<{
   look: BandLook;
   /** "11 songs · 38 min"; null: still being read. */
   fact: string | null;
-  warn?: boolean;
+  /** What stands beside the number of songs when they can't be drawn: "11 min · 9 with no length". */
+  detail?: string;
   onOpenSetlist: () => void;
-}> = ({ times = [], onEditTimes, songs, look, fact, warn, onOpenSetlist }) => {
+}> = ({ times = [], onEditTimes, songs, look, fact, detail, onOpenSetlist }) => {
   const t = useT();
-  const drawn = songs.some((s) => s.seconds > 0);
+  const drawn = canDraw(songs);
+  const counted = !drawn && songs.length > 0;
+  const way = (
+    <span aria-hidden className="flex items-center gap-2 bw-label-xs text-muted-foreground">
+      {t('Setlist')}
+      <ArrowUpRight className="w-3.5 h-3.5 shrink-0" />
+    </span>
+  );
   const Times = onEditTimes ? 'button' : 'div';
   return (
     <section data-testid="music-display" className={cn(DISPLAY, 'rounded-[24px] overflow-hidden')}>
@@ -104,12 +156,15 @@ export const MusicDisplay: React.FC<{
         }}
         className={cn('w-full min-h-[58px] px-4 pb-3.5 pt-2.5 flex flex-col gap-2.5 text-left cursor-pointer active:opacity-80', times.length > 0 && 'border-t border-border')}
       >
-        <span className="w-full flex items-baseline gap-2">
-          <span className="sr-only">{t('Setlist')}</span>
-          <span className={cn('flex-1 min-w-0 [font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em]', warn && 'text-warning')}>{fact ?? '…'}</span>
-          <span aria-hidden className="bw-label-xs text-muted-foreground">{t('Setlist')}</span>
-          <ArrowUpRight className="w-3.5 h-3.5 shrink-0 self-center text-muted-foreground" aria-hidden />
-        </span>
+        <span className="sr-only">{t('Setlist')}</span>
+        {counted ? (
+          <SongCount songs={songs} detail={detail} aside={way} />
+        ) : (
+          <span className="w-full flex items-baseline gap-2">
+            <span className="flex-1 min-w-0 [font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em]">{fact ?? '…'}</span>
+            {way}
+          </span>
+        )}
         {drawn && <SetLines songs={songs} look={look} sweep />}
       </button>
     </section>

@@ -209,12 +209,12 @@ export const NextUpCard: React.FC<{
       )}
 
       {!day && isAdmin && !isRehearsal && (going.length > 0 || readiness) && (
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className={cn('flex flex-wrap items-center gap-y-2', steps.length > 0 ? 'gap-x-3' : 'gap-x-5')}>
           {going.length > 0 && (
             <span className="flex items-center gap-3">
               <span className="flex -space-x-2" aria-hidden>
                 {going.slice(0, 5).map((m, i) => (
-                  <span key={m.userId ?? i} data-held-size style={{ '--held-size': '11px' } as React.CSSProperties} className="w-8 h-8 rounded-full bg-white text-black border-2 border-[var(--nu-bg)] flex items-center justify-center text-[11px] font-semibold">
+                  <span key={m.userId ?? i} data-held-size style={{ '--held-size': steps.length > 0 ? '10px' : '11px' } as React.CSSProperties} className={cn(steps.length > 0 ? 'w-7 h-7 text-[10px]' : 'w-8 h-8 text-[11px]', 'rounded-full bg-white text-black border-2 border-[var(--nu-bg)] flex items-center justify-center font-semibold')}>
                     {personInitials({ full_name: m.name })}
                   </span>
                 ))}
@@ -227,7 +227,7 @@ export const NextUpCard: React.FC<{
             <button
               type="button"
               onClick={onOpenReadiness ?? onOpen}
-              className="min-h-11 -my-3 flex items-center gap-2 text-left bw-label-sm rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]"
+              className={cn('min-h-11 -my-3 flex items-center gap-2 text-left', steps.length > 0 && going.length > 0 && 'flex-1 basis-[9.5rem] min-w-0 justify-end', 'bw-label-sm rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]')}
             >
               <MetaLine
                 text={[

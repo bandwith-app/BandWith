@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawSet, levelOf, share, songShape } from '../songShape';
+import { canDraw, drawSet, levelOf, share, songShape } from '../songShape';
 
 const chart = (sections: [string, number][]) => ({ v: 1, source: 'ireal', title: 'A', sections: sections.map(([label, n]) => ({ label, bars: Array.from({ length: n }, () => ({ chords: ['C'] })) })) });
 
@@ -44,7 +44,16 @@ describe('drawSet: songs on a line, true to their length', () => {
     const [a, b] = drawSet([{ seconds: 200, shape: null }, { seconds: 0, shape: [{ name: 'Chorus', level: 'high', size: 4 }, { name: 'Verse', level: 'mid', size: 4 }] }], 0, 40);
     expect(a.unknown).toBe(false);
     expect(b.unknown).toBe(true);
+    expect(b.cols).toBe(1);
     expect(new Set(b.levels)).toEqual(new Set(['mid']));
+  });
+  it('is no time line when lengths are missing: the songs are counted instead', () => {
+    const of = (known: number, all: number) => Array.from({ length: all }, (_, i) => ({ seconds: i < known ? 200 : 0 }));
+    expect(canDraw(of(12, 12))).toBe(true);
+    expect(canDraw(of(11, 12))).toBe(true);
+    expect(canDraw(of(3, 12))).toBe(false);
+    expect(canDraw(of(0, 1))).toBe(false);
+    expect(canDraw([])).toBe(false);
   });
   it('never leaves a song out of a long set', () => {
     const songs = Array.from({ length: 45 }, () => ({ seconds: 180, shape: null }));
