@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openCreate, openEvent, SEED } from '../support/flows';
 import { openChatTab } from '../support/hub';
 import { brokenTitles, cutText } from '../support/largeText';
 import { openRepertoire, openSong, openSongMenus, songPage } from '../support/songs';
@@ -84,4 +84,12 @@ test('Calendar and Band', async ({ app }) => {
   await app.tab('Settings');
   await app.settle();
   await wholeTitles(app);
+});
+
+test('Add personal gig: its name and its button whole', async ({ app }) => {
+  await openCreate(app, 'Add personal gig');
+  const form = app.page.getByRole('dialog', { name: app.t('Add personal gig') });
+  await expect(form).toBeVisible();
+  await wholeTitles(app);
+  expect(await cutText(form.getByRole('button', { name: app.t('Create personal gig') }))).toEqual([]);
 });

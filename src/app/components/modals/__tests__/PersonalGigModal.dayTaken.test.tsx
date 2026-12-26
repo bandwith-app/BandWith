@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, fireEvent, act, waitFor, screen } from '@testing-library/react';
-import { readFileSync } from 'node:fs';
+import appSource from '@/app/AuthenticatedApp.tsx?raw';
 
 // 12-26: the form said nothing about a day already taken, while every other date picker does.
 // Told to the person alone, from their own dates: a gig of any band, a yes as a sub, another personal date.
@@ -65,7 +65,7 @@ describe('Add personal gig: what the day holds already, under its date', () => {
   });
 
   it('the app hands it the person’s own dates, the same the other forms get', () => {
-    const app = readFileSync('src/app/AuthenticatedApp.tsx', 'utf8');
+    const app = appSource;
     const at = app.indexOf('<PersonalGigModal ');
     expect(app.slice(at, app.indexOf('/>', at))).toContain('existingEvents={myTakenDates}');
   });
