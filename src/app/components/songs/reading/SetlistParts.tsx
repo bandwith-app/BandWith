@@ -106,13 +106,12 @@ export const TurnButtons: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) =
 /**
  * At the end of the page: who has read to the bottom goes on from there. With the menu open the same
  * songs are in its row (SetRow): the card keeps its room, so nothing moves, and leaves them to it.
- * `beside`: the page has nothing to scroll, so it ends before the two buttons in the corner (ReadingButtons).
  */
-export const NextCard: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => void; inMenu?: boolean; beside?: boolean }> = ({ set, onTurn, inMenu, beside }) => {
+export const NextCard: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => void; inMenu?: boolean }> = ({ set, onTurn, inMenu }) => {
   const t = useT();
   const { prev, next } = set;
   return (
-    <div data-next-card data-beside={beside || undefined} className={cn('mt-8 flex items-center gap-2 transition-[opacity,visibility] duration-200 motion-reduce:transition-none', beside && 'mr-15', inMenu && 'invisible opacity-0')}>
+    <div data-next-card className={cn('mt-8 flex items-center gap-2 transition-[opacity,visibility] duration-200 motion-reduce:transition-none', inMenu && 'invisible opacity-0')}>
       {prev && <IconButton label={t('Previous song: {title}', { title: prev.title })} className="border-border" icon={<SkipBack />} onClick={() => onTurn(-1)} />}
       {next ? (
         <button type="button" onClick={() => onTurn(1)} className="flex-1 min-w-0 min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] bg-card text-card-foreground text-left active:scale-[var(--press-scale,0.97)] transition-transform">

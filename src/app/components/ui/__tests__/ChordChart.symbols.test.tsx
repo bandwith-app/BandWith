@@ -3,9 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { ChordChartView } from '../ChordChart';
 import { SongBody } from '../SongViews';
-import { MusicSymbol, SymbolLegend } from '../MusicSymbol';
+import { MusicSymbol } from '../MusicSymbol';
 import { parseMusic, type SongChart } from '@/lib/ireal';
-import { LEGEND_SYMBOLS, MUSIC_SYMBOLS } from '@/lib/musicSymbols';
+import { MUSIC_SYMBOLS } from '@/lib/musicSymbols';
 import { setLocalePref as setLocale } from '@/lib/i18n';
 
 // Made-up chart (no real song) with every marker iReal Pro writes.
@@ -84,10 +84,15 @@ describe('chord charts draw symbols, never raw markers', () => {
     }
   });
 
-  it('lists every legend symbol with its meaning', () => {
-    render(<SymbolLegend />);
-    for (const id of LEGEND_SYMBOLS) {
-      expect(screen.getAllByText(MUSIC_SYMBOLS[id].name.replace('{n}', id === 'repeat-times' ? '3' : '1').replace('{name}', id === 'section' ? 'A' : '3/4')).length).toBeGreaterThan(0);
-    }
+  // Owner, Dec 26: what a sign means is in the Academy, never where a song is read.
+  it.each([false, true])('no list of the signs under the music (the song’s page: %s)', (page) => {
+    const { container } = render(
+      <>
+        <ChordChartView chart={chart()} size={20} page={page} />
+        <SongBody song={{ lyrics: '', chord_chart: chart() } as never} view="structure" size={20} page={page} />
+      </>,
+    );
+    expect(container.querySelector('[data-symbol="segno"]')).toBeTruthy();
+    expect(container.querySelector('details, dl, summary')).toBeNull();
   });
 });

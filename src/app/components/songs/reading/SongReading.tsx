@@ -1,9 +1,10 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, FileMusic, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
+import { ArrowLeft, FileMusic, HelpCircle, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import type { SheetAction } from '@/app/components/bw/Sheets';
+import { AcademySheet } from '@/app/components/academy/AcademySheet';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { PreviousRecording } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
@@ -29,6 +30,7 @@ import { useToastClear } from '@/app/hooks/useToastClear';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { usePlayerSide } from '@/lib/musicPlace';
 import { watchSize } from '@/lib/watchSize';
+import type { AcademyTarget } from '@/lib/academy';
 import { useT } from '@/lib/i18n';
 import type { SongContent } from '@/lib/songFormat';
 import type { SongScore } from '@/lib/score/parts';
@@ -55,7 +57,7 @@ import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOpti
 import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
 import { DeckFoot, NextCard, SetRow, SoonCard, SwipeName, TurnButtons, usePlaceInSet } from './SetlistParts';
-import { CORNER, ReadingButtons, useWordsClear } from './ReadingButtons';
+import { ReadingButtons } from './ReadingButtons';
 import { DotLine, KeyTag, drawnKey } from './SetKey';
 import { useHeadRoom, useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
@@ -156,7 +158,7 @@ const ON_ITS_OWN = 'button, a, input, textarea, select, summary, label, iframe, 
  * The song page that opens on the music (Repertoire 2.0, block 1): the title, then the first
  * line. Back, My setup and Options are in the menu at the top, the views, the quick settings and Play
  * in the one at the bottom; both lie over the words and come with a tap on the page, or on the arrow
- * in the corner, which has Play or Pause under it (ReadingButtons). Two columns and the Duo's Laptop pose have room: there the menus stay.
+ * under the song, which has Play or Pause beside it (ReadingButtons). Two columns and the Duo's Laptop pose have room: there the menus stay.
  */
 export const SongReading: React.FC<SongReadingProps> = (p) => {
   const { song, isAdmin, pane, read, semitones, songKey, digital, content, play } = p;
@@ -190,6 +192,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     return true;
   });
   const [sheet, setSheet] = React.useState<'setup' | 'points' | OptionsPage | null>(null);
+  const [help, setHelp] = React.useState<AcademyTarget | undefined>(undefined);
   const empty = !read.view;
   const over = !empty && !laptop && !(pane && twoPane && !wholeWindow);
   const phase = play.phase;
@@ -225,15 +228,9 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const bandOn = useBandMarks();
   const guitar = useGuitarChords();
   const styles = React.useMemo(() => songVoiceParts(content.lyrics).filter((v) => v !== 'lead'), [content.lyrics]);
-  /** A chart that is whole on the page only with its end under the two buttons. */
-  const [under, setUnder] = React.useState(false);
-  const corner = React.useMemo(() => ({ ...CORNER, under: setUnder }), []);
   // Lyrics never get smaller than the size this person reads at, and nothing changes size while the song plays.
-  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${bandOn}|${notesOn}|${guitar}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}|${wholeWindow}`, live || phase === 'paused' || pencil.on, over, wordsHere ? { from: size, max: WORDS_MAX } : undefined, over ? corner : undefined);
+  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${bandOn}|${notesOn}|${guitar}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}|${wholeWindow}`, live || phase === 'paused' || pencil.on, over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
   const shownSize = fits && fit != null ? fit : size;
-  // Whole on the page and clear of the two buttons: nothing to scroll, so no room under its end.
-  // (YouTube's or Spotify's player pushes the words down. The next song's card stands beside the buttons.)
-  const roomy = over && !(fits && fit != null && !under && !play.outside.src);
   /** Larger (or a chart smaller) than the size this person keeps: the page found it. */
   const fitted = fit != null && (chartHere || fit !== size);
   // An uploaded page has its own size and key.
@@ -580,7 +577,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const video = play.source === 'youtube' && !!play.outside.src;
   const frame = <OutsideFrame play={play} title={song.title} video={song.youtube_url} />;
   const reading = over && away && !counting && !pencil.on && !picking && !sheet && !p.filesOpen;
-  const wordsClear = useWordsClear(reading && menus.words, root, body, `${song.id}|${read.view}|${shownSize}|${roomy}`);
+  /** The count has the room of the two buttons; on its side they are in a column, and it is under the song. */
+  const dock = over && away && counting && !pencil.on;
   const pressHere = (e: React.MouseEvent) => {
     quietly.current = live;
     // The keyboard and the screen reader keep the same button in the menu, and it stays.
@@ -608,6 +606,10 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const points: SheetAction | null = p.canPlay && play.timeline
     ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
     : null;
+  /** A chart is on the page: what its signs ask is one tap away, in the Academy, and never under the music. */
+  const signsHelp: SheetAction[] = chartHere
+    ? [{ key: 'signs', label: t('Chart symbols'), hint: t('What each sign asks you to play'), icon: <HelpCircle />, more: true, onSelect: () => { setSheet(null); setHelp({ article: 'chart-symbols' }); } }]
+    : [];
   /** How many bars the song plays: its score lights with it when it has as many. */
   const scoreBars = play.timeline?.bars.length ?? null;
   /** A song of words and no chart: its chords stand over the notes too, when their bars are known. */
@@ -683,22 +685,23 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       </SongMenuBar>
 
       {title}
-      {/* Before the words, for who hears the page. */}
-      {reading && <ReadingButtons words={menus.words && wordsClear} onMenu={openMenus} play={playButton && { ...playButton, onPress: pressHere }} />}
       {video && over && frame}
       {set && <SwipeName side="prev" set={set} />}
       {set && <SwipeName side="next" set={set} />}
 
+      {/* The song, and the room of the two buttons after it; on its side, a column beside it that never goes, or the words would be drawn again. */}
+      <div data-song-room className={over ? cn('flex-1 min-h-0 flex', short ? 'flex-row' : 'flex-col') : 'contents'}>
+      {/* Before the words, for who hears the page. */}
+      {over && (short || !(dock || pencil.on)) && <ReadingButtons side={short} idle={!reading} words={menus.words} onMenu={openMenus} onTap={tapPage} play={playButton && { ...playButton, onPress: pressHere }} />}
       <div
         ref={body}
         data-song-body
         data-swipeable={!!set || undefined}
         {...(set ? swipe.props : {})}
-        data-dock={over || undefined}
-        data-clear={roomy ? '' : undefined}
+        data-dock={over ? (short ? 'side' : 'bottom') : undefined}
         onScroll={(e) => menus.onScroll(e.currentTarget.scrollTop)}
         onClick={tapPage}
-        className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', !over && 'pb-6')}
+        className={cn('flex-1 min-h-0 min-w-0 overflow-y-auto overflow-x-hidden px-4', !over && 'pb-6')}
         style={{ overscrollBehavior: 'contain' }}
       >
         {/* With the whole window, in the middle of it: bars get more of it than words, whose lines would be too long to read. */}
@@ -760,15 +763,15 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             </button>
           )}
           {/* Where the menu is always there (computer, two panes, a song with nothing to read) its row is enough. */}
-          {set && !live && over && !pencil.on && <NextCard set={set} onTurn={turn} inMenu={menus.shown} beside={!roomy} />}
+          {set && !live && over && !pencil.on && <NextCard set={set} onTurn={turn} inMenu={menus.shown} />}
         </div>
         <div ref={room} aria-hidden data-menu-room />
       </div>
+      </div>
 
-      {over && !menus.shown && !pencil.on && (
-        // The words fade before the edge; during the count its card is there.
-        <div data-song-dock ref={counting ? toastClear : undefined} className="absolute inset-x-0 z-20 px-4 pointer-events-none">
-          {counting && countCard('relative pointer-events-auto')}
+      {dock && (
+        <div data-song-dock ref={toastClear} className="shrink-0 px-4 pt-2">
+          {countCard()}
         </div>
       )}
 
@@ -845,7 +848,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         hasBpm={!!song.bpm}
         goesOn={set ? { on: set.goesOn, set: set.setGoesOn } : null}
       />
-      <SongOptions {...p.options} pencil={canPencil ? { count: pencil.marks.length, onlyHere: pencil.onlyHere, onTake: takePencil } : null} more={points ? [points, ...p.options.more] : p.options.more} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
+      <SongOptions {...p.options} pencil={canPencil ? { count: pencil.marks.length, onlyHere: pencil.onlyHere, onTake: takePencil } : null} more={[...(points ? [points] : []), ...signsHelp, ...p.options.more]} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
+      <AcademySheet target={help} onClose={() => setHelp(undefined)} />
       <PlayPointSheet open={sheet === 'points'} onClose={() => setSheet(null)} play={play} title={song.title} byBars={read.tab !== 'lyrics'} />
       <BwSheet open={p.filesOpen} onClose={p.onFilesClose} title={t('Files')} overline={song.title} zIndex={110}>
         <div className="dark text-foreground flex flex-col gap-3 pb-2">{p.files}</div>

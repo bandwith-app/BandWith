@@ -55,9 +55,19 @@
 .bw-song-reading [data-song-body] .bw-body-md {
   line-height: 23px;
 }
-/* The bottom of the page: the count's card, or nothing. */
-.bw-song-reading [data-song-dock] {
-  bottom: var(--song-clear);
+/* The two buttons while the menus are away have their own room (reading/ReadingButtons.tsx): 48 px and 8 of air,
+   over what the bottom edge takes. The song ends before it. The count's card stands in the same place. */
+.bw-song-reading {
+  --strip-clear: max(var(--safe-bottom, 0px), 8px, var(--bw-mini-player-clear, 0px));
+}
+.bw-song-reading[data-player-beside] {
+  --strip-clear: max(var(--safe-bottom, 0px), 8px);
+}
+.bw-song-reading :is([data-reading-strip], [data-song-dock]) {
+  padding-bottom: var(--strip-clear);
+}
+.bw-song-reading [data-reading-strip="bottom"] {
+  height: calc(56px + var(--strip-clear));
 }
 /* Only the music scrolls: a line brought into view (a notification, the keyboard) never pushes the title off the top. */
 @supports (overflow: clip) {
@@ -115,14 +125,6 @@
   border-color: var(--accent);
   color: var(--accent-fg);
 }
-/* The words fade before the edge. */
-.bw-song-reading [data-song-dock]::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 calc(-1 * var(--song-clear));
-  height: calc(var(--song-clear) + 24px);
-  background: linear-gradient(to top, var(--bg) calc(100% - 24px), transparent);
-}
 .bw-song-reading [data-song-foot] {
   padding-bottom: var(--song-clear);
 }
@@ -131,11 +133,15 @@
   padding-right: 4px;
 }
 .bw-song-reading [data-song-body][data-dock] {
-  padding-bottom: calc(var(--song-clear) + 24px);
+  padding-bottom: 12px;
+  /* A line on many rows goes up until its last one is in sight (FollowArea reads it). */
+  scroll-padding-bottom: 12px;
 }
-/* The two buttons while the menus are away (reading/ReadingButtons.tsx): 16 px from the edges. */
-.bw-song-reading [data-reading-buttons] {
-  bottom: calc(var(--song-clear) + 8px);
+/* On its side the buttons are in a column: the song goes down to the edge, and ends over it. */
+.bw-song-reading [data-song-body][data-dock="side"] {
+  padding-right: 8px;
+  padding-bottom: calc(var(--strip-clear) + 12px);
+  scroll-padding-bottom: calc(var(--strip-clear) + 12px);
 }
 @media (prefers-reduced-motion: no-preference) {
   .bw-song-reading [data-reading-buttons] {
@@ -146,14 +152,6 @@
   from {
     opacity: 0;
   }
-}
-/* The line being sung stays above them (FollowArea reads it). */
-.bw-song-reading [data-song-body][data-dock] {
-  scroll-padding-bottom: calc(var(--song-clear) + 124px);
-}
-/* The song's end goes up past them. A page that is all in sight and clear of them has nothing to scroll. */
-.bw-song-reading [data-song-body][data-clear] > [data-slide] {
-  padding-bottom: 104px;
 }
 /* The part being played: its name in ink, not in the accent, which can't be read on the light page. */
 .bw-song-reading [data-follow-on] :is([data-chart-section], [data-structure-section])[data-follow-now] > h3 {
@@ -229,7 +227,7 @@
 
 /* iPhone Duo standing half folded: the music is on the Display, every control
    on the Deck, nothing across the fold. */
-:root[data-bw-posture="tabletop"] .bw-song-reading > [data-song-body] {
+:root[data-bw-posture="tabletop"] .bw-song-reading [data-song-body] {
   flex: 0 0 auto;
   height: calc(var(--bw-display-h) - var(--song-head, 0px));
 }

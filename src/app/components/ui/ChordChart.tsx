@@ -2,8 +2,7 @@ import React from 'react';
 import { chordLabel, keyLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { chordTokenSymbol, textSymbols } from '@/lib/musicSymbols';
 import { useChordTap } from './ChordShapes';
-import { MusicSymbol, SymbolLegend } from './MusicSymbol';
-import { ChevronDown } from '@/app/components/icons';
+import { MusicSymbol } from './MusicSymbol';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { transposeChart } from '@/lib/transpose';
@@ -146,8 +145,6 @@ export interface ChordChartProps {
   line?: string;
   className?: string;
   showSummary?: boolean;
-  /** "What the symbols mean" under the chart (the symbol legend). */
-  showLegend?: boolean;
   /** Bars to mark as changed, by "section:bar" (mySongs/chartChanges.ts). Not with `page`. */
   changed?: ReadonlySet<string>;
   /** The new song page's drawing (ChordChartPage). */
@@ -165,7 +162,7 @@ export interface ChordChartProps {
  */
 export const ChordChartView: React.FC<ChordChartProps> = (props) => (props.page ? <ChordChartPage {...props} /> : <ChordChartPlain {...props} />);
 
-const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, cells, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, showLegend = true, changed }) => {
+const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, cells, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, changed }) => {
   const tr = useT();
   // Transposed for this reader (TransposeProvider), otherwise as saved.
   const { semitones } = useTranspose();
@@ -198,15 +195,6 @@ const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, cells, si
         );
       })}
       <p className={cn('bw-body-sm', muted)}>{chartSource(chart, tr)}</p>
-      {showLegend && (
-        <details className={cn('group bw-body-sm', muted)}>
-          <summary className="cursor-pointer min-h-11 inline-flex items-center gap-1.5 bw-label-sm normal-case list-none [&::-webkit-details-marker]:hidden">
-            {tr('What the symbols mean')}
-            <ChevronDown aria-hidden size={16} className="transition-transform group-open:rotate-180" />
-          </summary>
-          <SymbolLegend className="pt-2 text-[16px]" muted={muted} />
-        </details>
-      )}
     </div>
   );
 };

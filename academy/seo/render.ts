@@ -9,6 +9,7 @@ import type { Lang } from '../src/langs';
 import { translate } from '../src/uiText';
 import { ICON_TOKEN_SRC, inlineIconSvg, isIconToken, plainIcons } from '../src/inlineIcons';
 import { MUSIC_SYMBOLS, type MusicSymbolId } from '@/lib/musicSymbols';
+import { exampleLine, symbolExample } from '../content/symbolExamples';
 
 export const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -197,7 +198,9 @@ export function blocks(list: Block[], ctx: Ctx): string {
               .map((r) => {
                 const def = MUSIC_SYMBOLS[r.symbol as MusicSymbolId];
                 const mark = def?.text ?? r.name ?? (r.n != null ? String(r.n) : '•');
-                return `<div class="symbols__row"><dt>${esc(mark)}</dt><dd>${inline(r.text, ctx)}</dd></div>`;
+                const ex = symbolExample(r);
+                const order = ex ? `<span class="symbols__order">${esc(exampleLine(ex.bars))}<br>${esc(t(ctx, 'You play'))} <b>${ex.plays.join(' ')}</b></span>` : '';
+                return `<div class="symbols__row"><dt>${esc(mark)}</dt><dd><strong>${inline(r.what, ctx)}</strong><span>${inline(r.text, ctx)}</span>${order}</dd></div>`;
               })
               .join('') +
             '</dl></section>'
@@ -239,7 +242,10 @@ export function blocksText(list: Block[], titles: Map<string, string>, shotUrl: 
         }
         case 'symbols':
           return `${b.title ? `${p(b.title)}\n` : ''}${b.rows
-            .map((r) => `- ${MUSIC_SYMBOLS[r.symbol as MusicSymbolId]?.name ?? r.symbol}: ${p(r.text)}`)
+            .map((r) => {
+              const ex = symbolExample(r);
+              return `- ${p(r.what)}: ${p(r.text)}${ex ? ` Bars ${exampleLine(ex.bars)}: you play ${ex.plays.join(' ')}.` : ''}`;
+            })
             .join('\n')}`;
         case 'table':
           return [
