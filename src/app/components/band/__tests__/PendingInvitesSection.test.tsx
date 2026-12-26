@@ -55,10 +55,10 @@ describe('PendingInvitesSection', () => {
     render(<PendingInvitesSection bandId="b1" />);
     await screen.findByText('salvo@example.com');
     openMenu('salvo@example.com');
-    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Send again/ }));
     expect(await screen.findByText('salvo@example.com is already in this band')).toBeTruthy();
     expect(screen.queryByText(/Try again/)).toBeNull();
-    expect(screen.queryByRole('menuitem', { name: /Send again/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Send again/ })).toBeNull();
   });
 
   it('who joined meanwhile leaves the list at once, and the message stays', async () => {
@@ -68,7 +68,7 @@ describe('PendingInvitesSection', () => {
     render(<PendingInvitesSection bandId="b1" />);
     await screen.findByText('salvo@example.com');
     openMenu('salvo@example.com');
-    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Send again/ }));
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Actions for salvo@example.com' })).toBeNull());
     expect(screen.getByText('salvo@example.com is already in this band')).toBeTruthy();
   });
@@ -98,7 +98,7 @@ describe('PendingInvitesSection', () => {
     render(<PendingInvitesSection bandId="b1" inviterName="Gianluca" />);
     await screen.findByText('salvo@example.com');
     openMenu('salvo@example.com');
-    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Send again/ }));
     await waitFor(() =>
       expect(invite).toHaveBeenCalledWith({ bandId: 'b1', email: 'salvo@example.com', role: 'admin', inviterName: 'Gianluca' }),
     );
@@ -113,7 +113,7 @@ describe('PendingInvitesSection', () => {
     await screen.findByText('Nina New');
     expect(screen.getByText('ni•••@example.com')).toBeTruthy();
     openMenu('Nina New');
-    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Send again/ }));
     await waitFor(() =>
       expect(invite).toHaveBeenCalledWith({ bandId: 'b1', invitationId: 'i3', role: 'member', inviterName: 'Gianluca' }),
     );
@@ -128,7 +128,7 @@ describe('PendingInvitesSection', () => {
     render(<PendingInvitesSection bandId="b1" inviterName="Gianluca" />);
     await screen.findByText('salvo@example.com');
     openMenu('salvo@example.com');
-    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Send again/ }));
     expect(await screen.findByText('Email not sent to salvo@example.com')).toBeTruthy();
     expect(screen.queryByText('Invite sent again to salvo@example.com.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Share the link' })).toBeTruthy();
@@ -146,7 +146,7 @@ describe('PendingInvitesSection', () => {
     render(<PendingInvitesSection bandId="b1" inviterName="Gianluca" />);
     await screen.findByText('salvo@example.com');
     openMenu('salvo@example.com');
-    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Send again/ }));
     expect(await screen.findByText('Email already sent to salvo@example.com a few minutes ago.')).toBeTruthy();
     expect(screen.queryByText('Email not sent to salvo@example.com')).toBeNull();
   });
@@ -174,7 +174,7 @@ describe('PendingInvitesSection', () => {
     render(<PendingInvitesSection bandId="b1" />);
     await screen.findByText('salvo@example.com');
     openMenu('salvo@example.com');
-    fireEvent.click(screen.getByRole('menuitem', { name: /Copy link/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Copy link/ }));
     expect(writeText).toHaveBeenCalledWith('https://app.bandwith.fun/?invite=tok-1');
     await screen.findByText('Link copied');
   });
@@ -185,7 +185,7 @@ describe('PendingInvitesSection', () => {
     render(<PendingInvitesSection bandId="b1" />);
     await screen.findByText('salvo@example.com');
     openMenu('salvo@example.com');
-    fireEvent.click(screen.getByRole('menuitem', { name: /Cancel invite/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Cancel invite/ }));
     expect(cancel).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Yes, cancel it' }));
     await waitFor(() => expect(cancel).toHaveBeenCalledWith('i1'));
@@ -208,7 +208,7 @@ describe('PendingInvitesSection', () => {
     const { rerender } = render(<PendingInvitesSection bandId="b1" reloadKey={0} />);
     await screen.findByText('salvo@example.com');
     openMenu('salvo@example.com');
-    fireEvent.click(screen.getByRole('menuitem', { name: /Send again/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Send again/ }));
     expect(await screen.findByText(/We couldn’t send the invite/)).toBeTruthy();
     rerender(<PendingInvitesSection bandId="b1" reloadKey={1} />);
     await waitFor(() => expect(screen.queryByText(/We couldn’t send the invite/)).toBeNull());

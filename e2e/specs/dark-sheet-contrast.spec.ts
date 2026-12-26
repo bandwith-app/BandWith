@@ -57,12 +57,11 @@ async function expectReadable(app: App) {
   }
 }
 
-/** Opens the "…" of a member's row: the light menu beside the button, waited for until it has faded in. */
+/** Opens the "…" of a member's row: its Options sheet. */
 async function openMemberMenu(app: App, name: string) {
   await app.page.getByRole('button', { name: app.t('Actions for {name}', { name }) }).filter({ visible: true }).first().click();
-  const menu = app.page.getByRole('menu').filter({ visible: true }).last();
-  await expect(menu).toBeVisible();
-  await expect.poll(() => menu.evaluate((m) => getComputedStyle(m).opacity)).toBe('1');
+  await expect(app.page.getByRole('dialog', { name: app.t('Options') }).filter({ visible: true }).last()).toBeVisible();
+  await app.settle();
 }
 
 async function openMembers(app: App) {
@@ -82,7 +81,7 @@ for (const mode of ['light', 'dark'] as const) {
       test('Leave band: Cancel and Leave band both read on the black sheet', async ({ app }) => {
         await openMembers(app);
         await openMemberMenu(app, 'Leo M.');
-        await app.page.getByRole('menuitem', { name: new RegExp(escapeRe(app.t('Leave band'))) }).filter({ visible: true }).first().click();
+        await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Leave band'))) }).filter({ visible: true }).first().click();
         await expect(app.page.getByRole('dialog').filter({ visible: true }).last()).toContainText(app.t('Cancel'));
         await expectReadable(app);
       });
@@ -91,7 +90,7 @@ for (const mode of ['light', 'dark'] as const) {
     test('an admin, Remove from band: Cancel and Remove both read', async ({ app }) => {
       await openMembers(app);
       await openMemberMenu(app, 'Marta C.');
-      await app.page.getByRole('menuitem', { name: new RegExp(`^${escapeRe(app.t('Remove'))}`) }).filter({ visible: true }).first().click();
+      await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Remove'))}`) }).filter({ visible: true }).first().click();
       await expect(app.page.getByRole('dialog').filter({ visible: true }).last()).toContainText(app.t('Remove from band?'));
       await expectReadable(app);
     });

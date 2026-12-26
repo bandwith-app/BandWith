@@ -61,6 +61,7 @@ import { personFirstName, personInitials, personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { ActionError, AskAdminHere } from '@/app/components/bw/SaveStatus';
 import { DeputiesSection } from '@/app/components/band/DeputiesSection';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
@@ -781,9 +782,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           <ActionError message={memberAlert.message} onRetry={memberAlert.retry} />
         )}
         {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-          </div>
+          <SkeletonRows look="cards" lead="circle" />
         ) : loadFailed && members.length === 0 ? (
           <LoadFailed message={t('Couldn’t load your band')} onRetry={() => void fetchMembers()} />
         ) : members.length === 0 ? (
@@ -862,6 +861,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                       {hubShell && detailId === member.id && <Check className="w-5 h-5 shrink-0" aria-hidden />}
                       <RowMenu
                         label={t('Actions for {name}', { name })}
+                        name={name}
                         actions={[
                           ...(member.profile?.email ? [{ label: t('Email'), icon: <Mail />, run: () => handleEmailMember(member.profile!.email) }] : []),
                           ...(isMe ? [{ label: aloneInBand ? t('Delete band') : t('Leave band'), icon: aloneInBand ? <Trash2 /> : <LogOut />, danger: true, run: handleLeave }] : []),

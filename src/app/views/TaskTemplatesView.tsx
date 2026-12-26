@@ -534,6 +534,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                       {canEdit && (
                         <RowMenu
                           label={t('Actions for {name}', { name: template.name })}
+                          name={template.name}
                           busy={busyId === template.id}
                           className="-mr-3 self-start text-foreground"
                           actions={[
