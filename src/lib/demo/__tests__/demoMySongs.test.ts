@@ -30,6 +30,15 @@ describe('My songs in the demo', () => {
     };
   });
 
+  it('brings what I wrote on it for me, and nobody else’s', () => {
+    db.song_personal_marks = [{ id: 'k1', song_id: 'h', user_id: 'leo', mark: { a: 'one|0|0', k: 'breath' } }, { id: 'k2', song_id: 'h', user_id: 'priya', mark: { a: 'one|0|0', k: 'circle' } }];
+    db.song_personal_notes = [{ id: 'n1', song_id: 'h', user_id: 'leo', anchor: { type: 'song' }, body: 'Softly' }];
+    rpc('bw_bring_songs', { p_band_id: 'v', p_song_ids: ['h'] });
+    const mine = linkOf('h').song_id;
+    expect(db.song_personal_marks.filter((x) => x.song_id === mine).map((x) => [x.user_id, x.mark.k])).toEqual([['leo', 'breath']]);
+    expect(db.song_personal_notes.filter((x) => x.song_id === mine).map((x) => x.body)).toEqual(['Softly']);
+  });
+
   it('proposes only what I changed, and accepting one part leaves the rest as it was', () => {
     rpc('bw_bring_songs', { p_band_id: 'v', p_song_ids: ['h'] });
     const mine = song(linkOf('h').song_id);

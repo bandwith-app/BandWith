@@ -111,8 +111,11 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
         if (!mine) {
           mine = table('songs').find((s) => s.band_id === place.id && nameKey(s) === nameKey(src));
           if (!mine) {
-            mine = { ...fieldsOf(src), id: ctx.uuid(), band_id: place.id, genre: src.genre ?? null, category: src.category ?? null, status: src.status === 'ready' ? 'ready' : 'learning', priority: src.priority ?? 'medium', times_played: 0, youtube_url: src.youtube_url ?? null, spotify_id: src.spotify_id ?? null, added_by: uid, created_at: now, updated_at: now };
+            mine = { ...fieldsOf(src), id: ctx.uuid(), band_id: place.id, genre: src.genre ?? null, category: src.category ?? null, count_in_bars: src.count_in_bars, pickup_beats: src.pickup_beats, status: src.status === 'ready' ? 'ready' : 'learning', priority: src.priority ?? 'medium', times_played: 0, youtube_url: src.youtube_url ?? null, spotify_id: src.spotify_id ?? null, added_by: uid, created_at: now, updated_at: now };
             table('songs').push(mine);
+            // What I wrote on it for me goes with it (326, 334).
+            for (const own of ['song_personal_notes', 'song_personal_files', 'song_personal_marks'])
+              for (const r of table(own).filter((x) => x.song_id === id && x.user_id === uid)) table(own).push({ ...r, id: ctx.uuid(), song_id: mine.id });
             added++;
           }
           table('song_links').push({ id: ctx.uuid(), song_id: mine.id, owner_id: uid, band_id: band.id, band_name: band.name, source_song_id: id, base: linkBase(src, mine), recording: !!src.audio_url, created_at: now });

@@ -45,6 +45,8 @@ let waiting = new Map<string, MarksOp['set']>();
 let onlyHere = new Map<string, MarksOp['set']>();
 /** Saves done: a read asked before one of them may not have it. */
 let saves = 0;
+/** Mine were copied on the server onto another song: not read since. */
+let behind = false;
 let shown = new Map<string, KeptMark[]>();
 const listeners = new Set<() => void>();
 const NONE: KeptMark[] = [];
@@ -83,6 +85,7 @@ onDeviceAccountChange(() => {
 const forget = () => {
   server = new Map();
   whole = false;
+  behind = false;
   readAt = 0;
   waiting = new Map();
   onlyHere = new Map();
@@ -165,7 +168,10 @@ export function readMyMarks(within = 0): Promise<void> {
       if (before !== saves) continue;
       server = bySong(res.data ?? []);
       whole = true;
-      if (!('savedAt' in res)) readAt = Date.now();
+      if (!('savedAt' in res)) {
+        readAt = Date.now();
+        behind = false;
+      }
       changed();
       return;
     }
@@ -175,6 +181,18 @@ export function readMyMarks(within = 0): Promise<void> {
   });
   reading = mine;
   return mine;
+}
+/** A song was taken to My songs, and the server copied my marks onto it (326, 334): a read asked before doesn't have them. */
+export function marksCopied(): Promise<void> {
+  saves++;
+  behind = true;
+  return readMyMarks();
+}
+/** That read got no answer: to be asked again. */
+export const marksBehind = (): boolean => behind;
+/** Before a copy opens: they are here, or two reads didn't get them (then it is asked again later). */
+export async function copiedMarksHere(): Promise<void> {
+  for (let time = 0; time < 2 && behind; time++) await readMyMarks();
 }
 
 const same = (a: Omit<PencilMark, 'id'>, b: Omit<PencilMark, 'id'>) => {

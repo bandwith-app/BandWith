@@ -4,6 +4,9 @@
  * setlists, files and offline copies work there as in any band.
  */
 import { supabase } from '../supabase';
+import { deviceAccount } from '../deviceAccount';
+import { flushLiveOutbox, readLiveOutbox } from '../liveOutbox';
+import { marksCopied } from '../songPage/myMarks';
 import type { LinkState, SongFields, SongPart } from '../mySongs/versions';
 import { linkState } from '../mySongs/versions';
 import { t } from '../i18n';
@@ -58,9 +61,22 @@ export const getSongLinks = async (songId?: string) => {
   return { ...res, data: res.data && res.data.map((l) => ({ ...l, song: l.song && { ...l.base, ...l.song } })) };
 };
 
+/** What I wrote on songs and still waits here goes first: the server copies what it has. */
+const sendMine = async (): Promise<void> => {
+  const me = deviceAccount();
+  if (!me || !readLiveOutbox(me).some((o) => o.kind === 'marks' || o.kind === 'note' || o.kind === 'noteDelete')) return;
+  const { liveOutboxApi } = await import('./liveOutboxApi');
+  await flushLiveOutbox(me, liveOutboxApi).catch(() => undefined);
+};
+
+/** A band's songs to my place, with my marks, notes and files on them. */
 export const bringSongs = async (bandId: string, what: { songIds?: string[]; setlistId?: string }) => {
+  await sendMine();
   const res = await call<{ added: number; there: number; setlist_id: string | null }>('bw_bring_songs', { p_band_id: bandId, p_song_ids: what.songIds ?? null, p_setlist_id: what.setlistId ?? null });
-  if (res.data) mySongsChanged();
+  if (res.data) {
+    void marksCopied();
+    mySongsChanged();
+  }
   return res;
 };
 

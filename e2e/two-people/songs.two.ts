@@ -43,6 +43,12 @@ async function openIt(p: Person, title: string, where: 'band' | 'mine' = 'band')
   await p.settle();
   await openSong(p, title);
 }
+/** Her own version saved while the band plays the song too: asked once if the band should have it. She says no; what goes to the band is proposed on its own. */
+async function onlyMine(p: Person) {
+  await expect(p.page.getByTestId('update-bands-sheet')).toBeVisible();
+  await p.page.getByRole('button', { name: p.t('Only my version'), exact: true }).click();
+  await expect(p.page.getByTestId('update-bands-sheet')).toHaveCount(0);
+}
 async function edit(p: Person, title: string, where: 'band' | 'mine' = 'band') {
   await openIt(p, title, where);
   await (await openSongOptions(p)).getByRole('button', { name: starts(p.t('Edit song')) }).first().click();
@@ -96,10 +102,6 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
   const { step, failed, note } = diary(() => people);
   const { p: leo } = await person('leo', 'toni@two.test');
   const { p: marta } = await person('marta', 'marta@two.test');
-  // Her own version saved while the band plays the song too: asked once if the band should have it. Here she says no; what goes to the band is proposed below.
-  await marta.page.addLocatorHandler(marta.page.getByTestId('update-bands-sheet').filter({ visible: true }), async () => {
-    await marta.page.getByRole('button', { name: marta.t('Only my version'), exact: true }).click();
-  });
   const { p: gian } = await person('gian', 'gian@two.test');
   people.push(leo, marta, gian);
 
@@ -285,7 +287,11 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await (await openSongOptions(marta)).getByRole('button', { name: starts(marta.t('Make my version')) }).click();
     await expect(marta.page.getByText(marta.t('Your version is in My songs'), { exact: true })).toBeVisible();
     await expect(songState(marta)).toContainText(marta.t('Same as {band}', { band: BAND }));
-    await expect(songPage(marta).locator('[data-my-marks]').first()).toBeAttached();
+    // It opened in place: her marks, her note and her key are on it at once.
+    await expect(songPage(marta).locator('[data-my-marks] path').first()).toBeAttached();
+    await expect(songPage(marta)).toContainText('Come in after the drums');
+    await chordsOn(marta);
+    expect((await chordsRead(marta))[0], 'the key she reads it in').toBe('D');
     await marta.shot('in-my-songs');
   });
   await step('V2 she changes a chord and a sign: only hers changes', async () => {
@@ -303,6 +309,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     expect(songOf(SONG)!.lyrics).not.toContain('[Dm]');
     expect(cuesOf(songOf(SONG)).sort()).toEqual(['Build', 'Stop']);
     await expect(songState(marta)).toContainText(marta.t('Changed by you'));
+    await onlyMine(marta);
   });
   await step('V3 she proposes it, and the app is closed on the button', async () => {
     await songState(marta).click();
@@ -492,7 +499,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await expect(songPage(marta)).toContainText('Slower than the recording');
     await openIt(marta, SONG, 'mine');
     await chordsOn(marta);
-    expect(await chordsRead(marta), 'her chord is there with no signal').toContain('Em');
+    expect(await chordsRead(marta), 'her chord is there with no signal, in the key she reads').toContainEqual(expect.stringMatching(/^F[#♯]m$/));
     await marta.shot('all-there-no-signal');
     expect(marksOf(MARTA)).toHaveLength(4);
     expect(hersOf(SONG)!.lyrics).not.toContain('[Em]');
@@ -639,7 +646,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await openSong(marta, SONG);
     await chordsOn(marta);
     await expect(songState(marta)).toContainText(marta.t('From {band}', { band: BAND }));
-    expect(await chordsRead(marta)).toContain('Em');
+    expect(await chordsRead(marta)).toContainEqual(expect.stringMatching(/^F[#♯]m$/));
     await expect(songPage(marta).locator('[data-my-marks] path').first()).toBeAttached();
     await marta.shot('her-song-with-no-band');
     await openSongMenus(marta);

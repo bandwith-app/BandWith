@@ -29,6 +29,16 @@ const storeKey = (songId: string) => `bw-transpose:${songId}`;
 /** Tells the other readers of the same song (Stage mode under its Laptop pose wedge). */
 const CHANGED = 'bw:transpose';
 
+/** The key I read a song in goes with it onto my own version of it. */
+export const copyTranspose = (from: string, to: string): void => {
+  try {
+    const mine = localStorage.getItem(storeKey(from));
+    if (mine && localStorage.getItem(storeKey(to)) === null) localStorage.setItem(storeKey(to), mine);
+  } catch {
+    /* private mode: the song's own key */
+  }
+};
+
 /** A song's transposition on this device (kept per song, between sessions). */
 export function useSongTranspose(songId: string | null | undefined): [number, (n: number) => void] {
   const [value, setValue] = React.useState(0);

@@ -4,7 +4,7 @@ import { flushOutbox, readOutbox, type OutboxApi } from '@/lib/rehearsalNotesOut
 import { liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { sessionUserId } from '@/lib/sessionUser';
-import { readMyMarks } from '@/lib/songPage/myMarks';
+import { marksBehind, readMyMarks } from '@/lib/songPage/myMarks';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
 
@@ -159,6 +159,7 @@ export function useLiveOutboxFlush(userId?: string | null) {
     document.addEventListener('visibilitychange', onVisible);
     const timer = window.setInterval(() => {
       if (waitingChanges(userId) > 0) go();
+      if (marksBehind()) read();
     }, RETRY_MS);
     return () => {
       window.removeEventListener('online', go);
