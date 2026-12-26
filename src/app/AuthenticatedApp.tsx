@@ -1513,11 +1513,11 @@ export default function AuthenticatedApp() {
   // Live packs (plan §3.2): tidied on open/resume, downloaded ahead once agreed.
   const myBandIds = useMemo(() => (bandsLoading ? null : (realBands ?? []).map((b) => b.id)), [bandsLoading, realBands]);
   useLivePackPrefetch(events, user?.id, myBandIds);
-  // The repertoire's lyrics and setlists, once a day (same choice), and My songs with them.
+  // The repertoire's lyrics and setlists, the band in use first, and My songs with them.
   const mySongs = useMySongsOn();
   const mySpaceId = useMySpaceId(user?.id, mySongs);
   const keptPlaces = useMemo(() => myBandIds && (mySpaceId ? [...myBandIds, mySpaceId] : myBandIds), [myBandIds, mySpaceId]);
-  useRepertoirePrefetch(user?.id, keptPlaces);
+  useRepertoirePrefetch(user?.id, keptPlaces, realBand?.id);
   // How they read their songs, the same on every device of theirs (331).
   const songPagesOn = useSongPageV2();
   useEffect(() => (songPagesOn && user?.id ? startSongPrefs(user.id) : undefined), [songPagesOn, user?.id]);

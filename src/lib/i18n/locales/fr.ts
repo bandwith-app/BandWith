@@ -9195,6 +9195,11 @@ const dict: Dictionary = {
   "The client hasn’t paid yet": "Le client n’a pas encore payé",
   "Tell the band: {title}": "À dire au groupe : {title}",
   "Tell the band about a rehearsal": "Prévenir le groupe d’une répétition",
+  "No signal. Open Repertoire once with signal and it stays on this device.": "Pas de réseau. Ouvre le Répertoire une fois avec du réseau et il reste sur cet appareil.",
+  "No signal. Open {band}’s repertoire once with signal and it stays on this device.": "Pas de réseau. Ouvre le répertoire de {band} une fois avec du réseau et il reste sur cet appareil.",
+  "No signal. Open this setlist once with signal and it stays on this device.": "Pas de réseau. Ouvre cette setlist une fois avec du réseau et elle reste sur cet appareil.",
+  "No signal. You can bring songs when it’s back.": "Pas de réseau. Tu pourras importer des morceaux quand il reviendra.",
+  "No signal. Anything else waiting for you shows when it’s back.": "Pas de réseau. S’il y a autre chose pour toi, ça s’affiche quand il revient.",
 };
 
 export default dict;

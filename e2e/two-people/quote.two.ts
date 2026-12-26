@@ -52,7 +52,7 @@ const paper = (p: Person) => p.page.getByRole('article', { name: p.t('Quote prev
 const kind = (p: Person, name: string) => p.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last().getByRole('button', { name: p.t(name), exact: true }).filter({ visible: true }).first();
 /** A started quote opens in sections: the one that is closed is opened. */
 async function section(p: Person, title: string) {
-  const head = p.page.getByRole('button', { name: new RegExp(`^0\\d\\s*${escapeRe(p.t(title))}`, 'i') }).filter({ visible: true }).last();
+  const head = p.page.getByRole('button', { name: new RegExp(`^(0\\d\\s*)?${escapeRe(p.t(title))}`, 'i') }).filter({ visible: true }).last();
   if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
   await expect(head).toHaveAttribute('aria-expanded', 'true');
   await p.settle();
