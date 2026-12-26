@@ -53,23 +53,23 @@ async function copyToBand(song: CopySource, bandId: string, ids: CopyIds): Promi
   const tried = ids.get(bandId);
   if (tried) {
     // Tried before: the copy may be there already. Not known (no signal): not tried again.
-    const { data, error } = await supabase.from('songs').select('id').eq('id', tried).maybeSingle();
+    const { data, error } = await supabase.from('songs').select(song.other_audio_url ? 'id, other_audio_url' : 'id').eq('id', tried).maybeSingle();
     if (error) return { error };
-    if (data) return { id: tried };
+    // Made, but the signal went before its second file: that one is still to go.
+    if (data) return (data as { other_audio_url?: string | null }).other_audio_url ? { id: tried } : withSecondFile(song, bandId, tried);
   }
   const id = tried ?? newLocalId();
   ids.set(bandId, id);
   const bucket = supabase.storage.from(SONG_FILES_BUCKET);
   const made: string[] = [];
-  const refs: Record<'audio' | 'other' | 'chart', string | null> = { audio: null, other: null, chart: null };
+  const refs: Record<'audio' | 'chart', string | null> = { audio: null, chart: null };
   for (const [field, kind] of [
     ['audio_url', 'audio'],
-    ['other_audio_url', 'other'],
     ['chart_url', 'chart'],
   ] as const) {
     const ref = song[field];
     if (!ref || !ref.startsWith(PREFIX)) continue;
-    const to = targetPath(ref, bandId, kind === 'chart' ? kind : isTrackFile(ref) ? 'track' : 'audio');
+    const to = targetPath(ref, bandId, kind === 'audio' && isTrackFile(ref) ? 'track' : kind);
     const { error } = await bucket.copy(ref.slice(PREFIX.length), to);
     if (error) {
       if (made.length) await removeSongFiles(made.map((p) => `${PREFIX}${p}`));
@@ -93,18 +93,31 @@ async function copyToBand(song: CopySource, bandId: string, ids: CopyIds): Promi
     if (made.length) await removeSongFiles(made.map((p) => `${PREFIX}${p}`));
     return { error };
   }
-  // A second file: written on the copy just made, with its own timings. When it can't be, the copy stands as an
-  // app from before makes it, and the file nothing uses goes.
-  const other = refs.other ?? (song.other_audio_url && !song.other_audio_url.startsWith(PREFIX) ? song.other_audio_url : null);
-  if (other) {
-    const { data: put, error: failed } = await supabase
-      .from('songs')
-      .update({ other_audio_url: other, other_audio_timing: timingFor(song.other_audio_timing, song.other_audio_url!, other) })
-      .eq('id', data as string)
-      .select('id');
-    if ((failed || !put?.length) && refs.other) await removeSongFiles([refs.other]);
+  return withSecondFile(song, bandId, data as string);
+}
+
+/**
+ * The song's second file (335), copied and written on the copy just made, with its own timings. When it can't
+ * be, nothing nobody uses is left behind and the band counts as failed: Try again finds the copy and adds only this.
+ */
+async function withSecondFile(song: CopySource, bandId: string, id: string): Promise<{ id?: string; error?: unknown }> {
+  const from = song.other_audio_url;
+  if (!from) return { id };
+  let to = from;
+  if (from.startsWith(PREFIX)) {
+    const path = targetPath(from, bandId, isTrackFile(from) ? 'track' : 'audio');
+    const { error } = await supabase.storage.from(SONG_FILES_BUCKET).copy(from.slice(PREFIX.length), path);
+    if (error) return { error };
+    to = `${PREFIX}${path}`;
   }
-  return { id: data as string };
+  const { data, error } = await supabase
+    .from('songs')
+    .update({ other_audio_url: to, other_audio_timing: timingFor(song.other_audio_timing, from, to) })
+    .eq('id', id)
+    .select('id');
+  if (!error && data?.length) return { id };
+  if (to !== from) await removeSongFiles([to]);
+  return { error: error ?? new Error('second file not written') };
 }
 
 /** A file's timings for its copy: the tempo map and the sections name the file they were made on. */

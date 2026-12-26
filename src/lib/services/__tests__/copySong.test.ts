@@ -216,10 +216,30 @@ describe('copySongToBands: the recording and the backing track', () => {
     expect(s.updates).toEqual([{ id: 'copy-of-song-1-in-band-b', fields: { other_audio_url: take, other_audio_timing: { ...two.other_audio_timing, tempo_map: { ...two.other_audio_timing.tempo_map, audio: audioKey(take) } } } }]);
     expect(tempoMapFor((s.updates[0].fields.other_audio_timing as any).tempo_map, take)).not.toBeNull();
   });
-  it('the second can’t be written: the copy stands with the first, and nothing is left in storage', async () => {
+  it('the second can’t be written: said as failed, nothing left in storage; Try again adds only that one', async () => {
+    const ids = new Map<string, string>();
     s.updateFails = true;
-    expect((await copySongToBands(two, ['band-b'])).copied).toEqual(['band-b']);
+    expect((await copySongToBands(two, ['band-b'], ids)).failed).toEqual(['band-b']);
     expect(s.claimedRemoves).toEqual([['sb://song-files/band-b/audio/fixed-id-ferry-lights.mp3']]);
+    s.updateFails = false;
+    s.byId['fixed-id'] = { id: 'fixed-id', other_audio_url: null };
+    s.copies = [];
+    expect((await copySongToBands(two, ['band-b'], ids)).copied).toEqual(['band-b']);
+    expect(s.rpcs).toHaveLength(1);
+    expect(s.copies.map((c) => c.from)).toEqual(['band-a/audio/123-ferry-lights.mp3']);
+    expect(s.updates.map((u) => u.id)).toEqual(['fixed-id']);
+  });
+  it('the answer lost right after the copy was made: Try again brings its second file, once', async () => {
+    const ids = new Map<string, string>();
+    s.lostAnswer = true;
+    await copySongToBands(two, ['band-b'], ids);
+    s.lostAnswer = false;
+    expect((await copySongToBands(two, ['band-b'], ids)).copied).toEqual(['band-b']);
+    expect(s.updates).toHaveLength(1);
+    s.byId['fixed-id'] = { id: 'fixed-id', other_audio_url: 'sb://song-files/band-b/audio/x.mp3' };
+    expect((await copySongToBands(two, ['band-b'], ids)).copied).toEqual(['band-b']);
+    expect(s.updates).toHaveLength(1);
+    expect(s.rpcs).toHaveLength(1);
   });
   it('one file: nothing more is written', async () => {
     await copySongToBands(song, ['band-b']);

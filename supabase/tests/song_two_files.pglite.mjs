@@ -2,11 +2,13 @@
 //   1. a song with one file is as it was, whatever is saved on it;
 //   2. a track added: Stage's file is the track, the recording keeps its own timings, and back again;
 //   3. saves from an app that doesn't know the second file (1.1.0): only what changed, every column as it
-//      was read, its backing track switch, the file removed or replaced: never a file lost;
+//      was read, its backing track switch: never a file lost. A file replaced or removed there is refused,
+//      whole, and only on a song with two; what the server moves by itself (197) goes on;
 //   4. two people saving what they both read: the files change places once;
 //   5. the second file is in use for 197: not deletable, not swept, collected once let go; only the band's;
 //   6. linked in My songs, brought after a turn, and copied to another band after a turn;
-//   7. who may read and write the columns; the undo written in 335, run as written.
+//   7. a timing lands beside the file it was made on, also when the files changed places meanwhile;
+//   8. who may read and write the columns; the undo written in 335, which stops while a song has two files.
 // Failing first: with /dev/null as 335 there is no other_audio_url (ERROR).
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node song_two_files.pglite.mjs <repo>
@@ -44,6 +46,12 @@ const as = async (uid, sql, args = []) => {
     if (!e.code || !/^(42501|BWF)/.test(e.code)) console.log('     ', e.code, e.message);
     return { error: e.message, code: e.code, rows: [], n: 0 };
   }
+};
+/** tempoMap.ts audioKey. */
+const appKey = (url) => {
+  let h = 0x811c9dc5;
+  for (const c of url.split(/[?#]/)[0]) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193) >>> 0;
+  return h.toString(16).padStart(8, '0');
 };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -110,7 +118,7 @@ await save(PRIYA, s, { audio_url: TAKE, other_audio_url: TRACK, backing_track: f
 ok(onTake(await read(s)), 'band only: the recording in front with its timings, the track kept with its own');
 await save(PRIYA, s, { audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
 ok(onTrack(await read(s)), 'and back');
-await save(PRIYA, s, { audio_url: TRACK2 });
+await save(PRIYA, s, { audio_url: TRACK2, other_audio_url: TAKE });
 r = await read(s);
 ok(r.audio_url === TRACK2 && r.other_audio_url === TAKE && eq(r.other_audio_timing, T_TAKE), 'the track replaced: the recording and its timings stay');
 await save(PRIYA, s, { audio_url: TAKE, other_audio_url: null });
@@ -139,19 +147,43 @@ await save(PRIYA, old, { backing_track: false });
 ok(onTake(await read(old)), 'its switch turned off: the band plays with the recording, the track is kept');
 await save(PRIYA, old, { backing_track: true });
 ok(onTrack(await read(old)), 'and on again');
-await save(PRIYA, old, { audio_url: null });
-r = await read(old);
-ok(r.audio_url === TAKE && r.other_audio_url === null && r.backing_track === false && eq(timing(r), T_TAKE), 'the file removed there is the track: the recording takes its place, timed, and does not start on stage');
-const alone = await withTrack();
-await save(PRIYA, alone, { backing_track: false });
-await save(PRIYA, alone, { audio_url: null });
-r = await read(alone);
-ok(r.audio_url === TRACK && r.other_audio_url === null && r.backing_track === false && eq(timing(r), T_TRACK), 'the recording removed there: the track is kept, and does not start on stage');
-const repl = await withTrack();
 const TAKE2 = await stored(ref(VELVET, 'audio', 'take-2.mp3'));
-await save(PRIYA, repl, { audio_url: TAKE2 });
-r = await read(repl);
-ok(r.audio_url === TAKE2 && r.other_audio_url === TAKE && eq(r.other_audio_timing, T_TAKE), 'a file replaced there: the one it showed, the other is never touched');
+for (const [what, patch] of [['replaced', { audio_url: TAKE2 }], ['removed', { audio_url: null }], ['replaced by a link', { audio_url: 'https://example.com/take.mp3' }], ['removed, with every column as it was read', { ...seen(await read(old)), audio_url: null }]]) {
+  const no = await save(PRIYA, old, { title: 'Not saved', ...patch });
+  ok(no.code === '42501' && /BW_FILE_IN_USE:.*BW_SONG_TWO_FILES/.test(no.error), `the file ${what} there: refused (${no.code})`);
+  r = await read(old);
+  ok(onTrack(r) && r.title === 'Harbor Lights', 'nothing of it is written, both files are there');
+}
+ok(!(await save(PRIYA, old, { title: 'Harbor Lights (live)', key: 'D' })).error && (await read(old)).key === 'D', 'its other changes, sent without the file, are saved');
+// The words' own save (189) names its columns too.
+const byWords = await as(PRIYA, `SELECT bw_save_song_lyrics($1, 'New words', NULL, $2) AS r`, [old, JSON.stringify({ audio_url: TAKE2 })]);
+ok(byWords.code === '42501' && onTrack(await read(old)), 'the same with new words: refused, both files are there');
+const lone = await song();
+ok(!(await save(PRIYA, lone, { audio_url: TAKE2 })).error && (await read(lone)).audio_url === TAKE2, 'a song with one file: replaced as always');
+ok(!(await save(PRIYA, lone, { audio_url: null })).error && (await read(lone)).audio_url === null, 'and removed as always');
+// The new app names both, so it says which one goes.
+const known = await withTrack();
+await save(PRIYA, known, { audio_url: null, other_audio_url: TAKE });
+r = await read(known);
+ok(r.audio_url === TAKE && r.other_audio_url === null && r.backing_track === false && eq(timing(r), T_TAKE), 'the track removed by an app that knows both: the recording takes its place, timed, and does not start on stage');
+await save(PRIYA, known, { audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
+await save(PRIYA, known, { audio_url: TRACK, other_audio_url: TAKE2 });
+r = await read(known);
+ok(r.audio_url === TRACK && r.other_audio_url === TAKE2 && r.other_audio_timing === null, 'the recording replaced behind the track: a new file, not timed yet');
+// Named for one song, not for the next one in the same call.
+const [n1, n2] = [await withTrack(), await withTrack()];
+await db.exec(`BEGIN; SET LOCAL ROLE authenticated; SET LOCAL request.jwt.claims = '${JSON.stringify({ sub: PRIYA, role: 'authenticated' })}'`);
+await db.query(`UPDATE songs SET other_audio_url = $2 WHERE id = $1`, [n1, TAKE]);
+const second = await db.query(`UPDATE songs SET audio_url = NULL WHERE id = $1`, [n2]).then(() => null, (e) => e.code);
+await db.exec('ROLLBACK');
+ok(second === '42501', 'naming it for one song says nothing of another');
+// 197 moves a suggestion's file into the band's folder by itself.
+const moved = await song({ audio_url: await stored(`sb://song-files/${VELVET}/suggestions/${LEO}/audio/idea.mp3`) });
+await save(PRIYA, moved, { other_audio_url: TRACK });
+const DEST = await stored(ref(VELVET, 'audio', `${moved}-idea.mp3`));
+const adopt = await as(PRIYA, `SELECT bw_song_file_adopt_repoint($1, 'audio_url', $2, $3) AS r`, [moved, `${VELVET}/suggestions/${LEO}/audio/idea.mp3`, DEST.slice('sb://song-files/'.length)]);
+r = await read(moved);
+ok(adopt.rows[0]?.r.won === true && r.audio_url === DEST && r.other_audio_url === TRACK, `197 still moves a suggestion's recording beside a track (${adopt.error ?? 'ok'})`);
 
 // ── 4. Two people at once ───────────────────────────────────────────────────
 const two = await withTrack();
@@ -178,10 +210,10 @@ r = await read(stale);
 ok(r.audio_url === TRACK && r.other_audio_url === TAKE && r.title === 'Ferry Song', 'every column sent back from before a turn: the files as that person saw them, none lost');
 ok(eq(timing(r), T_TRACK) && eq(r.other_audio_timing, T_TAKE), 'and each with its own timings');
 
-// A song whose track an older app replaced: both files are in the recordings' folder, only the switch tells.
+// Both files in the recordings' folder: only the switch tells.
 const flat = await withTrack();
 const NEWER = await stored(ref(VELVET, 'audio', 'newer-track.wav'));
-await save(PRIYA, flat, { audio_url: NEWER });
+await save(PRIYA, flat, { audio_url: NEWER, other_audio_url: TAKE });
 await save(PRIYA, flat, { ...seen(await read(flat)), title: 'Flat' });
 r = await read(flat);
 ok(r.audio_url === NEWER && r.other_audio_url === TAKE, 'no folder to tell: every column sent back moves nothing');
@@ -256,13 +288,54 @@ await save(PRIYA, r.id, { backing_track: true });
 r = await read(r.id);
 ok(r.audio_url === C_TRACK && r.tempo_map.audio === 'copy-track' && r.other_audio_timing.tempo_map.audio === 'copy', 'and it turns like any other');
 
-// ── 7. Who, and the undo ────────────────────────────────────────────────────
+// ── 7. A timing made before a turn ──────────────────────────────────────────
+const key = async (f) => (await one(`SELECT bw_song_audio_key($1) AS k`, [f])).k;
+const [K_TAKE, K_TRACK] = [await key(TAKE), await key(TRACK)];
+ok(K_TAKE === appKey(TAKE) && K_TRACK === appKey(TRACK) && (await key(`${TAKE}?token=1#x`)) === K_TAKE, 'a file\'s key is the app\'s');
+const M_TAKE = { tempo_map: { v: 1, audio: K_TAKE, segments: [{ bar: 0, bpm: 96 }] }, first_downbeat_ms: 1200, track_arrangement: { v: 1, audio: K_TAKE, order: [0] }, line_timing: { hash: 'words', at: [1] } };
+const M_TRACK = { tempo_map: { v: 1, audio: K_TRACK, segments: [] }, first_downbeat_ms: 300, track_arrangement: { v: 1, audio: K_TRACK, order: [1] }, line_timing: { hash: 'words', at: [2] } };
+const marked = async () => {
+  const x = await song(M_TAKE);
+  await save(PRIYA, x, { audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
+  await save(PRIYA, x, M_TRACK);
+  await save(PRIYA, x, { backing_track: false }); // someone turns them: the recording is in front again
+  return x;
+};
+let m = await marked();
+r = await read(m);
+ok(eq(timing(r), M_TAKE) && eq(r.other_audio_timing, M_TRACK), 'turned, each with its own');
+const map2 = { v: 1, audio: K_TRACK, segments: [{ bar: 0, bpm: 120 }] };
+await save(PRIYA, m, { tempo_map: map2, first_downbeat_ms: 450 });
+r = await read(m);
+ok(eq(timing(r), M_TAKE) && eq(r.other_audio_timing, { ...M_TRACK, tempo_map: map2, first_downbeat_ms: 450 }), 'the track\'s tempo and bar 1, saved after the turn: beside the track, the recording\'s untouched');
+await save(PRIYA, m, { tempo_map: { ...map2, segments: [] }, first_downbeat_ms: null, line_timing: { hash: 'words', at: [7] } });
+r = await read(m);
+ok(eq(timing(r), M_TAKE) && r.other_audio_timing.first_downbeat_ms === undefined && r.other_audio_timing.line_timing.at[0] === 7, 'with the lines placed again and no bar 1: the same');
+await save(PRIYA, m, { track_arrangement: { v: 1, audio: K_TRACK, order: [1, 0] } });
+await save(PRIYA, m, { line_timing: { hash: 'words', at: [9], audio: K_TRACK } });
+r = await read(m);
+ok(eq(timing(r), M_TAKE) && r.other_audio_timing.track_arrangement.order.length === 2 && r.other_audio_timing.line_timing.at[0] === 9, 'its sections, and lines that say whose they are: beside the track');
+await save(PRIYA, m, { tempo_map: { ...M_TAKE.tempo_map, segments: [] }, first_downbeat_ms: 900 });
+r = await read(m);
+ok(r.first_downbeat_ms === 900 && r.tempo_map.segments.length === 0 && r.other_audio_timing.line_timing.at[0] === 9, 'a timing of the file in front: in front');
+await save(PRIYA, m, { backing_track: true });
+r = await read(m);
+ok(r.audio_url === TRACK && r.track_arrangement.order.length === 2 && r.other_audio_timing.first_downbeat_ms === 900, 'turned again, all of it follows');
+const single = await song(M_TAKE);
+await save(PRIYA, single, { tempo_map: map2, first_downbeat_ms: 1 });
+ok((await read(single)).first_downbeat_ms === 1, 'a song with one file: written as it is sent');
+
+// ── 8. Who, and the undo ────────────────────────────────────────────────────
 ok((await save(LEO, lent, { other_audio_url: null })).n === 0 && (await read(lent)).other_audio_url === TRACK, 'a member changes nothing');
 ok(!!(await as(null, `SELECT other_audio_url FROM songs`)).error || !(await as(null, `SELECT other_audio_url FROM songs`)).rows.length, 'signed out: nothing');
 ok((await one(`SELECT count(*) AS n FROM information_schema.column_privileges WHERE table_name = 'songs' AND column_name LIKE 'other_audio_%' AND grantee = 'authenticated' AND privilege_type IN ('SELECT', 'INSERT', 'UPDATE')`)).n === 6, 'both columns are read and written by people signed in');
 ok(!!(await as(PRIYA, `SELECT * FROM bw_335_lines()`)).error, 'the list of changed lines is not for apps');
 for (const row of await q(readFileSync(`${REPO}/supabase/checks/335_song_two_files.sql`, 'utf8'))) ok(row.ok, `check: ${row.what}`);
-await db.exec(undoOf(MIG === '/dev/null' ? `${REPO}/supabase/migrations/335_song_two_files.sql` : MIG));
+const undo = undoOf(MIG === '/dev/null' ? `${REPO}/supabase/migrations/335_song_two_files.sql` : MIG);
+const stopped = await db.exec(undo).then(() => null, async (e) => { await db.exec('ROLLBACK'); return e.message; });
+ok(/two files/.test(stopped ?? '') && (await read(lent)).other_audio_url === TRACK, `the undo stops while a song has two files (${stopped})`);
+await q(`UPDATE songs SET other_audio_url = NULL`);
+await db.exec(undo);
 const diff = schemaDiff(clean, await schemaOf(db));
 ok(!diff.length, `undone: the schema is what it was${diff.length ? `: ${diff.join('; ')}` : ''}`);
 

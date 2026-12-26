@@ -85,7 +85,7 @@ describe('the editor’s save', () => {
     const two = song({ audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
     expect(change(two, { title: 'New' })).toEqual({ title: 'New' });
     expect(change(two, { backingTrack: false })).toEqual({ backing_track: false, audio_url: TAKE, other_audio_url: TRACK });
-    expect(change(two, { track: slot(OLD_TRACK) })).toEqual({ audio_url: OLD_TRACK });
+    expect(change(two, { track: slot(OLD_TRACK) })).toEqual({ audio_url: OLD_TRACK, other_audio_url: TAKE });
     expect(change(two, { track: slot(null) })).toEqual({ audio_url: TAKE, other_audio_url: null });
     expect(change(two, { audio: slot(null) })).toEqual({ other_audio_url: null });
   });
