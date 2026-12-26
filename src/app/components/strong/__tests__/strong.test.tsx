@@ -125,7 +125,7 @@ describe('a song in a list', () => {
   it('its key is written as a musician writes it, on every list', () => {
     const { container } = render(<><SongFactsRow songKey="Ebm" /><SongFactsRow songKey="F#" /></>);
     expect([...container.children].map((e) => e.textContent)).toEqual(['E♭m', 'F♯']);
-    expect(container.querySelectorAll('.normal-case')).toHaveLength(2);
+    expect([...container.children].map((e) => e.querySelector('.normal-case')?.textContent)).toEqual(['E♭m', 'F♯']);
     // The app's own flat and sharp, as beside a moved key.
     expect(container.querySelectorAll('[data-acc-glyph]')).toHaveLength(2);
   });

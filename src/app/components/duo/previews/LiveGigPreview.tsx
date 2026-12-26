@@ -74,7 +74,8 @@ export const LiveGigPreview: React.FC<LiveGigPreviewProps> = ({
           <Calendar className="w-4 h-4 shrink-0 mt-[3px]" />
           <span className="bw-body-md">
             {dateLabel || t('Date TBD')}
-            {timeLabel ? ` · ${timeLabel}` : ''}
+            {/* The hours whole, on a line of their own: "9:30" and "PM" came apart. */}
+            {timeLabel && (compact ? <> · <span className="whitespace-nowrap">{timeLabel}</span></> : <span className="block whitespace-nowrap">{timeLabel}</span>)}
           </span>
         </div>
         <div className="flex items-start gap-2 min-w-0">
