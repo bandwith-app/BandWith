@@ -37,7 +37,7 @@ const together: AreaText = {
           items: [
             "**Se repite**: **Una vez**, **Semanal**, **Quincenal** o **Mensual** ([[recurring-rehearsals]]).",
             "**Qué ensayar** y **Tareas y notas** ([[rehearsal-songs-and-prep-tasks]]).",
-            "**Para un concierto**: el concierto que prepara. También se puede llamar a sus suplentes.",
+            "**Para un concierto**: el concierto que prepara. También se puede llamar a sus sustitutos.",
             "**Coste de la sala**: **Gratis** o **Pagado**. Si la sala se paga, la página muestra cuánto toca a cada uno.",
           ],
         },
@@ -55,7 +55,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Crea, edita y elimina ensayos." },
             { role: "member", text: "No puede crear uno: **Crear** muestra **Proponer ensayo** ([[propose-a-rehearsal]])." },
-            { role: "deputy", text: "Nunca ve esta página. A los suplentes de un concierto se les llama desde un ensayo hecho para ese concierto." },
+            { role: "deputy", text: "Nunca ve esta página. A los sustitutos de un concierto se les llama desde un ensayo hecho para ese concierto." },
           ],
         },
       ],
@@ -78,7 +78,7 @@ const together: AreaText = {
           title: "Canciones",
           items: [
             "Abre **Qué ensayar**, toca **Añadir canciones** y elígelas de tu repertorio.",
-            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Nueva canción** abre la misma hoja que **Añadir canción**: **Título de la canción \\***, **Artista original**, tono, BPM y duración) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nuevo setlist» en gris: toca :check: a la derecha del campo para usarlo, o escribe el tuyo.",
+            "O toca **Plantilla de setlist** para partir de una de las setlists guardadas de la banda. En el editor de setlists puedes buscar en la biblioteca, añadir una canción a mano (**Nueva canción** abre la misma hoja que **Añadir canción**: **Título de la canción \\***, **Artista original**, tono, BPM y duración) y luego tocar **Listo**. En una setlist nueva, el **Nombre de la setlist** empieza vacío, con «Nueva setlist» en gris: toca :check: a la derecha del campo para usarlo, o escribe el tuyo.",
             "Para quitar una canción, toca la X junto a ella en **Canciones elegidas**.",
           ],
         },
@@ -120,7 +120,7 @@ const together: AreaText = {
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
         },
-        { type: "p", text: "Si cierras el panel con **Cancelar**, :x:, Atrás o deslizando hacia abajo, el ensayo queda como estaba. Si cambiaste algo, **¿Guardar los cambios?** pregunta antes: **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones tienen su propio **Guardar** en el panel del setlist." },
+        { type: "p", text: "Si cierras el panel con **Cancelar**, :x:, Atrás o deslizando hacia abajo, el ensayo queda como estaba. Si cambiaste algo, **¿Guardar los cambios?** pregunta antes: **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones tienen su propio **Guardar** en el panel de la setlist." },
         {
           type: "list",
           title: "A quién se avisa",
@@ -148,10 +148,10 @@ const together: AreaText = {
           items: [
             "Abre el ensayo.",
             "Toca **Opciones** (el botón … de arriba) y luego **Eliminar este ensayo**.",
-            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Eliminar esta fecha** quita solo la fecha que abriste, **Eliminar toda la serie** quita todas las fechas con sus notas. Los suplentes sin cuenta invitados a esa fecha que no reciben un email sobre ello aparecen enseguida en una lista, con el mensaje listo para enviar.",
+            "Toca **Sí, eliminar**, o **Cancelar** para conservarlo. Un ensayo que se repite pregunta en cambio qué fechas: **Eliminar esta fecha** quita solo la fecha que abriste, **Eliminar toda la serie** quita todas las fechas con sus notas. Los sustitutos sin cuenta invitados a esa fecha que no reciben un email sobre ello aparecen enseguida en una lista, con el mensaje listo para enviar.",
           ],
         },
-        { type: "note", tone: "warning", text: "Eliminar un ensayo o toda una serie no se puede deshacer. Una sola fecha eliminada puede volver: un admin abre la serie y toca **RESTAURAR** junto a ella, en **Fechas eliminadas**. A los suplentes que sabían que no se hacía se les avisa entonces de que vuelve a estar en pie, o aparecen en la lista con el mensaje listo." },
+        { type: "note", tone: "warning", text: "Eliminar un ensayo o toda una serie no se puede deshacer. Una sola fecha eliminada puede volver: un admin abre la serie y toca **RESTAURAR** junto a ella, en **Fechas eliminadas**. A los sustitutos que sabían que no se hacía se les avisa entonces de que vuelve a estar en pie, o aparecen en la lista con el mensaje listo." },
         { type: "p", text: "Los miembros del ensayo reciben una notificación y una push «Ensayo cancelado». Si lo abren desde una notificación antigua, ven **Ensayo cancelado** y una nota de que un admin lo ha eliminado." },
       ],
     },
@@ -288,7 +288,7 @@ const together: AreaText = {
           items: [
             "Toca **Crear** (el + de la barra inferior) y elige **Proponer ensayo**. En un **Calendario** vacío también puedes tocar **Proponer ensayo**.",
             "Si estás en varias bandas, elige la banda en **Elige la banda**.",
-            "Escribe un **Tema**, por ejemplo «Practicar las transiciones del nuevo setlist». Es obligatorio.",
+            "Escribe un **Tema**, por ejemplo «Practicar las transiciones del nueva setlist». Es obligatorio.",
             "Si quieres, toca los **Días preferidos (opcional)** que te vienen bien.",
             "Si quieres, añade **Notas o canciones (opcional)**.",
             "Toca **Enviar al admin**.",
@@ -458,7 +458,7 @@ const together: AreaText = {
           items: [
             "Se crea un ensayo confirmado en esa fecha y hora, con el título, el lugar y la nota de la encuesta.",
             "El coste de la sala pasa a ser el coste de sala del ensayo, y las canciones pasan a ser su setlist. Si las canciones no se pudieron guardar, la página del ensayo dice cuántas faltan, con **Reintentar**.",
-            "Los miembros invitados entran en el ensayo. Quien votó por la fecha elegida ya queda marcado como que va y no se le vuelve a preguntar; los demás responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas. Si la encuesta era para un bolo, el ensayo es para ese bolo y se invita a sus suplentes reservados.",
+            "Los miembros invitados entran en el ensayo. Quien votó por la fecha elegida ya queda marcado como que va y no se le vuelve a preguntar; los demás responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas. Si la encuesta era para un concierto, el ensayo es para ese concierto y se invita a sus sustitutos reservados.",
             "Si el ensayo se repite, un voto no es un sí para toda la serie: se pregunta a todos menos a ti una vez por todas las fechas, y la notificación dice cada cuánto se repite y hasta cuándo.",
             "La encuesta se cierra y sale de Inicio y del Calendario. Todas las personas del ensayo reciben una notificación de ensayo confirmado y una push.",
           ],
@@ -709,7 +709,7 @@ const together: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Los sustitutos no son miembros de la banda, así que no están en ningún chat de banda, de evento ni directo. La banda los contacta mediante peticiones de sustitución («Pedir en la app»), y ellos responden en Bolos como sustituto. Consulta [[deputy-in-the-app]]." },
+            { role: "deputy", text: "Los sustitutos no son miembros de la banda, así que no están en ningún chat de banda, de evento ni directo. La banda los contacta mediante peticiones de sustitución («Pedir en la app»), y ellos responden en Conciertos como sustituto. Consulta [[deputy-in-the-app]]." },
           ],
         },
         { type: "note", tone: "privacy", text: "Un chat directo queda entre sus dos personas. BandWith nunca lo reutiliza para una conversación con otra persona, así que nadie más puede leer ese historial." },

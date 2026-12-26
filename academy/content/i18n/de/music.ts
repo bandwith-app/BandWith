@@ -424,7 +424,7 @@ const music: AreaText = {
           rows: [
             ["**Songtext**", "Der Text, mit den Akkorden darüber, wenn **Akkorde** an ist."],
             ["**Chart**", "Die Akkorde Takt für Takt oder die Akkorde jedes Abschnitts in Kästen."],
-            ["**Noten**", "Das hochgeladene Foto oder PDF. Zeigt dein Gerät ein PDF nicht auf der Seite an, tippe auf **Notenblatt öffnen**."],
+            ["**Noten**", "Das hochgeladene Foto oder PDF. Zeigt dein Gerät ein PDF nicht auf der Seite an, tippe auf **Noten öffnen**."],
           ],
         },
         {
@@ -891,7 +891,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Teile oder öffne in einer anderen App (zum Beispiel iReal Pro oder Dateien) eine MusicXML-Datei mit BandWith.",
-            "BandWith öffnet das Fenster **Empfangene Datei**. Admins sehen **Akkordchart zuordnen**, Mitglieder **Akkordschema vorschlagen**.",
+            "BandWith öffnet das Fenster **Empfangene Datei**. Admins sehen **Akkordchart zuordnen**, Mitglieder **Akkordchart vorschlagen**.",
             "Wähle den Song, zu dem sie gehört. Nutze **Song suchen** zum Suchen. Bei einem Song, der schon ein Chart hat, steht, dass es ersetzt wird.",
             "Tippe auf **Akkorde öffnen**, um es zu prüfen, oder auf **Fertig**.",
           ],
@@ -983,7 +983,7 @@ const music: AreaText = {
     },
     {
       id: "play-a-song-recording",
-      title: "Eine Aufnahme abspielen, ein Notenblatt oder einen Link öffnen",
+      title: "Eine Aufnahme abspielen, Noten oder einen Link öffnen",
       summary: "Einen Song auf seiner Seite abspielen, mit Einzähler und mitlaufender Markierung, und seine Dateien öffnen.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2200,7 +2200,7 @@ const music: AreaText = {
             "Jeder Gig und jede Probe der nächsten 7 Tage, bei denen du dabei bist und die eine Setlist haben. Gigs, die du abgesagt hast, fehlen.",
             "Zu jedem Song: Titel, Interpret, Tonart, BPM, der Songtext mit Akkorden und Gesangsstimmen, das Akkordchart und wer was singt.",
             "Deine eigenen Notizen und Dateien zu diesen Songs. Keine Notizen anderer.",
-            "Das Notenblatt-PDF, das die Band zu jedem Song hochgeladen hat, damit **Notenblatt öffnen** ohne Netz funktioniert.",
+            "Das Noten-PDF, das die Band zu jedem Song hochgeladen hat, damit **Noten öffnen** ohne Netz funktioniert.",
             "Dieser Download enthält nie Gagen, Verträge oder Angebote.",
           ],
         },
@@ -2353,7 +2353,7 @@ const music: AreaText = {
           type: "list",
           title: "Was du siehst",
           items: [
-            "Eine Leiste oben zählt alles, was auf diesem Gerät wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen** (bei einer einzigen **Offline · wartet auf Empfang: 1 Änderung**). Wartet nichts, sagt sie, wann die App zuletzt aktualisiert wurde, zum Beispiel „Offline · aktualisiert 7:05 PM“, oder **Offline · gespeicherte Infos**, wenn sie es nicht weiß. Sie erscheint auch über Live.",
+            "Eine Leiste oben zählt alles, was auf diesem Gerät wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen** (bei einer einzigen **Offline · wartet auf Empfang: 1 Änderung**). Wartet nichts, sagt sie, wann die App zuletzt aktualisiert wurde, zum Beispiel „Offline · aktualisiert 7:05 PM“, oder **Offline · letzter geladener Stand**, wenn sie es nicht weiß. Sie erscheint auch über Live.",
             "Die Leiste zählt diese Änderungen zusammen mit Gigs und Proben, die ohne Empfang erstellt oder geändert wurden (siehe [[offline-mode]]). Chat-Nachrichten zählen nicht mit: Jede Nachricht zeigt in ihrem Chat **Warte auf Verbindung** oder **Nicht gesendet**.",
             "Ein Hinweis zählt nur den Teil aus Live und Proben, zum Beispiel **2 Änderungen warten auf Empfang**: Wartet auch eine Gig-Änderung, ist die Zahl der Leiste höher. In Live steht der Hinweis in der Setlist (tippe auf die Leiste), unter dem Titel; die Leiste selbst zeigt „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden. Auf der Seite des Gigs oder der Probe steht er unter der Setlist, in der Offline-Zeile.",
             "Zieht der Leader ohne Empfang einen Song, zeigt der Status **Auf diesem Gerät gespeichert** und dann **Gespeichert**, sobald es die Setlist der Band erreicht.",

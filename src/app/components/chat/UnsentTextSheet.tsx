@@ -3,10 +3,11 @@ import { Check, Copy } from '@/app/components/icons';
 import { FormSheet } from '@/app/components/bw/Sheets';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
+import { awakeEnds, isKeptAwake } from '@/lib/keepAwake';
 import { onUnsentText, unsentTextSeen, type UnsentText } from '@/lib/unsentText';
 
 /** Playing or reading from the screen (Live, lyrics, a song): this waits. */
-const busy = () => document.documentElement.dataset.bwKeepAwake === '1';
+const busy = isKeptAwake;
 
 /**
  * Messages typed for a chat that was gone before they could be sent, with the
@@ -28,8 +29,10 @@ export const UnsentTextSheet: React.FC<{ userId?: string | null }> = ({ userId }
     setOpen(false);
     if (!userId) return;
     let waiting: UnsentText[] | null = null;
+    let here = true;
     const show = () => {
-      if (!waiting || busy()) return;
+      if (!waiting || !here) return;
+      if (busy()) return void awakeEnds().then(show);
       setItems(waiting);
       setOpen(true);
       waiting = null;
@@ -41,11 +44,9 @@ export const UnsentTextSheet: React.FC<{ userId?: string | null }> = ({ userId }
       waiting = left;
       show();
     });
-    const free = new MutationObserver(show);
-    free.observe(document.documentElement, { attributes: true, attributeFilter: ['data-bw-keep-awake'] });
     return () => {
+      here = false;
       off();
-      free.disconnect();
     };
   }, [userId]);
 

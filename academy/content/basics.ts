@@ -1220,7 +1220,7 @@ const basics: AreaModule = {
       body: [
         { type: "p", text: "On a phone you see one screen at a time with the tab bar at the bottom. Sheets slide up from the bottom; you close them with their close button, by swiping them down, or with Back on Android." },
         { type: "p", text: "Turn the phone sideways and the layout stays the phone layout: a phone in landscape is never wide enough for two panes. The tab bar hides while the keyboard is up so it doesn't cover what you type." },
-        { type: "p", text: "Live, the floor wedge and a song’s page keep the screen awake while they are open, and so does a recording while it plays. In the background the screen sleeps as usual." },
+        { type: "p", text: "While BandWith is open in front of you, the screen never goes to sleep, on any page and on any device. In the background it sleeps as usual. On a computer or in a browser a low battery can turn it off anyway." },
         { type: "p", text: "When a newer version is in the store, a sheet says **A new version of BandWith is out**, with **Update** and **Later**. Nothing is lost by updating." },
       ],
     },
@@ -1371,7 +1371,7 @@ const basics: AreaModule = {
             "The system Back button and the back gesture close the top layer first; on Home, **Tap again to exit** then a second Back closes the app ([[back-behaviour]]).",
             "Quick sign-in uses your fingerprint (or iris, where the phone has it). App lock can also fall back to the phone's PIN or pattern.",
             "On the invite step of onboarding, **Import from contacts** picks bandmates from your address book.",
-            "Live keeps the screen on.",
+            "While BandWith is open, the screen stays on.",
             "Push notifications come through Google Play services ([[push-notifications]]).",
           ],
         },

@@ -29,7 +29,7 @@ const gigs: AreaText = {
             "Un giorno con qualcosa in programma prende il colore del suo evento, e un numerino vuol dire che sono più di uno. Tocca un giorno per vederlo o per aggiungere qualcosa. Vedi [[add-from-a-free-day]].",
             "**Chi è libero**: chi può suonare in quale giorno, nelle band di due o più persone.",
             "I sondaggi per le prove aperti, una riga ciascuno: quanti hanno risposto, e **Vota**. Qui i membri vedono anche le proprie proposte. Vedi [[rehearsal-polls-explained]].",
-            "**In arrivo**: una riga per data, dalla più vicina, con un filtro in alto. Vedi [[filter-the-calendar]].",
+            "**Prossimi**: una riga per data, dalla più vicina, con un filtro in alto. Vedi [[filter-the-calendar]].",
             "In fondo, **{count} eventi passati** e l’archivio **Archivio eventi passati**.",
           ],
         },
@@ -50,7 +50,7 @@ const gigs: AreaText = {
           rows: [
             { role: "admin", text: "Tutti gli eventi delle band che gestisci, con preventivi, bozze e i compensi della band." },
             { role: "member", text: "I gig e le prove in cui un admin ti ha messo, più i tuoi gig personali. Solo il tuo compenso, mai i preventivi o le bozze degli admin." },
-            { role: "deputy", text: "Un sostituto non è nel calendario della band. I suoi gig sono in **Date da sostituto** e, quando ha una Home sua, anche nel suo **Calendario**. Vedi [[deputies-on-a-gig]]." },
+            { role: "deputy", text: "Un sostituto non è nel calendario della band. I suoi gig sono in **Gig da sostituto** e, quando ha una Home sua, anche nel suo **Calendario**. Vedi [[deputies-on-a-gig]]." },
           ],
         },
         { type: "p", text: "Se le date non si caricano e non ce ne sono di salvate su questo dispositivo, la schermata dice **Impossibile caricare il calendario** con **Riprova**, così non sembra mai semplicemente vuota." },
@@ -68,7 +68,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri **Calendario** e guarda in cima a **In arrivo**.",
+            "Apri **Calendario** e guarda in cima a **Prossimi**.",
             "Tocca **Tutti i tipi** e scegli **Gig**, **Prove**, **Possibili gig** o **Bozze**. I giorni e l’elenco si adeguano, e il pulsante dice cosa stai guardando e quanti sono.",
             "Se suoni in due o più band, tocca **Tutte le band** lì accanto per vederne una sola, oppure **Personale** per i tuoi gig.",
             "Scegli **Tutti i tipi** e **Tutte le band** per rivedere tutto. Il Calendario si apre ogni volta su tutto; solo un numero nella Home lo apre già filtrato.",
@@ -913,7 +913,7 @@ const gigs: AreaText = {
           items: [
             "Apri il gig e tocca **APRI** accanto a **RIDER & PALCO**.",
             "Accanto a **GIORNO DELLO SHOW**, tocca **MODIFICA**.",
-            "Scrivi il **Nome del referente**, il **Ruolo (es. capobanda)** e il **Telefono**: la persona che il locale chiama quel giorno.",
+            "Scrivi il **Nome del referente**, il **Ruolo (es. leader)** e il **Telefono**: la persona che il locale chiama quel giorno.",
             "Imposta **Apertura porte** e **Fine tassativa**. Gli orari di carico, soundcheck e show arrivano dal gig ([[gig-times-and-venue]]).",
             "Tocca **SALVA**.",
           ],
@@ -1199,7 +1199,7 @@ const gigs: AreaText = {
           title: "Pagare i musicisti (admin)",
           items: [
             "Apri il gig e tocca **SOLDI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
-            "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **MUSICISTI · {sent} INVIATI · {paid} RICEVUTI SU {total}**: “inviati” aspettano il **Ricevuto** del musicista, “ricevuti” l’hanno già.",
+            "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **COMPENSI · {sent} INVIATI · {paid} SU {total} RICEVUTI**: “inviati” aspettano il **Ricevuto** del musicista, “ricevuti” l’hanno già.",
             "Subito sotto il compenso, **Il cliente** dice **Pagato** o **Non ancora pagato**. Quando arrivano i soldi, apri **SALDO FINALE** se il gig nasce da un preventivo accettato ([[final-balance]]), oppure tocca **Segna come pagato** se non ha un preventivo (**Annulla** annulla).",
             "I musicisti si pagano dopo il cliente. Prima del gig il pannello dice **QUOTE BLOCCATE** finché il cliente non ha pagato tutto. Dopo dice “Il cliente non ha ancora pagato. Segna il pagamento, poi paga la band.”",
             "Tocca **Segna come inviato** accanto a un musicista ancora da pagare: il pulsante compare quando il cliente ha pagato. Il pannello chiede come e quando ([[how-a-musician-was-paid]]).",
@@ -1224,7 +1224,7 @@ const gigs: AreaText = {
           title: "Cosa mostra la scheda del compenso",
           items: [
             "Admin: il **Compenso band**, **Pagamenti musicisti ({count})**, le spese, la **Cassa della band** (quello che resta alla band, dopo i pagamenti e le spese) e l’**Acconto** con la sua quota e **pagato**. Etichette: **ACCONTO DOVUTO** e **Da discutere** (compenso da definire).",
-            "Membri: **Il tuo compenso** e **DETTAGLI**, che apre **Il tuo compenso** con il tuo pagamento: **IN ARRIVO** prima del gig, **DA RICEVERE** dopo. Quando un admin ti ha pagato, mostra come e quando, con un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati.",
+            "Membri: **Il tuo compenso** e **DETTAGLI**, che apre **Il tuo compenso** con il tuo pagamento: **DOPO IL GIG** prima del gig, **DA RICEVERE** dopo. Quando un admin ti ha pagato, mostra come e quando, con un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati.",
           ],
         },
         {
@@ -1492,7 +1492,7 @@ const gigs: AreaText = {
             "Sotto **Sostituti contattati** nel foglio della formazione: ogni sostituto, chi sostituisce e **Chiesto · ancora nessuna risposta**, **Accettato**, **Confermerà dopo** o **Non posso esserci**.",
             "Se il gig cambia dopo la risposta di un sostituto, la riga dice **Cambiata dopo la risposta · invia l'aggiornamento**. Aprila e manda **Invia aggiornamento** (o **Aggiornamento nell'app**). BandWith li avvisa già da sé di una nuova data, di un nuovo orario o di un nuovo locale: con un push nell’app, o con un’email se il sostituto non ha un account.",
             "Dopo un sì puoi mandare un riepilogo (**Invia riepilogo** / **Riepilogo nell'app**).",
-            "**Annulla richiesta** ritira una richiesta (per un sostituto che ha detto sì o confermerà dopo BandWith chiede prima). Se cambi data, orari o luogo, BandWith scrive per email ai sostituti senza account e te lo dice. Per chi non riceve l’email, prepara un messaggio da mandare tu (**Avvisa …**). Il salvataggio dice quante persone sono state avvisate nell’app. Prima di eliminare un concerto con sostituti confermati senza account né email, BandWith ti chiede di avvisarli.",
+            "**Annulla richiesta** ritira una richiesta (per un sostituto che ha detto sì o confermerà dopo BandWith chiede prima). Se cambi data, orari o luogo, BandWith scrive per email ai sostituti senza account e te lo dice. Per chi non riceve l’email, prepara un messaggio da mandare tu (**Avvisa …**). Il salvataggio dice quante persone sono state avvisate nell’app. Prima di eliminare un gig con sostituti confermati senza account né email, BandWith ti chiede di avvisarli.",
           ],
         },
         { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo, quando sono confermati. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungili in Membri, sotto Sostituti.** Vedi [[deputies]]." },
@@ -1504,10 +1504,10 @@ const gigs: AreaText = {
       summary: "Come viene contattato un sostituto, cosa vede del gig e come risponde.",
       roles: ["deputy", "admin"],
       kind: "reference",
-      keywords: ["vista sostituto", "date da sostituto", "compenso offerto", "iscriversi al calendario", "webcal"],
+      keywords: ["vista sostituto", "gig da sostituto", "date da sostituto", "compenso offerto", "iscriversi al calendario", "webcal"],
       related: ["find-a-deputy", "deputies", "what-members-see-on-a-gig"],
       body: [
-        { type: "p", text: "Un sostituto non è un membro della band. Non apre mai la pagina del gig. Vede la richiesta: dal link in un messaggio, oppure nell’app in **Date da sostituto** se il suo account è collegato alla band." },
+        { type: "p", text: "Un sostituto non è un membro della band. Non apre mai la pagina del gig. Vede la richiesta: dal link in un messaggio, oppure nell’app in **Gig da sostituto** se il suo account è collegato alla band." },
         {
           type: "list",
           title: "Cosa mostra la richiesta",
@@ -1515,7 +1515,7 @@ const gigs: AreaText = {
             "La band e il titolo del gig.",
             "**Data**, **Carico**, **Soundcheck**, **Show** (inizio e fine), **Locale** e **Città**.",
             "Il suo **Ruolo** e il **Compenso offerto**.",
-            "Dopo che ha detto sì: l’**Indirizzo**, **Apri in Mappe** e i pulsanti del calendario, con un calendario di tutte le sue date con quella band. Fino ad allora la richiesta mostra solo il locale e la città.",
+            "Dopo che ha detto sì: l’**Indirizzo**, **Apri in Mappe** e i pulsanti del calendario, con un calendario di tutti i suoi gig con quella band. Fino ad allora la richiesta mostra solo il locale e la città.",
           ],
         },
         {
@@ -1526,7 +1526,7 @@ const gigs: AreaText = {
             "Lo stato diventa allora **Il posto è tuo**, **Confermerai più avanti** o **Hai detto che non puoi**. **Cambia risposta** gli permette di cambiarla.",
             "Se in seguito la band cambia data, orari o locale, la richiesta mostra **Qualcosa è cambiato** con i valori vecchi e nuovi, e chiede **Va ancora bene**. Anche il sostituto viene avvisato: con un push nell’app, o con un’email se non ha un account.",
             "Il giorno prima del gig, un sostituto che ha detto sì riceve un promemoria con carico, orario di inizio e luogo (via email se non ha un account).",
-            "Un gig eliminato mostra **Gig annullato**; una richiesta ritirata **Richiesta ritirata**; un gig concluso **Data passata**.",
+            "Un gig eliminato mostra **Gig annullato**; una richiesta ritirata **Richiesta ritirata**; un gig concluso **Gig finito**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un sostituto vede solo il proprio compenso e la logistica e, una volta ingaggiato, la scaletta di quel gig e le prove fatte per il gig. Non vede mai il cliente, il compenso della band, i compensi degli altri musicisti né le finanze della band." },
@@ -1769,7 +1769,7 @@ const gigs: AreaText = {
     { q: "La mia band vede i miei gig personali?", a: "No. Vede solo che quel giorno sei occupato, nei conteggi delle disponibilità." },
     { q: "Chi vede le bozze dei miei gig?", a: "Solo tu. Le bozze ti seguono sugli altri tuoi dispositivi, ma nessun altro le riceve finché non crei il gig.", roles: ["admin"] },
     { q: "Un musicista ha detto no. Come lo sostituisco?", a: "Apri **FORMAZIONE**, tocca **Trova un sostituto** accanto al suo nome e chiedi a uno dei sostituti della band.", roles: ["admin"] },
-    { q: "Posso aggiungere i gig della band al calendario del telefono?", a: "Apri il gig, tocca **Opzioni** e **Aggiungi al calendario**. Da un invito a un gig puoi anche toccare **Aggiungi al calendario**. I sostituti possono anche usare **Iscriviti alle mie date** per un calendario sempre aggiornato." },
+    { q: "Posso aggiungere i gig della band al calendario del telefono?", a: "Apri il gig, tocca **Opzioni** e **Aggiungi al calendario**. Da un invito a un gig puoi anche toccare **Aggiungi al calendario**. I sostituti possono anche usare **Iscriviti ai miei gig** per un calendario sempre aggiornato." },
     { q: "Devo ridisegnare la pianta palco per ogni gig?", a: "No. Prepara il rider della band una volta, in Prezzi e preventivi nella pagina Band, sotto Viaggio e audio: ogni nuovo gig parte da una sua copia.", roles: ["admin"] },
     { q: "Ho cambiato il rider della band. È cambiato anche il rider che avevo già inviato?", a: "No. Ogni gig tiene la sua copia. **AGGIORNA I GIG IN ARRIVO** chiede gig per gig, e un rider già inviato diventa una nuova versione da condividere di nuovo.", roles: ["admin"] },
     { q: "Posso modificare la pianta del palco dal telefono?", a: "Sì, su ogni dispositivo: tieni premuto un elemento per spostarlo, oppure tieni premuto un punto vuoto per aggiungerne uno lì. La pianta di un gig passato è in sola lettura.", roles: ["admin"] },

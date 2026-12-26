@@ -593,7 +593,7 @@ function usePeople(event: EventData, kind: EditKind, lineup: ResolvedMember[], c
       });
     lineup.forEach((m) => {
       if (!m.userId || out.some((p) => p.userId === m.userId)) return;
-      out.push({ userId: m.userId, inRoster: false, name: m.name, initials: m.initials, label: m.role, newRole: 'Member', defaultFee: 0 });
+      out.push({ userId: m.userId, inRoster: false, name: m.name, initials: m.initials, label: instrumentText(m.role), newRole: 'Member', defaultFee: 0 });
     });
     return out;
   }, [band, lineup, kind, currentUserId, t]);
@@ -1110,7 +1110,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
                   <Avatar initials={m.initials} />
                   <span className="min-w-0 flex-1 flex flex-col">
                     <span className={PERSON_NAME}>{m.name}</span>
-                    <span className="bw-body-sm text-muted-foreground truncate">{m.role}</span>
+                    <span className="bw-body-sm text-muted-foreground truncate">{instrumentText(m.role)}</span>
                   </span>
                   <FeeInput name={m.name} value={fees[m.userId] ?? ''} onChange={(val) => { edited(); setFees((prev) => ({ ...prev, [m.userId]: val })); }} />
                 </div>

@@ -256,12 +256,12 @@ const basics: AreaText = {
           rows: [
             { role: "admin", text: "Cinco pasos: Inicio, el calendario, el chat, tu banda y tus tarifas, y **+**. El último tiene **Crea tu primer concierto**." },
             { role: "member", text: "Cuatro pasos: tu próximo concierto en Inicio, el chat, proponer un ensayo o apuntar un concierto tuyo con **+**, y responder a un concierto. El último tiene **Ver mis conciertos**." },
-            { role: "deputy", text: "Tres pasos en **Bolos como sustituto**: tus solicitudes, crear una banda propia y responder a tu primera solicitud (**Ir a mis solicitudes**)." },
+            { role: "deputy", text: "Tres pasos en **Conciertos como sustituto**: tus solicitudes, crear una banda propia y responder a tu primera solicitud (**Ir a mis solicitudes**)." },
           ],
         },
         { type: "p", text: "Sin banda (agenda en solitario) el recorrido muestra tu Inicio, tus fechas, cómo unirte a una banda o crear una, y termina con **Añade tu primer concierto**." },
         { type: "p", text: "**Más tarde** o la X guardan el recorrido: vuelve en el mismo paso la próxima vez que abras la app, hasta que lo hayas visto entero. Después de omitirlo tres veces no vuelve hasta que lo pidas. Mientras hay una hoja u otra pantalla abierta, el recorrido espera y vuelve cuando se cierra. Cada paso tiene **Más información en la Academy**, que abre la guía correspondiente." },
-        { type: "note", tone: "tip", text: "Para verlo otra vez: Ajustes, **Ayuda y soporte**, **Ver el tour otra vez**. Sin banda, un sustituto recibe el recorrido de sustituto, sobre **Bolos como sustituto**." },
+        { type: "note", tone: "tip", text: "Para verlo otra vez: Ajustes, **Ayuda y soporte**, **Ver el tour otra vez**. Sin banda, un sustituto recibe el recorrido de sustituto, sobre **Conciertos como sustituto**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "En un móvil de doble pantalla abierto la tarjeta se queda en la página del control que señala. En posición portátil está en la mitad de abajo, nunca sobre el pliegue." }] },
       ],
     },
@@ -282,7 +282,7 @@ const basics: AreaText = {
             "**Un nuevo aspecto, y primero tu siguiente paso**: Toda la app está rediseñada, con lo siguiente que hay que hacer a la vista. Inicio empieza con lo que te espera y luego muestra tu próxima fecha (consulta [[home-screen]]).",
             "**Mis canciones, un repertorio solo tuyo**: Tus canciones y tus setlists: solo tú las ves, y siguen igual cuando cambias de banda. Trae canciones de tus bandas y sugiere las tuyas a una banda cuando estén listas (consulta [[my-songs]]).",
             "**Abre una canción y toca**: La letra, el cuadro o la partitura, a tu tamaño y en tu tonalidad. Tocar hace la cuenta y la página sigue la canción. Lo que escribes con Mi lápiz solo lo ves tú (consulta [[read-a-song]]).",
-            "**Escribe la canción como la tocáis**: Para admins: señales como Parar o Crecer, ritmos y frases cortas sobre los compases, y colores en una pantalla más grande. Una partitura puede ser de páginas PDF y fotos, en el orden que elijas (consulta [[chord-editor]]).",
+            "**Escribe la canción como la tocas**: Para admins: señales como Parar o Crecer, ritmos y frases cortas sobre los compases, y colores en una pantalla más grande. Una partitura puede ser de páginas PDF y fotos, en el orden que elijas (consulta [[chord-editor]]).",
             "**Un solo Play, y todos siguen**: En Live, el admin toca Play: cada pantalla hace la cuenta y sigue la canción. Una setlist puede tener su propia tonalidad para una canción, y Tocar la setlist la repasa antes del concierto (consulta [[stage-mode]]).",
             "**Tu banda, también sin conexión**: Los conciertos, las canciones, las setlists y las páginas que ya has visto se abren igual. Lo que cambias espera en tu dispositivo hasta que vuelves a tener conexión. Sin conexión y en vivo muestra si tus próximos 7 días están listos (consulta [[offline-mode]]).",
             // Digital scores: listed while the docs switch is on.
@@ -430,7 +430,7 @@ const basics: AreaText = {
             "Si tu cuenta ya lleva todas las bandas Free que permite el plan, en lugar del formulario se abre **No hay sitio para otra banda Free**.",
           ],
         },
-        { type: "p", text: "Todo lo que ves pertenece a la banda en la que estás: Inicio, los setlists, los miembros y los recursos. El calendario puede mostrar todas tus bandas a la vez con su filtro de bandas ([[filter-the-calendar]])." },
+        { type: "p", text: "Todo lo que ves pertenece a la banda en la que estás: Inicio, las setlists, los miembros y los recursos. El calendario puede mostrar todas tus bandas a la vez con su filtro de bandas ([[filter-the-calendar]])." },
         { type: "p", text: "Una notificación de otra banda pregunta primero: **Esto es de** seguido de la banda, con **Cambiar a** esa banda, **Solo ver** (la abre sin cambiar, cuando se puede ver) o **Cancelar**." },
         { type: "note", tone: "tip", text: "Para salir de una banda, abre sus **Miembros de la banda** y toca tu propia fila y luego **Salir de la banda** ([[leave-a-band]])." },
       ],
@@ -602,7 +602,7 @@ const basics: AreaText = {
           items: [
             "Tu tarjeta de perfil: nombre, email e instrumento. **Editar** abre [[edit-your-profile]]. Si aún no tienes nombre, **Añade tu nombre** te recuerda que tu banda ve tu email hasta que añadas uno.",
             "**El plan de tu banda**: una tarjeta con el nombre de la banda y el plan que tiene, para los admins y para un miembro cuyo propio plan paga la banda. Tócala para abrir **Plan** en Ajustes. Los demás miembros ven el plan como una línea en **Ajustes**. Solo cuando estás en una banda.",
-            "**Bolos como sustituto**: solo si alguna banda te pide tocar como sustituto ([[deputy-gigs]]).",
+            "**Conciertos como sustituto**: solo si alguna banda te pide tocar como sustituto ([[deputy-gigs]]).",
             "La banda actual: nombre, número de músicos y tu rol (**Admin de la banda** o **Miembro de la banda**). Los admins ven **Editar** y **Ajustes de la banda**. **Miembros** abre la formación.",
             "**Tus bandas**, con **Cambiar** en cada una de las demás, y **Nueva banda**.",
             "**Herramientas de la banda**: **Repertorio**, **Equipo**, **Contratos y docs** (solo admins) y **Tareas**, cada uno con un número y una línea de estado como **3 en estudio** o **Todo en orden**.",
@@ -755,8 +755,8 @@ const basics: AreaText = {
       keywords: ["sin conexión", "offline", "sin internet", "sincronizar", "modo avión", "datos guardados"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Tus bandas, conciertos, canciones y setlists siguen disponibles sin conexión: la app muestra lo último que cargó en este dispositivo. Una franja bajo la barra de estado dice **Sin conexión · datos guardados**. Cuando la app ya ha cargado con conexión, dice desde cuándo: **Sin conexión · actualizado 19:05** (o **ayer 19:05**, o la fecha). En una red sin internet detrás dice **Sin internet · actualizado 19:05**. Cuando vuelve la señal, todo se actualiza solo." },
-        { type: "p", text: "Las páginas que ya abriste se pueden volver a leer: la formación, el rider, el plano de escenario, las tareas, los ensayos y los gastos de un concierto, los últimos mensajes de un chat, tus notificaciones, los miembros de la banda, los sustitutos, el equipo, las listas de tareas, los contratos y las encuestas de ensayo, y para los sustitutos sus bolos. Una página guardada dice de cuándo es, por ejemplo **Copia guardada: 19:05**. Una página que no abres en 60 días no se conserva. En las apps de móvil y tablet, las canciones y setlists se guardan aunque nunca las abrieras; en la web, abre el Repertorio una vez con conexión. Inicio, Calendario, el flujo de dinero y la lista de archivos de la banda también muestran su última copia; abrir un archivo de la banda necesita conexión." },
+        { type: "p", text: "Tus bandas, conciertos, canciones y setlists siguen disponibles sin conexión: la app muestra lo último que cargó en este dispositivo. Una franja bajo la barra de estado dice **Sin conexión · ves la copia guardada**. Cuando la app ya ha cargado con conexión, dice desde cuándo: **Sin conexión · actualizado 19:05** (o **ayer 19:05**, o la fecha). En una red sin internet detrás dice **Sin internet · actualizado 19:05**. Cuando vuelve la señal, todo se actualiza solo." },
+        { type: "p", text: "Las páginas que ya abriste se pueden volver a leer: la formación, el rider, el plano de escenario, las tareas, los ensayos y los gastos de un concierto, los últimos mensajes de un chat, tus notificaciones, los miembros de la banda, los sustitutos, el equipo, las listas de tareas, los contratos y las encuestas de ensayo, y para los sustitutos sus conciertos. Una página guardada dice de cuándo es, por ejemplo **Copia guardada: 19:05**. Una página que no abres en 60 días no se conserva. En las apps de móvil y tablet, las canciones y setlists se guardan aunque nunca las abrieras; en la web, abre el Repertorio una vez con conexión. Inicio, Calendario, el flujo de dinero y la lista de archivos de la banda también muestran su última copia; abrir un archivo de la banda necesita conexión." },
         { type: "list", title: "Espera en tu dispositivo y luego se envía", items: [
             "Un concierto o ensayo nuevo, y sus cambios. La app dice **Guardado sin conexión · Se sincronizará al conectarte**.",
             "Tus respuestas a las invitaciones y tus votos sobre fechas de ensayo.",
@@ -976,7 +976,7 @@ const basics: AreaText = {
             "**Bloqueo de la app** (solo móviles y tablets): pide Face ID, la huella o el código del dispositivo cuando BandWith se vuelve a abrir después de cerrarla. Desactivado hasta que digas que sí. Por dispositivo ([[app-lock]]).",
             "**Estadísticas de uso anónimas** (solo apps de Android e iOS): desactivadas hasta que digas que sí. BandWith lo pregunta una vez, después del primer tour; puedes cambiar la respuesta aquí cuando quieras. Solo comparte qué pantallas se usan y con qué frecuencia, nunca tus canciones, conciertos, mensajes ni contactos, y nada para publicidad. Al desactivarlas se borra lo recogido en este dispositivo. Por dispositivo.",
             "**Enviar informes de errores**: activado salvo que lo desactives. Cuando algo falla, BandWith envía el error, la pantalla donde ocurrió y la versión de la app, para poder arreglarlo. Si es la propia app del teléfono la que falla, también se envían los detalles completos, cuando **Estadísticas de uso anónimas** también está activado. Nunca tus canciones, conciertos, mensajes ni contactos. Por dispositivo.",
-            "**Los bolos personales son privados**: una fila informativa, no un interruptor. Solo tú ves el título y el lugar de tus conciertos personales; las bandas solo ven que estás ocupado ([[personal-gigs]]).",
+            "**Los conciertos personales son privados**: una fila informativa, no un interruptor. Solo tú ves el título y el lugar de tus conciertos personales; las bandas solo ven que estás ocupado ([[personal-gigs]]).",
             "**Exportar mis datos**: una copia en JSON de lo que es tuyo ([[export-your-data]]).",
             "**Términos del servicio** y **Política de privacidad**: abren los documentos dentro de la app.",
             "**Eliminar cuenta** ([[delete-your-account]]).",
@@ -1057,7 +1057,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Los cambios que aún no se han enviado no se pierden al cerrar sesión. Si quedan algunos en espera, la app pregunta antes: **Enviar ahora** los envía, **Cerrar sesión igualmente** los conserva en este dispositivo para tu cuenta, y se envían cuando vuelvas a iniciar sesión. Al cerrar sesión también salen del dispositivo las setlists de la banda con sus archivos, las grabaciones y todo lo guardado para cuando no hay señal, así la siguiente persona no puede verlo. Si la app se cierra a medias, termina la próxima vez que se abre. Pasa lo mismo cuando es el servidor el que termina tu sesión, por ejemplo por una cuenta cerrada. Si falla, la app dice **No se pudo cerrar la sesión. Inténtalo de nuevo.**" },
         { type: "p", text: "Con el inicio rápido activado para esta cuenta, Face ID te hace entrar igualmente la próxima vez." },
-        { type: "note", tone: "tip", text: "¿Sin internet? La app pregunta antes: para volver a entrar hace falta internet, y al cerrar sesión tus bandas, bolos y canciones se borran del dispositivo. **Seguir conectado** lo conserva todo; **Cerrar sesión igualmente** continúa." },
+        { type: "note", tone: "tip", text: "¿Sin internet? La app pregunta antes: para volver a entrar hace falta internet, y al cerrar sesión tus bandas, conciertos y canciones se borran del dispositivo. **Seguir conectado** lo conserva todo; **Cerrar sesión igualmente** continúa." },
       ],
     },
     {
@@ -1090,14 +1090,14 @@ const basics: AreaText = {
           head: ["Rol", "Puede", "Nunca ve"],
           rows: [
             ["**Admin**", "Todo: crear y editar conciertos, ensayos y presupuestos, fijar cachés y pagos, editar setlists, importar canciones, invitar y quitar miembros, contratos, precios, estadísticas, datos de la banda", "-"],
-            ["**Miembro**", "Ver el calendario de la banda y la logística de los conciertos, responder a invitaciones, votar en sondeos, proponer ensayos, chatear, ver los setlists y el repertorio, tener su propio equipo y sus notas, añadir conciertos personales", "Los cachés de los demás, los totales de los presupuestos, las finanzas de la banda, los contratos"],
+            ["**Miembro**", "Ver el calendario de la banda y la logística de los conciertos, responder a invitaciones, votar en sondeos, proponer ensayos, chatear, ver las setlists y el repertorio, tener su propio equipo y sus notas, añadir conciertos personales", "Los cachés de los demás, los totales de los presupuestos, las finanzas de la banda, los contratos"],
             ["**Sustituto**", "Responder a las peticiones de las bandas que lo llaman, ver los conciertos que toca (fecha, horarios, lugar, su caché) y los ensayos creados para ellos, y añadir los conciertos a su calendario", "Nada más de la banda"],
           ],
         },
         { type: "roles", rows: [
           { role: "admin", text: "Se es admin al crear una banda, con una invitación con permiso **Admin** o cuando otro admin toca **Hacer admin**. Una banda puede tener varios admins." },
           { role: "member", text: "Se une con una invitación ([[join-with-an-invite]]). Los miembros pueden sugerir cosas (ensayos, correcciones de canciones) que aprueba un admin." },
-          { role: "deputy", text: "Un admin de la banda le pide tocar en un concierto. Con un enlace de vinculación responde en la app, en **Bolos como sustituto**; si no tiene banda propia, **Bolos como sustituto** es su pantalla de inicio." },
+          { role: "deputy", text: "Un admin de la banda le pide tocar en un concierto. Con un enlace de vinculación responde en la app, en **Conciertos como sustituto**; si no tiene banda propia, **Conciertos como sustituto** es su pantalla de inicio." },
         ] },
         { type: "note", tone: "privacy", text: "Los miembros y los sustitutos solo ven su propio caché y la logística. Nunca ven los cachés de los demás, los totales de los presupuestos ni las finanzas de la banda. Detalle por pantalla: [[who-sees-what]]." },
       ],
@@ -1202,7 +1202,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "En un móvil ves una pantalla cada vez, con la barra de pestañas abajo. Las hojas suben desde abajo; se cierran con su botón de cerrar, deslizándolas hacia abajo o con Atrás en Android." },
         { type: "p", text: "Si giras el móvil, el diseño sigue siendo el de móvil: un móvil en horizontal nunca es lo bastante ancho para dos paneles. La barra de pestañas se oculta mientras el teclado está abierto para no tapar lo que escribes." },
-        { type: "p", text: "Live, el atril de suelo y la página de una canción mantienen la pantalla encendida mientras están abiertos, y también una grabación mientras suena. En segundo plano la pantalla se apaga como siempre." },
+        { type: "p", text: "Mientras BandWith está abierto delante de ti, la pantalla nunca se apaga, en ninguna página ni dispositivo. En segundo plano se apaga como siempre. En un ordenador o en un navegador, la batería baja puede apagarla igualmente." },
         { type: "p", text: "Cuando hay una versión más nueva en la tienda, una hoja dice **Hay una nueva versión de BandWith**, con **Actualizar** y **Más tarde**. Al actualizar no se pierde nada." },
       ],
     },
@@ -1308,7 +1308,7 @@ const basics: AreaText = {
         { type: "shot", id: "music-stage", device: "duoLaptop", caption: "Monitor de suelo: canción, tonalidad, BPM y siguiente canción sobre negro, grandes botones Anterior / Siguiente abajo." },
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Mesa de presupuestos: el presupuesto tal como lo lee el cliente arriba, el formulario abajo." },
         { type: "p", text: "Las hojas, los menús y el teclado se abren en el Deck; los mensajes cortos (avisos) aparecen en el Display. La barra lateral va a lo largo del borde inferior del Deck." },
-        { type: "p", text: "Los formularios dejan la cabecera en el Display y todos los campos en el Deck: **Entrar**, la creación de la cuenta, **¿Cómo empiezas?**, **Bolos como sustituto**, los formularios de conciertos, ensayos y encuestas, **Nuevo contrato** y el buzón. Mientras escribes, el campo en el que estás sigue a la vista: justo encima del teclado o, cuando el teclado tapa todo el Deck, entero en el Display, justo encima del pliegue." },
+        { type: "p", text: "Los formularios dejan la cabecera en el Display y todos los campos en el Deck: **Entrar**, la creación de la cuenta, **¿Cómo empiezas?**, **Conciertos como sustituto**, los formularios de conciertos, ensayos y encuestas, **Nuevo contrato** y el buzón. Mientras escribes, el campo en el que estás sigue a la vista: justo encima del teclado o, cuando el teclado tapa todo el Deck, entero en el Display, justo encima del pliegue." },
         { type: "p", text: "La tarjeta del tour guiado se queda en la mitad de abajo, nunca a caballo del pliegue ([[welcome-tour]])." },
         {
           type: "steps",
@@ -1353,7 +1353,7 @@ const basics: AreaText = {
             "El botón Atrás del sistema y el gesto de volver cierran primero la capa de arriba; en Inicio, **Toca otra vez para salir** y un segundo Atrás cierra la app ([[back-behaviour]]).",
             "El inicio rápido usa tu huella (o el iris, si el móvil lo tiene). El bloqueo de la app también puede recurrir al PIN o al patrón del móvil.",
             "En el paso de las invitaciones de la bienvenida, **Importar de contactos** elige a tus compañeros de la agenda.",
-            "El Live mantiene la pantalla encendida.",
+            "Mientras BandWith está abierto, la pantalla sigue encendida.",
             "Las notificaciones push llegan a través de los servicios de Google Play ([[push-notifications]]).",
           ],
         },
@@ -1399,7 +1399,7 @@ const basics: AreaText = {
   ],
 
   glossary: [
-    { term: "Admin", definition: "Quien dirige una banda: crea conciertos y presupuestos, fija los cachés, edita los setlists y gestiona los miembros. Una banda puede tener varios.", see: "roles-overview" },
+    { term: "Admin", definition: "Quien dirige una banda: crea conciertos y presupuestos, fija los cachés, edita las setlists y gestiona los miembros. Una banda puede tener varios.", see: "roles-overview" },
     { term: "Miembro", definition: "Un músico de la banda. Ve el calendario, la logística y su propio caché, responde a invitaciones y vota en los sondeos.", see: "roles-overview" },
     { term: "Sustituto", definition: "Un músico de fuera al que una banda llama para un solo concierto. Solo ve los conciertos en los que le piden tocar, su propio caché y, una vez contratado, la setlist y los ensayos del concierto.", see: "roles-overview" },
     { term: "Agenda solista", definition: "Usar BandWith por tu cuenta, como calendario personal, sin banda.", see: "solo-and-band-mode" },

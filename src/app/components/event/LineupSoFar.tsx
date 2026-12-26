@@ -12,7 +12,7 @@ const DOT: Record<LineupStatus, StatusTone> = { in: 'yes', maybe: 'wait', pendin
 /** Status dot + label ("● IN", "● PENDING"). */
 export const LineupStatusTag: React.FC<{ status: LineupStatus; className?: string }> = ({ status, className }) => {
   const t = useT();
-  const label = { in: t('In', { context: 'rsvp' }), maybe: t('Maybe'), pending: t('Pending'), out: t('Declined') }[status];
+  const label = { in: t('In', { context: 'rsvp' }), maybe: t('Maybe'), pending: t('Pending'), out: t('Declined', { context: 'rsvp' }) }[status];
   return (
     <span className={cn('flex items-center gap-1.5 shrink-0 bw-label-xs uppercase', className)}>
       <StatusDot tone={DOT[status]} />

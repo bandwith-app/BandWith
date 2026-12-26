@@ -700,6 +700,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const [linkedQuoteWizardKey, setLinkedQuoteWizardKey] = useState(0);
   // Review 12-20 #2: another quote asked to open while one is in the calendar's editor.
   const [linkedQuoteAsk, setLinkedQuoteAsk] = useState<{ quote: AppQuote; eventId: string; bandId: string } | null>(null);
+  /** Forgets the copy the open quote editor keeps on this device (its changes were discarded from here). */
+  const linkedQuoteDiscardRef = useRef<(() => void) | null>(null);
   // RSVP answers arrive late: they only apply if their event is still open.
   const eventKeyOf = (e: EventData) => e.eventId || e.id?.toString() || null;
   // The gig under its chat is still the open one: Back shows it, with the answer as it is by then
@@ -7838,6 +7840,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                   returnToEvent(back);
                 }}
                 onCreate={handleLinkedQuoteSave}
+                discardRef={linkedQuoteDiscardRef}
                 // Case 145 (review M5): reloaded on the quote as saved now: the baseline moves with it.
                 onReloaded={(fresh) => setEditingLinkedQuote((cur) => (cur && cur.quote.id === fresh.id ? { ...cur, quote: fresh as AppQuote } : cur))}
               />
@@ -7854,6 +7857,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             onKeepEditing={() => setLinkedQuoteAsk(null)}
             onDiscard={() => {
               const next = linkedQuoteAsk;
+              linkedQuoteDiscardRef.current?.();
               setLinkedQuoteAsk(null);
               setEditingLinkedQuote(next);
             }}

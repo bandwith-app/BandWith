@@ -639,7 +639,8 @@ marker(m, f, txt) AS (VALUES
   ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes'''),
   ('338', 'bw_trg_event_paid_amount', 'greatest(NEW.deposit_amount, (SELECT max(l.deposit_received_amount) FROM public.quote_links l'),
   ('339', 'bw_event_night_from', 'p_rule -> ''skip_dates'' ? to_char(p_first, ''YYYY-MM-DD'') THEN p_first + 1 ELSE p_from END'),
-  ('339', 'bw_event_nights', 'WHILE v_night <= p_to AND cardinality(v_nights) < 400 LOOP')
+  ('339', 'bw_event_nights', 'WHILE v_night <= p_to AND cardinality(v_nights) < 400 LOOP'),
+  ('339', 'bw_live_pack_night_passed', '(s.downloaded_at AT TIME ZONE z.zone)::date) < w.event_date')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1636,9 +1637,10 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_queue' AND strpos(src, 'bw_event_night_from') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_mark_stale' AND strpos(src, 'bw_event_night_from') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_invite_row' AND strpos(src, '''night''') > 0)
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_invite_sweep' AND strpos(src, 'later_night') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_invite_sweep' AND strpos(src, 'r.repeats') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_remind' AND strpos(src, 'bw_live_pack_night_passed') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_stats' AND strpos(src, 'bw_event_nights') > 0),
-          'functions bw_event_night_from and bw_event_nights, not callable by users; a line or two more in five live-pack bodies and in bw_member_stats'),
+          'functions bw_event_night_from, bw_event_nights and bw_live_pack_night_passed, not callable by users; a line or two more in six live-pack bodies and in bw_member_stats'),
   -- 340 (2.0): a setlist's keys saved with its songs, in one transaction.
   ('340', EXISTS (SELECT 1 FROM body WHERE n = 'bw_save_setlist_songs' AND strpos(src, 'key = CASE WHEN k.has_key THEN k.key ELSE ss.key END') > 0
                     AND strpos(src, '(setlist_id, song_id, position, set_number, notes, key)') > 0 AND strpos(src, 'jsonb_build_object(''key'', ss.key)') > 0)

@@ -79,7 +79,7 @@ const together: AreaText = {
           title: "Músicas",
           items: [
             "Abra **O que ensaiar**, toque em **Adicionar músicas** e escolha no seu repertório.",
-            "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Nova música** abre a mesma janela de **Adicionar música**: **Título da música \\***, **Artista original**, tom, BPM e duração) e tocar em **Pronto**. Numa setlist nova, o **Nome da setlist** começa vazio, com “Novo setlist” em cinza: toque em :check: à direita do campo para usá-lo, ou digite o seu.",
+            "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Nova música** abre a mesma janela de **Adicionar música**: **Título da música \\***, **Artista original**, tom, BPM e duração) e tocar em **Pronto**. Numa setlist nova, o **Nome da setlist** começa vazio, com “Nova setlist” em cinza: toque em :check: à direita do campo para usá-lo, ou digite o seu.",
             "Para remover uma música, toque no X ao lado dela em **Músicas selecionadas**.",
           ],
         },
@@ -123,7 +123,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, **Salvar as alterações?** pergunta antes: **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas têm o próprio **Salvar** no painel do setlist.",
+          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, **Salvar as alterações?** pergunta antes: **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas têm o próprio **Salvar** no painel da setlist.",
         },
         {
           type: "list",
@@ -880,7 +880,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "O cabeçalho de uma conversa direta mostra **Online** ou **Offline**. As conversas em grupo mostram “{count} membros · {count} online”: toque nele (ou em **Opções**, depois **Pessoas nesta conversa**) para ver todos na conversa, quem é admin e quem está online. Numa conversa de evento, cada pessoa também mostra a resposta ao gig.",
+          text: "O cabeçalho de uma conversa direta mostra **Online** ou **Offline**. As conversas em grupo mostram “{count} membros · {count} online”: toque nele (ou em **Opções**, depois **Pessoas nesta conversa**) para ver todos na conversa, quem é admin e quem está online. Numa conversa de evento, cada pessoa também mostra a resposta ao show.",
         },
       ],
     },

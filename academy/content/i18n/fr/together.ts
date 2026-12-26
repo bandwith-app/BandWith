@@ -4,7 +4,7 @@ const together: AreaText = {
   area: {
     id: "together",
     title: "Répétitions, sondages et chat",
-    intro: "Planifie des répétitions, trouve une date qui convient à tout le groupe et discutez ensemble dans les chats de groupe, d’événement et privés.",
+    intro: "Planifie des répétitions, trouve une date qui convient à tout le groupe et discute ensemble dans les chats de groupe, d’événement et privés.",
     icon: "chat",
   },
 
@@ -289,7 +289,7 @@ const together: AreaText = {
           type: "steps",
           title: "Répondre",
           items: [
-            "Sur l’accueil, dans **À vous**, ou dans les alertes (la cloche), touche **J'y suis** ou **Je ne peux pas** sur la ligne de la répétition. Ou ouvre la répétition depuis **Calendrier**.",
+            "Sur l’accueil, dans **À toi**, ou dans les alertes (la cloche), touche **J'y suis** ou **Je ne peux pas** sur la ligne de la répétition. Ou ouvre la répétition depuis **Calendrier**.",
             "Sur sa page, **Tu viens ?** est dans la barre du bas, avec **J'y suis** et **Je ne peux pas**. Elle dit quand répondre au plus tard, pour que l’admin confirme la salle.",
             "Pour la changer, touche **Changer** à côté de **Ta réponse** et choisis de nouveau. Si l’app dit que les admins ne sont pas encore prévenus, ta réponse est enregistrée : touche **Réessayer** pour envoyer l’avis.",
           ],
@@ -363,7 +363,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Trouve la proposition sur l’accueil, dans **À vous**, en haut de **Calendrier** (**Proposition de répétition**, avec le nom de la personne) ou dans sa notification.",
+            "Trouve la proposition sur l’accueil, dans **À toi**, en haut de **Calendrier** (**Proposition de répétition**, avec le nom de la personne) ou dans sa notification.",
             "Touche **Créer sondage**. **Demander au groupe** s’ouvre avec le sujet comme nom, la note et les jours préférés déjà choisis.",
             "Vérifie les jours et publie comme dans [[create-a-rehearsal-poll]].",
             "Ou ouvre la proposition et touche **Refuser**. Dans **Refuser cette proposition ?**, ajoute une raison si tu veux, puis touche **Refuser**. La personne qui l’a proposée est prévenue, avec ta raison.",
@@ -400,7 +400,7 @@ const together: AreaText = {
           ],
         },
         { type: "shot", id: "shot-poll-builder", caption: "Demander au groupe : les jours à proposer, avec le nombre de membres libres." },
-        { type: "p", text: "Chaque votant reçoit une notification. Le sondage reste sur l’accueil, dans **À vous**, et en haut de **Calendrier** jusqu’à ce qu’une date soit fixée." },
+        { type: "p", text: "Chaque votant reçoit une notification. Le sondage reste sur l’accueil, dans **À toi**, et en haut de **Calendrier** jusqu’à ce qu’une date soit fixée." },
         { type: "p", text: "Ce que tu avais déjà mis dans la nouvelle répétition suit : jour, horaires, lieu, personnes, morceaux et coût de la salle. **Retour** y revient avec tout en place. Si tu quittes après un changement, **Abandonner ce sondage ?** demande d’abord : les sondages n’ont pas de brouillon." },
         { type: "p", text: "Si l’avis n’a pas pu partir, l’app le dit : touche **Renvoyer**. Cela ne crée jamais un deuxième sondage." },
         {
@@ -458,7 +458,7 @@ const together: AreaText = {
           type: "steps",
           title: "Sur l’accueil ou dans les alertes",
           items: [
-            "Trouve le sondage dans **À vous** sur l’accueil, ou dans les alertes (la cloche). Ses jours sont déjà là.",
+            "Trouve le sondage dans **À toi** sur l’accueil, ou dans les alertes (la cloche). Ses jours sont déjà là.",
             "Touche chaque date qui te convient. Touche-la encore pour retirer ton vote.",
             "Aucune ne te convient ? Touche **Aucune de ces dates**.",
           ],
@@ -593,7 +593,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Les sondages où tu dois encore voter sont sur l’accueil, dans **À vous** ; les admins y voient aussi les propositions des membres. Ta propre proposition n’est pas sur l’accueil : elle est en haut de **Calendrier**, avec toutes les propositions et tous les sondages ouverts. Ils suivent le filtre des groupes.",
+          text: "Les sondages où tu dois encore voter sont sur l’accueil, dans **À toi** ; les admins y voient aussi les propositions des membres. Ta propre proposition n’est pas sur l’accueil : elle est en haut de **Calendrier**, avec toutes les propositions et tous les sondages ouverts. Ils suivent le filtre des groupes.",
         },
         {
           type: "roles",
@@ -836,7 +836,7 @@ const together: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Les remplaçants ne sont pas membres du groupe : ils ne sont dans aucune discussion de groupe, d’événement ou privée. Le groupe les contacte par des demandes de remplacement (« Demander dans l’app »), et ils répondent dans Dates de remplaçant. Voir [[deputy-in-the-app]]." },
+            { role: "deputy", text: "Les remplaçants ne sont pas membres du groupe : ils ne sont dans aucune discussion de groupe, d’événement ou privée. Le groupe les contacte par des demandes de remplacement (« Demander dans l’app »), et ils répondent dans Remplacements. Voir [[deputy-in-the-app]]." },
           ],
         },
         {
@@ -880,7 +880,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "L’en-tête d’une discussion privée affiche **En ligne** ou **Hors ligne**. Les discussions de groupe affichent « {count} membres · {count} en ligne » : touche-le (ou **Options**, puis **Personnes dans cette discussion**) pour voir tout le monde dans la discussion, qui est admin et qui est en ligne. Dans une discussion d’événement, chaque personne affiche aussi sa réponse au gig.",
+          text: "L’en-tête d’une discussion privée affiche **En ligne** ou **Hors ligne**. Les discussions de groupe affichent « {count} membres · {count} en ligne » : touche-le (ou **Options**, puis **Personnes dans cette discussion**) pour voir tout le monde dans la discussion, qui est admin et qui est en ligne. Dans une discussion d’événement, chaque personne affiche aussi sa réponse au concert.",
         },
       ],
     },

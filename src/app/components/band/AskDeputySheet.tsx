@@ -476,7 +476,7 @@ export const AskDeputySheet: React.FC<{
       tone="light"
       open={open}
       onClose={onClose}
-      overline={member ? `${t('Replacing {name}', { name: member.name })}${role ? ` · ${role}` : ''}` : ctx.eventTitle}
+      overline={member ? `${t('Replacing {name}', { name: member.name })}${role ? ` · ${instrumentText(role)}` : ''}` : ctx.eventTitle}
       title={t('Find a sub')}
       zIndex={120}
     >

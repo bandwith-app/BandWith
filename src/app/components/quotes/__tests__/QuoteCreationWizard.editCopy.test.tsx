@@ -1,0 +1,242 @@
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, cleanup, fireEvent, act, waitFor, within } from '@testing-library/react';
+
+// Editing a quote already saved kept nothing on the device: edited with no signal and
+// the app closed by the phone, the edit was gone. And a custom request typed and not
+// added yet was lost with it, on a new quote too. Made-up client (New York).
+
+vi.mock('@/lib/haptics', () => ({
+  haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] }, refreshMembers: vi.fn() }),
+  useOptionalBand: () => ({ selectedBand: { id: 'b1', name: 'Hudson Line', members: [] } }),
+}));
+vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u-me' } }) }));
+vi.mock('@/lib/supabase', () => ({ supabase: {} }));
+const server = vi.hoisted(() => ({ quote: null as null | Record<string, unknown> }));
+vi.mock('@/lib/services/quotes', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/quotes')>()),
+  getQuote: vi.fn(async () => ({ data: server.quote, error: server.quote ? null : new Error('offline') })),
+  dbQuoteToAppQuote: (q: unknown) => q,
+}));
+vi.mock('@/lib/services/pricing', async (orig) => {
+  const real = (await orig()) as Record<string, unknown> & { DEFAULT_BAND_PRICING: object };
+  return { ...real, getBandPricing: vi.fn(async () => ({ ...real.DEFAULT_BAND_PRICING, country: 'US', currency: 'USD' })) };
+});
+vi.mock('@/app/components/ui/TimePicker', () => ({ TimePicker: () => null }));
+vi.mock('@/lib/services/location', () => ({ calculateTravelDistance: vi.fn(async () => null), venueFields: () => ({}) }));
+vi.mock('@/lib/recentVenues', async (orig) => ({
+  ...(await orig<typeof import('@/lib/recentVenues')>()),
+  getRecentVenues: async () => [],
+}));
+vi.mock('@/app/components/composer/Composer', async (orig) => ({
+  ...(await orig<typeof import('@/app/components/composer/Composer')>()),
+  useComposerLayout: () => ({ composer: false, landscape: false }),
+}));
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { QuoteCreationWizard } from '../QuoteCreationWizard';
+import { listFormDraftKeys } from '@/lib/formDraft';
+
+afterEach(() => {
+  cleanup();
+  localStorage.clear();
+  server.quote = null;
+});
+
+const saved = {
+  id: 'q1',
+  quoteNumber: 'Q-2026-0012',
+  status: 'SENT' as const,
+  clientName: 'Maya Chen',
+  clientEmail: 'maya@example.com',
+  clientPhone: '',
+  eventName: 'Chen wedding',
+  eventType: 'wedding' as const,
+  eventDate: '2027-06-12',
+  eventTimeStart: '19:00',
+  venueName: 'The Loft, Brooklyn',
+  baseFee: 2400,
+  currency: 'USD',
+  soundIncluded: true,
+  soundFee: 900,
+  updatedAt: '2026-11-16T10:00:00Z',
+};
+
+const settle = (ms = 60) => act(async () => void (await new Promise((r) => setTimeout(r, ms))));
+
+async function edit(quote: Record<string, unknown> = saved, onCreate: (...a: unknown[]) => unknown = vi.fn()) {
+  const onClose = vi.fn();
+  const onReloaded = vi.fn();
+  const utils = render(<QuoteCreationWizard initialData={quote as never} onClose={onClose} onCreate={onCreate as never} onReloaded={onReloaded} />);
+  await screen.findByText(/Editing/);
+  await settle();
+  return { onClose, onCreate: onCreate as ReturnType<typeof vi.fn>, onReloaded, ...utils };
+}
+const setName = (from: string, to: string) => fireEvent.change(screen.getByDisplayValue(from), { target: { value: to } });
+/** The phone closes the app: no question asked, the page is just gone. */
+const killApp = async (unmount: () => void) => {
+  act(() => void window.dispatchEvent(new Event('pagehide')));
+  unmount();
+  await settle();
+};
+const goOn = async () => {
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue your changes' }));
+  await screen.findByTestId('quote-draft-restored');
+  await settle();
+};
+
+/** Save in "Save your changes?", not the form's own. */
+const saveInQuestion = async () => {
+  const ask = await screen.findByRole('dialog', { name: 'Save your changes?' });
+  fireEvent.click(within(ask).getByRole('button', { name: /^Save/ }));
+};
+
+describe('editing a saved quote keeps a copy on the device', () => {
+  it('app closed: it opens as saved, offers the changes, and they come back and save', async () => {
+    const first = await edit();
+    setName('Maya Chen', 'Maya Chen-Park');
+    await killApp(first.unmount);
+
+    const { onCreate, onClose } = await edit();
+    expect(screen.getByDisplayValue('Maya Chen')).toBeTruthy();
+    expect(screen.getByText(/You have unsaved changes from/)).toBeTruthy();
+    await goOn();
+    expect(screen.getByDisplayValue('Maya Chen-Park')).toBeTruthy();
+    expect(screen.queryByTestId('quote-changed-since')).toBeNull();
+
+    // X still asks, and Save sends them, with the charges left alone as they were.
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await saveInQuestion();
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    expect(onCreate.mock.calls[0][0]).toMatchObject({ id: 'q1', clientName: 'Maya Chen-Park', soundIncluded: true, soundFee: 900 });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(listFormDraftKeys('quote-edit')).toEqual([]);
+  });
+
+  it('nothing changed, or discarded: nothing is kept', async () => {
+    const first = await edit();
+    await killApp(first.unmount);
+    expect(listFormDraftKeys('quote-edit')).toEqual([]);
+
+    const second = await edit();
+    setName('Maya Chen', 'Maya C');
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Discard/ }));
+    await waitFor(() => expect(second.onClose).toHaveBeenCalled());
+    second.unmount();
+    expect(listFormDraftKeys('quote-edit')).toEqual([]);
+  });
+
+  it('another quote never offers it, and a new one neither', async () => {
+    const first = await edit();
+    setName('Maya Chen', 'Maya Chen-Park');
+    await killApp(first.unmount);
+
+    const other = await edit({ ...saved, id: 'q2', clientName: 'Theo Brooks' });
+    expect(screen.queryByRole('button', { name: 'Continue your changes' })).toBeNull();
+    other.unmount();
+    render(<QuoteCreationWizard onClose={vi.fn()} onCreate={vi.fn()} />);
+    await screen.findByText('New quote');
+    await settle();
+    expect(screen.queryByText(/unsaved/)).toBeNull();
+  });
+
+  it('changed meanwhile on another phone: the saved quote stays, what only you changed comes back, the rest is shown', async () => {
+    const first = await edit();
+    setName('Maya Chen', 'Maya Chen-Park');
+    setName('The Loft, Brooklyn', 'Pier 60');
+    await killApp(first.unmount);
+
+    // The list on this phone is still the old one: the server has the newer quote.
+    server.quote = { ...saved, venueName: 'Terrace 5, Queens', eventDate: '2027-06-19', updatedAt: '2026-11-16T12:00:00Z' };
+    const { onCreate, onReloaded } = await edit();
+    await goOn();
+    expect(onReloaded).toHaveBeenCalledWith(server.quote);
+    expect(screen.getByDisplayValue('Maya Chen-Park')).toBeTruthy();
+    expect(screen.getByDisplayValue('Terrace 5, Queens')).toBeTruthy();
+    const note = screen.getByTestId('quote-changed-since');
+    expect(note.textContent).toMatch(/Date/);
+    expect(note.textContent).toMatch(/Place/);
+    expect(note.textContent).toMatch(/Pier 60/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await saveInQuestion();
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    expect(onCreate.mock.calls[0][0]).toMatchObject({ clientName: 'Maya Chen-Park', venueName: 'Terrace 5, Queens', eventDate: '2027-06-19' });
+  });
+
+  it('typed again without opening the copy: the first copy is still there', async () => {
+    const first = await edit();
+    setName('Maya Chen', 'Maya Chen-Park');
+    await killApp(first.unmount);
+    const second = await edit();
+    setName('Maya Chen', 'Maya B. Chen');
+    await killApp(second.unmount);
+    expect(listFormDraftKeys('quote-edit')).toHaveLength(2);
+  });
+
+  it('back to the saved quote: the changes wait', async () => {
+    const first = await edit();
+    setName('Maya Chen', 'Maya Chen-Park');
+    await killApp(first.unmount);
+    await edit();
+    await goOn();
+    fireEvent.click(screen.getByRole('button', { name: 'See it as saved' }));
+    await screen.findByRole('button', { name: 'Continue your changes' });
+    expect(screen.getByDisplayValue('Maya Chen')).toBeTruthy();
+  });
+});
+
+describe('a custom request still being typed', () => {
+  const typeLine = async () => {
+    fireEvent.click(within(screen.getByTestId('quote-lineup')).getAllByRole('button')[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Custom request' }));
+    fireEvent.change(screen.getByLabelText('Request name'), { target: { value: 'Ceremony string duo' } });
+    fireEvent.change(screen.getByLabelText('Price'), { target: { value: '450' } });
+  };
+  const back = () => {
+    expect((screen.getByLabelText('Request name') as HTMLInputElement).value).toBe('Ceremony string duo');
+    expect((screen.getByLabelText('Price') as HTMLInputElement).value).toBe('450');
+    // On screen, not behind a folded part.
+    expect(screen.getByLabelText('Request name').closest('[hidden]')).toBeNull();
+  };
+
+  it('new quote: it is there when the app opens again', async () => {
+    const first = render(<QuoteCreationWizard onClose={vi.fn()} onCreate={vi.fn()} />);
+    await screen.findByText('New quote');
+    await settle();
+    await typeLine();
+    await killApp(first.unmount);
+    render(<QuoteCreationWizard onClose={vi.fn()} onCreate={vi.fn()} />);
+    await screen.findByText('New quote');
+    await settle();
+    back();
+  });
+
+  it('saved quote: it is there after Continue, and Save waits for Add or Cancel', async () => {
+    const first = await edit();
+    await typeLine();
+    await killApp(first.unmount);
+    const { onCreate } = await edit();
+    await goOn();
+    back();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await saveInQuestion();
+    await settle();
+    expect(onCreate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await saveInQuestion();
+    await waitFor(() => expect(onCreate).toHaveBeenCalled());
+    expect((onCreate.mock.calls[0][0] as { customItems: { name: string }[] }).customItems.map((i) => i.name)).toEqual(['Ceremony string duo']);
+  });
+});

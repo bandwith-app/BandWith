@@ -65,6 +65,31 @@ describe('memberStatsFromRows', () => {
   });
 });
 
+// 339: a repeating rehearsal is one row on its first date; the server counts each night that happened.
+describe('a rehearsal that repeats', () => {
+  const nights = ['2026-10-26', '2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'];
+  const weekly = (answer: string, extra = {}): MemberEventRow => ({
+    user_id: 'a', answer, event_date: '2026-10-26', event_type: 'rehearsal', event_status: 'confirmed', nights, ...extra,
+  });
+  const count = (rows: MemberEventRow[], member = {}) => memberStatsFromRows(rows, [{ user_id: 'a', ...member }], '2026-11-16')[0];
+
+  it('counts each night before today', () => {
+    expect(count([weekly('confirmed')]).rehearsals).toBe(3);
+    expect(count([weekly('confirmed', { event_status: 'cancelled' })]).rehearsals).toBe(0);
+  });
+  it('counts a member only from the day they joined to the day they left', () => {
+    expect(count([weekly('confirmed')], { joined_at: '2026-11-01T12:00:00' }).rehearsals).toBe(2);
+    expect(count([weekly('confirmed')], { left_at: '2026-11-03T12:00:00' }).rehearsals).toBe(2);
+  });
+  it('still waits for an answer while a night is ahead', () => {
+    expect(count([weekly('pending')]).pending).toBe(1);
+    expect(count([weekly('pending', { nights: nights.slice(0, 3) })]).pending).toBe(0);
+  });
+  it('one that does not repeat counts once, as before', () => {
+    expect(count([weekly('confirmed', { nights: null })]).rehearsals).toBe(1);
+  });
+});
+
 describe('orderMemberStats', () => {
   const row = (user_id: string, name: string, played: number, extra = {}) => ({
     user_id, name, is_active: true, gigs_played: played, gigs_upcoming: 0, rehearsals: 0, declined: 0, pending: 0, earned: 0, paid: 0, sent: 0, ...extra,

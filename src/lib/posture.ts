@@ -482,4 +482,4 @@ export function updatePosture(result: PostureResult): void {
 }
 
 // Keep awake (Stage, floor wedge, practising a song) lives in ./keepAwake.
-export { holdKeepAwake, setKeepAwake, useKeepAwake } from './keepAwake';
+export { holdKeepAwake, useKeepAwake } from './keepAwake';

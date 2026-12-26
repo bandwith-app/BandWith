@@ -110,6 +110,7 @@ export const LinesTiming: React.FC<Props> = ({ edit, clock }) => {
         <SyncLinesSheet
           songId={loaded.id || undefined}
           recording={recordingKey(source)}
+          picked={!!source && typeof source !== 'string'}
           songTitle={draft.title}
           doneLabel={t('Done')}
           lyrics={draft.lyrics}

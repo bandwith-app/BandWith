@@ -147,7 +147,7 @@ export function deputyCoverage<D extends CoverageDeputy>(
 }
 
 /** Instrument names the app translates (the chips in profile and onboarding, plus roles). */
-const LABELS = ['Vocals', 'Guitar', 'Bass', 'Drums', 'Keys', 'Sax', 'Piano', 'Trumpet', 'Violin', 'Cello', 'DJ', 'Producer', 'Percussion', 'Trombone', 'Double bass', 'Band leader', 'Other'];
+const LABELS = ['Vocals', 'Guitar', 'Bass', 'Drums', 'Keys', 'Sax', 'Piano', 'Trumpet', 'Violin', 'Cello', 'DJ', 'Producer', 'Percussion', 'Trombone', 'Double bass', 'Saxophone', 'Band leader', 'Musician', 'Member', 'Other'];
 const LABEL_BY_FOLD = new Map(LABELS.map((l) => [fold(l), l]));
 const SEPARATOR = /(\s*[·,/;&+|]\s*)/;
 

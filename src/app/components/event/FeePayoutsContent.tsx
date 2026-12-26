@@ -11,6 +11,7 @@ import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
 import { useT } from '@/lib/i18n';
+import { instrumentText } from '@/lib/instruments';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { spot } from '@/lib/spotlight';
 import type { FeeState } from '@/lib/feeSet';
@@ -344,7 +345,7 @@ export const FeePayoutsContent: React.FC<{
 
       {isAdmin && paidSupported && members.length > 0 && dueTotal > 0 && !someNotRead && (
         <div className="flex items-center justify-between gap-3 rounded-[20px] px-4 py-3 bg-card" data-testid="payouts-total">
-          <span className="bw-label-sm">{gigAhead ? `${t('COMING UP')} · ${due.length}` : t('PAYOUTS DUE · {count}', { count: due.length })}</span>
+          <span className="bw-label-sm">{gigAhead ? `${t('COMING UP', { context: 'payouts' })} · ${due.length}` : t('PAYOUTS DUE · {count}', { count: due.length })}</span>
           <span className="bw-label-md tabular-nums">{formatMoney(dueTotal)}</span>
         </div>
       )}
@@ -507,7 +508,7 @@ export const FeePayoutsContent: React.FC<{
             <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-2.5 min-h-[56px]">
               <span className="min-w-0 flex flex-col">
                 <span className={PERSON_NAME}>{s.name}</span>
-                <span className="bw-body-sm text-muted-foreground break-words">{s.role ? t('Sub · {role}', { role: s.role }) : t('Sub')}</span>
+                <span className="bw-body-sm text-muted-foreground break-words">{s.role ? t('Sub · {role}', { role: instrumentText(s.role) }) : t('Sub')}</span>
               </span>
               {s.fee > 0 ? <span className="bw-label-md tabular-nums shrink-0">−{formatMoney(s.fee)}</span> : noFee}
             </div>

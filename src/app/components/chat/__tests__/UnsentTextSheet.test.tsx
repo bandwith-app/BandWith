@@ -1,5 +1,6 @@
 // Text typed for a chat that was gone before it could be sent: shown with Copy,
 // over whatever is open, and off the phone only with Done.
+import { holdKeepAwake } from '@/lib/keepAwake';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { listChatOutbox, putChatOutbox } from '@/lib/chatOutbox';
@@ -18,7 +19,6 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
-  delete document.documentElement.dataset.bwKeepAwake;
 });
 
 it('says why, copies the text, and Done takes it off the phone', async () => {
@@ -49,11 +49,11 @@ it('closed without Done: not shown again now, still on the phone', async () => {
 });
 
 it('playing Live: it waits for the end', async () => {
-  document.documentElement.dataset.bwKeepAwake = '1';
+  const live = holdKeepAwake();
   render(<UnsentTextSheet userId="me" />);
   tell();
   expect(screen.queryByRole('dialog')).toBeNull();
-  delete document.documentElement.dataset.bwKeepAwake;
+  live();
   await screen.findByRole('dialog', { name: 'Message not sent' });
 });
 

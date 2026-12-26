@@ -219,7 +219,7 @@ export const StageV2Strip: React.FC<{
                   </span>
                 )}
                 <span data-v2-strip-next className="flex items-center gap-1 min-w-0 max-w-full">
-                  <span className="min-w-0 [overflow-wrap:anywhere]">{line.next ? `${t('Next')} · ${line.next.title}` : t('Last song')}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{line.next ? `${t('Next', { context: 'song' })} · ${line.next.title}` : t('Last song')}</span>
                   <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
                 </span>
               </span>
@@ -768,7 +768,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
               <span role="radiogroup" aria-label={t('Show the next chord')} className="flex gap-1 p-1 rounded-full bg-white/5">
                 {(
                   [
-                    ['off', t('Off')],
+                    ['off', t('Off', { context: 'choice' })],
                     ['half', t('½ beat')],
                     ['one', t('1 beat')],
                   ] as const
@@ -849,7 +849,7 @@ const Dot: React.FC<{ on: boolean; accent: string; label: string }> = ({ on, acc
   <span className={cn('inline-flex items-center gap-1.5 min-h-9 px-3 rounded-full border', on ? 'text-white' : 'text-white/40 border-white/20')} style={on ? { borderColor: `${accent}80` } : undefined}>
     <span aria-hidden className="w-2 h-2 rounded-full" style={{ backgroundColor: on ? accent : 'rgba(255,255,255,0.3)' }} />
     {label}
-    <span className="sr-only">{on ? ` · ${t('On')}` : ` · ${t('Off')}`}</span>
+    <span className="sr-only">{on ? ` · ${t('On', { context: 'connection' })}` : ` · ${t('Off', { context: 'connection' })}`}</span>
   </span>
   );
 };

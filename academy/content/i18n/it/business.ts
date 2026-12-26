@@ -76,7 +76,7 @@ const business: AreaText = {
             ["Set extra e aggiunte", "**Formazione**, gli extra del tuo catalogo, un tocco ciascuno. Le voci per persona seguono la dimensione della formazione; quelle al km seguono la distanza."],
             ["Voci personalizzate", "**Formazione**, **Richiesta personalizzata**: scrivi **Nome della richiesta**, **Prezzo** e **Quantità** e tocca **Aggiungi**; tocca la nuova etichetta per cambiarla o usa **Rimuovi**. Oppure in **Trasferta, audio e hotel**, sotto **Set scelti e voci personalizzate**: **Aggiungi voce** aggiunge una riga vuota, con prezzo 0: scrivi **Nome della voce**, **Quantità** e **Prezzo**. **Rimuovi voce** la elimina."],
             ["Audio e luci", "**Trasferta, audio e hotel**, **Produzione audio e luci**: **Incluso nella base** o **Costo a parte**, livello **PA standard**, **PA pro** o **PA cliente**, e il **Costo produzione**."],
-            ["Viaggio", "Quando scegli **Luogo**, l’app calcola la distanza di sola andata dalla vostra sede e la mostra nella riga **Viaggio**. **Da def.** azzera la distanza. In **Trasferta, audio e hotel**, sotto **Viaggio e trasporto**, scegli **Incluso**, **Costo a parte** o **Dal cliente**, e correggi la distanza o il **Costo viaggio**. Lì **Dalla sede della band:** dice da dove parte la distanza, e **Cambia** apre **Viaggio e audio** nel listino per spostarla."],
+            ["Viaggio", "Quando scegli **Luogo**, l’app calcola la distanza di sola andata dalla sede della band e la mostra nella riga **Viaggio**. **Da def.** azzera la distanza. In **Trasferta, audio e hotel**, sotto **Viaggio e trasporto**, scegli **Incluso**, **Costo a parte** o **Dal cliente**, e correggi la distanza o il **Costo viaggio**. Lì **Dalla sede della band:** dice da dove parte la distanza, e **Cambia** apre **Viaggio e audio** nel listino per spostarla."],
             ["Alloggio", "**Hotel e alloggio**: **Incluso**, **Costo a parte**, **Hotel cliente** o **Non serve**, con **Camere**, **Notti** e il prezzo **A camera, a notte**: l’hotel costa camere × notti × quel prezzo (5 camere × 3 notti × 40 $ = 600 $). Con **Incluso** o **Hotel cliente** il preventivo lo dice."],
           ],
         },
@@ -122,7 +122,7 @@ const business: AreaText = {
         },
         { type: "p", text: "I totali si calcolano allo stesso modo sullo schermo, nel PDF, nella pagina del cliente e nel database: subtotale, meno lo sconto, più l’IVA, poi l’acconto come quota del totale." },
         { type: "p", text: "La pagina del cliente e il PDF elencano le **Condizioni della prenotazione** che hai scelto: la politica di cancellazione e cosa comporta per il rimborso, come può pagare il cliente e l’alloggio (incluso, a carico del cliente o prenotato dal cliente)." },
-        { type: "note", tone: "tip", text: "Quando il cliente accetta, la sua pagina mostra come pagare l’acconto: le tue coordinate bancarie con i pulsanti per copiarle, una causale come Q-2026-0014 · Acconto e il tuo link di pagamento Stripe, se l’hai impostato (lo stampa anche il PDF). Senza coordinate bancarie né link di pagamento, la pagina dice invece che manderai tu i dati per pagare. Quando arrivano i soldi, tocca **Segna acconto ricevuto** sul preventivo accettato e scegli come sono arrivati. Il foglio dice se il concerto è confermato; se non lo è ancora, **Riprova** lo conferma. Il preventivo mostra poi l’acconto come ricevuto, con la data; nel foglio, **Cambia** corregge l’importo o lo segna come non ricevuto." },
+        { type: "note", tone: "tip", text: "Quando il cliente accetta, la sua pagina mostra come pagare l’acconto: le tue coordinate bancarie con i pulsanti per copiarle, una causale come Q-2026-0014 · Acconto e il tuo link di pagamento Stripe, se l’hai impostato (lo stampa anche il PDF). Senza coordinate bancarie né link di pagamento, la pagina dice invece che manderai tu i dati per pagare. Quando arrivano i soldi, tocca **Segna acconto ricevuto** sul preventivo accettato e scegli come sono arrivati. Il foglio dice se il gig è confermato; se non lo è ancora, **Riprova** lo conferma. Il preventivo mostra poi l’acconto come ricevuto, con la data; nel foglio, **Cambia** corregge l’importo o lo segna come non ricevuto." },
       ],
     },
     {
@@ -495,8 +495,8 @@ const business: AreaText = {
       body: [
         { type: "steps", title: "Invia il saldo", items: [
           "Apri il gig nato dal preventivo accettato e tocca **SALDO FINALE** nella scheda del compenso (oppure, sul preventivo accettato, **Chiedi il saldo** o **Apri** sulla riga del saldo).",
-          "Controlla l’importo: il totale accettato, meno l’acconto ricevuto, meno **Altri pagamenti ricevuti**. Se il compenso del gig è diverso dal preventivo, tocca **Usa il compenso del concerto** o **Usa il totale del preventivo**.",
-          "Scegli la scadenza: **Il giorno del concerto**, **7 giorni dopo**, **14 giorni dopo** o **Scegli una data**.",
+          "Controlla l’importo: il totale accettato, meno l’acconto ricevuto, meno **Altri pagamenti ricevuti**. Se il compenso del gig è diverso dal preventivo, tocca **Usa il compenso del gig** o **Usa il totale del preventivo**.",
+          "Scegli la scadenza: **Il giorno del gig**, **7 giorni dopo**, **14 giorni dopo** o **Scegli una data**.",
           "Scegli i modi di pagamento: **Bonifico**, **Carta · link Stripe** e **Contanti**, con una nota facoltativa.",
           "Tocca **Invia per email**, oppure mandalo su **WhatsApp** o con **Copia link**. **Anteprima** apre la pagina del cliente.",
         ] },

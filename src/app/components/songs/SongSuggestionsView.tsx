@@ -1060,7 +1060,7 @@ const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gon
   if (song.lyrics?.trim()) rows.push({ key: 'lyrics', icon: <BookOpen className="w-5 h-5" />, label: t('Lyrics'), action: t('Open', { context: 'verb' }), onClick: () => openLyrics({ ...doc, view: 'lyrics' }) });
   if (song.chord_chart)
     rows.push({ key: 'chords', icon: <Music2 className="w-5 h-5" />, label: t('Chord chart'), action: t('Open', { context: 'verb' }), onClick: () => openLyrics({ ...doc, chart: song.chord_chart, view: 'structure' }) });
-  if (song.chart_url) rows.push({ key: 'chart', icon: <FileText className="w-5 h-5" />, label: t('Chart'), action: t('Open', { context: 'verb' }), onClick: () => void open(song.chart_url, t('Chart')) });
+  if (song.chart_url) rows.push({ key: 'chart', icon: <FileText className="w-5 h-5" />, label: t('Chart', { context: 'file' }), action: t('Open', { context: 'verb' }), onClick: () => void open(song.chart_url, t('Chart', { context: 'file' })) });
   if (song.audio_url)
     rows.push({
       key: 'audio',

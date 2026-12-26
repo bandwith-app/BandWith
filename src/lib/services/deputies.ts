@@ -1,6 +1,7 @@
 import { keptRead } from '../offline/keptCopy';
 import { supabase } from '@/lib/supabase';
-import { t } from '@/lib/i18n';
+import { getLocale, t } from '@/lib/i18n';
+import { instrumentText } from '@/lib/instruments';
 import { instrumentKeys } from '@/lib/instruments';
 import { requireWritten } from '@/lib/saveAction';
 import { deleteBandRow } from './deleteRow';
@@ -394,12 +395,18 @@ export interface DeputyGigText {
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
+/** The part inside a sentence: small letters, but German names keep theirs. */
+const spokenPart = (role: string) => {
+  const said = instrumentText(role);
+  return getLocale() === 'de' ? said : said.toLowerCase();
+};
+
 /** The request text sent to a deputy. */
 export function deputyRequestText(o: DeputyGigText): string {
   return [
     t("Hi {name}, it's {band}.", { name: firstName(o.deputyName), band: o.bandName }),
     o.role
-      ? t('Are you available to play {role} with us at "{event}"?', { role: o.role.toLowerCase(), event: o.eventTitle })
+      ? t('Are you available to play {role} with us at "{event}"?', { role: spokenPart(o.role), event: o.eventTitle })
       : t('Are you available to play with us at "{event}"?', { event: o.eventTitle }),
     t('Date: {date}', { date: `${o.dateLabel}${o.timeLabel ? ` · ${o.timeLabel}` : ''}` }),
     o.venue ? t('Where: {venue}', { venue: o.venue }) : null,
@@ -414,7 +421,7 @@ const gigLines = (o: DeputyGigText) => [
   t('Date: {date}', { date: `${o.dateLabel}${o.timeLabel ? ` · ${o.timeLabel}` : ''}` }),
   o.loadInLabel ? t('Load-in: {time}', { time: o.loadInLabel }) : null,
   o.venue ? t('Where: {venue}', { venue: o.venue }) : null,
-  o.role ? t('Part: {role}', { role: o.role }) : null,
+  o.role ? t('Part: {role}', { role: instrumentText(o.role) }) : null,
   o.fee ? t('Fee: {fee}', { fee: o.fee }) : null,
 ];
 

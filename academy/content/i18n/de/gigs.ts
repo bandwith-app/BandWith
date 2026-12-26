@@ -1199,7 +1199,7 @@ const gigs: AreaText = {
           title: "Die Musiker bezahlen (Admins)",
           items: [
             "Öffne den Gig und tippe auf der Gagenkarte auf **GELD**. (Auf einem Tablet öffne den Tab **GELD**.)",
-            "Das Fenster mit dem Hinweis **Nur Admins** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem noch geschuldeten Betrag und **MUSIKER · {sent} GESENDET · {paid} ERHALTEN VON {total}**: „gesendet“ wartet noch auf das **Erhalten** des Musikers, „erhalten“ hat es schon.",
+            "Das Fenster mit dem Hinweis **Nur Admins** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem noch geschuldeten Betrag und **GAGEN · {sent} GESENDET · {paid} VON {total} ANGEKOMMEN**: „gesendet“ wartet noch auf das **Erhalten** des Musikers, „erhalten“ hat es schon.",
             "Direkt unter der Gage steht bei **Der Kunde** **Bezahlt** oder **Noch nicht bezahlt**. Wenn das Geld da ist, öffne **RESTBETRAG**, falls der Gig aus einem angenommenen Angebot stammt ([[final-balance]]), oder tippe auf **Als bezahlt markieren**, falls es kein Angebot gibt (**Rückgängig** macht es rückgängig).",
             "Die Musiker werden nach dem Kunden bezahlt. Vor dem Gig steht dort **ANTEILE GESPERRT**, bis der Kunde alles bezahlt hat. Danach steht dort „Der Kunde hat noch nicht bezahlt. Markiere die Zahlung, dann bezahle die Band.“", "Tippe neben einem Musiker, dem noch etwas zusteht, auf **Als gesendet markieren**: Der Button ist da, sobald der Kunde bezahlt hat. Es wird gefragt, wie und wann ([[how-a-musician-was-paid]]).", "In der Zeile steht dann zum Beispiel Gesendet · Zelle · 6. Dez., darunter **Noch nicht erhalten**. Sie wechselt zu Erhalten, wenn der Musiker auf **Erhalten** tippt.",
             "Oder tippe unter der Liste auf **Alle als gesendet markieren**, für alle Musiker, die zugesagt haben, eine Gage haben und noch nicht bezahlt sind. Die Zahlungsart wird dabei nicht notiert: Bearbeite eine Auszahlung, um sie zu ergänzen.",
@@ -1222,7 +1222,7 @@ const gigs: AreaText = {
           title: "Was die Gagenkarte zeigt",
           items: [
             "Admins: die **Band-Gage**, **Auszahlungen an Musiker ({count})**, die Ausgaben, die **Bandkasse** (was bei der Band bleibt, nach Auszahlungen und Ausgaben) und die **Anzahlung** mit ihrem Anteil und **bezahlt**. Tags: **ANZAHLUNG FÄLLIG** und **Noch offen** (Gage noch offen).",
-            "Mitglieder: **Deine Gage** und **DETAILS**, das **Deine Gage** mit deiner Auszahlung öffnet: **DEMNÄCHST** vor dem Gig, **OFFEN** danach. Sobald ein Admin dich bezahlt hat, steht dort wie und wann, mit einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist.",
+            "Mitglieder: **Deine Gage** und **DETAILS**, das **Deine Gage** mit deiner Auszahlung öffnet: **NACH DEM GIG** vor dem Gig, **OFFEN** danach. Sobald ein Admin dich bezahlt hat, steht dort wie und wann, mit einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist.",
           ],
         },
         {
@@ -1409,13 +1409,13 @@ const gigs: AreaText = {
     {
       id: "gig-residency",
       title: "Eine Residency anlegen",
-      summary: "Jede Woche dieselbe Location: alle Abende auf einmal, eine Einladung fürs Line-up, eine Karte im Kalender.",
+      summary: "Jede Woche dieselbe Location: alle Abende auf einmal, eine Einladung für die Besetzung, eine Karte im Kalender.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Residency", "jeden Freitag", "wöchentlicher Gig", "wiederkehrender Gig", "Hausband", "feste Location"],
       related: ["create-a-gig", "gig-lineup-and-fees", "find-a-deputy", "fee-and-payouts-on-a-gig"],
       body: [
-        { type: "p", text: "Eine Residency ist eine Reihe von Gigs in derselben Location an denselben Tagen, zum Beispiel jeden Freitag und Samstag im Blue Note vom 19. Dezember bis 28. März. Jeder Abend ist ein echter Gig mit eigenem Line-up, eigener Setlist und eigener Bezahlung: Du kannst einen Abend ändern, ohne die anderen anzufassen." },
+        { type: "p", text: "Eine Residency ist eine Reihe von Gigs in derselben Location an denselben Tagen, zum Beispiel jeden Freitag und Samstag im Blue Note vom 19. Dezember bis 28. März. Jeder Abend ist ein echter Gig mit eigener Besetzung, eigener Setlist und eigener Bezahlung: Du kannst einen Abend ändern, ohne die anderen anzufassen." },
         {
           type: "steps",
           title: "Eine Residency anlegen (Admins)",
@@ -1424,7 +1424,7 @@ const gigs: AreaText = {
             "Such die **Location**, wähl die Tage (zum Beispiel Freitag und Samstag) und stell Beginn und Ende ein.",
             "Der erste Abend beginnt heute; ändere **Von** bei Bedarf. Dann wähl, wann sie endet: **Ein letztes Datum** oder **Eine Anzahl Abende**.",
             "Schalte unter **Was braucht dieser Gig?** **Rider & Bühne** oder **Vertrag** ab, wenn die Abende ohne auskommen. Das gilt für alle Abende, auch für die, die du später mit **Verlängern** hinzufügst.",
-            "Das Line-up startet mit dem üblichen der Band, wie bei einem neuen Gig; hak an, wer spielt, und prüf die Gage pro Abend jeder Musikerin und jedes Musikers. Admins können auch angeben, was die Location pro Abend zahlt.",
+            "Die Besetzung startet mit der üblichen der Band, wie bei einem neuen Gig; hak an, wer spielt, und prüf die Gage pro Abend jeder Musikerin und jedes Musikers. Admins können auch angeben, was die Location pro Abend zahlt.",
             "Prüf die Zusammenfassung, zum Beispiel „29 Abende · jeden Fr. und Sa. · 19. Dez. – 27. März · Blue Note“, und tippe auf den Button, der alle Abende anlegt.",
           ],
         },
@@ -1433,7 +1433,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Was die Band sieht",
           items: [
-            "Alle im Line-up bekommen eine einzige Einladung für alle Abende, nur mit der eigenen Gage.",
+            "Alle in der Besetzung bekommen eine einzige Einladung für alle Abende, nur mit der eigenen Gage.",
             "Sie antworten einmal: **An allen Abenden dabei** oder **Manche Abende kann ich nicht**, um die Abende anzuhaken, die nicht gehen. An diesen Abenden sehen Admins, wie sie eine Vertretung finden, wie bei jedem Gig ([[find-a-deputy]]).",
             "Die Kalenderliste zeigt die Residency als eine einzige Karte: „Residency“, ihre Tage (Fr. und Sa.) mit dem Wiederholungs-Symbol, den nächsten Abend und die zwei danach. Die Startseite zeigt nur ihren nächsten Abend. Ein Abend, der Aufmerksamkeit braucht (jemand fehlt, noch keine Vertretung), erscheint für sich. Jeder Abend trägt im Kalender das Wiederholungs-Symbol.",
           ],
@@ -1443,8 +1443,8 @@ const gigs: AreaText = {
           title: "Die Residency ändern (Admins)",
           items: [
             "Tippe in der Kalenderliste auf die Karte der Residency oder auf **Teil einer Residency: alle Abende ansehen** an einem ihrer Abende.",
-            "**Alle kommenden Abende bearbeiten** ändert Uhrzeit, Line-up oder Gagen. Vor dem Speichern steht dort, wie viele Abende sich ändern und wie viele einzeln bearbeitete ihre eigenen Werte behalten.",
-            "**Absagen** neben einem Abend sagt nur diesen ab: Du siehst **Rückgängig**, und danach bietet der Abend **Wieder ansetzen** an. **Vorzeitig beenden** fragt nach dem Datum für **Letzter Abend** und sagt dann, wie viele Abende abgesagt und wie viele Leute informiert werden; **Residency beenden** sagt die Abende danach ab und behält die vergangenen. **Verlängern** fügt Abende mit denselben Tagen, derselben Uhrzeit und demselben Line-up hinzu.",
+            "**Alle kommenden Abende bearbeiten** ändert Uhrzeit, Besetzung oder Gagen. Vor dem Speichern steht dort, wie viele Abende sich ändern und wie viele einzeln bearbeitete ihre eigenen Werte behalten.",
+            "**Absagen** neben einem Abend sagt nur diesen ab: Du siehst **Rückgängig**, und danach bietet der Abend **Wieder ansetzen** an. **Vorzeitig beenden** fragt nach dem Datum für **Letzter Abend** und sagt dann, wie viele Abende abgesagt und wie viele Leute informiert werden; **Residency beenden** sagt die Abende danach ab und behält die vergangenen. **Verlängern** fügt Abende mit denselben Tagen, derselben Uhrzeit und derselben Besetzung hinzu.",
             "Gagen kannst du mit Komma oder Punkt eingeben (150,50 oder 150.50). Vor dem Speichern zeigt jede Änderung den alten und den neuen Wert, etwa $140 → $150.50.",
             "Alle Betroffenen bekommen eine Nachricht zur Änderung, nicht eine pro Abend.",
           ],
@@ -1475,7 +1475,7 @@ const gigs: AreaText = {
           items: [
             "Öffne den Gig und tippe auf die Karte **BESETZUNG**, um **Besetzung · {count}** zu öffnen.",
             "Tippe neben einem Musiker, der abgesagt hat, auf **Vertretung finden**. Es gibt ihn auch unter **ÄNDERN** in der Besetzung, wo jeder Name seine Antwort zeigt und wer nicht kann, **Kann nicht** anzeigt.",
-            "Das Fenster **Ersatz für {name}** listet die Vertretungen der Band auf, das gleiche Instrument zuerst, mit ihrer üblichen Gage.",
+            "Das Fenster **Vertretung für {name}** listet die Vertretungen der Band auf, das gleiche Instrument zuerst, mit ihrer üblichen Gage.",
             "Für eine Vertretung mit BandWith tippe auf **In der App anfragen**: Sie bekommt eine Mitteilung.",
             "Allen anderen schickst du die Anfrage per Nachricht (WhatsApp, Nachrichten oder Mail, mit ausgefüllten Details) oder per **Link kopieren**. Die Vertretung antwortet mit einem Tipp, ganz ohne App, und du bekommst eine Mitteilung.",
           ],
@@ -1484,7 +1484,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Die Antworten verfolgen",
           items: [
-            "Unter **Angefragte Aushilfen** im Besetzungsfenster: jede Vertretung, wen sie ersetzt, und **Angefragt · noch keine Antwort**, **Angenommen**, **Gibt später Bescheid** oder **Kann nicht**.",
+            "Unter **Angefragte Vertretungen** im Besetzungsfenster: jede Vertretung, wen sie ersetzt, und **Angefragt · noch keine Antwort**, **Angenommen**, **Gibt später Bescheid** oder **Kann nicht**.",
             "Ändert sich der Gig, nachdem eine Vertretung geantwortet hat, zeigt die Zeile **Nach der Antwort geändert · Update senden**. Öffne sie und schick **Update senden** (oder **Update in der App**). BandWith informiert sie über ein neues Datum, eine neue Uhrzeit oder Location bereits von selbst: per Push in der App oder per E-Mail, wenn die Vertretung kein Konto hat.",
             "Nach einer Zusage kannst du eine Zusammenfassung schicken (**Zusammenfassung senden** / **Zusammenfassung in der App**).",
             "**Anfrage absagen** zieht eine Anfrage zurück (bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst). Änderst du Datum, Zeiten oder Ort, schreibt BandWith den Vertretungen ohne Konto per E-Mail und sagt es dir. Für alle, die die E-Mail nicht erreicht, bereitet BandWith eine Nachricht vor, die du selbst schickst (**… Bescheid geben**). Beim Speichern siehst du, wie viele Leute in der App informiert wurden. Bevor du einen Gig mit gebuchten Vertretungen ohne Konto und ohne E-Mail löschst, bittet dich BandWith, sie zuerst zu informieren.",

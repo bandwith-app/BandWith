@@ -132,7 +132,7 @@ export interface TapState {
 
 export const TAP_START: TapState = { taps: [] };
 
-export type TapAction = { type: 'tap'; ms: number; total: number } | { type: 'undo' } | { type: 'back'; to: number } | { type: 'reset' };
+export type TapAction = { type: 'tap'; ms: number; total: number } | { type: 'undo' } | { type: 'back'; to: number } | { type: 'reset' } | { type: 'use'; taps: number[] };
 
 export function tapReducer(state: TapState, action: TapAction): TapState {
   switch (action.type) {
@@ -145,6 +145,8 @@ export function tapReducer(state: TapState, action: TapAction): TapState {
       return { taps: state.taps.filter((ms) => ms <= action.to) };
     case 'reset':
       return TAP_START;
+    case 'use':
+      return { taps: [...action.taps] };
   }
 }
 

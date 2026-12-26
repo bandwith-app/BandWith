@@ -38,7 +38,7 @@ const together: AreaText = {
           items: [
             "**Wiederholt sich**: **Einmalig**, **Je Woche**, **14-tägig** oder **Monatlich** ([[recurring-rehearsals]]).",
             "**Was geprobt wird** und **To-dos & Notizen** ([[rehearsal-songs-and-prep-tasks]]).",
-            "**Für einen Gig**: der Gig, auf den sie vorbereitet. Auch seine Aushilfen können gefragt werden.",
+            "**Für einen Gig**: der Gig, auf den sie vorbereitet. Auch seine Vertretungen können gefragt werden.",
             "**Raumkosten**: **Kostenlos** oder **Bezahlt**. Bei einem bezahlten Raum zeigt die Seite den Anteil pro Person.",
           ],
         },
@@ -56,7 +56,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Erstellt, bearbeitet und löscht Proben." },
             { role: "member", text: "Kann keine anlegen: **Erstellen** zeigt stattdessen **Probe vorschlagen** ([[propose-a-rehearsal]])." },
-            { role: "deputy", text: "Sieht diese Seite nie. Aushilfen eines Gigs werden über eine Probe für diesen Gig gefragt." },
+            { role: "deputy", text: "Sieht diese Seite nie. Vertretungen eines Gigs werden über eine Probe für diesen Gig gefragt." },
           ],
         },
       ],
@@ -156,13 +156,13 @@ const together: AreaText = {
           items: [
             "Öffne die Probe.",
             "Tippe auf **Optionen** (den …-Button oben) und dann auf **Diese Probe löschen**.",
-            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Subs ohne Konto, die für diesen Termin gefragt waren und dazu keine E-Mail bekommen, stehen sofort in einer Liste, mit der fertigen Nachricht.",
+            "Tippe auf **Ja, löschen** oder auf **Abbrechen**, um sie zu behalten. Eine Probe, die sich wiederholt, fragt stattdessen, welche Termine: **Diesen Termin löschen** entfernt nur den Termin, den du geöffnet hast, **Ganze Serie löschen** entfernt alle Termine samt ihren Notizen. Vertretungen ohne Konto, die für diesen Termin gefragt waren und dazu keine E-Mail bekommen, stehen sofort in einer Liste, mit der fertigen Nachricht.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Das Löschen einer Probe oder einer ganzen Serie lässt sich nicht rückgängig machen. Ein einzelner gelöschter Termin kann zurückkommen: Ein Admin öffnet die Serie und tippt unter **Gelöschte Termine** neben dem Termin auf **WIEDERHERSTELLEN**. Subs, die wussten, dass er ausfällt, erfahren dann, dass er doch stattfindet, oder stehen mit der fertigen Nachricht in der Liste.",
+          text: "Das Löschen einer Probe oder einer ganzen Serie lässt sich nicht rückgängig machen. Ein einzelner gelöschter Termin kann zurückkommen: Ein Admin öffnet die Serie und tippt unter **Gelöschte Termine** neben dem Termin auf **WIEDERHERSTELLEN**. Vertretungen, die wussten, dass er ausfällt, erfahren dann, dass er doch stattfindet, oder stehen mit der fertigen Nachricht in der Liste.",
         },
         {
           type: "p",
@@ -527,7 +527,7 @@ const together: AreaText = {
           items: [
             "Eine bestätigte Probe wird an diesem Datum und zu dieser Uhrzeit erstellt, mit Titel, Ort und Notiz der Umfrage.",
             "Die Raumkosten werden zu den Studiokosten der Probe, die Songs zu ihrer Setlist. Konnten die Songs nicht gespeichert werden, sagt die Seite der Probe, wie viele fehlen, mit **Erneut versuchen**.",
-            "Die eingeladenen Mitglieder kommen in die Probe. Wer für den gewählten Termin gestimmt hat, ist schon als dabei markiert und wird nicht noch einmal gefragt; die anderen antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert. War die Umfrage für einen Gig, gehört die Probe zu diesem Gig und seine gebuchten Subs werden eingeladen.",
+            "Die eingeladenen Mitglieder kommen in die Probe. Wer für den gewählten Termin gestimmt hat, ist schon als dabei markiert und wird nicht noch einmal gefragt; die anderen antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert. War die Umfrage für einen Gig, gehört die Probe zu diesem Gig und seine gebuchten Vertretungen werden eingeladen.",
             "Wiederholt sich die Probe, ist eine Stimme kein Ja für die ganze Serie: Alle außer dir werden einmal für alle Termine gefragt, und die Benachrichtigung sagt, wie oft und bis wann sie sich wiederholt.",
             "Die Umfrage wird geschlossen und verschwindet von Start und aus dem Kalender. Alle in der Probe bekommen die Mitteilung „Probe bestätigt!“ und einen Push.",
           ],

@@ -66,7 +66,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, **Morceaux** et **Setlists**, les filtres par statut et **Ajouter le morceau** ; le morceau ou la setlist ouverts sont à côté de la liste. En portrait, les morceaux forment un tableau avec **Tonalité**, **Tempo**, **Statut** et **Durée**, et le morceau ouvert glisse par-dessus." },
-            { devices: ["duoBook", "duoLand"], text: "Le Répertoire est la page de gauche : l’en-tête, la recherche avec **Ajouter le morceau** à côté, les onglets, les filtres et la liste. La page de droite montre le morceau ou la setlist ouverts ; tant que rien n’est ouvert, elle indique « Touchez un morceau pour l’écouter, ouvrir les paroles ou le modifier. »" },
+            { devices: ["duoBook", "duoLand"], text: "Le Répertoire est la page de gauche : l’en-tête, la recherche avec **Ajouter le morceau** à côté, les onglets, les filtres et la liste. La page de droite montre le morceau ou la setlist ouverts ; tant que rien n’est ouvert, elle indique « Touche un morceau pour l’écouter, ouvrir les paroles ou le modifier. »" },
             { devices: ["duoLaptop"], text: "La carte **Répertoire du groupe** passe sur la moitié haute (l’écran d’affichage), et les listes restent sur la moitié basse." },
           ],
         },
@@ -776,7 +776,7 @@ const music: AreaText = {
           items: [
             "Ouvre un morceau avec des voix, sur sa page ou dans Live.",
             "**Ma partie** est activé dans la légende : tes lignes restent bien visibles et les autres sont un peu atténuées.",
-            "La première fois, un message indique « Les lignes que vous ne chantez pas sont atténuées. Touchez Tout le monde pour toutes les voir. » Touche **Compris**.",
+            "La première fois, un message indique « Les lignes que tu ne chantes pas sont atténuées. Touche Tout le monde pour toutes les voir. » Touche **Compris**.",
             "Pour voir toutes les lignes de la même façon, touche **Tout le monde**. Touche **Ma partie** pour atténuer de nouveau les autres.",
           ],
         },
@@ -1449,7 +1449,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Le concert reçoit sa propre setlist, nommée d’après le concert. Quand tu modifies un concert, sa setlist est mise à jour et le line-up reçoit un seul push avec ce qui a changé.",
+          text: "Le concert reçoit sa propre setlist, nommée d’après le concert. Quand tu modifies un concert, sa setlist est mise à jour et la formation reçoit un seul push avec ce qui a changé.",
         },
         {
           type: "note",
@@ -1482,7 +1482,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Rien n’est enregistré tant que tu n’as pas touché **Enregistrer**. Ensuite, le line-up du concert (tous ceux qui n’ont pas refusé) reçoit un seul push, par exemple « Setlist mise à jour · Rooftop Session » et « Leo M. : 1 morceau déplacé, 1 ajouté. »",
+            "Rien n’est enregistré tant que tu n’as pas touché **Enregistrer**. Ensuite, la formation du concert (tous ceux qui n’ont pas refusé) reçoit un seul push, par exemple « Setlist mise à jour · Rooftop Session » et « Leo M. : 1 morceau déplacé, 1 ajouté. »",
             "Un concert sans setlist en reçoit une à l’enregistrement, nommée d’après le concert.",
             "Si tu quittes le concert sans enregistrer, l’app demande « Enregistrer les modifications de la setlist ? ».",
             "**+ … autres morceaux** sous l’extrait ouvre toute la setlist en lecture seule ; **Modifier la setlist** en bas de la feuille passe en modification.",
@@ -1561,13 +1561,13 @@ const music: AreaText = {
           type: "table",
           head: ["Changement", "Qui est prévenu", "Comment"],
           rows: [
-            ["La setlist d’un concert est enregistrée (aperçu ou formulaire)", "Le line-up du concert, sauf qui a enregistré", "Un push : « Setlist mise à jour · <concert> » avec « 2 morceaux déplacés, 1 ajouté »"],
+            ["La setlist d’un concert est enregistrée (aperçu ou formulaire)", "La formation du concert, sauf qui a enregistré", "Un push : « Setlist mise à jour · <concert> » avec « 2 morceaux déplacés, 1 ajouté »"],
             ["Une setlist est enregistrée dans le Répertoire", "Les membres actifs du groupe, sauf qui a enregistré", "Un push : « Setlist mise à jour · <setlist> », ou son changement de nom"],
             ["Un morceau est modifié (formulaire ou éditeur d’accords)", "Les membres actifs du groupe, sauf qui a enregistré", "Un push : « Morceau mis à jour · <morceau> » avec les champs modifiés"],
             ["De nouveaux morceaux dans le groupe : ajoutés, importés ou suggérés et acceptés", "Les membres actifs du groupe, sauf la personne qui les a ajoutés ou suggérés", "Une seule push pour tous ceux qui arrivent ensemble, deux minutes environ après le dernier"],
             ["Un morceau ou une modification est suggéré", "Les admins actifs du groupe", "Push"],
             ["Une suggestion est examinée", "Le membre qui l’a faite", "Push, avec le motif"],
-            ["La setlist est réordonnée dans le Live", "Le line-up du concert, sauf la personne qui a déplacé les morceaux", "Un seul push : « Setlist mise à jour · <concert> », comme pour un enregistrement depuis l’aperçu"],
+            ["La setlist est réordonnée dans le Live", "La formation du concert, sauf la personne qui a déplacé les morceaux", "Un seul push : « Setlist mise à jour · <concert> », comme pour un enregistrement depuis l’aperçu"],
           ],
         },
         { type: "p", text: "Les textes sont écrits dans la langue de l’app de chacun." },
@@ -1610,7 +1610,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe : pas de Répertoire et pas du Live. Ses dates de remplaçant affichent la date, les horaires, la salle, le rôle et le cachet proposé et, une fois engagé, la setlist du concert et les morceaux de ses répétitions. À côté de chaque tonalité, il lit à combien de demi-tons elle est de celle du morceau, si le groupe le joue dans une autre." },
+            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe : pas de Répertoire et pas du Live. Ses remplacements affichent la date, les horaires, la salle, le rôle et le cachet proposé et, une fois engagé, la setlist du concert et les morceaux de ses répétitions. À côté de chaque tonalité, il lit à combien de demi-tons elle est de celle du morceau, si le groupe le joue dans une autre." },
           ],
         },
       ],
@@ -1701,8 +1701,8 @@ const music: AreaText = {
           type: "list",
           title: "Notes de répétition",
           items: [
-            "Dans le Live, touchez **Marquer** quand quelque chose est à retravailler : le morceau en cours et la minute sont gardés, et vous continuez à jouer.",
-            "À la pause (ou dans le résumé), touchez **À écrire** puis **Écrire** sur chaque marque : choisissez sur quoi travailler (**Tempo**, **Tonalité**, **Fin**, **Solo**, **À revoir**, **Nickel**, ou **Répéter une section** si le morceau a une structure), ajoutez quelques mots et indiquez **Pour qui**.",
+            "Dans le Live, touche **Marquer** quand quelque chose est à retravailler : le morceau en cours et la minute sont gardés, et le groupe continue à jouer.",
+            "À la pause (ou dans le résumé), touche **À écrire** puis **Écrire** sur chaque marque : choisis sur quoi travailler (**Tempo**, **Tonalité**, **Fin**, **Solo**, **À revoir**, **Nickel**, ou **Répéter une section** si le morceau a une structure), ajoute quelques mots et indique **Pour qui**.",
             "Toute note sur un morceau peut dire **Où dans le morceau** : une section et, si tu veux, une de ses lignes (**Ligne (facultatif)**).",
             "Dans le Live, tu peux aussi garder le doigt sur une ligne des paroles et toucher **Note pour le groupe** : la note s’ouvre déjà sur ce morceau, cette section et cette ligne. Quand tu mènes un morceau, garder le doigt sur une ligne propose plutôt de déplacer le groupe : touche **Notes**, puis **Nouvelle note**.",
             "Les admins écrivent pour tout le groupe ou pour n’importe quel membre ; les membres, pour le groupe ou pour eux-mêmes. Tout le groupe lit toutes les notes.",
@@ -1715,7 +1715,7 @@ const music: AreaText = {
           type: "list",
           title: "À travailler, et la répétition suivante",
           items: [
-            "Sur l’accueil, la liste À vous a chaque morceau avec des notes ouvertes pour toi ou pour le groupe (**À travailler : …**), de la répétition la plus récente ; son bouton ouvre la page du morceau. **À travailler** · **Tout voir** sous la liste ouvre la page **À travailler** (aussi depuis le Répertoire et la page du morceau), où tu touches **Travaillé** sur une note pour toi. Sur un téléphone à double écran plié comme un ordinateur portable, les morceaux sont dans **À faire** sur le bureau.",
+            "Sur l’accueil, la liste À toi a chaque morceau avec des notes ouvertes pour toi ou pour le groupe (**À travailler : …**), de la répétition la plus récente ; son bouton ouvre la page du morceau. **À travailler** · **Tout voir** sous la liste ouvre la page **À travailler** (aussi depuis le Répertoire et la page du morceau), où tu touches **Travaillé** sur une note pour toi. Sur un téléphone à double écran plié comme un ordinateur portable, les morceaux sont dans **À faire** sur le bureau.",
             "Sur la page **À travailler**, touche l’œil barré d’un morceau pour **Masquer de l’accueil**. Il t’attend sous **Masqué** ; **Afficher sur l’accueil** le ramène. Tu es seul à le voir, sur tous tes appareils, et une nouvelle note sur le morceau le remet sur l’accueil.",
             "La page du morceau affiche **Des répétitions** au-dessus du morceau, sous la note du groupe. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …** (il indique **Enregistrée : …** et le morceau affiche aussitôt la nouvelle valeur), les membres **Suggérer au groupe**.",
             "La page de la répétition suivante affiche **DE LA DERNIÈRE FOIS** : les notes ouvertes des répétitions précédentes sur ses morceaux. Les admins touchent **OK** quand le groupe l’a. Dans le Live, un badge sur chaque morceau ouvre ses notes de la dernière fois.",
@@ -1772,7 +1772,7 @@ const music: AreaText = {
           type: "table",
           head: ["Statut dans la setlist", "Signification"],
           rows: [
-            ["**Live**", "Tu mènes (**Le groupe vous suit**) : par internet ou, sans internet, en Bluetooth (apps pour téléphone et tablette)."],
+            ["**Live**", "Tu mènes (**Le groupe te suit**) : par internet ou, sans internet, en Bluetooth (apps pour téléphone et tablette)."],
             ["**Hors ligne**", "Pas d’internet et pas de Bluetooth : rien n’arrive au groupe pour l’instant."],
             ["**Enregistrement…**, **Enregistré**, **Non enregistré**", "Après un glisser : le nouvel ordre est enregistré peu après ton dernier geste. **Enregistré** s’affiche un instant, puis le statut revient."],
           ],
@@ -1886,7 +1886,7 @@ const music: AreaText = {
             "Choisis la **Mesure** : 4/4, 3/4, 6/8, ou une des autres : 2/4, 5/4, 9/8, 12/8, 5/8 et 7/8.",
             "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**. Deux mesures conviennent aux morceaux lents : la première compte à demi-tempo.",
             "**Où commence le morceau** dit où le groupe entre. Sous **La première note est sur le temps**, touche un temps de la mesure : 1 pour la plupart des morceaux ; en 4/4, 4 est un temps avant la mesure 1.",
-            "Sous **Comment vous le jouez**, choisis **Avec une bande-son** si une bande-son vous accompagne, puis **Ajouter une bande-son** : elle se place à côté de l’enregistrement du morceau, qui reste pour travailler. Sur scène, le groupe suit l’ordre de la bande-son, qui démarre calée sur la mesure 1 après le décompte.",
+            "Sous **Comment tu le joues**, choisis **Avec une bande-son** si une bande-son t’accompagne, puis **Ajouter une bande-son** : elle se place à côté de l’enregistrement du morceau, qui reste pour travailler. Sur scène, le groupe suit l’ordre de la bande-son, qui démarre calée sur la mesure 1 après le décompte.",
             "Avec un enregistrement, il y a aussi sa mesure 1, ses changements de tempo, les parties du morceau et le calage des paroles. Touche **Enregistrer** en haut : tout ce qui est ici s’enregistre avec le morceau.",
           ],
         },
@@ -1906,7 +1906,7 @@ const music: AreaText = {
             { role: "member", text: "Voit le résultat dans le Live. Ne peut pas le changer." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "Tempo et bande-son dans l’éditeur : le tempo, la mesure, où commence le morceau, comment vous le jouez et le décompte." },
+        { type: "shot", id: "song-live-fields", caption: "Tempo et bande-son dans l’éditeur : le tempo, la mesure, où commence le morceau, comment tu le joues et le décompte." },
       ],
     },
     {
@@ -1957,7 +1957,7 @@ const music: AreaText = {
           items: [
             "Dans le Live, touche **Options**, puis **Décompte** sous **Pour les répétitions**, pour ouvrir les options. Dans la setlist (touche le bandeau), **Décompte** est sur la même ligne que **Setlist**. Les options sont gardées sur cet appareil.",
             "**Vibrer à chaque temps** : plus fort sur le premier temps de la mesure, pour qui ne peut pas regarder l’écran.",
-            "**Son au casque** : **Désactivée** ou **Clic**. Le clic ne passe que dans un casque ou des oreillettes. Pour l’entendre à voix haute, active **Aussi par le haut-parleur du téléphone** ; dans un navigateur, il faut cet interrupteur pour l’entendre.",
+            "**Son au casque** : **Non** ou **Clic**. Le clic ne passe que dans un casque ou des oreillettes. Pour l’entendre à voix haute, active **Aussi par le haut-parleur du téléphone** ; dans un navigateur, il faut cet interrupteur pour l’entendre.",
           ],
         },
         {
@@ -2035,7 +2035,7 @@ const music: AreaText = {
           title: "Le mener",
           items: [
             "Touche **Play** : après le décompte, la mesure 1 démarre sur chaque téléphone au même moment.",
-            "Si le groupe joue une partie plus longue ou plus courte, maintiens le doigt sur la mesure, la ligne ou la section où vous êtes, puis touche **Synchroniser le groupe ici** : tout le monde y saute, sur le temps le plus proche. Un simple toucher ne déplace personne : un geste par erreur ne peut donc pas déplacer le groupe.",
+            "Si le groupe joue une partie plus longue ou plus courte, maintiens le doigt sur la mesure, la ligne ou la section où tu es, puis touche **Synchroniser le groupe ici** : tout le monde y saute, sur le temps le plus proche. Un simple toucher ne déplace personne : un geste par erreur ne peut donc pas déplacer le groupe.",
             "Pour répéter la section en cours (un vamp, un solo), touche **Options**, puis **Répéter** sous **Pendant le morceau**. Touche **Relâcher** pour continuer.",
             "Sur un point d’orgue, le morceau attend et la ligne indique **En attente du leader** : touche **Continuer**.",
             "Touche **Arrêter** pour finir ; en répétition, **Pause** l’arrête et garde l’endroit. Passer à un autre morceau l’arrête aussi, tout comme fermer le Live.",
@@ -2071,29 +2071,29 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Un admin peut confier la régie à un membre pour un seul concert ou une seule répétition : ouvrez l’événement, touchez **Régie** sous la setlist (sur tablette, elle est aussi dans le premier onglet), puis le nom du membre : il reçoit une notification sur son téléphone. Ce membre allume la régie dans le Live comme un admin, pour cet événement seulement, et quitte son écran avec **Retour à Live**. Il lit l’audio et déplace les écrans de tous ; lire un morceau hors setlist et enregistrer un nouvel ordre restent aux admins. **Les admins seulement** la reprend ; elle revient aussi aux admins si ce membre quitte le groupe. Il faut internet pour la changer.",
+          text: "Un admin peut confier la régie à un membre pour un seul concert ou une seule répétition : ouvre l’événement, touche **Régie** sous la setlist (sur tablette, elle est aussi dans le premier onglet), puis le nom du membre : il reçoit une notification sur son téléphone. Ce membre allume la régie dans le Live comme un admin, pour cet événement seulement, et quitte son écran avec **Retour à Live**. Il lit l’audio et déplace les écrans de tous ; lire un morceau hors setlist et enregistrer un nouvel ordre restent aux admins. **Les admins seulement** la reprend ; elle revient aussi aux admins si ce membre quitte le groupe. Il faut internet pour la changer.",
         },
         {
           type: "steps",
           title: "Avant le concert",
           items: [
             "Donne à chaque morceau un **Enregistrement** (un fichier audio) dans son éditeur, dans **Détails** › **Fichiers**. Les morceaux sans fichier font quand même avancer le groupe, mais rien ne joue.",
-            "Branchez l’appareil à la console (voir les conseils sur le câble plus bas) et coupez ses sons : touchez **Autoriser** ou **Comment faire** sur la ligne au-dessus du lecteur, ou activez Ne pas déranger sur un ordinateur. Une alarme sonne quand même : coupez les vôtres pour la soirée. Puis faites appeler l’appareil deux fois, avant que le groupe commence.",
-            "Les jours d’avant, avec internet, ouvrez le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/11). Touchez **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand vous ouvrez l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Avec **Wi-Fi uniquement** activé, il attend le Wi-Fi. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
-            "Ouvrez le concert en ligne, ouvrez le Live et touchez **Options** › **Régie : audio d’ici** (avec une setlist sans paroles ni grilles, le même bouton est une barre sur l’écran du Live). L’appareil télécharge l’audio de la soirée : une barre montre où il en est, et l’anneau autour du :play: de chaque morceau se remplit pendant le téléchargement.",
-            "Attendez que **Audio prêt** compte tous les morceaux (par exemple 11/11) : dès lors il joue sans internet. Si un morceau ne peut pas être téléchargé, la régie vous le dit (voir plus bas).",
+            "Branche l’appareil à la console (voir les conseils sur le câble plus bas) et coupe ses sons : touche **Autoriser** ou **Comment faire** sur la ligne au-dessus du lecteur, ou active Ne pas déranger sur un ordinateur. Une alarme sonne quand même : coupe les tiennes pour la soirée. Puis fais appeler l’appareil deux fois, avant que le groupe commence.",
+            "Les jours d’avant, avec internet, ouvre le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/11). Touche **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand tu ouvres l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Avec **Wi-Fi uniquement** activé, il attend le Wi-Fi. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
+            "Ouvre le concert en ligne, ouvre le Live et touche **Options** › **Régie : audio d’ici** (avec une setlist sans paroles ni grilles, le même bouton est une barre sur l’écran du Live). L’appareil télécharge l’audio de la soirée : une barre montre où il en est, et l’anneau autour du :play: de chaque morceau se remplit pendant le téléchargement.",
+            "Attends que **Audio prêt** compte tous les morceaux (par exemple 11/11) : dès lors il joue sans internet. Si un morceau ne peut pas être téléchargé, la régie te le dit (voir plus bas).",
           ],
         },
         {
           type: "steps",
           title: "Sur scène",
           items: [
-            "Touchez :play: sur un morceau pour le lire. L’écran de chacun passe à ce morceau et affiche **En cours** avec le temps.",
-            "La régie a son propre écran : la setlist à gauche, le morceau à droite dans la vue choisie (**Paroles**, **Paroles et accords**, **Grille d’accords**, **Gros accords** ; sur un téléphone, **Setlist** ouvre la liste). Touchez un morceau de la liste, balayez le morceau ou utilisez les flèches pour le préparer : seul votre écran bouge, le groupe et l’audio restent en place jusqu’à ce que **Lire en synchro** y amène tout le monde. À la fin d’un morceau, le suivant est déjà préparé. **Pause** met en pause ; **Arrêter** demande un appui long, pour qu’un toucher par erreur ne coupe pas la musique. **Retour à l’admin** demande d’abord et laisse l’audio jouer ; le bouton plein écran de la barre de régie rouvre l’écran. Tant qu’un morceau est en attente, **En attente · pas envoyé** s’affiche dessus et le grand bouton dit vers quel morceau tout le monde va sauter.",
+            "Touche :play: sur un morceau pour le lire. L’écran de chacun passe à ce morceau et affiche **En cours** avec le temps.",
+            "La régie a son propre écran : la setlist à gauche, le morceau à droite dans la vue choisie (**Paroles**, **Paroles et accords**, **Grille d’accords**, **Gros accords** ; sur un téléphone, **Setlist** ouvre la liste). Touche un morceau de la liste, balaye le morceau ou utilise les flèches pour le préparer : seul ton écran bouge, le groupe et l’audio restent en place jusqu’à ce que **Lire en synchro** y amène tout le monde. À la fin d’un morceau, le suivant est déjà préparé. **Pause** met en pause ; **Arrêter** demande un appui long, pour qu’un toucher par erreur ne coupe pas la musique. **Retour à l’admin** demande d’abord et laisse l’audio jouer ; le bouton plein écran de la barre de régie rouvre l’écran. Tant qu’un morceau est en attente, **En attente · pas envoyé** s’affiche dessus et le grand bouton dit vers quel morceau tout le monde va sauter.",
             "**Lire en synchro** marche comme **Play** dans Live : le groupe reçoit le décompte, puis l’audio et tous les écrans partent ensemble sur la mesure 1, les accords et la ligne chantée allumés sur le temps. Le grand bouton devient **Arrêter** et arrête le morceau pour tout le groupe ; en répétition il dit **Pause**, puis **Reprendre** et **Du début**, comme dans Live. Un morceau sans BPM ne peut pas avoir de décompte : son audio joue seul.",
             "Un morceau sans audio, ou qui ne peut pas être lu ici, l’indique sur le lecteur, et **Lecture** devient **Lire le suivant** avec le premier morceau qui peut être lu. Pendant ce temps, le groupe le joue en live.",
-            "Pour un morceau qui n’est pas dans la setlist, touchez + (**Lire un morceau hors setlist**) et choisissez-le dans le répertoire. Il entre dans la setlist juste après le morceau en cours, pour tous.",
-            "Pour passer la main, l’autre admin touche **Régie : audio d’ici** sur son appareil, puis **La prendre** : votre audio s’arrête. **Désactiver** met fin à la régie sur votre appareil. Pendant qu’un morceau joue, il faut maintenir **Désactiver** (**Maintenez pour désactiver**), comme **Arrêter**. Quitter Live pendant que l’audio joue (**Quitter Live**, Retour ou un autre onglet) demande d’abord **Arrêter l’audio du groupe ?** : **Rester dans Live** le laisse jouer, **Arrêter et quitter** l’arrête.",
+            "Pour un morceau qui n’est pas dans la setlist, touche + (**Lire un morceau hors setlist**) et choisis-le dans le répertoire. Il entre dans la setlist juste après le morceau en cours, pour tous.",
+            "Pour passer la main, l’autre admin touche **Régie : audio d’ici** sur son appareil, puis **La prendre** : ton audio s’arrête. **Désactiver** met fin à la régie sur ton appareil. Pendant qu’un morceau joue, il faut maintenir **Désactiver** (**Maintiens pour désactiver**), comme **Arrêter**. Quitter Live pendant que l’audio joue (**Quitter Live**, Retour ou un autre onglet) demande d’abord **Arrêter l’audio du groupe ?** : **Rester dans Live** le laisse jouer, **Arrêter et quitter** l’arrête.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "Le plein écran de la régie : la setlist à gauche, Paper Boats en attente à droite, et Lire en synchro." },
@@ -2102,22 +2102,22 @@ const music: AreaText = {
           head: ["Qui", "Ce qui s’affiche"],
           rows: [
             ["La régie (un admin, ou le membre choisi pour l’événement)", "Le lecteur, :play: sur chaque morceau avec audio, où sort le son (**Sortie**) et combien de morceaux sont prêts."],
-            ["Les autres admins et les membres", "Le morceau en cours, avec **En cours** ou **En pause** et le temps. Si vous êtes sur un autre morceau, **Aller** vous y amène."],
+            ["Les autres admins et les membres", "Le morceau en cours, avec **En cours** ou **En pause** et le temps. Si tu es sur un autre morceau, **Aller** t’y amène."],
             ["Tout le monde, quand la régie part", "Le bandeau disparaît. Le Live fonctionne comme avant."],
           ],
         },
         {
           type: "p",
-          text: "Quand un morceau ne peut pas être téléchargé, touchez **1 non téléchargé** sous **Audio prêt** : une page donne les morceaux et la raison. Corrigez, puis touchez **Réessayer**.",
+          text: "Quand un morceau ne peut pas être téléchargé, touche **1 non téléchargé** sous **Audio prêt** : une page donne les morceaux et la raison. Corrige, puis touche **Réessayer**.",
         },
         {
           type: "table",
           head: ["Ce qui s’affiche", "Que faire"],
           rows: [
-            ["Le lien ne donne pas de fichier audio", "L’enregistrement du morceau est un lien qui ouvre une page, pas le fichier. Sur Google Drive, partagez le fichier avec « Tous les utilisateurs disposant du lien », ou importez le fichier dans le morceau."],
-            ["Pas d’internet", "Connectez-vous : le morceau se télécharge tout seul dès que vous êtes de nouveau en ligne."],
-            ["Cet appareil ne peut pas lire ce fichier", "Utilisez un fichier MP3, M4A ou WAV."],
-            ["Le téléchargement s’est interrompu", "Touchez **Réessayer**."],
+            ["Le lien ne donne pas de fichier audio", "L’enregistrement du morceau est un lien qui ouvre une page, pas le fichier. Sur Google Drive, partage le fichier avec « Tous les utilisateurs disposant du lien », ou importe le fichier dans le morceau."],
+            ["Pas d’internet", "Connecte-toi : le morceau se télécharge tout seul dès que tu es de nouveau en ligne."],
+            ["Cet appareil ne peut pas lire ce fichier", "Utilise un fichier MP3, M4A ou WAV."],
+            ["Le téléchargement s’est interrompu", "Touche **Réessayer**."],
           ],
         },
         {
@@ -2125,21 +2125,21 @@ const music: AreaText = {
           title: "Le câble vers la console",
           items: [
             "Ordinateurs portables, tablettes et téléphones avec une prise casque : un câble mini-jack (3,5 mm) vers l’entrée de la console, par exemple de 3,5 mm vers deux jacks 6,35 mm ou deux RCA.",
-            "Tablettes et téléphones sans prise jack (USB-C ou Lightning) : un adaptateur USB-C (ou Lightning) vers 3,5 mm, puis le même câble. Pour charger en même temps, prenez un adaptateur avec un port de charge USB-C (PD).",
+            "Tablettes et téléphones sans prise jack (USB-C ou Lightning) : un adaptateur USB-C (ou Lightning) vers 3,5 mm, puis le même câble. Pour charger en même temps, prends un adaptateur avec un port de charge USB-C (PD).",
             "Consoles avec une entrée USB (beaucoup de consoles numériques) : un seul câble USB-C fait entrer le son directement. Pareil pour une interface audio USB class compliant.",
-            "Jamais en Bluetooth : le son arrive en retard et peut couper. L’app vous prévient quand le son passe en Bluetooth ou sort du haut-parleur de l’appareil.",
-            "Mettez le volume de l’appareil presque au maximum et réglez le niveau sur la console.",
+            "Jamais en Bluetooth : le son arrive en retard et peut couper. L’app te prévient quand le son passe en Bluetooth ou sort du haut-parleur de l’appareil.",
+            "Mets le volume de l’appareil presque au maximum et règle le niveau sur la console.",
           ],
         },
         {
           type: "note",
           tone: "warning",
-          text: "Si le câble se débranche, le son peut s’arrêter ou passer au haut-parleur de l’appareil. L’app affiche aussitôt un avertissement : rebranchez le câble.",
+          text: "Si le câble se débranche, le son peut s’arrêter ou passer au haut-parleur de l’appareil. L’app affiche aussitôt un avertissement : rebranche le câble.",
         },
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "Sur un ordinateur portable dans le navigateur, c’est le navigateur qui garde l’audio : utilisez toujours le même et n’effacez pas ses données avant le concert. Les liens Google Drive se téléchargent aussi, si le fichier est partagé avec « Tous les utilisateurs disposant du lien »." },
+            { devices: ["web"], text: "Sur un ordinateur portable dans le navigateur, c’est le navigateur qui garde l’audio : utilise toujours le même et n’efface pas ses données avant le concert. Les liens Google Drive se téléchargent aussi, si le fichier est partagé avec « Tous les utilisateurs disposant du lien »." },
           ],
         },
       ],
@@ -2226,7 +2226,7 @@ const music: AreaText = {
           title: "La première fois, dis oui une fois",
           items: [
             "Environ une semaine avant le concert, tu reçois un push, par exemple « La setlist de samedi, prête sans réseau · Télécharge paroles, accords et structures pour The Loft, Brooklyn (11 morceaux). Touche pour voir ce qui est inclus. »",
-            "Touche-le. Le concert s’ouvre avec une feuille : **La setlist avec vous, même sans réseau.** Elle dit ce qui est gardé, où, et à peu près combien de place ça prend.",
+            "Touche-le. Le concert s’ouvre avec une feuille : **La setlist avec toi, même sans réseau.** Elle dit ce qui est gardé, où, et à peu près combien de place ça prend.",
             "Touche **Télécharger et garder en automatique**. Cette setlist et les suivantes arrivent toutes seules, sans plus de questions.",
             "Ou touche **Seulement ce concert** (à une répétition, **Seulement cette répétition**) pour ne garder que celle-ci.",
             "Ou touche **Pas maintenant**. On te le redemande une fois, la veille.",
@@ -2238,7 +2238,7 @@ const music: AreaText = {
           items: [
             "Sous la setlist, **Prêt hors ligne · mis à jour …** veut dire que la setlist est sur cet appareil et à jour.",
             "**Pas encore sur cet appareil** veut dire qu’elle n’est pas encore gardée. Touche **Télécharger pour le hors ligne** tant que tu as du réseau. La première fois, la même feuille te demande comment tu la veux.",
-            "Si le téléchargement échoue, il indique « Téléchargement impossible. Réessayez avec internet. »",
+            "Si le téléchargement échoue, il indique « Téléchargement impossible. Réessaie avec internet. »",
           ],
         },
         {
@@ -2366,7 +2366,7 @@ const music: AreaText = {
             "Une **Note pour le groupe** et les modifications suggérées sur un morceau.",
             "Les notes et les marques de répétition.",
             "Le nouvel ordre de la setlist du leader dans le Live.",
-            "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter sans le fichier** ajoute le morceau maintenant et le fichier plus tard. Sans réseau, l’app ne peut pas vérifier si un morceau est déjà dans votre bibliothèque, et elle le dit.",
+            "Les morceaux et setlists créés dans Répertoire, et les modifications de setlist : chacun affiche **En attente d’envoi** dans la liste jusqu’à ce qu’il arrive au groupe. Les fichiers demandent une connexion : **Ajouter sans le fichier** ajoute le morceau maintenant et le fichier plus tard. Sans réseau, l’app ne peut pas vérifier si un morceau est déjà dans ta bibliothèque, et elle le dit.",
             "Les modifications d’un morceau (son éditeur, ses accords) et les changements de setlist faits sur la page d’un concert.",
             "Les votes sur les dates de répétition, une nouvelle dépense d’un concert, l’annulation ou la suppression d’un concert et les changements du plan de scène et des canaux : voir [[offline-mode]].",
           ],
@@ -2375,7 +2375,7 @@ const music: AreaText = {
           type: "list",
           title: "Ce que tu vois",
           items: [
-            "Une barre en haut compte tout ce qui attend sur cet appareil, par exemple **Hors ligne · 2 modifications en attente de réseau** (avec une seule, **Hors ligne · 1 modification en attente de réseau**). Sans rien en attente, elle indique quand l’app s’est mise à jour pour la dernière fois, par exemple « Hors ligne · mis à jour 19:05 », ou **Hors ligne · infos enregistrées** quand elle ne peut pas le dire. Elle s’affiche aussi par-dessus le Live.",
+            "Une barre en haut compte tout ce qui attend sur cet appareil, par exemple **Hors ligne · 2 modifications en attente de réseau** (avec une seule, **Hors ligne · 1 modification en attente de réseau**). Sans rien en attente, elle indique quand l’app s’est mise à jour pour la dernière fois, par exemple « Hors ligne · mis à jour 19:05 », ou **Hors ligne · copie enregistrée ici** quand elle ne peut pas le dire. Elle s’affiche aussi par-dessus le Live.",
             "La barre compte ces modifications avec les concerts et les répétitions créés ou modifiés sans réseau (voir [[offline-mode]]). Les messages de chat ne sont pas dans le compte : chaque message indique **En attente de connexion** ou **Non envoyé** dans son chat.",
             "Une étiquette ne compte que la partie scène, live et répétitions, par exemple **2 modifications en attente de réseau** : si une modification de concert attend aussi, le nombre de la barre est plus élevé. Dans le Live, l’étiquette est dans la setlist (touche le bandeau), sous le titre ; le bandeau lui-même indique « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil. Sur la page du concert ou de la répétition, elle est sous la setlist, dans la ligne hors ligne.",
             "Après que le leader a fait glisser un morceau sans réseau, le statut indique **Gardé sur cet appareil**, puis **Enregistré** une fois arrivé dans la setlist du groupe.",

@@ -10,8 +10,9 @@ import { buildSeed, DEMO_USER, type DemoDB, type Row } from './seed';
 import { demoInvoke } from './demoFunctions';
 import { demoInvitationRpc } from './demoInvitations';
 import { voicesKey } from '@/lib/voicesKey';
-import { toLocalDateString } from '@/lib/dates';
+import { toLocalDateString, todayLocal } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
+import { daysOf } from '@/lib/recurrenceSkips';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
 import { computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
@@ -752,7 +753,7 @@ class DemoQuery implements PromiseLike<Result> {
             const no = demoPaidAmount(r, before);
             if (no) {
               Object.assign(r, before);
-              return { data: null, error: { message: no, code: '22023' } };
+              return { data: null, error: { message: no, code: '22023' }, count: null, status: 400, statusText: 'Bad Request' };
             }
           }
           if (this.name === 'songs' && this.payload && ['audio_url', 'other_audio_url', 'backing_track'].some((k) => k in this.payload!)) demoTwoFiles(r, before);
@@ -1857,7 +1858,7 @@ const demoPaidAmount = (r: Row, was: Row | null): string | null => {
   else if (price) r.paid_amount = num(r.paid_amount) ?? (Number(was?.fee) > 0 ? num(was?.fee) : null);
   if (r.paid_amount == null || !(Number(r.paid_later_amount) > 0)) Object.assign(r, { paid_later_amount: null, paid_later_on: null });
   else {
-    if (!r.paid_later_on || (was && num(r.paid_later_amount) !== num(was.paid_later_amount) && r.paid_later_on === was.paid_later_on)) r.paid_later_on = iso(today);
+    if (!r.paid_later_on || (was && num(r.paid_later_amount) !== num(was.paid_later_amount) && r.paid_later_on === was.paid_later_on)) r.paid_later_on = todayLocal();
     r.paid_later_amount = Math.min(Number(r.paid_later_amount), Number(r.paid_amount));
   }
   if (r.kept_amount != null) {
@@ -2388,9 +2389,13 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const members = table('band_members').filter((r) => r.band_id === bandId && r.user_id);
       const me = members.find((r) => r.user_id === DEMO_USER.id);
       const isAdmin = me?.role === 'admin' && me?.is_active !== false;
+      const repeats = (e: Row) => !!e.is_recurring && !!e.recurrence_rule && String(e.event_type ?? '').toLowerCase() === 'rehearsal';
       const events = new Map(
         table('events')
-          .filter((e) => e.band_id === bandId && e.event_date >= from && e.event_date <= to)
+          .filter((e) => e.band_id === bandId)
+          // 339: a rehearsal that repeats brings each of its nights in the period.
+          .map((e): Row => ({ ...e, nights: repeats(e) ? daysOf({ ...e, date: e.event_date }, from, to) : null }))
+          .filter((e) => (e.nights ? e.nights.length > 0 : e.event_date >= from && e.event_date <= to))
           .map((e) => [e.id, e]),
       );
       const rows = table('event_members')
@@ -2401,11 +2406,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             user_id: String(em.user_id), answer: em.status, fee: em.fee, paid_at: em.paid_at,
             // 223: paid only once the payout has a receipt (221).
             closed: receiptOf(em) != null,
-            event_date: String(e.event_date), event_type: e.event_type, event_status: e.status,
+            event_date: String(e.event_date), event_type: e.event_type, event_status: e.status, nights: e.nights,
           };
         });
       const visible = (isAdmin ? members : members.filter((r) => r.user_id === DEMO_USER.id))
-        .map((r) => ({ user_id: String(r.user_id), is_active: r.is_active !== false }));
+        .map((r) => ({ user_id: String(r.user_id), is_active: r.is_active !== false, joined_at: r.joined_at, left_at: r.left_at }));
       data = memberStatsFromRows(rows, visible, String(args.p_today ?? new Date().toISOString().slice(0, 10)));
       break;
     }

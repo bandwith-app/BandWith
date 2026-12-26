@@ -26,7 +26,7 @@ import { getMySpace, type SongLink } from '../services/mySongs';
 import { filesOf } from '../songAudio';
 import { hasTwoFiles } from '../services/songs';
 import { awakeEnds, isKeptAwake } from '../keepAwake';
-import { audioBandsNow, audioEnds, cachedAudio, removeSavedAudio, stopAudioOf } from '../regiaAudio';
+import { audioBandsNow, audioEnds, audioHere, cachedAudio, removeSavedAudio, stopAudioOf } from '../regiaAudio';
 import { changeAudioBands, changeReplacedAudio, folderOf, noteAudioBands, replacedAudio, savedAudioBands } from '../savedAudioBands';
 import { SAVED_AUDIO_CHANGED } from '../savedAudioEvent';
 import { dropPacksOf, isPackKey } from '../livePackStore';
@@ -83,7 +83,7 @@ export async function bandsMissing(userId: string, current: readonly string[]): 
   // Also once for all: what an app before this one saved is noted while the copies that say whose it is are here.
   if (missing.length || !noted) {
     const found = await recordingsKept(keys);
-    const saved = await cachedAudio([...found.keys()]);
+    const saved = await audioHere([...found.keys()]);
     await noteAudioBands(userId, [...saved].flatMap((ref) => [...found.get(ref)!].map((b) => [ref, b] as const)));
     if (!noted) await setOfflineItem(notedKey(userId), true);
   }
@@ -100,7 +100,7 @@ export async function noteLent(userId: string, before: readonly SongLink[], now:
   const refsOf = (l: SongLink | undefined): string[] => [l?.files?.audio_url, l?.files?.other_audio_url].filter((r): r is string => !!r);
   const lent = [...before, ...now].flatMap((l) => refsOf(l).map((ref): [string, string] => [ref, l.band_id]));
   if (!lent.length) return false;
-  const saved = await cachedAudio(lent.map(([ref]) => ref));
+  const saved = await audioHere(lent.map(([ref]) => ref));
   await noteAudioBands(userId, lent.filter(([ref]) => saved.has(ref)));
   // The recording against the recording, the track against the track: a track added, or the two changing
   // place (335), replaces nothing.
@@ -241,14 +241,16 @@ async function replacedReady(userId: string): Promise<{ olds: Set<string>; ready
   const olds = new Set(all.flatMap((r) => r.was));
   const ready = new Set<string>();
   if (!all.length) return { olds, ready, forget: async () => undefined };
-  const here = await cachedAudio([...olds, ...all.map((r) => r.is)]);
+  const here = await audioHere([...olds]);
+  // A new one that is cut doesn't take the old one's place yet.
+  const whole = await cachedAudio(all.map((r) => r.is));
   const keys = await listOfflineKeys(`bw:${userId}:`, { strict: true });
   // My songs' links not kept here: nothing says the song is gone.
   const played = keys.some((k) => k.endsWith(':song_links')) ? await recordingsKept(keys) : null;
-  const done = (old: string, is: string) => here.has(is) || (!!played && !played.has(old) && !played.has(is));
+  const done = (old: string, is: string) => whole.has(is) || (!!played && !played.has(old) && !played.has(is));
   // On more than one link: every one of them is done with it.
   for (const old of olds) if (here.has(old) && all.every((r) => r.is !== old && (!r.was.includes(old) || done(old, r.is)))) ready.add(old);
-  awaited = { userId, refs: all.filter((r) => !here.has(r.is) && r.was.some((old) => here.has(old))).map((r) => r.is) };
+  awaited = { userId, refs: all.filter((r) => !whole.has(r.is) && r.was.some((old) => here.has(old))).map((r) => r.is) };
   const forget = (gone?: string) => {
     if (gone) here.delete(gone);
     return changeReplacedAudio(userId, (now) => {

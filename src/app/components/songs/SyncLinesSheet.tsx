@@ -34,7 +34,7 @@ import type { Meter } from '@/lib/meter';
 import type { SongChart } from '@/lib/ireal';
 import type { TempoSegment } from '@/lib/tempoMap';
 import { barsPerLineEstimate, moveLines, msOfTicks, TAP_START, tapLines, tapReducer, timingFromLineBars, timingFromTaps } from '@/lib/syncLines';
-import { draftFor, draftKeyOf, writeDraft, type SyncDraft } from '@/lib/syncLinesDraft';
+import { draftFor, draftKeyOf, keepAsking, writeDraft, type SyncDraft } from '@/lib/syncLinesDraft';
 import { MoveLines } from './MoveLines';
 import { clockMs } from './TempoMapSheet';
 
@@ -46,6 +46,8 @@ export interface SyncLinesSheetProps {
   songId?: string;
   /** The recording tapped along with (recordingKey): taps kept on another one are not picked up here. */
   recording?: string | null;
+  /** It is a file just picked, not the song's own yet. */
+  picked?: boolean;
   songTitle?: string;
   /** The song's lyrics as saved (the timing carries their hash). */
   lyrics: string;
@@ -74,6 +76,7 @@ type Mode = 'tap' | 'bars';
 export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   songId,
   recording,
+  picked = false,
   songTitle,
   lyrics,
   meter,
@@ -95,11 +98,16 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   const all = React.useMemo(() => liveLines(lyrics), [lyrics]);
   const draftKey = draftKeyOf(songId, lyrics, recording);
   // What this device kept from the last opening (read once).
-  const [draft] = React.useState(() => draftFor(songId, lyrics, recording));
-  // Kept before without saying on which recording: read above for what it is still good for, and gone.
+  const [{ draft, asked }] = React.useState(() => draftFor(songId, lyrics, recording, picked));
+  /** Lines tapped in the app before, which didn't say on which recording: null, none or answered. */
+  const [before, setBefore] = React.useState(asked);
   React.useEffect(() => {
-    if (recording) writeDraft(draftKeyOf(songId, lyrics), null);
-  }, [songId, lyrics, recording]);
+    if (before) keepAsking(songId, lyrics);
+  }, [before, songId, lyrics]);
+  /** The copy that didn't say its recording: gone once it is in this one's, or answered about. */
+  const dropBefore = React.useCallback(() => {
+    if (recording && !before) writeDraft(draftKeyOf(songId, lyrics), null);
+  }, [before, recording, songId, lyrics]);
   const [mode, setMode] = React.useState<Mode>(() =>
     draft ? (draft.mode === 'tap' && trackUrl ? 'tap' : 'bars') : trackUrl && stored?.mode !== 'bars' ? 'tap' : 'bars',
   );
@@ -327,8 +335,8 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   );
   React.useEffect(() => {
     if (saving || saved) return;
-    writeDraft(draftKey, dirty ? unsaved : null);
-  }, [draftKey, dirty, unsaved, saving, saved]);
+    if (writeDraft(draftKey, dirty ? unsaved : null)) dropBefore();
+  }, [draftKey, dirty, unsaved, saving, saved, dropBefore]);
   const [asking, setAsking] = React.useState<null | { then?: () => void; cancel?: () => void }>(null);
   // "Save and finish later" on a device that can't keep the taps: the question stays, with the reason.
   const [notKept, setNotKept] = React.useState(false);
@@ -362,6 +370,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     // Lines tapped and not all done stay here, to finish later (bars per line saved in their place: no; saved only for Together: yes).
     const left = tap.taps.length > 0 && tap.taps.length < total && (starts !== byBars || (overChanged && !barsChanged));
     writeDraft(draftKey, value && left ? { v: 1, mode: 'tap', taps: tap.taps } : null);
+    dropBefore();
     haptic.confirm();
     onClose();
     return true;
@@ -437,6 +446,33 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
         <p className="bw-body-sm text-muted-foreground">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Where the song starts first.')}</p>
       )}
     </>
+  );
+  const answerBefore = (use: boolean) => {
+    haptic.tap();
+    if (use && before) {
+      dispatch({ type: 'use', taps: before.slice(0, total) });
+      const at = before[Math.min(before.length, total) - 1] / 1000;
+      setNow(at);
+      if (audio.current && audio.current.readyState > 0) audio.current.currentTime = at;
+      else resumeAt.current = at;
+    }
+    setBefore(null);
+  };
+  // Not over lines tapped on this one: those stay, and the question waits.
+  const askBefore = before && !done && (
+    <div role="group" aria-labelledby={`${helpId}-before`} className="flex flex-col gap-3 rounded-[20px] bg-card p-4">
+      <p id={`${helpId}-before`} className="bw-body-sm">
+        {before.length === 1 ? t('You tapped 1 line before. Was it on this recording?') : t('You tapped {n} lines before. Was it on this recording?', { n: before.length })}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <PillButton size="md" fullWidth={false} onClick={() => answerBefore(true)}>
+          {t('Yes, pick up from there')}
+        </PillButton>
+        <PillButton variant="ghost" size="md" fullWidth={false} onClick={() => answerBefore(false)}>
+          {t('Discard')}
+        </PillButton>
+      </div>
+    </div>
   );
   const failed = trackFailed ? <p className="bw-body-sm">{t('The track can’t be played here. Use bars per line instead.')}</p> : null;
   const backButton = (
@@ -644,8 +680,10 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
       });
       return;
     }
-    if (how === 'discard') writeDraft(draftKey, null);
-    else if (!writeDraft(draftKey, { ...unsaved, mode: partial ? 'tap' : mode })) {
+    if (how === 'discard') {
+      writeDraft(draftKey, null);
+      dropBefore();
+    } else if (!writeDraft(draftKey, { ...unsaved, mode: partial ? 'tap' : mode })) {
       setNotKept(true);
       return;
     }
@@ -754,6 +792,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
               <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-3 flex flex-col gap-4" tabIndex={0}>
                 {tapping ? (
                   <>
+                    {askBefore}
                     {controls}
                     {move}
                     {tabs}
@@ -784,6 +823,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
           {tapping && short ? (
             // Start over and the tabs right after the controls (nothing is pinned here): a short scroll reaches them.
             <>
+              {askBefore}
               {controls}
               {move}
               <div>{startOverButton}</div>
@@ -794,6 +834,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
           ) : tapping ? (
             // The controls right under the tabs, the how-to after them: the closed Duo shows Back 5 s and Undo as it opens.
             <>
+              {askBefore}
               {controls}
               {move}
               {notes}

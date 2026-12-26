@@ -20,6 +20,8 @@ export interface PastPayEvent extends Pick<PaidGig, 'paidAmount' | 'paidLaterAmo
   eventId?: string;
   status?: string;
   paymentStatus?: string;
+  /** The gig's fee as the card has it ("1500"). */
+  price?: string;
 }
 
 /** Rehearsals, quotes and drafts are not billable; they never carry a payment state. */
@@ -56,8 +58,6 @@ export interface PastMoneyEvent extends PastPayEvent {
   cancelled?: boolean;
   date?: string;
   band_id?: string;
-  /** The gig's fee as the card has it ("1500"). */
-  price?: string;
   currency?: string;
   depositAmount?: number;
   depositPaid?: boolean;
