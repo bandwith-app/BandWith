@@ -28,6 +28,11 @@ const mocks = vi.hoisted(() => ({
   wizardPayload: null as any,
 }));
 const pose = vi.hoisted(() => ({ laptop: false }));
+const news = vi.hoisted(() => ({ signals: null as Record<string, unknown> | null }));
+vi.mock('@/lib/services/quoteSignals', async (orig) => {
+  const real = await orig<typeof import('@/lib/services/quoteSignals')>();
+  return { ...real, getQuoteSignals: async (...a: Parameters<typeof real.getQuoteSignals>) => (news.signals as never) ?? real.getQuoteSignals(...a) };
+});
 vi.mock('@/app/components/duo/FoldSplit', async (orig) => ({ ...(await orig<typeof import('@/app/components/duo/FoldSplit')>()), useLaptopPose: () => pose.laptop }));
 vi.mock('@/lib/supabase', () => {
   const chain: any = new Proxy(function () {}, {
@@ -252,6 +257,29 @@ describe('#155: one rule for the pipeline, one total per currency', () => {
     // Nothing to unfold: they are there, each with its amount and its day.
     expect(up.closest('section')!.querySelector('[aria-expanded]')).toBeNull();
     expect(within(head).getByRole('button', { name: /^Year-End Gala: / }).textContent).toBe('$4.7kDec 31');
+  });
+
+  // The black display is for music only (setlist, Live).
+  it('the chart is a light card, dots in ink; the quote waiting for you has the lime mark, like its row', async () => {
+    news.signals = { [GALA.id]: { question: 'Could you add a DJ set?', replied: false, changed: false, newClient: false, linkOff: false, gig: 'none' } };
+    for (const laptop of [false, true]) {
+      pose.laptop = laptop;
+      renderList(ALL);
+      pose.laptop = false;
+      if (!laptop) fireEvent.click(screen.getByTestId('quotes-pipeline').closest('button')!);
+      const chart = screen.getByTestId('quotes-chart');
+      expect(chart.closest('.dark, .bg-sheet')).toBeNull();
+      expect(chart.className).toContain('bg-card');
+      expect(chart.innerHTML).toContain('var(--dot-on)');
+      expect(chart.innerHTML).not.toContain('--sheet-fg');
+      // Marked here when the list has it under "Your turn", and said to who can't see the mark.
+      expect((await screen.findByTestId('quotes-turn')).textContent).toContain('Year-End Gala');
+      const marked = [...chart.querySelectorAll('button')].filter((b) => b.querySelector('.bg-accent'));
+      expect(marked).toHaveLength(1);
+      expect(marked[0].getAttribute('aria-label')).toBe('Year-End Gala: $4,700 · Asked you a question');
+      cleanup();
+    }
+    news.signals = null;
   });
 
   it('the chart tooltip shows each quote in its own currency', () => {

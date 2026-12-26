@@ -94,13 +94,10 @@ export const MoneyCard: React.FC<{ title: string; side?: React.ReactNode; fold?:
 
 // ------------------------------------------------------------------ the six numbers
 
-const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; tone?: 'inverse'; hint?: string; currency?: string | null; testPrefix?: string }> = ({ id, label, value, tone, hint, currency, testPrefix = 'money-tile' }) => (
+const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; hint?: string; currency?: string | null; testPrefix?: string }> = ({ id, label, value, hint, currency, testPrefix = 'money-tile' }) => (
   <div
     data-testid={`${testPrefix}-${id}`}
-    className={cn(
-      'min-w-0 flex flex-col gap-1 px-3.5 py-3 rounded-[18px]',
-      tone === 'inverse' ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-foreground/[0.06]',
-    )}
+    className="min-w-0 flex flex-col gap-1 px-3.5 py-3 rounded-[18px] bg-foreground/[0.06]"
   >
     <dt className="bw-label-sm [overflow-wrap:anywhere]">{label}</dt>
     <dd className="text-[19px] leading-6 font-bold tracking-[-0.01em] tabular-nums [overflow-wrap:anywhere]">{overviewMoney(value, currency)}</dd>
@@ -126,7 +123,7 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
         <Tile id="toCollect" label={t('To collect')} value={totals.toCollect} />
         <Tile id="musicians" label={t('Musicians')} value={totals.musicians} />
         <Tile id="expenses" label={t('Expenses')} value={totals.expenses} />
-        <Tile id="net" label={t('Expected profit')} value={totals.net} tone="inverse" />
+        <Tile id="net" label={t('Expected profit')} value={totals.net} />
       </dl>
       {overview.otherTotals.map((o) => (
         <OtherCurrencyTiles key={o.currency} totals={o} threeAcross={threeAcross} />

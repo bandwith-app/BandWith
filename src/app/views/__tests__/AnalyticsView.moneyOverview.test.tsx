@@ -125,6 +125,8 @@ describe('Analytics: money overview (plan F6)', () => {
     }
     expect(tile('booked').textContent).toContain('$7,300.50');
     expect(tile('net').textContent).toContain('$5,949.92');
+    // Black is for the music display and what you tap: this one is only read, like the other five.
+    expect(tile('net').className).toBe(tile('booked').className);
     expect(screen.queryByText('Total revenue')).toBeNull();
   });
 
