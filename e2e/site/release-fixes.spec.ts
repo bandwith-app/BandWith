@@ -157,22 +157,23 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
   }
 });
 
-test.describe('Money demo: Pay, Sent, Received, and the log in the page’s language, in any order of taps', () => {
-  // Migration 221: the shares wait for the client's money; Pay is Sent until the musician taps Received.
-  test('the shares are locked until the client has paid in full; Pay is Sent, Received is Paid', async ({ browser }) => {
+test.describe('Money demo: Mark as sent, Received, and the log in the page’s language, in any order of taps', () => {
+  // Migration 221: the musicians are paid after the client; a payout is Sent until the musician taps Received.
+  test('nobody can be marked as sent until the client has paid in full; then Sent, and Received is Paid', async ({ browser }) => {
     const page = await open(browser, '/features/money/');
     const demo = page.locator('#try-demo');
     await demo.scrollIntoViewIfNeeded();
     const phone = demo.locator('[data-md-phone]');
     await expect(phone).toContainText('Your turn · 1');
     await expect(phone).toContainText('Payouts locked');
-    await expect(phone).toContainText('SHARES LOCKED');
+    await expect(phone).toContainText('The client hasn’t paid yet. Mark the payment, then pay the band.');
     await expect(phone).not.toContainText(/Action center|MARK ALL AS PAID|Ivo|Deputy|\bSubs?\b/i);
     const pay = (id: string) => phone.locator(`[data-md-act="pay"][data-id="${id}"]`);
-    await expect(pay('sara')).toBeDisabled();
+    await expect(pay('sara')).toHaveCount(0);
     await demo.locator('[data-md-client]').click();
     await expect(phone).toContainText('Payouts due');
-    await expect(phone).not.toContainText('SHARES LOCKED');
+    await expect(phone).not.toContainText('The client hasn’t paid yet');
+    await expect(pay('sara')).toHaveText('Mark as sent');
     await pay('sara').click();
     const last = demo.locator('[data-md-log] li').first();
     await expect(last).toContainText('Sara · Sent · $1,500 still due');
@@ -198,7 +199,7 @@ test.describe('Money demo: Pay, Sent, Received, and the log in the page’s lang
       const pay = (id: string) => phone.locator(`[data-md-act="pay"][data-id="${id}"]`);
       const last = demo.locator('[data-md-log] li').first();
       await demo.locator('[data-md-client]').click();
-      await expect(last).toContainText(lang === 'it' ? 'Il cliente ha saldato tutto · le quote si sbloccano' : 'El cliente ha pagado todo · las partes se desbloquean');
+      await expect(last).toContainText(lang === 'it' ? 'Il cliente ha saldato tutto · ora paga la band' : 'El cliente ha pagado todo · ahora paga a la banda');
       await pay('lena').click(); // not the scripted order (Leo first)
       await expect(last).toContainText(lang === 'it' ? 'Lena P. · Inviato · mancano ancora 1.720 $' : 'Lena P. · Enviado · quedan 1720 $ por pagar');
       await pay('sara').click();

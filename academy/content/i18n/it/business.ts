@@ -917,19 +917,19 @@ const business: AreaText = {
       keywords: ["pagamento", "pagare i musicisti", "segnare pagato", "pagato", "dovuto", "compenso", "non ancora pagato"],
       related: ["how-a-musician-was-paid", "my-money", "what-members-see-of-money", "analytics", "gig-workspace"],
       body: [
-        { type: "p", text: "Un pagamento è da fare quando un gig della band è finito (confermato o completato), il musicista ha confermato, ha un compenso sopra zero e non è ancora stato pagato. È la band che paga i suoi musicisti, non il cliente che paga la band. Le quote dei musicisti si sbloccano quando il cliente ha pagato tutto il gig." },
+        { type: "p", text: "Un pagamento è da fare quando un gig della band è finito (confermato o completato), il musicista ha confermato, ha un compenso sopra zero e non è ancora stato pagato. È la band che paga i musicisti, non il cliente che paga la band. Prima viene il cliente: segna il suo pagamento, poi paga la band." },
         {
           type: "steps",
           title: "Pagare uno o tutti i musicisti (admin)",
           items: [
-            "Nella Home, in Tocca a te, tocca **Pagamenti da fare** (o il suo pulsante **Paga**). Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
-            "Il foglio **Compensi e pagamenti** mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo, e ogni musicista con il suo compenso. Un musicista ancora da pagare ha un pulsante **Paga**. Finché il cliente non ha pagato tutto, il foglio dice **QUOTE BLOCCATE** e **Paga** è spento.",
-            "Tocca **Paga** accanto a un musicista: un pannello chiede come e quando ([[how-a-musician-was-paid]]). La riga poi dice “Inviato” con il metodo e il giorno, e **Non ancora confermato**. Diventa “Pagato” quando il musicista tocca **Ricevuto**. Dopo 30 giorni senza risposta, puoi chiuderlo tu con **Chiudi**.",
-            "Oppure tocca **Segna tutti come inviati**. Registra il pagamento per i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è. Il pulsante è nascosto finché le quote sono bloccate.",
+            "Nella Home, in Tocca a te, tocca **Pagamenti da fare** (o il suo pulsante **Segna come inviato**). Puoi anche aprire il gig e toccare **COMPENSI E PAGAMENTI**.",
+            "Il pannello **Compensi e pagamenti** mostra il **Compenso band**, se **Il cliente** ha pagato, **PAGAMENTI DA FARE · {count}** con l’importo e ogni musicista con il suo compenso. Se il cliente non ha ancora pagato, chiudi prima quello, con **SALDO FINALE** o **Segna come pagato**: fino ad allora i musicisti non hanno il pulsante.",
+            "Tocca **Segna come inviato** accanto a un musicista: un pannello chiede come e quando ([[how-a-musician-was-paid]]). La riga poi dice “Inviato” con il metodo e il giorno, e **Non ancora confermato**. Diventa “Pagato” quando il musicista tocca **Ricevuto**. Dopo 30 giorni senza risposta, puoi chiuderlo tu con **Chiudi**.",
+            "Oppure tocca **Segna tutti come inviati**, sotto la lista. Registra il pagamento per i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è.",
           ],
         },
-        { type: "shot", id: "payouts-fee-sheet", caption: "Il foglio Compensi e pagamenti: il compenso della band, i pagamenti da fare e Paga per ogni musicista ancora da pagare." },
-        { type: "p", text: "Le statistiche hanno lo stesso elenco con **Segna tutti come inviati** per ogni gig, vedi [[analytics]]. Un musicista che hai pagato esce subito dall’elenco; nella Home, **1 compenso non confermato** resta in Tocca a te finché non conferma. Nelle Statistiche, **Segna tutti come inviati** mostra prima chi riceve cosa e chiede come e quando: **Conferma e avvisali** lo registra, e il messaggio che segue ha **Annulla**." },
+        { type: "shot", id: "payouts-fee-sheet", caption: "Il pannello Compensi e pagamenti: il compenso della band, se il cliente ha pagato, i pagamenti da fare e un pulsante per ogni musicista ancora da pagare." },
+        { type: "p", text: "**Soldi** ha la stessa lista, sotto **Devi ai musicisti**, con **Segna come inviato** per ogni gig: mostra chi riceve cosa, chiede come e quando, e **Conferma e avvisali** lo registra. Il messaggio che segue ha **Annulla**. Un musicista pagato esce subito dalla lista; nella Home, **1 compenso non confermato** resta in Tocca a te finché non conferma. Vedi [[analytics]]." },
         {
           type: "roles",
           rows: [
@@ -1055,31 +1055,32 @@ const business: AreaText = {
       keywords: ["statistiche", "analisi", "numeri", "dati", "ricavi per tipo", "panoramica dei soldi", "entrate e uscite", "report"],
       related: ["money-overview", "exports-and-year-end", "money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Nella Home, in **Strumenti della band**, tocca **Statistiche**. La schermata si chiama **Soldi**, con il nome della band e l’anno sopra. Riguarda l’anno solare in corso." },
-        { type: "shot", id: "analytics", caption: "Soldi: la panoramica dei soldi, i totali degli eventi e la variazione degli incassi." },
+        { type: "p", text: "Nella Home, in **Strumenti della band**, tocca **Statistiche**. La schermata si chiama **Soldi**, con il nome della band e l’anno sopra. Riguarda l’anno solare in corso. Prima viene ciò che aspetta te, poi i numeri." },
+        { type: "shot", id: "analytics", caption: "Soldi: i clienti che ti devono, i musicisti da pagare e l’anno." },
         {
           type: "table",
-          head: ["Scheda", "Cosa mostra"],
+          head: ["Parte della pagina", "Cosa mostra"],
           rows: [
-            ["**Panoramica dei soldi**", "Sei riquadri per l’anno: **Confermato** (lo stesso numero di **CONFERMATO · {year}** nella Home), **Incassato**, **Da incassare**, **Musicisti**, **Spese** e **Utile previsto**. Vedi [[money-overview]]."],
-            ["**Eventi totali**, **Confermati**, **In arrivo**", "Quanti eventi ha la band, quanti sono confermati e quanti devono ancora arrivare."],
-            ["**Incassi vs periodo precedente**", "La variazione percentuale degli incassi, “--” quando non c’è niente da confrontare. I membri vedono **La tua paga rispetto al periodo precedente**, per la propria paga."],
-            ["**Entrate e uscite**", "Gli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti e gli altri incassi, in uscita musicisti e spese, con **Entrate**, **Uscite** e **Rimasto** dell’anno sotto, gli stessi di Flusso di cassa. **Apri Flusso di cassa** ti ci porta. Tocca un mese per aprirlo nel calendario."],
-            ["**Clienti che devono pagare**", "Chi deve ancora soldi alla band, prima quelli in ritardo, con **Chiedi il saldo** o **Invia un promemoria**; un tocco sulla riga apre il foglio del saldo finale."],
-            ["**Utile per gig**", "Il compenso di ogni gig meno i suoi musicisti e le sue spese."],
-            ["**Ricavi per tipo di evento**", "I gig fissati quest’anno raggruppati per tipo (Matrimonio, Aziendale, Festa privata, Festival, Club, Pub, Gig, Altro), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi."],
-            ["**Pagamenti da fare**", "Una scheda per ogni gig finito che deve ancora soldi ai musicisti: a chi spetta cosa, il totale e **Segna tutti come inviati**."],
-            ["**Musicisti**", "I gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare. Un solo elenco, con quello che hanno suonato: vedi [[member-stats]]."],
+            ["**I clienti ti devono**", "Chi deve ancora pagare la band, prima chi è in ritardo, con **Chiedi il saldo** o **Ricorda**. Un gig senza preventivo ha **Segna come pagato**. Un tocco sulla riga apre il gig. Vedi [[money-overview]]."],
+            ["**Devi ai musicisti**", "Una riga per ogni gig finito che deve ancora pagare i musicisti. Un tocco mostra a chi spetta cosa; **Segna come inviato** registra il pagamento, quando il cliente ha pagato. Vedi [[payouts-due]]."],
+            ["**I miei compensi**", "I tuoi compensi con questa band. Vedi [[my-money]]."],
+            ["**Quest’anno · 2026**", "Sei numeri: **Prenotato** (lo stesso della Home), **Incassato**, **Da incassare**, **Musicisti**, **Spese** e **Utile previsto**. Sotto, quanti eventi ha la band e la variazione rispetto al periodo precedente. Vedi [[money-overview]]."],
+            ["**Entrate e uscite**", "Gli ultimi sei mesi per data di pagamento: pagamenti dei clienti e altre entrate, musicisti e spese in uscita, con **Entrate**, **Uscite** e **Rimasto** dell’anno sotto. Tocca un mese per aprirlo nel calendario."],
+            ["**Flusso di cassa**", "Ogni pagamento e ogni spesa, uno per uno. Vedi [[money-on-home]]."],
+            ["**Utile per gig**", "Il compenso di ogni gig meno i musicisti e le spese. Un gig senza compenso dice **Nessun compenso impostato**."],
+            ["**Ricavi per tipo di evento**", "I gig confermati dell’anno per tipo (matrimonio, aziendale, festa privata, festival, club, pub, gig, altro), dal più alto, con numero, importo e quota. Prove e gig personali restano fuori."],
+            ["**Musicisti**", "Per ogni musicista gig, totale, pagato, inviato e non confermato, e ancora da pagare, con ciò che ha suonato: vedi [[member-stats]]."],
             ["**Esportazioni e fine anno**", "File CSV per data di pagamento e i totali dell’anno per musicista, vedi [[exports-and-year-end]]."],
           ],
         },
-        { type: "note", tone: "privacy", text: "Le statistiche si aprono da un pulsante riservato agli admin. La panoramica dei soldi, i compensi per tipo, i pagamenti e le esportazioni arrivano da dati che solo gli admin possono leggere." },
+        { type: "note", tone: "privacy", text: "Le statistiche si aprono da un pulsante riservato agli admin. Gli importi, i pagamenti e le esportazioni arrivano da dati che solo gli admin possono leggere." },
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Su un tablet la schermata è su due colonne: a sinistra il lato del cliente, a destra il lato della band." },
-            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, **Utile per gig**, **Ricavi per tipo di evento**, **Pagamenti da fare**, **Musicisti** ed **Esportazioni e fine anno** passano sul secondo schermo, intitolato **Da dove arriva**." },
-            { devices: ["duoLaptop"], text: "In posizione laptop la panoramica dei soldi e i totali degli eventi stanno nella metà alta." },
+            { devices: ["phone"], text: "Sul telefono le prime liste e l’anno sono aperti; il resto è chiuso sotto **Altri strumenti**, una riga per ciascuno: tocca una riga per aprirla." },
+            { devices: ["tablet"], text: "Su un tablet la pagina ha due colonne: ciò che aspetta te e l’anno a sinistra, il resto a destra." },
+            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, le parti da **Entrate e uscite** in giù passano sul secondo schermo, intitolato **Da dove arriva**." },
+            { devices: ["duoLaptop"], text: "In posizione laptop i numeri dell’anno stanno sulla metà superiore." },
           ],
         },
       ],
@@ -1093,7 +1094,7 @@ const business: AreaText = {
       keywords: ["panoramica dei soldi", "confermato", "utile previsto", "incassato", "da incassare", "netto", "utile", "utile per gig", "per cassa", "entrate", "uscite", "clienti che devono pagare", "in ritardo", "pagamento in ritardo", "totali dell’anno"],
       related: ["analytics", "exports-and-year-end", "invoice-and-receipt", "final-balance", "gig-expenses-and-mileage", "payouts-due", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Nella Home, in **Strumenti della band**, tocca **Statistiche**. La schermata si apre su **Panoramica dei soldi**, per l’anno in corso. È riservata agli admin, e i centesimi compaiono solo quando ci sono." },
+        { type: "p", text: "Nella Home, in **Strumenti della band**, tocca **Statistiche**. La schermata si chiama **Soldi**. Dopo ciò che ti devono i clienti e ciò che devi ai musicisti, la scheda dell’anno (per esempio **Quest’anno · 2026**) ha sei numeri. È solo per gli admin, e i centesimi compaiono solo quando ci sono." },
         {
           type: "table",
           head: ["Riquadro", "Cosa conta"],
@@ -1103,7 +1104,7 @@ const business: AreaText = {
             ["**Da incassare**", "Confermato meno incassato."],
             ["**Musicisti**", "I compensi di ogni musicista di quei gig che non ha rifiutato."],
             ["**Spese**", "Le spese dei gig più le altre spese della band. La riga sotto i riquadri separa le due."],
-            ["**Utile previsto**", "Confermato meno musicisti meno spese: quanto resta alla band quando tutti avranno pagato e saranno stati pagati."],
+            ["**Utile previsto**", "Confermati meno musicisti meno spese: ciò che resta alla band quando tutti hanno pagato e sono stati pagati. Un gig ancora senza compenso è detto a parte, in una riga sotto i numeri: le sue spese contano, il compenso no."],
           ],
         },
         {
@@ -1123,7 +1124,7 @@ const business: AreaText = {
           type: "list",
           title: "Gig per gig, musicista per musicista",
           items: [
-            "**Utile per gig**: il compenso di ogni gig meno i suoi musicisti meno le sue spese. È lo stesso numero della cassa della band nella scheda del compenso del gig. Il compenso di un musicista che hai scritto anche come spesa del gig conta una volta sola, e la sua riga nel gig lo dice.",
+            "**Utile per gig**: il compenso di ogni gig meno i musicisti meno le spese. È lo stesso numero del fondo band sulla scheda compenso del gig. Un gig senza compenso dice **Nessun compenso impostato**, mai una perdita. Il compenso di un musicista scritto anche come spesa del gig conta una volta sola, e la sua riga sul gig lo dice.",
             "**Musicisti**: i gig di ogni musicista, il suo totale dell’anno, quanto è stato pagato, quanto hai inviato e non è ancora confermato, e quanto resta da pagare.",
           ],
         },
@@ -1131,10 +1132,10 @@ const business: AreaText = {
           type: "steps",
           title: "Sollecita un cliente che deve pagare",
           items: [
-            "Scorri fino a **Clienti che devono pagare**. I clienti in ritardo vengono per primi, in rosso, con i giorni di ritardo.",
-            "Ogni riga indica il gig, il numero della richiesta di saldo quando c’è, e la scadenza.",
-            "Su un gig nato da un preventivo accettato, tocca **Chiedi il saldo**, oppure **Invia un promemoria** se l’hai già chiesto. Si apre il foglio del saldo finale ([[final-balance]]).",
-            "Invialo dal foglio. Niente parte mai da solo.",
+            "**I clienti ti devono** è la prima lista della pagina. Un cliente è in ritardo, con il numero di giorni, solo dopo una scadenza che gli hai inviato. Senza scadenza, un gig già suonato dice **Ancora da incassare**, uno futuro **In arrivo**.",
+            "Ogni riga ha il cliente, il gig, il numero di fattura quando c’è, e la scadenza o il giorno del gig. Un tocco apre il gig.",
+            "Su un gig nato da un preventivo accettato, tocca **Chiedi il saldo**, o **Ricorda** se l’hai già chiesto. Si apre il pannello del saldo finale ([[final-balance]]). Su un gig senza preventivo, **Ricorda** apre un messaggio pronto da inviare tu, e **Segna come pagato** lo chiude quando i soldi sono arrivati.",
+            "Niente parte mai da solo. Un messaggio che invii tu non viene registrato da BandWith.",
           ],
         },
         {
@@ -1147,12 +1148,12 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Su un tablet la panoramica è su due colonne: a sinistra i riquadri, il grafico e i clienti che devono pagare; a destra l’utile per gig, i totali dei musicisti e le esportazioni." },
-            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, l’utile per gig, i totali dei musicisti e le esportazioni passano sul secondo schermo, intitolato **Da dove arriva**." },
+            { devices: ["tablet"], text: "Su un tablet la pagina ha due colonne: i clienti che ti devono soldi, i musicisti da pagare e l’anno a sinistra; entrate e uscite, profitto per gig, tipi di evento, musicisti ed esportazioni a destra." },
+            { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, entrate e uscite, profitto per gig, totali dei musicisti ed esportazioni passano sul secondo schermo, intitolato **Da dove arriva**." },
           ],
         },
         { type: "note", tone: "privacy", text: "La panoramica dei soldi è riservata agli admin. Per un membro l’app non chiede nemmeno questi numeri, e il server rifiuta chiunque non sia admin della band." },
-        { type: "shot", id: "money-overview", caption: "Entrate e uscite per data di pagamento, e i clienti che devono pagare, prima quelli in ritardo." },
+        { type: "shot", id: "money-overview", caption: "Le prime due liste di Soldi: i clienti che ti devono soldi, prima quelli in ritardo, e i musicisti da pagare." },
       ],
     },
     {

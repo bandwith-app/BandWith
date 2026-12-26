@@ -507,15 +507,15 @@
   <p>Totali e <b class="ui">Recent activity</b> si aggiornano subito. Ogni entrata aggiunta invia agli admin della band una notifica <b class="ui">Payment received</b>. I musicisti di quel gig vedono <b class="ui">The client paid for</b> il gig, con <b class="ui">Open gig</b>: il loro pagamento lo salda comunque l'admin. Qualcosa di sbagliato in una voce? Toccarla in <b class="ui">Recent activity</b> per aprire <b class="ui">Edit transaction</b> e correggerla. Lì <b class="ui">Delete</b> chiede prima conferma.</p>
 
   <h3 id="art-payouts-due" data-roles="admin,member,deputy">Pagamenti dovuti ai musicisti</h3>
-  <p>Un pagamento è dovuto quando un gig della band è concluso (confermato o completato), il musicista aveva confermato, ha un compenso superiore a zero e non è ancora stato pagato. Si tratta dei pagamenti della band ai musicisti, non del cliente alla band. Le quote dei musicisti si sbloccano quando il cliente ha pagato il gig per intero.</p>
+  <p>Un pagamento è da fare quando un gig della band è finito (confermato o completato), il musicista ha confermato, ha un compenso sopra zero e non è ancora stato pagato. È la band che paga i musicisti, non il cliente che paga la band. Prima viene il cliente: si segna il suo pagamento, poi si paga la band.</p>
   <p class="steps-title">Pagare un musicista o tutti (admin)</p>
   <ol class="steps">
-    <li>Su Home, in <b class="ui">Your turn</b>, toccare <b class="ui">Payouts due</b> (o il suo pulsante <b class="ui">Pay</b>); oppure aprire il gig e toccare <b class="ui">FEE &amp; PAYOUTS</b>.</li>
-    <li>Il pannello <b class="ui">Fee &amp; payouts</b> mostra il <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> con l'importo, e ogni musicista con il suo compenso. Un musicista ancora da pagare ha un pulsante <b class="ui">Pay</b>. Finché il cliente non ha pagato per intero, il pannello dice <b class="ui">SHARES LOCKED</b> e <b class="ui">Pay</b> è disattivato.</li>
-    <li>Toccare <b class="ui">Pay</b> accanto a un musicista: un pannello chiede come e quando (<a data-ref="how-a-musician-was-paid">come è stato pagato un musicista</a>). La riga dice allora <b class="ui">Sent</b> con il metodo e il giorno, e <b class="ui">Not confirmed yet</b>. Diventa <b class="ui">Paid</b> quando il musicista tocca <b class="ui">Received</b>. Dopo 30 giorni senza risposta si può chiudere con <b class="ui">Close</b>.</li>
-    <li>Oppure toccare <b class="ui">Mark all as sent</b>. Registra il pagamento dei musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com'è. Il pulsante è nascosto mentre le quote sono bloccate.</li>
+    <li>Nella Home, in Your turn, toccare <b class="ui">Payouts due</b> (o il suo pulsante <b class="ui">Mark as sent</b>). Si può anche aprire il gig e toccare <b class="ui">FEE &amp; PAYOUTS</b>.</li>
+    <li>Il pannello <b class="ui">Fee &amp; payouts</b> mostra il <b class="ui">Band fee</b>, se <b class="ui">The client</b> ha pagato, <b class="ui">PAYOUTS DUE · {count}</b> con l’importo e ogni musicista con il suo compenso. Se il cliente non ha ancora pagato, si chiude prima quello, con <b class="ui">FINAL BALANCE</b> o <b class="ui">Mark as paid</b>: fino ad allora i musicisti non hanno il pulsante.</li>
+    <li>Toccare <b class="ui">Mark as sent</b> accanto a un musicista: un pannello chiede come e quando (<a data-ref="how-a-musician-was-paid">registrare come e quando è stato pagato un musicista</a>). La riga poi dice “Sent” con il metodo e il giorno, e <b class="ui">Not confirmed yet</b>. Diventa “Paid” quando il musicista tocca <b class="ui">Received</b>. Dopo 30 giorni senza risposta, un admin può chiuderlo con <b class="ui">Close</b>.</li>
+    <li>Oppure toccare <b class="ui">Mark all as sent</b>, sotto la lista. Registra il pagamento per i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è.</li>
   </ol>
-  <p>Analytics contiene lo stesso elenco con <b class="ui">Mark all as sent</b> per ogni gig (vedi <a data-ref="analytics">Analytics</a>). Un musicista pagato esce subito dall'elenco; su Home, <b class="ui">1 payout not confirmed</b> resta in <b class="ui">Your turn</b> finché non conferma. Lì <b class="ui">Mark all as sent</b> mostra prima chi riceve cosa e chiede come e quando: <b class="ui">Confirm and tell them</b> lo registra, e il messaggio che segue ha <b class="ui">Undo</b>.</p>
+  <p><b class="ui">Money</b> ha la stessa lista, sotto <b class="ui">You owe musicians</b>, con <b class="ui">Mark as sent</b> per ogni gig: mostra chi riceve cosa, chiede come e quando, e <b class="ui">Confirm and tell them</b> lo registra. Il messaggio che segue ha <b class="ui">Undo</b>. Un musicista pagato esce subito dalla lista; nella Home, <b class="ui">1 payout not confirmed</b> resta in Your turn finché non conferma. Vedere <a data-ref="analytics">money (Analytics)</a>.</p>
   <div class="roles">
     <div data-role="admin">Vede tutti i musicisti da pagare su ogni gig, registra ogni pagamento e vede chi l'ha confermato.</div>
     <div data-role="member">Vede solo il proprio pagamento: <b class="ui">You're owed {amount}</b> in <b class="ui">Your turn</b> su Home, con <b class="ui">Open</b>. Quando un admin ha pagato, la riga dice <b class="ui">{amount} sent to you</b> con <b class="ui">Confirm</b>. Sul gig, <b class="ui">PAYOUT DETAILS</b> mostra <b class="ui">Your fee</b> e il pagamento, con <b class="ui">Received</b> da toccare quando i soldi sono arrivati. <b class="ui">My money</b> elenca ogni gig e ogni pagamento dell'anno (<a data-ref="my-money">I miei compensi</a>). Non può modificare compensi o pagamenti.</div>
@@ -575,30 +575,31 @@
   <figure class="shot" data-shot="my-money" data-device="phone"><figcaption>I miei compensi per l'anno: pagato, da ricevere, in arrivo e ogni gig con il proprio compenso.</figcaption></figure>
 
   <h3 id="art-analytics" data-roles="admin">Money (Analytics)</h3>
-  <p>Su Home, in <b class="ui">Band tools</b>, toccare <b class="ui">Analytics</b>. La schermata si chiama <b class="ui">Money</b>, con nome della band e anno sopra il titolo, e copre l'anno solare in corso.</p>
-  <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Money: la panoramica dei soldi, i totali degli eventi e la variazione dei ricavi.</figcaption></figure>
+  <p>Nella Home, in <b class="ui">Band tools</b>, toccare <b class="ui">Analytics</b>. La schermata si chiama <b class="ui">Money</b>, con il nome della band e l’anno sopra. Riguarda l’anno solare in corso. Prima viene ciò che c’è da fare, poi i numeri.</p>
+  <figure class="shot" data-shot="analytics" data-device="phone"><figcaption>Money: i clienti che devono soldi, i musicisti da pagare e l’anno.</figcaption></figure>
   <table class="grid">
-    <thead><tr><th>Scheda</th><th>Cosa mostra</th></tr></thead>
+    <thead><tr><th>Parte della pagina</th><th>Cosa mostra</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Money overview</b></td><td>Sei riquadri per l'anno: <b class="ui">Booked</b> (lo stesso numero di <b class="ui">BOOKED · {year}</b> su Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> e <b class="ui">Expected profit</b> (vedi <a data-ref="money-overview">Panoramica dei soldi</a>).</td></tr>
-      <tr><td><b class="ui">Total events</b>, <b class="ui">Confirmed</b>, <b class="ui">Upcoming</b></td><td>Quanti eventi ha la band, quanti sono confermati e quanti devono ancora svolgersi.</td></tr>
-      <tr><td><b class="ui">Revenue vs previous period</b></td><td>La variazione percentuale dei ricavi; <b class="ui">--</b> quando non c'è nulla da confrontare.</td></tr>
-      <tr><td><b class="ui">Money in and out</b></td><td>Gli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti e gli altri incassi, in uscita musicisti e spese, con <b class="ui">Money in</b>, <b class="ui">Money out</b> e <b class="ui">Left</b> dell'anno sotto, gli stessi di Money flow; <b class="ui">Open Money flow</b> ci porta. Un tocco su un mese lo apre nel calendario.</td></tr>
-      <tr><td><b class="ui">Clients who owe</b></td><td>Chi deve ancora soldi alla band, prima quelli in ritardo, con <b class="ui">Ask for the balance</b> o <b class="ui">Send a reminder</b>; un tocco sulla riga apre il foglio del saldo finale.</td></tr>
-      <tr><td><b class="ui">Profit per gig</b></td><td>Il compenso di ogni gig meno i suoi musicisti e le sue spese.</td></tr>
-      <tr><td><b class="ui">Revenue by event type</b></td><td>I gig prenotati dell'anno raggruppati per tipo (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi.</td></tr>
-      <tr><td><b class="ui">Payouts due</b></td><td>Una scheda per ogni gig concluso che deve ancora pagare musicisti: chi deve ricevere quanto, il totale e <b class="ui">Mark all as sent</b>.</td></tr>
-      <tr><td><b class="ui">Musicians</b></td><td>L’anno di ogni musicista su una riga: i gig, il totale, il pagato, quanto resta da pagare e quanto ha suonato (vedi <a data-ref="member-stats">Statistiche dei membri</a>).</td></tr>
-      <tr><td><b class="ui">Exports &amp; year-end</b></td><td>File CSV per data di pagamento e i totali dell'anno per musicista (vedi <a data-ref="exports-and-year-end">Esportazioni e pacchetto di fine anno</a>).</td></tr>
+      <tr><td><b class="ui">Clients owe you</b></td><td>Chi deve ancora pagare la band, prima chi è in ritardo, con <b class="ui">Ask for the balance</b> o <b class="ui">Remind</b>. Un gig senza preventivo ha <b class="ui">Mark as paid</b>. Un tocco sulla riga apre il gig. Vedere <a data-ref="money-overview">panoramica dei soldi: confermato, incassato e utile previsto</a>.</td></tr>
+      <tr><td><b class="ui">You owe musicians</b></td><td>Una riga per ogni gig finito che deve ancora pagare i musicisti. Un tocco mostra a chi spetta cosa; <b class="ui">Mark as sent</b> registra il pagamento, quando il cliente ha pagato. Vedere <a data-ref="payouts-due">pagamenti dovuti ai musicisti</a>.</td></tr>
+      <tr><td><b class="ui">My money</b></td><td>I compensi personali con questa band. Vedere <a data-ref="my-money">i miei compensi: i propri gig, i compensi e l'estratto</a>.</td></tr>
+      <tr><td><b class="ui">This year · 2026</b></td><td>Sei numeri: <b class="ui">Booked</b> (lo stesso della Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> e <b class="ui">Expected profit</b>. Sotto, quanti eventi ha la band e la variazione rispetto al periodo precedente. Vedere <a data-ref="money-overview">panoramica dei soldi: confermato, incassato e utile previsto</a>.</td></tr>
+      <tr><td><b class="ui">Money in and out</b></td><td>Gli ultimi sei mesi per data di pagamento: pagamenti dei clienti e altre entrate, musicisti e spese in uscita, con <b class="ui">Money in</b>, <b class="ui">Money out</b> e <b class="ui">Left</b> dell’anno sotto. Toccando un mese lo si apre nel calendario.</td></tr>
+      <tr><td><b class="ui">Money flow</b></td><td>Ogni pagamento e ogni spesa, uno per uno. Vedere <a data-ref="money-on-home">il denaro su Home</a>.</td></tr>
+      <tr><td><b class="ui">Profit per gig</b></td><td>Il compenso di ogni gig meno i musicisti e le spese. Un gig senza compenso dice <b class="ui">No fee set</b>.</td></tr>
+      <tr><td><b class="ui">Revenue by event type</b></td><td>I gig confermati dell’anno per tipo (matrimonio, aziendale, festa privata, festival, club, pub, gig, altro), dal più alto, con numero, importo e quota. Prove e gig personali restano fuori.</td></tr>
+      <tr><td><b class="ui">Musicians</b></td><td>Per ogni musicista gig, totale, pagato, inviato e non confermato, e ancora da pagare, con ciò che ha suonato: vedere <a data-ref="member-stats">statistiche dei membri</a>.</td></tr>
+      <tr><td><b class="ui">Exports &amp; year-end</b></td><td>File CSV per data di pagamento e i totali dell’anno per musicista, vedere <a data-ref="exports-and-year-end">esportazioni e pacchetto di fine anno</a>.</td></tr>
     </tbody>
   </table>
-  <aside class="note privacy">Analytics si apre da un pulsante riservato agli admin; la panoramica dei soldi, i compensi per tipo, i pagamenti e le esportazioni provengono da dati leggibili solo dagli admin.</aside>
-  <div class="devnote" data-devices="tablet">Su iPad la schermata è su due colonne: a sinistra il lato del cliente, a destra il lato della band.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">Con il Duo aperto, <b class="ui">Profit per gig</b>, <b class="ui">Revenue by event type</b>, <b class="ui">Payouts due</b>, <b class="ui">Musicians</b> ed <b class="ui">Exports &amp; year-end</b> passano al secondo schermo, intitolato <b class="ui">Where it comes from</b>.</div>
-  <div class="devnote" data-devices="duoLaptop">In postura laptop la panoramica dei soldi e i totali degli eventi stanno nella metà superiore.</div>
+  <aside class="note privacy">Le statistiche si aprono da un pulsante riservato agli admin. Gli importi, i pagamenti e le esportazioni arrivano da dati che solo gli admin possono leggere.</aside>
+  <div class="devnote" data-devices="phone">Sul telefono le prime liste e l’anno sono aperti; il resto è chiuso sotto <b class="ui">More tools</b>, una riga per ciascuno: un tocco sulla riga la apre.</div>
+  <div class="devnote" data-devices="tablet">Su un tablet la pagina ha due colonne: ciò che c’è da fare e l’anno a sinistra, il resto a destra.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">Con un telefono a doppio schermo aperto, le parti da <b class="ui">Money in and out</b> in giù passano sul secondo schermo, intitolato <b class="ui">Where it comes from</b>.</div>
+  <div class="devnote" data-devices="duoLaptop">In posizione laptop i numeri dell’anno stanno sulla metà superiore.</div>
 
   <h3 id="art-money-overview" data-roles="admin">Panoramica dei soldi: confermato, incassato e utile previsto</h3>
-  <p><b class="ui">Analytics</b> si apre su <b class="ui">Money overview</b>, per l'anno in corso. È riservata agli admin, e ogni importo ha due decimali.</p>
+  <p>Nella Home, in <b class="ui">Band tools</b>, <b class="ui">Analytics</b> apre <b class="ui">Money</b>. Dopo ciò che devono i clienti e ciò che spetta ai musicisti, la scheda dell'anno ha sei numeri. È riservata agli admin, e i centesimi compaiono solo quando ci sono.</p>
   <table class="grid">
     <thead><tr><th>Riquadro</th><th>Cosa conta</th></tr></thead>
     <tbody>
@@ -607,7 +608,7 @@
       <tr><td><b class="ui">To collect</b></td><td>Confermato meno incassato.</td></tr>
       <tr><td><b class="ui">Musicians</b></td><td>I compensi di ogni musicista di quei gig che non ha rifiutato.</td></tr>
       <tr><td><b class="ui">Expenses</b></td><td>Le spese dei gig più le altre spese della band; la riga sotto i riquadri separa le due.</td></tr>
-      <tr><td><b class="ui">Expected profit</b></td><td>Confermato meno musicisti meno spese: quanto resta alla band quando tutti avranno pagato e saranno stati pagati.</td></tr>
+      <tr><td><b class="ui">Expected profit</b></td><td>Confermati meno musicisti meno spese: ciò che resta alla band quando tutti hanno pagato e sono stati pagati. Un gig ancora senza compenso è detto a parte, in una riga sotto i numeri: le sue spese contano, il compenso no.</td></tr>
     </tbody>
   </table>
   <ul>
@@ -615,16 +616,16 @@
     <li>I pagamenti registrati prima che si tenesse il giorno di pagamento stanno nella data del gig, e la scheda lo dice. Un tocco su un mese lo apre nel calendario.</li>
     <li>Una caparra trattenuta da un gig annullato in seguito resta tra le entrate, nel giorno in cui è arrivata. Se è stata restituita, aprire il preventivo, toccare <b class="ui">Change</b> accanto a <b class="ui">Deposit</b>, poi <b class="ui">Mark as not received</b>: viene tolta.</li>
     <li>I riquadri contano i gig con data nell'anno, pagati o no; il grafico e i suoi totali vanno per il giorno in cui i soldi si sono mossi, quindi <b class="ui">Expected profit</b> e <b class="ui">Left</b> possono essere diversi.</li>
-    <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. <b class="ui">Musicians</b> elenca i gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare.</li>
-    <li><b class="ui">Clients who owe</b> elenca prima i clienti in ritardo, in rosso, con i giorni di ritardo, il numero della richiesta di saldo quando c'è e la scadenza. Su un gig nato da un preventivo accettato, <b class="ui">Ask for the balance</b> (o <b class="ui">Send a reminder</b> se già chiesto) apre il foglio del saldo finale; su un gig senza preventivo, <b class="ui">Remind</b> apre un messaggio da mandare per email, WhatsApp o come si preferisce. Niente parte mai da solo.</li>
+    <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. Un gig senza compenso dice <b class="ui">No fee set</b>, mai una perdita. <b class="ui">Musicians</b> elenca i gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare.</li>
+    <li><b class="ui">Clients owe you</b> è la prima lista della pagina. Un cliente è in ritardo, con i giorni, solo dopo una scadenza che gli è stata inviata; senza scadenza, un gig già suonato dice <b class="ui">Still to collect</b>, uno futuro <b class="ui">Coming up</b>. Un tocco sulla riga apre il gig. Su un gig nato da un preventivo accettato, <b class="ui">Ask for the balance</b> (o <b class="ui">Remind</b> se già chiesto) apre il foglio del saldo finale; su un gig senza preventivo, <b class="ui">Remind</b> apre un messaggio da mandare per email, WhatsApp o come si preferisce, e <b class="ui">Mark as paid</b> lo chiude. Niente parte mai da solo.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Vede tutta la panoramica.</div>
     <div data-role="member">Non vede nulla di tutto questo. I gig e i compensi di un membro sono in <a data-ref="my-money">I miei compensi</a>.</div>
   </div>
   <aside class="note privacy">La panoramica dei soldi è riservata agli admin. Per un membro l'app non chiede nemmeno questi numeri, e il server rifiuta chiunque non sia admin della band.</aside>
-  <div class="devnote" data-devices="tablet">Su iPad la panoramica è su due colonne: a sinistra i riquadri, il grafico e i clienti che devono pagare; a destra l'utile per gig, i totali dei musicisti e le esportazioni.</div>
-  <figure class="shot" data-shot="money-overview" data-device="phone"><figcaption>Entrate e uscite per data di pagamento, e i clienti che devono pagare, prima quelli in ritardo.</figcaption></figure>
+  <div class="devnote" data-devices="tablet">Su un tablet la pagina ha due colonne: i clienti che devono soldi, i musicisti da pagare e l’anno a sinistra; entrate e uscite, profitto per gig, tipi di evento, musicisti ed esportazioni a destra.</div>
+  <figure class="shot" data-shot="money-overview" data-device="phone"><figcaption>Le prime due liste di Money: i clienti che devono soldi, prima quelli in ritardo, e i musicisti da pagare.</figcaption></figure>
 
   <h3 id="art-exports-and-year-end" data-roles="admin">Esportazioni e pacchetto di fine anno</h3>
   <p>BandWith passa i numeri della band a un foglio di calcolo o a un commercialista: tre file CSV per data di pagamento, e uno con i totali dell'anno per musicista. È un aiuto per la contabilità, non una consulenza fiscale.</p>

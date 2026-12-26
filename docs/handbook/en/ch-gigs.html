@@ -581,9 +581,9 @@
   <h3 id="art-fee-and-payouts-on-a-gig" data-roles="admin,member">Fee and payouts on a gig</h3>
   <ol class="steps">
     <li>The admin taps <b class="ui">FEE &amp; PAYOUTS</b> on the fee card (on iPad, the <b class="ui">MONEY</b> tab).</li>
-    <li>The <b class="ui">Admin only</b> sheet shows the <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> with the amount still owed, and <b class="ui">MUSICIANS · {paid} OF {total} PAID</b>.</li>
-    <li>The round <b class="ui">{name} paid</b> switch marks a musician paid or not, and asks how and when (<a data-ref="how-a-musician-was-paid">how a musician was paid</a>); <b class="ui">Mark all as sent</b> marks every musician who confirmed, has a fee and is not paid yet.</li>
-    <li>The pencil (<b class="ui">Edit fee</b>) changes the fees, <b class="ui">Fee to be discussed (TBD)</b> or the extra band fee.</li>
+    <li>The <b class="ui">Admin only</b> sheet shows the <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> with the amount still owed, and <b class="ui">MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}</b>. Right under the fee, <b class="ui">The client</b> says <b class="ui">Paid</b> or <b class="ui">Not paid yet</b>: a gig from an accepted quote opens <b class="ui">FINAL BALANCE</b> (<a data-ref="final-balance">ask the client for the final balance</a>), one with no quote has <b class="ui">Mark as paid</b> (<b class="ui">Undo</b> takes it back).</li>
+    <li>The musicians are paid after the client: before the gig the sheet says <b class="ui">SHARES LOCKED</b> until the client has paid in full, after it “The client hasn’t paid yet. Mark the payment, then pay the band.” Then <b class="ui">Mark as sent</b> next to a musician asks how and when (<a data-ref="how-a-musician-was-paid">record how and when a musician was paid</a>); <b class="ui">Mark all as sent</b>, under the list, does it for every musician who confirmed, has a fee and is not paid yet.</li>
+    <li>Tap the pencil (<b class="ui">Edit fee</b>) to change the fees, <b class="ui">Fee to be discussed (TBD)</b> or the extra band fee. A gig with no fee yet says <b class="ui">No fee set</b>, with a <b class="ui">Set the fee</b> button: until then no band fund is worked out.</li>
     <li><b class="ui">Add expense</b> records a cost of the gig, such as mileage or a rental, which comes out of the band fund (<a data-ref="gig-expenses-and-mileage">expenses and mileage</a>).</li>
   </ol>
   <p class="steps-title">Keep the fee and the accepted quote the same (admins)</p>
@@ -594,9 +594,9 @@
   </ul>
   <ul>
     <li>Fee card, admins: <b class="ui">Band fee</b>, <b class="ui">Musician payouts ({count})</b>, the expenses, <b class="ui">Band fund</b> (what stays with the band after payouts and expenses), <b class="ui">Deposit</b> with its share and <b class="ui">paid</b>; tags <b class="ui">DEPOSIT DUE</b> and <b class="ui">To be discussed</b> (Fee TBD).</li>
-    <li>Members: <b class="ui">Your fee</b> and <b class="ui">PAYOUT DETAILS</b>, which opens <b class="ui">Your assigned fee</b> with a paid or not paid badge.</li>
+    <li>Members: <b class="ui">Your fee</b> and <b class="ui">PAYOUT DETAILS</b>, which opens <b class="ui">Your fee</b> with the payout: how and when it was paid, and <b class="ui">Received</b> to tap when the money has arrived.</li>
     <li>After a band gig has taken place, every confirmed musician with a fee above zero and not marked paid is due; pending and declined musicians are owed nothing. Shows that end after midnight count only once they are over.</li>
-    <li>On Home, admins see <b class="ui">Payouts due</b> under Your turn with <b class="ui">Pay</b> (a tap on the line opens the gig on this sheet); members see <b class="ui">You're owed {amount}</b> with <b class="ui">Open</b>.</li>
+    <li>On Home, admins see <b class="ui">Payouts due</b> under Your turn with <b class="ui">Mark as sent</b> (a tap on the line opens the gig on this sheet), or <b class="ui">Payouts locked</b> while the client has not paid in full; members see <b class="ui">You're owed {amount}</b> with <b class="ui">Open</b>.</li>
   </ul>
   <aside class="note privacy">A member only ever sees their own fee and payout; the band fee, other musicians’ fees, the band fund and the deposit are for admins.</aside>
   <aside class="note tip">Here the band pays its musicians. The client paying the band, invoices and the ledger are in <a data-ref="payouts-due">payments and income</a>.</aside>
@@ -619,30 +619,30 @@
   <figure class="shot" data-shot="gig-expense-mileage" data-device="phone"><figcaption>Adding mileage: 120 miles at the IRS rate, with the amount on the button.</figcaption></figure>
 
   <h3 id="art-how-a-musician-was-paid" data-roles="admin,member">Record how and when a musician was paid</h3>
-  <p>Marking a musician paid asks how and when. The record stays on the gig and goes on the musician’s statement. BandWith keeps the record; it does not send money.</p>
+  <p>When the band pays a musician, BandWith asks how and when, and the musician confirms the money arrived. The record stays on the gig and goes on the musician’s statement. BandWith keeps the record; it does not send money.</p>
   <p class="steps-title">Mark a musician paid (admins)</p>
   <ol class="steps">
-    <li><b class="ui">FEE &amp; PAYOUTS</b> on the fee card (on iPad, the <b class="ui">MONEY</b> tab), then the round <b class="ui">{name} paid</b> switch: the <b class="ui">Mark as paid</b> sheet opens.</li>
+    <li><b class="ui">FEE &amp; PAYOUTS</b> on the fee card (on a tablet, the <b class="ui">MONEY</b> tab), then <b class="ui">Mark as sent</b> next to a musician: a sheet with the same name opens. If the musician said how they want to be paid, it is on top, with <b class="ui">Open and pay</b> or <b class="ui">Copy and pay</b>.</li>
     <li><b class="ui">How it was paid</b>: <b class="ui">Zelle</b>, <b class="ui">Venmo</b>, <b class="ui">PayPal</b>, <b class="ui">Cash</b>, <b class="ui">Check</b> or <b class="ui">Bank transfer</b>.</li>
     <li><b class="ui">Paid on</b> starts on today; an earlier day can be picked, a later one is not accepted. <b class="ui">Note (optional)</b>: up to 120 characters, such as a check number.</li>
-    <li><b class="ui">Mark as paid</b>.</li>
+    <li><b class="ui">Mark as sent</b>. It becomes paid when the musician taps <b class="ui">Received</b>.</li>
   </ol>
   <ul>
-    <li>The musician’s row then reads, for example, Paid · Zelle · Dec 6, with the note under it. A tap on that line (<b class="ui">Edit the payout of {name}</b>) opens <b class="ui">Payout details</b> to correct the method, the date or the note, then <b class="ui">Save</b>.</li>
-    <li><b class="ui">Mark all as sent</b> opens the same sheet once, for every musician who is owed. The switch again undoes it and clears the method, the date and the note.</li>
+    <li>The musician’s row then reads, for example, Sent · Zelle · Dec 6, with <b class="ui">Not confirmed yet</b> under it, and Paid after <b class="ui">Received</b>. A tap on that line (<b class="ui">Edit the payout of {name}</b>) opens <b class="ui">Payout details</b> to correct the method, the date or the note, then <b class="ui">Save</b>, or to <b class="ui">Undo this payout</b>.</li>
+    <li><b class="ui">Mark all as sent</b> opens the same sheet once, for every musician who is owed, without the methods. After 30 days with no answer an admin can tap <b class="ui">Close</b>: it then counts as paid, with <b class="ui">Closed by an admin, not confirmed</b>.</li>
   </ul>
   <p class="steps-title">Download a musician’s statement (admins)</p>
   <ol class="steps">
     <li><b class="ui">Musician statements</b> on the fee sheet opens <b class="ui">Payout statement</b>: pick the musician.</li>
     <li><b class="ui">Period</b>: <b class="ui">This year</b>, <b class="ui">Last year</b> or <b class="ui">Custom</b>, with <b class="ui">From</b> and <b class="ui">To</b>.</li>
-    <li>The sheet shows the <b class="ui">PAID</b> and <b class="ui">OWED</b> totals and the gigs of the period; <b class="ui">Download PDF</b> makes the file.</li>
+    <li>The sheet shows the <b class="ui">PAID</b> and <b class="ui">OWED</b> totals, <b class="ui">NOT CONFIRMED</b> when a payment still waits for its <b class="ui">Received</b>, and the gigs of the period; <b class="ui">Download PDF</b> (<b class="ui">Share PDF</b> in the phone and tablet apps) makes the file.</li>
   </ol>
   <ul>
-    <li>The statement lists each gig with its date and the musician’s fee; paid, due or coming up, with the method and the day it was paid; and the totals. It lists the payouts the band recorded in BandWith; it is not a tax form.</li>
+    <li>The statement lists each gig with its date and the musician’s fee; paid, sent and not confirmed yet, due or coming up, with the method and the day it was paid; and the totals. It lists the payouts the band recorded in BandWith; it is not a tax form.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Records the method, the date and the note for every musician, and downloads any musician’s statement.</div>
-    <div data-role="member">Sees only their own line on the gig, such as Paid · Cash · Nov 28 with the note, and their own statement in <a data-ref="my-money">My money</a>.</div>
+    <div data-role="member">Sees only their own line on the gig, such as Sent · Cash · Nov 28 with the note, taps <b class="ui">Received</b> when the money has arrived, and finds their own statement in <a data-ref="my-money">my money: your gigs, fees and statement</a>.</div>
   </div>
   <aside class="note privacy">A member never sees another musician’s method, note or fee. The musician reads the note: keep it about the payment.</aside>
   <figure class="shot" data-shot="payout-how-paid" data-device="phone"><figcaption>Marking a musician paid: the method, the date and a note.</figcaption></figure>

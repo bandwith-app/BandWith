@@ -26,7 +26,7 @@ describe('money demo: fees and payouts', () => {
   });
 
   // Migration 221: the shares wait for the client's money.
-  it('keeps the shares locked until the client has paid in full: Pay does nothing', () => {
+  it('keeps the musicians waiting until the client has paid in full: nobody can be marked as sent', () => {
     const s = initialMoney();
     expect(locked(s)).toBe(true);
     expect(pay(s, 'sara')).toBe(s);
@@ -34,7 +34,7 @@ describe('money demo: fees and payouts', () => {
     expect(payoutOf(pay(open(), 'sara'), 'sara')).toBe('sent');
   });
 
-  it('Pay is Sent, and Paid only when the musician taps Received', () => {
+  it('Mark as sent is Sent, and Paid only when the musician taps Received', () => {
     let s = pay(open(), 'sara');
     expect(payoutOf(s, 'sara')).toBe('sent');
     expect(paidCount(s)).toBe(0); // sent is not paid: "MUSICIANS · 0 OF 5 PAID"
@@ -59,7 +59,7 @@ describe('money demo: fees and payouts', () => {
   });
 
   // Every line the log can write, whatever the order of taps: each of the 3^5 states of the
-  // five payouts, and from each one Pay or Received on any musician.
+  // five payouts, and from each one Mark as sent or Received on any musician.
   const lines = () => {
     const out = new Set<string>();
     const states: Payout[] = ['due', 'sent', 'paid'];
