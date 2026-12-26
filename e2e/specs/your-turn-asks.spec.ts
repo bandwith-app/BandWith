@@ -29,7 +29,7 @@ test('@smoke every question in Notifications has its row in Your turn, and the a
   // The same two questions, and no other, are what Notifications waits for.
   await page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}(,|$)`) }).filter({ visible: true }).first().click();
   await app.settle();
-  const waiting = page.getByRole('group', { name: app.t('Needs your answer') }).filter({ visible: true }).first().locator('[data-inbox-row]');
+  const waiting = page.getByRole('group', { name: app.t('Your turn'), exact: true }).filter({ visible: true }).first().locator('[data-inbox-row]');
   await expect(waiting.first()).toBeVisible();
   // A poll's row carries the notice's own words until the poll has loaded, then the poll's name.
   const known = new RegExp(`${ASKED}|${SEED.poll}`);

@@ -41,9 +41,10 @@ export const ScorePane: React.FC<{
   title?: string;
   /**
    * The song's page (2.0): the notes on the song's own repeats, chords, parts and signs. `bars`: how
-   * many the song plays (null: not known). `full`: every bar in playing order, no repeat signs.
+   * many the song plays (null: not known). `chords`: the ones over its words, by bar, when it has no
+   * chart (null: their bars aren't known). `full`: every bar in playing order, no repeat signs.
    */
-  page?: { bars: number | null; full: boolean };
+  page?: { bars: number | null; full: boolean; chords?: string[][] | null };
 }> = ({ song, size, muted, songId, title, page }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
@@ -102,7 +103,8 @@ export const ScorePane: React.FC<{
   const own = song.chart ?? (song.lyrics?.trim() ? null : (digital.form?.chart ?? null));
   const paged = !!page;
   const plays = page?.bars ?? null;
-  const linked = React.useMemo(() => (paged && text ? link(text, own, plays ?? 0) : null), [paged, text, own, plays]);
+  const said = page?.chords ?? null;
+  const linked = React.useMemo(() => (paged && text ? link(text, own, plays ?? 0, said) : null), [paged, text, own, plays, said]);
   const whole = React.useMemo(() => (linked?.follows ? fileCells(linked) : undefined), [linked]);
 
   const gone = (

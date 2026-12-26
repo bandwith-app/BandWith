@@ -21,6 +21,7 @@ import { songViewLabel } from '@/app/components/ui/SongViews';
 import { peekSecondsLeft } from '@/lib/followPeek';
 import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, useSimplifiedChords, type FollowTempo } from './StageFollow';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
+import { watchSize } from '@/lib/watchSize';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -46,14 +47,12 @@ function useContentWidth(ref: React.RefObject<HTMLElement | null>, mounted: bool
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const cs = getComputedStyle(el);
-    setWidth(el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
-    const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width;
-      if (w) setWidth(w);
+    return watchSize(el, () => {
+      const cs = getComputedStyle(el);
+      const now = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      // Out of sight it has none: as it was.
+      setWidth((was) => now || was);
     });
-    ro.observe(el);
-    return () => ro.disconnect();
   }, [ref, mounted]);
   return width;
 }

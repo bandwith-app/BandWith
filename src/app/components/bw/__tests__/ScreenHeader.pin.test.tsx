@@ -7,7 +7,11 @@ describe('ScreenHeader, pinned', () => {
   let height = 0;
   // The title watches its own width too.
   let watchers: (() => void)[] = [];
-  const resized = () => watchers.forEach((f) => f());
+  // Told in the coming frame (lib/watchSize).
+  const resized = () => act(async () => {
+    watchers.forEach((f) => f());
+    await new Promise((r) => requestAnimationFrame(r));
+  });
   beforeEach(() => {
     watchers = [];
     vi.stubGlobal('ResizeObserver', class {
@@ -25,16 +29,16 @@ describe('ScreenHeader, pinned', () => {
     vi.restoreAllMocks();
   });
 
-  it('stays at the top while there is room, and scrolls away once it takes most of the screen', () => {
+  it('stays at the top while there is room, and scrolls away once it takes most of the screen', async () => {
     height = 190;
     render(<ScreenHeader sticky title="Gear & inventory" />);
     const header = screen.getByRole('banner');
     expect(header.className).toContain('sticky');
     height = 330;
-    act(() => resized());
+    await resized();
     expect(header.className).not.toContain('sticky');
     height = 190;
-    act(() => resized());
+    await resized();
     expect(header.className).toContain('sticky');
   });
 });

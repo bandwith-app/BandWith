@@ -7,6 +7,7 @@ import React, {
   useImperativeHandle,
 } from 'react';
 import { cn } from './utils';
+import { watchSize } from '@/lib/watchSize';
 
 export interface PeekingScrollOptions {
   /**
@@ -85,24 +86,15 @@ export function usePeekingScroll<T extends HTMLElement = HTMLDivElement>(
 
     el.addEventListener('scroll', checkScroll, { passive: true });
 
-    let resizeObserver: ResizeObserver | null = null;
-    if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver(() => {
-        checkScroll();
-      });
-      resizeObserver.observe(el);
-      Array.from(el.children).forEach(child => {
-        resizeObserver?.observe(child);
-      });
-    }
-
+    const watch = () => watchSize([el, ...el.children], checkScroll);
+    let stop = watch();
     let mutationObserver: MutationObserver | null = null;
     if (typeof MutationObserver !== 'undefined') {
-      mutationObserver = new MutationObserver(() => {
-        Array.from(el.children).forEach(child => {
-          resizeObserver?.observe(child);
-        });
-        requestAnimationFrame(checkScroll);
+      mutationObserver = new MutationObserver((all) => {
+        if (all.some((m) => m.target === el)) {
+          stop();
+          stop = watch();
+        } else requestAnimationFrame(checkScroll);
       });
       mutationObserver.observe(el, { childList: true, subtree: true });
     }
@@ -112,7 +104,7 @@ export function usePeekingScroll<T extends HTMLElement = HTMLDivElement>(
     return () => {
       cancelAnimationFrame(rafId);
       el.removeEventListener('scroll', checkScroll);
-      resizeObserver?.disconnect();
+      stop();
       mutationObserver?.disconnect();
       window.removeEventListener('resize', checkScroll);
     };
@@ -177,24 +169,15 @@ export const PeekingScrollContainer = forwardRef<
 
       el.addEventListener('scroll', handleScroll, { passive: true });
 
-      let resizeObserver: ResizeObserver | null = null;
-      if (typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(() => {
-          checkScroll();
-        });
-        resizeObserver.observe(el);
-        Array.from(el.children).forEach(child => {
-          resizeObserver?.observe(child);
-        });
-      }
-
+      const watch = () => watchSize([el, ...el.children], checkScroll);
+      let stop = watch();
       let mutationObserver: MutationObserver | null = null;
       if (typeof MutationObserver !== 'undefined') {
-        mutationObserver = new MutationObserver(() => {
-          Array.from(el.children).forEach(child => {
-            resizeObserver?.observe(child);
-          });
-          requestAnimationFrame(checkScroll);
+        mutationObserver = new MutationObserver((all) => {
+          if (all.some((m) => m.target === el)) {
+            stop();
+            stop = watch();
+          } else requestAnimationFrame(checkScroll);
         });
         mutationObserver.observe(el, { childList: true, subtree: true });
       }
@@ -204,7 +187,7 @@ export const PeekingScrollContainer = forwardRef<
       return () => {
         cancelAnimationFrame(rafId);
         el.removeEventListener('scroll', handleScroll);
-        resizeObserver?.disconnect();
+        stop();
         mutationObserver?.disconnect();
         window.removeEventListener('resize', checkScroll);
       };

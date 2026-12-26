@@ -14,6 +14,7 @@ import {
   storeUrlFor,
   type StoreOs,
 } from '@/lib/storeBanner';
+import { watchSize } from '@/lib/watchSize';
 
 /** How often Stage / Live mode is looked for while the banner is up. */
 const LIVE_CHECK_MS = 1_000;
@@ -99,11 +100,9 @@ const Banner: React.FC<{ os: StoreOs; onClose: () => void }> = ({ os, onClose })
     const el = ref.current;
     if (!el) return;
     const measure = () => root.style.setProperty('--store-banner-h', `${Math.round(el.offsetHeight) + STORE_BANNER_GAP}px`);
-    measure();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
+    const stop = watchSize(el, measure);
     return () => {
-      ro?.disconnect();
+      stop();
       root.style.removeProperty('--store-banner-h');
     };
   }, []);

@@ -50,6 +50,14 @@ describe('Home, several bands', () => {
     expect(screen.getByTestId('next-up').querySelector('[data-band-dot]')).toBeNull();
   });
 
+  it("on Home's right side the card is the phone's: its day large, its times in tiles, no pills", () => {
+    render(<NextUpCard event={event} kind="gig" isAdmin isToday={false} onOpen={vi.fn()} band={band} day={{ when: 'Tomorrow' }} />);
+    const card = screen.getByTestId('next-up');
+    expect(card.querySelector('[data-big-date]')).toBeTruthy();
+    expect(card.querySelector('[data-day-times]')).toBeTruthy();
+    expect(within(card).getByText('Hudson Line').closest('[data-band-chip]')!.className).not.toMatch(/rounded-full/);
+  });
+
   it('Coming up: each row names its band with its dot', () => {
     render(
       <ComingUpList

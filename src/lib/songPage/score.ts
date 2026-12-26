@@ -1,8 +1,15 @@
+import { buildChordSync } from '@/lib/chordSync';
+import { borrowedRows, rowLoop } from '@/lib/chordRows';
+import type { FollowContext } from '@/lib/followTempo';
+import { parseLyrics } from '@/lib/lyrics';
+import { normalizeLyrics } from '@/lib/songFormat';
 import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { KIND, musicXmlForm } from '@/lib/musicxml';
+import { OWN_KIND, ownDegree } from '@/lib/score/labels';
 import { partXml, scoreParts, type ScorePart } from '@/lib/score/parts';
 import { putFor, tagsOf, without, withoutRoad } from '@/lib/score/tags';
 import { withCue } from './bandSigns';
+import { toToken } from './chordToken';
 import { prefersFlats, transposeChord } from '@/lib/transpose';
 import { atBar } from './drawnCell';
 import { cellOf, cueAt, cuesOf, hasMark, marksOf, playOut, timesPlayed, writtenOut } from './play';
@@ -33,12 +40,38 @@ const readXml = (xml: string) => {
 export const formOf = (xml?: string): SongChart | null => (xml ? (readXml(xml)?.form.chart ?? null) : null);
 export const partsOf = (xml?: string): ScorePart[] => (xml ? (readXml(xml)?.parts ?? []) : []);
 
+/**
+ * The chords over the words, bar by bar as they are played. Only when their bars are known: the lines were
+ * synced with the song, or chord rows say how many bars each part has. Null: they are not, and nothing is guessed.
+ */
+export function wordChords(ctx: FollowContext | null | undefined, lyrics: string | null | undefined): string[][] | null {
+  const tl = ctx?.timeline;
+  if (!ctx || !tl || tl.source !== 'lyrics' || !lyrics) return null;
+  const said = parseLyrics(normalizeLyrics(lyrics)), rows = borrowedRows(said);
+  if (!tl.timedLines && !said.every((s, i) => !!rows[i] || s.lines.some((l) => rowLoop(l)))) return null;
+  const { lyric, ticksAt: bars } = buildChordSync(ctx, null, lyrics);
+  if (!lyric.length) return null;
+  return tl.bars.map((b, i) => {
+    const beats: string[] = Array.from({ length: b.meter.num }, () => '/');
+    const own = lyric.filter((e) => e.tick >= bars[i] && e.tick < bars[i + 1]);
+    own.forEach((e) => { const at = Math.min(beats.length - 1, Math.round(((e.tick - bars[i]) * beats.length) / (bars[i + 1] - bars[i]))); beats[at] = toToken(e.chord) ?? e.chord; });
+    if (!own.length) return [];
+    return beats.slice(1).every((c) => c === '/') ? [beats[0]] : beats;
+  });
+}
+
 /** `bars`: how many the song plays. Null: not a score that can be read. */
-export function link(xml: string, own: SongChart | null | undefined, bars: number): Linked | null {
+export function link(xml: string, own: SongChart | null | undefined, bars: number, /** A song of words only: the chords over them, one list for each bar it plays (wordChords). */ chords?: string[][] | null): Linked | null {
   const f = readXml(xml); if (!f) return null;
   const { form, parts } = f, chart = form.chart, F = flat(chart), P = own ? flat(own) : null, out = { measures: form.measures, parts, bars: F.length };
   // Words and no chart: the bars are the song's by their place, when there are as many.
-  if (!own || !P) return { ...out, base: chart, follows: F.length === bars, names: F.map((_, i) => atBar(i)) };
+  if (!own || !P) {
+    const follows = F.length === bars, names = F.map((_, i) => atBar(i));
+    if (!follows || chords?.length !== F.length) return { ...out, base: chart, follows, names };
+    const said: SongChart = { ...chart, sections: chart.sections.map((s) => ({ ...s, bars: s.bars.map((b) => ({ ...b })) })) };
+    F.forEach((f, i) => { if (f.n === 1) said.sections[f.s].bars[f.b].chords = chords[i]; });
+    return { ...out, base: said, follows, names };
+  }
   if (P.length !== F.length) return { ...out, base: chart, follows: false };
   if (`${own.sections.map((s) => s.bars.length)}` === `${chart.sections.map((s) => s.bars.length)}` && P.every((b, i) => cellOf(b) === cellOf(F[i]))) return { ...out, base: own, follows: true };
   // Written another way: the score keeps its own repeats, with the song's chords and signs on them.
@@ -84,7 +117,7 @@ function harmony(tok: string): string {
   const m = tok.match(/^([A-G])([b#]?)(.*?)(?:\/([A-G])([b#]?))?$/);
   if (!m) return tok === 'N.C.' ? '<harmony><root><root-step>C</root-step></root><kind text="N.C.">none</kind></harmony>' : '';
   const [, r, a, q, br, ba] = m, kind = QUALITY.get(q);
-  return `<harmony><root><root-step>${r}</root-step>${a ? `<root-alter>${alter(a)}</root-alter>` : ''}</root>${kind ? `<kind>${kind}</kind>` : `<kind text="${esc(chordLabel(`C${q}`).slice(1))}">other</kind>`}${br ? `<bass><bass-step>${br}</bass-step>${ba ? `<bass-alter>${alter(ba)}</bass-alter>` : ''}</bass>` : ''}</harmony>`;
+  return `<harmony><root><root-step>${r}</root-step>${a ? `<root-alter>${alter(a)}</root-alter>` : ''}</root>${kind !== undefined ? `<kind>${kind}</kind>` : OWN_KIND}${br ? `<bass><bass-step>${br}</bass-step>${ba ? `<bass-alter>${alter(ba)}</bass-alter>` : ''}</bass>` : ''}${kind !== undefined ? '' : ownDegree(chordLabel(`C${q}`).slice(1))}</harmony>`;
 }
 /** What the chart says better: it goes, the rest (dynamics, tempo) stays. */
 const strip = (m: string) => withoutRoad(without(m, 'harmony', 'barline', 'print'));

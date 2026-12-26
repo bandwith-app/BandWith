@@ -5600,6 +5600,7 @@ const dict: Dictionary = {
   "Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.": "Acconto registrato. Il concerto è stato creato, ma la formazione non è stata aggiunta: aggiungi i musicisti nel concerto.",
   "Deposit recorded. The gig is confirmed, but its lineup was not added: add the musicians in the gig.": "Acconto registrato. Il concerto è confermato, ma la formazione non è stata aggiunta: aggiungi i musicisti nel concerto.",
   "Deposit recorded. The gig was created from the quote and is confirmed.": "Acconto registrato. Il concerto è stato creato dal preventivo ed è confermato.",
+  "This also confirms the gig.": "Conferma anche il concerto.",
   "Deposit recorded. The gig is confirmed.": "Acconto registrato. Il concerto è confermato.",
   "Received": "Ricevuto",
   "The quote asks for {amount}.": "Il preventivo chiede {amount}.",
@@ -6067,7 +6068,6 @@ const dict: Dictionary = {
   "Your band’s plan has no room for this. {name}, the admin, looks after the plan.": "Il piano della band non ha spazio per questo. Del piano si occupa {name}, l’admin.",
   "Your pay vs previous period": "La tua paga rispetto al periodo precedente",
   "Mark all as sent": "Segna tutti come inviati",
-  "Mark all as paid": "Segna tutti come pagati",
   "MUSICIANS · {paid} CONFIRMED OF {total}": "MUSICISTI · {paid} CONFERMATI SU {total}",
   "MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}": "MUSICISTI · {sent} INVIATI · {paid} CONFERMATI SU {total}",
   "Each musician’s payout is recorded without a method: edit one to add how you paid it.": "Il pagamento di ogni musicista viene registrato senza metodo: modificane uno per aggiungere come l’hai pagato.",
@@ -8429,6 +8429,7 @@ const dict: Dictionary = {
   "Bigger words, when the whole song fits": "Parole più grandi, quando il brano ci sta tutto",
   "Members need BandWith 2.0 or later to see this key.": "I membri vedono questa tonalità solo con BandWith 2.0 o successivo.",
   "{bars} bars, the song plays {song}: this score doesn’t follow Play.": "{bars} battute, il brano ne suona {song}: questo spartito non segue la riproduzione.",
+  "Back to the list": "Torna all’elenco",
   "Hide the chords": "Nascondi gli accordi",
   // A private song that couldn’t be saved
   "Not saved. This song is in another account of yours, or it was deleted.": "Non salvato. Questo brano è in un altro tuo account, oppure è stato eliminato.",
@@ -8993,6 +8994,11 @@ const dict: Dictionary = {
   "Soft|sign": "Piano",
   "Drums out|sign": "Senza batteria",
   "Bass only|sign": "Solo basso",
+  "{date} works for more people: {count} of {total}": "{date} va bene a più persone: {count} su {total}",
+  "Maybe free": "Forse libero",
+  "1 person has something else that day.": "1 persona ha altro quel giorno.",
+  "{count} people have something else that day.": "{count} persone hanno altro quel giorno.",
+  "Maybe free: someone has something else that day. It counts in the total, and only they see what it is.": "Forse libero: quel giorno qualcuno ha altro. Conta nel totale, e solo lui o lei vede che cos’è.",
 };
 
 export default dict;

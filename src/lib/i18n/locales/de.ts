@@ -5600,6 +5600,7 @@ const dict: Dictionary = {
   "Deposit recorded. The gig was created, but its lineup was not added: add the musicians in the gig.": "Anzahlung erfasst. Der Gig wurde erstellt, aber ohne Besetzung: Füge die Musiker im Gig hinzu.",
   "Deposit recorded. The gig is confirmed, but its lineup was not added: add the musicians in the gig.": "Anzahlung erfasst. Der Gig ist bestätigt, aber ohne Besetzung: Füge die Musiker im Gig hinzu.",
   "Deposit recorded. The gig was created from the quote and is confirmed.": "Anzahlung erfasst. Der Gig wurde aus dem Angebot erstellt und ist bestätigt.",
+  "This also confirms the gig.": "Das bestätigt auch den Gig.",
   "Deposit recorded. The gig is confirmed.": "Anzahlung erfasst. Der Gig ist bestätigt.",
   "Received": "Erhalten",
   "The quote asks for {amount}.": "Das Angebot verlangt {amount}.",
@@ -6067,7 +6068,6 @@ const dict: Dictionary = {
   "Your band’s plan has no room for this. {name}, the admin, looks after the plan.": "Der Tarif deiner Band hat dafür keinen Platz. {name}, der Admin, kümmert sich um den Tarif.",
   "Your pay vs previous period": "Deine Gage im Vergleich zum Vorzeitraum",
   "Mark all as sent": "Alle als gesendet markieren",
-  "Mark all as paid": "Alle als bezahlt markieren",
   "MUSICIANS · {paid} CONFIRMED OF {total}": "MUSIKER · {paid} BESTÄTIGT VON {total}",
   "MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}": "MUSIKER · {sent} GESENDET · {paid} BESTÄTIGT VON {total}",
   "Each musician’s payout is recorded without a method: edit one to add how you paid it.": "Jede Auszahlung wird ohne Zahlungsart gespeichert: Bearbeite eine, um anzugeben, wie du bezahlt hast.",
@@ -8429,6 +8429,7 @@ const dict: Dictionary = {
   "Bigger words, when the whole song fits": "Größerer Text, wenn der ganze Song passt",
   "Members need BandWith 2.0 or later to see this key.": "Mitglieder brauchen BandWith 2.0 oder neuer, um diese Tonart zu sehen.",
   "{bars} bars, the song plays {song}: this score doesn’t follow Play.": "{bars} Takte, der Song spielt {song}: Diese Noten folgen der Wiedergabe nicht.",
+  "Back to the list": "Zurück zur Liste",
   "Hide the chords": "Akkorde ausblenden",
   // A private song that couldn’t be saved
   "Not saved. This song is in another account of yours, or it was deleted.": "Nicht gespeichert. Dieser Song ist in einem anderen deiner Konten oder wurde gelöscht.",
@@ -8993,6 +8994,11 @@ const dict: Dictionary = {
   "Soft|sign": "Leise",
   "Drums out|sign": "Ohne Drums",
   "Bass only|sign": "Nur Bass",
+  "{date} works for more people: {count} of {total}": "{date} passt mehr Leuten: {count} von {total}",
+  "Maybe free": "Vielleicht frei",
+  "1 person has something else that day.": "1 Person hat an dem Tag etwas anderes.",
+  "{count} people have something else that day.": "{count} Personen haben an dem Tag etwas anderes.",
+  "Maybe free: someone has something else that day. It counts in the total, and only they see what it is.": "Vielleicht frei: Jemand hat an dem Tag etwas anderes. Es zählt in der Summe, und nur diese Person sieht, was es ist.",
 };
 
 export default dict;

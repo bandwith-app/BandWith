@@ -84,7 +84,7 @@ test.describe('axe: no critical or serious violations', () => {
   });
 
   test('Quotes, with an accepted quote on its coloured card', async ({ app }) => {
-    // The accepted card is the quote tint (#9A8878): its client and date line
+    // The accepted card is the quote tint (--accent-quote): its client and date line
     // were black at 70% opacity, 4.2:1.
     await app.page.getByRole('button', { name: new RegExp(app.t('ACTIVE QUOTES'), 'i') }).first().click();
     await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true })).toBeVisible();

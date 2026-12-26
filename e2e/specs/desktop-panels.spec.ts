@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSong, playOnPage, songPage, transport } from '../support/songs';
+import { backToList, openRepertoire, openSong, openSongMenus, playOnPage, songPage, transport } from '../support/songs';
 import { serveTrack } from '../support/practice';
 import { calendarScreen, chatScreen, lastTabName } from '../support/tabs';
 
@@ -120,13 +120,14 @@ test.describe('desktop, three columns', () => {
       const box = (await player.boundingBox())!;
       expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
     };
+    await openSongMenus(app);
     await whole(transport(app));
+    // Playing, the song has the whole window (3.35), and "Back to the list" stops it: the mini player over another
+    // song, that this test looked at too, is on the Duo's two pages only (ipad-player-switch).
+    await backToList(app);
     await app.page.getByTestId('rep-song-row').filter({ hasText: 'Paper Boats', visible: true }).first().click();
-    const mini = app.page.getByRole('region', { name: app.t('Now playing') });
-    await expect(mini).toBeVisible();
-    await whole(mini);
-    await mini.getByRole('button', { name: app.t('Close the player') }).click();
-    await expect(mini).toHaveCount(0);
+    await expect(songPage(app)).toHaveAttribute('aria-label', 'Paper Boats');
+    await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toHaveCount(0);
   });
 });
 

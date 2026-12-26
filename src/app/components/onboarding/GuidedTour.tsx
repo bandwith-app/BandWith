@@ -22,6 +22,7 @@ import {
   type TourActionKind,
   type TourRole,
 } from '@/lib/guidedTour';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * First-run guided tour: a small card next to a real control (the tab bar,
@@ -187,10 +188,7 @@ export const GuidedTour: React.FC<{
     const el = cardRef.current;
     if (!el) return;
     const measure = () => setCardH(Math.ceil(el.scrollHeight));
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(el.firstElementChild ?? el);
-    return () => ro.disconnect();
+    return watchSize(el.firstElementChild ?? el, measure);
   }, [current, visible]);
 
   // Focus follows the step, for keyboards and screen readers; back where it was at the end.

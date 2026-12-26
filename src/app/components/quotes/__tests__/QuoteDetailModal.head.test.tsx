@@ -1,0 +1,71 @@
+/**
+ * 2.0: one quote opens like the gig's page (ASPETTO.md): the day first, in dots,
+ * then its name, then plain facts; each thing said once.
+ */
+import React from 'react';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, cleanup, screen } from '@testing-library/react';
+
+const seen = vi.hoisted(() => ({ link: null as Record<string, unknown> | null }));
+vi.mock('@/lib/supabase', () => {
+  const chain: any = new Proxy(function () {}, {
+    get: (_t, prop) => (prop === 'then' ? (res: (v: unknown) => void) => res({ data: null, error: null }) : chain),
+    apply: () => chain,
+  });
+  return { supabase: new Proxy({}, { get: () => () => chain }), getSafeUser: vi.fn() };
+});
+vi.mock('@/lib/BandContext', () => ({
+  useBand: () => ({ selectedBand: { id: 'b1', name: 'Velvet Static' }, bands: [] }),
+  useOptionalBand: () => null,
+}));
+vi.mock('@/app/components/quotes/QuoteShareModal', () => ({ QuoteShareModal: () => null }));
+vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
+vi.mock('@/app/components/quotes/QuoteClientLink', () => ({
+  QuoteClientLink: (p: Record<string, unknown>) => {
+    seen.link = p;
+    return null;
+  },
+}));
+vi.mock('@/app/components/dashboard/DateHoldAnswers', () => ({ DateHoldAnswers: () => null }));
+vi.setConfig({ testTimeout: 60_000 });
+
+globalThis.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
+
+import { QuoteDetailModal } from '../QuoteDetailModal';
+
+const quote = {
+  id: '00000000-0000-4000-8000-000000000157', bandId: 'b1', quoteNumber: 'Q-2026-0013', status: 'NEGOTIATING',
+  eventTitle: 'Year-end gala', eventType: 'corporate', eventDate: '2027-01-07', currency: 'USD', total: 4700, subtotal: 4700,
+  clientName: 'Dana Wells', clientCompany: 'Northwind Conferences', venueName: 'Liberty Hall', venueCity: 'Jersey City', musicians: [],
+} as any;
+
+afterEach(cleanup);
+
+describe('one quote: the head of the gig page', () => {
+  it('the day in dots comes first, then the name, then who, what and where it stands', () => {
+    render(<QuoteDetailModal quote={quote} onClose={() => {}} />);
+    const day = screen.getByRole('img', { name: 'Thursday, January 7, 2027' });
+    const name = screen.getByRole('heading', { level: 1 });
+    expect(name.textContent).toBe('Year-end gala');
+    expect(day.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect([...screen.getByTestId('quote-facts').querySelectorAll('span span span')].map((s) => s.textContent)).toEqual(['Northwind Conferences', 'Quote', 'Discussing']);
+    expect(screen.getByTestId('quote-total').textContent).toBe('$4,700');
+  });
+
+  it('the day is said once, and the kind of event is with the client and the event', () => {
+    const { container } = render(<QuoteDetailModal quote={quote} onClose={() => {}} />);
+    const header = container.querySelector('header')!;
+    expect(header.textContent).not.toMatch(/Jan 7|2027/);
+    expect(header.textContent).not.toContain('Corporate');
+  });
+
+  it('with only the client’s name and no day: the name once, "Date TBD"', () => {
+    const { container } = render(<QuoteDetailModal quote={{ ...quote, eventTitle: 'Dana Wells', clientCompany: '', eventDate: '', venueName: '', venueCity: '' }} onClose={() => {}} />);
+    expect(container.querySelector('header')!.textContent!.match(/Dana Wells/g)).toHaveLength(1);
+    expect(screen.getByRole('img', { name: 'Date TBD' })).toBeTruthy();
+  });
+});
