@@ -18,6 +18,9 @@ const s = vi.hoisted(() => ({
   /** The server makes the copy, then the answer is lost. */
   lostAnswer: false,
   songs: [] as Array<{ band_id: string; title: string; artist: string | null; status?: string }>,
+  updates: [] as Array<{ id: unknown; fields: Record<string, unknown> }>,
+  updateFails: false,
+  selects: [] as string[],
 }));
 vi.mock('@/lib/supabase', () => {
   const bucket = {
@@ -34,7 +37,10 @@ vi.mock('@/lib/supabase', () => {
   const query = () => {
     const filters: Array<(r: Record<string, unknown>) => boolean> = [];
     const b: Record<string, unknown> = {
-      select: () => b,
+      select: (c?: string) => (s.selects.push(c ?? ''), b),
+      update: (fields: Record<string, unknown>) => ({
+        eq: (_k: string, id: unknown) => ({ select: async () => (s.updateFails ? { data: null, error: { message: 'Failed to fetch' } } : (s.updates.push({ id, fields }), { data: [{ id }], error: null })) }),
+      }),
       // One song by id (a copy that may be there already, the source's files now).
       eq: (_k: string, v: unknown) => ({
         maybeSingle: async () => (s.offline ? { data: null, error: { message: 'Failed to fetch' } } : { data: s.byId[String(v)] ?? null, error: null }),
@@ -89,6 +95,9 @@ beforeEach(() => {
   s.offline = false;
   s.lostAnswer = false;
   s.songs = [];
+  s.updates = [];
+  s.updateFails = false;
+  s.selects = [];
 });
 
 describe('copySongToBands', () => {
@@ -192,5 +201,28 @@ describe('bandsWithSong', () => {
   it('an archived copy doesn’t count (as Add song’s duplicate check)', async () => {
     s.songs = [{ band_id: 'band-b', title: 'Ferry Lights', artist: 'The Hudson Trio', status: 'archived' }];
     expect([...(await bandsWithSong(['band-b'], 'Ferry Lights', 'The Hudson Trio'))]).toEqual([]);
+  });
+});
+
+// 335: a song's second file.
+describe('copySongToBands: the recording and the backing track', () => {
+  const TRACK = 'sb://song-files/band-a/track/9-ferry-track.wav';
+  const two = { ...song, audio_url: TRACK, other_audio_url: song.audio_url, other_audio_timing: { first_downbeat_ms: 1200, tempo_map: { v: 1, audio: audioKey(song.audio_url), segments: [{ at: 0, bpm: 96 }] }, line_timing: { v: 1, hash: 'x' } } };
+  it('both go, each into its own folder, the second with its timings made on its copy', async () => {
+    expect((await copySongToBands(two, ['band-b'])).copied).toEqual(['band-b']);
+    const take = 'sb://song-files/band-b/audio/fixed-id-ferry-lights.mp3';
+    expect(s.copies.map((c) => c.to)).toEqual(expect.arrayContaining(['band-b/track/fixed-id-ferry-track.wav', 'band-b/audio/fixed-id-ferry-lights.mp3']));
+    expect(s.rpcs[0].args).toMatchObject({ p_audio_url: 'sb://song-files/band-b/track/fixed-id-ferry-track.wav' });
+    expect(s.updates).toEqual([{ id: 'copy-of-song-1-in-band-b', fields: { other_audio_url: take, other_audio_timing: { ...two.other_audio_timing, tempo_map: { ...two.other_audio_timing.tempo_map, audio: audioKey(take) } } } }]);
+    expect(tempoMapFor((s.updates[0].fields.other_audio_timing as any).tempo_map, take)).not.toBeNull();
+  });
+  it('the second can’t be written: the copy stands with the first, and nothing is left in storage', async () => {
+    s.updateFails = true;
+    expect((await copySongToBands(two, ['band-b'])).copied).toEqual(['band-b']);
+    expect(s.claimedRemoves).toEqual([['sb://song-files/band-b/audio/fixed-id-ferry-lights.mp3']]);
+  });
+  it('one file: nothing more is written', async () => {
+    await copySongToBands(song, ['band-b']);
+    expect(s.updates).toEqual([]);
   });
 });

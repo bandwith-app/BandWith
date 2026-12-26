@@ -23,7 +23,7 @@ import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stage
 import { nextSeq } from '@/lib/stageLive';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { firstBarBpm } from '@/lib/tempoMap';
-import { isFile, isOutside, sourcesOf, type PlaySource } from '@/lib/songPage/sources';
+import { isFile, isOutside, songFor, sourcesOf, type PlaySource } from '@/lib/songPage/sources';
 import { useOutsidePlayer, type OutsidePlayer } from './useOutsidePlayer';
 
 /** The lit line and chord. */
@@ -122,8 +122,8 @@ export interface SongPlay {
   /** "Play from here", for a line ("section:line"), a bar ("section:bar") or a part drawn on the page; null: it can't. */
   from: (at: { line?: string; cell?: string; section?: number }) => { place: SongPlace; go: () => void } | null;
   playBar: (bar: number) => void;
-  /** The song's file, asked for by name (its row in Files). */
-  playFile: () => void;
+  /** The song's file, asked for by name (its row in Files): with two, which one. */
+  playFile: (which?: 'recording' | 'track') => void;
   outside: OutsidePlayer;
   /** `retry`: its link doesn't answer; Play asks again. */
   error: { text: string | null; link: string | null; retry: boolean } | null;
@@ -167,14 +167,15 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
   const source: PlaySource = picked && (picked === 'none' || own.includes(picked)) ? picked : isOutside(first) && !online ? 'none' : first;
   const fileMode = isFile(source);
   const outsideMode = isOutside(source);
-  const file = song.audio_url || null;
+  const sounding = React.useMemo(() => songFor(song, source), [song, source]);
+  const file = sounding.audio_url || null;
 
   const player = usePlayerSteps();
   const mine = on && !!file && player.id === song.id && (player.ref ?? file) === file;
   const songBpm = song.bpm && song.bpm > 0 ? song.bpm : null;
   // A file at an unknown tempo isn't followed: any other BPM would light the wrong line.
   const bpm = songBpm ?? (fileMode ? null : NO_BPM);
-  const ps = React.useMemo(() => practiceSongOf(song), [song]);
+  const ps = React.useMemo(() => practiceSongOf(sounding), [sounding]);
   const { followSong, chart, downbeat, tempoMap } = usePracticeSong({
     songId: on ? song.id : null,
     ps,
@@ -660,9 +661,9 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       return { place: barPlace(ctx.timeline, to), go: () => playBar(to) };
     },
     playBar,
-    playFile: () => {
-      if (fileMode) return tap('play', phase === 'playing' || phase === 'counting' || phase === 'loading' ? pause : () => begin(phase === 'paused' ? barNow() : 0));
-      const s = own.find(isFile);
+    playFile: (which) => {
+      if (fileMode && (!which || which === source || !own.includes(which))) return tap('play', phase === 'playing' || phase === 'counting' || phase === 'loading' ? pause : () => begin(phase === 'paused' ? barNow() : 0));
+      const s = which && own.includes(which) ? which : own.find(isFile);
       if (s) playWith(s);
     },
     outside,

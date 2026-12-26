@@ -14,7 +14,7 @@ import { useT } from '@/lib/i18n';
  * it and the player has it with no internet; take it off again. Not on the
  * web for a Google Drive link: Drive doesn't let other sites fetch its files.
  */
-export const SavedAudioRow: React.FC<{ audioUrl: string; /** Whose recording it is: mine, or the band's that lends it. */ bandId?: string | null }> = ({ audioUrl, bandId }) => {
+export const SavedAudioRow: React.FC<{ audioUrl: string; /** Whose recording it is: mine, or the band's that lends it. */ bandId?: string | null; /** Which of the song's two files. */ what?: string }> = ({ audioUrl, bandId, what }) => {
   const t = useT();
   const refs = useMemo(() => [audioUrl], [audioUrl]);
   const { audio, cached, downloading, check, prepare, clear } = useAudioDownloads(refs, bandId);
@@ -37,11 +37,11 @@ export const SavedAudioRow: React.FC<{ audioUrl: string; /** Whose recording it 
   const pct = downloading ? Math.round(downloading.progress * 100) : 0;
 
   return (
-    <div role="group" aria-label={t('On this device')} className="rounded-[20px] bg-card text-card-foreground px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-3">
+    <div role="group" aria-label={[what, t('On this device')].filter(Boolean).join(' · ')} className="rounded-[20px] bg-card text-card-foreground px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-3">
       <span className="flex items-start gap-3 flex-1 min-w-[180px]">
         {saved ? <CheckCircle2 className="w-5 h-5 shrink-0 text-success mt-0.5" aria-hidden /> : <Download className="w-5 h-5 shrink-0 text-muted-foreground mt-0.5" aria-hidden />}
         <span className="flex flex-col gap-1 min-w-0" role="status">
-          <span className="bw-body-md">{saved ? t('Saved on this device') : t('Not on this device yet')}</span>
+          <span className="bw-body-md">{[what, saved ? t('Saved on this device') : t('Not on this device yet')].filter(Boolean).join(' · ')}</span>
           <span className="bw-body-sm text-muted-foreground">
             {saved
               ? t('It plays with no internet.')

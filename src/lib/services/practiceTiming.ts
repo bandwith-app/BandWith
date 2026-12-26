@@ -9,6 +9,8 @@
  * the file again when used: tempoMapFor), the newest one that has it.
  */
 import { supabase } from '../supabase';
+import { timingsOf } from '../songAudio';
+import { hasTwoFiles } from './songs';
 import { listPacks } from '../livePackStore';
 
 export interface PracticeTiming {
@@ -24,17 +26,20 @@ export interface PracticeTiming {
 }
 
 const COLUMNS = 'audio_url, tempo_map, first_downbeat_ms, line_timing, track_arrangement';
+/** With the other file's, on a song with two (335). */
+const BOTH = `${COLUMNS}, backing_track, other_audio_url, other_audio_timing`;
 
 const downbeat = (ms: unknown) => (typeof ms === 'number' && Number.isFinite(ms) && ms >= 0 ? ms : null);
 
 export async function loadPracticeTiming(args: { songId: string; audio: string | null; userId: string | null }): Promise<PracticeTiming | null> {
   try {
-    const { data, error } = await supabase.from('songs').select(COLUMNS).eq('id', args.songId).maybeSingle();
+    const { data, error } = await supabase.from('songs').select(hasTwoFiles() ? BOTH : COLUMNS).eq('id', args.songId).maybeSingle();
     if (!error) {
-      const row = (data ?? {}) as Record<string, unknown>;
       // The song has another recording now (replaced since the song list was read): its bar 1, map and
       // sections aren't this file's. The song list's own, then (Codex 12-18 round 4, #5).
-      if (args.audio && data && (row.audio_url ?? null) !== args.audio) return null;
+      const stored = (data ?? {}) as unknown as Record<string, unknown>;
+      const row = args.audio && data ? timingsOf(stored, args.audio) : stored;
+      if (!row) return null;
       return {
         tempoMap: row.tempo_map ?? null,
         firstDownbeatMs: downbeat(row.first_downbeat_ms),

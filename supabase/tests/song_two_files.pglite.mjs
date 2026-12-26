@@ -141,12 +141,12 @@ await save(PRIYA, old, { backing_track: true });
 ok(onTrack(await read(old)), 'and on again');
 await save(PRIYA, old, { audio_url: null });
 r = await read(old);
-ok(r.audio_url === TAKE && r.other_audio_url === null && eq(timing(r), T_TAKE), 'the file removed there is the track: the recording takes its place, timed');
+ok(r.audio_url === TAKE && r.other_audio_url === null && r.backing_track === false && eq(timing(r), T_TAKE), 'the file removed there is the track: the recording takes its place, timed, and does not start on stage');
 const alone = await withTrack();
 await save(PRIYA, alone, { backing_track: false });
 await save(PRIYA, alone, { audio_url: null });
 r = await read(alone);
-ok(r.audio_url === TRACK && r.other_audio_url === null && r.backing_track === true && eq(timing(r), T_TRACK), 'the recording removed there: the track is what the song is played with');
+ok(r.audio_url === TRACK && r.other_audio_url === null && r.backing_track === false && eq(timing(r), T_TRACK), 'the recording removed there: the track is kept, and does not start on stage');
 const repl = await withTrack();
 const TAKE2 = await stored(ref(VELVET, 'audio', 'take-2.mp3'));
 await save(PRIYA, repl, { audio_url: TAKE2 });
@@ -159,7 +159,7 @@ const both = seen(await read(two));
 await save(PRIYA, two, { ...both, backing_track: false });
 await save(PRIYA, two, { ...both, backing_track: false });
 r = await read(two);
-ok(new Set([r.audio_url, r.other_audio_url]).size === 2 && [TAKE, TRACK].every((f) => [r.audio_url, r.other_audio_url].includes(f)), 'the same turn sent twice with every column: both files are there');
+ok(onTake(r), 'the same turn sent twice with every column as it was read: made once, the right way');
 const twice = await withTrack();
 await save(PRIYA, twice, { backing_track: false });
 await save(PRIYA, twice, { backing_track: false });
@@ -177,6 +177,17 @@ await save(PRIYA, stale, { ...before, title: 'Ferry Song' });
 r = await read(stale);
 ok(r.audio_url === TRACK && r.other_audio_url === TAKE && r.title === 'Ferry Song', 'every column sent back from before a turn: the files as that person saw them, none lost');
 ok(eq(timing(r), T_TRACK) && eq(r.other_audio_timing, T_TAKE), 'and each with its own timings');
+
+// A song whose track an older app replaced: both files are in the recordings' folder, only the switch tells.
+const flat = await withTrack();
+const NEWER = await stored(ref(VELVET, 'audio', 'newer-track.wav'));
+await save(PRIYA, flat, { audio_url: NEWER });
+await save(PRIYA, flat, { ...seen(await read(flat)), title: 'Flat' });
+r = await read(flat);
+ok(r.audio_url === NEWER && r.other_audio_url === TAKE, 'no folder to tell: every column sent back moves nothing');
+for (let i = 0; i < 2; i++) await save(PRIYA, flat, { backing_track: false });
+r = await read(flat);
+ok(r.audio_url === TAKE && r.other_audio_url === NEWER && eq(timing(r), T_TAKE), 'and its switch, sent twice, turns them once');
 
 // ── 5. 197's files ──────────────────────────────────────────────────────────
 const inUse = async (x) => (await one(`SELECT bw_song_file_in_use($1) AS u`, [x.slice('sb://song-files/'.length)])).u;

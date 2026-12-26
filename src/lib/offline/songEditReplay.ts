@@ -120,6 +120,7 @@ export function draftValueText(k: DraftField, d: SongDraft, t: T): string {
     case 'chart':
       return d.chart ? t('{n} sections', { n: d.chart.sections.length }) : t('None');
     case 'audio':
+    case 'track':
     case 'score':
       return d[k].link.trim() || (d[k].ref ? t('Yes') : t('None'));
     case 'durationSeconds':

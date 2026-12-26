@@ -12,7 +12,10 @@
 --
 -- One trigger keeps the two in order, whoever writes:
 --   - only backing_track is turned (1.1.0's switch): the files change places, timings too;
---   - audio_url goes and the other is there: the other one takes its place (a track stays a track);
+--   - audio_url goes and the other is there: the other one takes its place, and the band plays without
+--     a track: nothing the band didn't choose starts on stage;
+--   - a track is uploaded in its own folder (<band>/track/): with one file there and one not, the switch
+--     says which is in front, so a save with every column as it was read turns them the right way too;
 --   - a save that names as audio_url the file that is now the other one (someone read the song before
 --     the files changed places): they change places back, neither is lost;
 --   - each file's timings follow it. A file never seen before starts with none, but the lines' beats.
@@ -101,31 +104,42 @@ RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
 AS $$
 DECLARE
   v_ref text;
+  v_sent text;
   v_mine jsonb;
   v_took jsonb;
+  v_turn boolean := false;
+  v_tracks constant text := 'sb://song-files/%/track/%';
 BEGIN
   NEW.audio_url := nullif(NEW.audio_url, '');
   NEW.other_audio_url := nullif(NEW.other_audio_url, '');
+  v_sent := NEW.audio_url;
 
-  -- Where the files go.
-  IF TG_OP = 'UPDATE' AND NEW.other_audio_url IS NOT NULL AND NEW.other_audio_url IS NOT DISTINCT FROM OLD.other_audio_url
+  -- Where the files go. Only the switch turned: the other one comes forward.
+  IF TG_OP = 'UPDATE' AND NEW.other_audio_url IS NOT DISTINCT FROM OLD.other_audio_url
      AND NEW.audio_url IS NOT DISTINCT FROM OLD.audio_url AND NEW.backing_track IS DISTINCT FROM OLD.backing_track THEN
-    v_ref := NEW.audio_url;
-    NEW.audio_url := NEW.other_audio_url;
-    NEW.other_audio_url := v_ref;
+    v_turn := NEW.other_audio_url IS NOT NULL AND NEW.audio_url IS NOT NULL;
   ELSIF NEW.other_audio_url = NEW.audio_url THEN
     NEW.other_audio_url := CASE WHEN TG_OP = 'UPDATE' AND OLD.audio_url IS DISTINCT FROM NEW.audio_url THEN OLD.audio_url END;
   END IF;
-  IF NEW.audio_url IS NULL AND NEW.other_audio_url IS NOT NULL THEN
+  -- One in the tracks' folder and one not: the switch says which is in front, whatever a save sent back.
+  IF NEW.audio_url LIKE v_tracks <> (NEW.other_audio_url LIKE v_tracks) THEN
+    v_turn := NEW.audio_url LIKE v_tracks <> NEW.backing_track;
+  END IF;
+  IF v_turn THEN
+    v_ref := NEW.audio_url;
+    NEW.audio_url := NEW.other_audio_url;
+    NEW.other_audio_url := v_ref;
+  ELSIF NEW.audio_url IS NULL AND NEW.other_audio_url IS NOT NULL THEN
+    v_turn := true;
     NEW.audio_url := NEW.other_audio_url;
     NEW.other_audio_url := NULL;
-    -- A track on its own is what the song is played with.
-    NEW.backing_track := NEW.backing_track OR NEW.audio_url LIKE 'sb://song-files/%/track/%';
-    IF TG_OP = 'INSERT' THEN
-      v_mine := public.bw_song_audio_timing(NEW);
-      v_took := coalesce(NEW.other_audio_timing, '{}');
-      NEW.other_audio_timing := v_mine;
-    END IF;
+    -- The one the band played with is gone: nothing starts on stage in its place.
+    IF TG_OP = 'UPDATE' THEN NEW.backing_track := false; END IF;
+  END IF;
+  IF v_turn AND TG_OP = 'INSERT' THEN
+    v_mine := public.bw_song_audio_timing(NEW);
+    v_took := coalesce(NEW.other_audio_timing, '{}');
+    NEW.other_audio_timing := v_mine;
   END IF;
 
   -- Their timings go with them: the file that leaves takes the ones it had, whatever this save sent back.
@@ -137,6 +151,8 @@ BEGIN
       ELSIF NEW.other_audio_url = OLD.audio_url THEN
         v_took := '{}'; -- a new file: nothing was timed on it yet
       END IF;
+    ELSIF v_sent IS DISTINCT FROM NEW.audio_url THEN
+      v_took := coalesce(v_mine, '{}'); -- sent for the other file
     END IF;
     IF NEW.other_audio_url IS DISTINCT FROM OLD.other_audio_url THEN
       IF NEW.other_audio_url = OLD.audio_url THEN

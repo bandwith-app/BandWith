@@ -1,7 +1,8 @@
 import { supabase } from '@/lib/supabase';
 import { songIdentity } from '@/lib/songPayload';
 import { removeSongFiles, SONG_FILES_BUCKET } from '@/lib/services/songFiles';
-import { NOT_ARCHIVED } from '@/lib/services/songs';
+import { hasTwoFiles, NOT_ARCHIVED } from '@/lib/services/songs';
+import { isTrackFile } from '@/lib/songAudio';
 import { audioKey } from '@/lib/tempoMap';
 import { newLocalId } from '@/lib/sessionUser';
 
@@ -26,6 +27,9 @@ export interface CopySource {
   title: string;
   artist?: string | null;
   audio_url?: string | null;
+  /** The second file (335), and its timings: they go once the copy is there. */
+  other_audio_url?: string | null;
+  other_audio_timing?: Record<string, unknown> | null;
   chart_url?: string | null;
 }
 
@@ -39,7 +43,7 @@ const PREFIX = `sb://${SONG_FILES_BUCKET}/`;
 const UUID_PREFIX = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|\d+)-/i;
 
 /** `sb://song-files/<band>/…/<id>-<name>` → `<target>/<audio|chart>/<new id>-<name>` (the field's own folder). */
-const targetPath = (ref: string, bandId: string, kind: 'audio' | 'chart') => {
+const targetPath = (ref: string, bandId: string, kind: 'audio' | 'track' | 'chart') => {
   const parts = ref.slice(PREFIX.length).split('/');
   const file = parts[parts.length - 1] || 'file';
   return `${bandId}/${kind}/${newLocalId()}-${file.replace(UUID_PREFIX, '') || 'file'}`;
@@ -57,14 +61,15 @@ async function copyToBand(song: CopySource, bandId: string, ids: CopyIds): Promi
   ids.set(bandId, id);
   const bucket = supabase.storage.from(SONG_FILES_BUCKET);
   const made: string[] = [];
-  const refs: Record<'audio' | 'chart', string | null> = { audio: null, chart: null };
+  const refs: Record<'audio' | 'other' | 'chart', string | null> = { audio: null, other: null, chart: null };
   for (const [field, kind] of [
     ['audio_url', 'audio'],
+    ['other_audio_url', 'other'],
     ['chart_url', 'chart'],
   ] as const) {
     const ref = song[field];
     if (!ref || !ref.startsWith(PREFIX)) continue;
-    const to = targetPath(ref, bandId, kind);
+    const to = targetPath(ref, bandId, kind === 'chart' ? kind : isTrackFile(ref) ? 'track' : 'audio');
     const { error } = await bucket.copy(ref.slice(PREFIX.length), to);
     if (error) {
       if (made.length) await removeSongFiles(made.map((p) => `${PREFIX}${p}`));
@@ -88,7 +93,25 @@ async function copyToBand(song: CopySource, bandId: string, ids: CopyIds): Promi
     if (made.length) await removeSongFiles(made.map((p) => `${PREFIX}${p}`));
     return { error };
   }
+  // A second file: written on the copy just made, with its own timings. When it can't be, the copy stands as an
+  // app from before makes it, and the file nothing uses goes.
+  const other = refs.other ?? (song.other_audio_url && !song.other_audio_url.startsWith(PREFIX) ? song.other_audio_url : null);
+  if (other) {
+    const { data: put, error: failed } = await supabase
+      .from('songs')
+      .update({ other_audio_url: other, other_audio_timing: timingFor(song.other_audio_timing, song.other_audio_url!, other) })
+      .eq('id', data as string)
+      .select('id');
+    if ((failed || !put?.length) && refs.other) await removeSongFiles([refs.other]);
+  }
   return { id: data as string };
+}
+
+/** A file's timings for its copy: the tempo map and the sections name the file they were made on. */
+function timingFor(timing: Record<string, unknown> | null | undefined, from: string, to: string): Record<string, unknown> | null {
+  if (!timing) return null;
+  const [a, b] = [audioKey(from), audioKey(to)];
+  return Object.fromEntries(Object.entries(timing).map(([k, v]) => [k, v && typeof v === 'object' && (v as { audio?: unknown }).audio === a ? { ...v, audio: b } : v]));
 }
 
 /** Band id → the id of its copy, made on the first try and kept for the next ones. */
@@ -100,8 +123,8 @@ export async function copySongToBands(song: CopySource, bandIds: string[], ids: 
   const failed: string[] = [];
   let error: unknown = null;
   // The files as they are now: another admin may have changed the recording since this page loaded.
-  const { data: now } = await supabase.from('songs').select('audio_url, chart_url').eq('id', song.id).maybeSingle();
-  const source: CopySource = now ? { ...song, ...now } : song;
+  const { data: now } = await supabase.from('songs').select(hasTwoFiles() ? 'audio_url, chart_url, other_audio_url, other_audio_timing' : 'audio_url, chart_url').eq('id', song.id).maybeSingle();
+  const source: CopySource = now ? { ...song, ...(now as unknown as Partial<CopySource>) } : song;
   for (const bandId of bandIds) {
     const res = await copyToBand(source, bandId, ids);
     if (res.error) {
