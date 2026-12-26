@@ -60,6 +60,8 @@ describe('one quote: the head of the gig page', () => {
     render(<QuoteDetailModal quote={quote} onClose={() => {}} />);
     const bar = screen.getByTestId('quote-top-bar');
     expect(bar.classList.contains('sticky')).toBe(true);
+    // Never the next step's class: on the Duo as a laptop its rules would flatten that bar (or this one).
+    expect(bar.classList.contains('bw-quote-bar')).toBe(false);
     expect(bar.contains(screen.getByRole('button', { name: 'More' }))).toBe(true);
     expect(bar.contains(screen.getByTestId('quote-day'))).toBe(false);
     // The name joins them only once the page's own is under the bar.
