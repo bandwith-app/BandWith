@@ -191,7 +191,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Does a sub need to install the app?',
-      a: 'No. A sub can answer Yes, Not sure yet or No on a web page with no account, or in Sub gigs if they use BandWith. The street address reaches them only after a yes.',
+      a: 'No. A sub can answer I’m in, Not sure yet or I can’t on a web page with no account, or in Sub gigs if they use BandWith. The street address reaches them only after a yes.',
     },
     {
       q: 'How do I invite musicians to the band?',

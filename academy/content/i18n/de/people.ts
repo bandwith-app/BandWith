@@ -471,7 +471,7 @@ const people: AreaText = {
           title: "Was die Vertretung sieht",
           items: [
             "„{band} sucht eine Aushilfe für diesen Gig.“ mit Datum, Zeiten für Aufbau, Soundcheck und Show, Location, Stadt, Rolle und angebotener Gage, und „Den Gig bekommt die erste Aushilfe, die zusagt.“",
-            "Drei Antworten: **Ja, ich kann**, **Noch nicht sicher, ich sage später Bescheid**, **Nein, ich kann nicht**, dazu **Nachricht an die Band (optional)**.",
+            "Drei Antworten: **Bin dabei**, **Noch unsicher**, **Ich kann nicht**, dazu **Nachricht an die Band (optional)**.",
             "Nach einer Zusage: „Du bist gebucht.“, die Setlist dieses Gigs, die Adresse, **In Karten öffnen** und **Zum Kalender hinzufügen** (**Apple Kalender · Outlook**, **Google Kalender** oder **Abonnieren · aktualisiert sich selbst**).",
             "**Antwort ändern** bleibt bis zum Gig verfügbar.",
             "Ändert die Band den Gig nach der Antwort: **Etwas hat sich geändert** mit alten und neuen Werten und **Passt trotzdem** oder **Ich kann nicht mehr**.",

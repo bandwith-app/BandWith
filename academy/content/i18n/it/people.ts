@@ -471,7 +471,7 @@ const people: AreaText = {
           title: "Cosa vede il sostituto",
           items: [
             "“{band} cerca un sostituto per questa data.” con data, orari di carico, soundcheck e show, locale, città, ruolo e compenso offerto, e “La data va al primo sostituto che dice sì.”",
-            "Tre risposte: **Sì, sono disponibile**, **Non so ancora, confermo dopo**, **No, non posso**, più **Messaggio alla band (facoltativo)**.",
+            "Tre risposte: **Ci sono**, **Non so ancora**, **Non posso**, più **Messaggio alla band (facoltativo)**.",
             "Dopo un sì: “Il posto è tuo.”, la scaletta di quel gig, l’indirizzo, **Apri in Mappe** e **Aggiungi al calendario** (**Calendario Apple · Outlook**, **Google Calendar** oppure **Iscriviti · si aggiorna da solo**).",
             "**Cambia risposta** resta disponibile fino al gig.",
             "Se la band cambia il gig dopo la risposta: **Qualcosa è cambiato** con i valori vecchi e nuovi, e **Va bene lo stesso** o **Ora non posso più**.",

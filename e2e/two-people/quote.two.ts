@@ -281,7 +281,7 @@ test('from a quote to the stage', async () => {
     people.push(sam);
     await expect(sam.page.locator('body')).toContainText(new RegExp(TITLE, 'i'), { timeout: 30_000 });
     await sam.shot('asked');
-    await sam.page.getByRole('button', { name: /^Yes/ }).first().click();
+    await sam.page.getByRole('button', { name: "I'm in" }).first().click();
     await onServer('Sam plays', () => asked().map((r) => r.status), ['available']);
     await toni.reopen();
     await sees(toni, { noHome: [/^(out|lineup)/], inbox: [/Sam Oduya/i] }, note);

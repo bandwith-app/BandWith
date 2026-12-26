@@ -112,7 +112,7 @@ export const deputy = defineLifecycle({
     OK: { do: 'Tap OK on the welcome.' },
     YES: { do: 'Jazz Brunch: tap I\'m in.' },
     NOT_SURE: { do: 'Jazz Brunch: tap Not sure yet.' },
-    NO: { do: 'Jazz Brunch: tap No, I can\'t.' },
+    NO: { do: 'Jazz Brunch: tap I can\'t.' },
     CHANGE_ANSWER: { do: 'Tap Change your answer.' },
     CANCEL_CHANGE: { do: 'Tap Cancel.' },
     STILL_OK: { do: 'Summer Wedding: tap Still OK.' },

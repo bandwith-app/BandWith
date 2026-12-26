@@ -21,7 +21,7 @@ export const page: ChannelPage = {
     steps: [
       { title: 'Invite the band', body: 'On Band members, tap Invite member and type a name or an email. People on BandWith show up under Found in BandWith; anyone else gets an email, a link and a code. Pick Member or Admin. Nobody joins without saying yes.', shot: 'people-invite', region: [0.53, 1], badge: 'Valid 7 days' },
       { title: 'Someone can’t play', body: 'When a member declines a gig, open the lineup and tap Find a sub. Subs on the same instrument come first. Tap Ask in the app, or send WhatsApp, SMS or Email with the details and a reply link.', shot: 'people-find-deputy', region: [0.49, 0.85], badge: 'Asked' },
-      { title: 'The sub answers', body: 'In one tap, on a web page with no account, or in Sub gigs if they’re on BandWith: Yes, Not sure yet or No, I can’t. You get a notification. The street address reaches them only after a yes.', shot: 'people-deputy-gigs', region: [0.4, 0.79], badge: 'No account needed' },
+      { title: 'The sub answers', body: 'In one tap, on a web page with no account, or in Sub gigs if they’re on BandWith: I’m in, Not sure yet or I can’t. You get a notification. The street address reaches them only after a yes.', shot: 'people-deputy-gigs', region: [0.4, 0.79], badge: 'No account needed' },
       { title: 'Pack the gear', body: 'Add the band’s gear, or your own with Add my gear. Each item has a status, Available, In use, In repair or Missing, and a line for who has it. Bundle items into kits, then pick a kit on the gig and tick it off as you load the van.', shot: 'people-gear', region: [0.57, 1], badge: '16 items · 2 kits' },
     ],
   },
@@ -57,7 +57,7 @@ export const page: ChannelPage = {
         title: 'The gig changed?',
         tag: 'After a sub’s yes',
         body: 'Move the date, times or venue and the request is flagged. Send update shows them what changed and asks Still OK.',
-        ui: { shot: 'people-deputy-gigs', region: [0.66, 1], alt: 'Sub gigs: Yes, Not sure yet and No, I can’t, then a gig already booked' },
+        ui: { shot: 'people-deputy-gigs', region: [0.66, 1], alt: 'Sub gigs: I’m in, Not sure yet and I can’t, then a gig already booked' },
       },
       {
         title: 'Invites that wait, then expire',

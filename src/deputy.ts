@@ -290,7 +290,7 @@ function rehearsalAnswerCard(v: View) {
       'div',
       { class: 'stack' },
       ...options.map((a) =>
-        h('button', { class: `btn ${a === primary ? 'lime' : 'light'}`, type: 'button', disabled: busy, onclick: () => answer(a) }, a === 'available' ? S.rhYes : S.rhNo, arrow()),
+        h('button', { class: `btn ${a === primary ? 'lime' : 'light'}`, type: 'button', disabled: busy, onclick: () => answer(a) }, a === 'available' ? S.yes : S.no, arrow()),
       ),
     );
   if (v.status === 'pending') {

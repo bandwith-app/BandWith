@@ -108,7 +108,14 @@ const BANK = {
 };
 
 test.describe('Band pricing is never saved over with defaults (130)', () => {
+  /** A rate of the band's own: the app's default is 250. */
+  const ownRate = (app: App) =>
+    app.editDb((d) => {
+      (d.bands[0] as { pricing_settings: Pricing }).pricing_settings.base_musician_rate = 333;
+    });
+
   test('@smoke a price list that could not be read shows an error and Try again, and cannot be saved', async ({ app }) => {
+    await ownRate(app);
     const before = await pricingOf(app);
     await setPriceListRead(app, 'fail');
     await app.open();
@@ -123,17 +130,23 @@ test.describe('Band pricing is never saved over with defaults (130)', () => {
     await app.check('Pricing, prices could not be read');
     expect(await pricingOf(app)).toEqual(before);
 
-    // The connection is back: Try again brings the band's own prices, and saving keeps them.
+    // The connection is back: Try again brings the band's own prices, as saved. Nothing changed yet: nothing to save.
     await setPriceListRead(app, null);
     await sheet(app).getByRole('button', { name: app.t('Try again'), exact: true }).click();
     await expect(pricesAlert(app)).toHaveCount(0);
+    const fee = sheet(app).getByLabel(app.t('Default fee per musician'));
+    await expect(fee).toHaveValue('333');
+    await expect(saveChanges(app)).toBeDisabled();
+    // A change is saved, and the rest of the list stays the band's.
+    await fee.fill('410');
     await expect(saveChanges(app)).toBeEnabled();
     await saveChanges(app).click();
     await expect(savedButton(app)).toBeVisible();
-    expect(await pricingOf(app)).toMatchObject(BANK);
+    expect(await pricingOf(app)).toMatchObject({ ...BANK, base_musician_rate: 410 });
   });
 
   test('no Save while the price list is still loading', async ({ app }) => {
+    await ownRate(app);
     const before = await pricingOf(app);
     await setPriceListRead(app, 6000);
     await openPricing(app);
@@ -142,12 +155,15 @@ test.describe('Band pricing is never saved over with defaults (130)', () => {
     await shot(app, 'urg130-loading');
     await saveChanges(app).click({ force: true }).catch(() => {});
     expect(await pricingOf(app)).toEqual(before);
-    // Loaded: the band's own prices, and Save is back.
-    await expect(saveChanges(app)).toBeEnabled({ timeout: 15_000 });
+    // Loaded: the band's own prices, and Save is back for a change.
+    const fee = sheet(app).getByLabel(app.t('Default fee per musician'));
+    await expect(fee).toHaveValue('333', { timeout: 15_000 });
     await setPriceListRead(app, null);
+    await fee.fill('410');
+    await expect(saveChanges(app)).toBeEnabled();
     await saveChanges(app).click();
     await expect(savedButton(app)).toBeVisible();
-    expect(await pricingOf(app)).toMatchObject(BANK);
+    expect(await pricingOf(app)).toMatchObject({ ...BANK, base_musician_rate: 410 });
   });
 });
 
@@ -316,8 +332,14 @@ test('@smoke a saved price list with no home base shows the band\'s as a hint an
   // The home base card (the hint's parent) holds both and leads.
   const region = hint.locator('xpath=..');
   await restOffTheFold(app, duo, 'Pricing, home base hint', 'urg130-home-base-hint', [region, field, hint]);
+  // The hint is no change: nothing to save. Another change on the same tab is saved without it.
+  await expect(saveChanges(app)).toBeDisabled();
+  const radius = sheet(app).getByLabel(app.t('Free local radius in miles')).or(sheet(app).getByLabel(app.t('Free local radius in km')));
+  await radius.fill('25');
   await saveChanges(app).click();
   await expect(savedButton(app)).toBeVisible();
+  // 25 miles or 25 km, as this device counts.
+  expect([40.2, 25]).toContain((await pricingOf(app)).free_travel_radius_km);
   expect((await pricingOf(app)).band_origin_address || '').toBe('');
   await expect(field).toHaveValue('');
   await expect(hint).toBeVisible();

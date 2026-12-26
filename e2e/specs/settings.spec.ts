@@ -74,8 +74,8 @@ test.describe('Account hub as admin', () => {
 
   test('Deputy gigs: the request from another band shows its answers', async ({ app }) => {
     await openHubPage(app, 'Sub gigs');
-    await expect(app.button('YES').first()).toBeVisible();
-    await expect(app.button("NO, I CAN'T").first()).toBeVisible();
+    await expect(app.button("I'm in", { exact: true }).first()).toBeVisible();
+    await expect(app.button("I can't", { exact: true }).first()).toBeVisible();
     await app.check('Sub gigs');
     await goBack(app).catch(async () => {
       await app.page.getByRole('button', { name: app.t('Back'), exact: true }).last().click();

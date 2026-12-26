@@ -209,7 +209,7 @@ export const HERO_UI: Record<string, HeroUi> = {
         `<p class="hs-btns"><span class="hs-btn hs-btn--paper">${ico('message-circle')}WhatsApp</span><span class="hs-btn hs-btn--paper">SMS</span><span class="hs-btn hs-btn--paper">${ico('mail')}Email</span></p></div>`,
     notes: notes(
       ['Ask in one tap', 'In the app, or by WhatsApp, SMS or email with a reply link.'],
-      ['The sub answers', 'Yes, Not sure yet or No, on a web page with no account.'],
+      ['The sub answers', 'I’m in, Not sure yet or I can’t, on a web page with no account.'],
       ['Same instrument first', 'Keys subs for a keys player, with their usual fee.'],
     ),
   },

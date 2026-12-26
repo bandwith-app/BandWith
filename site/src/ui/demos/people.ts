@@ -98,8 +98,8 @@ function ivoHtml(s: PeopleState, draft: string) {
   const answers = showAnswers(s)
     ? `<div class="pdr__ans"><p class="pdr__can">Can you make it?</p><label class="pdr__msg"><span>Message to the band (optional)</span>` +
       `<textarea data-pd-draft rows="2" maxlength="140" placeholder="e.g. I can bring my own amp">${esc(draft)}</textarea></label>` +
-      btn('yes', 'answer', 'pdb--lime pdb--full', 'Yes', ' data-a="available"') + btn('maybe', 'answer', 'pdb--line pdb--full', 'Not sure yet', ' data-a="maybe"') +
-      btn('no', 'answer', 'pdb--line pdb--full', 'No, I can’t', ' data-a="unavailable"') +
+      btn('yes', 'answer', 'pdb--lime pdb--full', 'I’m in', ' data-a="available"') + btn('maybe', 'answer', 'pdb--line pdb--full', 'Not sure yet', ' data-a="maybe"') +
+      btn('no', 'answer', 'pdb--line pdb--full', 'I can’t', ' data-a="unavailable"') +
       (s.editing ? btn('ecancel', 'uncancel', 'pdlink', 'Cancel') : '') + `</div>`
     : open(s) ? `${s.note ? `<p class="pdr__q">“${esc(s.note)}”</p>` : ''}${btn('change', 'change', 'pdlink', 'Change your answer')}` : '';
   const after = addressShown(s) && !s.editing
@@ -271,7 +271,7 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
       ivo.querySelector<HTMLElement>('[data-k="change"]')?.focus({ preventScroll: true });
       const body = `Hudson Valley Wedding · Sat, Nov 21${s.note ? ` · "${s.note}"` : ''}`;
       push(leo, ADMIN_PUSH[a], body);
-      send(a === 'available' ? 'Yes' : a === 'maybe' ? 'Not sure yet' : 'No, I can’t', ADMIN_PUSH[a], false, leo, `Leo’s phone: ${LEO_STATUS[a]}`);
+      send(a === 'available' ? 'I’m in' : a === 'maybe' ? 'Not sure yet' : 'I can’t', ADMIN_PUSH[a], false, leo, `Leo’s phone: ${LEO_STATUS[a]}`);
       say(`Ivo answered · Leo reads <b>${LEO_STATUS[a]}</b>`);
       if (a === 'available') {
         msg = 'Leo gets “Ivo M. is available”. Ivo now sees the street address, 14 Orchard Rd, with Open in Maps.';

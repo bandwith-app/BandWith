@@ -477,7 +477,7 @@ const people: AreaModule = {
           title: 'What the sub sees',
           items: [
             '“{band} is looking for a sub for this gig.” with the date, load-in, soundcheck, show times, venue, city, role and fee offered, and “The first sub to say yes gets the gig.”',
-            'Three answers: **Yes, I\'m available**, **Not sure yet, I\'ll confirm later**, **No, I can\'t**, and **Message to the band (optional)**.',
+            'Three answers: **I\'m in**, **Not sure yet**, **I can\'t**, and **Message to the band (optional)**.',
             'After a yes: “You’re booked.”, the setlist of that gig, the address, **Open in Maps** and **Add to your calendar** (**Apple Calendar · Outlook**, **Google Calendar**, or **Subscribe · updates by itself**).',
             '**Change your answer** stays available until the gig.',
             'If the band changes the gig after the answer: **Something changed** with the old and new values, and **Still OK** or **I can\'t anymore**.',

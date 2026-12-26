@@ -75,7 +75,7 @@ stateDiagram-v2
 | `OK` | Tap OK on the welcome. |
 | `YES` | Jazz Brunch: tap I'm in. |
 | `NOT_SURE` | Jazz Brunch: tap Not sure yet. |
-| `NO` | Jazz Brunch: tap No, I can't. |
+| `NO` | Jazz Brunch: tap I can't. |
 | `CHANGE_ANSWER` | Tap Change your answer. |
 | `CANCEL_CHANGE` | Tap Cancel. |
 | `STILL_OK` | Summer Wedding: tap Still OK. |

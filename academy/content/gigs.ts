@@ -1533,7 +1533,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'Answering',
           items: [
-            'In **Can you make it?** the sub answers yes, not sure yet or no, with an optional message to the band. The page that opens from the link words its buttons a little differently from the app (for example “Yes, I\'m available”).',
+            'In **Can you make it?** the sub answers **I\'m in**, **Not sure yet** or **I can\'t**, with an optional message to the band. The page that opens from the link has the same three.',
             'The status then reads **You\'re booked**, **You’ll confirm later** or **You said you can’t**. **Change your answer** lets them change it.',
             'If the band changes the date, times or venue afterwards, the request shows **Something changed** with the old and new values, and asks **Still OK**. The sub is told too: a push in the app, or an email without an account.',
             'The day before the gig, a sub who said yes gets a reminder with load-in, start time and place (by email without an account).',

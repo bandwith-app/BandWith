@@ -471,7 +471,7 @@ const people: AreaText = {
           title: 'O que o substituto vê',
           items: [
             '“{band} procura um substituto para este show.” com a data, os horários de montagem, passagem de som e show, o local, a cidade, a função e o cachê oferecido, e “O show fica com o primeiro substituto que disser sim.”',
-            'Três respostas: **Sim, estou disponível**, **Ainda não sei, confirmo depois**, **Não, não posso**, e **Mensagem para a banda (opcional)**.',
+            'Três respostas: **Estou dentro**, **Ainda não sei**, **Não posso**, e **Mensagem para a banda (opcional)**.',
             'Depois de um sim: “A vaga é sua.”, a setlist daquele show, o endereço, **Abrir no Mapas** e **Adicionar ao calendário** (**Calendário Apple · Outlook**, **Google Agenda** ou **Assinar · atualiza sozinho**).',
             '**Mudar resposta** fica disponível até o show.',
             'Se a banda mudar o show depois da resposta: **Algo mudou** com os valores antigos e novos, e **Continua OK** ou **Já não posso**.',

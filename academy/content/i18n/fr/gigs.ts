@@ -1524,7 +1524,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Répondre",
           items: [
-            "Dans **Tu seras là ?**, le remplaçant répond oui, pas encore sûr ou non, avec un message au groupe facultatif. La page qui s’ouvre depuis le lien formule ses boutons un peu autrement que l’app (par exemple « Oui, je suis disponible »).",
+            "Dans **Tu seras là ?**, le remplaçant répond **J'y suis**, **Pas encore sûr** ou **Je ne peux pas**, avec un message au groupe facultatif. La page qui s’ouvre depuis le lien a les trois mêmes réponses.",
             "L’état indique ensuite **La place est à toi**, **Tu confirmeras plus tard** ou **Tu as dit que tu ne pouvais pas**. **Modifier ta réponse** permet de la changer.",
             "Si le groupe change ensuite la date, les horaires ou la salle, la demande affiche **Quelque chose a changé** avec les anciennes et nouvelles valeurs, et propose **Toujours OK**. Le remplaçant est prévenu aussi : un push dans l’app, ou un email sans compte.",
             "La veille du concert, un remplaçant qui a dit oui reçoit un rappel avec l’installation, l’heure de début et le lieu (par email sans compte).",

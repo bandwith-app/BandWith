@@ -1524,7 +1524,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Como responder",
           items: [
-            "Em **Você pode ir?**, o substituto responde sim, ainda não sei ou não, com uma mensagem opcional para a banda. A página que abre pelo link usa nos botões palavras um pouco diferentes das do app (por exemplo, “Sim, estou disponível”).",
+            "Em **Você pode ir?**, o substituto responde **Estou dentro**, **Ainda não sei** ou **Não posso**, com uma mensagem opcional para a banda. A página que abre pelo link tem as mesmas três respostas.",
             "O status passa a dizer **A vaga é sua**, **Você vai confirmar depois** ou **Você disse que não pode**. **Mudar sua resposta** permite alterá-la.",
             "Se a banda mudar depois a data, os horários ou o local, o pedido mostra **Algo mudou** com os valores antigos e novos e pergunta **Ainda posso**. O substituto também é avisado: um push no app, ou um email se não tiver conta.",
             "Na véspera do show, um substituto que disse sim recebe um lembrete com montagem, horário de início e local (por email se não tiver conta).",
