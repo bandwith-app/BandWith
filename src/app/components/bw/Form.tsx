@@ -226,20 +226,30 @@ export const FormError: React.FC<{ children: React.ReactNode; className?: string
 
 /**
  * Full-height screen with safe areas. `footer` is pinned to the bottom
- * (Figma "CTA" block) and the body scrolls above it.
+ * (Figma "CTA" block) and the body scrolls above it. `head` is the title's block: the same
+ * page everywhere, but on the Duo in Laptop pose it holds the Display and the body starts
+ * on the Deck (`.bw-fold-form`), so nothing to tap lies across the fold.
  */
 export const AuthScreen: React.FC<{
   children: React.ReactNode;
   footer?: React.ReactNode;
   top?: React.ReactNode;
+  head?: React.ReactNode;
   className?: string;
   bodyClassName?: string;
-}> = ({ children, footer, top, className, bodyClassName }) => (
+}> = ({ children, footer, top, head, className, bodyClassName }) => (
   <div
-    className={cn('bw-auth-screen min-h-[100dvh] bg-background text-foreground flex flex-col', className)}
-    style={{ paddingTop: 'var(--safe-top)' }}
+    className={cn('bw-auth-screen min-h-[100dvh] bg-background text-foreground flex flex-col', head && 'bw-fold-form', className)}
+    style={head ? undefined : { paddingTop: 'var(--safe-top)' }}
   >
-    {top && <div className="h-14 shrink-0 flex items-center px-4 bw-status-clear">{top}</div>}
+    {head ? (
+      <div className="shrink-0" style={{ paddingTop: 'var(--safe-top)' }}>
+        {top && <div className="h-14 shrink-0 flex items-center px-4 bw-status-clear">{top}</div>}
+        <div className="px-4 pt-2 flex flex-col gap-2">{head}</div>
+      </div>
+    ) : (
+      top && <div className="h-14 shrink-0 flex items-center px-4 bw-status-clear">{top}</div>
+    )}
     <div className={cn('flex-1 flex flex-col px-4 pt-4 pb-6', bodyClassName)}>{children}</div>
     {footer && (
       <div className="shrink-0 px-4 pt-3 flex flex-col gap-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
