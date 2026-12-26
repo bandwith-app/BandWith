@@ -381,9 +381,9 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
       )}
       {kind === 'rehearsal' && (
         <div className="flex flex-col gap-2">
-          <Label>{t('Recurrence')}</Label>
+          <Label>{t('Repeats')}</Label>
           <Segmented
-            label={t('Recurrence')}
+            label={t('Repeats')}
             value={v.recurrence}
             options={repeat}
             // A one-time rehearsal made a series ends after 3 months, as a new one does.

@@ -162,14 +162,14 @@ describe('L5: the leave question promises a hold only for a quote with a date', 
   it('no date: the band is told nothing', async () => {
     await openNew();
     typeClient('Maya Chen');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close quote wizard' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(await screen.findByText(/With no date yet, the band is told nothing\./)).toBeTruthy();
     expect(screen.queryByText(/hold card/)).toBeNull();
   });
   it('a date: members see the hold card', async () => {
     await openNew({ initialData: { eventDate: '2027-06-12' } });
     typeClient('Maya Chen');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close quote wizard' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(await screen.findByText(/hold card with the day, time and place/)).toBeTruthy();
   });
 });
@@ -209,7 +209,7 @@ describe('L1: the leave question’s Save on an expired quote', () => {
     await screen.findByText('Editing');
     await settle();
     fireEvent.change(await screen.findByDisplayValue('Maya Chen'), { target: { value: 'Maya Chen-Park' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close edit quote modal' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
     const sheet = (await screen.findByText('Save your changes?')).closest('[role="dialog"]') as HTMLElement;
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Renew this quote?')).toBeTruthy();

@@ -686,7 +686,7 @@ const people: AreaText = {
             { role: "member", text: "Vede tutta l’attrezzatura e i kit della band. Aggiunge la propria attrezzatura con **Aggiungi la mia attrezzatura** e cambia o elimina solo quella." },
           ],
         },
-        { type: "p", text: "Nella pagina **Band**, la riga **Attrezzatura** dice com’è la situazione: “{count} in riparazione”, “{count} smarriti” o “Tutto in ordine”." },
+        { type: "p", text: "Nella pagina **Band**, la riga **Attrezzatura** dice com’è la situazione: “{count} in riparazione”, “{count} mancanti” o “Tutto in ordine”." },
         { type: "shot", id: "people-gear", caption: "L’attrezzatura della band: i kit e gli oggetti." },
         {
           type: "devices",

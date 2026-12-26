@@ -258,7 +258,7 @@ describe('Medium 1 and 2: every way through "Open it"', () => {
     expect(clientValue()).toBe('Rachel Kim');
     expect(host.tasks).toEqual(TASKS);
     expect(saved()).toEqual({ [slot()]: 'Maya Chen', [slot(':started')]: 'Rachel Kim' });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close quote wizard' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     await answer('Save draft');
     expect(screen.getByText('editor closed')).toBeTruthy();
     expect(saved()).toEqual({ [slot()]: 'Maya Chen' });

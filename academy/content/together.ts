@@ -124,7 +124,7 @@ const together: AreaModule = {
           items: [
             'Open the rehearsal from the **Calendar** or from Home.',
             'Tap what you want to change: the day and hours, the pencil next to the place, **Going**, or **EDIT** next to the songs, **NOTES FOR THE BAND** or **STUDIO COST**. To-dos are written right on the page, under **TO-DOS**.',
-            'A sheet opens with only that part. **Title, date & times** also has **Recurrence**; **Band roster** has **Select all**.',
+            'A sheet opens with only that part. **Title, date & times** also has **Repeats**; **Band roster** has **Select all**.',
             'Tap **Save**. It stays off until something changed.',
           ],
         },

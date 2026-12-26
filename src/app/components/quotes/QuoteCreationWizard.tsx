@@ -4825,7 +4825,7 @@ const QuoteWizardForm: React.FC<
               </span>
             </div>
             <RailCover pane />
-            <HeaderAction pane label={t('Close edit quote modal')} icon={<X />} onClick={requestEditClose} />
+            <HeaderAction pane label={t('Close')} icon={<X />} onClick={requestEditClose} />
           </div>
         </header>
         {clientAnswerBanner && (
@@ -5192,7 +5192,7 @@ const QuoteWizardForm: React.FC<
           kind="quote"
           title={t('New quote')}
           subline={[t('Draft'), selectedBand?.name].filter(Boolean).join(' · ')}
-          closeLabel={t('Close quote wizard')}
+          closeLabel={t('Close')}
           onClose={requestClose}
           ready={{ done: ready, total: 5 }}
           onSaveDraft={() => handleCreate(false)}
@@ -5322,7 +5322,6 @@ const QuoteWizardForm: React.FC<
           <div ref={titleBar.row} className={cn('flex items-center gap-3 min-h-11', titleBar.below && 'flex-wrap justify-between')}>
             <NavBackButton
               pane
-              label={t('Close quote wizard')}
               onClick={requestClose}
             />
             <h1 data-testid="quote-wizard-title" className={cn('min-w-0 bw-h2', titleBar.below ? 'order-last basis-full' : 'flex-1 truncate')}>

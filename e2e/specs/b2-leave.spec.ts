@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import { discardChanges, expectQuestion, keepEditing, shot } from '../support/b2';
-import { openCreate, escapeRe, isWide, systemBack, openRow } from '../support/flows';
+import { openCreate, escapeRe, isWide, leaveForm, systemBack, openRow } from '../support/flows';
 import { openChatTab, openHub, openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
 import { pressItself } from '../support/tabs';
@@ -94,7 +94,7 @@ test.describe('leaving a form asks', () => {
       // A tab bar under the composer (tablet landscape) can't be pressed: the X is the way out there.
       const pressable = (await tab.count()) > 0 && (await tab.click({ trial: true, timeout: 2000 }).then(() => true, () => false));
       if (pressable) await pressItself(tab);
-      else await app.page.getByRole('button', { name: app.t('Close gig wizard'), exact: true }).filter({ visible: true }).first().click();
+      else await leaveForm(app, 'gig');
     };
     await leave();
     const q = await expectQuestion(app, 'Save this gig as a draft?', 'Save draft');
@@ -132,7 +132,7 @@ test.describe('leaving a form asks', () => {
       };
     });
     await client.fill('Dana Whitfield and Sam');
-    await app.page.getByRole('button', { name: app.t('Close gig wizard'), exact: true }).filter({ visible: true }).first().click();
+    await leaveForm(app, 'gig');
     const q = await expectQuestion(app, 'Save this gig as a draft?', 'Save draft');
     await q.getByRole('button', { name: app.t('Save draft'), exact: true }).click();
     await expect(q.getByText(app.t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.'))).toBeVisible();

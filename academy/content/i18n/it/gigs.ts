@@ -1752,7 +1752,7 @@ const gigs: AreaText = {
             { devices: ["tablet"], text: "Il calendario e l’evento aperto stanno affiancati; l’evento aperto è evidenziato nell’elenco. I gig hanno le schede **PANORAMICA / SCALETTA / RIDER & PALCO / SOLDI**. **Nuovo gig** apre il composer." },
             { devices: ["duoLaptop"], text: "Il calendario diventa il Planner. Metà alta: il mese con un pallino per tipo di evento e i conteggi **Gig**, **Prove**, **Compensi** (solo admin) e **Weekend liberi**. Metà bassa: i filtri, l’**Agenda** del giorno selezionato con **Giorno precedente** e **Giorno successivo**, e **+ Gig** / **+ Prova** per gli admin, **Gig personale** e **Proponi prova** per i membri, poi **Questo giorno non ci sono** e **Chi è libero**. I giorni vuoti dicono **Niente in questo giorno.**" },
             { devices: ["duoBook", "duoLand"], text: "Il calendario è sulla pagina sinistra e l’evento che apri sulla pagina destra. La ricerca tiene i risultati a sinistra. Per un nuovo gig la pagina sinistra mostra un’anteprima dal vivo." },
-            { devices: ["duoClosed"], text: "Indietro, **Cerca**, **Chiudi creazione gig**, **Apri Live** e **Opzioni** stanno nella barra laterale invece che in ogni schermata." },
+            { devices: ["duoClosed"], text: "Indietro, **Cerca**, **Apri Live** e **Opzioni** stanno nella barra laterale invece che in ogni schermata." },
           ],
         },
         { type: "note", tone: "tip", text: "Ogni schermata si adatta a ogni posizione. Se un foglio si apre sopra un gig su un dispositivo aperto, il gig passa sulla pagina sinistra e il foglio occupa la pagina destra." },

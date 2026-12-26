@@ -66,7 +66,7 @@ const openLineup = async () => {
   fireEvent.click(within(screen.getByTestId('quote-lineup')).getAllByRole('button')[0]);
   await screen.findByText('Number of sets');
 };
-const closeX = () => fireEvent.click(screen.getAllByRole('button', { name: 'Close quote wizard' })[0]);
+const closeX = () => fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
 const question = () => screen.queryByText('Save this quote as a draft?');
 
 // Hub case 24: the client's name typed in a new quote survives a reload, like the rest.
