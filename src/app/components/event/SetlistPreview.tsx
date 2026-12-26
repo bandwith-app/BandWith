@@ -1,4 +1,5 @@
-import { SONG_TITLE } from '@/app/components/strong/SongRows';
+import { SONG_TITLE, SongKey } from '@/app/components/strong/SongRows';
+import { Facts } from '@/app/components/strong/Facts';
 import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -18,6 +19,8 @@ export interface PreviewSong {
   key?: string;
   setNumber?: number;
   songId?: string;
+  /** What there is to read on stage: its words, or only a chart (a score file counts). */
+  reads?: 'lyrics' | 'chart';
 }
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -126,11 +129,16 @@ export const SetlistReadOnly: React.FC<{
                 <span className="bw-label-sm text-muted-foreground w-5 shrink-0 tabular-nums">{two(number)}</span>
                 <div className="flex flex-col min-w-0">
                   <span className={SONG_TITLE}>{song.title}</span>
-                  {song.artist && <span className="bw-label-xs text-muted-foreground truncate mt-1">{song.artist}</span>}
+                  {(song.artist || song.reads) && (
+                    <Facts className="bw-label-xs text-muted-foreground mt-1">
+                      {song.artist && <span className="min-w-0 max-w-full truncate">{song.artist}</span>}
+                      {song.reads && <span className="whitespace-nowrap">{song.reads === 'lyrics' ? t('Lyrics') : t('Chart')}</span>}
+                    </Facts>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {song.key && <span className="bw-label-md normal-case">{song.key}</span>}
+                <SongKey songKey={song.key} />
                 {song.duration && <span className="bw-label-sm text-muted-foreground tabular-nums">{song.duration}</span>}
                 {songId && <ArrowUpRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
               </div>
