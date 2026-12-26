@@ -291,7 +291,7 @@ test('@smoke 91 Missing info opens the missing field', async ({ app }) => {
     await app.settle();
   }
   // The chip, not the card's own button (named by the card's text, chip included).
-  await card.getByRole('button', { name: /^\d+ details missing$/ }).click();
+  await card.getByRole('button', { name: /\d+ details missing$/ }).click();
   const pop = app.page.getByTestId('missing-info').filter({ visible: true }).first();
   await expect(pop).toBeVisible();
   // At rest first: a click that finds it still sliding in three times scrolls the page
