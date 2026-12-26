@@ -262,6 +262,8 @@
   .bw-large-text .bw-head-name {
     font-size: min(18px, calc(23px / var(--bw-text-scale)));
     line-height: 1.05;
+    display: block;
+    -webkit-line-clamp: none;
     white-space: normal;
     overflow: visible;
     overflow-wrap: anywhere;

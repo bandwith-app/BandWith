@@ -56,7 +56,8 @@ describe('New band: a move while it is being created (review)', () => {
     vi.mocked(createBand).mockImplementationOnce(() => new Promise((r) => (finish = r)) as never);
     render(<CreateBandModal isOpen onClose={vi.fn()} />);
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Hudson Line' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guitar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
     const go = vi.fn();
     const cancel = vi.fn();
     act(() => runGuarded(go, cancel));

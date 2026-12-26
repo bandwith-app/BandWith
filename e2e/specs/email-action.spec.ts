@@ -16,7 +16,7 @@ const go = async (app: { page: import('@playwright/test').Page }, step: string) 
 
 test('@smoke Email buttons open their step: invite, add a gig, build a setlist', async ({ app }) => {
   await go(app, 'invite');
-  await expect(app.page.getByRole('heading', { name: app.t('Band members') }).filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByRole('heading', { name: app.t('Members') }).filter({ visible: true }).first()).toBeVisible();
   expect(new URL(app.page.url()).search).toBe('');
   await app.check('email: invite');
 

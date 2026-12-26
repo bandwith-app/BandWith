@@ -29,7 +29,7 @@ test('@smoke Band details: Remove logo then Save brings the initials back everyw
   await expect(band.locator('img').first()).toBeVisible();
 
   await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
-  const form = app.page.getByRole('form', { name: app.t('Edit band details') });
+  const form = app.page.getByRole('dialog', { name: app.t('Edit band details') });
   await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();
   // The page has finished opening.
   await expect.poll(() => form.evaluate((f) => f.getAnimations({ subtree: true }).length)).toBe(0);

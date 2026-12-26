@@ -1356,7 +1356,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           <div className="min-h-14 py-1 px-4 flex items-center gap-3 bw-status-clear">
             {/* Before the Back, so the Duo rail keeps this layer's Back. */}
             <RailCover pane />
-            <NavBackButton pane size="sm" label={toWizard ? t('Back') : t('Cancel')} onClick={goBack} />
+            <NavBackButton pane label={toWizard ? t('Back') : t('Cancel')} onClick={goBack} />
             <BarTitle id="poll-builder-title">{initialProposal ? t('Proposal to poll') : t('Ask the band')}</BarTitle>
           </div>
           {/* Laptop pose: what the band will be asked stands on the Display, the form on the Deck. */}

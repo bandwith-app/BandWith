@@ -276,6 +276,8 @@ export const createBand = async (bandData: {
   home_base_address?: string;
   /** What its fees and quotes are in; without it, the currency of where the device is. */
   currency?: CurrencyCode;
+  /** What its creator plays in it (their own row in the band, made by the server). */
+  instrument?: string;
 }): Promise<{ data: Band | null; error: Error | null }> => {
   try {
     if (!bandData.name?.trim()) throw new Error('Band name is required');
@@ -314,6 +316,14 @@ export const createBand = async (bandData: {
     }
 
     if (error) throw error;
+
+    if (bandData.instrument && data) {
+      const { error: memberError } = await supabase
+        .from('band_members')
+        .upsert({ band_id: data.id, user_id: user.id, role: 'admin', instrument: bandData.instrument }, { onConflict: 'band_id,user_id' });
+      // The band is made: what they play can still be set on their own page.
+      if (memberError) console.warn('[Bands] Saving what the creator plays failed:', memberError);
+    }
 
     return { data, error: null };
   } catch (error: any) {

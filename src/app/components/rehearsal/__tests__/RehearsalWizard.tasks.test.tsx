@@ -103,6 +103,7 @@ describe('236: the task typed but not added', () => {
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
     fireEvent.change(await screen.findByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
+    fireEvent.click(screen.getByRole('button', { name: /^To-dos & notes/ }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Add a to-do' }), { target: { value: 'Bring the fog machine' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));

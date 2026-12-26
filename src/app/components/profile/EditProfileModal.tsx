@@ -259,19 +259,19 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="bw-pane-detail bw-identity-detail fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
+        className="bw-pane-detail bw-identity-detail bw-fold-form fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
       >
         {/* ═══ HEADER (Figma: Identity / Edit profile — back + H2 title) ═══ */}
         <header className="px-4 shrink-0 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
           <div className="max-w-xl mx-auto w-full flex items-center gap-3 min-h-11">
             <NavBackButton label={tr('Go back')} onClick={goBack} />
-            <h2 className="bw-h2 text-foreground truncate">{tr('Edit profile')}</h2>
+            <h2 className="bw-h2 text-foreground min-w-0 [overflow-wrap:anywhere]">{tr('Edit profile')}</h2>
           </div>
         </header>
 
         {/* ═══ CONTENT ═══ */}
-        <div className="flex-1 overflow-y-auto">
-          <div className="px-4 pt-6 pb-6 max-w-[608px] mx-auto w-full flex flex-col gap-6">
+        <div className="flex-1 overflow-y-auto px-4">
+          <div className="pt-6 pb-6 max-w-xl mx-auto w-full flex flex-col gap-6">
             {/* Avatar */}
             <div className="flex flex-col gap-3">
               <div className="relative w-[92px] h-[92px]">
@@ -309,23 +309,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
             {/* Email (read-only) */}
             <div className="flex flex-col gap-2">
-              <label htmlFor="edit-profile-email" className="bw-label-sm text-muted-foreground">
-                {tr('Email')}
-              </label>
-              <div className="flex items-center gap-3 h-[52px] px-4 rounded-full bg-foreground/[0.06] text-muted-foreground">
-                <Lock className="w-5 h-5 shrink-0" />
-                <input
-                  id="edit-profile-email"
-                  type="email"
-                  value={user?.email || ''}
-                  disabled
-                  aria-describedby="edit-profile-email-hint"
-                  className="flex-1 min-w-0 bg-transparent outline-none bw-body-lg text-muted-foreground cursor-not-allowed"
-                />
-              </div>
-              <p id="edit-profile-email-hint" className="bw-body-sm text-muted-foreground">
-                {tr('Linked to your sign-in.')}
+              <span className="bw-label-sm text-muted-foreground">{tr('Email')}</span>
+              {/* To read, not a field: a long address goes on the next line, never cut. */}
+              <p className="flex items-center gap-3 min-h-[52px] py-3 px-4 rounded-[26px] bg-foreground/[0.06] bw-body-lg text-muted-foreground">
+                <Lock className="w-5 h-5 shrink-0" aria-hidden />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{user?.email}</span>
               </p>
+              <p className="bw-body-sm text-muted-foreground">{tr('Linked to your sign-in.')}</p>
             </div>
 
             <PillField

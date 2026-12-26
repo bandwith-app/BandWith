@@ -29,10 +29,10 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
 
   const picker = React.useRef<HTMLInputElement>(null);
   const kind = React.useRef<'click' | 'midi'>('click');
-  const [accept, setAccept] = React.useState('audio/*');
+  const [clockAccept, setClockAccept] = React.useState('audio/*');
   const pick = (k: 'click' | 'midi') => {
     kind.current = k;
-    setAccept(k === 'click' ? 'audio/*' : '.mid,.midi,audio/midi,audio/x-midi');
+    setClockAccept(k === 'click' ? 'audio/*' : '.mid,.midi,audio/midi,audio/x-midi');
     // With the kinds it takes.
     window.setTimeout(() => picker.current?.click());
   };
@@ -132,10 +132,10 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
           <input
             ref={picker}
             type="file"
-            accept={accept}
+            accept={clockAccept}
             hidden
             data-clock-file
-            aria-label={accept === 'audio/*' ? t('Click track file') : t('MIDI file')}
+            aria-label={clockAccept === 'audio/*' ? t('Click track file') : t('MIDI file')}
             onChange={(e) => {
               const f = e.target.files?.[0];
               e.target.value = '';
@@ -157,7 +157,7 @@ const LineRow: React.FC<{ line: TempoLine; first: boolean; onEdit: () => void; o
   const t = useT();
   const when = first ? t('From the start') : t('From {time}', { time: minutes(line.at) });
   return (
-    <div className="flex items-center gap-2 min-h-14">
+    <div className="flex items-center gap-2 min-h-14 py-1">
       <span className="flex-1 min-w-0 bw-body-lg">
         {when}: <span className="font-semibold whitespace-nowrap">{line.bpm}</span>
       </span>

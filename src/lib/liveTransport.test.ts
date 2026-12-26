@@ -11,6 +11,12 @@ describe('live v2 transport: the state button (plan part D)', () => {
     expect(transportState({ ...base, isLeader: true })).toEqual({ kind: 'leading' });
   });
 
+  it('the last song played out: nothing to stop, unless a new count starts', () => {
+    const lead = { ...base, isLeader: true, canPlay: true, playing: true };
+    expect(transportState({ ...lead, finished: true })).toEqual({ kind: 'leading' });
+    expect(transportState({ ...lead, finished: true, counting: true })).toEqual({ kind: 'stop', counting: true });
+  });
+
   it('member: Following, Back now while peeking, Follow when on their own', () => {
     expect(transportState(base)).toEqual({ kind: 'following' });
     expect(transportState({ ...base, followMode: 'peeking', peekUntil: 9_000, following: false })).toEqual({ kind: 'back', until: 9_000 });

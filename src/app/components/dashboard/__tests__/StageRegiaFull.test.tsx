@@ -265,7 +265,7 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(within(layer()).getByRole('tab', { name: 'Lyrics & chords' })).toBeDisabled();
     expect(within(layer()).getByRole('tab', { name: 'Lyrics' })).toHaveAttribute('aria-selected', 'true');
     // White, as in Live's Options: the lime is Play's only.
-    expect(within(layer()).getByRole('tab', { name: 'Lyrics' })).toHaveClass('bg-white');
+    expect(within(layer()).getByRole('tab', { name: 'Lyrics' })).toHaveClass('bg-surface-inverse');
     // A song with nothing written yet still shows where the views are.
     fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Atlantic Avenue' }));
     expect(names()).toEqual(['Lyrics', 'Lyrics & chords', 'Chord chart']);
@@ -280,6 +280,22 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(tag.closest('[data-regia-row-text]')).toBe(title.closest('[data-regia-row-text]'));
     expect(title.compareDocumentPosition(tag) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(title.className).not.toMatch(/\btruncate\b/);
+  });
+
+  it('on a phone the head is the one of the rest of Live: what it is, the number and the title, two round buttons', () => {
+    const w = window.innerWidth;
+    window.innerWidth = 390;
+    try {
+      render(stage(regia()));
+      expect(heading()).toHaveClass('uppercase');
+      expect(within(layer()).getByText('Stage manager')).toBeTruthy();
+      expect(within(layer()).getByText('01/03')).toBeTruthy();
+      expect(within(layer()).getByRole('button', { name: 'Back to admin' }).className).toMatch(/w-11/);
+      fireEvent.click(within(layer()).getByRole('button', { name: 'Setlist 01/03' }));
+      expect(within(layer()).getByRole('dialog', { name: 'Setlist' })).toBeTruthy();
+    } finally {
+      window.innerWidth = w;
+    }
   });
 
   it('number keys switch the song view (laptops, pedals with keys)', () => {

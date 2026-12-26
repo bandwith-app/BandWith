@@ -175,7 +175,7 @@ test.describe('navigation model', () => {
     await expect(paneWith(app, /Marta C/)).toHaveCount(1);
     await expect(app.page.locator('.bw-hub-rail')).toHaveCount(0);
     const back = app.page.getByTestId('section-back');
-    await expect(back).toHaveText(app.t('Band members'));
+    await expect(back).toHaveText(app.t('Members'));
     // The detail starts where the list ends: list | detail, nothing else.
     const list = await app.page.locator('.bw-hub-list').boundingBox();
     const detail = await paneWith(app, /Marta C/).first().boundingBox();

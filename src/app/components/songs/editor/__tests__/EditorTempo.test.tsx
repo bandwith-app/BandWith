@@ -184,6 +184,8 @@ describe('what it has', () => {
 
   it('its changes in lines: one corrected, one taken away, one added', async () => {
     const at = await open({ bpm: 118, tempo_map: MAP });
+    // The section in one line: the BPM first, then what it does.
+    expect(at.getByRole('button', { name: /^Tempo & track/ }).textContent).toContain('118 BPM · 1 tempo change · 4/4');
     const lines = () => within(document.querySelector<HTMLElement>('[data-tempo-lines]')!).getAllByRole('listitem').map((l) => l.textContent);
     expect(lines()).toEqual(['From the start: 118', 'From 1:32: 128']);
     await tap(at.getByRole('button', { name: 'Change: From 1:32, 128 BPM' }));

@@ -153,6 +153,7 @@ import { SwitchBandPopup } from "@/app/components/layout/SwitchBandPopup";
 
 import { HomeView } from "@/app/views/HomeView";
 import { ChatView } from "@/app/views/ChatView";
+import { FirstChat } from "@/app/components/chat/FirstChat";
 import { EventsView } from "@/app/views/EventsView";
 import { EmptyPane } from "@/app/components/bw/EmptyPane";
 import { PastEventsView } from "@/app/views/PastEventsView";
@@ -7182,6 +7183,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           onOpenIdentity={openIdentity} onOpenNotifications={handleOpenNotifications} unreadCount={isNotificationsOpen ? 0 : unreadCount} isHidden={isHeaderHidden}
           isScrolled={isHeaderScrolled}
           isSolo={isSolo}
+          display={activeTab === 'Chat' && chatTabShown ? <FirstChat chats={filteredChats} /> : undefined}
         />
 
         {/* The home keeps one key across band switches: keyed by band, a switch
@@ -8183,7 +8185,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
       {eventLoadError && (
         // Over a residency in front (z 102, earlier in the page), under the tablet's menu.
-        <div className="bw-pane-detail fixed inset-0 z-[102] bg-background flex items-center justify-center" style={{ paddingTop: 'var(--safe-top)', paddingLeft: 'calc(var(--safe-left) + 24px)', paddingRight: 'calc(var(--safe-right) + 24px)' }}>
+        <div className="bw-pane-detail bw-fold-message fixed inset-0 z-[102] bg-background flex items-center justify-center" style={{ paddingTop: 'var(--safe-top)', paddingLeft: 'calc(var(--safe-left) + 24px)', paddingRight: 'calc(var(--safe-right) + 24px)' }}>
           {eventLoadError.kind === 'error' ? (
             <ErrorState
               body={eventLoadError.message || t("Check your connection and try again.")}

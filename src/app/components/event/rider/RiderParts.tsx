@@ -24,7 +24,7 @@ export const shortDate = (iso?: string | null): string =>
  */
 export function riderStatusLine(rider: EventRider | null, t: T, changed = false, unread = false): string {
   // Not read (no signal) is not "none": the rider may well be there.
-  if (!rider) return unread ? t('Couldn’t read the rider. Try again when you’re back online.') : t('No rider for this gig yet');
+  if (!rider) return unread ? t('Couldn’t read the rider. Try again when you’re back online.') : t('No rider yet');
   // 259: the venue's answer was for the stage before this change.
   if (changed) return t('Changed after the venue agreed');
   if (rider.answer) return riderAnswerLine(rider, t) ?? '';

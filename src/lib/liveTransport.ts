@@ -43,6 +43,8 @@ export interface TransportInput {
   paused?: boolean;
   /** The song played to its end: nothing left to pause. */
   ended?: boolean;
+  /** …and it was the last one, with nothing still sounding: nothing to stop either. Leaving is on the end's own card. */
+  finished?: boolean;
   /** A leader is on the channel or linked over Bluetooth (useStageLive). Unknown: as if it were. */
   leaderHere?: boolean;
 }
@@ -51,6 +53,7 @@ export function transportState(s: TransportInput): TransportState {
   if (!s.live) return { kind: 'none' };
   if (s.isLeader) {
     if (s.playing && s.canPause && !s.counting && !s.ended) return { kind: 'pause' };
+    if (s.finished && !s.counting) return { kind: 'leading' };
     if (s.counting || s.playing) return { kind: 'stop', counting: s.counting };
     if (s.paused && s.canPause) return { kind: 'paused' };
     return s.canPlay ? { kind: 'play' } : { kind: 'leading' };

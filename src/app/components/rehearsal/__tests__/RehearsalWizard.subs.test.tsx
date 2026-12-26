@@ -119,13 +119,14 @@ describe('189: the gig’s subs come to its rehearsal', () => {
     expect(sent(onCreate)).toMatchObject({ forEventId: 'gig-1', subIds: [] });
   });
 
-  it('wide one-page form: the Subs group sits in Who’s invited', async () => {
+  it('wide one-page form: the Subs group sits in “For a gig”, as on a phone', async () => {
     document.documentElement.setAttribute('data-bw-wide', '');
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^For a gig/ }));
     fireEvent.change(await screen.findByLabelText('For a gig (optional)'), { target: { value: 'gig-1' } });
     expect(await within(await screen.findByRole('group', { name: 'Subs' })).findByRole('button', { name: /Nina Alvarez/ })).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
+    fireEvent.change(await screen.findByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create and invite' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sent(onCreate)).toMatchObject({ forEventId: 'gig-1', subIds: ['d-nina'] });
@@ -189,9 +190,10 @@ describe('231: start from a saved setlist', () => {
     document.documentElement.setAttribute('data-bw-wide', '');
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^What to practice/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'Start from a saved setlist' }));
     fireEvent.click(await screen.findByRole('button', { name: /Friday set/ }));
-    fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
+    fireEvent.change(await screen.findByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sent(onCreate).setlist.map((s: { title: string }) => s.title)).toEqual(['Superstition', 'Ferry Lights', 'Valerie']);

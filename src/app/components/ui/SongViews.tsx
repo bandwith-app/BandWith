@@ -346,7 +346,7 @@ const SongBodyDrawn: React.FC<SongBodyProps & { drawn: boolean }> = ({ drawn, so
       </>
     );
   // The score uploaded to the song (case 46): the file itself.
-  if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} song={song} />;
+  if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} song={song} className={page ? undefined : 'pt-1'} />;
   if (shown === 'structure') {
     return song.chart ? (
       <ChartZoom chart={song.chart}>
