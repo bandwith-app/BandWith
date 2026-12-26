@@ -238,7 +238,7 @@ export const QuoteDeskMode: React.FC<QuoteDeskModeProps> = ({
             <button
               type="button"
               onClick={() => { haptic.tap(); onAddLine(); }}
-              className="h-9 px-3 rounded-full bg-muted bw-button-sm flex items-center gap-1.5 cursor-pointer"
+              className="h-11 px-4 rounded-full bg-muted bw-button-sm flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" /> {t('Add line')}
             </button>

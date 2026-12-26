@@ -6,8 +6,9 @@ import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({ VenueAutocomplete: () => null }));
+const who = vi.hoisted(() => ({ admin: true }));
 vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ isAdmin: true, selectedBand: { id: 'band-1', name: 'Velvet Static' }, refreshBands: vi.fn() }),
+  useBand: () => ({ isAdmin: who.admin, selectedBand: { id: 'band-1', name: 'Velvet Static' }, refreshBands: vi.fn() }),
 }));
 vi.mock('@/lib/services/bands', () => ({ updateBand: vi.fn(async () => ({})), getBandBrandingDetails: vi.fn(async () => ({ data: null, error: null })) }));
 vi.mock('@/lib/services/pricing', async (importOriginal) => {
@@ -30,6 +31,16 @@ beforeAll(() => {
 afterEach(cleanup);
 
 describe('Prices & quotes header and branding hints', () => {
+  it('not an admin: the sheet from the bottom says why, as everywhere, not a box in the middle', async () => {
+    who.admin = false;
+    const close = vi.fn();
+    render(<BandPricingModal isOpen onClose={close} bandId="band-1" />);
+    const sheet = await screen.findByRole('dialog', { name: 'Only admins' });
+    expect(sheet.classList.contains('bw-sheet')).toBe(true);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    who.admin = true;
+  });
+
   it('has the name of the row that opens it, with no A4 and US spelling', async () => {
     render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" />);
     const title = await screen.findByRole('heading', { name: 'Prices & quotes' });

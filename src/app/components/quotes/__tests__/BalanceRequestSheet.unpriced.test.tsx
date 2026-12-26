@@ -87,7 +87,7 @@ describe('Final balance for a package with an option that has no price', () => {
   it('no link could be made: it says so, and nothing can be sent or marked paid', async () => {
     mocks.publishLink.mockResolvedValue({ data: null, error: { message: 'offline' } });
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
-    expect((await screen.findByRole('alert')).textContent).toBe('Could not load the balance. Check your connection and try again.');
+    expect((await screen.findByRole('alert')).textContent).toContain('Couldn’t load the balance');
     const actions = screen.queryAllByRole('button').filter((b) => /email|whatsapp|copy link|mark as paid|undo/i.test(b.textContent || ''));
     expect(actions).toHaveLength(0);
     expect(mocks.paid).not.toHaveBeenCalled();

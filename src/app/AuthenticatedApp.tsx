@@ -140,6 +140,7 @@ import { Header } from "@/app/components/layout/Header";
 import BottomNavigation from "@/app/components/layout/BottomNavigation";
 import { useRailLayout } from "@/lib/deviceRegions";
 import { syncOpenEvent } from '@/lib/openEventSync';
+import { tabOwnsSecondPage } from '@/lib/secondPage';
 import { whatChanged, type ChangesAbove, type Present } from "@/lib/whatChanged";
 import { isGigOver } from "@/lib/gigTiming";
 import { SMALL_TOAST } from "@/app/components/bw/smallToast";
@@ -6835,13 +6836,14 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
   // ── Home on two panes: the band's day on the right (HomeDay), where a detail opens over it ──
   const [dayHost, setDayHost] = useState<HTMLElement | null>(null);
-  // A hub page (members, settings…) fills the list side: its details come from there.
-  const dayShown = twoPane && activeTab === 'Home' && !hubOpen && !isIdentityOpen;
+  // A hub page (members, settings…) or a list opened over the tab (Quotes, the ledger) fills the list side: its details come from there.
+  const ownsSecondPage = tabOwnsSecondPage({ twoPane, hubOpen: hubOpen || isIdentityOpen, card: expandedCard });
+  const dayShown = ownsSecondPage && activeTab === 'Home';
   const dayCovered = !!nav.top.detail || !!nav.top.over || !!selectedEvent || !!expandedCard || isNotificationsOpen || toPractiseOpen || !!bandFiles;
   useFocusReturn(dayHost, dayCovered || !dayShown);
   // ── Calendar on two panes: the whole month on the right (EventsView draws it), where a detail opens over it ──
   const [monthHost, setMonthHost] = useState<HTMLElement | null>(null);
-  const monthShown = twoPane && activeTab === 'Events' && !hubOpen && !isIdentityOpen;
+  const monthShown = ownsSecondPage && activeTab === 'Events';
   useFocusReturn(monthHost, dayCovered || !monthShown);
   // Someone answers, a fee or a payout changes: useDashboardData hears it live. The lineups
   // follow it here (they are otherwise read when an event changes).
@@ -7140,7 +7142,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       {!dayShown && !monthShown && (
         <div aria-hidden="true" className="bw-pane-placeholder flex-col bg-background text-foreground select-none">
           <EmptyPane>
-            {showPastEvents ? t('Tap a past event to open it here.')
+            {expandedCard === 'quotes' ? t('Tap a quote to open it here.')
+              : showPastEvents ? t('Tap a past event to open it here.')
               // A hub page (members, repertoire…) fills the list side: its details come from there.
               : activeTab === 'Chat' && !isIdentityOpen && !hubOpen ? t('Tap a chat to read it here.')
               : t('Details open on this side.')}
@@ -8089,6 +8092,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             onClose={() => { if (layerIn(topOf(nav.now()), 'event')?.key === openEventLayerKey) closeSelectedEventRef.current(); }}
             onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
             onOpenEvent={(eventId) => { void navigateToEvent(eventId); }}
+            // The gig stays beneath: Back from the quote is this gig again.
+            onOpenQuote={isAdminOfBand(selectedEvent.band_id) ? (quoteId: string) => inItemBand(selectedEvent.band_id, "open it", () => {
+              window.dispatchEvent(new Event('bw:close-event-search'));
+              setQuoteFocus(quoteId);
+              setExpandedCard("quotes");
+            }) : undefined}
             // Show readiness "No contract yet": Contracts & docs (the hub's
             // DOCUMENTS), with the new contract filled in for this gig.
             onOpenContract={(newForThisGig) => {

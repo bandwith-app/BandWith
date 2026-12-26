@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Download } from '@/app/components/icons';
 import { Capacitor } from '@capacitor/core';
 import { useT } from '@/lib/i18n';
@@ -11,6 +12,7 @@ import { usePayoutWords } from './payoutWords';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 const DOT: Record<'paid' | 'sent' | 'due' | 'upcoming', StatusTone> = { paid: 'yes', sent: 'wait', due: 'wait', upcoming: 'off' };
 
@@ -166,6 +168,8 @@ export const StatementSheet: React.FC<{
   const [to, setTo] = useState('');
   const [rows, setRows] = useState<StatementRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [again, setAgain] = useState(0);
   const [making, setMaking] = useState(false);
   const [makeError, setMakeError] = useState<string | null>(null);
 
@@ -186,21 +190,23 @@ export const StatementSheet: React.FC<{
     if (!open || !userId || !range) {
       setRows(null);
       setLoadError(null);
+    setFailed(false);
       return;
     }
     let cancelled = false;
     setRows(null);
     setLoadError(null);
+    setFailed(false);
     getMemberStatement(bandId, userId, range.from, range.to).then((res) => {
       if (cancelled) return;
-      if (res.error) setLoadError(t('The statement could not be loaded. Check your connection and try again.'));
+      if (res.error) setFailed(true);
       else if (res.unavailable) setLoadError(t('Statements arrive with the next update.'));
       else setRows(res.data);
     });
     return () => {
       cancelled = true;
     };
-  }, [open, bandId, userId, range, t]);
+  }, [open, bandId, userId, range, again, t]);
 
   const totals = useMemo(() => (rows ? statementTotals(rows, today) : null), [rows, today]);
   // Final total audit #4: one total per currency, never € and $ added up.
@@ -262,8 +268,9 @@ export const StatementSheet: React.FC<{
           </div>
         )}
 
-        {loadError && <FormError>{loadError}</FormError>}
-        {!loadError && range && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+        {failed && <LoadFailed message={t('Couldn’t load the statement')} onRetry={() => setAgain((n) => n + 1)} />}
+        {loadError && <p className="bw-body-sm text-muted-foreground">{loadError}</p>}
+        {!loadError && !failed && range && !rows && <SkeletonRows look="plain" />}
         {period === 'custom' && !range && <p className="bw-body-sm text-muted-foreground">{t('Pick the first and the last day.')}</p>}
 
         {rows && totals && (

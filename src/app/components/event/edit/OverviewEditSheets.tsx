@@ -620,8 +620,10 @@ const Avatar: React.FC<{ initials: string }> = ({ initials }) => (
   </span>
 );
 
-const FeeInput: React.FC<{ name: string; value: string; placeholder?: string; onChange: (v: string) => void }> = ({ name, value, placeholder, onChange }) => {
+/** A fee nobody set is an empty field, not a "0" to delete before typing: only a 0 typed here reads as one. */
+const FeeInput: React.FC<{ name: string; value: string; onChange: (v: string) => void }> = ({ name, value, onChange }) => {
   const t = useT();
+  const [typed, setTyped] = useState(false);
   return (
     <label className="flex items-center gap-1 h-10 px-3 rounded-full bg-field border border-border focus-within:border-foreground shrink-0 cursor-text">
       <span className="bw-body-md text-muted-foreground">{sym()}</span>
@@ -630,9 +632,12 @@ const FeeInput: React.FC<{ name: string; value: string; placeholder?: string; on
         inputMode="decimal"
         min="0"
         aria-label={t('Fee for {name}', { name })}
-        value={value}
-        placeholder={placeholder}
-        onChange={(e) => onChange(e.target.value)}
+        value={!typed && Number(value) === 0 ? '' : value}
+        placeholder="0"
+        onChange={(e) => {
+          setTyped(true);
+          onChange(e.target.value);
+        }}
         className="w-16 bg-transparent text-right bw-label-md text-foreground placeholder:text-muted-foreground/60 focus:outline-none"
       />
     </label>

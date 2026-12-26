@@ -25,7 +25,7 @@ const contentNow = (app: App) =>
 const run = async (app: App) => {
   await openHubPage(app, 'Contracts & docs');
   await app.page.getByRole('button', { name: app.t('Actions for {title}').replace('{title}', TITLE) }).first().click();
-  await app.page.getByRole('menuitem', { name: app.t('Edit'), exact: true }).click();
+  await app.page.getByRole('dialog', { name: app.t('Options'), exact: true }).getByRole('button', { name: app.t('Edit'), exact: true }).click();
   const notes = app.page.getByLabel(app.t('Notes & terms'));
   await notes.fill('Three sets.');
   await editElsewhere(app);

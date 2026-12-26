@@ -236,7 +236,7 @@ describe('A new contract starts from its gig', () => {
     h.rows = [doc({ status: 'draft', sent_at: null, content: null })];
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding agreement' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Send to client' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Send to client' }));
     expect((await within(await screen.findByTestId('contract-form')).findByRole('alert')).textContent).toContain('Write the text first');
     expect(screen.queryByTestId('contract-send')).toBeNull();
   });
@@ -293,7 +293,7 @@ describe('After the review', () => {
     twoPane.on = true;
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding agreement' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Edit' }));
     await screen.findByTestId('contract-form');
     await waitFor(() => expect(h.gigs).toHaveBeenCalled());
     fireEvent.click(screen.getAllByRole('button', { name: 'New contract' })[0]);
@@ -463,7 +463,7 @@ describe('After the review', () => {
     show();
     const more = await screen.findByRole('button', { name: 'Actions for Wedding agreement' });
     fireEvent.click(more);
-    const edit = await screen.findByRole('menuitem', { name: 'Edit' });
+    const edit = await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Edit' });
     edit.focus();
     fireEvent.click(edit);
     const form = await screen.findByTestId('contract-form');
@@ -492,7 +492,7 @@ describe('Another contract for the same gig', () => {
     h.gig.mockResolvedValue({ title: 'Year-end Gala', event_date: '2027-01-16', client_name: 'Emma Parker', client_email: 'emma@example.com', venue_name: 'Glenwood Manor' });
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding agreement' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Another contract for this gig' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Another contract for this gig' }));
     const form = await screen.findByTestId('contract-form');
     expect(within(form).getByTestId('another-contract')).toBeTruthy();
     expect(within(form).queryByTestId('already-has-contract')).toBeNull();
@@ -505,8 +505,8 @@ describe('Another contract for the same gig', () => {
     show();
     for (const name of ['Actions for Wedding agreement', 'Actions for Stage rider']) {
       fireEvent.click(await screen.findByRole('button', { name }));
-      await screen.findByRole('menuitem', { name: 'Delete' });
-      expect(screen.queryByRole('menuitem', { name: 'Another contract for this gig' })).toBeNull();
+      await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Delete' });
+      expect(within(await screen.findByRole('dialog', { name: 'Options' })).queryByRole('button', { name: 'Another contract for this gig' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name }));
     }
   });
@@ -521,7 +521,7 @@ describe('What the client gets, before Send', () => {
     localStorage.setItem('bw:contract-over:v1:b-1:c-d:me', JSON.stringify({ gig: 'g-quoted', date: '2027-01-16', venue: 'Glenwood Manor', client: 'Emma Parker', email: 'emma@example.com', fee: '$3,600', deposit: '30% · $1,080', ...over }));
   const edit = async () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Hudson agreement' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Edit' }));
     return screen.findByTestId('contract-form');
   };
   const settled = () => act(() => new Promise<void>((r) => setTimeout(r, 60)));
@@ -547,7 +547,7 @@ describe('What the client gets, before Send', () => {
     h.gig.mockResolvedValue(live());
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Hudson agreement' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Send to client' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Send to client' }));
     const line = await screen.findByTestId('send-gets');
     await waitFor(() => expect(line.textContent).toContain('$3,600 · Jan 16, 2027 · Glenwood Manor'));
     expect(line.textContent).toContain('Email goes to emma@example.com');
@@ -561,7 +561,7 @@ describe('What the client gets, before Send', () => {
     h.gig.mockResolvedValue(live({ venue_name: 'Brooklyn Navy Yard' }));
     show();
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Hudson agreement' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Send to client' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Send to client' }));
     const page = await screen.findByTestId('contract-send');
     const said = await within(page).findByTestId('gig-changed');
     expect(said.textContent).toContain('This contract doesn’t match its gig.');

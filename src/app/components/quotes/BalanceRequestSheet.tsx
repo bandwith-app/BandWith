@@ -54,6 +54,8 @@ import {
   type QuoteLinkRow,
 } from '@/lib/services/quoteLinks';
 import { useAlive } from '@/lib/useAlive';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * "Final balance" (saldo) of an accepted quote, migration 168. Admins only.
@@ -729,7 +731,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           ? {
               text: t('The gig is canceled: there is no balance to ask. The deposit still counts as received: if you gave it back, tap Change.'),
               action: (
-                <PillButton size="sm" variant="dark" fullWidth={false} onClick={() => setDepositOpen(true)}>
+                <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setDepositOpen(true)}>
                   {t('Change')}
                 </PillButton>
               ),
@@ -739,7 +741,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         return {
           text: t('The deposit of {amount} is not recorded as received, so the whole total is asked.', { amount: money(deposit) }),
           action: gig ? (
-            <PillButton size="sm" variant="dark" fullWidth={false} onClick={() => setDepositOpen(true)}>
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setDepositOpen(true)}>
               {t('Mark deposit received')}
             </PillButton>
           ) : undefined,
@@ -752,7 +754,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
               : t('The gig fee ({fee}) is not the accepted quote total ({total}).', { fee: money(gigFee ?? 0), total: money(snapshot.total) }),
           action:
             gigFee != null ? (
-              <PillButton size="sm" variant="dark" fullWidth={false} onClick={() => { touch(); setBasis(basis === 'gig' ? 'quote' : 'gig'); }}>
+              <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => { touch(); setBasis(basis === 'gig' ? 'quote' : 'gig'); }}>
                 {basis === 'gig' ? t('Use the quote total') : t('Use the gig fee')}
               </PillButton>
             ) : undefined,
@@ -768,7 +770,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         return {
           text: t('No bank details or Stripe link yet. The client can only pay in cash.'),
           action: goPricing ? (
-            <PillButton size="sm" variant="dark" fullWidth={false} onClick={goPricing}>
+            <PillButton size="sm" variant="outline" fullWidth={false} onClick={goPricing}>
               {t('Set up payments')}
             </PillButton>
           ) : undefined,
@@ -858,11 +860,15 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       >
         <div className="flex flex-col gap-4" aria-busy={!loaded}>
           {!loaded ? (
-            <p className="bw-label-sm text-muted-foreground">{t('Loading…')}</p>
+            <SkeletonRows look="plain" count={3} />
           ) : loadError ? (
-            <p role="alert" className="bw-body-sm text-destructive">
-              {t('Could not load the balance. Check your connection and try again.')}
-            </p>
+            <LoadFailed
+              message={t('Couldn’t load the balance')}
+              onRetry={() => {
+                setLoaded(false);
+                void load();
+              }}
+            />
           ) : changed ? (
             <p role="alert" className="bw-body-sm text-destructive">
               {t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.')}
@@ -923,7 +929,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                   </div>
                   <PillButton
                     size="sm"
-                    variant="dark"
+                    variant="outline"
                     fullWidth={false}
                     loading={busy === 'pdf'}
                     icon={<Download className="w-4 h-4" />}
@@ -1105,7 +1111,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
               {(asking || plan.mode === 'blocked') && plan.mode !== 'blocked' && (
                 <div className="flex flex-col gap-2 pt-2 border-t border-foreground/10">
                   <span className="bw-body-sm text-muted-foreground">{t('Got the money another way?')}</span>
-                  <PillButton size="md" variant="dark" loading={busy === 'paid'} icon={<Wallet className="w-4 h-4" />} onClick={() => void setPaid(true)}>
+                  <PillButton size="md" variant="outline" loading={busy === 'paid'} icon={<Wallet className="w-4 h-4" />} onClick={() => void setPaid(true)}>
                     {t('Mark as paid')}
                   </PillButton>
                 </div>

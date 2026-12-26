@@ -22,7 +22,7 @@ const money = (s: string) => Number((s.match(/\$\s?([\d,]+(?:\.\d+)?)/)?.[1] ?? 
 /** A day in the form's calendar: of the month after the one it opens on, or of that one. */
 async function pickDay(p: Person, day: number, month: 'next' | 'same') {
   const form = p.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last();
-  await form.getByText(p.t('Event date'), { exact: true }).last().locator('xpath=ancestor::*[.//button][1]').getByRole('button').last().click();
+  await form.getByTestId('quote-row-date').getByRole('button').first().click();
   const sheet = p.page.locator('.bw-picker').last();
   await expect(sheet).toBeVisible();
   await p.settle();
@@ -34,7 +34,7 @@ async function pickDay(p: Person, day: number, month: 'next' | 'same') {
   await expect(sheet).toBeHidden();
   await p.settle();
 }
-const venue = (p: Person) => p.page.getByPlaceholder(p.t('Search venue or location…')).filter({ visible: true }).first();
+const venue = (p: Person) => p.page.getByPlaceholder(p.t('Venue or address')).filter({ visible: true }).first();
 const pill = (p: Person) => p.page.getByTestId('quote-travel-pill').filter({ visible: true }).first();
 /** As a finger does it: a tap in the middle of the box, then the digits. */
 async function typeMiles(p: Person, value: string) {
@@ -46,11 +46,17 @@ async function typeMiles(p: Person, value: string) {
   await box.blur();
   await expect(pill(p)).toContainText(`${value} mi`);
 }
+/** What the open travel tool charges for the trip. */
+const travelFee = async (p: Person) => {
+  const box = p.page.getByLabel(p.t('Travel fee'), { exact: true }).filter({ visible: true }).first();
+  await expect(box).not.toHaveValue('');
+  return Number(await box.inputValue());
+};
 /** The live PDF beside the form. */
 const paper = (p: Person) => p.page.getByRole('article', { name: p.t('Quote preview') }).filter({ visible: true }).first();
 /** The kinds have no group name in a started quote's form (told to its owner, Dec 26): found in the form itself. */
 const kind = (p: Person, name: string) => p.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last().getByRole('button', { name: p.t(name), exact: true }).filter({ visible: true }).first();
-/** A started quote opens in sections: the one that is closed is opened. */
+/** A closed tool of the page is opened. */
 async function section(p: Person, title: string) {
   const head = p.page.getByRole('button', { name: new RegExp(`^(0\\d\\s*)?${escapeRe(p.t(title))}`, 'i') }).filter({ visible: true }).last();
   if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
@@ -98,19 +104,22 @@ test('from a quote to the stage', async () => {
     await openCreate(toni, 'New quote');
     await toni.page.getByPlaceholder(toni.t('Client full name')).filter({ visible: true }).first().fill(CLIENT);
     await toni.page.getByLabel(toni.t('Client email')).filter({ visible: true }).first().fill('rachel@two.test');
+    await section(toni, 'Kind of event and details');
     await toni.page.getByLabel(toni.t('Event title')).filter({ visible: true }).first().fill(TITLE);
     await kind(toni, 'Wedding').click();
     await venue(toni).fill(FIRST_PLACE);
     await venue(toni).blur();
     await typeMiles(toni, '45');
     // A line of its own: the same amount on its button and on the live PDF.
-    const own = btn(toni, new RegExp(`^${escapeRe(toni.t('Separate'))}`)).first();
-    await own.click();
-    const first = money(await own.innerText());
+    await section(toni, 'Travel, sound and hotel');
+    await toni.page.getByRole('radio', { name: toni.t('Separate fee'), exact: true }).filter({ visible: true }).first().click();
+    const first = await travelFee(toni);
     expect(first).toBeGreaterThan(0);
     await expect(paper(toni)).toContainText(`$${first.toLocaleString('en-US')}`);
-    await expect(btn(toni, 'Preview & send').last()).toBeDisabled();
     await expect(toni.page.getByText(toni.t('Pick the date to send it. You can save it as a draft without one.')).filter({ visible: true }).first()).toBeVisible();
+    // Pressed with no date, it goes to the date and sends nothing.
+    await btn(toni, 'Preview & send').last().click();
+    await expect(toni.page.getByTestId('quote-date-needed').filter({ visible: true }).first()).toHaveAttribute('role', 'alert');
     await toni.shot('form');
     await btn(toni, 'Save draft').first().click();
     await onServer('the draft', () => sql<{ client_name: string }>(`select client_name from quotes where band_id = '${BAND_ID}'`).map((q) => q.client_name), [CLIENT]);
@@ -119,9 +128,8 @@ test('from a quote to the stage', async () => {
     await openQuote(toni);
     await quoteMore(toni, 'Edit quote');
     await toni.settle();
-    await section(toni, 'Client & occasion');
+    await section(toni, 'Kind of event and details');
     await expect(kind(toni, 'Wedding')).toHaveAttribute('aria-pressed', 'true');
-    await section(toni, 'Date & venue');
     await venue(toni).fill(PLACE);
     await venue(toni).blur();
     const changed = toni.page.getByTestId('quote-travel-changed').filter({ visible: true });
@@ -130,10 +138,10 @@ test('from a quote to the stage', async () => {
     await typeMiles(toni, '30');
     await expect(changed).toHaveCount(0);
     await expect(kind(toni, 'Wedding')).toHaveAttribute('aria-pressed', 'true');
-    const separate = btn(toni, new RegExp(`^${escapeRe(toni.t('Separate'))}`)).first();
-    await separate.click();
-    fee = money(await separate.innerText());
-    note(`  - the travel fee: ${await separate.innerText()}`);
+    await section(toni, 'Travel, sound and hotel');
+    await toni.page.getByRole('radio', { name: toni.t('Separate fee'), exact: true }).filter({ visible: true }).first().click();
+    fee = await travelFee(toni);
+    note(`  - the travel fee: ${fee}`);
     expect(fee).toBeGreaterThan(0);
     await pickDay(toni, 16, 'next');
     // The total under the form holds that fee, and what is saved is what it says.
@@ -178,7 +186,6 @@ test('from a quote to the stage', async () => {
     await expect(main(toni)).toContainText(toni.t('Reply to {name}', { name: CLIENT }));
     await quoteMore(toni, 'Edit quote');
     await toni.settle();
-    await section(toni, 'Date & venue');
     await pickDay(toni, 23, 'same');
     await btn(toni, 'Save').last().click();
     await onServer('the 23rd', () => String(quote().event_date).slice(8, 10), '23');

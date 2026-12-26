@@ -335,13 +335,13 @@ export const quotePage = (app: App) => app.page.getByTestId('quote-total').filte
 /** What is not a quote's next step is under its More: Edit quote, Make a copy, Undo, Share quote, Mark as sent, Delete this quote. */
 export async function quoteMenu(app: App) {
   await expect(quotePage(app)).toBeVisible();
-  await app.page.getByRole('button', { name: app.t('More'), exact: true }).filter({ visible: true }).last().click();
-  const menu = app.page.getByRole('menu').filter({ visible: true }).last();
+  await app.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).last().click();
+  const menu = app.page.getByRole('dialog', { name: app.t('Options'), exact: true }).filter({ visible: true }).last();
   await expect(menu).toBeVisible();
   return menu;
 }
 export async function quoteMore(app: App, item: string) {
-  await (await quoteMenu(app)).getByRole('menuitem', { name: new RegExp(`^${escapeRe(app.t(item))}`) }).click();
+  await (await quoteMenu(app)).getByRole('button', { name: new RegExp(`^${escapeRe(app.t(item))}`) }).click();
 }
 
 /** A new quote starts with no date (12-20 #121): picks a free day, Monday Nov 23 in the demo. */
