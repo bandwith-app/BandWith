@@ -92,8 +92,8 @@ export interface DateRowProps {
   facts?: React.ReactNode;
   /** After the facts, the one thing to press there (what is missing). */
   todo?: React.ReactNode;
-  /** At the end of the facts: the fee. */
-  value?: { label: string; text: string };
+  /** At the end of the facts: the fee. `quiet`: words in its place ("No fee set"), one more fact, so long ones wrap instead of cutting the others. */
+  value?: { label?: string; text: string; quiet?: boolean };
   selected?: boolean;
   /** A list is open under this card: it lies over the cards below, also while a finger is down. */
   raised?: boolean;
@@ -156,10 +156,11 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
                 </Fact>
               )}
               {facts}
+              {value?.quiet && <Fact data-testid="no-fee">{value.text}</Fact>}
             </Facts>
-            {value && (
+            {value && !value.quiet && (
               <span className="shrink-0 bw-label-md whitespace-nowrap">
-                <span className="sr-only">{value.label} </span>
+                {value.label && <span className="sr-only">{value.label} </span>}
                 {value.text}
               </span>
             )}
