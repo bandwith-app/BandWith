@@ -48,7 +48,7 @@ export const KeyTag: React.FC<{ own: string; inSet?: string | null; /** It can b
  * line starts or ends with a dot (the dot of the first one on a line is under the clipped edge).
  */
 export const DotLine: React.FC<{ facts: React.ReactNode[]; className?: string }> = ({ facts, className }) => (
-  <span className={cn('block overflow-hidden', className)}>
+  <span data-song-facts className={cn('block overflow-hidden', className)}>
     <span className="flex flex-wrap -ml-[3ch]">
       {facts.filter(Boolean).map((x, i) => (
         <span key={i} className="flex max-w-full">

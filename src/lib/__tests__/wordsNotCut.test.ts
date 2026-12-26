@@ -28,7 +28,7 @@ describe('words that are never cut', () => {
   });
   it('the role on a payout row and on the lineup', () => {
     expect(lineOf(payouts, '{memberRoleLabel(m.role, t)}')).not.toContain('truncate');
-    expect(lineOf(parts, '{memberRoleLabel(member.role, t)}')).not.toContain('truncate');
+    expect(lineOf(parts, ': memberRoleLabel(member.role, t)}', 1)).not.toContain('truncate');
   });
   it('Your turn’s "0 of 4 voted" and Next up’s "2 of 5 things ready": whole, on as many lines as they take', () => {
     expect(turn).not.toMatch(/truncate|line-clamp/);
@@ -52,6 +52,12 @@ describe('words that are never cut', () => {
     const deck = css.search(/\.bw-large-text \[data-deck\] button\[data-variant\] \{\s*min-height: 64px;/);
     expect(every).toBeGreaterThan(0);
     expect(deck).toBeGreaterThan(every);
+  });
+  it('large text on a song: two keys, and the one the pages are printed in, have the whole line and all their height', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    expect(css).toMatch(/\.bw-large-text \[data-menu="top"\] > header\[data-keys\] \{\s*flex-wrap: wrap;/);
+    expect(css).toMatch(/\.bw-large-text \[data-song-facts\] \{\s*max-height: none;/);
   });
   it('large text in the quote and gig pages: a field across both columns makes no second one, and an example keeps its size', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };

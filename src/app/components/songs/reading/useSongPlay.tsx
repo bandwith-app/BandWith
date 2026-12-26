@@ -423,12 +423,19 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
     if (!run) return;
     fileStarted.current = false;
     const go = () => {
+      if (run.fileAt == null || fileStarted.current) return;
       fileStarted.current = true;
       setGoing(true);
       togglePlay();
     };
-    const a = run.fileAt != null ? window.setTimeout(go, Math.max(0, run.fileAt - nowMs())) : undefined;
-    const b = window.setTimeout(() => setRun((r) => (r === run ? null : r)), Math.max(0, run.startAt - nowMs()));
+    const now = nowMs();
+    const a = run.fileAt != null ? window.setTimeout(go, Math.max(0, run.fileAt - now)) : undefined;
+    // Both at the same moment, when the song starts with its file: whichever timer comes first, the count
+    // never goes before the file was told to play (its going takes the file's timer with it).
+    const b = window.setTimeout(() => {
+      go();
+      setRun((r) => (r === run ? null : r));
+    }, Math.max(0, run.startAt - now));
     return () => {
       window.clearTimeout(a);
       window.clearTimeout(b);
