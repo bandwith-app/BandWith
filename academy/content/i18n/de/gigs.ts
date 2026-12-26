@@ -69,7 +69,7 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Öffne **Kalender** und schau oben bei **Demnächst**.",
-            "Tippe auf **Alle Arten** und wähle **Gigs**, **Proben**, **Angebote** oder **Entwürfe**. Tage und Liste passen sich an, und der Button sagt, was du siehst und wie viele es sind.",
+            "Tippe auf **Alle Arten** und wähle **Gigs**, **Proben**, **Mögliche Gigs** oder **Entwürfe**. Tage und Liste passen sich an, und der Button sagt, was du siehst und wie viele es sind.",
             "Spielst du in zwei oder mehr Bands, tippe daneben auf **Alle Bands** für eine Band oder auf **Privat** für deine eigenen Gigs.",
             "Wähle **Alle Arten** und **Alle Bands**, um wieder alles zu sehen. Der Kalender öffnet sich immer mit allem; nur eine Zahl auf Start öffnet ihn schon gefiltert.",
           ],
@@ -78,7 +78,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Angebote** und **Entwürfe** gibt es für die Bands, die du leitest. Bei einer Band, in der du Mitglied bist, fallen sie weg, ebenso die Gagen und die Buttons zum Anlegen." },
+            { role: "admin", text: "**Mögliche Gigs** und **Entwürfe** gibt es für die Bands, die du leitest. Bei einer Band, in der du Mitglied bist, fallen sie weg, ebenso die Gagen und die Buttons zum Anlegen." },
             { role: "member", text: "Du siehst **Alle Arten**, **Gigs** und **Proben**." },
           ],
         },

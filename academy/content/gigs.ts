@@ -78,7 +78,7 @@ const gigs: AreaModule = {
           type: 'steps',
           items: [
             'Open **Calendar** and look at the top of **Upcoming**.',
-            'Tap **All types** and pick **Gigs**, **Rehearsals**, **Quotes** or **Drafts**. The days and the list follow, and the button says what you are looking at and how many there are.',
+            'Tap **All types** and pick **Gigs**, **Rehearsals**, **Possible gigs** or **Drafts**. The days and the list follow, and the button says what you are looking at and how many there are.',
             'In two or more bands, tap **All bands** next to it for one band, or **Personal** for your own gigs.',
             'Pick **All types** and **All bands** to see everything again. The Calendar opens on everything each time; only a number on Home opens it already filtered.',
           ],
@@ -87,7 +87,7 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: '**Quotes** and **Drafts** are there for the bands you manage. For a band where you are a member they go away, and so do the fees and the create buttons.' },
+            { role: 'admin', text: '**Possible gigs** and **Drafts** are there for the bands you manage. For a band where you are a member they go away, and so do the fees and the create buttons.' },
             { role: 'member', text: 'You see **All types**, **Gigs** and **Rehearsals**.' },
           ],
         },

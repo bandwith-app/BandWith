@@ -242,7 +242,7 @@ const people: AreaText = {
             "Das Fenster fragt „{band} verlassen?“: Du verlierst den Zugriff auf Events, Chats und Repertoire der Band. Tippe zum Bestätigen auf **Band verlassen** oder auf **Abbrechen**.",
           ],
         },
-        { type: "p", text: "Wenn du gehst, bekommen die anderen „{name} hat {band} verlassen“. Die App wechselt zu deiner anderen Band oder, wenn du keine hast, zum Startbildschirm. Wieder beitreten kannst du nur mit einer neuen Einladung. Deine Plätze bei kommenden Gigs gelten als abgesagt, und die Admins erfahren, welche Gigs jemanden brauchen." },
+        { type: "p", text: "Wenn du gehst, bekommen die anderen „{name} hat {band} verlassen“. Die App wechselt zu deiner anderen Band oder, wenn du keine hast, zu deinem eigenen Start. Eine Zeile sagt dort, was geblieben ist: Deine Songs gehören weiter dir, die Songs, Gigs, Aufnahmen und Noten der Band sind weg. Wieder beitreten kannst du nur mit einer neuen Einladung. Deine Plätze bei kommenden Gigs gelten als abgesagt, und die Admins erfahren, welche Gigs jemanden brauchen." },
         { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (Einstellungen, **Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, übergib sie zuerst: Die App bietet es dir an." },
       ],
     },
@@ -537,7 +537,8 @@ const people: AreaText = {
           type: "list",
           title: "Wo du sie findest",
           items: [
-            "Ohne eigene Band: **Vertretungs-Gigs** ist dein Startbildschirm. **Spielst du auch in einer Band?** bietet **Band einrichten** und **Abmelden** an.",
+            "Ohne Band und noch ohne eigene Songs oder Termine: **Vertretungs-Gigs** ist dein Startbildschirm. **Spielst du auch in einer Band?** bietet **Band einrichten** und **Abmelden** an.",
+            "Auf deinem eigenen Start ist eine Anfrage die erste Zeile unter **Du bist dran**: **Antworten** öffnet sie hier. Ein Gig, dem du zugesagt hast, steht unter **Als Nächstes** und **Demnächst**.",
             "Mit Band: Auf der Seite **Band** steht **Vertretungs-Gigs** unter **Nur du**, mit der Zahl der Bands, die angefragt haben („Anfragen von {count} Bands“).",
             "Ein Tippen auf eine Vertretungsmitteilung öffnet sie bei dieser Anfrage.",
           ],

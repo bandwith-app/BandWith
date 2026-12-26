@@ -556,7 +556,7 @@ const basics: AreaText = {
           type: "list",
           title: "Como funciona Sua vez",
           items: [
-            "O rótulo diz **Sua vez · {count}**. Primeiro vêm as respostas que os outros esperam, depois o dinheiro, depois o resto. O botão da primeira linha é o preenchido.",
+            "O rótulo diz **Sua vez · {count}**. Primeiro vem o que uma banda pede a você como substituto, porque quem diz sim primeiro fica com o show. Depois as respostas que os outros esperam, o dinheiro e o resto. O botão da primeira linha é o preenchido.",
             "Um celular mostra as 5 primeiras linhas; toque em **mais {count}** para ver o resto.",
             "Quando não há nada esperando, a tela Início diz **Você está em dia** e **Nada precisa de você agora**.",
             "**Para praticar · Ver tudo**, embaixo da lista, abre a página **Para praticar** ([[stage-mode]]).",
@@ -666,7 +666,7 @@ const basics: AreaText = {
       keywords: ["rascunho", "inacabado", "retomar", "continuar editando", "assistente salvo"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Se você fechar um show ou ensaio novo antes de terminar, o app pergunta: **Salvar rascunho** guarda o que você digitou, **Descartar** joga fora, :x: (**Continuar editando**) volta. Num rascunho reaberto, **Excluir rascunho** fica no lugar de **Descartar**. Um show novo também se salva sozinho como rascunho enquanto você digita. Orçamentos salvos antes de serem enviados também são rascunhos. Eles aparecem na tela Início em **Rascunhos**, em cores apagadas, com a etiqueta **Show · Rascunho**, **Ensaio · Rascunho** ou **Orçamento · Rascunho**. Rascunhos com data também aparecem no calendário." },
+        { type: "p", text: "Se você fechar um show ou ensaio novo antes de terminar, o app pergunta: **Salvar rascunho** guarda o que você digitou, **Descartar** joga fora, :x: (**Continuar editando**) volta. Num rascunho reaberto, **Excluir rascunho** fica no lugar de **Descartar**. Um show novo também se salva sozinho como rascunho enquanto você digita. Orçamentos salvos antes de serem enviados também são rascunhos. Eles aparecem na tela Início em **Rascunhos**, em cores apagadas, com a etiqueta **Show · Rascunho**, **Ensaio · Rascunho** ou **Possível show · Orçamento ainda não enviado**. Rascunhos com data também aparecem no calendário." },
         {
           type: "steps",
           items: [

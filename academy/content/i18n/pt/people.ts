@@ -242,7 +242,7 @@ const people: AreaText = {
             'A janela pergunta “Sair de {band}?”: você perde o acesso aos eventos, aos chats e ao repertório da banda. Toque em **Sair da banda** para confirmar, ou em **Cancelar**.',
           ],
         },
-        { type: 'p', text: 'Quando você sai, os outros recebem “{name} saiu de {band}”. O app leva você para a sua outra banda, ou para a tela inicial se você não tiver nenhuma. Você só pode voltar com um novo convite. Seus lugares nos shows que ainda vão acontecer passam a recusados, e os admins ficam sabendo quais shows precisam de alguém.' },
+        { type: 'p', text: 'Quando você sai, os outros recebem “{name} saiu de {band}”. O app leva você para a sua outra banda, ou para o seu próprio Início se você não tiver nenhuma. Uma linha ali diz o que ficou: suas músicas continuam suas; as músicas, os shows, as gravações e as partituras da banda não estão mais lá. Você só pode voltar com um novo convite. Seus lugares nos shows que ainda vão acontecer passam a recusados, e os admins ficam sabendo quais shows precisam de alguém.' },
         { type: 'note', tone: 'warning', text: 'Excluir a sua conta (Ajustes, **Excluir conta**) também tira você de todas as bandas. Se você for o único admin de uma banda, passe-a para outra pessoa antes: o app oferece isso.' },
       ],
     },
@@ -537,7 +537,8 @@ const people: AreaText = {
           type: 'list',
           title: 'Onde encontrar',
           items: [
-            'Sem banda própria: **Shows como substituto** é a sua tela inicial. **Também toca em uma banda?** oferece **Crie sua banda** e **Sair**.',
+            'Sem banda, e ainda sem músicas ou datas suas: **Shows como substituto** é a sua tela inicial. **Também toca em uma banda?** oferece **Crie sua banda** e **Sair**.',
+            'No seu próprio Início, um pedido é a primeira linha de **Sua vez**: **Responder** abre o pedido aqui. Um show para o qual você disse sim está em **A seguir** e em **Em breve**.',
             'Com uma banda: na página **Banda**, **Shows como substituto** fica em **Só você**, com quantas bandas pediram (“Pedidos de {count} bandas”).',
             'Tocar numa notificação de substituto abre direto naquele pedido.',
           ],

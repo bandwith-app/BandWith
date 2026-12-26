@@ -188,7 +188,7 @@ const business: AreaText = {
           items: [
             "In un nuovo preventivo, tocca **Salva bozza** in alto. Oppure torna indietro: l’app chiede **Salvare questo preventivo come bozza?**",
             "Lì, **Salva bozza** lo conserva, **Scarta** butta via quello che hai scritto, e **Continua a modificare** torna al preventivo.",
-            "Trovi la bozza in **Bozze** nella Home (scritta **Preventivo · Bozza**), in **Bozze** dentro Preventivi, e nel suo giorno sul calendario.",
+            "Trovi la bozza in **Bozze** nella Home (scritta **Possibile gig**, **Preventivo non ancora inviato**), in **Bozze** dentro Preventivi, e nel suo giorno sul calendario.",
             "Toccala, poi **Invia al cliente** quando è pronta.",
           ],
         },
@@ -686,7 +686,7 @@ const business: AreaText = {
             ["**Scaduto**", "Oltre la data di validità.", "Dopo la data di validità la pagina del cliente non offre più l’accettazione; il preventivo mostra “Scaduto” dove indica i giorni rimasti."],
           ],
         },
-        { type: "p", text: "Sull’evento del preventivo in calendario lo stato è accompagnato da una riga che indica il passo successivo, per esempio “Bozza · non inviata al cliente” o “Il cliente ha accettato: Conferma gig per metterlo nel calendario di tutti.”" },
+        { type: "p", text: "Finché non è confermata, la data del preventivo è un **Possibile gig** in calendario e sulla sua pagina, con a che punto è il preventivo: per esempio **Preventivo non ancora inviato**, **Preventivo inviato**, **Preventivo aperto** o **Preventivo accettato**. La pagina ha anche una riga che indica il passo successivo, come “Il cliente ha accettato: Conferma gig per metterlo nel calendario di tutti.”" },
       ],
     },
 

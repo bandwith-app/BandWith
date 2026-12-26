@@ -196,7 +196,7 @@ const business: AreaModule = {
           items: [
             'In a new quote, tap **Save draft** at the top. Or go back: the app asks **Save this quote as a draft?**',
             'There, **Save draft** keeps it, **Discard** throws away what you typed, and **Keep editing** goes back to the quote.',
-            'Find the draft under **Drafts** on Home (shown as **Quote · Draft**), under **Drafts** in Quotes, and on its day in the calendar.',
+            'Find the draft under **Drafts** on Home (shown as **Possible gig**, **Quote not sent yet**), under **Drafts** in Quotes, and on its day in the calendar.',
             'Tap it, then **Send to client** when it is ready to go.',
           ],
         },
@@ -694,7 +694,7 @@ const business: AreaModule = {
             ['**Expired**', 'Past its validity date.', 'The client page stops offering accept after the validity date; the quote shows "Expired" where it shows days left.'],
           ],
         },
-        { type: 'p', text: "On the quote's calendar event the status comes with a line that tells you the next step, for example \"Draft · not sent to the client\" or \"The client said yes: Confirm as gig to put it on everyone's calendar.\"" },
+        { type: 'p', text: "Until it is confirmed, the quote's date is a **Possible gig** in the calendar and on its page, with where its quote stands after it: **Quote not sent yet**, **Quote sent**, **Quote opened** or **Quote accepted**, for example. Its page also has a line that tells you the next step, such as \"The client said yes: Confirm as gig to put it on everyone's calendar.\"" },
       ],
     },
 

@@ -556,7 +556,7 @@ const basics: AreaText = {
           type: "list",
           title: "Come funziona Tocca a te",
           items: [
-            "L’etichetta dice **Tocca a te · {count}**. Prima le risposte che gli altri aspettano, poi i soldi, poi il resto. Il pulsante della prima riga è quello pieno.",
+            "L’etichetta dice **Tocca a te · {count}**. Prima quello che una band ti chiede come sostituto, perché il primo che dice sì prende il gig. Poi le risposte che gli altri aspettano, poi i soldi, poi il resto. Il pulsante della prima riga è quello pieno.",
             "Un telefono mostra le prime 5 righe; tocca **altri {count}** per vedere il resto.",
             "Quando non c’è niente in attesa, la Home dice **Sei in pari con tutto** e **Al momento non serve niente da te**.",
             "**Da studiare · Vedi tutto** sotto la lista apre la pagina **Da studiare** ([[stage-mode]]).",
@@ -666,7 +666,7 @@ const basics: AreaText = {
       keywords: ["bozza", "non finito", "riprendere", "continua a modificare", "procedura salvata"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Se chiudi un nuovo gig o una nuova prova prima di finire, l’app chiede: **Salva bozza** tiene quello che hai scritto, **Scarta** lo butta via, :x: (**Continua a modificare**) torna indietro. In una bozza riaperta, al posto di **Scarta** c’è **Elimina bozza**. Un gig nuovo si salva da solo come bozza anche mentre scrivi. Anche i preventivi salvati prima dell’invio sono bozze. Compaiono nella Home sotto **Bozze**, sbiaditi, con l’etichetta **Gig · Bozza**, **Prova · Bozza** o **Preventivo · Bozza**. Le bozze con una data compaiono anche in calendario." },
+        { type: "p", text: "Se chiudi un nuovo gig o una nuova prova prima di finire, l’app chiede: **Salva bozza** tiene quello che hai scritto, **Scarta** lo butta via, :x: (**Continua a modificare**) torna indietro. In una bozza riaperta, al posto di **Scarta** c’è **Elimina bozza**. Un gig nuovo si salva da solo come bozza anche mentre scrivi. Anche i preventivi salvati prima dell’invio sono bozze. Compaiono nella Home sotto **Bozze**, sbiaditi, con l’etichetta **Gig · Bozza**, **Prova · Bozza** o **Possibile gig · Preventivo non ancora inviato**. Le bozze con una data compaiono anche in calendario." },
         {
           type: "steps",
           items: [

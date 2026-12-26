@@ -68,7 +68,7 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Abre **Calendario** y mira la parte de arriba de **Próximos**.",
-            "Toca **Todos los tipos** y elige **Conciertos**, **Ensayos**, **Presupuestos** o **Borradores**. Los días y la lista se ajustan, y el botón dice qué estás viendo y cuántos hay.",
+            "Toca **Todos los tipos** y elige **Conciertos**, **Ensayos**, **Posibles conciertos** o **Borradores**. Los días y la lista se ajustan, y el botón dice qué estás viendo y cuántos hay.",
             "Si tocas en dos o más bandas, toca **Todas las bandas** al lado para ver solo una, o **Personal** para tus propios conciertos.",
             "Elige **Todos los tipos** y **Todas las bandas** para volver a verlo todo. El Calendario se abre siempre con todo; solo un número de Inicio lo abre ya filtrado.",
           ],
@@ -77,7 +77,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Presupuestos** y **Borradores** están para las bandas que gestionas. En una banda donde eres miembro desaparecen, igual que los cachés y los botones de crear." },
+            { role: "admin", text: "**Posibles conciertos** y **Borradores** están para las bandas que gestionas. En una banda donde eres miembro desaparecen, igual que los cachés y los botones de crear." },
             { role: "member", text: "Ves **Todos los tipos**, **Conciertos** y **Ensayos**." },
           ],
         },

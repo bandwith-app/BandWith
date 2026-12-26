@@ -188,7 +188,7 @@ const business: AreaText = {
           items: [
             "Dans un nouveau devis, touche **Enregistrer le brouillon** en haut. Ou reviens en arrière : l’appli demande **Enregistrer ce devis comme brouillon ?**",
             "Là, **Enregistrer le brouillon** le garde, **Abandonner** jette ce que tu as écrit, et **Continuer à modifier** revient au devis.",
-            "Tu retrouves le brouillon dans **Brouillons** sur l’accueil (affiché **Devis · Brouillon**), dans **Brouillons** sur la page Devis, et à son jour dans le calendrier.",
+            "Tu retrouves le brouillon dans **Brouillons** sur l’accueil (affiché **Concert possible**, **Devis pas encore envoyé**), dans **Brouillons** sur la page Devis, et à son jour dans le calendrier.",
             "Touche-le, puis **Envoyer au client** quand il est prêt.",
           ],
         },
@@ -686,7 +686,7 @@ const business: AreaText = {
             ["**Expiré**", "Sa date de validité est passée.", "La page du client ne propose plus d’accepter après la date de validité ; le devis affiche « Expiré » là où il indique les jours restants."],
           ],
         },
-        { type: "p", text: "Sur l’événement du devis dans le calendrier, l’état est accompagné d’une ligne qui indique la prochaine étape, par exemple « Brouillon · pas envoyé au client » ou « Le client a dit oui : Confirmer pour le mettre dans le calendrier de tous. »" },
+        { type: "p", text: "Tant qu’elle n’est pas confirmée, la date du devis est un **Concert possible** dans le calendrier et sur sa page, suivi de l’état du devis : par exemple **Devis pas encore envoyé**, **Devis envoyé**, **Devis ouvert** ou **Devis accepté**. Sa page a aussi une ligne qui indique la prochaine étape, comme « Le client a dit oui : Confirmer pour le mettre dans le calendrier de tous. »" },
       ],
     },
 

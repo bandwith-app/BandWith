@@ -242,7 +242,7 @@ const people: AreaText = {
             "Il foglio chiede “Uscire da {band}?”: perdi l’accesso a eventi, chat e repertorio della band. Tocca **Esci dalla band** per confermare, oppure **Annulla**.",
           ],
         },
-        { type: "p", text: "Quando esci, gli altri ricevono “{name} ha lasciato {band}”. L’app ti porta nell’altra tua band, oppure alla schermata iniziale se non ne hai. Puoi rientrare solo con un nuovo invito. I tuoi posti nei gig ancora da fare diventano rifiutati, e gli admin sanno quali gig hanno bisogno di qualcuno." },
+        { type: "p", text: "Quando esci, gli altri ricevono “{name} ha lasciato {band}”. L’app ti porta nell’altra tua band, oppure nella tua Home se non ne hai. Una riga dice che cosa è rimasto: i tuoi brani sono ancora tuoi, i brani, i gig, le registrazioni e gli spartiti della band non ci sono più. Puoi rientrare solo con un nuovo invito. I tuoi posti nei gig ancora da fare diventano rifiutati, e gli admin sanno quali gig hanno bisogno di qualcuno." },
         { type: "note", tone: "warning", text: "Eliminare il tuo account (Impostazioni, **Elimina account**) ti fa uscire anche da tutte le band. Se sei l’unico admin di una band, prima passala a qualcun altro: l’app te lo propone." },
       ],
     },
@@ -537,7 +537,8 @@ const people: AreaText = {
           type: "list",
           title: "Dove trovarle",
           items: [
-            "Senza una band tua: **Date da sostituto** è la tua schermata Home. **Suoni anche in una band?** offre **Crea la tua band** ed **Esci**.",
+            "Senza una band, e ancora senza brani o date tue: **Date da sostituto** è la tua schermata Home. **Suoni anche in una band?** offre **Crea la tua band** ed **Esci**.",
+            "Nella tua Home, una richiesta è la prima riga di **Tocca a te**: **Rispondi** la apre qui. Un gig a cui hai detto sì è in **A seguire** e in **In arrivo**.",
             "Con una band: nella pagina **Band**, **Date da sostituto** è sotto **Solo tu**, con quante band ti hanno scritto (“Richieste da {count} band”).",
             "Toccando una notifica da sostituto si apre direttamente quella richiesta.",
           ],

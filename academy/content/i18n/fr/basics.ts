@@ -556,7 +556,7 @@ const basics: AreaText = {
           type: "list",
           title: "Comment marche À vous",
           items: [
-            "L’étiquette indique **À vous · {count}**. D’abord les réponses que les autres attendent, puis l’argent, puis le reste. Le bouton de la première ligne est le bouton plein.",
+            "L’étiquette indique **À vous · {count}**. D’abord ce qu’un groupe te demande comme remplaçant, car le premier qui dit oui a le concert. Ensuite les réponses que les autres attendent, puis l’argent, puis le reste. Le bouton de la première ligne est le bouton plein.",
             "Un téléphone affiche les 5 premières lignes ; touche **{count} de plus** pour voir le reste.",
             "Quand rien n’attend, l’accueil indique **Vous êtes à jour** et **Rien ne vous attend pour l’instant**.",
             "**À travailler · Tout voir** sous la liste ouvre la page **À travailler** ([[stage-mode]]).",
@@ -666,7 +666,7 @@ const basics: AreaText = {
       keywords: ["brouillon", "inachevé", "reprendre", "continuer la modification", "assistant enregistré"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Si tu fermes un nouveau concert ou une nouvelle répétition avant la fin, l’app demande : **Enregistrer le brouillon** garde ce que tu as saisi, **Abandonner** l’abandonne, :x: (**Continuer à modifier**) revient en arrière. Sur un brouillon rouvert, **Supprimer le brouillon** remplace **Abandonner**. Un nouveau concert s’enregistre aussi tout seul en brouillon pendant que tu écris. Les devis enregistrés avant l’envoi sont aussi des brouillons. Ils apparaissent sur l’accueil sous **Brouillons**, désaturés, avec l’étiquette **Concert · Brouillon**, **Répétition · Brouillon** ou **Devis · Brouillon**. Les brouillons datés apparaissent aussi dans le calendrier." },
+        { type: "p", text: "Si tu fermes un nouveau concert ou une nouvelle répétition avant la fin, l’app demande : **Enregistrer le brouillon** garde ce que tu as saisi, **Abandonner** l’abandonne, :x: (**Continuer à modifier**) revient en arrière. Sur un brouillon rouvert, **Supprimer le brouillon** remplace **Abandonner**. Un nouveau concert s’enregistre aussi tout seul en brouillon pendant que tu écris. Les devis enregistrés avant l’envoi sont aussi des brouillons. Ils apparaissent sur l’accueil sous **Brouillons**, désaturés, avec l’étiquette **Concert · Brouillon**, **Répétition · Brouillon** ou **Concert possible · Devis pas encore envoyé**. Les brouillons datés apparaissent aussi dans le calendrier." },
         {
           type: "steps",
           items: [

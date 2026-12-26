@@ -242,7 +242,7 @@ const people: AreaText = {
             "La feuille demande « Quitter {band} ? » : tu perds l’accès aux événements, aux discussions et au répertoire du groupe. Touche **Quitter le groupe** pour confirmer, ou **Annuler**.",
           ],
         },
-        { type: "p", text: "Quand tu pars, les autres reçoivent « {name} a quitté {band} ». L’app te fait passer sur ton autre groupe, ou sur l’écran de départ si tu n’en as pas. Tu ne peux revenir qu’avec une nouvelle invitation. Tes places sur les concerts à venir passent en refusées, et les admins sont prévenus des concerts où il manque quelqu’un." },
+        { type: "p", text: "Quand tu pars, les autres reçoivent « {name} a quitté {band} ». L’app te fait passer sur ton autre groupe, ou sur ton propre accueil si tu n’en as pas. Une ligne y dit ce qui est resté : tes morceaux sont toujours à toi ; les morceaux, concerts, enregistrements et partitions du groupe n’y sont plus. Tu ne peux revenir qu’avec une nouvelle invitation. Tes places sur les concerts à venir passent en refusées, et les admins sont prévenus des concerts où il manque quelqu’un." },
         { type: "note", tone: "warning", text: "Supprimer ton compte (Réglages, **Supprimer le compte**) te retire aussi de tous tes groupes. Si tu es le seul admin d’un groupe, confie-le d’abord : l’app te le propose." },
       ],
     },
@@ -537,7 +537,8 @@ const people: AreaText = {
           type: "list",
           title: "Où les trouver",
           items: [
-            "Sans groupe à toi : **Dates de remplaçant** est ton écran d’accueil. **Tu joues aussi dans un groupe ?** propose **Crée ton groupe** et **Se déconnecter**.",
+            "Sans groupe, et encore sans morceaux ni dates à toi : **Dates de remplaçant** est ton écran d’accueil. **Tu joues aussi dans un groupe ?** propose **Crée ton groupe** et **Se déconnecter**.",
+            "Sur ton propre accueil, une demande est la première ligne de **À vous** : **Répondre** l’ouvre ici. Un concert auquel tu as dit oui est dans **À suivre** et **À venir**.",
             "Avec un groupe : dans la page **Groupe**, **Dates de remplaçant** se trouve sous **Toi seulement**, avec le nombre de groupes qui t’ont demandé (« Demandes de {count} groupes »).",
             "Toucher une notification de remplacement l’ouvre sur cette demande.",
           ],

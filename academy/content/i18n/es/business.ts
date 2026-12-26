@@ -187,7 +187,7 @@ const business: AreaText = {
           items: [
             "En un presupuesto nuevo, toca **Guardar borrador** arriba. O vuelve atrás: la app pregunta **¿Guardar este presupuesto como borrador?**",
             "Ahí, **Guardar borrador** lo guarda, **Descartar** descarta lo que escribiste, y **Seguir editando** vuelve al presupuesto.",
-            "Encuentras el borrador en **Borradores** en Inicio (como **Presupuesto · Borrador**), en **Borradores** dentro de Presupuestos y en su día del calendario.",
+            "Encuentras el borrador en **Borradores** en Inicio (como **Posible concierto**, **Presupuesto aún sin enviar**), en **Borradores** dentro de Presupuestos y en su día del calendario.",
             "Tócalo y luego **Enviar al cliente** cuando esté listo.",
           ],
         },
@@ -685,7 +685,7 @@ const business: AreaText = {
             ["**Caducado**", "Ha pasado su fecha de validez.", "La página del cliente deja de ofrecer aceptar después de la fecha de validez; el presupuesto muestra «Caducado» donde muestra los días que quedan."],
           ],
         },
-        { type: "p", text: "En el evento del presupuesto en el calendario, el estado viene con una línea que te dice el siguiente paso, por ejemplo «Borrador · no enviado al cliente» o «El cliente dijo que sí: confírmalo como concierto para ponerlo en el calendario de todos.»" },
+        { type: "p", text: "Hasta que se confirma, la fecha del presupuesto es un **Posible concierto** en el calendario y en su página, con el estado del presupuesto detrás: por ejemplo **Presupuesto aún sin enviar**, **Presupuesto enviado**, **Presupuesto abierto** o **Presupuesto aceptado**. Su página también tiene una línea que te dice el siguiente paso, como «El cliente dijo que sí: confírmalo como concierto para ponerlo en el calendario de todos.»" },
       ],
     },
     {

@@ -69,7 +69,7 @@ const gigs: AreaText = {
           type: "steps",
           items: [
             "Apri **Calendario** e guarda in cima a **In arrivo**.",
-            "Tocca **Tutti i tipi** e scegli **Gig**, **Prove**, **Preventivi** o **Bozze**. I giorni e l’elenco si adeguano, e il pulsante dice cosa stai guardando e quanti sono.",
+            "Tocca **Tutti i tipi** e scegli **Gig**, **Prove**, **Possibili gig** o **Bozze**. I giorni e l’elenco si adeguano, e il pulsante dice cosa stai guardando e quanti sono.",
             "Se suoni in due o più band, tocca **Tutte le band** lì accanto per vederne una sola, oppure **Personale** per i tuoi gig.",
             "Scegli **Tutti i tipi** e **Tutte le band** per rivedere tutto. Il Calendario si apre ogni volta su tutto; solo un numero nella Home lo apre già filtrato.",
           ],
@@ -78,7 +78,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Preventivi** e **Bozze** ci sono per le band che gestisci. Per una band in cui sei membro spariscono, insieme ai compensi e ai pulsanti per creare." },
+            { role: "admin", text: "**Possibili gig** e **Bozze** ci sono per le band che gestisci. Per una band in cui sei membro spariscono, insieme ai compensi e ai pulsanti per creare." },
             { role: "member", text: "Vedi **Tutti i tipi**, **Gig** e **Prove**." },
           ],
         },
