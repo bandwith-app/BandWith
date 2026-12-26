@@ -29,6 +29,7 @@ import { ActionError } from '@/app/components/bw/SaveStatus';
 import { PillButton } from '@/app/components/bw/Form';
 import { brandPlan, flowScreen } from './onboardingSteps';
 import { t } from '@/lib/i18n';
+import { onWebBack } from '@/lib/webBack';
 import { AUTH_SCREEN_PARAM, START_PARAM, authScreenFromUrl, dropUrlParams } from '@/lib/authCallback';
 
 interface OnboardingFlowProps {
@@ -570,14 +571,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   }, [handleBack]);
   useEffect(() => {
     if (Capacitor.isNativePlatform()) return;
-    const arm = () => window.history.pushState({ ...(window.history.state || {}), bwBack: true }, '');
-    if (!window.history.state?.bwBack) arm();
-    const onPop = () => {
-      if (handleBackRef.current()) arm();
-      else window.history.back();
-    };
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return onWebBack(() => handleBackRef.current());
   }, []);
 
   // iPhone Duo, open: BRAND page on the left (with the named steps during

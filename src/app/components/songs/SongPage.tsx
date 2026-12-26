@@ -150,6 +150,10 @@ export interface SongPageProps {
   extraActions?: (song: Song) => SheetAction[];
   /** Asked for from elsewhere and not read yet: the page is there at once, and says why when the song can't be shown. */
   waiting?: { id: string; title: string | null; inSetlist?: boolean; failed: string | null; retry?: () => void } | null;
+  /** A gig opened since covers it (two columns): what is asked of it opens it anew, in front. */
+  beneath?: boolean;
+  /** Opened from To practice: the rehearsal's notes on it are open. */
+  practise?: boolean;
   /** Opened from a setlist: its place there, what comes before and after (the new page). */
   setlist?: SongInSetlist | null;
   /**
@@ -206,7 +210,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           aria-label={song?.title ?? waiting?.title ?? t('Song')}
           data-testid="song-page"
         >
-          {(props.setlist || waiting) && <span ref={raiseAboveOpenPanes} hidden aria-hidden />}
+          <span ref={raiseAboveOpenPanes} hidden aria-hidden />
           {waiting && <SongWait {...waiting} pane={pane} onClose={onClose} />}
           {song && props.setlist && (
             <span role="status" className="sr-only">
@@ -269,6 +273,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   mySongs,
   owner,
   setlist,
+  practise,
+  beneath,
 }) => {
   const t = useT();
   const player = usePlayer();
@@ -345,7 +351,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const readable = React.useMemo(() => ({ lyrics, chart, score, digital }), [lyrics, chart, score, digital]);
   const read = useReadingView(song.id, readable);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
-  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended });
+  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended, goesOn: !!setlist?.goesOn });
   const soon = useSetlistStart(reading && !(editing && isAdmin) ? setlist : null, play, views.length > 0 || play.sources.length > 0);
   useSayOnScreen(reading ? song.id : null, editing && isAdmin ? 'editor' : 'page');
   const placeName = usePlaceName();
@@ -384,6 +390,15 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const setPart = (part: 'details' | 'notes' | 'words') => (el: HTMLElement | null) => {
     partRefs.current[part] = el;
   };
+  /** The files' list, in its sheet: lit when it is there, for a notification about them. */
+  const filesEl = React.useRef<HTMLUListElement | null>(null);
+  const lightFiles = React.useRef(false);
+  const filesHere = React.useCallback((el: HTMLUListElement | null) => {
+    filesEl.current = el;
+    if (!el || !lightFiles.current) return;
+    lightFiles.current = false;
+    lightAround([el]);
+  }, []);
   const spotNow = spot && spot.id === song.id ? spot : null;
   const spotChords = !!spotNow?.fields?.includes('chords');
   const spotWords = !!spotNow?.fields?.includes('lyrics');
@@ -430,12 +445,17 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       return;
     }
     // The files have their own sheet on the new page: it opens on them.
-    if (reading && songPartsOf(spotNow.fields).includes('files')) setFilesOpen(true);
+    const inSheet = reading && files.length > 0 && songPartsOf(spotNow.fields).includes('files');
+    if (inSheet && filesOpen && filesEl.current) lightAround([filesEl.current]);
+    else if (inSheet) {
+      lightFiles.current = true;
+      setFilesOpen(true);
+    }
     // Removed, not changed (the note, the last file): nothing there to light but the song.
     const parts = songPartsOf(spotNow.fields).flatMap((p) => (p === 'title' ? headRef.current?.querySelector<HTMLElement>('h1') : partRefs.current[p]) ?? []);
     const there = parts.filter((el) => el.childElementCount || el.tagName === 'H1');
     const title = headRef.current?.querySelector<HTMLElement>('h1');
-    lightAround(there.length ? there : title ? [title] : []);
+    if (there.length || !inSheet) lightAround(there.length ? there : title ? [title] : []);
     onSpotDone?.(true);
   }, [spotNow?.n, spotNow?.ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -478,14 +498,14 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           page?: boolean;
         }>
       ).detail;
-      if (d?.id !== song.id) return;
+      if (d?.id !== song.id || beneath) return;
       e.preventDefault();
       if (d.page) setEditing(null);
       else open(stepOf(d));
     };
     window.addEventListener(OPEN_SONG_SECTION, on);
     return () => window.removeEventListener(OPEN_SONG_SECTION, on);
-  }, [song.id, open]);
+  }, [song.id, open, beneath]);
 
   const mine = React.useMemo(
     () => ({
@@ -710,7 +730,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const filesList = (
     <>
       {files.length > 0 && (
-        <ul className="flex flex-col gap-2" aria-label={t('Files')}>
+        <ul ref={filesHere} className="flex flex-col gap-2" aria-label={t('Files')}>
           {files.map((f) => (
             <li key={f.key} className="min-h-14 flex items-center gap-3 pl-4 pr-2 py-2 rounded-[16px] bg-card text-card-foreground">
               <span className="shrink-0 flex">{f.icon}</span>
@@ -725,7 +745,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           ))}
         </ul>
       )}
-      {heard.audio_url && isStoredSongFile(heard.audio_url) && <SavedAudioRow key={heard.audio_url} audioUrl={heard.audio_url} />}
+      {heard.audio_url && isStoredSongFile(heard.audio_url) && <SavedAudioRow key={heard.audio_url} audioUrl={heard.audio_url} bandId={current.audio_url ? current.band_id : lent?.recordingBandId} />}
       {isAdmin && (
         <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit('files')}>
           {t('Add a file')}
@@ -742,7 +762,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     </>
   );
   const partsSheet = isAdmin && (scoresOn || ownDigital) && (
-    <ScorePartsSheet open={partsOpen} onClose={() => setPartsOpen(false)} song={current} score={ownDigital} onSongChanged={saved} onAdded={() => (reading ? read.show('score') : pickView('score'))} onAddPdf={() => {
+    <ScorePartsSheet open={partsOpen} onClose={() => setPartsOpen(false)} song={current} score={ownDigital} onSongChanged={saved} onAdded={() => {
+      if (!reading) return pickView('score');
+      // Out of Files, to the part just added.
+      setFilesOpen(false);
+      read.show('score');
+    }} onAddPdf={() => {
       setPartsOpen(false);
       edit('files');
     }} />
@@ -750,6 +775,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   if (reading) {
     const live = liveV2 ? songReadinessLabel(scored, t) : null;
+    /** Ready: a rare thing to read, in More. Something to fix for the stage: one of the first rows. */
+    const liveRow = (icon: React.ReactElement): SheetAction => ({ key: 'live', label: t('Ready for Live'), hint: live!.label, icon, more: true, onSelect: () => setLiveOpen(true) });
     const none = !read.view;
     const rare = actions.filter((a) => a.key !== 'suggest' && a.key !== 'ready' && a.key !== 'learning' && !(mySongs?.own && copyTo.actions.includes(a)));
     const wholeSong = myNotes.find((n) => n.anchor.type === 'song');
@@ -788,6 +815,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
               : actions.filter((a) => a.key === 'suggest' && !mySongs?.own).map((a) => ({ ...a, hint: t('To the admins, for the whole band'), more: true }))),
               ...(setlist?.changeKey && ownKey ? [{ key: 'set-key', label: t('Key in this setlist'), hint: spokenKey(ownKey, setKeyMoved), icon: <Music2 />, more: true, onSelect: setlist.changeKey }] : []),
               ...(mySongs?.action ? [mySongs.action] : []),
+              ...(live && !live.ready ? [liveRow(<AlertCircle />)] : []),
             ],
             notes: {
               onlyMine: mySongs?.own,
@@ -799,11 +827,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             },
             files: files.length > 0 || isAdmin ? { hint: files.map((f) => f.kind).join(' · ') || t('Nothing yet'), onOpen: () => setFilesOpen(true) } : null,
             more: [
-              ...(live ? [{ key: 'live', label: t('Ready for Live'), hint: live.label, icon: live.ready ? <CheckCircle2 /> : <AlertCircle />, more: true, onSelect: () => setLiveOpen(true) }] : []),
+              ...(live?.ready ? [liveRow(<CheckCircle2 />)] : []),
               ...rare,
             ],
           }}
           files={filesList}
+          practise={practise}
           hasFiles={files.length > 0}
           filesOpen={filesOpen}
           onFilesClose={() => setFilesOpen(false)}

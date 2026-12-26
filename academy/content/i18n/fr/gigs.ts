@@ -1195,7 +1195,7 @@ const gigs: AreaText = {
           title: "Ce que tu vois dans le concert",
           items: [
             "Les admins reçoivent une notification, et un push quand les push sont activés, dès que la salle répond.",
-            "La carte de la fiche affiche **C’EST BON** ou **À MODIFIER**. Sous **SALLE**, une ligne comme C’est bon · Jane D., régisseuse · 1 déc., avec la note de la salle. Si la scène change après la validation de la salle, la carte affiche **NON CONFIRMÉ** et propose **Envoyer la nouvelle version**.",
+            "La carte de la fiche affiche **C’EST BON** ou **À MODIFIER**. En dessous, une ligne comme Approuvé par Jane D., régisseuse, 1 déc., avec la note de la salle. Si la scène change après la validation de la salle, la carte affiche **NON CONFIRMÉ** et propose **Envoyer la nouvelle version**.",
             "Une fiche envoyée, sans réponse sur sa version actuelle, indique **En attente de la salle**.",
             "La préparation du show affiche **Fiche technique v{version} · validée par la salle** ou **Fiche technique v{version} · la salle demande des modifications** ([[show-readiness]]). Après un changement sur une scène que la salle avait validée, elle affiche **Fiche technique v{version} · modifiée après l’accord de la salle** jusqu’à la prochaine réponse de la salle.",
           ],

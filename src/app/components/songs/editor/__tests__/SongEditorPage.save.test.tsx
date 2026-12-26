@@ -279,6 +279,37 @@ describe('closed with changes', () => {
   });
 });
 
+describe('words brought in over the song’s', () => {
+  const bring = async (text: string) => {
+    fireEvent.click(screen.getByRole('button', { name: /^Import/ }));
+    const file = new File([text], 'brooklyn.txt');
+    // jsdom's File has no arrayBuffer().
+    Object.defineProperty(file, 'arrayBuffer', { value: async () => new TextEncoder().encode(text).buffer });
+    fireEvent.change(document.querySelector('[data-import-file]')!, { target: { files: [file] } });
+    const add = await screen.findByRole('button', { name: 'Add to the song' });
+    await act(async () => void fireEvent.click(add));
+  };
+
+  it('a file with the same words and no chords: the band’s chords stay on them', async () => {
+    open({ lyrics: '# Verse 1\n[Bb]Lights on the [F]bridge\n[Gm]Nobody sleeps on [Eb]Kent' });
+    tab('Lyrics & chords');
+    await bring('Lights on the bridge\nNobody sleeps on Kent\nNot tonight');
+    await pressSave();
+    expect(db.row!.lyrics).toContain('[Bb]Lights on the [F]bridge\n[Gm]Nobody sleeps on [Eb]Kent\nNot tonight');
+  });
+
+  it('a line that is gone: it says which chords went, and Undo brings all back', async () => {
+    const lyrics = '# Verse 1\n[Bb]Lights on the [F]bridge\n[Gm]Nobody sleeps on [Eb]Kent';
+    open({ lyrics });
+    tab('Lyrics & chords');
+    await bring('Lights on the bridge');
+    expect(toast).toHaveBeenLastCalledWith('Gm, Eb went with their words. Undo brings them back.', 'info');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    expect(db.writes).toEqual([]);
+  });
+});
+
 describe('every entry of Expert is here', () => {
   it('Details on a phone, with More tools and Tempo & track open', () => {
     open({ audio_url: 'sb://song-files/band-1/demo.mp3', chord_chart: chart });
@@ -293,6 +324,11 @@ describe('every entry of Expert is here', () => {
   it.each<[SongStep, string]>([['info', 'details'], ['words', 'words'], ['chords', 'words'], ['voices', 'words'], ['structure', 'chart'], ['files', 'details'], ['tempo', 'details'], ['timing', 'details']])('opened at %s: the %s part', (step, part) => {
     open({}, step);
     expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe(part);
+  });
+
+  it('opened to set the tempo: the BPM is ready to type in', async () => {
+    open({}, 'tempo');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getAllByLabelText('BPM')[0]));
   });
 
   it('the lines about lyrics and chords open them', () => {
@@ -405,6 +441,42 @@ describe('the Chart, corrected by hand (block 8)', () => {
     expect(pad()!.textContent).toContain('Bar 1 · Verse');
     fireEvent.click(bars()[3]);
     expect(pad()!.textContent).toContain('Bar 2 · Verse');
+  });
+
+  it('the next key goes on to the next bar, its chords selected: a letter writes over them', () => {
+    open({ chord_chart: written });
+    tab('Chart');
+    fireEvent.click(bar(/^Bar 1, Verse 1/));
+    const input = () => field() as HTMLInputElement;
+    input().focus();
+    fireEvent.change(input(), { target: { value: 'Bm7 E' } });
+    fireEvent.submit(input().closest('form')!);
+    expect(pad()!.textContent).toContain('Bar 2 · Verse');
+    expect(input().value).not.toBe('Bm7 E');
+    expect([input().selectionStart, input().selectionEnd]).toEqual([0, input().value.length]);
+  });
+
+  it('every D.S. and D.C. is behind one button that says which one the bar has', () => {
+    open({ chord_chart: written });
+    tab('Chart');
+    fireEvent.click(bar(/^Bar 1, Verse 1/));
+    fireEvent.click(within(pad()!).getByRole('button', { name: 'Repeats' }));
+    const backs = () => within(pad()!).getByRole('button', { name: /^Go back in the song/ });
+    const shown = () => !within(pad()!).getByRole('button', { name: 'D.S. al Coda' }).className.split(' ').includes('hidden');
+    expect(backs().textContent).toBe('D.S. / D.C.');
+    expect(shown()).toBe(false);
+    fireEvent.click(backs());
+    expect(backs().getAttribute('aria-expanded')).toBe('true');
+    expect(shown()).toBe(true);
+    fireEvent.click(within(pad()!).getByRole('button', { name: 'D.S. al Coda' }));
+    // Chosen: the button carries it, the others fold away. Opened again, a tap takes it off.
+    expect(backs().textContent).toBe('D.S. al Coda');
+    expect(shown()).toBe(false);
+    expect(bar(/^Bar 1, Verse 1/).getAttribute('aria-label')).toContain('D.S. al Coda');
+    fireEvent.click(backs());
+    fireEvent.click(within(pad()!).getByRole('button', { name: 'D.S. al Coda' }));
+    expect(backs().textContent).toBe('D.S. / D.C.');
+    expect(save().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('the last section out: the song has no chart, and Undo brings it back', async () => {

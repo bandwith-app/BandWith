@@ -88,6 +88,16 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     expect(onSetPaid).not.toHaveBeenCalled();
   });
 
+  it('every share sent: "All sent", never "Shares locked", also while the client still owes', () => {
+    const page = render(<FeePayoutsContent {...base} isAdmin locked members={[member({ ...sent }), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR', ...sent })]} onSetPaid={() => {}} />);
+    expect(screen.getByTestId('shares-all-sent')).toHaveTextContent('ALL SENT');
+    expect(screen.queryByTestId('shares-locked')).toBeNull();
+    page.unmount();
+    render(<FeePayoutsContent {...base} isAdmin locked members={[member({ ...sent }), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR' })]} onSetPaid={() => {}} />);
+    expect(screen.queryByTestId('shares-all-sent')).toBeNull();
+    expect(screen.getByTestId('shares-locked')).toBeTruthy();
+  });
+
   it('a payout already sent stays correctable while the gig is locked (D-6: from Payout details)', () => {
     const onEditPayout = vi.fn();
     render(<FeePayoutsContent {...base} isAdmin locked members={[member({ ...sent })]} onSetPaid={() => {}} onEditPayout={onEditPayout} />);
@@ -144,6 +154,14 @@ describe('Fee & payouts: an admin closes a payout nobody confirmed', () => {
     render(<FeePayoutsContent {...base} isAdmin now={day29} members={[member({ ...sent })]} onSetPaid={() => {}} onCloseUnconfirmed={() => {}} />);
     expect(screen.getByText('Not confirmed yet')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
+  });
+
+  // Gig evening 2.0: under "All sent" it read "0 sent · 1 confirmed of 1".
+  it('every share confirmed: nothing waits, so no "0 sent" beside "All sent"', () => {
+    render(<FeePayoutsContent {...base} isAdmin members={[member({ ...sent, receivedAt: '2026-11-29T15:00:00Z' })]} onSetPaid={() => {}} />);
+    expect(screen.getByTestId('shares-all-sent')).toBeTruthy();
+    expect(screen.getByText('MUSICIANS · 1 CONFIRMED OF 1')).toBeTruthy();
+    expect(screen.queryByText(/0 SENT/)).toBeNull();
   });
 
   // 254 + hub rule 12-15: the musician said it hasn't arrived: the admin sees it, and gets no Close.

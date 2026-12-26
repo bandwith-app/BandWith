@@ -96,6 +96,15 @@ export interface SongTarget {
   title?: string | null;
   /** Its Back: to where it was opened from. Without it, the Repertoire's list. */
   back?: () => void;
+  /** From To practice: what to work on is why it was opened, so it is read at once. */
+  practise?: boolean;
+}
+
+/** Where in a gig a song was opened from: its setlist's sheet (read or edited) or, on tablets, its tab. */
+export interface SetlistPlace {
+  songId: string;
+  view: boolean;
+  on: 'sheet' | 'tab';
 }
 
 /** Asked to open a song when no page of it answered: the Repertoire takes it (takeSongTarget). */
@@ -127,7 +136,7 @@ export function openSongAt(target: SongTarget): void {
   try {
     // An open Repertoire takes it at once; otherwise it opens and takes it on mount.
     window.dispatchEvent(new CustomEvent(OPEN_SONG_AT, { detail: target }));
-    if (pendingTarget) window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'repertoire' } }));
+    if (pendingTarget) window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'repertoire', song: target.id } }));
   } catch {
     /* no window */
   }

@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED } from '../support/flows';
+import { openEvent, eventDetail, liveOptions, SEED } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 
 /**
@@ -29,14 +29,10 @@ async function openLive(app: App, title: string) {
   await app.settle();
 }
 
-/** The stage manager's switch in Live: on the screen, or (Live v2, a song open) in Options. */
-/** Live's own Options (a song open); never the gig page's, which sits under Live. */
-const liveOptions = (app: App, title: string) =>
-  liveDialog(app, title).getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).first();
-
+/** The stage manager's switch in Live: on the screen, or in Live's Options. */
 async function stageManagerSwitch(app: App, title: string) {
   if ((await turnOn(app).count()) > 0) return turnOn(app).first();
-  const options = liveOptions(app, title);
+  const options = liveOptions(app, liveDialog(app, title));
   if (await options.isVisible().catch(() => false)) await options.click();
   return turnOn(app).first();
 }
@@ -128,7 +124,7 @@ test.describe('Stage manager for one event: a member not named', () => {
     test.skip(isLaptop(), 'the floor wedge is a musician’s screen at their feet: no stage manager controls there');
     await openLive(app, TITLE);
     await expect(turnOn(app)).toHaveCount(0);
-    const options = liveOptions(app, TITLE);
+    const options = liveOptions(app, liveDialog(app, TITLE));
     if (await options.isVisible().catch(() => false)) {
       await options.click();
       await expect(turnOn(app)).toHaveCount(0);

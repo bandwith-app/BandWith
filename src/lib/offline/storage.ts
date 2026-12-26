@@ -642,9 +642,16 @@ export type BandRoles = Record<string, string>;
  * rows carry no client, price or colleagues' fees) and is dropped.
  */
 export const MY_SPACE_KEY = 'my_space';
-const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id', MY_SPACE_KEY];
+/** Which band each recording saved here is of (savedAudioBands.ts), and the bands left whose copies still have to go (leftBands.ts). */
+export const SAVED_AUDIO_BANDS_KEY = 'saved_audio_bands';
+export const LEFT_BANDS_KEY = 'left_bands';
+/** Recordings a band replaced after lending them to a song of mine: the one saved here, and the new one (savedAudioBands.ts). */
+export const REPLACED_AUDIO_KEY = 'replaced_audio';
+/** The recordings saved before their bands were noted have been looked at, once (leftBands.ts). */
+export const AUDIO_NOTED_KEY = 'audio_bands_noted';
+const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id', MY_SPACE_KEY, SAVED_AUDIO_BANDS_KEY, LEFT_BANDS_KEY, REPLACED_AUDIO_KEY, AUDIO_NOTED_KEY];
 
-const cachedRolesKey = (userId: string) => getCacheKey(userId, 'global', 'cache_roles');
+export const cachedRolesKey = (userId: string) => getCacheKey(userId, 'global', 'cache_roles');
 
 type RolesChangedListener = (userId: string) => void;
 const rolesChangedListeners = new Set<RolesChangedListener>();
@@ -675,9 +682,7 @@ export const syncCachedRoles = async (userId: string, roles: BandRoles): Promise
     Object.keys(previous).length === Object.keys(roles).length &&
     Object.keys(roles).every((band) => previous[band] === roles[band]);
   if (previous && !changed) {
-    // A band left (or left by it): what pages kept of it goes (keptCopy.ts). A gig's or a chat's copy doesn't say
-    // whose band it is, so all of them do: the next read keeps them again.
-    if (Object.keys(previous).some((band) => !(band in roles))) await removeOfflineItemsWhere((k) => k.startsWith(`bw:${userId}:`) && k.includes(':kept:'));
+    // A band missing from the list is not a band left yet: leftBands.ts asks again before anything goes.
     if (!sameRecord) await setOfflineItem(key, roles);
     return false;
   }

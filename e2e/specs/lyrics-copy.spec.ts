@@ -3,7 +3,7 @@ import { openRepertoire, openSong, songPage } from '../support/songs';
 
 /**
  * Partner 12-02 ("copy/paste problems"): holding a line of the lyrics opens
- * "Note on this line" instead of the phone's text selection, so the lyrics
+ * the line's own menu instead of the phone's text selection, so the lyrics
  * could not be copied. The same menu copies the line or all the lyrics.
  */
 test('@smoke holding a line of the lyrics offers Copy line and Copy all lyrics', async ({ app }) => {
@@ -18,7 +18,8 @@ test('@smoke holding a line of the lyrics offers Copy line and Copy all lyrics',
   await app.page.mouse.up();
   await app.settle();
 
-  const menu = app.page.getByRole('dialog', { name: app.t('Note on this line') });
+  // "Note on this line" became "This line": playing from it, a note, and copying are together.
+  const menu = app.page.getByRole('dialog', { name: app.t('This line') });
   await expect(menu).toBeVisible();
   await expect(menu.getByRole('button', { name: app.t('Copy all lyrics') })).toBeVisible();
   await menu.getByRole('button', { name: app.t('Copy line') }).click();

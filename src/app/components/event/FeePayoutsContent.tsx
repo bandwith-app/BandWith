@@ -165,6 +165,8 @@ export const FeePayoutsContent: React.FC<{
   // Someone's fee never loaded: no total and no count can be told.
   const someNotRead = members.some((m) => m.feeNotRead);
   const due = members.filter((m) => !m.paidAt);
+  // Every share has left: nothing is locked any more, whatever the client still owes.
+  const allSent = isAdmin && receiptsOn && paidSupported && members.length > 0 && !someNotRead && due.length === 0;
   const dueTotal = due.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   return (
     <>
@@ -183,7 +185,7 @@ export const FeePayoutsContent: React.FC<{
         <div className="flex flex-col gap-1 -mt-1 pb-1" data-testid="fee-vs-quote">
           {differsFromAgreed(feeAmount, agreed) ? (
             <>
-              <span className="bw-body-sm text-warning">
+              <span className="bw-body-sm text-foreground">
                 {t('Not the {total} the client accepted', { total: formatMoney(agreed.total) })}
                 {agreed.ref ? ` · ${agreed.ref}` : ''}
               </span>
@@ -206,7 +208,7 @@ export const FeePayoutsContent: React.FC<{
       )}
 
       {old && paidSupported && (
-        <p role="status" className="bw-body-sm text-warning" data-testid="payouts-old">
+        <p role="status" className="bw-body-sm text-foreground" data-testid="payouts-old">
           {payoutWords.old}
         </p>
       )}
@@ -227,7 +229,13 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
-      {lockedNow && members.length > 0 && (
+      {allSent && (
+        <div role="status" className="flex items-center gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="shares-all-sent">
+          <Check className="w-4 h-4 shrink-0" aria-hidden />
+          <span className="bw-label-sm">{t('ALL SENT')}</span>
+        </div>
+      )}
+      {lockedNow && !allSent && members.length > 0 && (
         <div className="flex items-start gap-3 rounded-[20px] border-[1.5px] border-foreground/30 px-4 py-3" data-testid="shares-locked">
           <Lock className="w-4 h-4 mt-0.5 shrink-0" />
           <span className="flex flex-col gap-0.5 min-w-0">
@@ -238,8 +246,8 @@ export const FeePayoutsContent: React.FC<{
       )}
 
       {isAdmin && paidSupported && members.length > 0 && dueTotal > 0 && !someNotRead && (
-        <div className="flex items-center justify-between gap-3 rounded-[20px] bg-accent text-accent-foreground px-4 py-3">
-          <span className="bw-label-sm">{t('PAYOUTS DUE · {count}', { count: due.length })}</span>
+        <div className={cn('flex items-center justify-between gap-3 rounded-[20px] px-4 py-3', gigAhead ? 'bg-foreground/[0.08]' : 'bg-accent text-accent-foreground')} data-testid="payouts-total">
+          <span className="bw-label-sm">{gigAhead ? `${t('COMING UP')} · ${due.length}` : t('PAYOUTS DUE · {count}', { count: due.length })}</span>
           <span className="bw-label-md tabular-nums">{formatMoney(dueTotal)}</span>
         </div>
       )}
@@ -249,16 +257,20 @@ export const FeePayoutsContent: React.FC<{
           {paidSupported && !someNotRead && (
             <span className="bw-label-xs text-muted-foreground pt-1">
               {receiptsOn
-                ? t('MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}', { sent: sentCount, paid: paidCount, total: members.length })
+                ? // Nobody left to confirm: no "0 sent" under "All sent".
+                  sentCount === 0 && paidCount > 0
+                  ? t('MUSICIANS · {paid} CONFIRMED OF {total}', { paid: paidCount, total: members.length })
+                  : t('MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}', { sent: sentCount, paid: paidCount, total: members.length })
                 : t('MUSICIANS · {paid} OF {total} PAID', { paid: paidCount, total: members.length })}
             </span>
           )}
           {members.map((m, idx) => {
             const paid = !!m.paidAt;
-            const canToggle = paidSupported && !!onSetPaid && !!m.userId && !m.feeNotRead;
+            const canToggle = paidSupported && !!onSetPaid && !!m.userId && !m.feeNotRead && !(gigAhead && lockedNow && !paid);
             const state = payoutState(m);
             // 221: who is still owed gets "Pay" (off while locked); the tick stays to undo a payout.
-            const payButton = receiptsOn && canToggle && !paid;
+            // Until the gig has been played it can be paid ahead (a quieter button); locked too, there is nothing to press.
+            const payButton = receiptsOn && canToggle && !paid && !(gigAhead && lockedNow);
             const ownSent = receiptsOn && state === 'sent' && !!viewerId && m.userId === viewerId && !!onConfirmReceived;
             // 30 days with no "Received": the admin may close it (never their own: they confirm it).
             const flag = receiptsOn && state === 'sent' && m.userId ? flags?.[m.userId] : undefined;
@@ -292,9 +304,9 @@ export const FeePayoutsContent: React.FC<{
                           <span className="bw-body-sm text-muted-foreground truncate">{paidLine}</span>
                         ))}
                       {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground truncate">{m.paidNote}</span>}
-                      {receiptsOn && state === 'sent' && !ownSent && !canClose && !flaggedAt && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
+                      {receiptsOn && state === 'sent' && !ownSent && !canClose && !flaggedAt && <span className="bw-body-sm text-foreground truncate">{t('Not confirmed yet')}</span>}
                       {flaggedAt && (
-                        <span className="bw-body-sm text-warning break-words" data-testid="payout-flag">
+                        <span className="bw-body-sm text-foreground break-words" data-testid="payout-flag">
                           {t('Says it hasn’t arrived · {date}', { date: payoutWords.day(flaggedAt.slice(0, 10)) })}
                           {flag?.flagNote ? ` · ${flag.flagNote}` : ''}
                         </span>
@@ -314,7 +326,7 @@ export const FeePayoutsContent: React.FC<{
                     )}
                     {payButton && (
                       <PillButton
-                        variant="primary"
+                        variant={gigAhead ? 'outline' : 'primary'}
                         size="sm"
                         fullWidth={false}
                         // No money moves in the app: the same words as "Mark all as sent".
@@ -353,7 +365,7 @@ export const FeePayoutsContent: React.FC<{
                 {/* 30 days with no "Received": its own line, so the words and the button fit a phone and the Duo's closed screen. */}
                 {canClose && (
                   <div className="flex items-center justify-between gap-3 pl-11" data-testid="close-unconfirmed">
-                    <span className="bw-body-sm text-warning min-w-0">{t('Not confirmed in 30 days')}</span>
+                    <span className="bw-body-sm text-foreground min-w-0">{t('Not confirmed in 30 days')}</span>
                     <PillButton
                       variant="outline"
                       size="sm"

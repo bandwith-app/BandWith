@@ -47,6 +47,7 @@ import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
+import { calmMarks, useStrongLook } from '@/lib/strongLook';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
@@ -62,6 +63,7 @@ import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
 import { askKeysOf, publishHomeAsks } from '@/lib/homeAsks';
 import { useUntoldAnswers } from '@/app/hooks/useUntoldAnswers';
+import { personName } from '@/lib/personName';
 import { clockLabel } from '@/lib/clock';
 import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
@@ -389,8 +391,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const t = useT();
   // Use the band context for role, fall back to prop for backwards compatibility
   const { isAdmin: isAdminFromContext, selectedBand: contextBand, bands: myBands } = useBand();
+  const strong = useStrongLook(contextBand?.id);
   // People in several bands: whose event it is, on Next up and Coming up (lib/bandColor).
-  const myBandMarks = useMemo(() => bandMarks(myBands), [myBands]);
+  const myBandMarks = useMemo(() => (strong ? calmMarks(bandMarks(myBands)) : bandMarks(myBands)), [myBands, strong]);
   const bandMarkOf = (event: any) => (event?.band_id ? myBandMarks[event.band_id] : undefined);
   const isAdmin = isAdminFromContext ?? _isAdminProp;
   // Laptop pose: the Band desk covers the whole screen, so the Home under it
@@ -640,6 +643,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const payoutsDueRaw = payoutsStatus.due;
   const payoutGigs = useMemo(() => payoutsDueRaw ?? [], [payoutsDueRaw]);
   const payoutsAwaitingReceipt = payoutsStatus.awaiting;
+  // Who waits for it, by the name the lineup shows; a member who has left the lineup by the band's.
+  const payoutName = (a: { eventId: string; userId: string }) =>
+    eventMembersMap?.[a.eventId]?.find((m) => m.userId === a.userId)?.name ||
+    personName((contextBand?.members as { user_id?: string; profile?: Parameters<typeof personName>[0] }[] | undefined)?.find((m) => m.user_id === a.userId)?.profile, '');
 
   // ── iPhone Duo · Laptop pose: Band desk (renders nothing in other postures) ──
   const deskNextGig = useMemo<DeskGig | null>(() => {
@@ -728,7 +735,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           time: holdTime(h),
         })),
         payouts: payoutGigs,
-        awaiting: payoutsAwaitingReceipt,
+        awaiting: payoutsAwaitingReceipt.map((a) => (a.flaggedAt ? { ...a, name: payoutName(a) } : a)),
         polls: activePolls,
         voting,
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
@@ -745,7 +752,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, questions, suggestions],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, questions, suggestions],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(
@@ -920,7 +927,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ...base,
       state: 'filled',
       line: [count === 1 ? one : `${count} ${unit}`, ...parts.map(statusPartText)].join(' · '),
-      attention: parts.some((p) => p.attention),
+      attention: parts.filter((p) => p.attention).map(statusPartText).join(' · ') || undefined,
     };
   });
   const shortMoney = (value: number, code?: string | null) => formatRevenue(value, code).replace('.0k', 'k');
@@ -1025,6 +1032,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           event={{ ...nextEvent, eventId: nextId, date: nextDate, event_type: isRehearsalEvent(nextEvent) ? 'rehearsal' : nextEvent.event_type || nextEvent.eventType }}
           kind={upcomingKind(nextEvent)}
           band={bandMarkOf(nextEvent)}
+          strong={strong}
           isAdmin={!!isAdmin && upcomingKind(nextEvent) !== 'personal'}
           isToday={nextIsToday}
           until={onPastMidnight ? clockLabel(nextEvent.end_time || nextEvent.endTime) || undefined : undefined}
@@ -1354,7 +1362,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
           {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo)) && (
-            <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
+            <YourTurnList className={strong && !twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} strong={strong && !twoCol} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
           )}
           {practiseAll.length > 0 && contextBand?.id && (
             // Q4: every song to practise, the hidden ones too (Show on Home there).

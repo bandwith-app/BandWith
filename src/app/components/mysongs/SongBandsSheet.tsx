@@ -19,13 +19,21 @@ const day = (iso?: string | null) => (iso ? new Intl.DateTimeFormat(intlLocale()
 /** My song's line on its page: where it stands, and the way to propose it. */
 export const SongStateRow: React.FC<{ song: Song; links: SongLink[]; onOpen: () => void; canPropose: boolean }> = ({ song, links, onOpen, canPropose }) => {
   const t = useT();
+  const { bands } = useBand();
   const main = mainLink(links, song);
+  // What a tap leads to, when there is something to do.
+  const next =
+    links.length > 1 ? t('{count} bands', { count: links.length })
+    : !main ? t('Propose')
+    : main.state === 'news' ? t('See')
+    : main.state === 'mine' ? (bands.find((b) => b.id === main.link.band_id)?.user_role === 'admin' ? t('Update') : t('Propose'))
+    : null;
   const text = main ? stateText(main.state, main.link.band_name, t) : t('Only you see this song');
   const body = (
     <>
       <StateIcon state={main?.state ?? null} className="w-5 h-5 shrink-0" />
       <span className="flex-1 min-w-0 flex flex-col">
-        <span className="bw-body-md truncate">{text}</span>
+        <span className="bw-body-md line-clamp-2 [overflow-wrap:anywhere]">{text}</span>
         {recordingStopped(song, links) && <span className="bw-body-sm text-muted-foreground">{t('The band’s recording is no longer available')}</span>}
       </span>
     </>
@@ -35,7 +43,7 @@ export const SongStateRow: React.FC<{ song: Song; links: SongLink[]; onOpen: () 
   return (
     <button type="button" onClick={onOpen} aria-haspopup="dialog" className={look} data-testid="my-song-state">
       {body}
-      <span className="shrink-0 bw-label-sm">{links.length > 1 ? t('{count} bands', { count: links.length }) : main?.state === 'news' ? t('See') : main ? null : t('Propose')}</span>
+      <span className="shrink-0 bw-label-sm">{next}</span>
       <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
     </button>
   );
@@ -142,7 +150,7 @@ export const SongBandsSheet: React.FC<{
     r.state === 'left'
       ? null
       : r.state === 'accepted' || r.state === 'same'
-        ? { label: t('Open'), run: () => onOpenInBand(r.id, r.link!.source_song_id!) }
+        ? { label: t('Open the song'), run: () => onOpenInBand(r.id, r.link!.source_song_id!) }
         : { label: r.state === 'news' || r.state === 'waiting' ? t('See') : sendLabel(r), run: () => go(r.id) };
 
   const footer = !at ? null : state === 'news' ? (

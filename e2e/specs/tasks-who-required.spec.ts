@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, openCreate, back, eventDetail, sheetTitled, escapeRe, SEED } from '../support/flows';
+import { back, createRehearsal, escapeRe, eventDetail, openCreate, openEvent, openRow, SEED, sheetTitled } from '../support/flows';
 import { addTodo, EVENT_IDS, todoRow, todosOf } from '../support/event';
 import { openHubPage } from '../support/hub';
 import { focusedField, showKeyboard } from '../support/keyboard';
@@ -285,25 +285,13 @@ test('writing a to-do with the on-screen keyboard: Open Live steps aside, and co
 
 test('236: New rehearsal saves the to-do typed but not added @smoke', async ({ app }) => {
   await openCreate(app, 'New rehearsal');
-  const next = app.button('Next', { exact: true }).last();
-  const phoneSteps = await next.isVisible();
-  if (phoneSteps) {
-    await next.click();
-    await app.settle();
-  }
   await app.button('Not booked yet', { exact: true }).first().click();
-  if (phoneSteps) {
-    await app.button('Next', { exact: true }).last().click();
-    await app.settle();
-    await app.button('Next', { exact: true }).last().click();
-    await app.settle();
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Prep to-dos')}`) }).first().click();
-  }
+  await openRow(app, 'To-dos & notes');
   const field = app.page.getByRole('textbox', { name: app.t('Add a to-do') }).filter({ visible: true }).first();
   await field.fill('Bring the new mics');
   await field.scrollIntoViewIfNeeded();
   await shot(app, '236-typed');
-  await app.button(phoneSteps ? 'Create rehearsal' : 'Schedule rehearsal', { exact: true }).last().click();
+  await createRehearsal(app).click();
   await expect
     .poll(async () => (await app.readDb()).rehearsal_tasks.filter((r) => r.title === 'Bring the new mics').length)
     .toBe(1);

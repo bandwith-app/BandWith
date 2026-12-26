@@ -3,7 +3,7 @@ import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { escapeRe } from '../support/flows';
 import { cutText, largeText } from '../support/largeText';
-import { openLiveSteps, openRepertoire, openSong, songPage } from '../support/songs';
+import { openReadyRow, openLiveSteps, openRepertoire, openSong, songPage } from '../support/songs';
 
 /**
  * Sync lines (docs/plans/live-ready-songs.md §5, part 3): in the song form,
@@ -338,7 +338,7 @@ test('@smoke the words changed after a sync: Ready for Live asks for a new one',
   });
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
-  const row = songPage(app).getByTestId('live-readiness');
+  const row = await openReadyRow(app);
   await expect(row).toContainText(app.t('1 thing to fix'));
   await row.click();
   await app.settle();
@@ -346,11 +346,11 @@ test('@smoke the words changed after a sync: Ready for Live asks for a new one',
   await expect(sheet).toContainText(app.t('Lines need a new sync: the words changed.'));
   await expect(sheet).toContainText(app.t('Time the lyrics again, under Lyrics timing.'));
   await app.check('Ready for Live: lines need a new sync');
-  // The fix opens its exact step: Lyrics timing, in the editor's Timing.
+  // The fix opens its exact step: Lyrics timing, in the editor's Tempo & track.
   await sheet.getByRole('button', { name: app.t('Time the lyrics again, under Lyrics timing.') }).click();
   await app.settle();
-  await expect(songPage(app).locator('[data-live-step="timing"][data-focused]')).toBeVisible();
-  await expect(syncRow(app)).toBeVisible();
+  await expect(songPage(app).locator('[data-editor-step="timing"]').locator(syncRow(app))).toBeFocused();
+  await expect(syncRow(app)).toBeInViewport({ ratio: 0.99 });
   await app.check('Editor Timing: Lyrics timing in view');
 });
 

@@ -4,6 +4,7 @@
  * whoever may not tick reads the kit as before.
  */
 import React, { useRef, useState } from 'react';
+import { AlertCircle, ChevronDown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { GearRowText, KitItemRow, KitReadyMeter, kitCountsLine } from '@/app/components/gear/KitParts';
@@ -70,10 +71,14 @@ export const GigPackingList: React.FC<{
   return (
     <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3" data-testid="gig-packing">
       <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-        {name && <span className="inline-flex items-center min-h-7 px-3 py-1 rounded-full bg-foreground text-background bw-label-xs max-w-full [overflow-wrap:anywhere]">{name}</span>}
-        <span className={cn('bw-label-xs', needs > 0 ? 'text-destructive' : 'text-muted-foreground')}>
-          {needs === 0 ? t('All ready') : needs === 1 ? t('1 needs a look') : t('{count} need a look', { count: needs })}
-        </span>
+        {name && <span className="basis-full bw-body-md font-bold leading-tight [overflow-wrap:anywhere]">{name}</span>}
+        {/* "All ready" is about the gear's state: beside "0 of 2 packed" it would say the opposite. */}
+        {(needs > 0 || !may) && (
+          <span className={cn('inline-flex items-center gap-1.5 bw-label-xs', needs > 0 ? 'text-foreground' : 'text-muted-foreground')}>
+            {needs > 0 && <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />}
+            {needs === 0 ? t('All ready') : needs === 1 ? t('1 needs a look') : t('{count} need a look', { count: needs })}
+          </span>
+        )}
         <span className="flex-1" />
         {may && total > 0 ? (
           <span role="status" className="bw-label-xs">
@@ -115,9 +120,10 @@ export const GigPackingList: React.FC<{
             places.current.clear();
             setExpanded((v) => !v);
           }}
-          className="self-start min-h-11 bw-button-sm text-muted-foreground hover:text-foreground"
+          className="self-start min-h-11 inline-flex items-center gap-1.5 bw-button-sm"
         >
           {expanded ? t('Show less') : fold === 0 ? (total === 1 ? t('SEE 1 ITEM') : t('SEE {count} ITEMS', { count: total })) : t('+ {count} MORE ITEMS', { count: total - fold })}
+          <ChevronDown className={cn('w-4 h-4 shrink-0', expanded && 'rotate-180')} aria-hidden />
         </button>
       )}
     </div>

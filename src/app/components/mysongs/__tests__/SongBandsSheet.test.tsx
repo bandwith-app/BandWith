@@ -2,7 +2,8 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SongLink } from '@/lib/services/mySongs';
-import { SongBandsSheet } from '../SongBandsSheet';
+import { SongBandsSheet, SongStateRow } from '../SongBandsSheet';
+import { SongStateLine } from '../state';
 
 const calls = vi.hoisted(() => ({ propose: vi.fn(), take: vi.fn(), withdraw: vi.fn() }));
 const BANDS = [{ id: 'a', name: 'Velvet Static', user_role: 'member' }, { id: 'b', name: 'Night Owls', user_role: 'admin' }];
@@ -21,6 +22,31 @@ const show = (links: SongLink[], over: object = {}) => {
   return on;
 };
 
+describe('the line at the top of my song', () => {
+  beforeEach(() => void (band.list = BANDS));
+  it.each([
+    ['only mine', [], {}, 'Only you see this songPropose'],
+    ['changed by me, I am a member there', [link('a')], { bpm: 92 }, 'Changed by you · Velvet StaticPropose'],
+    ['changed by me, I am an admin there', [link('b')], { bpm: 92 }, 'Changed by you · Night OwlsUpdate'],
+    ['changed by the band', [link('a', { song: { ...base, bpm: 80 } })], {}, 'Velvet Static changed itSee'],
+    ['nothing to do', [link('a')], {}, 'Same as Velvet Static'],
+  ])('says what a tap leads to: %s', (_n, links, over, text) => {
+    render(<SongStateRow song={{ ...(song as object), ...over } as never} links={links} canPropose onOpen={vi.fn()} />);
+    expect(screen.getByTestId('my-song-state').textContent).toBe(text);
+  });
+});
+
+describe('the same in the list', () => {
+  it('says the band in full, and is readable in the row open now (its color is turned over)', () => {
+    const { container, rerender } = render(<SongStateLine links={[link('b', { proposal: { id: 'p', status: 'pending' } as never }), link('a')]} song={song} />);
+    expect(container.textContent).toBe('Waiting for Night Owls · 2 bands');
+    expect(container.querySelector('.truncate')).toBeNull();
+    expect(container.querySelector('.text-muted-foreground')).not.toBeNull();
+    rerender(<SongStateLine on links={[link('a')]} song={song} />);
+    expect(container.querySelector('.text-muted-foreground')).toBeNull();
+  });
+});
+
 describe('the bands of a song', () => {
   beforeEach(() => {
     band.list = BANDS;
@@ -31,8 +57,8 @@ describe('the bands of a song', () => {
     const on = show([link('a', { song: { ...base, bpm: 80 } }), link('b')]);
     expect(screen.queryByRole('radio')).toBeNull();
     const lines = within(screen.getByRole('list', { name: 'Your bands' })).getAllByRole('listitem');
-    expect(lines.map((l) => l.textContent)).toEqual(['Velvet StaticChanged its songSee', 'Night OwlsSame as yoursOpen']);
-    fireEvent.click(screen.getByRole('button', { name: 'Open · Night Owls' }));
+    expect(lines.map((l) => l.textContent)).toEqual(['Velvet StaticChanged its songSee', 'Night OwlsSame as yoursOpen the song']);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the song · Night Owls' }));
     expect(on.onOpenInBand).toHaveBeenCalledWith('b', 'b-song');
     // The other one opens its own page, and there is a way back.
     fireEvent.click(screen.getByRole('button', { name: 'See · Velvet Static' }));

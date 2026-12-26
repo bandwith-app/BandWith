@@ -23,18 +23,18 @@ export const useSetKeySpoken = () => {
   };
 };
 
-/** The song's key; framed, with how far it moved, when the setlist plays it in another. The band's own ink: never the color of what is only mine. */
-export const KeyTag: React.FC<{ own: string; inSet?: string | null; className?: string }> = ({ own, inSet, className }) => {
+/** The song's key; bold, with how far it moved, when the setlist plays it in another. Framed only where a tap changes it. The band's own ink: never the color of what is only mine. */
+export const KeyTag: React.FC<{ own: string; inSet?: string | null; /** It can be tapped: a frame also around the song's own key, a lighter one. */ framed?: boolean; className?: string }> = ({ own, inSet, framed, className }) => {
   const spoken = useSetKeySpoken();
   const n = setShift(inSet, own);
   if (!n)
     return (
-      <span className={cn('normal-case whitespace-nowrap', className)}>
+      <span className={cn('normal-case whitespace-nowrap', framed && 'inline-flex items-center justify-center rounded-full border border-current/30 px-2 min-w-9 min-h-6', className)}>
         <AccText text={drawnKey(own)} />
       </span>
     );
   return (
-    <span data-moved={n} className={cn('inline-flex items-center shrink-0 rounded-full border-[1.5px] border-current px-2 min-h-6 normal-case whitespace-nowrap', className)}>
+    <span data-moved={n} className={cn('inline-flex items-center shrink-0 normal-case whitespace-nowrap font-bold', framed && 'rounded-full border-[1.5px] border-current px-2 min-h-6', className)}>
       <span aria-hidden>
         <AccText text={drawnKey(inSet!)} /> <b className="font-bold">({semitoneLabel(n)})</b>
       </span>
@@ -42,6 +42,35 @@ export const KeyTag: React.FC<{ own: string; inSet?: string | null; className?: 
     </span>
   );
 };
+
+/**
+ * Facts with a dot between, on two lines when one isn't enough: each goes down whole, and no
+ * line starts or ends with a dot (the dot of the first one on a line is under the clipped edge).
+ */
+export const DotLine: React.FC<{ facts: React.ReactNode[]; className?: string }> = ({ facts, className }) => (
+  <span className={cn('block overflow-hidden', className)}>
+    <span className="flex flex-wrap -ml-[3ch]">
+      {facts.filter(Boolean).map((x, i) => (
+        <span key={i} className="flex max-w-full">
+          <span className="w-[3ch] shrink-0 text-center whitespace-pre">{i > 0 ? ' · ' : ''}</span>
+          <span className="min-w-0 line-clamp-2">{x}</span>
+        </span>
+      ))}
+    </span>
+  </span>
+);
+
+/** A song's line in a list: "Hudson Line · E♭m · 100", the key as it is written also where the line is in capitals. */
+export const SongLine: React.FC<{ artist?: string | null; songKey?: string | null; more?: React.ReactNode[] }> = ({ artist, songKey, more = [] }) => (
+  <>
+    {[artist || null, songKey ? <KeyTag key="key" own={songKey} /> : null, ...more].filter(Boolean).map((x, i) => (
+      <React.Fragment key={i}>
+        {i > 0 && ' · '}
+        {x}
+      </React.Fragment>
+    ))}
+  </>
+);
 
 export interface SetKeySong {
   title: string;

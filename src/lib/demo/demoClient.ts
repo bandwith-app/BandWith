@@ -1254,12 +1254,17 @@ function demoReadable(name: string, r: Row): boolean {
       return r.user_id === demoUid();
     case 'chats':
       return !(r.type === 'event' && demoQuoteHidden(r.event_id));
+    // 108: a member reads their own suggestions, an admin the band's.
+    case 'song_suggestions':
+      return r.created_by === demoUid() || isDemoAdmin(r.band_id);
     // 314: nothing from who I blocked.
     case 'messages':
       return !isDemoBlocked(table, demoUid(), r.sender_id);
     case 'notifications':
       // Hold notices go to members only; other notices about a quote, to admins only.
       if (isDateHoldType(r.type)) return !r.band_id || !isDemoAdmin(r.band_id);
+      // A suggestion to review goes to the band's admins.
+      if (r.type === 'song_suggestion') return !r.band_id || isDemoAdmin(r.band_id);
       return !demoQuoteHidden(r.data?.event_id ?? (r.reference_type === 'event' ? r.reference_id : null));
     default:
       return true;

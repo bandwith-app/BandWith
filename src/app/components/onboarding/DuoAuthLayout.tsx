@@ -31,7 +31,8 @@ export const DuoAuthBrand: React.FC<DuoAuthBrandProps> = ({ plan }) => {
   // What each row is called; the ids come from the plan.
   const rowLabel: Record<BrandRow['id'], string> = {
     account: t('Create account'),
-    band: t('Your band'),
+    // Until the account is there nobody has chosen a band: the second step is that choice.
+    band: plan?.subject === 'account' ? t('How do you start?') : t('Your band'),
     profile: t('About you'),
   };
   // "Set up" + what is being set up: the account until it is there.

@@ -1,10 +1,11 @@
-import { expect } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { App } from '../fixtures';
-import { openRepertoire, openSong, songPage } from './songs';
+import { isLaptop } from './live';
+import { openRepertoire, openSong, openSongMenus, pagePlay, songPage } from './songs';
 
-/** Practice helpers: the demo's recording served as a hum, its clock run by the test, the reader. */
+/** Practice helpers: the demo's recording served as a hum, its clock run by the test, the song page playing. */
 
 /** 40 s of a quiet hum as WAV: the browsers under test can't all play the demo's AAC track; only its clock matters. */
 export function hum(seconds: number, rate = 8000): Buffer {
@@ -130,19 +131,97 @@ export async function steadyClock(app: App) {
   });
 }
 
-/** The Practice reader of `title` (its dialog: "Lyrics · Ferry Lights"). */
-export const practiceReader = (app: App, title: string) =>
-  app.page.getByRole('dialog', { name: new RegExp(` · ${title}$`) }).filter({ visible: true });
+/** The song page's one button, by the name these walks use. */
+export { pagePlay as playButton };
 
-/** Repertoire → the song's page → Practice: the reader, full screen. */
+/** Play, on the song page that is open: from here on Practice is the page itself. */
+export const playing = (app: App) => expect(pagePlay(app)).toHaveAttribute('data-play', 'playing', { timeout: 30_000 });
+
+/** Something in the song page's menus. While the song plays they go by themselves after a moment: they are brought back and it is tried again. */
+export async function inMenus(app: App, act: (page: Locator) => Promise<unknown>) {
+  await expect(async () => {
+    await openSongMenus(app);
+    await act(songPage(app));
+  }).toPass({ timeout: 30_000 });
+}
+
+/** The one button, pressed: Play, Pause, or Stop during the count. */
+export const pressPlay = (app: App) => inMenus(app, () => pagePlay(app).click({ timeout: 3_000 }));
+
+/** Repertoire → the song's page → Play, counted in and playing. The page itself: nothing opens over it. */
 export async function practise(app: App, title: string) {
   await openRepertoire(app);
   await openSong(app, title);
-  await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
+  await pressPlay(app);
+  await playing(app);
+  return songPage(app);
+}
+
+/** The bar the song goes to, with the page's own cursor (0: the first; seconds for a song with no BPM). */
+export const seekTo = (app: App, bar: number) =>
+  inMenus(app, (page) => page.locator('[data-song-transport]').getByRole('slider', { name: app.t('Position') }).fill(String(bar), { timeout: 3_000 }));
+
+/** A song to its end, in the page: the file is put on its last second. */
+export const nearTheEnd = (app: App) =>
+  inMenus(app, async (page) => {
+    const bar = page.locator('[data-song-transport]').getByRole('slider', { name: app.t('Position') });
+    await bar.fill((await bar.getAttribute('max', { timeout: 3_000 }))!, { timeout: 3_000 });
+  });
+
+/** My setup, open: the sheet. */
+export async function openMySetup(app: App) {
+  await inMenus(app, (page) => page.getByRole('button', { name: app.t('My setup'), exact: true }).click({ timeout: 3_000 }));
+  const sheet = app.page.getByRole('dialog', { name: app.t('My setup') }).filter({ visible: true });
+  await expect(sheet).toBeVisible();
   await app.settle();
-  const r = practiceReader(app, title);
-  await expect(r).toBeVisible();
-  return r;
+  return sheet;
+}
+export async function closeSheet(app: App) {
+  await app.page.keyboard.press('Escape');
+  await expect(app.page.getByRole('dialog', { name: app.t('My setup') })).toHaveCount(0);
+  await app.settle();
+}
+
+/** Out of the song page with its own Back, or on the Duo as a book the strip's. */
+export async function leaveSong(app: App) {
+  const back = app.page.getByRole('button', { name: new RegExp(`^(${app.t('Go back')}|${app.t('Back')})$`) }).filter({ visible: true });
+  await openSongMenus(app);
+  const own = songPage(app).getByRole('button', { name: app.t('Back'), exact: true });
+  await ((await own.isVisible()) ? own : back.last()).click();
+  await expect(songPage(app)).toHaveCount(0);
+}
+
+/** Repertoire → Setlists → one of them: its page. */
+export async function openSetlist(app: App, name: string) {
+  await openRepertoire(app);
+  await app.page
+    .getByRole('tab', { name: new RegExp(`^${app.t('Setlists')}`) })
+    .or(app.page.getByRole('button', { name: new RegExp(`^${app.t('Setlists')}`) }))
+    .filter({ visible: true })
+    .first()
+    .click();
+  await app.settle();
+  await app.page.getByRole('button').filter({ hasText: name, visible: true }).first().click();
+  await app.settle();
+  const panel = app.page.locator('.bw-pane-detail').filter({ hasText: name, visible: true }).last();
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+/** A setlist's songs, in this order (the demo's sets are cut to what a test needs). */
+export async function setlistOf(app: App, name: string, titles: string[], change?: (songOf: (title: string) => Record<string, unknown>) => void) {
+  await app.editDb((db) => {
+    const songs = db.songs as (Record<string, unknown> & { id: string; title: string })[];
+    const setlist = (db.setlists as { id: string; name: string; song_count?: number; total_duration_seconds?: number }[]).find((x) => x.name === name)!;
+    const of = (title: string) => songs.find((s) => s.title === title)!;
+    change?.(of);
+    db.setlist_songs = [
+      ...(db.setlist_songs as { setlist_id: string }[]).filter((x) => x.setlist_id !== setlist.id),
+      ...titles.map((title, i) => ({ id: `row-${i}`, setlist_id: setlist.id, song_id: of(title).id, position: i + 1, set_number: 1, notes: null, created_at: '2026-11-01T12:00:00.000Z' })),
+    ];
+    setlist.song_count = titles.length;
+    setlist.total_duration_seconds = titles.reduce((n, title) => n + Number(of(title).duration_seconds ?? 0), 0);
+  });
 }
 
 /**
@@ -173,4 +252,13 @@ export async function stubPlayer(app: App, url: string, label: string) {
       body: `<!doctype html><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#111;color:#eee;font:14px sans-serif">${label}</body>`,
     }),
   );
+}
+
+/** Home's Your turn (Band desk in Laptop pose) → Open: the song to practice. */
+export async function openToPractise(app: App, title: string) {
+  const name = `${app.t('Open')}: ${title}, ${app.t('To practice')}`;
+  const where = isLaptop() ? app.page.getByRole('region', { name: app.t('Band desk') }).getByTestId('your-turn') : app.page.getByTestId('your-turn');
+  const more = where.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
+  if (!(await where.getByRole('button', { name }).isVisible()) && (await more.isVisible())) await more.click();
+  await where.getByRole('button', { name }).click();
 }

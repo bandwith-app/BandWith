@@ -49,7 +49,7 @@ export const LIVE_PACK_CHANGED = 'bw:live-pack-changed';
 const PACK = 'live_pack:';
 
 export const packKey = (userId: string, bandId: string, eventId: string) => getCacheKey(userId, bandId, `${PACK}${eventId}`);
-const isPackKey = (k: string) => k.includes(`:${PACK}`);
+export const isPackKey = (k: string) => k.includes(`:${PACK}`);
 
 const changed = (eventId: string) => {
   try {
@@ -566,26 +566,29 @@ async function transfersEnded(a: FileAccess, ms: number) {
 }
 
 /**
- * Packs that must go: expired (24 h after the event) and those of bands the
- * person is no longer in. Role changes are handled by syncCachedRoles.
+ * Packs that must go: expired (24 h after the event). Role changes are handled by syncCachedRoles;
+ * those of a band the person is no longer in by offline/leftBands.ts, which asks the server first.
  */
-export async function sweepPacks(userId: string, bandIds: string[], now: Date = new Date()): Promise<number> {
-  const keep = new Set(bandIds);
+export async function sweepPacks(userId: string, now: Date = new Date()): Promise<number> {
   let removed = 0;
   for (const k of (await listOfflineKeys(`bw:${userId}:`)).filter(isPackKey)) {
     const p = await getOfflineItem<LivePack>(k);
     if (p == null) continue; // gone meanwhile (maybe saved again under the lock: left alone)
     if (!valid(p) || p.userId !== userId) {
       if (await dropInvalid(userId, k)) removed++;
-    } else if (!keep.has(p.bandId)) {
-      // Out of the band: a refresh still running never brings it back.
-      if (await dropPack(k, { userId, eventId: p.eventId })) removed++;
     } else if (isPackExpired(p, now)) {
       if (await dropPack(k, { userId, eventId: p.eventId }, { expired: p })) removed++;
     }
   }
-  await dropScores(userId, bandIds);
   return removed;
+}
+
+/** The packs of these bands (left), with their files. */
+export async function dropPacksOf(userId: string, bands: readonly string[]): Promise<void> {
+  for (const k of (await listOfflineKeys(`bw:${userId}:`)).filter(isPackKey)) {
+    const p = await getOfflineItem<LivePack>(k);
+    if (valid(p) && p.userId === userId && bands.includes(p.bandId)) await dropPack(k, { userId, eventId: p.eventId });
+  }
 }
 
 /** A stored entry that isn't a pack of this user: removed only if it still isn't one. */
@@ -1496,7 +1499,7 @@ async function prefetchOnce({
   resetFileRetries();
   await tidyFolder(userId);
   await migrateLegacySetlists(userId, events, rows, isFlagOn('live_pack'), generation);
-  if (bandIds) await sweepPacks(userId, bandIds, now);
+  if (bandIds) await sweepPacks(userId, now);
   const choice = readChoice(userId);
   // What this run would download, asked about in the same sweep.
   const wanted =

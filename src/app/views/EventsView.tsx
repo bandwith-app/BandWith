@@ -43,6 +43,7 @@ import { FilterMenu } from '@/app/components/calendar/FilterMenu';
 import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
 import { PollRow } from '@/app/components/calendar/PollRow';
 import { askSpot } from '@/lib/spotlight';
+import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useWidth } from '@/app/hooks/useWidth';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
@@ -421,6 +422,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const columns = useWidth(page) >= COLUMNS_FROM && !monthPane;
   const beside = columns || !!monthPane;
   const monthOpen = beside || monthKept;
+  // A folded Duo on its side: the buttons go on the month's line, and the next date is in view.
+  const short = useMediaQuery('(orientation: landscape) and (max-height: 520px)') && !beside;
   const namesInDays = useWidth(monthPane?.host ?? null) >= NAMES_FROM;
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedEmptyDate, setSelectedEmptyDate] = useState<string | null>(null);
@@ -1263,6 +1266,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         value={live && feeNum > 0 && badge !== 'REHEARSAL' ? { label: getFeeLabel(event) === 'YOUR FEE' ? t('YOUR FEE') : t('FEE'), text: getDisplayFee(event) } : undefined}
         label={draftOf ? t('{title}, draft, only you can see it', { title: event.title }) : undefined}
         selected={!!selectedEventId && event.eventId === selectedEventId}
+        raised={issues.length > 0 && warningPopoverId === event.id}
         onOpen={() => (residency && onOpenResidency ? onOpenResidency(event.seriesId!) : onEventClick(event))}
         facts={
           <>
@@ -1289,7 +1293,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               <Fact data-testid="date-going">{t('{done} of {total} in', { done: event.goingCount ?? 0, total })}</Fact>
             )}
             {event._isPendingSync && (
-              <span className="bw-label-xs h-5 px-2 rounded-full inline-flex items-center gap-1 bg-warning text-warning-foreground">
+              <span className="bw-label-xs h-5 px-2 rounded-full inline-flex items-center gap-1 bg-[color-mix(in_srgb,currentColor_12%,transparent)]">
                 <RefreshCw className="w-2.5 h-2.5 animate-spin" aria-hidden /> {t('Sync')}
               </span>
             )}
@@ -1332,7 +1336,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               onClick={(e) => { e.stopPropagation(); setWarningPopoverId(null); onEventClick(event); }}
             >
               <div className="flex items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-border">
-                <span className="bw-label-xs text-warning">{t('Missing info')}</span>
+                <span className="bw-label-xs">{t('Missing info')}</span>
                 <span className="bw-label-xs text-muted-foreground flex items-center gap-0.5">{t('Edit')} <ArrowUpRight className="w-3 h-3" /></span>
               </div>
               <div className="flex flex-col gap-0.5">
@@ -1349,7 +1353,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       onEventClick(event);
                     }}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
+                    <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-foreground shrink-0" />
                     <span className="bw-body-sm flex-1">{w.label}</span>
                     {canEdit && <ArrowUpRight className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
                   </button>
@@ -1408,6 +1412,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       <button
         key={`${d.year}-${d.month}-${d.day}`}
         type="button"
+        data-month-day
         disabled={!d.isInteractive}
         aria-current={d.isToday ? 'date' : undefined}
         onClick={d.pick}
@@ -1437,6 +1442,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
             >
               {bandMarkOf(e) && <BandDot color={bandMarkOf(e)!.color} size={7} />}
               <span className={cn('min-w-0', d.events.length === 1 ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'truncate', e.holdOf && 'hyphens-auto')}>{e.holdOf && e.title === t('Possible gig – keep the date free') ? t('Possible gig') : e.title}</span>
+              {/* Struck through, for who hears it (a day with nothing else says it in its name). */}
+              {isCancelledGig(e) && d.events.some((x) => !isCancelledGig(x)) && <span className="sr-only">, {t('CANCELED')}</span>}
             </span>
           );
         })}
@@ -1670,11 +1677,34 @@ export const EventsView: React.FC<EventsViewProps> = ({
           </div>
   );
 
+  // The month opens and closes here; who's free is about these days too.
+  const dayTools = (
+    <div className={cn('flex items-center gap-2', short ? 'justify-end' : 'justify-between pt-1')}>
+        {!beside && <PillButton
+          variant="outline"
+          size="sm"
+          fullWidth={false}
+          aria-expanded={monthOpen}
+          aria-controls="bw-calendar-days"
+          data-testid="toggle-month"
+          icon={monthOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          onClick={toggleMonth}
+        >
+          {monthOpen ? t('One week') : t('Full month')}
+        </PillButton>}
+        {whoBand && whoMembers.length >= 2 && (
+          <PillButton variant="outline" size="sm" fullWidth={false} icon={<Users className="w-4 h-4" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
+            {t("Who's free")}
+          </PillButton>
+        )}
+    </div>
+  );
+
   /* Which days (a week or the month), the way between the two, who's free, and the picked day. */
   const monthBlock = (
           <div className="flex flex-col gap-2">
             {/* Which week or month, and back to today */}
-            <div className="flex items-center justify-between gap-3">
+            <div className={cn('flex items-center justify-between gap-3', short && 'flex-wrap')}>
               <div className="flex items-center gap-2 min-w-0">
                 <IconButton label={monthOpen ? t('Previous month') : `${t('Previous week')}, ${weekDates(offsetNow - 1)}`} size="sm" icon={<ArrowLeft />} onClick={() => turnTo(offsetNow - 1)} />
                 <IconButton label={monthOpen ? t('Next month') : `${t('Next week')}, ${weekDates(offsetNow + 1)}`} size="sm" icon={<ArrowRight />} onClick={() => turnTo(offsetNow + 1)} />
@@ -1687,6 +1717,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   {t('Today')}
                 </Selector>
               )}
+              {short && dayTools}
             </div>
 
             {/* Day Labels & Lateral Swipable Grid */}
@@ -1715,26 +1746,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 />
               </div>
 
-              {/* The month opens and closes here; who's free is about these days too. */}
-              <div className="flex items-center justify-between gap-2 pt-1">
-                {!beside && <PillButton
-                  variant="outline"
-                  size="sm"
-                  fullWidth={false}
-                  aria-expanded={monthOpen}
-                  aria-controls="bw-calendar-days"
-                  data-testid="toggle-month"
-                  icon={monthOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                  onClick={toggleMonth}
-                >
-                  {monthOpen ? t('One week') : t('Full month')}
-                </PillButton>}
-                {whoBand && whoMembers.length >= 2 && (
-                  <PillButton variant="outline" size="sm" fullWidth={false} icon={<Users className="w-4 h-4" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
-                    {t("Who's free")}
-                  </PillButton>
-                )}
-              </div>
+              {!short && dayTools}
 
               {/* What the colors of the days mean: with the whole month in view. */}
               {monthOpen && legend}
@@ -1863,7 +1875,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       exit={{ opacity: 0, y: -15 }}
       transition={{ duration: 0.25, ease: "easeInOut" }}
       ref={setPage}
-      className="flex flex-col gap-4 relative z-10 min-h-[50vh]"
+      className={cn('flex flex-col gap-4 relative z-10 min-h-[50vh]', short && '-mt-3')}
     >
       {/* Dec 20 feedback 87: nothing read at all, said first, in view (not under the month). */}
       {loadFailed && nothingRead && !loading && (

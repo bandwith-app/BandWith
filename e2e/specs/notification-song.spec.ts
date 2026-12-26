@@ -60,7 +60,10 @@ test('@smoke a song changed: its page, with the key and tempo lit', async ({ app
   await push(app, { screen: 'repertoire', focus: { kind: 'song', id: await idOf(app, 'songs', SONG), parts: ['key', 'tempo'] } });
   await expect(songPage(app)).toBeVisible();
   await expect(songPage(app).getByRole('heading', { name: SONG, level: 1 })).toBeVisible();
-  const details = songPage(app).getByRole('list', { name: app.t('Song details') });
+  // The line under the title: "C · 96 BPM · 3:34".
+  const details = songPage(app).locator('[data-spot-around]');
+  await expect(details).toHaveCount(1);
+  await expect(details).toContainText(/C · 96 BPM/);
   await lit(details, 'the key');
   await inView(details, 'the key and tempo');
   await straight(app);
@@ -75,7 +78,9 @@ test('@smoke a song’s files changed, under long lyrics: brought into view', as
     s.youtube_url = 'https://www.youtube.com/watch?v=abcdefghijk';
   });
   await push(app, { screen: 'repertoire', focus: { kind: 'song', id: await idOf(app, 'songs', SONG), parts: ['media'] } });
-  const files = songPage(app).getByRole('list', { name: app.t('Files') });
+  // They have their own sheet, open on them.
+  const files = app.page.getByRole('dialog', { name: app.t('Files') }).getByRole('list', { name: app.t('Files') });
+  await lit(files, 'the files');
   await inView(files, 'the files');
   await straight(app);
   await shot(app, 'notify-song-files');

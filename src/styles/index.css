@@ -627,6 +627,27 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   /* The header runs to the Deck: the summary ends 12px above the hinge band. */
   padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
 }
+/* Quotes and Home's other full lists, like the hubs: the title holds the Display and
+   the rows scroll on the Deck under it, so no row or button lies across the fold. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar {
+  min-height: var(--bw-deck-top);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
+}
+/* Read from a distance: the title is what the upright half says. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar h1 {
+  font-size: 64px;
+  line-height: 1;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar > .h-14 {
+  height: auto;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page {
+  scroll-padding-top: var(--bw-deck-top);
+  scroll-padding-bottom: var(--content-bottom-clearance);
+}
 /* The Chat tab in Laptop pose, like the hubs: its header holds the Display
    and the filters and chats scroll on the Deck under it, so no chat lies
    across the fold (five chats put the fifth on it, emulator pass 11-28). */
@@ -1131,15 +1152,30 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 .bw-dot-in   { animation: bw-dot-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
 .bw-dot-rise { animation: bw-dot-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
 .bw-dot-pop  { animation: bw-dot-pop 520ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: var(--d, 0ms); }
+/* The stronger look (strong_look): a line of music lights up once, in steps like the numerals. */
+@keyframes bw-music-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+.bw-music-in { animation: bw-music-in 620ms steps(28) backwards; animation-delay: 160ms; }
+.bw-roll-in { animation: bw-roll-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.bw-roll-out { animation: bw-roll-out 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.bw-check-disc { animation: bw-check-disc 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.bw-check-draw { animation: bw-check-draw 220ms 140ms ease-out both; }
+@keyframes bw-check-disc { from { transform: scale(0.4); } }
+@keyframes bw-check-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes bw-roll-in { from { transform: translateY(var(--from)); } }
+@keyframes bw-roll-out { to { transform: translateY(var(--to)); } }
 .bw-dot-cell {
   transition: background-color 240ms ease-out;
   transition-delay: var(--d, 0ms);
 }
 @media (prefers-reduced-motion: reduce) {
-  .bw-dot-in, .bw-dot-rise, .bw-dot-pop, .bw-dot-cell {
+  .bw-dot-in, .bw-dot-rise, .bw-dot-pop, .bw-music-in, .bw-roll-in, .bw-roll-out, .bw-check-disc, .bw-check-draw, .bw-dot-cell {
     animation: none !important;
     transition: none !important;
   }
+  .bw-roll-out { display: none !important; }
 }
 
 /* Messages sit above the tab bar, and above a bar of answers when the page has one
@@ -1249,6 +1285,80 @@ html[data-keyboard="open"] .bw-poll-cta {
   .bw-edit-cta button {
     min-height: 44px !important;
     height: 44px !important;
+  }
+}
+
+/* The Repertoire there: whose songs, Songs or Setlists and the search share one
+   row, or the first song sat under the fold. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bw-rep-find {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+  }
+  .bw-rep-find > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .bw-rep-find > .bw-rep-kind {
+    flex: none;
+  }
+  /* The band's name has the room it needs; the search takes what is left. */
+  .bw-rep-find > [role="tablist"] {
+    flex: 0 1 auto;
+  }
+  .bw-rep-find > :last-child {
+    min-width: 130px;
+  }
+}
+
+/* A phone in landscape: the title sits beside Back, and Add song at the right of the
+   list, so what is left of the height is songs. (The Duo's rail has its own places.) */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page {
+    --rep-add: 200px;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-head-row + .bw-head-titles {
+    margin: -56px 112px 0 56px;
+    min-height: 44px;
+    justify-content: center;
+    gap: 0;
+    pointer-events: none;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-head-titles > p:first-child {
+    display: none;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-head-titles > h1 {
+    font-size: 26px !important;
+    line-height: 1 !important;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-rep-body {
+    margin-left: 0;
+    padding-top: 12px;
+    padding-right: 0;
+    gap: 12px;
+    max-width: calc(100% - 16px - var(--rep-add));
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-rep-find {
+    margin-right: calc(var(--rep-add) * -1);
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-sticky-cta {
+    background: none;
+    padding-top: 0;
+    pointer-events: none;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-sticky-cta > div {
+    max-width: none;
+    display: flex;
+    justify-content: flex-end;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-sticky-cta button {
+    width: auto;
+    max-width: calc(var(--rep-add) - 16px);
+    height: auto;
+    min-height: 48px;
+    padding-inline: 20px;
+    pointer-events: auto;
   }
 }
 

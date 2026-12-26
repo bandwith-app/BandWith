@@ -7,6 +7,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { Loader2, ScrollText } from '@/app/components/icons';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
@@ -87,6 +88,7 @@ export const RidersView: React.FC<{
   const [openGig, setOpenGig] = useState<RiderGig | null>(null);
   const [bandOpen, setBandOpen] = useState(false);
   const today = todayLocal();
+  const laptop = useLaptopPose();
 
   const load = useCallback(async () => {
     const res = await keptRead('band-riders', bandId, () => listRiderGigs(bandId)).catch((error) => ({ data: [] as RiderGig[], error, savedAt: undefined }));
@@ -128,6 +130,20 @@ export const RidersView: React.FC<{
   };
   const nextAction = next && (!next.g.rider ? t('Prepare the rider') : next.g.rider.answer ? t('See what the venue asks') : t('Send to the venue'));
 
+  const nextText = next && (
+    <div className="flex flex-col gap-1.5">
+      <span className="bw-label-sm text-muted-foreground">{[when(next.g), next.g.venue].filter(Boolean).join(' · ')}</span>
+      <h2 className="bw-h1 normal-case [overflow-wrap:anywhere]">{next.g.title}</h2>
+      <p className="bw-body-md text-muted-foreground">
+        {!next.g.rider
+          ? t('No rider yet. We start from who plays: check it and send it.')
+          : next.g.rider.answer
+            ? next.line
+            : t('The rider is ready. The venue hasn’t got it yet.')}
+      </p>
+    </div>
+  );
+
   return (
     <motion.div
       initial={{ x: '100%' }}
@@ -138,22 +154,20 @@ export const RidersView: React.FC<{
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       data-testid="band-riders"
     >
-      <ScreenHeader sticky onBack={onBack} overline={t('What the venue needs to know')} title={t('Riders & stage')} />
+      <ScreenHeader sticky onBack={onBack} overline={t('What the venue needs to know')} title={t('Riders & stage')} className="max-w-2xl mx-auto w-full">
+        {/* iPhone Duo as a laptop: the next gig on the Display, its button under the thumbs. */}
+        {laptop && next && (
+          <div className="bw-hub-fold">
+            <div className="rounded-[24px] bg-card text-card-foreground p-5">{nextText}</div>
+          </div>
+        )}
+      </ScreenHeader>
       <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
         <SavedCopyLine savedAt={savedAt} />
-        {next && (
-          <section aria-label={t('Next to do')} className="rounded-[24px] bg-black text-white p-5 flex flex-col gap-4" data-testid="rider-next">
-            <div className="flex flex-col gap-1.5">
-              <span className="bw-label-sm text-white/70">{[when(next.g), next.g.venue].filter(Boolean).join(' · ')}</span>
-              <h2 className="bw-h1 normal-case [overflow-wrap:anywhere]">{next.g.title}</h2>
-              <p className="bw-body-md text-white/80">
-                {!next.g.rider
-                  ? t('No rider yet. We start from who plays: check it and send it.')
-                  : next.g.rider.answer
-                    ? next.line
-                    : t('The rider is ready. The venue hasn’t got it yet.')}
-              </p>
-            </div>
+        {next && laptop && <PillButton onClick={() => setOpenGig(next.g)}>{nextAction}</PillButton>}
+        {next && !laptop && (
+          <section aria-label={t('Next to do')} className="rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4" data-testid="rider-next">
+            {nextText}
             <PillButton onClick={() => setOpenGig(next.g)}>{nextAction}</PillButton>
           </section>
         )}

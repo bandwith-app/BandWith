@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED } from '../support/flows';
-import { EVENT_IDS, openEditor, sectionEdit } from '../support/event';
+import { EVENT_IDS, openLineupEditor } from '../support/event';
 import { ME, openPoll } from '../models/poll.steps';
 
 /**
@@ -19,7 +19,7 @@ const openInbox = async (app: App) => {
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
   await app.settle();
 };
-const inboxItem = (app: App, title: string) => app.page.getByText(title, { exact: true }).filter({ visible: true }).first();
+const inboxItem = (app: App, title: string) => app.page.locator('[data-inbox-row]').getByText(title, { exact: true }).filter({ visible: true }).first();
 
 const EV = 'e2e00000-0000-4000-8000-0000000b4e20';
 const NOTICE = 'e2e00000-0000-4000-8000-0000000b4e21';
@@ -31,12 +31,14 @@ async function seedGig(app: App, status: string, notice: 'invite' | 'reask') {
     const band = db.band_members.find((m) => m.user_id === me)!.band_id as string;
     const admin = db.band_members.find((m) => m.band_id === band && m.role === 'admin')?.user_id ?? me;
     const now = new Date().toISOString();
+    // The no was for the old date: said before the notice of the new one.
+    const before = new Date(Date.now() - 2 * 86_400_000).toISOString();
     db.events.push({
       id: EV, band_id: band, title: TITLE, event_type: 'gig', status: 'confirmed', event_date: '2027-01-16', date: '2027-01-16',
       start_time: '21:00', end_time: null, venue: 'Harbor Lights Bar', venue_name: 'Harbor Lights Bar', venue_city: 'Brooklyn',
       fee: 0, price: 0, currency: 'USD', notes: null, created_by: admin, created_at: now, updated_at: now, payment_status: 'pending',
     });
-    db.event_members.push({ id: 'e2e00000-0000-4000-8000-0000000b4e22', created_at: now, event_id: EV, user_id: me, role: null, fee: 150, status, responded_at: status === 'pending' ? null : now });
+    db.event_members.push({ id: 'e2e00000-0000-4000-8000-0000000b4e22', created_at: now, event_id: EV, user_id: me, role: null, fee: 150, status, responded_at: status === 'pending' ? null : before });
     db.notifications = db.notifications.filter((n) => n.priority !== 'high');
     db.notifications.push(
       notice === 'invite'
@@ -125,8 +127,8 @@ test.describe('member', () => {
     await accept.click();
     const line = eventDetail(app).getByTestId('ed-gig-answered');
     await expect(line).toContainText(app.t('{answer} · sends when you’re online', { answer: app.t("I'm in") }));
-    // Not the green pill of a saved answer.
-    await expect(line.locator('.bg-success')).toHaveCount(0);
+    // Not the words of a saved answer.
+    await expect(line.getByTestId('rsvp-answer')).toHaveCount(0);
     await shot(app, '77-offline');
     // The admin moves the gig meanwhile: back online the yes is refused, and the page asks again.
     await app.page.evaluate((title) => {
@@ -360,10 +362,10 @@ test.describe('admin', () => {
     await app.page.reload();
     await app.settle();
     await openEvent(app, SEED.wedding);
-    const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+    const sheet = await openLineupEditor(app);
     const row = sheet.locator('[data-answer]').filter({ has: app.page.getByRole('checkbox', { name: 'Marta C.', exact: true }) }).first();
     await expect(row).toContainText(app.t("Can't make it"));
-    await expect(sheet.locator('[data-answer="confirmed"]').first()).toContainText(app.t("You're in"));
+    await expect(sheet.locator('[data-answer="confirmed"]').first()).toContainText(app.t('Going'));
     await shot(app, '80');
     const dialogs = await app.page.getByRole('dialog').count();
     await row.getByRole('button', { name: app.t('Find a sub', { context: 'button' }), exact: true }).click();
@@ -390,7 +392,8 @@ test.describe('admin', () => {
     await app.page.reload();
     await app.settle();
     await openInbox(app);
-    await inboxItem(app, 'Vote on rehearsal dates').click();
+    // The row has the poll's own name; its words open the poll.
+    await inboxItem(app, SEED.poll).click();
     const sheet = app.page.getByRole('dialog').filter({ hasText: app.t('Select the dates that work for you') }).last();
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Lock in'))}$`) })).toHaveCount(0);
@@ -426,8 +429,9 @@ test.describe('admin', () => {
     await openCreate(app, 'New rehearsal');
     const answers = app.page.getByTestId('rehearsal-preview-answers').filter({ visible: true }).first();
     await expect(answers).toBeVisible();
-    await expect(answers).toContainText(app.t("You're in"));
-    await expect(answers).toContainText(app.t("Can't make it"));
+    // The same two words the band presses on the rehearsal.
+    await expect(answers).toContainText(app.t("I'm in"));
+    await expect(answers).toContainText(app.t("I can't"));
     await expect(answers).not.toContainText(app.t('Maybe'));
     await answers.scrollIntoViewIfNeeded();
     await shot(app, '310');

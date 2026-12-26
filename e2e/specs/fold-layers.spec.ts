@@ -1,7 +1,8 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { openReadiness } from '../support/event';
-import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, SEED, quoteMore, quotePage } from '../support/flows';
+import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, openPollBuilder, quoteMore, quotePage, rehearsalPlace, SEED } from '../support/flows';
+import { howToStart, toYourBand } from '../support/arrival';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { DUO_KEYBOARD_DECK_H, focusedField, showKeyboard } from '../support/keyboard';
 import { editSongSection } from '../support/songs';
@@ -51,8 +52,7 @@ test.describe('Duo Laptop pose: nothing on the fold', () => {
   });
 
   test('@laptop the poll builder stays off the fold', async ({ app }) => {
-    await openCreate(app, 'New rehearsal');
-    await app.page.getByRole('radio', { name: app.t('Poll availability') }).click();
+    await openPollBuilder(app);
     await expect(app.page.getByRole('textbox', { name: app.t('Poll title'), exact: true }).filter({ visible: true }).first()).toBeVisible();
     await app.check('poll builder');
   });
@@ -204,9 +204,11 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
     await app.check('Sub gigs');
   });
 
-  test('@laptop first arrival: "Your band" keeps its choices off the fold', async ({ app }) => {
+  test('@laptop first arrival: "How do you start?" and "Your band" keep their choices off the fold', async ({ app }) => {
     await leaveBand(app, false);
-    await expect(app.page.getByLabel(app.t('Band name'), { exact: true })).toBeVisible({ timeout: 30_000 });
+    await expect(howToStart(app)).toBeVisible({ timeout: 30_000 });
+    await app.check('How do you start?');
+    await toYourBand(app);
     await app.check('Your band');
   });
 
@@ -256,7 +258,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     await app.settle();
   }
 
-  async function typeOnDeck(app: App, field: Locator, fold: { top: number; bottom: number }, scrolledTo?: number, height?: number) {
+  async function typeOnDeck(app: App, field: Locator, fold: { top: number; bottom: number }, scrolledTo?: number, height?: number, text = 'See you there') {
     const kb = await showKeyboard(app, field, { scrolledTo, height });
     // On the Deck strip between the fold band and the keys; a field taller
     // than that strip (a long text box) rests whole on the Display instead.
@@ -271,8 +273,8 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       expect(at!.shows, `nothing covers the field (${where})`).toBe(true);
     };
     await rests();
-    await field.pressSequentially('See you there');
-    await expect(field).toHaveValue(/See you there/);
+    await field.pressSequentially(text);
+    await expect(field).toHaveValue(new RegExp(escapeRe(text)));
     await rests();
     await kb.hide();
   }
@@ -319,8 +321,8 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
    * message at 850–920, hidden). The field rests on the Display instead.
    */
   test.describe('keyboard over the whole Deck', () => {
-    async function typeOnDisplay(app: App, field: Locator, fold: { top: number; bottom: number }, backInSight = true) {
-      await typeOnDeck(app, field, fold, undefined, DUO_KEYBOARD_DECK_H);
+    async function typeOnDisplay(app: App, field: Locator, fold: { top: number; bottom: number }, backInSight = true, text?: string) {
+      await typeOnDeck(app, field, fold, undefined, DUO_KEYBOARD_DECK_H, text);
       // The rail's search field closes with the keyboard.
       if (!backInSight) return;
       // Keyboard down: the header is pinned again and the field is back in
@@ -436,8 +438,9 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       const fields = sheet.locator('input[type="text"]:visible, input:not([type]):visible');
       await expect(fields.first()).toBeVisible();
       await typeOnDisplay(app, fields.first(), duo!.foldBand!);
-      await typeOnDisplay(app, fields.last(), duo!.foldBand!);
-      // The words box too: the pinned Save above the keyboard must not cover it.
+      // The song's length: minutes and seconds.
+      await typeOnDisplay(app, sheet.getByLabel(app.t('Length'), { exact: true }), duo!.foldBand!, true, '3:30');
+      // The band's note too: the pinned Save above the keyboard must not cover it.
       await typeOnDisplay(app, sheet.locator('textarea:visible').first(), duo!.foldBand!);
       await app.check('Song editor after typing, keyboard over the Deck');
     });
@@ -566,7 +569,7 @@ test.describe('iPad composers', () => {
 
   test('rehearsal composer: the venue field suggests venues while typing', async ({ app }) => {
     await openCreate(app, 'New rehearsal');
-    const venue = app.page.getByPlaceholder(app.t('Search venue or studio…')).filter({ visible: true }).first();
+    const venue = rehearsalPlace(app);
     await venue.fill('Blackbox');
     await expect(venueSuggestion(app, 'Blackbox').first()).toBeVisible();
     await app.check('rehearsal composer venue');

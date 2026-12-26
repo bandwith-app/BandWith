@@ -33,6 +33,6 @@ export function carryDraft(carry: RehearsalCarry, who: { userId?: string | null;
     title: carry.title || '',
     eventType: 'rehearsal',
     savedAt: new Date().toISOString(),
-    state: { step: 0, data, ...(carry.end ? { endTime: carry.end } : {}), dated: !!carry.date },
+    state: { carried: true, data, ...(carry.end ? { endTime: carry.end } : {}), dated: !!carry.date },
   };
 }

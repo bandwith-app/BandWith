@@ -74,7 +74,12 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
 
   const openWay = (way: keyof typeof ways) => {
     setWays((w) => ({ ...w, [way]: true }));
-    window.setTimeout(() => root.current?.querySelector<HTMLInputElement>(`[data-way="${way}"] input`)?.focus(), 30);
+    window.setTimeout(() => {
+      const at = root.current?.querySelector<HTMLElement>(`[data-way="${way}"]`);
+      at?.querySelector('input')?.focus({ preventScroll: true });
+      // Whole, with its label: a focus alone left it half under the parts at the bottom.
+      at?.scrollIntoView?.({ block: 'nearest' });
+    }, 30);
   };
   const youtube = !!draft.youtubeUrl || !!ways.youtube;
   const spotify = !!draft.spotify || !!ways.spotify;
@@ -97,6 +102,8 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
         data-editor-title
         autoFocus={isNew?.autoFocus}
       />
+      {/* Under the one thing to write, until it is written. */}
+      {isNew && !draft.title.trim() && !titleSeen && !asksTitle && <p className="bw-body-sm text-muted-foreground -mt-2">{t('Only the title is needed.')}</p>}
       {isNew?.afterTitle}
       {isNew?.twin && (
         <div role="status" data-twin className="flex items-center gap-3 pl-4 pr-2 py-2 -mt-2 rounded-[20px] bg-card text-card-foreground">
@@ -129,13 +136,15 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       {/* The three numbers of a song on one line; Tap and ÷2 ×2 sit under the BPM. */}
       <div data-numbers className="grid grid-cols-3 gap-x-2 gap-y-2 items-start">
         <KeyField label={t('Key')} value={draft.key} onChange={(v) => set('key', v)} />
-        <BpmField className="contents [&>*:last-child]:order-last [&>*:last-child]:col-start-2 [&>*:last-child]:col-span-2" value={draft.bpm} onChange={(v) => set('bpm', v)} />
+        {/* Where "Set the tempo" opens. */}
+        <div data-editor-step="bpm" className="contents">
+          <BpmField className="contents [&>*:last-child]:order-last [&>*:last-child]:col-start-2 [&>*:last-child]:col-span-2" value={draft.bpm} onChange={(v) => set('bpm', v)} />
+        </div>
         <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(v) => set('durationSeconds', v ?? 0)} />
       </div>
       {draft.audio.file && !loaded.bpm && (
         <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => set('bpm', v.slice(0, 3))} audioFile={draft.audio.file} canTranspose={false} moved={0} onTranspose={() => {}} />
       )}
-      {isNew && <p className="bw-body-sm text-muted-foreground">{t('Only the title is needed.')}</p>}
     </div>
   );
 
@@ -169,13 +178,12 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           v.file
             ? t('{size} MB · uploads when you save', { size: (v.file.size / 1024 / 1024).toFixed(1) })
             : audio
-              ? t('Play uses this one · tap to replace')
+              ? t('Play uses this one')
               : mine
-                ? t('Tap to replace')
-                : t('For the whole band · tap to replace')
+                ? t('Only you')
+                : t('For the whole band')
         }
-        onOpen={() => edit.pick(slot)}
-        openLabel={audio ? t('Replace the recording') : t('Replace the score')}
+        act={{ text: t('Replace'), label: audio ? t('Replace the recording') : t('Replace the score'), onClick: () => edit.pick(slot) }}
         onRemove={() => set(slot, { ...v, file: null, ref: null })}
         removeLabel={audio ? t('Remove the recording') : t('Remove the score')}
       />
@@ -188,7 +196,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       </p>
     ) : null;
   const linkField = (slot: 'audio' | 'score') => (
-    <div data-way={slot === 'audio' ? 'recordingLink' : 'scoreLink'}>
+    <div data-way={slot === 'audio' ? 'recordingLink' : 'scoreLink'} className="scroll-my-4">
       <PillField
         type="url"
         label={slot === 'audio' ? t('Recording link') : t('Score link')}
@@ -215,12 +223,12 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
         {replacing(draft.audio)}
       </div>
       {youtube && (
-        <div data-way="youtube">
+        <div data-way="youtube" className="scroll-my-4">
           <PillField label={t('YouTube video')} icon={<Youtube className="w-5 h-5" />} type="url" value={draft.youtubeUrl} onChange={(e) => set('youtubeUrl', e.target.value)} placeholder="https://" autoComplete="off" />
         </div>
       )}
       {spotify && (
-        <div data-way="spotify">
+        <div data-way="spotify" className="scroll-my-4">
           <PillField label={t('Spotify')} icon={<Music2 className="w-5 h-5" />} type="url" value={draft.spotify} onChange={(e) => set('spotify', e.target.value)} placeholder="https://" autoComplete="off" />
         </div>
       )}
@@ -230,8 +238,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           icon={<LinkIcon />}
           name={t('Chords link')}
           use={draft.chordsUrl.replace(/^https?:\/\//, '')}
-          onOpen={safeHttpsUrl(draft.chordsUrl) ? () => void openLinkInApp(safeHttpsUrl(draft.chordsUrl)!) : undefined}
-          openLabel={t('Open the chords link')}
+          act={safeHttpsUrl(draft.chordsUrl) ? { text: t('Open', { context: 'verb' }), label: t('Open the chords link'), onClick: () => void openLinkInApp(safeHttpsUrl(draft.chordsUrl)!) } : undefined}
           onRemove={() => set('chordsUrl', '')}
           removeLabel={t('Remove the chords link')}
           testId="chords-link"

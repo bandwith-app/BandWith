@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/lib/supabase';
 import { cachedAudio, downloadAudio } from '@/lib/regiaAudio';
+import { noteSavedAudio } from '@/lib/savedAudioBands';
 import { onConnectionChange } from '@/lib/connection';
 import { LIVE_PACK_CHOICE_EVENT, waitsForWifi } from '@/lib/livePackConsent';
 import { localToday, prefetchSetlistIds, type PrefetchEvent } from '@/lib/audioPrefetch';
@@ -23,6 +24,8 @@ export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: str
   const key = ids.join('|');
   const idsRef = useRef(ids);
   idsRef.current = ids;
+  const bandOf = useRef(new Map<string | undefined, string | undefined>());
+  bandOf.current = new Map(events.map((e) => [e.setlistId, e.band_id]));
   const done = useRef<string | null>(null);
   const running = useRef(false);
   /** A pass asked for while one runs (the gigs changed): runs after it. */
@@ -41,20 +44,25 @@ export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: str
       try {
         const { data, error } = await supabase.from('setlist_songs').select('setlist_id, song:songs(audio_url)').in('setlist_id', idsRef.current);
         if (error || !data) return;
-        const refs = [
-          ...new Set(
-            (data as { song?: { audio_url?: string | null } | null }[])
-              .map((r) => r.song?.audio_url)
-              .filter((a): a is string => typeof a === 'string' && !!a),
-          ),
-        ];
+        /** Every band that plays it: a link can be of two. */
+        const bands = new Map<string, Set<string | undefined>>();
+        for (const r of data as { setlist_id?: string; song?: { audio_url?: string | null } | null }[]) {
+          const ref = r.song?.audio_url;
+          if (ref) bands.set(ref, (bands.get(ref) ?? new Set()).add(bandOf.current.get(r.setlist_id)));
+        }
+        const refs = [...bands.keys()];
         const have = await cachedAudio(refs);
+        const note = async (ref: string) => {
+          for (const b of bands.get(ref)!) await noteSavedAudio([ref], b);
+        };
+        for (const ref of have) await note(ref);
         let offline = false;
         for (const ref of refs) {
           if (stopped) return;
           if (have.has(ref)) continue;
           if (waitsForWifi(userId)) return;
-          const result = await downloadAudio(ref);
+          const result = await downloadAudio(ref, undefined, [...bands.get(ref)!][0]);
+          if (result.ok) await note(ref);
           if (!result.ok && result.reason === 'offline') offline = true;
         }
         // Fetched (or the links are broken: the gig's card says why). Lost

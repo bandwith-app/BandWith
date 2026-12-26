@@ -6,7 +6,7 @@ import { ScreenHeader, IconButton, Card } from '@/app/components/bw/Screen';
 import { FormError, PillButton } from '@/app/components/bw';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
-import { AlertTriangle, Check, CheckCircle2, Copy, Music2, Plus, RotateCcw, Sparkles } from '@/app/components/icons';
+import { AlertTriangle, Check, CheckCircle2, Copy, Music2, Plus, RotateCcw, Sparkles, Trash2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { supabase } from '@/lib/supabase';
@@ -48,6 +48,7 @@ import {
 import { applyVoiceSuggestions, setLineVoice, suggestVoiceParts, VOICE_PARTS, wordVoices, type VoicePart } from '@/lib/voiceParts';
 import { voiceClass, voiceLabelClass, voicePartLabel } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
+import { SideRow } from './editor/parts';
 
 /**
  * Chords on the words of a band song (`songs.lyrics`): tap a word and pick a
@@ -157,6 +158,7 @@ export function useChordPlacer({
   onSection,
   sectionPicked,
   side,
+  fade,
 }: {
   text: string;
   onChange: (next: string) => void;
@@ -175,8 +177,11 @@ export function useChordPlacer({
   sectionPicked?: number | null;
   /** Next to "Chord on …": what else this word can take. */
   side?: React.ReactNode;
+  /** The song's chords fade where the row goes on. */
+  fade?: boolean;
 }): ChordPlacer {
   const t = useT();
+  const Chords = fade ? SideRow : 'div';
   const [history, setHistory] = React.useState<string[]>([]);
   const [selected, setSelected] = React.useState<Pos | null>(null);
   const [newChord, setNewChord] = React.useState('');
@@ -670,7 +675,7 @@ export function useChordPlacer({
                       ))}
                     </div>
                   )}
-                  <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4" role="group" aria-label={t('Chords of the song')}>
+                  <Chords className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4" role="group" aria-label={t('Chords of the song')}>
                     {palette.map((c) => (
                       <button
                         key={c}
@@ -686,11 +691,12 @@ export function useChordPlacer({
                       </button>
                     ))}
                     {selChord && (
-                      <button type="button" onClick={() => putChord(selected, null)} className="h-11 px-3 rounded-full bw-label-sm shrink-0 text-destructive">
+                      <button type="button" onClick={() => putChord(selected, null)} className={cn('h-11 px-3 rounded-full bw-label-sm shrink-0', fade ? 'inline-flex items-center gap-1.5 border border-border' : 'text-destructive')}>
+                        {fade && <Trash2 className="w-4 h-4" aria-hidden />}
                         {t('No chord')}
                       </button>
                     )}
-                  </div>
+                  </Chords>
                   <form
                     className="flex gap-2"
                     onSubmit={(e) => {

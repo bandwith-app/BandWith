@@ -76,8 +76,8 @@ describe('the day of the gig', () => {
     vi.setSystemTime(new Date(2026, 11, 12, 15, 0));
     render(<DeputyGigsList gigs={[gig(day)]} onChanged={() => {}} />);
     const card = screen.getByTestId('gig-day-card');
-    expect(within(card).getByText(/Next step/).textContent).toMatch(/2 h/);
-    expect(within(card).getByRole('heading', { name: /LOAD-IN 5 ?PM/i })).toBeTruthy();
+    expect(within(card).getAllByText(/in 2 h/i).length).toBeGreaterThan(0);
+    expect(within(card).getByRole('heading', { name: /LOAD-IN 5\sPM/i })).toBeTruthy();
     expect(within(card).getByText('1301 Sinatra Dr, Hoboken')).toBeTruthy();
     expect(within(card).getByRole('button', { name: /Directions/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Open in Maps/ })).toBeNull();

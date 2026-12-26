@@ -64,6 +64,8 @@ const atStep = (step: number, data: Record<string, unknown> = {}) =>
   ({ id: 'draft-1', userId: 'u-1', bandId: 'band-1', eventType: 'rehearsal', state: { step, data: { date: '2099-12-16', time: '20:00', ...data }, endTime: '22:00', dated: true } }) as never;
 
 const ends = () => screen.getByRole('radiogroup', { name: 'Ends' });
+/** The row that says it, opened. */
+const repeats = () => fireEvent.click(screen.getByRole('button', { name: /^Repeats/ }));
 const summary = () => screen.getByTestId('series-summary').textContent || '';
 
 describe('a repeating rehearsal says when it ends', () => {
@@ -74,13 +76,18 @@ describe('a repeating rehearsal says when it ends', () => {
 
   it('a new weekly series ends after 3 months, and the line counts the dates', () => {
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn()} draft={atStep(1, { location: 'Blackbox Studios', date: '2026-12-22' })} />);
-    fireEvent.click(screen.getByRole('radio', { name: 'Weekly' }));
+    repeats();
+    fireEvent.click(screen.getByRole('button', { name: 'Weekly' }));
     expect(screen.getByRole('radio', { name: 'On a date' }).getAttribute('aria-checked')).toBe('true');
     expect(summary()).toMatch(/^13 rehearsals · EVERY TUESDAY · Dec 22 – Mar 16$/);
+    // The row, the date and the line below say the same last day.
+    expect(screen.getByRole('button', { name: /^Repeats/ }).textContent).toContain('Weekly · Until Tue, Mar 16');
+    expect((screen.getByTestId('series-ends-until') as HTMLInputElement).value).toBe('2027-03-16');
   });
 
   it('after N times, or never', () => {
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn()} draft={atStep(1, { location: 'Blackbox Studios', date: '2026-12-22', recurrence: 'weekly' })} />);
+    repeats();
     fireEvent.click(screen.getByRole('radio', { name: 'After…' }));
     fireEvent.change(screen.getByLabelText('How many times'), { target: { value: '6' } });
     expect(summary()).toMatch(/^6 rehearsals · EVERY TUESDAY · Dec 22 – Jan 26$/);

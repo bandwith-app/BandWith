@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Download, Link, Pencil, Plus, ScrollText, Send, Share2, Trash2 } from '@/app/components/icons';
+import { AlertCircle, Check, Download, Link, Pencil, Plus, ScrollText, Send, Share2, Trash2 } from '@/app/components/icons';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
@@ -371,8 +371,11 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   // Not read (no signal): never "create" one next to the gig's own.
   const riderUnread = !template && !draft && !!state.settled && !state.riderRead;
   const changedNote = changed && (
-    <section className="rounded-[20px] border-[1.5px] border-warning bg-warning/10 p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
-      <span className="bw-h3 normal-case">{t('Changed after the venue agreed')}</span>
+    <section className="rounded-[20px] border-[1.5px] border-foreground bg-card p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
+      <span className="flex items-start gap-2 bw-h3 normal-case">
+        <AlertCircle className="w-5 h-5 shrink-0 mt-px" aria-hidden />
+        <span className="min-w-0">{t('Changed after the venue agreed')}</span>
+      </span>
       <span className="bw-body-sm text-muted-foreground">
         {!isAdmin
           ? t("The venue hasn't seen these changes yet.")
@@ -396,8 +399,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     template.top ?? null
   ) : layout === 'board' ? (
       <section className="bg-card rounded-[24px] p-4 flex items-center gap-4 flex-wrap" aria-label={t('Technical rider')}>
-        <span className="w-12 h-12 rounded-[12px] bg-black text-[var(--accent)] flex items-center justify-center shrink-0" aria-hidden>
-          <ScrollText className="w-6 h-6" />
+        <span className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0" aria-hidden>
+          <ScrollText className="w-5 h-5" />
         </span>
         <span {...(rider?.answer || rider?.sentAt ? { ...spot('rider'), 'data-spot-around': '' } : {})} className="flex-1 min-w-[160px] flex flex-col gap-1">
           <span className="bw-h3 normal-case">
@@ -461,14 +464,13 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       // link (or creating the rider first) and the PDF.
       <RiderStatusCard
         rider={rider}
-        eventTitle={eventTitle}
         changed={changed}
         unread={riderUnread}
         action={
           <div className="flex flex-col gap-2">
             {isAdmin &&
               (rider ? (
-                <PillButton variant="white" size="md" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
+                <PillButton variant={rider.sentAt || rider.answer || changed ? 'dark' : 'primary'} size="md" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
                   <Link className="w-4 h-4" />
                   {t('SHARE LINK WITH THE VENUE')}
                 </PillButton>
@@ -488,7 +490,6 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                   )}
                   <PillButton
                     variant={draft || !state.createAndShareRider ? 'primary' : 'outline'}
-                    className={draft || !state.createAndShareRider ? undefined : 'border-white text-white'}
                     size="md"
                     loading={busy === 'create'}
                     disabled={!!busy}
@@ -501,9 +502,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               ))}
             {!draft && (
               <PillButton
-                variant={isAdmin ? 'outline' : 'white'}
+                variant={isAdmin ? 'outline' : 'dark'}
                 size="md"
-                className={isAdmin ? 'border-white text-white' : undefined}
                 loading={busy === 'pdf'}
                 onClick={() => run('pdf', state.shareRiderPdf)}
               >

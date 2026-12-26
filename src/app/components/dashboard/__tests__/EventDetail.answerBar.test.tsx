@@ -84,6 +84,14 @@ describe('EventDetail answer bar', () => {
     expect(screen.getAllByRole('button', { name: "I'm in" })).toHaveLength(1);
   });
 
+  it.each([['a gig', ev()], ['a rehearsal', ev({ eventType: 'rehearsal', status: 'REHEARSAL' })]])('%s: what else that day has is said beside the answers', (_, event) => {
+    const pier = ev({ id: 2, eventId: 'evt-b', title: 'Pier Social', time: '21:00' });
+    const { rerender } = render(<EventDetail {...base} event={event} allEvents={[event, pier, ev({ id: 3, eventId: 'evt-c', title: 'Off', status: 'CANCELLED' })]} userResponse="pending" />);
+    expect(within(bar()!).getByTestId('also-that-day').textContent).toMatch(/^Also that day: Pier Social · 9\sPM$/);
+    rerender(<EventDetail {...base} event={event} allEvents={[event, { ...pier, date: '2099-12-13' }]} userResponse="pending" />);
+    expect(screen.queryByTestId('also-that-day')).toBeNull();
+  });
+
   it('how far up it reaches is there for the toast to sit above it, and gone with the bar (271)', () => {
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       // 140 tall, with a tablet's 72 menu under it.
@@ -206,10 +214,10 @@ describe('77: an admin who said yes sees it too', () => {
 describe('an answer still to be sent never looks saved', () => {
   const line = () => screen.getByTestId('ed-gig-answered');
   const waits = /I'm in · sends when you’re online/;
-  it('a yes on a band gig: said as sending, no green pill', () => {
+  it('a yes on a band gig: said as sending, not as the saved answer', () => {
     render(<EventDetail {...base} canRespond event={ev()} userResponse="accepted" rsvpWaiting="confirmed" />);
     expect(line().textContent).toMatch(waits);
-    expect(line().querySelector('.bg-success')).toBeNull();
+    expect(line().querySelector('[data-testid="rsvp-answer"]')).toBeNull();
   });
   it('a no an admin gave, and a night of a residency', () => {
     render(<EventDetail {...base} isAdmin canRespond event={ev()} userResponse="declined" rsvpWaiting="declined" />);
@@ -222,6 +230,6 @@ describe('an answer still to be sent never looks saved', () => {
     render(<EventDetail {...base} canRespond event={ev({ eventType: 'rehearsal', status: 'REHEARSAL' })} userResponse="accepted" rsvpWaiting="confirmed" />);
     const card = screen.getByRole('button', { name: 'Change' }).closest('section')!;
     expect(card.textContent).toMatch(waits);
-    expect(card.querySelector('.bg-success')).toBeNull();
+    expect(card.querySelector('[data-testid="rsvp-answer"]')).toBeNull();
   });
 });

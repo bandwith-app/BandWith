@@ -88,12 +88,14 @@ export const ImportSheet: React.FC<{
     if (what === 'chords' && lyrics && there === 1 && !songChords(normalizeLyrics(lyrics)).length) return setError(t('No chords in there, only words. Paste lyrics takes those.'));
     // What the song has already is replaced only when asked, or when it is the one thing brought in.
     const only = there === 1;
-    const takeWords = !!lyrics && (only || !words.trim());
+    // Times that fit the song's own words come alone: the band's words and chords stay (a .lrc has no chords).
+    const fitting = !!times && !timesFor.cut && timesFitWords(times, words);
+    const takeWords = !!lyrics && !fitting && (only || !words.trim());
     setError(null);
     setFound(f);
     setOn({
       words: takeWords,
-      times: takeWords && !!times && !timesFor.cut && !timesFor.timed,
+      times: (fitting && (only || !timesFor.timed)) || (takeWords && !!times && !timesFor.cut && !timesFor.timed),
       chart: !!bars && (only || !chart),
       score: !!f.score && (only || !hasScore),
       recording: !!f.recording && (only || !hasRecording),
@@ -250,7 +252,7 @@ export const ImportSheet: React.FC<{
               >
                 <FileMusic className="w-5 h-5 shrink-0" aria-hidden />
                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                  <span className="bw-body-lg truncate">{received}</span>
+                  <span className="bw-body-lg line-clamp-2 [overflow-wrap:anywhere]">{received}</span>
                   <span className="bw-body-sm text-muted-foreground">{t('Opened with BandWith')}</span>
                 </span>
               </button>

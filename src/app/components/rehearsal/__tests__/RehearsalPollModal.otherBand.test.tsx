@@ -62,6 +62,7 @@ describe("an admin opens another band's proposal", () => {
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="bB" adminId="admin" initialProposal={proposal} />);
     await act(async () => {});
     expect(rosterCalls).toContain('bB');
+    fireEvent.click(screen.getByRole('button', { name: /^Who votes/ }));
     const who = screen.getAllByRole('group', { name: 'Who votes' })[0];
     expect(within(who).getByRole('button', { name: 'Bob Bass' })).toBeTruthy();
     expect(within(who).queryByRole('button', { name: 'Ann Alto' })).toBeNull();
@@ -70,6 +71,7 @@ describe("an admin opens another band's proposal", () => {
   it("the song picker lists that band's songs", async () => {
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="bB" adminId="admin" initialProposal={proposal} />);
     await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: /^What to practice/ }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[0]);
     expect(screen.getByTestId('song-picker').textContent).toBe('bB');
   });

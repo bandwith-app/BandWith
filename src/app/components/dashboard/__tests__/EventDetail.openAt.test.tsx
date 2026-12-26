@@ -190,7 +190,7 @@ describe('EventDetail opened from a notification', () => {
 
   it("a payout: that musician's row in Fee & payouts, with Pay", async () => {
     ask({ kind: 'payout', id: 'u-2' });
-    render(page());
+    render(settled());
     const row = await lit();
     expect(row).toHaveTextContent('Player 2');
     expect(within(row).getByRole('button', { name: 'Mark as sent: Player 2' })).toBeInTheDocument();

@@ -10,7 +10,7 @@ import { openWith } from '../support/rehearsal';
  * start below it: no empty band where the bar should be, nothing of the
  * screen under it. And the bar counts every change waiting on this phone,
  * the notes written in Stage included (the Stage header's own tag counted
- * them, the bar said "showing cached info").
+ * them, the bar said "showing saved info").
  */
 
 const isLaptop = () => test.info().project.name === 'duo-laptop';
@@ -100,7 +100,7 @@ test.describe('No signal in Stage mode: the offline bar', () => {
   test('@smoke the bar stays on screen above Stage mode, which starts below it: the setlist, a song, Song only', async ({ app, context }) => {
     test.slow();
     await stageWithoutSignal(app, context);
-    const cached = app.t('You’re offline · showing cached info');
+    const cached = app.t('You’re offline · showing saved info');
 
     await expectBarAbove(app, cached, 'Stage mode, the setlist');
     if (!isLaptop()) {
@@ -127,6 +127,28 @@ test.describe('No signal in Stage mode: the offline bar', () => {
     await context.setOffline(false);
   });
 
+  test('@smoke signal lost in the middle of a song: nothing moves until the next one', async ({ app, context }) => {
+    test.skip(isLaptop(), 'the song is on the other screen in laptop posture');
+    test.slow();
+    await openWith(app, (db) => {
+      db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
+    });
+    await openEvent(app, SEED.gigToday);
+    await app.button('Open Live', { exact: true }).first().click();
+    await app.settle();
+    await openFirstSong(app);
+    const line = stageDialog(app).getByText('Neon on the corner', { exact: false }).first();
+    const before = (await line.boundingBox())!.y;
+    await context.setOffline(true);
+    await expect(stageDialog(app).getByText(new RegExp(`^${app.t('Offline')} · `)).first(), 'Live says it in its own top line').toBeVisible();
+    await app.settle();
+    await expect(bar(app, app.t('You’re offline · showing saved info').split('·')[0].trim())).toHaveCount(0);
+    expect((await line.boundingBox())!.y, 'the words stay where they were').toBe(before);
+    await stageDialog(app).getByRole('button', { name: app.t('Next song') }).or(stageDialog(app).getByRole('button', { name: app.t('Next'), exact: true })).first().click();
+    await expect(app.page.getByRole('status').filter({ hasText: /offline|internet/i }).first(), 'with the next song, the bar').toBeVisible();
+    await context.setOffline(false);
+  });
+
   test.describe('as member', () => {
     test.use({ role: 'member' });
 
@@ -135,7 +157,7 @@ test.describe('No signal in Stage mode: the offline bar', () => {
       test.slow();
       await stageWithoutSignal(app, context);
       await openFirstSong(app);
-      await expectBarAbove(app, app.t('You’re offline · showing cached info'), 'before any change');
+      await expectBarAbove(app, app.t('You’re offline · showing saved info'), 'before any change');
 
       const writeNote = async (body: string) => {
         await stageDialog(app).getByRole('button', { name: app.t('Add note') }).first().click();
@@ -154,7 +176,7 @@ test.describe('No signal in Stage mode: the offline bar', () => {
       await expectBarAbove(app, waitingText(app, 1), 'one note waiting');
       await writeNote('Watch the drummer for the stop');
       await expectBarAbove(app, waitingText(app, 2), 'two notes waiting');
-      await expect(bar(app, app.t('You’re offline · showing cached info'))).toHaveCount(0);
+      await expect(bar(app, app.t('You’re offline · showing saved info'))).toHaveCount(0);
       await app.check('stage offline, the bar counts the notes');
 
       // The signal is back: the notes go out by themselves and the bar leaves.
@@ -164,7 +186,7 @@ test.describe('No signal in Stage mode: the offline bar', () => {
           (n) => n.body === 'Capo 2 on the last chorus' || n.body === 'Watch the drummer for the stop',
         ).length;
       await expect.poll(sent, { timeout: 15_000 }).toBe(2);
-      await expect(app.page.getByRole('status').filter({ hasText: app.t('You’re offline · showing cached info').split('·')[0].trim() })).toHaveCount(0, { timeout: 15_000 });
+      await expect(app.page.getByRole('status').filter({ hasText: app.t('You’re offline · showing saved info').split('·')[0].trim() })).toHaveCount(0, { timeout: 15_000 });
     });
   });
 });

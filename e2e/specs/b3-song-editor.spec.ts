@@ -23,8 +23,15 @@ async function shot(app: App, info: TestInfo, name: string) {
 async function menusFit(app: App, buttons: Locator[]) {
   for (const button of buttons) {
     await expect(button).toBeInViewport({ ratio: 0.99 });
-    // Its label inside it, not spilling over the next button.
-    expect(await button.evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(1);
+    // Its words inside it, not spilling over the next button. (The words themselves: a small button's 44 px tap reaches around it on purpose.)
+    const spill = await button.evaluate((b) => {
+      const words = document.createRange();
+      words.selectNodeContents(b);
+      const box = b.getBoundingClientRect();
+      const inside = [...words.getClientRects()].filter((r) => r.width > 0);
+      return Math.max(0, ...inside.map((r) => Math.max(box.left - r.left, r.right - box.right)));
+    });
+    expect(spill).toBeLessThanOrEqual(1);
   }
 }
 

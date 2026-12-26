@@ -1,6 +1,6 @@
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
-import { escapeRe, openCreate } from '../support/flows';
+import { escapeRe, offerNextWeek, openCreate, openRow } from '../support/flows';
 import { proposal } from './proposal.model.ts';
 import { builderTitle, closePoll, dbPoll, JONAH, lockedToast, lockInTopPick, ME, openPoll, pollRow, pollSheet, publishBtn, reachable, toPolls } from './poll.steps.ts';
 import { stepsFor } from './steps.ts';
@@ -219,12 +219,13 @@ export const proposalSteps = stepsFor(proposal, {
         await openSheet(app);
         await pollSheet(app, TOPIC).getByRole('button', { name: app.t('Build poll from proposal') }).click();
       }
+      await expect(publishBtn(app)).toBeVisible();
+      await openRow(app, 'Name and notes');
       await expect(builderTitle(app)).toBeVisible();
       await app.settle();
     },
     PUBLISH: async ({ app }) => {
-      await app.page.getByRole('group', { name: app.t('Week of'), exact: true }).getByRole('button', { name: app.t('Next week'), exact: true }).click();
-      await app.page.getByRole('button', { name: app.t('Add selected days to poll') }).click();
+      await offerNextWeek(app, [0, 1, 2, 3]);
       await publishBtn(app).click();
       await app.settle();
     },

@@ -117,7 +117,7 @@ import { ChordEditor, closeChordEditor } from "@/app/components/songs/ChordEdito
 import { PersonalLayerSheets } from "@/app/components/songs/PersonalLayer";
 import { openSongSuggestions, closeSongSuggestions, closeSuggestChange, songSuggestionsOpen, type SuggestionsScreen } from "@/lib/services/songSuggestions";
 import type { PageInFrontRef } from "@/app/nav/useBeneath";
-import { REPERTOIRE_LIST, openSongAt, type SongTarget } from "@/lib/songEdit";
+import { REPERTOIRE_LIST, openSongAt, type SetlistPlace, type SongTarget } from "@/lib/songEdit";
 import { setSongPageOpener } from "@/lib/practiceOpen";
 import { closeLyrics } from "@/lib/lyrics";
 import { ReceivedChartSheet } from "@/app/components/rehearsal/ReceivedChartSheet";
@@ -154,6 +154,7 @@ import { ResidencyScreen } from "@/app/components/residency/ResidencyScreen";
 import { showAppToast } from "@/lib/appToast";
 import { CREATE_BAND_EVENT } from "@/lib/createBandAsk";
 import { closeLyricsToLeave, formTakesAll, useMusicCovered, useMusicHost } from "@/lib/musicPlace";
+import { onWebBack } from "@/lib/webBack";
 import { deleteBandEvent, deleteLinkedQuotes } from "@/lib/services/eventDelete";
 import { QuoteLeftSheet } from "@/app/components/event/QuoteLeftSheet";
 import { DeputyGigsScreen } from "@/app/components/deputy/DeputyGigsScreen";
@@ -2102,6 +2103,8 @@ export default function AuthenticatedApp() {
 
   // "Review payouts" (Home's payouts due): open the gig on its Fee & payouts sheet.
   const [feeOnOpen, setFeeOnOpen] = useState<string | null>(null);
+  /** Back from a song opened from a gig's setlist: that setlist again. */
+  const [setlistOnOpen, setSetlistOnOpen] = useState<(SetlistPlace & { eventId: string }) | null>(null);
   const handleReviewPayouts = useCallback((eventDbId: string) => {
     setFeeOnOpen(eventDbId);
     void navigateToEvent(eventDbId);
@@ -2182,7 +2185,7 @@ export default function AuthenticatedApp() {
     [askBandFor],
   );
   /** A song on its own page (Repertoire 2.0) from a gig, Home or To practice: the Repertoire comes in front with it, and its Back is where it was opened from. */
-  const openSongPageFrom = (bandId: string | null | undefined, target: SongTarget) =>
+  const openSongPageFrom = (bandId: string | null | undefined, target: SongTarget, onBack?: () => void) =>
     inItemBand(bandId, 'open it', async () => {
       // A band just switched to: let it render first, as a notification does.
       if (bandId && bandId !== realBand?.id) await new Promise((r) => setTimeout(r, 150));
@@ -2194,12 +2197,12 @@ export default function AuthenticatedApp() {
       nav.openHub('repertoire', undefined, { again: true });
       const inFront = nav.now().stack.length > from.stack.length;
       if (inFront && reopen) reopensRef.current.push({ depth: from.stack.length, place: placeKey(topOf(from)), goes, left: true, open: reopen });
-      openSongAt({ ...target, page: true, back: inFront ? () => nav.close('repertoire') : (reopen ?? undefined) });
+      openSongAt({ ...target, page: true, back: inFront ? () => { onBack?.(); nav.close('repertoire'); } : (reopen ?? undefined) });
     });
   const openSongPageFromRef = useRef(openSongPageFrom);
   openSongPageFromRef.current = openSongPageFrom;
   useEffect(() => {
-    setSongPageOpener((s) => void openSongPageFromRef.current(s.bandId, { id: s.id, title: s.title }));
+    setSongPageOpener((s) => void openSongPageFromRef.current(s.bandId, { id: s.id, title: s.title, practise: true }));
     return () => setSongPageOpener(null);
   }, []);
   const askBandForRef = useRef(askBandFor);
@@ -2396,8 +2399,9 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "repertoire") {
         closeLayersFor("view");
         setShowSetlistManager(true);
-        // Its list, not the song or setlist left open there. One asked for: the Repertoire opens it (useSpotAsk).
-        if (!d.focus) window.dispatchEvent(new Event(REPERTOIRE_LIST));
+        // Its list, not the song or setlist left open there. One asked for: the Repertoire opens it (useSpotAsk),
+        // or has it already (openSongAt): already loaded, it takes the song before this line runs.
+        if (!d.focus && !d.song) window.dispatchEvent(new Event(REPERTOIRE_LIST));
       } else if (d.screen === "newGig") {
         // "Add a gig" in the quiet band reminder email (230): the new gig form.
         if (isAdminRef.current) {
@@ -2413,8 +2417,11 @@ export default function AuthenticatedApp() {
         // The repertoire beneath (the leading page on the open Duo / iPad),
         // the suggestion on top.
         closeLayersFor("view");
+        // Not there already: it leaves with the suggestion, so one Back is enough (12-25).
+        const at = nav.now();
         setShowSetlistManager(true);
-        openSongSuggestions(d.suggestionId ? { suggestionId: String(d.suggestionId) } : {});
+        const withIt = nav.now().stack.length !== at.stack.length || placeKey(topOf(nav.now())) !== placeKey(topOf(at));
+        openSongSuggestions(d.suggestionId ? { suggestionId: String(d.suggestionId), ...(withIt ? { leave: () => setShowSetlistManager(false) } : {}) } : {});
       } else if (d.screen === "deputyGigs") {
         closeLayersFor("view");
         setShowDeputyGigs(true);
@@ -4151,18 +4158,11 @@ export default function AuthenticatedApp() {
   }, [isNative]);
 
   // Web build: the browser's Back closes the top layer like Android Back,
-  // through one history entry kept on top while the app is open; with
-  // nothing left to close it leaves as usual.
+  // through the history entries webBack.ts keeps on top; with nothing left
+  // to close it leaves as usual.
   useEffect(() => {
     if (isNative) return;
-    const arm = () => window.history.pushState({ ...(window.history.state || {}), bwBack: true }, "");
-    if (!window.history.state?.bwBack) arm();
-    const onPop = () => {
-      if (backChainRef.current("web")) arm();
-      else window.history.back();
-    };
-    window.addEventListener("popstate", onPop);
-    return () => window.removeEventListener("popstate", onPop);
+    return onWebBack(() => backChainRef.current("web"));
   }, [isNative]);
 
   const handleEventEdit = async () => {
@@ -7602,6 +7602,7 @@ export default function AuthenticatedApp() {
                 refetchEvents();
               }}
               carry={pollCarry}
+              existingEvents={events}
               onScheduleDirectly={scheduleDirectlyFromPoll}
               onShowToast={(msg, type) => setSaveToast({ message: msg, type })}
             />
@@ -7906,6 +7907,8 @@ export default function AuthenticatedApp() {
             // Over the gig, which stays with its edits beneath (review H2).
             onOpenResidency={(seriesId: string) => nav.openHub('residency', { seriesId, bandId: selectedEvent.band_id }, { over: true })}
             startInStage={!!stageOnOpen && stageOnOpen === selectedEvent.eventId}
+            startOnSetlist={setlistOnOpen?.eventId === selectedEvent.eventId ? setlistOnOpen : null}
+            onSetlistShown={() => setSetlistOnOpen(null)}
             startOnFee={!!feeOnOpen && feeOnOpen === selectedEvent.eventId}
             startOnLivePack={!!livePackOnOpen && livePackOnOpen === selectedEvent.eventId}
             currentUserId={user?.id}
@@ -7938,9 +7941,9 @@ export default function AuthenticatedApp() {
             // in front (sheets over it close); closing it comes back to the gig.
             onOpenSong={
               !selectedEvent.band_id || realBands.some((b) => b.id === selectedEvent.band_id)
-                ? (target) =>
+                ? (target, from) =>
                     // The song itself, in the gig's setlist (Repertoire 2.0): its Back is this gig.
-                    target.page ? openSongPageFrom(selectedEvent.band_id, { setlistId: selectedEvent.setlistId, ...target }) :
+                    target.page ? openSongPageFrom(selectedEvent.band_id, { setlistId: selectedEvent.setlistId, ...target }, from && selectedEvent.eventId ? () => setSetlistOnOpen({ ...from, eventId: selectedEvent.eventId! }) : undefined) :
                     inItemBand(selectedEvent.band_id, "open it", async () => {
                       // A band just switched to: let it render first, as a notification does.
                       if (selectedEvent.band_id && selectedEvent.band_id !== realBand?.id) await new Promise((r) => setTimeout(r, 150));

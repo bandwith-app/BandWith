@@ -3,13 +3,16 @@ import { test, expect, type App } from '../fixtures';
 import { EVENT_IDS } from '../support/event';
 import { eventOption, openCreate, SEED, systemBack } from '../support/flows';
 import { FOCUS, isLaptop, openWithFocusSongs, type SeedNote } from '../support/live';
-import { caseShot, serveTrack, steadyClock } from '../support/practice';
-import { openRepertoire, openSong, playRecording, songPage } from '../support/songs';
+import { caseShot, inMenus, leaveSong, openSetlist, playButton, playing, practise, pressPlay, serveTrack, setlistOf, steadyClock } from '../support/practice';
+import { openRepertoire, openSong, openSongOptions, songAction, songPage } from '../support/songs';
 
 /**
  * Leaving Practice stops the music (owner, 12-22): from the menu, a notification or a gig, the song went on
  * under the page that opened, its player over that page or beneath a panel. Now it stops, the page opens,
  * and a notice offers Resume: the same page, song and point.
+ *
+ * In 2.0 Practice is the song's own page, with its player in it; closed, a setlist plays on over its own page
+ * in the small player, a song only over the list beside it (two columns).
  */
 
 type SongRow = Record<string, unknown> & { id: string; title: string; audio_url?: string | null };
@@ -18,22 +21,13 @@ const SET = 'Rooftop set';
 /** Rooftop set with a recording on every song, Ferry Lights first. */
 async function prepare(app: App) {
   await serveTrack(app);
-  await app.editDb((db) => {
-    const songs = db.songs as SongRow[];
-    const setlist = (db.setlists as { id: string; name: string; song_count?: number }[]).find((x) => x.name === SET)!;
-    const of = (title: string) => songs.find((s) => s.title === title)!;
+  await setlistOf(app, SET, ['Ferry Lights', 'Valerie'], (of) => {
     of('Valerie').audio_url = of('Ferry Lights').audio_url;
-    db.setlist_songs = [
-      ...(db.setlist_songs as { setlist_id: string }[]).filter((x) => x.setlist_id !== setlist.id),
-      ...['Ferry Lights', 'Valerie'].map((title, i) => ({ id: `row-${i}`, setlist_id: setlist.id, song_id: of(title).id, position: i + 1, set_number: 1, notes: null, created_at: '2026-11-01T12:00:00.000Z' })),
-    ];
-    setlist.song_count = 2;
   });
   await steadyClock(app);
 }
 
 const mini = (app: App) => app.page.getByRole('region', { name: app.t('Now playing') });
-const reader = (app: App) => app.page.locator('.bw-fold-reader').filter({ visible: true });
 const notice = (app: App) => app.page.locator('.bw-toast').filter({ has: app.page.getByRole('button', { name: app.t('Resume'), exact: true }) });
 const resume = (app: App) => notice(app).getByRole('button', { name: app.t('Resume'), exact: true });
 const twoPane = (app: App) => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
@@ -59,30 +53,13 @@ const goTo = async (app: App, tab: 'Home' | 'Calendar', screen: Record<string, u
 };
 const goHome = (app: App) => goTo(app, 'Home', { screen: 'home' });
 const goCalendar = (app: App) => goTo(app, 'Calendar', { screen: 'event' });
-/** From a song's page to the Repertoire's list (one page at a time). */
-const backToList = (app: App) =>
-  // On the Duo it is in the strip at the side.
-  app.page.getByRole('button', { name: new RegExp(`^(${app.t('Go back')}|${app.t('Back')}|${app.t('Back to repertoire')})`) }).filter({ visible: true }).last().click();
-const closeReader = async (app: App) => {
-  await reader(app).getByRole('button', { name: new RegExp(`^(${app.t('Close lyrics')}|${app.t('Close')})$`) }).first().click();
-  await expect(reader(app)).toHaveCount(0);
-};
 
-/** Repertoire → Setlists → Rooftop set → Practice setlist, its lyrics closed, 12 seconds in. */
+/** Repertoire → Setlists → Rooftop set → Play setlist, its song closed, 12 seconds in. */
 async function practiseSetlist(app: App) {
-  await openRepertoire(app);
-  await app.page
-    .getByRole('tab', { name: new RegExp(`^${app.t('Setlists')}`) })
-    .or(app.page.getByRole('button', { name: new RegExp(`^${app.t('Setlists')}`) }))
-    .filter({ visible: true })
-    .first()
-    .click();
-  await app.settle();
-  await app.page.getByRole('button').filter({ hasText: SET, visible: true }).first().click();
-  await app.settle();
-  await setlistPage(app).getByRole('button', { name: app.t('Practice setlist') }).click();
-  await expect(reader(app)).toBeVisible();
-  await closeReader(app);
+  await openSetlist(app, SET);
+  await setlistPage(app).getByRole('button', { name: app.t('Play setlist'), exact: true }).click();
+  await playing(app);
+  await leaveSong(app);
   await expect(mini(app)).toContainText('Ferry Lights');
   await mini(app).getByRole('slider').fill('12');
 }
@@ -141,7 +118,8 @@ test('a setlist practiced, then another section: it stops, and Resume brings it 
   await expect(setlistPage(app).getByTestId('practiced-row')).toHaveCount(1);
   expect(await seconds(app)).toBeGreaterThanOrEqual(12);
   expect(await seconds(app)).toBeLessThan(39);
-  await expect(reader(app)).toHaveCount(0);
+  // Its song was closed: it stays closed.
+  await expect(songPage(app)).toHaveCount(0);
   await app.settle();
   await caseShot(app, info.project.name, 'practice-leave-3-resumed');
   // It is the page's again: the next song plays, and leaving stops it once more.
@@ -152,16 +130,13 @@ test('a setlist practiced, then another section: it stops, and Resume brings it 
   await app.check('Home, after the music stopped');
 });
 
-test('a gig from a notification, then Back: each one leaves; the lyrics open at the time come back @smoke', async ({ app }) => {
+test('a gig from a notification, then Back: each one leaves; the song open at the time comes back playing @smoke', async ({ app }) => {
   test.slow();
   await prepare(app);
   const two = await twoPane(app);
-  await openRepertoire(app);
-  await openSong(app, 'Ferry Lights');
-  await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).filter({ visible: true }).first().click();
-  await expect(reader(app)).toBeVisible();
+  await practise(app, 'Ferry Lights');
 
-  // A gig from a notification, over the lyrics: on one page it stops there.
+  // A gig from a notification, over the song: on one page it stops there.
   await push(app, { screen: 'event', eventId: EVENT_IDS.weeklyRehearsal });
   if (two) {
     // Two columns: the Repertoire is still on screen, so it goes on, its player over the list.
@@ -171,41 +146,39 @@ test('a gig from a notification, then Back: each one leaves; the lyrics open at 
     expect(box.x + box.width).toBeLessThanOrEqual(gig.x + 1);
     await goHome(app);
   }
-  await stopped(app, 'Practice stopped');
+  await stopped(app, 'Music stopped');
   await resume(app).click();
-  await expect(two ? mini(app) : reader(app)).toContainText('Ferry Lights');
+  if (two) await expect(mini(app)).toContainText('Ferry Lights');
+  else await playing(app);
   await expect(app.page.locator('.bw-event-detail').filter({ visible: true })).toHaveCount(two ? 1 : 0);
   if (two) return;
 
   // A sheet over the page is not another page.
-  await closeReader(app);
-  await expect(mini(app)).toContainText('Ferry Lights');
-  await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
-  await app.settle();
-  await expect(mini(app).getByRole('button', { name: app.t('Pause') })).toHaveCount(1);
+  await openSongOptions(app);
+  await expect(playButton(app)).toHaveAttribute('data-play', 'playing');
   await app.page.keyboard.press('Escape');
   await app.settle();
   // Back to the list: another page of the Repertoire.
-  await backToList(app);
-  await stopped(app, 'Practice stopped');
+  await leaveSong(app);
+  await stopped(app, 'Music stopped');
   await resume(app).click();
   await expect(songPage(app)).toBeVisible();
-  await expect(mini(app)).toContainText('Ferry Lights');
+  await playing(app);
 });
 
 test('a song played on its own: "Music stopped"; paused before leaving, nothing is said @smoke', async ({ app }) => {
   test.slow();
   await prepare(app);
-  await openRepertoire(app);
-  await openSong(app, 'Ferry Lights');
-  await playRecording(app);
-  await expect(mini(app)).toContainText('Ferry Lights');
+  await practise(app, 'Ferry Lights');
+  // One player on screen: the page's own.
+  await expect(mini(app)).toHaveCount(0);
   await goHome(app);
   await stopped(app, 'Music stopped');
   await resume(app).click();
   await expect(songPage(app)).toBeVisible();
-  await expect(mini(app)).toContainText('Ferry Lights');
-  await mini(app).getByRole('button', { name: app.t('Pause') }).click();
+  await playing(app);
+  await pressPlay(app);
+  await expect(playButton(app)).toHaveAttribute('data-play', 'paused');
   await goHome(app);
   await app.settle();
   await expect(mini(app)).toHaveCount(0);
@@ -274,84 +247,82 @@ test('a form from the + menu: beside the list it plays on; a new gig takes the w
   await mini(app).getByRole('button', { name: app.t('Pause') }).click({ trial: true });
 });
 
-/** Left with its lyrics open, then Resume: they are in front of `page`, a tap reaches them, and Back closes them first. */
-async function lyricsBackOver(app: App, page: Locator) {
-  await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-  await expect(reader(app)).toBeVisible();
+/** Left with its song open, then Resume: it is in front, playing, and a tap reaches its Back. */
+async function songBackInFront(app: App) {
   await push(app, { screen: 'newGig' });
   await stopped(app, /./);
   await resume(app).click();
-  await expect(reader(app)).toBeVisible();
+  await expect(songPage(app)).toBeVisible();
+  await playing(app);
   await app.settle();
   // A page may still go above what appears in its first moments (raiseLayer.ts, 1.5 s).
   await app.page.waitForTimeout(1700);
-  await reader(app).getByRole('button', { name: new RegExp(`^(${app.t('Close lyrics')}|${app.t('Close')})$`) }).first().click({ trial: true });
-  await systemBack(app);
-  await expect(reader(app)).toHaveCount(0);
-  await expect(page).toBeVisible();
-  await expect(mini(app)).toHaveCount(1);
+  await inMenus(app, () => playButton(app).click({ trial: true, timeout: 3_000 }));
   await expect(notice(app)).toHaveCount(0);
 }
 
-test('a song left with its lyrics open: Resume brings them back in front, Back closes them first @smoke', async ({ app }) => {
+test('a song left playing: Resume brings its page back in front, playing @smoke', async ({ app }) => {
   test.slow();
   await prepare(app);
-  await openRepertoire(app);
-  await openSong(app, 'Ferry Lights');
-  await playRecording(app);
-  await expect(mini(app)).toContainText('Ferry Lights');
-  await lyricsBackOver(app, songPage(app));
+  await practise(app, 'Ferry Lights');
+  await songBackInFront(app);
 });
 
-test('a setlist left with its lyrics open: Resume brings them back in front of its page; closed by hand, they stay closed @smoke', async ({ app }) => {
+test('a setlist left with its song open: Resume brings it back in front of its page, Back closes it first; closed by hand, it stays closed @smoke', async ({ app }) => {
   test.slow();
   await prepare(app);
   await practiseSetlist(app);
-  await lyricsBackOver(app, setlistPage(app));
+  await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
+  await playing(app);
+  await songBackInFront(app);
+  await systemBack(app);
+  await expect(songPage(app)).toHaveCount(0);
+  await expect(setlistPage(app)).toBeVisible();
+  await expect(mini(app)).toHaveCount(1);
   // Closed and left at once: the player comes back alone.
   await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-  await expect(reader(app)).toBeVisible();
-  await reader(app).getByRole('button', { name: new RegExp(`^(${app.t('Close lyrics')}|${app.t('Close')})$`) }).first().click();
+  await playing(app);
+  await leaveSong(app);
   await push(app, { screen: 'newGig' });
   await stopped(app, 'Practice stopped');
   await resume(app).click();
   await expect(mini(app)).toContainText('Ferry Lights');
-  await expect(reader(app)).toHaveCount(0);
+  await expect(songPage(app)).toHaveCount(0);
   await mini(app).getByRole('button', { name: app.t('Pause') }).click({ trial: true });
 });
 
-test('two columns: with the lyrics open, another setlist or song tapped in the list opens in front @smoke', async ({ app }) => {
+test('two columns: with its song open, another setlist tapped in the list opens in front @smoke', async ({ app }) => {
   test.slow();
-  test.skip(!(await twoPane(app)), 'One page at a time: the lyrics take the whole screen.');
+  test.skip(!(await twoPane(app)), 'One page at a time: the song takes the whole screen.');
   await prepare(app);
   await practiseSetlist(app);
   const OTHER = 'Weekly rehearsal';
   // In the Repertoire's list: Home, behind it, has a "Weekly rehearsal" of its own.
   const row = (name: string) => app.page.getByTestId('repertoire-hub').getByRole('button').filter({ hasText: name, visible: true }).first();
-  const lyrics = async () => {
+  const open = async () => {
     await mini(app).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-    await expect(reader(app)).toBeVisible();
+    await playing(app);
     await app.settle();
   };
   const inFront = async (name: string) => {
-    await expect(reader(app)).toHaveCount(0);
+    await expect(songPage(app)).toHaveCount(0);
     const page = app.page.locator('.bw-pane-detail').filter({ hasText: name, visible: true }).last();
     // In front, not only there: a tap reaches it. (Its Options are in the rail on the Duo as a book.)
     await page.getByRole('heading', { name, exact: true }).first().click({ trial: true });
     // The song plays on, in the small player.
     await expect(mini(app).getByRole('button', { name: app.t('Pause') })).toHaveCount(1);
   };
-  await lyrics();
+  await open();
   await row(OTHER).click();
   await inFront(OTHER);
-  // The same once Resume has brought the lyrics back.
+  // The same once Resume has brought the song back.
   await row(SET).click();
   await expect(setlistPage(app)).toBeVisible();
-  await lyrics();
+  await open();
   await push(app, { screen: 'newGig' });
   await stopped(app, 'Practice stopped');
   await resume(app).click();
-  await expect(reader(app)).toContainText('Ferry Lights');
+  await playing(app);
   await app.settle();
   await row(OTHER).click();
   await inFront(OTHER);
@@ -404,7 +375,11 @@ test('a suggestion heard, then Home: Resume opens that same suggestion @smoke', 
 /** A note from last week's rehearsal on a song with a recording, for me. */
 const NOTES: SeedNote[] = [{ id: '20000000-0000-4000-8000-000000000b09', song: FOCUS[0], preset: 'tempo', body: 'Tempo: 96', forMe: true, byOther: true, daysBefore: 7 }];
 
-test('To practice: the lyrics closed, it plays on over that list; closed, it stops; Resume brings it back @smoke', async ({ app }) => {
+/**
+ * The song opens on its own page now, and closed it is closed: the music that used to play on over the
+ * To practice list stops there, as for any song left for a list, and Resume opens the song again.
+ */
+test('To practice: a song played from its list; Back is that list, and it stops; Resume brings the song back @smoke', async ({ app }) => {
   test.slow();
   await openWithFocusSongs(app, undefined, NOTES);
   await serveTrack(app);
@@ -421,23 +396,15 @@ test('To practice: the lyrics closed, it plays on over that list; closed, it sto
   await app.settle();
   const list = app.page.getByRole('dialog', { name: app.t('To practice'), exact: true });
   await list.getByRole('button', { name: app.t('Open {title}', { title: FOCUS[0] }) }).click();
-  await expect(reader(app)).toBeVisible();
-  // Practice plays the recording; Play beside it only moves the words.
-  await reader(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}\\s*\\d`) }).filter({ visible: true }).first().click();
-  await expect(app.page.getByRole('region', { name: app.t('Practice player') })).toBeVisible();
-  await closeReader(app);
-  await expect(mini(app)).toContainText(FOCUS[0]);
-  await app.settle();
-  // Over its own list, never over Home beside it.
-  const [player, page] = [(await mini(app).boundingBox())!, (await list.boundingBox())!];
-  expect(player.x).toBeGreaterThanOrEqual(page.x - 1);
-  expect(player.x + player.width).toBeLessThanOrEqual(page.x + page.width + 1);
-  await systemBack(app);
-  await stopped(app, 'Practice stopped');
-  await resume(app).click();
+  await expect(songPage(app)).toBeVisible();
+  await pressPlay(app);
+  await playing(app);
+  await leaveSong(app);
   await expect(list).toBeVisible();
-  await expect(mini(app)).toContainText(FOCUS[0]);
-  await lyricsBackOver(app, list);
+  await stopped(app, 'Music stopped');
+  await resume(app).click();
+  await expect(songPage(app).getByRole('heading', { level: 1 })).toHaveText(FOCUS[0]);
+  await playing(app);
 });
 
 test('a song just deleted, then another one left: Undo and Resume both answer @smoke', async ({ app }) => {
@@ -453,18 +420,14 @@ test('a song just deleted, then another one left: Undo and Resume both answer @s
     window.setTimeout = ((f: TimerHandler, ms?: number, ...rest: unknown[]) => real(f, ms === 10_000 ? 60_000 : ms, ...rest)) as typeof window.setTimeout;
   });
   await openRepertoire(app);
-  await openSong(app, spare.title);
-  await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
-  // Its name goes on with its hint, "You can undo for 10 seconds".
-  await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: new RegExp(`^${app.t('Delete')}`) }).click();
-  await app.settle();
+  await songAction(app, spare.title, 'Delete');
   const undo = app.page.getByRole('button', { name: app.t('Undo'), exact: true }).filter({ visible: true });
   await expect(undo).toHaveCount(1);
   await openSong(app, 'Ferry Lights');
-  await playRecording(app);
-  await expect(mini(app)).toContainText('Ferry Lights');
+  await pressPlay(app);
+  await playing(app);
   // Back to the list: leaving the Repertoire itself would finish the delete, and its Undo would go.
-  await backToList(app);
+  await leaveSong(app);
   await stopped(app, 'Music stopped');
   await app.settle();
   await undo.click({ trial: true });
@@ -476,9 +439,7 @@ test('the Duo folded with a gig open over the song: the list it played over is g
   test.skip(!book || !(await twoPane(app)), 'needs the Duo open on two pages');
   test.slow();
   await prepare(app);
-  await openRepertoire(app);
-  await openSong(app, 'Ferry Lights');
-  await playRecording(app);
+  await practise(app, 'Ferry Lights');
   await push(app, { screen: 'event', eventId: EVENT_IDS.weeklyRehearsal });
   await expect(mini(app)).toContainText('Ferry Lights');
   await app.page.setViewportSize({ width: 466, height: 678 });

@@ -32,14 +32,14 @@ describe('the inbox opens the RSVP sheet with the answer chosen', () => {
   it('Going: the sheet opens with Going chosen', () => {
     const onOpenRSVP = vi.fn<(n: unknown, preset?: string) => void>();
     open(onOpenRSVP);
-    fireEvent.click(screen.getByRole('button', { name: 'Going' }));
+    fireEvent.click(screen.getByRole('button', { name: "I'm in" }));
     expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'confirmed');
   });
 
   it("Can't make it: the sheet opens with Can't make it chosen", () => {
     const onOpenRSVP = vi.fn<(n: unknown, preset?: string) => void>();
     open(onOpenRSVP);
-    fireEvent.click(screen.getByRole('button', { name: "Can't make it" }));
+    fireEvent.click(screen.getByRole('button', { name: "I can't" }));
     expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'declined');
   });
 
@@ -47,7 +47,7 @@ describe('the inbox opens the RSVP sheet with the answer chosen', () => {
     lineup.value = answered(status);
     const onOpenRSVP = vi.fn<(n: unknown, preset?: string) => void>();
     open(onOpenRSVP);
-    fireEvent.click(screen.getByRole('button', { name: 'Change your answer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
     expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), preset);
   });
 });
