@@ -3395,6 +3395,7 @@ const dict: Dictionary = {
   "Continue editing": "Continua a modificare",
   "No date yet": "Nessuna data",
   "No venue yet": "Nessun locale",
+  "No venue": "Nessun locale",
   "Saved {time}": "Salvata {time}",
   "Choose band": "Scegli la band",
   "Pick the band this rehearsal proposal is for.": "Scegli la band per cui è questa proposta di prova.",
