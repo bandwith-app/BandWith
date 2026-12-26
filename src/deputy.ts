@@ -591,7 +591,7 @@ function demoSeries(): View {
 function demoBooked(): View {
   return {
     ...demoSeries(), status: 'available', fee: 180, event_title: 'Rooftop Session', event_type: 'gig', end_time: '23:00:00', load_in_time: '17:00:00', soundcheck_time: '18:00:00',
-    venue_name: 'Harbor Hall', venue_city: 'Brooklyn', for_title: null, repeats: null, new_date: false, notes: 'All black. The opener is in E♭ tonight.',
+    venue_name: 'Harbor Hall', venue_city: 'Brooklyn', for_title: null, repeats: undefined, new_date: false, notes: 'All black. The opener is in E♭ tonight.',
     setlist: [
       { title: 'Paper Boats', artist: 'June Calloway', key: 'Eb', bpm: 96, set: 1 },
       { title: 'Harbor Lights', artist: 'Nora Whitfield', key: 'F#m', bpm: 88, set: 1 },
