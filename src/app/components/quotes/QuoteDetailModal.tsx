@@ -405,7 +405,11 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 aria-haspopup="menu"
                 aria-expanded={!!menuAnchor}
                 aria-controls={menuAnchor ? menuId : undefined}
-                onClick={(e) => setMenuAnchor((open) => (open ? null : (e.currentTarget as HTMLElement)))}
+                onClick={(e) => {
+                  // Read now: React may run the updater once the tap is over (the quote is still loading), when the event has no button any more.
+                  const button = e.currentTarget as HTMLElement;
+                  setMenuAnchor((open) => (open ? null : button));
+                }}
               />
             </div>
 
