@@ -15,6 +15,7 @@ import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { HoldButton, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
+import { QuietLiveRow } from './QuietLive';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
 import { DotLine, KeyTag } from '@/app/components/songs/reading/SetKey';
@@ -458,7 +459,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         ? t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.')
         : t('The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.')}
     </p>
-  ) : null;
+  ) : <QuietLiveRow className="pb-2" regia={regia} started={active} />;
 
   const listFoot = (
     <div className="flex flex-col gap-2 shrink-0 pt-2 border-t border-white/15">

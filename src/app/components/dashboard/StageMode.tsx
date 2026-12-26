@@ -35,6 +35,7 @@ import { setStatusBarTone } from '@/lib/systemBars';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { exitBrowserFullScreen, requestBrowserFullScreen, setStageSongOnly, useBrowserFullScreenExit, useLiveOwnsScreen, useStageBarHidden, useStageFullScreen, useStageSongOnly } from '@/lib/stageChrome';
 import { StageResumeLine } from './StageResumeLine';
+import { QuietLiveRow } from './QuietLive';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { StageSongOnly } from './StageSongOnly';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
@@ -1614,6 +1615,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               accent={accentColor}
             />
           )}
+          {live && !regiaFull && <QuietLiveRow className="pb-2" regia={regia} started={setUnderWay || regiaPlaying || countUi.counting || playheadHere || (!!session && session.status !== 'idle')} />}
           {regiaBar && !regiaInOptions && !regiaInDeck && regiaBar}
           {/* (Live v2, a song open: in the transport instead, so the track's start moves no word.) */}
           {regia?.nowPlaying && live && !v2Song && (
