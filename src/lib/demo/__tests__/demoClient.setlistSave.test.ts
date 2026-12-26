@@ -44,3 +44,16 @@ describe('demo: a setlist saved in one go (188) checks who sings what like the a
     expect(res.data).toMatchObject({ saved: false, conflict: true });
   });
 });
+
+describe('demo: the keys go in with the songs (340)', () => {
+  it('a key sent is written, null takes it off, not sent it stays; the answer has them only then', async () => {
+    const { client, rows, setlistId } = await setup();
+    const save = async (songs: object[]) => (await client.rpc('bw_save_setlist_songs', { p_setlist_id: setlistId, p_songs: songs })).data.rows as { key?: string | null }[];
+    const [a, b] = rows.map((r) => ({ id: r.id, song_id: r.song_id }));
+    expect((await save([{ ...a, key: 'Bb' }, { ...b, key: 'E' }])).map((r) => r.key)).toEqual(['Bb', 'E']);
+    expect((await save([{ ...b, key: null }, a])).map((r) => r.key)).toEqual([null, 'Bb']);
+    expect((await save([a, b])).some((r) => 'key' in r)).toBe(false);
+    const { data } = await client.from('setlist_songs').select('*').eq('setlist_id', setlistId);
+    expect((data as { id: string; key?: string | null }[]).find((r) => r.id === a.id)?.key).toBe('Bb');
+  });
+});

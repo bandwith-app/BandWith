@@ -307,7 +307,7 @@ marker(m, f, txt) AS (VALUES
   ('187', 'bw_quote_link_message', 'WHERE a.link_id = v_link.id AND a.kind = ''client_message'' AND a.created_at > now() - interval ''1 hour'';'),
   ('187', 'bw_quote_link_set_outcome', 'WHERE e.id = public.bw_quote_gig_id(p_quote_id)'),
   ('187', 'bw_quote_link_set_outcome', 'PERFORM 1 FROM public.quotes q WHERE q.id = p_quote_id FOR UPDATE;'),
-  ('188', 'bw_save_setlist_songs', 'AS k(id uuid, song_id uuid, pos int, set_number int, has_notes boolean, notes text)'),
+  ('188', 'bw_save_setlist_songs', 'AS k(id uuid, song_id uuid, pos int, set_number int, has_notes boolean, notes text'),
   ('188', 'bw_save_setlist_songs', 'FROM jsonb_to_recordset(v_plan) AS k(id uuid, pos int)'),
   ('188', 'bw_save_setlist_songs', 'FROM n JOIN prev p ON p.id = n.want AND p.song_id = n.song_id'),
   ('188', 'bw_save_setlist_songs', 'v_exp := CASE WHEN jsonb_typeof(p_expected -> ''songs'') = ''array'' THEN p_expected -> ''songs'' ELSE ''[]''::jsonb END;'),
@@ -636,7 +636,8 @@ marker(m, f, txt) AS (VALUES
   ('337', 'bw_song_updated_write', 'AND g.status IN (''accepted'', ''accepted_edited'') AND g.reviewed_at > p_since - interval ''1 minute'')'),
   ('337', 'bw_song_news_text', 'L’ha suggerito {who} e ora è nel repertorio.'),
   ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes'''),
-  ('338', 'bw_trg_event_paid_amount', 'greatest(NEW.deposit_amount, (SELECT max(l.deposit_received_amount) FROM public.quote_links l')
+  ('338', 'bw_trg_event_paid_amount', 'greatest(NEW.deposit_amount, (SELECT max(l.deposit_received_amount) FROM public.quote_links l'),
+  ('340', 'bw_save_setlist_songs', 'key = CASE WHEN k.has_key THEN k.key ELSE ss.key END')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -771,7 +772,8 @@ source(m, pr) AS (VALUES
   ('335', '#814'),
   ('336', '#814'),
   ('337', '#814'),
-  ('338', '#814')
+  ('338', '#814'),
+  ('340', '#814')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1624,6 +1626,12 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_money_overview' AND strpos(src, 'g.paid_later_on BETWEEN') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_statement' AND strpos(src, 'AND em.paid_at IS NOT NULL') > 0),
           'columns paid_amount, paid_later_amount, paid_later_on, kept_amount on events (no grant to read them), kept by a trigger of its own; a line more in three live bodies'),
+  -- 340 (2.0): a setlist's keys saved with its songs, in one transaction.
+  ('340', EXISTS (SELECT 1 FROM body WHERE n = 'bw_save_setlist_songs' AND strpos(src, 'key = CASE WHEN k.has_key THEN k.key ELSE ss.key END') > 0
+                    AND strpos(src, '(setlist_id, song_id, position, set_number, notes, key)') > 0 AND strpos(src, 'jsonb_build_object(''key'', ss.key)') > 0)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), true),
+          'bw_save_setlist_songs reads and gives back each song''s key, signed-in users only'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
