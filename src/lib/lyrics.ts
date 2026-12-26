@@ -105,10 +105,10 @@ export function parseLyrics(raw: string | null | undefined): LyricsSection[] {
 
 /**
  * A chord in brackets: "Am", "F#m7b5", "Bbmaj7/D", "Gsus4", "C(add9)", and
- * iReal spellings ("Eb^7", "A-7", "Bh7") from MusicXML. "[Chorus]",
+ * iReal spellings ("Eb^7", "A-7", "Bh7") from MusicXML, "C6/9" and "Cmaj7/9/E". "[Chorus]",
  * "[x2]" or "[sic]" are not chords.
  */
-const CHORD_RE = /^(?:[A-G][b#♭♯]?)(?:maj|min|dim|aug|sus|add|alt|M|m|o|h|ø|°|\+|-|\^|\d|[b#♭♯]|\(|\)|,)*(?:\/[A-G][b#♭♯]?)?$/;
+const CHORD_RE = /^(?:[A-G][b#♭♯]?)(?:maj|min|dim|aug|sus|add|alt|M|m|o|h|ø|°|\+|-|\^|\d|[b#♭♯]|\(|\)|,|\/(?:9|11|13)(?!\d))*(?:\/[A-G][b#♭♯]?)?$/;
 export const isChordToken = (s: string) => s === 'N.C.' || CHORD_RE.test(s);
 /** "Ah ah", "Eh": also iReal's half-diminished A and E, but a line of nothing else is sung. */
 export const sungVowels = (tokens: string[]) => tokens.length > 0 && tokens.every((x) => /^\(?[AE]h[),]*$/.test(x));

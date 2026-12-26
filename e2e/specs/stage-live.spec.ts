@@ -77,8 +77,7 @@ async function expectSongChords(app: App, song: string, line: RegExp) {
   await expect(sheet).toContainText(line);
 }
 
-for (const role of ['admin', 'member'] as const) {
-  /**
+/**
  * The Stage manager card's two warnings (the speaker, a song that can't play). With room, both in full;
  * on a phone or the Duo in short words, the first one on the card and all of them, in full, one tap away.
  */
@@ -100,7 +99,8 @@ const readWarnings = async (app: App, bar: Locator) => {
   await expect(sheet).toBeHidden();
 };
 
-test.describe(`Rehearsal live mode as ${role}`, () => {
+for (const role of ['admin', 'member'] as const) {
+  test.describe(`Rehearsal live mode as ${role}`, () => {
     test.use({ role, autoOpen: false });
 
     test(`@smoke ${role}: opens live mode from an upcoming rehearsal, its focus songs with chords, no run of show; Close and system Back return to the rehearsal`, async ({ app }) => {
