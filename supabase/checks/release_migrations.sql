@@ -1516,7 +1516,8 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_song_suggestion_text' AND strpos(src, 'WHEN ''version.title'' THEN') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_song_suggested' AND strpos(src, 'current_setting(''bw.from_my_songs'', true)') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_review_song_suggestion' AND strpos(src, 'IF g.kind = ''version'' THEN') > 0)
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_notify_song_updated' AND strpos(src, 'IF public.bw_song_proposed_quietly(p_song_id) THEN RETURN 0; END IF;') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_notify_song_updated' AND strpos(src, 'IF public.bw_song_proposed_quietly(p_song_id) THEN RETURN 0; END IF;') > 0
+                      AND strpos(src, 'g.created_by = u AND g.reviewed_by = v_uid') > 0)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_notifications_my_songs_again' AND tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_my_songs_left_band' AND tg.tgrelid = to_regclass('public.band_members') AND tg.tgenabled <> 'D')
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_my_songs_link_gone' AND tg.tgrelid = to_regclass('public.song_links') AND tg.tgenabled <> 'D')
