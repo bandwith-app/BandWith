@@ -62,9 +62,6 @@ export interface SongOverPlace {
   /** Goes up when something under the layer moved: measure again. */
   rev: number;
 }
-/** Something of a musician's own is laid over this song. */
-export const useSomethingOver = () => !!React.useContext(ScopeContext).over;
-
 const PlaceContext = React.createContext<SongOverPlace | null>(null);
 /** For what is drawn as `over`: where the song is. Null outside the layer. */
 export const useSongOver = () => React.useContext(PlaceContext);

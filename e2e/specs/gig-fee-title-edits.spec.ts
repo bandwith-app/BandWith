@@ -172,8 +172,8 @@ test('71: Edit fee brought to $0 saves $0', async ({ app }) => {
   await sheet.getByLabel(app.t('Extra band fee / services')).fill('0');
   await saveSheet(app, sheet);
   expect(await feeOf(app, EVENT_IDS.rooftop)).toBe(0);
-  // Reopened: nothing came back as an extra band fee.
-  const reopened = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit fee') }), 'Edit fee');
+  // Reopened: nothing came back as an extra band fee. With nothing for anybody the page says "No fee set", and its button is the way to one.
+  const reopened = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Set the fee') }), 'Edit fee');
   await expect(reopened.getByLabel(app.t('Extra band fee / services'))).toHaveValue('');
   await app.check('fee sheet at $0');
 });
