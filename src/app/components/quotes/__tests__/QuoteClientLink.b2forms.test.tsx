@@ -156,10 +156,11 @@ describe('142 · a gig not confirmed says so', () => {
 
 describe('2.0 · the gig first, as the list says', () => {
   it('accepted with a deposit to wait for and no gig: the main button makes the gig, the deposit is marked from its row', async () => {
+    mocks.gig.mockResolvedValue({ data: null, error: null });
     mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
     const onCreateGig = vi.fn();
     const onDeposit = vi.fn();
-    render(<QuoteClientLink quote={accepted} onSend={() => {}} onCreateGig={onCreateGig} onDeposit={onDeposit} onBalance={vi.fn()} />);
+    render(<QuoteClientLink quote={{ ...accepted, convertedToEventId: undefined }} onSend={() => {}} onCreateGig={onCreateGig} onDeposit={onDeposit} onBalance={vi.fn()} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Create gig from quote' }));
     expect(onCreateGig).toHaveBeenCalledTimes(1);
     const deposit = screen.getByRole('button', { name: 'Mark deposit received' });
