@@ -11,6 +11,7 @@
 import { updateSong, type Song } from '@/lib/services/songs';
 import { readSongNow, saveSongDraft } from '@/lib/songDraftSave';
 import { asEdited, draftChanges, DRAFT_FIELDS, draftOf, sameField, type DraftField, type SongDraft } from '@/lib/songDraft';
+import { marksText } from '@/lib/songPage/signWords';
 import { validLineTiming } from '@/lib/lineTiming';
 import { isRefusal } from '@/lib/saveAction';
 import { SONG_SAVED } from '@/lib/songEdit';
@@ -119,6 +120,8 @@ export function draftValueText(k: DraftField, d: SongDraft, t: T): string {
       return d.backingTrack ? t('Yes') : t('No');
     case 'chart':
       return d.chart ? t('{n} sections', { n: d.chart.sections.length }) : t('None');
+    case 'marks':
+      return marksText(d.marks ?? null, t) || t('None');
     case 'audio':
     case 'track':
     case 'score':

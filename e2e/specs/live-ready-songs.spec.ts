@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { escapeRe, eventDetail, openEvent, SEED, systemBack } from '../support/flows';
+import { turnLiveV2Off } from '../support/live';
 import { openReadyRow, openRepertoire, openSong, openSongOptions, songPage, songEditor, saveSongSection } from '../support/songs';
 
 /**
@@ -204,6 +205,7 @@ test.describe('as a member', () => {
 });
 
 test('with the new Live off: no readiness row', async ({ app }) => {
+  await turnLiveV2Off(app);
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
   const options = await openSongOptions(app);

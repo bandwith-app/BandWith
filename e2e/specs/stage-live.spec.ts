@@ -449,7 +449,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await regiaBackToAdmin(app);
     await expect(stage.getByRole('region', { name: app.t('Stage manager') })).toBeVisible();
     await openSetlistView(app);
-    await expect(stage.getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab', { name: app.t('Lyrics & chords') })).toBeVisible();
+    await expect(stage.getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab', { name: app.t('Song'), exact: true })).toBeVisible();
     const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in)/ });
     for (const i of [0, 1, 2]) await expect(rowPlays.nth(i)).toBeInViewport({ ratio: 1 });
   });
@@ -1007,6 +1007,8 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await openWith(app, (db) => {
       db.songs.forEach((s, i) => {
         s.audio_url = `https://media.example/regia-e2e/${i}.wav`;
+        // With no tempo there is nothing to count or to stop: its recording alone plays, and pauses.
+        if (s.title === 'Uptown Funk') s.bpm = null;
       });
     });
 
@@ -1056,6 +1058,15 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     // Pause on the Regia: the member's phone says so.
     await full.getByRole('button', { name: app.t('Pause'), exact: true }).click();
     await expect(liveTransport(page).locator('[data-v2-track]')).toContainText(app.t('Paused'), { timeout: 15_000 });
+
+    // A song with a tempo starts with the band's count: at a gig the big button is then Stop, for everyone.
+    await (await regiaList(app)).getByRole('button', { name: app.t('Cue {title}', { title: 'Valerie' }) }).click();
+    await full.getByRole('button', { name: new RegExp(`^${app.t('Play in sync')}`) }).click();
+    await expectSong(page, 'Valerie');
+    await expect(liveTransport(page).locator('[data-v2-track]')).toContainText(app.t('Track + band'), { timeout: 20_000 });
+    await full.getByRole('button', { name: app.t('Stop'), exact: true }).first().click();
+    await expect(full.getByRole('button', { name: new RegExp(`^${app.t('Play in sync')}`) })).toBeVisible();
+    await expect(liveTransport(page).locator('[data-v2-track]').filter({ hasText: app.t('Track + band') })).toHaveCount(0, { timeout: 15_000 });
 
     expect(audioRequests.length).toBeGreaterThan(0);
     expect(memberAudio).toEqual([]);

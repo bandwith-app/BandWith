@@ -155,7 +155,7 @@ export const AnalyticsPayoutsCard: React.FC<{
               >
                 <span className="flex-1 min-w-0 flex flex-col gap-1">
                   <span className="flex items-baseline gap-2 bw-label-xs text-muted-foreground">
-                    <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', gig.locked ? 'bg-muted-foreground/60' : 'bg-accent')} />
+                    <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-muted-foreground/60" />
                     {gig.locked ? t('Payouts locked') : t('Payouts due')}
                   </span>
                   <span className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:break-word]')}>{gig.title || t('Untitled')}</span>

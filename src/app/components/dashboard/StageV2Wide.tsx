@@ -24,12 +24,13 @@ export type ChordSource = 'chart' | 'lyric' | null;
 import { sectionLabel } from '@/lib/songFormat';
 import { transposeChord } from '@/lib/transpose';
 import { useTranspose } from '@/app/components/ui/Transpose';
-import { resolveStartCue, setlistLine } from '@/lib/setlistAware';
+import { firstChordOf, resolveStartCue, setlistLine } from '@/lib/setlistAware';
 import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { placeText, useFollowFrame, statusText, type FollowTempo } from './StageFollow';
-import { LiveStatus } from './StageV2';
+import { LiveStatus, type V2Facts } from './StageV2';
 import { useWholeOrHidden } from './wholeOrHidden';
 import { cueWords, type CrewMember } from './StageSetlist';
+import { watchSize } from '@/lib/watchSize';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 type T = ReturnType<typeof useT>;
@@ -64,11 +65,10 @@ export function useLiveLayout(ref: React.RefObject<HTMLElement | null>): { layou
         return now.width === was.width && now.height === was.height ? was : now;
       });
     on();
-    const ro = typeof ResizeObserver !== 'undefined' && ref.current ? new ResizeObserver(on) : null;
-    if (ro && ref.current) ro.observe(ref.current);
+    const stop = watchSize(ref.current, on);
     window.addEventListener('resize', on);
     return () => {
-      ro?.disconnect();
+      stop();
       window.removeEventListener('resize', on);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -78,36 +78,41 @@ export function useLiveLayout(ref: React.RefObject<HTMLElement | null>): { layou
 
 // ── NOW / NEXT ─────────────────────────────────────────────────────────────
 
-function useNowNext(follow: FollowTempo, source: ChordSource = null) {
+/** `always`: also before Play, over the words (the top deck): the first chord, where NOW will be, so Play moves no word. */
+function useNowNext(follow: FollowTempo, source: ChordSource = null, always = false) {
   const t = useT();
   const frame = useFollowFrame(follow);
   const { semitones, flats } = useTranspose();
-  if (!follow.active || !follow.chords || !frame?.chords) return null;
+  // As the song body writes it (ChordToken → chordLabel): "Bb7" → "B♭7".
+  const show = (chord: string) => (chord === 'N.C.' ? t('No chord') : chordLabel(transposeChord(chord, semitones, flats)));
+  const first = always && follow.canFollow ? firstChordOf(follow.ctx?.timeline) : undefined;
+  const still = first ? { starting: true, still: !follow.active, now: null, next: follow.active && frame && frame.status.kind !== 'starting' ? null : { chord: show(first), beats: 0 } } : null;
+  if (!follow.active || !follow.chords || !frame?.chords) return still;
   // The place the lime is drawn: the chart's bar or the lyric's chord. With no chords on screen, the timeline's own.
   const fromChart = source ? source === 'chart' : follow.ctx?.timeline.source === 'chart' && !!(frame.chords.chart.now || frame.chords.chart.change);
   const c = fromChart ? frame.chords.chart : frame.chords.lyric;
-  if (!c.now && !c.change) return null;
-  // As the song body writes it (ChordToken → chordLabel): "Bb7" → "B♭7".
-  const show = (chord: string) => (chord === 'N.C.' ? t('No chord') : chordLabel(transposeChord(chord, semitones, flats)));
-  return { starting: frame.status.kind === 'starting', now: c.now ? show(c.now.chord) : null, next: c.change ? { chord: show(c.change.chord), beats: c.change.beatsLeft } : null };
+  if (!c.now && !c.change) return still;
+  return { starting: frame.status.kind === 'starting', still: false, now: c.now ? show(c.now.chord) : null, next: c.change ? { chord: show(c.change.chord), beats: c.change.beatsLeft } : null };
 }
 
-/** The lime NOW box and NEXT with its beats. Nothing before the song runs. */
-export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?: 'md' | 'lg'; source?: ChordSource; className?: string }> = ({
+/** The lime NOW box and NEXT with its beats. Before the song runs: nothing, or with `always` its first chord. */
+export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?: 'md' | 'lg'; source?: ChordSource; always?: boolean; className?: string }> = ({
   follow,
   accent,
   size = 'md',
   source = null,
+  always,
   className,
 }) => {
   const t = useT();
-  const nn = useNowNext(follow, source);
+  const nn = useNowNext(follow, source, always);
   if (!nn) return null;
   const big = size === 'lg' ? 'clamp(48px, 6vw, 88px)' : 'clamp(40px, 5vw, 64px)';
   return (
     <div data-v2-now-next className={cn('flex items-end gap-4 min-w-0', className)}>
       {/* Counted in: nothing sounds yet. The box is lit from GO, and the chord beside it is the one to start on. */}
-      <div className={cn('rounded-[20px] px-4 pt-2 pb-3 shrink-0', nn.starting ? 'bg-white/10 text-white/60' : 'text-black')} style={nn.starting ? undefined : { backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
+      {/* Before Play (`always`) only its height is there: an empty box says nothing. */}
+      <div aria-hidden={nn.still} className={cn('rounded-[20px] px-4 pt-2 pb-3 shrink-0', nn.still && 'invisible w-0 px-0 -mr-4 overflow-hidden', nn.starting ? 'bg-white/10 text-white/60' : 'text-black')} style={nn.starting ? undefined : { backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
         <p className="bw-label-xs" style={MONO}>
           {t('Now', { context: 'chord' })}
         </p>
@@ -226,8 +231,7 @@ export const StageV2TitleRow: React.FC<{
   accent: string;
   /** Not connected: its words, in place of who leads (null online). */
   offline?: string | null;
-  /** "E♭m · 120 BPM", in the key I read. */
-  facts?: string | null;
+  facts?: V2Facts | null;
   /** The setlist's own view (skip, order, add a song), as from the strip on a phone. */
   onSetlist?: () => void;
   skipped?: ReadonlySet<string>;
@@ -260,7 +264,7 @@ export const StageV2TitleRow: React.FC<{
             }}
             aria-label={t('{where} {title}. {next}. Open the setlist', {
               where: `${String(index + 1).padStart(2, '0')}/${String(songs.length).padStart(2, '0')}`,
-              title: song.title,
+              title: facts?.setKey ? `${song.title}, ${facts.setKey}` : song.title,
               next: next ? t('Next: {title}', { title: next.title }) : t('Last song'),
             })}
             className="shrink-0 before:absolute before:inset-0 before:content-['']"
@@ -271,8 +275,8 @@ export const StageV2TitleRow: React.FC<{
       </div>
       <div data-v2-title-meta className="flex flex-1 items-center gap-3 min-w-fit">
         {facts && (
-          <span className="bw-label-xs normal-case text-white/60 shrink-0" style={MONO}>
-            <AccText text={facts} />
+          <span data-v2-facts className="bw-label-xs normal-case text-white/60 shrink-0" style={MONO}>
+            {facts.shown}
           </span>
         )}
         <LiveStatus text={offline ?? roleChip(mode, leader, t)} offline={!!offline} lit={lit} accent={accent} room={t('Offline · band via Bluetooth')} className="ml-auto justify-end min-h-9" />
@@ -395,7 +399,7 @@ export const StageV2TopDeck: React.FC<{
   accent: string;
   chordSource?: ChordSource;
   offline?: string | null;
-  facts?: string | null;
+  facts?: V2Facts | null;
   onSetlist?: () => void;
   className?: string;
 }> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, facts, onSetlist, className }) => {
@@ -447,7 +451,7 @@ export const StageV2TopDeck: React.FC<{
       </ol>
       <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} facts={facts} onSetlist={onSetlist} skipped={skipped} />
       <div className="flex items-end justify-between gap-4 min-h-0">
-        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} />
+        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always />
         {where && (
           <p className="bw-label-xs text-right shrink-0" style={MONO}>
             <span className="block">{where.here}</span>

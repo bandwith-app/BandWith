@@ -249,3 +249,19 @@ describe('a deposit given back after the gig was cancelled (302)', () => {
     expect(screen.queryByRole('button', { name: 'Mark as not received' })).toBeNull();
   });
 });
+
+describe('2.0 · what marking the deposit does is said before', () => {
+  it('a gig still to confirm: "This also confirms the gig."', async () => {
+    mocks.gig.mockResolvedValue(gig({ status: 'tentative' }));
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    await screen.findByRole('button', { name: 'Mark deposit received' });
+    expect(screen.getByTestId('deposit-confirms').textContent).toBe('This also confirms the gig.');
+  });
+
+  it('a gig already confirmed: not said', async () => {
+    mocks.gig.mockResolvedValue(gig({ status: 'confirmed' }));
+    render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
+    await screen.findByRole('button', { name: 'Mark deposit received' });
+    expect(screen.queryByTestId('deposit-confirms')).toBeNull();
+  });
+});

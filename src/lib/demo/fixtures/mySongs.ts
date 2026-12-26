@@ -60,7 +60,7 @@ export function addMySongs(db: DemoDB, empty = false): boolean {
   const myTide = song(302, MY_SPACE, 'Low Tide Waltz', 'Ida Marsh', 'D', 84, 196, { lyrics: TIDE });
   const ferry = db.songs.find((s) => s.title === 'Ferry Lights' && s.band_id === IDS.band)!;
   const boats = db.songs.find((s) => s.title === 'Paper Boats' && s.band_id === IDS.band)!;
-  const copy = (n: number, of: Row) => song(n, MY_SPACE, of.title, of.artist, of.key, of.bpm, of.duration_seconds, { lyrics: of.lyrics, chord_chart: of.chord_chart ?? null, notes: of.notes ?? null, time_signature: of.time_signature ?? null });
+  const copy = (n: number, of: Row) => song(n, MY_SPACE, of.title, of.artist, of.key, of.bpm, of.duration_seconds, { lyrics: of.lyrics, chord_chart: of.chord_chart ?? null, band_marks: of.band_marks ?? null, notes: of.notes ?? null, time_signature: of.time_signature ?? null });
   // As long as a song: the seed's length is its 32-second test recording's.
   ferry.duration_seconds = 207;
   const myFerry = copy(303, ferry);

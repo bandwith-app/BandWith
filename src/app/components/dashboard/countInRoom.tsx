@@ -77,6 +77,8 @@ export function hideCut(strip: DOMRect) {
   const cut = new Set<Element>();
   /** A box with whole rows under the strip's foot (the panel above the song on an iPad): only its cut rows go. */
   const rowsBelow = (el: Element): boolean =>
+    // A span of words is one line, whatever is drawn in it (the ♭ of "E♭m · 60 BPM" sits lower than its letters, the status has its dot).
+    !(el.tagName === 'SPAN' && !el.querySelector('button, p, [role="img"]')) &&
     !el.matches('button, a, p, h1, h2, h3, h4, svg, [role="img"], [data-v2-now-next]') &&
     Array.from(el.children).some((c) => {
       const r = c.getBoundingClientRect();

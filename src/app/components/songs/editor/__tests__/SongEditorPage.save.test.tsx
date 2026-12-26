@@ -52,6 +52,7 @@ const toast = vi.hoisted(() => vi.fn((..._: unknown[]) => 'kept-note'));
 vi.mock('@/lib/appToast', async (orig) => ({ ...(await orig<object>()), showAppToast: toast }));
 
 import { SongEditorPage } from '../SongEditorPage';
+import { BROKEN_CHARTS } from '@/lib/__fixtures__/brokenCharts';
 import { resetMoreTools } from '../EditorScreen';
 import type { Song } from '@/lib/services/songs';
 import type { SongStep } from '@/lib/songEdit';
@@ -103,6 +104,7 @@ const STORED: [string, Row][] = [
   ['voices, chord rows, a lone bracket', { lyrics: '{bv}Ooh [Am]ooh{/bv}\n♪ [Am] | [G]\nwhat [is this\n' }],
   ['decomposed accents and smart quotes', { title: 'Cafe\u0301 “Noir” ', lyrics: 'Cafe\u0301 ’til dawn' }],
   ['no words, a chart', { lyrics: null, chord_chart: chart, time_signature: null }],
+  ...BROKEN_CHARTS.map(([name, chord_chart]): [string, Row] => [`a chart with holes: ${name}`, { chord_chart }]),
   ['notes with their own spacing', { notes: '  Capo 2 \n\n Chords: https://tabs.example.com/x \n' }],
   ['several genres, an odd key and tempo', { genre: 'soul,  Funk ,R&B', key: 'H', bpm: 187.5, duration_seconds: null, count_in_bars: 2, pickup_beats: 1, backing_track: true }],
   ['links instead of files', { audio_url: 'https://drive.example.com/demo ', chart_url: 'http://old.example.com/a.pdf', youtube_url: 'http://youtu.be/abc', spotify_id: '4uLU6hMCjMI75M1A2tKUQC' }],
@@ -366,10 +368,11 @@ describe('every entry of Expert is here', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getAllByLabelText('BPM')[0]));
   });
 
-  it('the lines about lyrics and chords open them', () => {
+  it('Details says the song has its lyrics and chords, and leaves opening them to the tabs', () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: /^Edit the chords/ }));
-    expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe('words');
+    expect(screen.getByText('This song has its lyrics. Pasting replaces them.')).toBeInTheDocument();
+    expect(screen.getByText('This song has its chords.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Edit the/ })).toBeNull();
   });
 
   it('Undo in Lyrics & chords takes back the last change only there', () => {
@@ -588,5 +591,280 @@ describe('the Chart, corrected by hand (block 8)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
     expect(pad()).toBeNull();
     expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+/** jsdom lays nothing out: each letter 10 px wide, so every word and chord has its place to tap. */
+const laidOut = () => {
+  Range.prototype.getClientRects = function () {
+    const left = this.startOffset * 10;
+    const right = this.endOffset * 10;
+    return [{ left, right, top: 0, bottom: 20, width: right - left, height: 20 }] as unknown as DOMRectList;
+  };
+};
+afterEach(() => {
+  delete (Range.prototype as Partial<Range>).getClientRects;
+});
+
+describe('what the band writes on the song (block 9)', () => {
+  const WORDS = '# Verse 1\n[G]Paper lamps on [D]Canal\nSlow, conductor, slow';
+  const onBars = { v: 1, source: 'ireal', title: 'Brooklyn Nights', key: 'G', time: '4/4', sections: [{ label: 'Verse 1', bars: [{ chords: ['G'], repeatStart: true }, { chords: ['D'], repeatEnd: true }] }] };
+  const words = () => screen.getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
+  const at = (word: string) => {
+    const box = words();
+    act(() => box.focus());
+    const i = box.value.indexOf(word) + 1;
+    act(() => box.setSelectionRange(i, i));
+    fireEvent(document, new Event('selectionchange'));
+  };
+  const select = (word: string) => {
+    const box = words();
+    act(() => box.focus());
+    const i = box.value.indexOf(word);
+    act(() => box.setSelectionRange(i, i + word.length));
+    fireEvent(document, new Event('selectionchange'));
+  };
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
+  const saved = async () => {
+    await pressSave();
+    await waitFor(() => expect(db.writes).toHaveLength(1));
+    return db.writes[0];
+  };
+
+  it('a sign on a word: saved with its word, one tap more takes it off', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    at('lamps');
+    press('Chord');
+    press('Signs');
+    expect(screen.getByText('Sign on “lamps”')).toBeInTheDocument();
+    press('Build');
+    press('Hold');
+    expect([pressed('Build'), pressed('Hold')]).toEqual(['true', 'true']);
+    press('Soft');
+    expect([pressed('Build'), pressed('Soft')]).toEqual(['false', 'true']);
+    press('Soft');
+    press('Done');
+    expect(await saved()).toEqual({ band_marks: { signs: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, hold: true }] } });
+  });
+
+  it('its tools take room at the foot: the word picked comes back into sight', () => {
+    const told: { el: Element; cb: () => void }[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private cb: () => void) {}
+      observe(el: Element) { told.push({ el, cb: this.cb }); }
+      unobserve() {}
+      disconnect() {}
+    });
+    const was = Element.prototype.scrollIntoView;
+    laidOut();
+    try {
+      open({ lyrics: WORDS, band_marks: null }, 'words');
+      at('lamps');
+      press('Chord');
+      press('Signs');
+      const seen: (string | null)[] = [];
+      Element.prototype.scrollIntoView = function () { seen.push(this.getAttribute('aria-pressed')); };
+      act(() => told.filter((x) => x.el.matches('[data-editor-body]')).forEach((x) => x.cb()));
+      expect(seen).toEqual(['true']);
+    } finally {
+      Element.prototype.scrollIntoView = was;
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('the band’s own words; a repeat is no sign', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    at('conductor');
+    press('Chord');
+    press('Signs');
+    const own = screen.getByRole('textbox', { name: 'Your own words' });
+    fireEvent.change(own, { target: { value: 'D.S. al Coda' } });
+    press('Set');
+    expect(screen.getByText('Repeats change the order played. Write the part out in the lyrics.')).toBeInTheDocument();
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    fireEvent.change(own, { target: { value: 'drums only' } });
+    press('Set');
+    expect((await saved()).band_marks.signs).toEqual([{ a: 'slow, conductor, slow|0|1', w: 'conductor,', l: 2, t: 'drums only' }]);
+  });
+
+  it('a whole section, from its name', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    at('Verse');
+    press('Chord');
+    press('Signs');
+    expect(screen.getByText('Signs on Verse 1')).toBeInTheDocument();
+    press('Bass only');
+    expect((await saved()).band_marks.signs).toEqual([expect.objectContaining({ a: 'verse 1|0|-1', t: 'Bass only' })]);
+  });
+
+  it('with a chart they are on its bars: the word opens its bar, for every time or for one', async () => {
+    open({ lyrics: WORDS, chord_chart: onBars, band_marks: null }, 'words');
+    at('Canal');
+    press('Chord');
+    press('Signs');
+    expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe('chart');
+    const pad = () => within(document.querySelector('[data-bars-pad="signs"]') as HTMLElement);
+    expect(pad().getByText(/^Bar 2/)).toBeInTheDocument();
+    fireEvent.click(pad().getByRole('button', { name: 'Every time' }));
+    fireEvent.click(pad().getByRole('button', { name: 'Stop' }));
+    fireEvent.click(pad().getByRole('button', { name: '2nd' }));
+    expect(pad().getByRole('button', { name: 'Stop' }).getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(pad().getByRole('button', { name: 'Build' }));
+    const w = await saved();
+    expect(w.chord_chart.sections[0].bars[1]).toEqual({ chords: ['D'], repeatEnd: true, cue: 'Stop', times: { 2: 'Build' } });
+    expect(w.band_marks).toEqual({ bars: [{ s: 'verse 1', o: 0, b: 1, cue: 'Stop', times: { 2: 'Build' } }] });
+    expect(w.lyrics).toBeUndefined();
+  });
+
+  it('the chart taken away and put back: its signs go on the words, and home again', async () => {
+    const cued = { ...onBars, sections: [{ label: 'Verse 1', bars: [{ chords: ['G'] }, { chords: ['D'], cue: 'Soft' }] }] };
+    open({ lyrics: WORDS, chord_chart: cued, band_marks: null });
+    tab('Chart');
+    press('Remove the chart');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Undo' })[0]);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    press('Remove the chart');
+    const w = await saved();
+    expect(w.chord_chart).toBeNull();
+    expect(w.band_marks.signs).toEqual([{ a: 'paper lamps on canal|0|3', w: 'Canal', l: 1, t: 'Soft' }]);
+  });
+
+  it('one whose word went away elsewhere: never on another word, put back by hand', async () => {
+    laidOut();
+    open({ lyrics: WORDS, band_marks: { signs: [{ a: 'we rode the last train|0|2', w: 'last', l: 40, t: 'Build' }] } }, 'words');
+    expect(screen.getByText('1 mark lost its word: the lyrics changed.')).toBeInTheDocument();
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    press('Put back');
+    expect(screen.getByText('“Build” was on “last”. Tap the word it goes on now.')).toBeInTheDocument();
+    fireEvent.click(document.querySelector('[data-place="1:1"]')!);
+    press('Put it on “lamps”');
+    expect(screen.queryByText('1 mark lost its word: the lyrics changed.')).toBeNull();
+    expect((await saved()).band_marks).toEqual({ signs: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, t: 'Build' }] });
+  });
+
+  it('a style takes the band’s own name for this song; empty, it is the app’s again', async () => {
+    open({ lyrics: WORDS, band_marks: { names: { sp: 'Whispered' } } }, 'words');
+    select('lamps');
+    press('Name the styles');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name of Backing' }), { target: { value: 'Theo ' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Name of Spoken' }), { target: { value: '' } });
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Styles' })).getByRole('button', { name: 'Done' }));
+    expect(within(screen.getByRole('group', { name: 'Styles' })).getByRole('button', { name: 'Theo' })).toBeInTheDocument();
+    expect((await saved()).band_marks).toEqual({ names: { bv: 'Theo' } });
+  });
+
+  it('the names looked at and closed: nothing to save', () => {
+    open({ lyrics: WORDS, band_marks: { names: { sp: 'Whispered' } } }, 'words');
+    select('lamps');
+    press('Name the styles');
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Styles' })).getByRole('button', { name: 'Done' }));
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+});
+
+describe('the song’s colors and its chord shapes, on a big screen (block 15)', () => {
+  const WORDS = '# Verse 1\n[G]Paper lamps on [D]Canal\n[G]Slow, conductor, slow';
+  const words = () => screen.getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
+  const select = (what: string) => {
+    const box = words();
+    act(() => box.focus());
+    const i = box.value.indexOf(what);
+    act(() => box.setSelectionRange(i, i + what.length));
+    fireEvent(document, new Event('selectionchange'));
+  };
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const dots = (name: string) => within(screen.getByRole('group', { name }));
+  const saved = async () => {
+    await pressSave();
+    await waitFor(() => expect(db.writes).toHaveLength(1));
+    return db.writes[0];
+  };
+  beforeEach(() => document.documentElement.setAttribute('data-bw-wide', ''));
+  afterEach(() => document.documentElement.removeAttribute('data-bw-wide'));
+
+  it('words selected take a color, drawn at once; the words stay as they are', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    expect(dots('Color of the words').getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-disabled', 'true');
+    select('lamps on');
+    fireEvent.click(dots('Color of the words').getByRole('button', { name: 'Blue' }));
+    expect(dots('Color of the words').getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'true');
+    expect([...document.querySelectorAll('.bw-words-drawn .bw-ink')].map((e) => e.textContent)).toEqual(['lamps', 'on']);
+    select('on');
+    fireEvent.click(dots('Color of the words').getByRole('button', { name: 'No color' }));
+    const w = await saved();
+    expect(w.band_marks).toEqual({ tints: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, c: 'blue' }] });
+    expect(w.lyrics).toBeUndefined();
+  });
+
+  it('a color goes with its word when another is typed before it', async () => {
+    open({ lyrics: WORDS, band_marks: { tints: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, c: 'blue' }] } }, 'words');
+    const box = words();
+    act(() => box.focus());
+    const next = box.value.replace('Paper ', 'Paper old ');
+    fireEvent.change(box, { target: { value: next, selectionStart: next.indexOf('old') + 4 } });
+    const w = await saved();
+    expect(w.lyrics).toContain('old lamps');
+    expect(w.band_marks.tints).toEqual([{ a: 'paper old lamps on canal|0|2', w: 'lamps', l: 1, c: 'blue' }]);
+  });
+
+  it('one chord, or all of them: the one colored alone takes it too', async () => {
+    laidOut();
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    fireEvent.click(document.querySelector('[data-chord="1:3:0"]')!);
+    fireEvent.click(dots('Color of this chord').getByRole('button', { name: 'Wine' }));
+    expect(dots('Color of this chord').getByRole('button', { name: 'Wine' })).toHaveAttribute('aria-pressed', 'true');
+    press('All the chords');
+    fireEvent.click(dots('Color of all the chords').getByRole('button', { name: 'Olive' }));
+    expect((await saved()).band_marks).toEqual({ inks: { chords: 'olive' } });
+  });
+
+  it('a style’s color, chosen with its name', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    press('Name the styles');
+    fireEvent.click(dots('Color of Backing').getByRole('button', { name: 'Teal' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Styles' })).getByRole('button', { name: 'Done' }));
+    expect((await saved()).band_marks).toEqual({ inks: { bv: 'teal' } });
+  });
+
+  it('shapes: the next one, shown in the song; back to the words, and Undo', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    press('Shapes');
+    expect([...document.querySelectorAll('[data-chord-card]')].map((e) => e.getAttribute('data-chord-card'))).toEqual(['G', 'D']);
+    press('Next shape, G');
+    fireEvent.click(screen.getByRole('switch', { name: 'Show the shapes in the song' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Show the shapes in the song' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Show the shapes in the song' }));
+    press('Back to the words');
+    expect(words()).toBeInTheDocument();
+    const { band_marks } = await saved();
+    expect(band_marks.showShapes).toBe(true);
+    expect(Object.keys(band_marks.shapes)).toEqual(['G']);
+  });
+
+  it('a shape drawn by hand, and the app’s again: nothing left to save', () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    press('Shapes');
+    press('Draw G by hand');
+    const sheet = () => within(screen.getByRole('dialog', { name: 'G' }));
+    fireEvent.click(sheet().getByRole('button', { name: 'Fret 5, string 1' }));
+    fireEvent.click(sheet().getByRole('button', { name: 'Use this' }));
+    expect(screen.getByText('Yours')).toBeInTheDocument();
+    expect(save().getAttribute('aria-disabled')).toBeNull();
+    press('Draw G by hand');
+    fireEvent.click(sheet().getByRole('button', { name: 'The app’s shape' }));
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('on a phone they aren’t chosen, and what is there stays', async () => {
+    document.documentElement.removeAttribute('data-bw-wide');
+    const marks = { inks: { chords: 'olive' }, shapes: { G: '355433' }, showShapes: true };
+    open({ lyrics: WORDS, band_marks: marks }, 'words');
+    expect(screen.queryByRole('button', { name: 'Shapes' })).toBeNull();
+    expect(document.querySelector('[data-swatches]')).toBeNull();
+    tab('Details');
+    type('Title', 'Canal');
+    const w = await saved();
+    expect(w.band_marks).toBeUndefined();
   });
 });

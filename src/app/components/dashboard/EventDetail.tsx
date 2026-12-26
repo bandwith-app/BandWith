@@ -69,6 +69,7 @@ import { ShareGigSheet } from '@/app/components/event/ShareGigSheet';
 import { usePublicGig } from '@/app/components/event/usePublicGig';
 import { canShareGig, isShareableGig, publicGigSource } from '@/lib/publicGig';
 import { haptic } from '@/lib/haptics';
+import { feeState } from '@/lib/feeSet';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
 import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
@@ -423,7 +424,7 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
 const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => void }> = ({ onEdit, children, ...rest }) => {
   const t = useT();
   const look = 'min-h-5 bw-label-xs max-w-full text-left';
-  if (!onEdit) return <span {...rest} className={cn(look, 'inline-block')}>{children}</span>;
+  if (!onEdit) return <span {...rest} className={cn(look, 'inline-flex items-center')}><span>{children}</span></span>;
   return (
     <button
       {...rest}
@@ -1667,23 +1668,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     });
     return () => cancelAnimationFrame(frame);
   }, [setlistAt, setlistLoading]);
-  // iPhone Duo: Stage mode joins the rail's Side Actions; on gig day it is
-  // the screen's primary action (filled).
-  const stageInRail = useRailAction(
-    canStage
-      ? () => {
-          haptic.medium();
-          setIsStageOpen(true);
-        }
-      : undefined,
-    {
-      label: openStageLabel,
-      icon: <Play />,
-      pane: true,
-      prominent: isGigDay,
-    },
-  );
-
   // ─── OPTIONS ("…", U2.2 part 2): everything secondary, for every role ───
   // A date deleted from its series, opened from the "Rehearsal cancelled"
   // push: shown as cancelled, with no RSVP or calendar (Claude #297 r5 minor 6).
@@ -1964,9 +1948,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
   });
 
-  if (!isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined')) {
-    return null;
-  }
+  // Nothing to show to this person: returned after the last hook, below.
+  const notForMe = !isAdmin && !isPersonalGig && (eventType === 'quote' || userResponse === 'declined');
 
   // Display labels for the event kind (eventType stays the logic value).
   const typeLabels: Record<EventCategory, string> = {
@@ -2082,7 +2065,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // the maps link need it to find the place.
   const venueCityPart = event.venueCity && !venueAddress.toLowerCase().includes(event.venueCity.toLowerCase()) ? event.venueCity : '';
   const fullLocationQuery = [venueName !== 'TBD' ? venueName : '', venueAddress, venueCityPart].filter(Boolean).join(', ');
-  const venueShown = venueName === 'TBD' ? t('TBD') : venueName;
+  const venueShown = venueName === 'TBD' ? t('No venue yet') : venueName;
   // A personal gig never filled a place: no "TBD" line, an "Add a place" button instead (Dec 20 feedback 111).
   const personalNoPlace = isPersonalGig && !hasValidLocation;
 
@@ -2246,8 +2229,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const feeTbd = event.paymentStatus === 'tbd';
   // My fee never loaded: neither "$0" nor "to be discussed".
   const myFeeNotRead = !isAdmin && !feeTbd && myResolvedFee == null && !!dbMembers?.find((m) => m.userId === currentUserId)?.feeNotRead;
+  // Never typed (0 in the data): said in words, not "$0" beside a loss as big as the payouts (Dec 26).
+  const feeSet = feeState(isAdmin ? event.price : myResolvedFee, event.paymentStatus) === 'set';
+  const noFeeSet = !feeTbd && !feeSet && (isAdmin || myResolvedFee != null);
   const feeExactValue = feeTbd
     ? 'TBD'
+    : noFeeSet
+    ? t('No fee set')
     : isAdmin
     ? formatCurrencyExact(event.price)
     : myResolvedFee != null
@@ -2562,11 +2550,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const myTodos = !isAdmin && currentUserId ? eventTasks.filter((x) => !x.is_completed && x.assignee_ids?.includes(currentUserId)) : [];
   // A cancelled gig (#75) has nothing next to do: its card offers Put the gig back.
   const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
-  const primary = gigCancelled ? null : eventPrimary({
+  // A setlist changed and not saved: its own bar has the page's one thing to do, Save (Live is in the head meanwhile).
+  const setlistUnsaved = setlistDraft.dirty && activeSheet !== 'setlist';
+  const primary = gigCancelled || setlistUnsaved ? null : eventPrimary({
     past: isPast,
     liveDay: isGigDay,
-    // The iPhone Duo has the Stage entry in its rail already.
-    canStage: canStage && !stageInRail,
+    canStage,
     isAdmin,
     bandGig: eventType === 'gig' && !isPersonalGig && !!event.band_id,
     readiness: showReadiness && readinessLoaded ? readiness : null,
@@ -2580,6 +2569,23 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     answerPending: showAnswerBar,
     pickSongs: isRehearsal && noSongsYet && shownSongs === 0 && canEditSetlist && !pollSongsLeft,
   });
+  // iPhone Duo: Live joins the rail's Side Actions, unless it is the page's own button at the
+  // bottom, as on every other device (2.0: on the day a play sign with no words was all there was).
+  const stageInRail = useRailAction(
+    canStage && !notForMe && primary?.kind !== 'live'
+      ? () => {
+          haptic.medium();
+          setIsStageOpen(true);
+        }
+      : undefined,
+    {
+      label: openStageLabel,
+      icon: <Play />,
+      pane: true,
+      prominent: isGigDay,
+    },
+  );
+  if (notForMe) return null;
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
@@ -2591,8 +2597,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             : canLead
             ? t('The band follows your screen')
             : stageLive.leaderName
-              ? t('Lyrics and chords, in sync with {name}', { name: stageLive.leaderName })
-              : t('Lyrics and chords, in sync with the leader'),
+              ? t('In sync with {name}', { name: stageLive.leaderName })
+              : t('In sync with the leader'),
         }
       : primary.kind === 'pickSongs'
         ? { title: t('Pick songs'), sub: t('No songs yet') }
@@ -2651,10 +2657,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // The look of 2.0: a band's gig on a phone. The date is the page's one large thing, the times and the setlist share a display.
   // Tablets and computers: the same, with their tabs.
   const strongTabs = !!tab && !isPersonalGig && !isQuote;
-  const strongGig = (detailTiles || strongTabs) && eventType === 'gig' && !laptopPose;
+  const strongGig = (detailTiles || strongTabs) && eventType === 'gig';
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
-  // A rehearsal's page starts the same way.
-  const strongHero = (strongGig || (isRehearsal && !laptopPose)) && !dayView;
+  // A rehearsal's page and a gig not confirmed yet start the same way, on the folded Duo too.
+  const strongHero = (strongGig || isRehearsal || isQuote) && !dayView;
   // My answer to a rehearsal is a fact beside its hours, with Change (as "You're in" is on a gig); still to give, it is the bar.
   const answerBesideHours = strongHero && showRehearsalRsvp && !rehearsalPending && !sendingAnswer;
   const strongTitle = tab ? [40, 34, 28, 24, 21] : [28, 24, 21];
@@ -2707,7 +2713,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   const editTimes = canEditOverview ? () => openEdit('event') : undefined;
 
-  // Time tiles (none on quotes). Laptop pose shows them on the Display with
+  // Time tiles (none on quotes): a personal gig in Laptop pose shows them on the Display with
   // the title (index.css: .bw-ed-times-hero), the rest of the time on the sheet.
   // Dec 20 feedback 111: a personal gig has no call-time field: no "CALL TBD"
   // for it, only a call time it really has.
@@ -2715,7 +2721,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Played: a time nobody wrote down is not to be written any more.
   const pastTimes = isPast && eventType === 'gig' && !isPersonalGig ? 1 + (event.loadInTime ? 1 : 0) + (event.soundcheckTime ? 1 : 0) : 3;
   const timeCols = pastTimes === 1 ? 'grid-cols-1' : pastTimes === 2 || (isPersonalGig && !personalCall) ? 'grid-cols-2' : 'grid-cols-3';
-  const timeTiles = !isQuote ? (
+  const timeTiles = !isQuote && !isRehearsal ? (
     <div {...spot('details')} data-spot-around className={cn('grid gap-2', timeCols)}>
       {isPersonalGig ? (
         <>
@@ -2728,19 +2734,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           {(!isPast || event.loadInTime) && <TimeTile part="load-in / soundcheck" label={t('LOAD-IN')} value={loadInTime} onEdit={editTimes} editLabel={t('Edit date & times')} />}
           {(!isPast || event.soundcheckTime) && <TimeTile part="load-in / soundcheck" label={t('SOUNDCHECK')} value={soundCheckTime} onEdit={editTimes} editLabel={t('Edit date & times')} />}
           <TimeTile part="time" label={t('SHOW')} value={showTimeShown} onEdit={editTimes} editLabel={t('Edit date & times')} />
-        </>
-      ) : isRehearsal ? (
-        <>
-          <TimeTile part="time" label={t('START')} value={showTimeShown} onEdit={editTimes} editLabel={t('Edit date & times')} />
-          <TimeTile part="time" label={t('END')} value={endTimeFormatted || t('TBD')} onEdit={editTimes} editLabel={t('Edit date & times')} />
-          {/* The place has its own card: the third tile is how long it runs. */}
-          <TimeTile
-            label={t('LENGTH')}
-            value={rehearsalHours != null ? `${formatHours(rehearsalHours)} h` : t('TBD')}
-            text
-            onEdit={editTimes}
-            editLabel={t('Edit date & times')}
-          />
         </>
       ) : (
         <>
@@ -3073,9 +3066,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </span>
               )}
               {feeTbd && <span className="bw-label-sm text-muted-foreground pt-0.5">{t('To be discussed')}</span>}
-              {canEditOverview && lineupReady && (
+              {canEditOverview && lineupReady && (noFeeSet ? (
+                <PillButton variant="outline" size="sm" fullWidth={false} type="button" icon={<Pencil className="w-4 h-4" />} onClick={() => openEdit('fee')}>
+                  {t('Set the fee')}
+                </PillButton>
+              ) : (
                 <IconButton label={t('Edit fee')} size="sm" icon={<Pencil />} onClick={() => openEdit('fee')} />
-              )}
+              ))}
             </div>
             {offQuote && agreed && (
               <span className="flex items-start gap-1.5 bw-body-sm text-foreground -mt-2" data-testid="fee-card-off-quote">
@@ -3090,7 +3087,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <div className="flex flex-col gap-3">
                 {activeMembers.length > 0 && !feesNotRead && (
                   <KeyValueRow
-                    label={t('Musician payouts ({count})', { count: activeMembers.length })}
+                    label={t('Musician payouts ({count})', { count: activeMembers.filter((m) => Number(m.fee) > 0).length })}
                     value={formatCurrencyExact(payoutTotal)}
                   />
                 )}
@@ -3100,7 +3097,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     value={`−${formatMoneyCents(expenseTotal)}`}
                   />
                 )}
-                {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !fundNotRead && (
+                {feeSet && (activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !fundNotRead && (
                   <KeyValueRow
                     label={bandFund < 0 ? t('Band fund · loss') : t('Band fund')}
                     value={bandFund < 0 ? `−${formatMoneyCents(-bandFund)}` : formatMoneyCents(bandFund)}
@@ -3817,11 +3814,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     </button>
   );
   // The place's name whole, on two lines if it needs them; what to do with it on the line of its address.
-  const heroPlace = dayView ? null : personalNoPlace ? (
-    onEdit && (
-      <button type="button" onClick={onEdit} className="relative self-start h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-sm cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']">
+  const editPlace = canEditOverview ? () => openEdit('venue') : hasValidLocation ? undefined : onEdit;
+  // Nothing written yet: what to do about it is a button with its name, not a pencil alone on its line.
+  const askPlace = personalNoPlace ? onEdit : venueName === 'TBD' && !hasValidLocation ? editPlace : undefined;
+  const heroPlace = dayView ? null : personalNoPlace || askPlace ? (
+    askPlace && (
+      <button type="button" onClick={askPlace} className="relative self-start h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-sm cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']">
         <Plus className="w-2.5 h-2.5" aria-hidden />
-        {t('Add a place')}
+        {personalNoPlace ? t('Add a place') : t('Add a venue')}
       </button>
     )
   ) : (
@@ -3830,7 +3830,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <span className="min-w-0 [overflow-wrap:anywhere]">{venueShown}</span>
     </span>
   );
-  const editPlace = canEditOverview ? () => openEdit('venue') : hasValidLocation ? undefined : onEdit;
   const heroPlaceDo = dayView || personalNoPlace ? null : (
     <div className="flex flex-col items-start gap-3 empty:hidden">
       <span className="max-w-full flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
@@ -3851,7 +3850,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
           </button>
         )}
-        {editPlace && (
+        {editPlace && !askPlace && (
           <button
             type="button"
             onClick={editPlace}
@@ -3923,11 +3922,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             ) : showRsvpCard ? (
               <div className="flex flex-col gap-2.5">
-                <div className="flex items-baseline justify-between gap-3">
+                <div className="flex flex-col gap-1">
                   <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
                   {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
                   {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
-                    <span className="bw-label-sm text-right" data-testid="answer-fee">
+                    <span className="bw-label-sm" data-testid="answer-fee">
                       {t('Your fee')} <span className="bw-label-md tabular-nums">{feeShownValue}</span>
                     </span>
                   )}
@@ -4074,7 +4073,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               <div className="flex items-center justify-between gap-3 h-11 -mt-1">
-                <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} />
+                <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} offlineMark />
                 {!heroUnderBar && <p className="bw-label-md flex-1 min-w-0 truncate">{event.title}</p>}
                 {topBarActions}
               </div>
@@ -4127,16 +4126,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {strongHero ? (
                 // Wide enough, the day stands beside the name and the place.
-                <div className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:gap-8">
-                  <div {...spot('details', null, 'date')} data-spot-around className="@min-[640px]:w-[270px] @min-[640px]:shrink-0">
+                <div className="flex flex-col gap-3 @min-[720px]:flex-row @min-[720px]:gap-8">
+                  <div {...spot('details', null, 'date')} data-spot-around className="@min-[720px]:w-[270px] @min-[720px]:shrink-0">
                     <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-3">
                     <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongTitle} maxLines={2} wholeWords expandable className="bw-display" />
                     <div className="-mt-1 flex flex-col items-start gap-1.5">
                       <Facts>{heroChips}</Facts>
-                      {isRehearsal && (
-                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 self-stretch @min-[640px]:justify-start">
+                      {(isRehearsal || isQuote) && (
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 self-stretch @min-[720px]:justify-start">
                           {heroWhen}
                           {heroAnswer}
                         </div>
@@ -4158,7 +4157,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
                   <Facts>{heroChips}</Facts>
 
-                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig ? strongTitle : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
+                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig && !laptopPose ? strongTitle : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
                 </div>
 
                 {/* On the day the large thing is the time that comes next: the date is words, under the title. */}
@@ -4196,8 +4195,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
                 </>
               )}
-              {/* The day of the gig has its own card for them (GigDayCard). */}
-              {timeTiles && !dayView && <div className="bw-ed-times-hero">{timeTiles}</div>}
+              {/* A band's gig and a rehearsal say them elsewhere: the day's card, the setlist's display, beside the answer. */}
+              {timeTiles && !strongGig && !isRehearsal && !dayView && <div className="bw-ed-times-hero">{timeTiles}</div>}
             </div>
           </header>
 
@@ -4265,7 +4264,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <section
                   role="status"
                   data-testid="ed-gig-cancelled"
-                  className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
+                  className="rounded-[16px] bg-card p-5 flex flex-col gap-3"
                 >
                   <h2 className="bw-h3">{t('This gig was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">{t('Its lineup, money and notes are kept.')}</p>
@@ -4282,7 +4281,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <section
                   role="status"
                   data-testid="ed-date-cancelled"
-                  className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
+                  className="rounded-[16px] bg-card p-5 flex flex-col gap-3"
                 >
                   <h2 className="bw-h3">{t('This date was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">
@@ -4347,7 +4346,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {tab && musicDisplay}
               {/* ─── TIME TILES (a rehearsal's are the hero's one line, the day of a gig its card) ─── */}
-              {timeTiles && !dayView && !isRehearsal && !showMusic && (strongGig ? (
+              {timeTiles && !dayView && !showMusic && (strongGig ? (
                 <div {...spot('details')} data-spot-around>
                   <TimesRow times={nightTimes} onEdit={editTimes} className="rounded-[16px] bg-card text-card-foreground" />
                 </div>
@@ -4462,11 +4461,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       loading={markingPaid}
                       icon={<Check className="w-[18px] h-[18px]" />}
                     >
-                      {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
+                      {t('Mark all as sent')}
                     </PillButton>
                   )}
                   {canAskBalance && (
-                    <PillButton variant="white" type="button" onClick={() => setIsBalanceOpen(true)}>
+                    <PillButton variant="outline" type="button" onClick={() => setIsBalanceOpen(true)}>
                       {event.paymentStatus === 'paid' ? t('BALANCE · PAID') : t('FINAL BALANCE')}
                       <ArrowUpRight className="w-4 h-4" />
                     </PillButton>
@@ -4512,7 +4511,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         />
 
         {/* Setlist changes waiting for Save (the setlist sheet shows its own). */}
-        {setlistDraft.dirty && activeSheet !== 'setlist' && (
+        {setlistUnsaved && (
           <UnsavedChangesBar
             onCancel={setlistDraft.discard}
             onSave={() => void setlistDraft.save()}
@@ -4568,7 +4567,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 loading={markingPaid}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >
-                {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
+                {t('Mark all as sent')}
               </PillButton>
             ) : activeSheet === 'lineup' && lineupAction?.label === t('EDIT') ? (
               // Behind a tile alone (a gig today with everyone going): the lineup is edited from here.

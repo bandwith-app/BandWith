@@ -44,6 +44,7 @@ import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, dateName, intlLocale, formatList, shortWeekday } from '@/lib/i18n';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { userMessage } from '@/lib/userError';
+import type { AppToast } from '@/lib/appToast';
 
 interface RehearsalPollVoteSheetProps {
   notification?: Notification | null;
@@ -63,7 +64,9 @@ interface RehearsalPollVoteSheetProps {
    * just dealt with (locked in, declined, deleted). What it still asks is decided there (pollAsks.ts).
    */
   onPollRead?: (pollId: string, poll: RehearsalPoll | null) => void;
-  onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
+  onShowToast?: (message: string, type: 'success' | 'error' | 'info', action?: AppToast['action']) => void;
+  /** The rehearsal just locked in: where what was not saved is tried again. */
+  onOpenRehearsal?: (eventId: string) => void;
   onOpenAdminWizard?: (proposal: RehearsalPoll) => void;
 }
 
@@ -77,6 +80,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   onPollUpdated,
   onPollRead,
   onShowToast,
+  onOpenRehearsal,
   onOpenAdminWizard,
 }) => {
   const t = useT();
@@ -241,7 +245,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (!poll) return;
     setIsFinalizing(true);
 
-    const { error, unsent, unsaved } = await finalizePollIntoRehearsal({
+    const { data, error, unsent, unsaved } = await finalizePollIntoRehearsal({
       pollId: poll.id,
       winningOptionId: optionId,
       bandId: poll.band_id,
@@ -264,7 +268,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     } else {
       // 119: what was not saved (the songs, the poll's link) is said, never "confirmed!" alone;
       // saved but nobody told: Send it again (Dec 20 feedback 272).
-      sayLockedIn({ unsaved, unsent }, t('Rehearsal scheduled and confirmed!'), onShowToast);
+      sayLockedIn({ unsaved, unsent }, t('Rehearsal scheduled and confirmed!'), onShowToast, data?.id && onOpenRehearsal ? () => onOpenRehearsal(String(data.id)) : undefined);
       onPollReadRef.current?.(poll.id, null); // Nothing left to answer.
       onPollUpdated?.();
       onClose();
@@ -362,6 +366,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   );
 
   const totalMembers = poll?.total_members_count || 1;
+  /** The first day most people can: said when another one is about to be locked in. */
+  const better = maxVotes > 0 ? poll?.options?.find((o) => (o.vote_count || 0) === maxVotes) : undefined;
+  const dayName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
 
   // rehearsal_polls.vote_by (migration 058); absent on older databases.
   const voteByLabel = useMemo(() => {
@@ -656,7 +663,6 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                     </p>
                   )}
                   {poll.options.map((option) => {
-                    const parsedDate = new Date(option.proposed_date + 'T12:00:00');
                     const isWinning = maxVotes > 0 && (option.vote_count || 0) === maxVotes;
                     const isSelectingLocation = showLocationInput === option.id;
                     if (!isAdmin && !(option.votes && option.votes.length > 0)) return null;
@@ -667,11 +673,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                           <div className="flex-1 min-w-0 flex flex-col gap-1">
                             <span className="flex items-center gap-2 flex-wrap">
                               <span className="bw-body-lg">
-                                {parsedDate.toLocaleDateString(intlLocale(), {
-                                  weekday: 'short',
-                                  month: 'short',
-                                  day: 'numeric',
-                                })}
+                                {dayName(option.proposed_date)}
                               </span>
                               {isWinning && <Tag variant="accent">{t('Top pick')}</Tag>}
                             </span>
@@ -683,7 +685,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                             <PillButton
                               size="sm"
                               fullWidth={false}
-                              variant={isWinning ? 'primary' : 'outline'}
+                              variant={isWinning && !showLocationInput ? 'primary' : 'outline'}
                               aria-expanded={isSelectingLocation}
                               onClick={() => setShowLocationInput(isSelectingLocation ? null : option.id)}
                             >
@@ -727,6 +729,16 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                               onChange={(e) => setFinalLocation(e.target.value)}
                               placeholder={t('Location / practice studio')}
                             />
+                            {/* Another day has more votes: said before Confirm, which stays as it is. */}
+                            {better && !isWinning && (
+                              <p className="bw-body-md" data-testid="better-day">
+                                {t('{date} works for more people: {count} of {total}', {
+                                  date: dayName(better.proposed_date),
+                                  count: better.vote_count || 0,
+                                  total: totalMembers,
+                                })}
+                              </p>
+                            )}
                             <PillButton
                               size="md"
                               loading={isFinalizing}
@@ -829,7 +841,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                 {t('None of these dates')}
               </PillButton>
             )}
-            <PillButton icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
+            {/* One lime: with votes in, the admin's step is to lock in the day (Confirm once one is open). */}
+            <PillButton variant={isAdmin && maxVotes > 0 ? 'outline' : 'primary'} icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
               {t('Done')}
             </PillButton>
           </div>

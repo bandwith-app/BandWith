@@ -28,7 +28,8 @@
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 import { onPlayerChange, onPlayerEnded, playTrack, playerState, restartPlayer, stopPlayer, togglePlay } from './audioPlayer';
-import { asSongChart, type SongChart } from './ireal';
+import type { SongChart } from './ireal';
+import { openMarks } from './songPage/bandMarks';
 import { currentLyricsDoc, onLyricsChange, openLyrics, type LyricsDoc } from './lyrics';
 import { practiceSongOf } from './practiceFollow';
 import type { SongView } from './songFormat';
@@ -42,6 +43,7 @@ export interface PracticeSongRow {
   key?: string | null;
   lyrics?: string | null;
   chord_chart?: unknown;
+  band_marks?: unknown;
   chart_url?: string | null;
   youtube_url?: string | null;
   spotify_id?: string | null;
@@ -126,6 +128,7 @@ export function practiceDocOf(
   song: PracticeSongRow,
   opts: { view?: SongView; chart?: SongChart | null; queue?: LyricsDoc['queue']; autoStart?: boolean; offline?: boolean } = {},
 ): LyricsDoc {
+  const { chart, marks } = openMarks(song);
   return {
     songId: song.id,
     bandId: song.band_id ?? undefined,
@@ -133,7 +136,8 @@ export function practiceDocOf(
     artist: song.artist,
     songKey: song.key,
     lyrics: song.lyrics || '',
-    chart: opts.chart !== undefined ? opts.chart : asSongChart(song.chord_chart),
+    chart: opts.chart !== undefined ? opts.chart : chart,
+    marks,
     view: opts.view,
     notes: song.notes,
     // Follow the tempo: the line and the chord follow the recording, or the song's BPM.

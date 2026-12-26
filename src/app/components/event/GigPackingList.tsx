@@ -69,7 +69,7 @@ export const GigPackingList: React.FC<{
   };
 
   return (
-    <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3" data-testid="gig-packing">
+    <div className="bg-card rounded-[24px] p-4 flex flex-col gap-3" data-testid="gig-packing">
       <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
         {name && <span className="basis-full bw-body-md font-bold leading-tight [overflow-wrap:anywhere]">{name}</span>}
         {/* "All ready" is about the gear's state: beside "0 of 2 packed" it would say the opposite. */}
@@ -79,7 +79,8 @@ export const GigPackingList: React.FC<{
             {needs === 0 ? t('All ready') : needs === 1 ? t('1 needs a look') : t('{count} need a look', { count: needs })}
           </span>
         )}
-        <span className="flex-1" />
+        {/* Alone on its line, how much is packed starts where the things do. */}
+        {(name || needs > 0 || !may) && <span className="flex-1" />}
         {may && total > 0 ? (
           <span role="status" className="bw-label-xs">
             {done === total && total > 1 ? t('All {count} packed', { count: total }) : t('{done} of {total} packed', { done, total })}

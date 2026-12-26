@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { pressPlay, stubPlayer } from '../support/practice';
-import { openRepertoire, openSong, openSongMenus, songPage } from '../support/songs';
+import { backToList, openRepertoire, openSong, openSongMenus, songPage, wholeWindow } from '../support/songs';
 
 /**
  * The checks of the delivered Repertoire prototype that need a real browser, redone on the app:
@@ -44,6 +44,13 @@ test('@smoke @desktop the menus come and go with a tap and leave with a scroll, 
     await expect(menu(app, 'top')).toBeVisible();
     await expect(menu(app, 'bottom')).toBeVisible();
     await tapPage(app);
+    if (await wholeWindow(app)) {
+      // A tablet on its side, a computer: the tap gives the song the whole window (3.35), and its list is one tap away.
+      await expect(menu(app, 'top')).toBeHidden();
+      await fitsAcross(app);
+      await app.check('song page, the whole window');
+      await backToList(app);
+    }
     await expect(menu(app, 'top')).toBeVisible();
     await fitsAcross(app);
     await app.check('song page, menus always there');

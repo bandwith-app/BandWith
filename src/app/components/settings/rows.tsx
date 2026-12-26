@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/app/components/ui/utils';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 
 /* ── Settings building blocks (Figma: Card / Icon tile) ── */
 
@@ -17,7 +18,7 @@ export const IconTile: React.FC<{ children: React.ReactNode; className?: string 
 
 export const RowText: React.FC<{ title: React.ReactNode; hint?: React.ReactNode; titleClassName?: string }> = ({ title, hint, titleClassName }) => (
   <span className="flex flex-col gap-1 min-w-0 flex-1">
-    <span className={cn('bw-label-md text-foreground', titleClassName)}>{title}</span>
+    <span className={cn(ROW_TITLE, 'text-foreground', titleClassName)}>{title}</span>
     {hint && <span className="bw-body-sm text-muted-foreground">{hint}</span>}
   </span>
 );

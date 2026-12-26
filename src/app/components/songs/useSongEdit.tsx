@@ -41,7 +41,9 @@ import { keptEditOf, readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDr
 import { cleanBpm } from '@/lib/songFields';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { genresOf } from '@/lib/songGenres';
+import type { BandMarks } from '@/lib/songPage/bandMarks';
 import { withoutEmptyNames } from '@/lib/songPage/shownWords';
+import { marksText } from '@/lib/songPage/signWords';
 import type { ImportedSong } from '@/lib/songImport';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
 import { foldSemitones, parseKey, prefersFlats, transposeChart, transposeKey, transposeLyrics } from '@/lib/transpose';
@@ -459,6 +461,7 @@ export function useSongEdit({
       const c = v as SongChart | null;
       return c ? [t('Chord chart'), chartSummary(c), t('{n} sections', { n: c.sections.length })].filter(Boolean).join(' · ') : t('None');
     }
+    if (k === 'marks') return marksText(v as BandMarks | null, t) || t('None');
     if (k === 'status') return v === 'ready' ? t('Ready') : v === 'learning' ? t('Learning') : t('Suggested');
     if (k === 'genres') return (v as string[]).join(', ');
     if (k === 'backingTrack') return v ? t('Yes') : t('No');

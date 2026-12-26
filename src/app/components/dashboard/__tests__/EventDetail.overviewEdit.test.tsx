@@ -221,6 +221,21 @@ describe('EventDetail: one overview to edit the event', () => {
     expect(onEdit).not.toHaveBeenCalled();
   });
 
+  it('no place written yet: "Add a venue" for who can, "No venue yet" for the others, never a pencil alone or "TBD"', async () => {
+    const nowhere = { ...rehearsal, location: '', venueName: '' } as EventData;
+    render(<EventDetail event={nowhere} onClose={vi.fn()} onEdit={vi.fn()} onChat={vi.fn()} isAdmin currentUserId="u-1" />);
+    await screen.findAllByText('Band rehearsal');
+    expect(screen.queryByRole('button', { name: 'Edit venue' })).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add a venue' })[0]);
+    expect(await sheet('Venue & location')).toBeTruthy();
+    cleanup();
+    render(<EventDetail event={nowhere} onClose={vi.fn()} onEdit={vi.fn()} isAdmin={false} userResponse="accepted" currentUserId="u-2" />);
+    await screen.findAllByText('Band rehearsal');
+    expect(screen.queryByRole('button', { name: 'Add a venue' })).toBeNull();
+    expect(screen.getAllByText('No venue yet').length).toBeGreaterThan(0);
+    expect(screen.queryByText('TBD')).toBeNull();
+  });
+
   it('members keep the read-only overview', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} onEdit={vi.fn()} isAdmin={false} userResponse="accepted" currentUserId="u-2" />);
     await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));

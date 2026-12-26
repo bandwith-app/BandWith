@@ -121,7 +121,8 @@ test.describe('@smoke block 3 Practice', () => {
     await expect(panel).toContainText(app.t('{count} songs', { count: 3 }), { ignoreCase: true });
     if (info.project.name !== 'duo-laptop') await expect(panel.getByTestId('setlist-display').getByRole('img')).toHaveAccessibleName(app.t('Total running time {duration}', { duration: '9 min' }));
     for (const [title, time] of [['Superstition', '4:05'], ['Ferry Lights', '0:32'], ['Valerie', '3:53']]) {
-      await expect(panel.getByText(title, { exact: true })).toBeVisible();
+      // Its row: on the Duo as a laptop the first song is large on the Display too.
+      await expect(panel.getByText(title, { exact: true }).filter({ visible: true }).last()).toBeVisible();
       await expect(panel).toContainText(time);
     }
     await expect(panel.getByRole('button', { name: app.t('Play setlist'), exact: true })).toBeVisible();

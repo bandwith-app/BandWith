@@ -104,11 +104,14 @@ describe('EventDetail: a rehearsal page a first-timer can read', () => {
     expect(screen.getAllByText('EVERY TUESDAY').length).toBeGreaterThan(0);
   });
 
-  it('the third time tile is the length, not the place again', async () => {
+  it('the hours and how long it runs are one line, with the way to change them; the place is not in it', async () => {
     renderPage(rehearsal);
     await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
     expect(screen.queryAllByText('ROOM')).toHaveLength(0);
-    expect(screen.getAllByRole('button', { name: /^LENGTH 3 h · Edit date & times$/ }).length).toBeGreaterThan(0);
+    const when = screen.getByText('3 h').closest('button') ?? screen.getByText('3 h').parentElement!.parentElement!;
+    expect(when).toHaveTextContent(/7(:00)? PM.*10(:00)? PM.*3 h/);
+    expect(when).not.toHaveTextContent('Blackbox');
+    expect(screen.getAllByRole('button', { name: /Edit date & times/ }).length).toBeGreaterThan(0);
     // The place still has its own card.
     expect(screen.getAllByText(/Blackbox Studios/).length).toBeGreaterThan(0);
   });

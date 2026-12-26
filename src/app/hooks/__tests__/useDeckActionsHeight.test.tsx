@@ -39,6 +39,8 @@ const readCss = async (): Promise<string> => {
 describe('the Deck keeps a field clear of the whole action bar (block 7 low b)', () => {
   it('sets the bar height plus 24px on the Deck, follows it, and clears it on unmount', () => {
     vi.stubGlobal('ResizeObserver', RO);
+    // It answers in the coming frame (lib/watchSize): here, at once.
+    vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => { f(0); return 0; });
     let h = 56;
     const { getByTestId, unmount } = render(<Bar h={h} />);
     const deck = getByTestId('deck');

@@ -79,6 +79,18 @@ export async function saveSongDraft(
       if (merged.conflicts.length) return { conflict: { theirs, draft: merged.draft, conflicts: merged.conflicts, by: now.updated_by ?? null } };
       return { saved: theirs };
     }
+    if ('band_marks' in changes && base.band_marks === undefined) {
+      // Opened from a copy without the column: what the band wrote there is read before it is written over.
+      const now = await readSongNow(base.id);
+      if (now?.band_marks) {
+        const seen = { ...base, band_marks: null, updated_at: base.updated_at } as Song;
+        const theirs = { ...base, band_marks: now.band_marks } as Song;
+        const merged = mergeWithTheirs(seen, mine, theirs, chordsLabel);
+        base = theirs;
+        mine = { ...mine, marks: merged.draft.marks };
+        continue;
+      }
+    }
     const marker = await bar1KeptWithOldFile(base, changes);
     if (marker) (changes as Record<string, unknown>).tempo_map = marker;
     const fromFile = mine.lineTimes ? await timingFromFile(base, changes, mine.lineTimes) : null;

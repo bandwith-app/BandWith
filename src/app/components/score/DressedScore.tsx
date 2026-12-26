@@ -74,7 +74,7 @@ const Marks: React.FC<{ boxes: Box[]; host: HTMLElement; over: Map<number, Over>
     });
     setPuts(next);
   }, [boxes, over, host]);
-  // A row near the edge slides left until it fits; over a chord's name or a beam, a little higher.
+  // A row near the edge slides left until it fits; over a chord's name, a beam or the frame of a lit bar, a little higher.
   React.useLayoutEffect(() => {
     const here = row.current;
     if (!here) return;
@@ -84,18 +84,26 @@ const Marks: React.FC<{ boxes: Box[]; host: HTMLElement; over: Map<number, Over>
       if (past > 0) e.style.transform += ` translateX(${-Math.min(past, e.offsetLeft)}px)`;
     });
     const names = [...host.querySelectorAll('svg text'), ...host.querySelectorAll('.vf-beam, .vf-stem, .vf-notehead')].filter((x) => getComputedStyle(x).visibility !== 'hidden').map((x) => x.getBoundingClientRect());
-    here.querySelectorAll<HTMLElement>('[data-bar-mark]').forEach((e) => {
+    const top = here.getBoundingClientRect().top;
+    const frames = new Map<string, number>();
+    const all = [...here.querySelectorAll<HTMLElement>('[data-bar-mark]')].map((e) => ({ e, of: e.dataset.of! }));
+    for (const { e, of } of all) {
       e.style.marginTop = '';
       const r = e.getBoundingClientRect();
-      const up = Math.max(0, ...names.filter((n) => n.left < r.right && n.right > r.left && n.top + 3 < r.bottom && n.bottom > r.top).map((n) => r.bottom - n.top - 3));
+      const frame = e.dataset.barMark === 'a' ? boxes.find((b) => `${b.measure}` === of) : undefined;
+      if (frame) frames.set(of, Math.max(frames.get(of) ?? 0, r.bottom - top - frame.top));
+    }
+    for (const { e, of } of all) {
+      const r = e.getBoundingClientRect();
+      const up = Math.max(0, e.dataset.barMark === 'a' ? (frames.get(of) ?? 0) : 0, ...names.filter((n) => n.left < r.right && n.right > r.left && n.top + 3 < r.bottom && n.bottom > r.top).map((n) => r.bottom - n.top - 3));
       if (up && up < 28) e.style.marginTop = `${-up}px`;
-    });
-  }, [puts, host]);
+    }
+  }, [puts, host, boxes]);
   return (
     <div ref={row} data-marks className="absolute inset-0 pointer-events-none">
       {puts.map(({ i, line, over: v, at, x, y, right }) =>
         at === 'a' ? (
-          <span key={`${i}a${line}`} data-bar-mark="a" className="absolute flex items-center gap-2 whitespace-nowrap" style={{ left: x, top: y + (v.cues.length > 1 ? (line - (v.cues.length - 1)) * 4 : 0) }}>
+          <span key={`${i}a${line}`} data-bar-mark="a" data-of={i} className="absolute flex items-center gap-2 whitespace-nowrap" style={{ left: x, top: y + (v.cues.length > 1 ? (line - (v.cues.length - 1)) * 4 : 0) }}>
             {!line && v.label && <span className="bw-label-md uppercase text-muted-foreground">{v.label.length > 2 ? sectionLabel(v.label, tr) : v.label}</span>}
             {!line && v.symbols.map((s) => <MusicSymbol key={s} id={s} size={1.4} page />)}
             {v.cues[line] && (
@@ -105,7 +113,7 @@ const Marks: React.FC<{ boxes: Box[]; host: HTMLElement; over: Map<number, Over>
             )}
           </span>
         ) : (
-          <span key={`${i}z`} data-bar-mark="z" className="absolute flex items-center gap-1 whitespace-nowrap bw-label-sm normal-case font-bold" style={{ right: `calc(100% - ${right}px)`, top: y, transform: 'translateY(-50%)' }}>
+          <span key={`${i}z`} data-bar-mark="z" data-of={i} className="absolute flex items-center gap-1 whitespace-nowrap bw-label-sm normal-case font-bold" style={{ right: `calc(100% - ${right}px)`, top: y, transform: 'translateY(-50%)' }}>
             {v.toCoda && (
               <span role="img" aria-label={tr('To coda')} className="flex items-center gap-1">
                 {tr('To', { context: 'coda' })} <MusicSymbol id="coda" size={1.4} page decorative />

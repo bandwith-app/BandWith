@@ -158,6 +158,10 @@ describe('EventDetail answer bar', () => {
     document.documentElement.setAttribute('data-bw-wide', '');
     render(<EventDetail {...base} event={ev({ currency: 'USD' })} memberFee={200} userResponse="pending" />);
     expect(within(bar()!).getByTestId('answer-fee').textContent).toBe('Your fee $200');
+    // Under the question, not beside it: two things on one line fight.
+    const question = within(bar()!).getByRole('heading', { name: 'Are you in?' });
+    expect(question.nextElementSibling).toBe(within(bar()!).getByTestId('answer-fee'));
+    expect(question.parentElement!.className).toMatch(/flex-col/);
     cleanup();
     document.documentElement.removeAttribute('data-bw-wide');
     render(<EventDetail {...base} event={ev({ currency: 'USD' })} memberFee={200} userResponse="pending" />);

@@ -76,12 +76,16 @@ test('recent venues instead of made-up ones; each pick works the distance out ag
   await expect(pill).toContainText(/\d+(\.\d)? mi/);
   const first = await pill.textContent();
 
+  // On a phone the venues leave with the pick, as in New gig: an emptied field brings them back.
+  const again = async () => { if (!(await chips.isVisible())) await venueField(app).fill(''); };
+  await again();
   await chips.getByRole('button', { name: 'Pier 17 Loft' }).click();
   await expect(venueField(app)).toHaveValue('Pier 17 Loft');
   await expect(pill).toContainText(/\d+(\.\d)? mi/);
   await expect(pill).not.toHaveText(first!);
 
   // TBD: no venue, no distance.
+  await again();
   await chips.getByRole('button', { name: app.t('TBD') }).click();
   await expect(line).toHaveCount(0);
   await expect(pill).toHaveCount(0);

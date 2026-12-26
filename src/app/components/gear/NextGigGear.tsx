@@ -6,8 +6,10 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpRight, Box, Loader2 } from '@/app/components/icons';
+import { FitText } from '@/app/components/bw/FitText';
 import { Selector } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { BigDate } from '@/app/components/strong/BigDate';
 import { HubRow } from '@/app/components/band/hub/HubGroup';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
@@ -17,7 +19,6 @@ import type { InventoryItem } from '@/lib/services/inventory';
 import { todayLocal } from '@/lib/dates';
 import { daysTo } from '@/lib/bandTodoList';
 import { useT } from '@/lib/i18n';
-import { cn } from '@/app/components/ui/utils';
 
 /** Gigs to pick from, the soonest first. */
 const GIGS = 4;
@@ -77,12 +78,10 @@ export const NextGigGear: React.FC<{
       disabled={!onOpenGig}
       className="w-full flex items-start justify-between gap-3 text-left rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="min-w-0 flex flex-col gap-1">
-        <span className="flex items-center gap-2 bw-label-sm text-muted-foreground">
-          <span aria-hidden className="w-2 h-2 rounded-full bg-accent-gig shrink-0" />
-          {day(gig)}
-        </span>
-        <span className={cn(display ? 'bw-display-lg' : 'bw-h1 normal-case', '[overflow-wrap:anywhere]')}>{gig.title}</span>
+      {/* The gig as on Home and in Calendar: its day in dots, then its name. */}
+      <span className="flex-1 min-w-0 flex flex-col gap-3">
+        <BigDate date={gig.date} size={56} plain />
+        <FitText as="span" text={gig.title} sizes={display ? [32, 28, 24, 20] : [28, 24, 20]} maxLines={2} wholeWords className="bw-display !leading-[0.95]" />
       </span>
       {onOpenGig && <ArrowUpRight className="w-6 h-6 shrink-0 mt-1" aria-hidden />}
     </button>

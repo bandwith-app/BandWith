@@ -1024,21 +1024,32 @@ const auth = {
  * Demo channels: broadcast and presence reach the other tabs of the same demo
  * (BroadcastChannel), so two tabs can try live features such as Stage mode's
  * "follow the leader"; database changes arrive for REALTIME_TABLES only.
+ * Presence as the real one: whoever joins hears who is already there, and a
+ * tab that closes is said to have left.
  */
-const makeChannel = (name: string) => {
+const makeChannel = (name: string, opts?: { config?: { presence?: { key?: string } } }) => {
   const handlers: { type: string; event?: string; cb: (msg: any) => void }[] = [];
   let bc: BroadcastChannel | null = null;
-  const key = randomHex(12);
+  const key = opts?.config?.presence?.key || randomHex(12);
+  /** What this tab said of itself (track): said again to whoever joins later. */
+  let here: { meta: unknown } | null = null;
+  const leave = () => {
+    if (here) bc?.postMessage({ kind: 'leave', key });
+  };
   const open = () => {
     if (bc || typeof BroadcastChannel === 'undefined') return bc;
     bc = new BroadcastChannel(`bw-demo-rt:${name}`);
     bc.onmessage = (e: MessageEvent) => {
       const m = e.data || {};
+      if (m.to && m.to !== key) return;
+      if (m.kind === 'join' && !m.to && here) bc?.postMessage({ kind: 'join', key, meta: here.meta, to: m.key });
       for (const h of handlers) {
         if (m.kind === 'broadcast' && h.type === 'broadcast' && (!h.event || h.event === '*' || h.event === m.event)) {
           h.cb({ type: 'broadcast', event: m.event, payload: m.payload });
         } else if (m.kind === 'join' && h.type === 'presence' && h.event === 'join') {
           h.cb({ event: 'join', key: m.key, newPresences: [m.meta], currentPresences: [] });
+        } else if (m.kind === 'leave' && h.type === 'presence' && h.event === 'leave') {
+          h.cb({ event: 'leave', key: m.key, leftPresences: [], currentPresences: [] });
         }
       }
     };
@@ -1079,6 +1090,9 @@ const makeChannel = (name: string) => {
     },
     unsubscribe: async () => {
       dbListeners.delete(onChange);
+      if (here) window.removeEventListener('pagehide', leave);
+      leave();
+      here = null;
       bc?.close();
       bc = null;
       return 'ok';
@@ -1088,10 +1102,16 @@ const makeChannel = (name: string) => {
       return 'ok';
     },
     track: async (meta?: unknown) => {
-      open()?.postMessage({ kind: 'join', key, meta: meta ?? {} });
+      if (!here) window.addEventListener('pagehide', leave);
+      here = { meta: meta ?? {} };
+      open()?.postMessage({ kind: 'join', key, meta: here.meta });
       return 'ok';
     },
-    untrack: async () => 'ok',
+    untrack: async () => {
+      leave();
+      here = null;
+      return 'ok';
+    },
     presenceState: () => ({}),
   };
   return ch;
@@ -3871,8 +3891,8 @@ export const createDemoClient = () => {
       // Invites (block 5 H3): invite-member and send-email act on the demo's rows.
       invoke: (name: string, opts?: { body?: Record<string, unknown> }) => (asked('function', name), demoInvoke(name, opts, { table, persist, uuid, me: DEMO_USER.id })),
     },
-    channel: (name: string) => {
-      const ch = makeChannel(name);
+    channel: (name: string, opts?: Parameters<typeof makeChannel>[1]) => {
+      const ch = makeChannel(name, opts);
       channels.add(ch);
       return ch;
     },

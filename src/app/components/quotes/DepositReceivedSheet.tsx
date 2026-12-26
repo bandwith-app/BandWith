@@ -323,6 +323,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
                   {gig
                     ? t('The deposit shows as received in payouts, readiness and on the client’s page.')
                     : t('The gig is created from the quote, with its lineup. The client’s page says the deposit was received.')}
+                  {/* Said before, not only after: money in is what makes the gig sure. */}
+                  {!changing && !isGigDone(gig?.status) && <> <span data-testid="deposit-confirms" className="text-foreground">{t('This also confirms the gig.')}</span></>}
                 </p>
               </>
             )}
