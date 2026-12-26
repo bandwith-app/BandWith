@@ -218,6 +218,21 @@ describe('my pencil in hand', () => {
     expect(bar()).toBeTruthy();
     await waitFor(() => expect(hand()).toHaveFocus());
   });
+
+  it('on the pages of a file it isn’t offered: nothing there can be written on, and what is read never changes by itself', () => {
+    show({ isAdmin: true, song: { ...song, chart_url: 'https://example.com/harbor-lights' } as Song });
+    fireEvent.click(page().querySelector('[data-way-in]')!, { detail: 1 });
+    const offered = () => {
+      fireEvent.click(within(page()).getByRole('button', { name: 'Options' }), { detail: 1 });
+      const is = !!screen.queryByText('Write on the song. Only you see it');
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+      return is;
+    };
+    fireEvent.click(within(page()).getByRole('tab', { name: 'Score' }));
+    expect(offered()).toBe(false);
+    fireEvent.click(within(page()).getByRole('tab', { name: 'Lyrics' }));
+    expect(offered()).toBe(true);
+  });
 });
 
 describe('nothing is lost, and what went wrong is said', () => {
