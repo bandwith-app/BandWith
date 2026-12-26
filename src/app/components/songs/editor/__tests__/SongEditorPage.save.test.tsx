@@ -567,6 +567,13 @@ describe('what the band writes on the song (block 9)', () => {
     act(() => box.setSelectionRange(i, i));
     fireEvent.keyUp(box);
   };
+  const select = (word: string) => {
+    const box = words();
+    act(() => box.focus());
+    const i = box.value.indexOf(word);
+    act(() => box.setSelectionRange(i, i + word.length));
+    fireEvent.keyUp(box);
+  };
   const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
   const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
   const saved = async () => {
@@ -649,6 +656,12 @@ describe('what the band writes on the song (block 9)', () => {
   });
 
   it('one whose word went away elsewhere: never on another word, put back by hand', async () => {
+    // jsdom lays nothing out: each letter 10 px wide, so every word has its place to tap.
+    Range.prototype.getClientRects = function () {
+      const left = this.startOffset * 10;
+      const right = this.endOffset * 10;
+      return [{ left, right, top: 0, bottom: 20, width: right - left, height: 20 }] as unknown as DOMRectList;
+    };
     open({ lyrics: WORDS, band_marks: { signs: [{ a: 'we rode the last train|0|2', w: 'last', l: 40, t: 'Build' }] } }, 'words');
     expect(screen.getByText('1 mark lost its word: the lyrics changed.')).toBeInTheDocument();
     expect(save().getAttribute('aria-disabled')).toBe('true');
@@ -658,11 +671,12 @@ describe('what the band writes on the song (block 9)', () => {
     press('Put it on “lamps”');
     expect(screen.queryByText('1 mark lost its word: the lyrics changed.')).toBeNull();
     expect((await saved()).band_marks).toEqual({ signs: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, t: 'Build' }] });
+    delete (Range.prototype as Partial<Range>).getClientRects;
   });
 
   it('a style takes the band’s own name for this song; empty, it is the app’s again', async () => {
     open({ lyrics: WORDS, band_marks: { names: { sp: 'Whispered' } } }, 'words');
-    at('lamps');
+    select('lamps');
     press('Name the styles');
     fireEvent.change(screen.getByRole('textbox', { name: 'Name of Backing' }), { target: { value: 'Theo ' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Name of Spoken' }), { target: { value: '' } });
@@ -673,7 +687,7 @@ describe('what the band writes on the song (block 9)', () => {
 
   it('the names looked at and closed: nothing to save', () => {
     open({ lyrics: WORDS, band_marks: { names: { sp: 'Whispered' } } }, 'words');
-    at('lamps');
+    select('lamps');
     press('Name the styles');
     fireEvent.click(within(screen.getByRole('dialog', { name: 'Styles' })).getByRole('button', { name: 'Done' }));
     expect(save().getAttribute('aria-disabled')).toBe('true');

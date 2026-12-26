@@ -2,6 +2,7 @@ import React from 'react';
 import type { SongChart } from '@/lib/ireal';
 import { sectionLabel } from '@/lib/songFormat';
 import { useT } from '@/lib/i18n';
+import { watchSize } from '@/lib/watchSize';
 import { ownOnWords, signsOnWords, type Sign, type SignsOnWords } from '@/lib/songPage/bandSigns';
 import { signText, waitText } from '@/lib/songPage/signWords';
 import { wordsOf } from '@/lib/songPage/drawnWords';
@@ -48,6 +49,10 @@ export function useBandInks(lyrics: string): { any: boolean; inks?: Inks; lines?
   const inks = band?.inks;
   return React.useMemo(() => ({ any: !!tints?.length || !!inks?.chords, inks, lines: tints?.length ? inksOnLines(tints, lyrics) : undefined }), [tints, inks, lyrics]);
 }
+
+/** The band's signs on a song with no chart, for what draws them itself. */
+export const useBandSigns = (): Sign[] => React.useContext(ScopeContext).band?.signs ?? NO_SIGNS;
+const NO_SIGNS: Sign[] = [];
 
 export interface SongOverPlace {
   /** What the layer covers, exactly: a place on screen less this one's corner is a place in the layer. */
@@ -162,13 +167,12 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
     };
     measure();
     let seen = `${root.clientWidth}x${root.clientHeight}`;
-    const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+    const unwatch = watchSize(root, () => {
       const now = `${root.clientWidth}x${root.clientHeight}`;
       if (now === seen) return;
       measure();
       seen = `${root.clientWidth}x${root.clientHeight}`;
     });
-    watch?.observe(root);
     // The words drawn again in the same room (chords shown or hidden, my part): their places are others.
     const redrawn = typeof MutationObserver === 'undefined' ? null : new MutationObserver((all) => {
       if (all.some((r) => !self.current?.contains(r.target))) measure();
@@ -178,7 +182,7 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
     void document.fonts?.ready.then(() => live && measure());
     return () => {
       live = false;
-      watch?.disconnect();
+      unwatch();
       redrawn?.disconnect();
       clear();
     };

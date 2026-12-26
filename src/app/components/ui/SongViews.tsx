@@ -26,7 +26,9 @@ import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { signsNow, tintsNow } from '@/lib/songPage/bandMarks';
 import { hasPhrases, hasSigns, withoutHolds, withoutSigns } from '@/lib/songPage/charts';
-import { SongOverScope } from './SongOver';
+import { SIGN, SongOverScope, useBandSigns } from './SongOver';
+import { signsOnBoxes } from '@/lib/songPage/bandSigns';
+import { signText } from '@/lib/songPage/signWords';
 import { StyleNamesProvider } from './VoiceParts';
 import { cn } from './utils';
 
@@ -196,18 +198,41 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
   const t = useT();
   const { semitones, flats } = useTranspose();
   const sections = React.useMemo(() => sectionProgressions(lyrics), [lyrics]);
+  // "Drums out" is written for who reads this page.
+  const own = useBandSigns();
+  const signs = React.useMemo(() => signsOnBoxes(own, lyrics), [own, lyrics]);
+  const px = Math.max(12, Math.round(size * 0.44));
+  const sign = (text: string, room?: string) => (
+    <span data-cue className={cn(SIGN, 'shrink-0 whitespace-nowrap truncate')} style={{ fontSize: px, lineHeight: `${Math.round(px * 1.25)}px`, maxWidth: room }}>
+      {signText(text, t)}
+    </span>
+  );
+  /** Up to the next sign, or the end of the row. */
+  const roomOf = (boxes: Record<number, string>, j: number) => {
+    let n = 1;
+    while ((j + n) % 4 && !boxes[j + n]) n++;
+    return `calc(${n * 100}% - 4px)`;
+  };
   return (
     <div className={className ?? 'w-full flex flex-col gap-6 pt-4'} style={{ fontSize: size, lineHeight: 1.2 }}>
       {sections.map((s, i) => (
         <section key={i} data-structure-section={s.index} className="flex flex-col gap-2">
-          {s.name && <h3 className={cn('bw-label-md uppercase', muted)}>{sectionLabel(s.name, t)}</h3>}
+          {s.name && (
+            <div className="flex items-center gap-2 min-w-0">
+              <h3 className={cn('bw-label-md uppercase', muted)}>{sectionLabel(s.name, t)}</h3>
+              {signs[s.index]?.head && sign(signs[s.index].head!)}
+            </div>
+          )}
           {s.chords.length > 0 ? (
             <div className="grid grid-cols-4 gap-y-[0.5em]">
               {s.chords.map((c, j) => (
                 // Chord-level follow (chordSync.ts): box j of the section (ChordEvent.box "section:box").
                 // The new song page's boxes are measured, to fit the screen (useFit).
-                <span key={j} data-chord={j} data-cell={page ? `${s.index}:${j}` : undefined} className={cn('border-l px-[0.4em] min-h-[1.6em] flex items-center font-semibold whitespace-nowrap', line)}>
-                  <ChordToken token={transposeChord(c, semitones, flats)} />
+                <span key={j} className="min-w-0 flex flex-col justify-end items-start gap-1 font-semibold whitespace-nowrap">
+                  {signs[s.index]?.boxes[j] && sign(signs[s.index].boxes[j], roomOf(signs[s.index].boxes, j))}
+                  <span data-chord={j} data-cell={page ? `${s.index}:${j}` : undefined} className={cn('self-stretch border-l px-[0.4em] min-h-[1.6em] flex items-center', line)}>
+                    <ChordToken token={transposeChord(c, semitones, flats)} />
+                  </span>
                 </span>
               ))}
             </div>
