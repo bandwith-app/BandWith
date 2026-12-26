@@ -28,8 +28,8 @@ const music: AreaText = {
           type: "steps",
           title: "Aprire il Repertorio",
           items: [
-            "Nella Home, tocca **Repertorio** sotto **Strumenti della band**.",
-            "Oppure tocca il tuo avatar in alto (**Apri profilo e account**) e tocca **Repertorio** sotto **Strumenti della band**.",
+            "Nella pagina **Band**, tocca **Repertorio**.",
+            "In alto scegli di chi sono i brani che vedi: della band o **I miei brani**, solo tuoi (vedi [[my-songs]]). Con più di una band, **Tutte le mie band** mostra tutti i brani insieme.",
           ],
         },
         {
@@ -37,10 +37,10 @@ const music: AreaText = {
           title: "Cosa c’è sulla schermata",
           items: [
             "**Brani** e **Scalette** in alto passano da un elenco all’altro. Ognuno mostra quanti elementi contiene.",
-            "Il campo di ricerca filtra l’elenco in cui sei: **Cerca brani, artisti…** cerca nei titoli e negli artisti, **Cerca scalette…** nei nomi delle scalette.",
-            "La riga sotto il titolo riporta i numeri: quanti brani e quante scalette ci sono, quanti brani sono pronti e la durata totale di tutti i brani.",
-            "Ogni riga mostra il titolo, l’artista e la tonalità, la durata e il BPM. Un’etichetta **Proposto** o **In studio** compare quando il brano non è ancora pronto.",
-            "Il pulsante rotondo **Riproduci** a sinistra della riga fa partire la registrazione del brano o ne apre il link. È grigio quando il brano non ha né l’una né l’altro.",
+            "La ricerca guarda nei brani della band e nei tuoi, e dice dove si trova ognuno. In **Scalette** cerca i nomi delle scalette.",
+            "La scheda grande mostra un brano che la band sta imparando, per riprenderlo subito.",
+            "Ogni riga mostra titolo, artista, tonalità, BPM e durata. **Proposto** o **In studio** viene per primo quando il brano non è ancora pronto.",
+            "Sul telefono, **Riproduci** a sinistra della riga suona la registrazione del brano o apre il suo link.",
             "Tocca un altro punto della riga per aprire la pagina del brano (vedi [[song-menu-actions]]).",
             "Sopra i brani, gli admin vedono **Suggerimenti dei membri** quando c’è qualcosa da rivedere; i membri vedono sempre **I miei suggerimenti** (vedi [[review-song-suggestions]] e [[suggest-a-change-to-a-song]]). Lì compare anche una riga **Da studiare** quando ci sono brani con note di prova aperte per te o per la band: apre la pagina **Da studiare**.",
           ],
@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Stato", "Significato"],
           rows: [
-            ["**Pronto**", "La band lo suona. I brani aggiunti da un admin partono da qui."],
-            ["**In studio**", "La band ci sta lavorando. Un suggerimento approvato e una lista di brani importata partono da qui."],
+            ["**Pronto**", "La band lo suona."],
+            ["**In studio**", "La band ci sta lavorando. I brani nuovi, le proposte approvate e una lista importata partono da qui, se non si sceglie **Pronto**."],
             ["**Proposto**", "L’ha proposto un membro. Aspetta che un admin lo approvi o lo rifiuti."],
           ],
         },
@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "In orizzontale, una colonna a sinistra contiene il titolo, la riga dei numeri, la ricerca, le schede **Brani** e **Scalette** con i loro conteggi, i filtri per stato (**Tutto**, **Pronto**, **In studio**, e **Proposto** quando ci sono brani proposti), la riga dei suggerimenti, i numeri **Pronto**, **In studio** e **Durata totale**, e in fondo **Aggiungi brano**. I brani sono righe semplici con artista · tonalità · BPM e un pallino di stato. Il brano o la scaletta aperti stanno accanto all’elenco, e la loro riga è segnata con una spunta. In verticale, le schede stanno in alto, i brani sono una tabella con le colonne **Tonalità**, **Tempo** e **Stato**, e il brano o la scaletta aperti scorrono sopra l’elenco da destra." },
+            { devices: ["tablet"], text: "In orizzontale, una colonna a sinistra tiene la ricerca, **Brani** e **Scalette**, i filtri per stato e **Aggiungi brano**; il brano o la scaletta aperti sono accanto alla lista. In verticale, i brani sono una tabella con **Tonalità**, **Tempo**, **Stato** e **Durata**, e il brano aperto ci scorre sopra." },
             { devices: ["duoBook", "duoLand"], text: "Il Repertorio è la pagina di sinistra: l’intestazione, la ricerca con **Aggiungi brano** accanto, le schede, i filtri e l’elenco. Le righe dei brani mostrano artista · tonalità · BPM su una riga. La pagina di destra mostra il brano o la scaletta aperti; finché non ne apri uno dice “Tocca un brano per ascoltarlo, aprire il testo o modificarlo.”" },
             { devices: ["duoLaptop"], text: "La scheda **Repertorio della band** passa nella metà superiore (il Display) e gli elenchi restano nella metà inferiore." },
           ],
@@ -480,7 +480,7 @@ const music: AreaText = {
     {
       id: "transpose-and-tempo",
       title: "Trasponi un brano e trovane il tempo",
-      summary: "Cambia la tonalità per tutta la band o solo sul tuo schermo, e imposta il BPM battendo il tempo o dalla registrazione.",
+      summary: "Cambia tonalità per tutta la band o solo sul tuo schermo, e trova il BPM battendo il tempo.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["trasporre", "trasposizione", "cambio di tonalità", "semitono", "bpm", "tap tempo", "rilevamento del tempo"],
@@ -490,44 +490,35 @@ const music: AreaText = {
           type: "table",
           head: ["Dove", "Cosa cambia", "Chi"],
           rows: [
-            ["L’**Editor** del brano › **Esperto** › **Accordi**, **Trasponi per la band**", "La tonalità del brano, la sua griglia accordi e gli accordi del testo, per tutti, quando salvi.", "Admin"],
-            ["La pagina del brano (**Accordi**, **Spartito**), il lettore e Live, − tonalità +", "Solo quello che mostra il tuo schermo. Per la band il brano resta nella sua tonalità. Viene ricordato per ogni brano su questo dispositivo.", "Tutti"],
+            ["**Trasponi**, nell’editor del brano", "La tonalità, la griglia e gli accordi sulle parole, per tutti, dopo il salvataggio.", "Admin"],
+            ["**La mia tonalità**, nella pagina del brano", "Solo quello che mostra il tuo schermo, e resta su questo dispositivo. Per la band il brano resta nella sua tonalità.", "Tutti"],
+            ["**Tonalità in questa setlist**", "La tonalità in cui la band lo suona solo in quella scaletta: vedi [[setlist-key]].", "Admin"],
           ],
         },
         {
           type: "steps",
-          title: "Trasporre per tutta la band",
+          title: "Trasporta per tutta la band",
           items: [
-            "Apri la pagina del brano, tocca **Editor**, poi **Esperto** e la scheda **Accordi**.",
-            "Sotto **Trasponi per la band**, tocca **Abbassa di un semitono** (−) o **Alza di un semitono** (+). Il numero in mezzo mostra di quanto ti sei spostato.",
+            "Nella pagina del brano, tocca **Modifica**. Sul telefono, apri **Altri strumenti** in fondo a **Dettagli**.",
+            "In **Trasponi**, scendi o sali di un semitono alla volta. Tonalità e accordi si spostano insieme.",
             "Tocca **Salva**. La band viene avvisata che tonalità e accordi sono cambiati.",
           ],
         },
         {
           type: "steps",
-          title: "Trovare il BPM",
+          title: "Trova il BPM",
           items: [
-            "In **Aggiungi brano**, oppure nell’**Editor** del brano › **Esperto** › **Tempi**, tocca **Tap** a tempo con il brano. Dopo due tocchi il BPM si compila; accanto al pulsante vedi quante volte hai toccato.",
-            "Oppure tocca **BPM dalla registrazione**, se il brano ha una registrazione caricata. Il tempo viene calcolato sul tuo dispositivo. Nell’editor, tocca **Salva** per tenerlo.",
-            "Se il risultato è la metà o il doppio del tempo reale, tocca ÷2 o ×2.",
+            "In **Dettagli** nell’editor, batti **Tap** a tempo con il brano. Dopo due tocchi il BPM si compila.",
+            "Se il numero è la metà o il doppio del tempo vero, tocca ÷2 o ×2.",
           ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Hai scelto una registrazione per un brano senza BPM, in **Aggiungi brano** o in **Facile** nell’editor? L’app ne propone uno, per esempio “Dalla registrazione: circa 96 BPM (stimati).” Tocca **Usalo** per inserirlo, poi controllalo battendo il tempo.",
-        },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Il tempo ricavato dalla registrazione è una stima: l’app dice “Stimato dalla registrazione: verificalo battendo il tempo.”",
-        },
+        { type: "p", text: "Il brano accelera o rallenta? I cambi di tempo sono in **Tempo e base**: vedi [[song-live-settings]]." },
       ],
     },
     {
       id: "chord-editor",
       title: "Modifica gli accordi di un brano",
-      summary: "Metti gli accordi sulle parole con un tocco, spostali trascinandoli e copiali da una sezione all’altra.",
+      summary: "Metti gli accordi sulle parole con un tocco, copiali da una sezione all’altra e modifica la griglia battuta per battuta.",
       roles: ["admin"],
       kind: "task",
       keywords: ["editor accordi", "modificare accordi", "aggiungere accordo", "spostare accordo", "copiare accordi", "ireal"],
@@ -535,40 +526,37 @@ const music: AreaText = {
       body: [
         {
           type: "steps",
+          title: "Sulle parole",
           items: [
-            "Nel Repertorio, tocca il brano, poi **Editor**, **Esperto** e la scheda **Accordi**. In **Facile** funziona allo stesso modo sotto **Testo e accordi** (“Tocca una parola per aggiungere un accordo”). Puoi toccare anche **Modifica accordi** nell’intestazione del lettore: si apre l’editor degli accordi da solo.",
-            "Tocca una parola. La barra in basso mostra **Accordo su “…”** e gli accordi che il brano usa già.",
-            "Tocca un accordo per metterlo sulla parola, oppure scrivine uno nuovo in **Nuovo accordo, es. F#m7** e tocca **Aggiungi**. Tocca **Nessun accordo** per toglierlo. Tocca **Fatto** per chiudere la barra.",
-            "Per spostare un accordo, trascinalo su un’altra parola.",
-            "Per segnare chi canta una riga, usa **Voce** nella stessa barra: vedi [[mark-voice-parts]].",
-            "Per riusare gli accordi di una strofa, tocca **Copia accordi da…** sopra una sezione e scegli la sezione da cui copiarli.",
-            "Se il brano ha una chart iReal, tocca **Da iReal (…)** sopra una sezione per mettere sulle sue righe gli accordi della sezione corrispondente.",
-            "Tocca **Annulla** per tornare indietro di un passo (accanto a **Salva** nell’editor del brano, in alto a destra nell’editor degli accordi da solo). Quando hai finito, tocca **Salva**, oppure **Salva accordi** nell’editor degli accordi da solo.",
+            "Nella pagina del brano, tocca **Modifica**, poi **Testo e accordi**.",
+            "Tocca una parola, poi **Accordo**. Scegli uno degli accordi del brano o scrivine uno nuovo. Tocca un’altra parola per continuare, e **Fatto** per tornare alle parole.",
+            "Per cambiare o togliere un accordo, toccalo. Per spostarlo, trascinalo su un’altra parola.",
+            "Stessi accordi nella strofa dopo? Se una sezione non ne ha ancora, **Copia accordi** li prende da un’altra.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Battuta per battuta",
+          items: [
+            "Tocca **Griglia**. Se non c’è ancora una griglia, parti da **Dagli accordi sul testo**, **Scrivila a mano** o **Importa una griglia**.",
+            "Tocca una battuta per cambiarne gli accordi, le ripetizioni e quello che viene dopo. Tocca il nome di una sezione per rinominarla, spostarla, copiarla o eliminarla.",
+            "**Con i ritornelli** mostra la griglia breve, con i suoi segni; **Ogni battuta** la mostra nell’ordine in cui si suona.",
           ],
         },
         {
           type: "list",
           title: "I controlli dell’editor",
           items: [
-            "**Sistema il formato** compare quando i nomi delle sezioni o gli accordi non sono nel formato della band; basta un tocco per correggerli.",
-            "“Non presenti nella chart iReal: …” elenca gli accordi del testo che la chart non suona mai.",
-            "“Gli accordi suonano in …, il brano è in ….” compare quando gli accordi non corrispondono alla tonalità del brano, con un pulsante per trasporli.",
+            "**Sistema il formato** compare quando nomi delle sezioni o accordi si possono sistemare; lo fa anche il salvataggio.",
+            "L’editor avvisa quando gli accordi suonano in una tonalità diversa da quella del brano, con un pulsante per trasportarli, e quali accordi sono sulle parole ma non nella griglia.",
           ],
         },
-        {
-          type: "p",
-          text: "Gli accordi hanno bisogno di un testo. Se non c’è, l’editor del brano ti chiede di aggiungere prima le parole in **Parole**; l’editor degli accordi da solo offre **Aggiungi il testo**, che apre l’**Editor** della pagina del brano sul testo (oppure dice “Aggiungilo nella pagina del brano, nel suo Editor, poi torna per gli accordi.”). Dopo il salvataggio la band riceve una push che gli accordi sono cambiati.",
-        },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Nell’editor degli accordi da solo, **Salva accordi** è sempre visibile. Dopo il salvataggio dice “Accordi salvati” e resta aperto; se il salvataggio non va a buon fine, l’errore compare subito sopra **Salva accordi** con **Riprova**. Se esci con modifiche non salvate, l’app chiede “Salvare le modifiche?” con **Salva**, **Scarta** e **Continua a modificare**. Se qualcun altro ha salvato lo stesso testo mentre lo modificavi, l’editor lo dice e tiene le tue modifiche: tocca **Carica l’ultima versione** per vedere le sue (le tue vanno perse) o **Salva la mia** per salvare le tue sopra le sue.",
-        },
+        { type: "p", text: "Alla fine tocca **Salva**. La band riceve una push che dice che gli accordi sono cambiati. La freccia in alto annulla l’ultimo passo." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Modifica gli accordi della band per tutti." },
-            { role: "member", text: "Non ha l’editor degli accordi. Propone una correzione con **Suggerisci una modifica** (vedi [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Propone una correzione degli accordi con **Suggerisci una modifica** (vedi [[suggest-a-change-to-a-song]]), o modifica una copia in **I miei brani** (vedi [[my-songs]])." },
           ],
         },
       ],
@@ -625,7 +613,7 @@ const music: AreaText = {
     {
       id: "mark-voice-parts",
       title: "Segna chi canta ogni riga",
-      summary: "Nell’editor del brano o nell’editor degli accordi, tocca una riga o alcune parole e scegli Voce principale, Seconda voce, Cori, Tutti o Parlato.",
+      summary: "Nell’editor del brano, seleziona una riga o qualche parola e scegli Voce principale, Seconda voce, Cori, Tutti o Parlato.",
       roles: ["admin"],
       kind: "task",
       keywords: ["scelta voce", "segnare i cori", "armonia", "seconda voce", "modificare le parti", "voce", "parti vocali"],
@@ -634,31 +622,21 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca il brano, poi **Editor**, **Esperto** e la scheda **Voci** (funziona anche su **Accordi**). Ce l’ha anche l’editor degli accordi che si apre da **Modifica accordi** nel lettore.",
-            "Tocca una parola della riga che vuoi segnare. La barra in basso mostra **Voce** sopra gli accordi.",
-            "Lascia **Tutta la riga** per segnare la riga intera. Per segnare solo alcune parole, tocca **Solo queste parole**, poi tocca le altre parole della stessa riga.",
-            "Tocca una parte: **Voce principale**, **Seconda voce**, **Cori**, **Tutti** o **Parlato**. Le parole prendono subito il suo aspetto.",
-            "Per togliere una parte, tocca una delle sue parole e scegli **Voce principale**.",
-            "Tocca **Salva** (nell’editor degli accordi da solo, **Salva accordi**).",
+            "Nella pagina del brano, tocca **Modifica**, poi **Testo e accordi**.",
+            "Seleziona le parole di una voce. Per una riga intera sul telefono, tocca la riga e poi **Segna**, sopra la tastiera; dal nome di una sezione, **Segna** prende tutta la sezione.",
+            "Tocca la voce. Le parole prendono subito il suo aspetto. **Lead** toglie un segno.",
+            "Tocca **Salva**.",
           ],
         },
-        {
-          type: "list",
-          title: "Lascia che te le suggerisca l’app",
-          items: [
-            "Nei testi incollati o importati, una riga tutta tra parentesi, come “(ooh, yeah)”, sembra un coro. Una riga che inizia con “All:” sembra cantata da tutti insieme.",
-            "L’editor degli accordi e la scheda **Parole** dell’editor dicono allora, per esempio, “2 righe sembrano cori o parti di tutti.”",
-            "Tocca **Segna le parti vocali** per segnarle. Non cambia niente finché non tocchi.",
-          ],
-        },
+        { type: "p", text: "Nel testo, una riga tutta tra parentesi, come “(ooh, yeah)”, sembra un coro, e una che inizia con “Tutti:” sembra cantata da tutti insieme. L’editor dice quante ne ha trovate: **Segna le parti vocali** le segna, **Non ora** lascia il testo com’è." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Segna le parti per tutta la band." },
-            { role: "member", text: "Vede le parti. Per chiedere una modifica, usa **Suggerisci una modifica** (vedi [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Vede le parti. Per chiedere una modifica usa **Suggerisci una modifica** (vedi [[suggest-a-change-to-a-song]])." },
           ],
         },
-        { type: "shot", id: "voice-picker", caption: "Una parte vocale segnata nell’editor: Tutta la riga o Solo queste parole, poi le cinque parti." },
+        { type: "shot", id: "voice-picker", caption: "Segnare chi canta: le parole selezionate, poi le cinque voci." },
       ],
     },
     {
@@ -733,7 +711,7 @@ const music: AreaText = {
     {
       id: "import-chords-and-lyrics",
       title: "Importa accordi e testo in un brano",
-      summary: "Porta dentro una griglia accordi e il testo dal forum di iReal Pro, da un file o dagli appunti.",
+      summary: "Incolla il testo, oppure importa un file o un link di iReal Pro: l’editor mostra cosa c’è dentro e prendi quello che vuoi.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["importare testo", "incollare testo", "chordpro", "musicxml", "griglia accordi", "importare file"],
@@ -741,42 +719,40 @@ const music: AreaText = {
       body: [
         {
           type: "steps",
+          title: "Trova e incolla il testo",
           items: [
-            "In **Aggiungi brano**, tocca **Altre opzioni**, poi **Aggiungi testo e accordi**. Nella pagina di un brano, tocca **Editor**, poi **Esperto**, la scheda **Struttura** e **Importa accordi e testi**.",
-            "Scegli una scheda: **Dal forum**, **Da file** o **Testo**.",
-            "**Da file**: tocca **Scegli un file** e scegli un file MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro), di testo (.txt) o con i tempi delle righe (.lrc). **Da un file**, subito sopra le parole, apre lo stesso posto.",
-            "**Testo**: tocca **Cerca il testo** per una ricerca sul web con titolo e artista già scritti. Copia le parole, torna qui e tocca **Incolla dagli appunti**, oppure incollale nella casella e tocca **Anteprima**. **Cerca il testo** e **Incolla il testo** sono anche subito sopra le parole in **Aggiungi brano** e nell’**Editor** del brano.",
-            "Controlla l’anteprima e tocca **Usa questo testo**, oppure **Indietro**. In **Aggiungi brano** il pulsante diventa allora **Testo e accordi aggiunti**; nell’editor una scheda **Testo** mostra la prima riga e quante righe sono, con **Anteprima testo** e una X per rimuoverlo.",
-            "Tocca **Aggiungi brano**, oppure **Salva** nell’editor.",
+            "In **Dettagli**, nell’editor, tocca **Cerca il testo**: si apre una ricerca web con titolo e artista già scritti. Serve segnale.",
+            "Copia le parole, torna e tocca **Incolla il testo**. L’app legge gli appunti solo con quel tocco.",
+            "Controlla l’anteprima, poi tocca **Usa questo testo**. Se il brano ha già un testo, l’anteprima dice che questo lo sostituisce.",
+          ],
+        },
+        { type: "p", text: "**Testo e accordi** ha gli stessi due pulsanti, **Cerca** e **Incolla**, per il testo con i suoi accordi." },
+        {
+          type: "steps",
+          title: "Importa un file o un link",
+          items: [
+            "In **Testo e accordi**, tocca **Importa**. In **Dettagli** il pulsante è **Importa gli accordi**, e in **Griglia**, se non c’è ancora una griglia, **Importa una griglia**.",
+            "**Scegli un file**: MusicXML, ChordPro, testo, un PDF o una foto. Oppure incolla gli accordi sopra le parole, o un link di iReal Pro, e tocca **Leggi**.",
+            "**Cosa c’è dentro** elenca quello che è stato trovato, ognuno con il suo interruttore: testo e accordi, griglia, partitura, registrazione. Ognuno dice se sostituisce quello che il brano ha già o se lo tiene.",
+            "Tocca **Aggiungi al brano**, poi **Salva**.",
           ],
         },
         {
           type: "list",
           title: "Buono a sapersi",
           items: [
-            "Il testo compare sempre prima in anteprima. Se il brano ha già un testo, l’anteprima avvisa che verrà sostituito. Se chiudi il foglio con un testo che non hai ancora usato, prima te lo chiede.",
-            "Una griglia accordi da sola viene collegata subito, senza anteprima.",
-            "Quello che arriva dall’importazione compila solo i campi vuoti: titolo, artista, tonalità e tempo che hai già scritto restano.",
-            "Quando incolli, le righe vuote separano le sezioni; gli accordi sopra le parole o tra [parentesi quadre] restano con loro.",
-            "Quello che la pagina lascia attorno alle parole (come crediti, link e pulsanti) viene tolto, e l’anteprima dice cosa. Un testo senza nomi delle sezioni viene diviso in strofe, pre-ritornelli e ritornelli. Tocca **Modifica il testo** nell’anteprima per correggere.",
-            "**Annulla** rimette il testo di prima, finché non cambi di nuovo le parole.",
-            "BandWith legge gli appunti solo quando tocchi incolla. Quello che stavi scrivendo resta su questo dispositivo mentre cerchi, anche se il telefono chiude l’app; un file scelto va scelto di nuovo.",
-            "Un file **.lrc** ha le parole con un tempo per ogni riga. L’anteprima propone **Usa testo e tempi**, **Usa solo il testo** e, quando il brano ha già queste parole, **Aggiungi solo i tempi**: le tue parole e i tuoi accordi restano. Dopo il salvataggio, Live accende ogni riga al suo momento senza che nessuno tocchi.",
-            "Live conta in battiti, quindi ai tempi servono i BPM del brano: se mancano, l’app li chiede, o li stima dalla registrazione del brano e tu li controlli. I tempi valgono per una registrazione: se la tua ha un’altra durata, o se le righe hanno già i loro tempi, l’anteprima lo dice prima.",
-            "**Cerca il testo** ha bisogno di segnale. Incollare funziona anche senza, come aggiungere un brano nuovo. Una modifica a un brano fatta senza segnale resta sul dispositivo e parte quando il segnale torna.",
-            "Da iReal Pro sul tuo dispositivo: Condividi › Esporta › MusicXML, salvalo in File, poi usa **Da file**.",
+            "Quando incolli, le righe vuote separano le sezioni; gli accordi sopra le parole o tra [parentesi quadre] restano con loro. Le parole senza nomi di sezione vengono divise in strofe, pre-ritornelli e ritornelli.",
+            "Quello che la pagina ha lasciato attorno alle parole (crediti, link, pulsanti) viene tolto, e l’anteprima dice cosa.",
+            "Un file .lrc ha anche il minuto di ogni riga, per una registrazione: importalo da **Testo e accordi**. Live allora illumina ogni riga da solo. I tempi hanno bisogno del BPM del brano: se manca, l’app lo chiede.",
+            "Da iReal Pro sul tuo dispositivo: Condividi › Esporta › MusicXML, salvalo in File, poi **Scegli un file**.",
           ],
         },
-        {
-          type: "note",
-          tone: "privacy",
-          text: "I testi e le griglie che importi li vede solo la tua band. Importa solo materiale che hai il diritto di usare.",
-        },
+        { type: "note", tone: "privacy", text: "Solo la tua band vede testi e griglie importati. Importa solo ciò che hai il diritto di usare." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Importa in qualsiasi brano mentre lo aggiunge o dal suo **Editor**." },
-            { role: "member", text: "Non ha l’importazione. Manda testo o accordi all’admin con **Suggerisci una modifica** (vedi [[suggest-a-change-to-a-song]])." },
+            { role: "admin", text: "Importa in qualsiasi brano della band." },
+            { role: "member", text: "Importa nei brani di **I miei brani**. Per un brano della band usa **Suggerisci una modifica** (vedi [[suggest-a-change-to-a-song]])." },
           ],
         },
       ],
@@ -792,46 +768,29 @@ const music: AreaText = {
       body: [
         {
           type: "steps",
-          title: "Nelle app per telefono e tablet",
+          title: "In un brano",
           items: [
-            "In **Aggiungi brano**, tocca **Altre opzioni**, poi **Aggiungi testo e accordi** (nella pagina di un brano, **Editor** › **Esperto** › **Struttura** › **Importa accordi e testi**) e resta su **Dal forum**. Per aggiungere brani nuovi direttamente dal forum, tocca invece **Da iReal Pro** in **Aggiungi brano**.",
-            "Controlla il titolo in **Cerca nel forum** e tocca **Cerca nel forum di iReal Pro** (senza titolo il pulsante dice **Sfoglia il forum di iReal Pro**). Il forum si apre dentro l’app, già sulla sua ricerca del brano.",
-            "Tocca il link di un brano o di una playlist. Gli accordi tornano subito.",
-            "Oppure incolla un link irealb:// in **Link di iReal Pro**.",
+            "Nell’editor del brano, apri **Importa gli accordi** in **Dettagli**, poi **Cercalo nel forum di iReal Pro**.",
+            "Controlla il titolo e tocca **Cerca nel forum di iReal Pro**. Il forum si apre su quella ricerca: tocca un brano e i suoi accordi arrivano subito.",
+            "Controlla **Cosa c’è dentro**, tocca **Aggiungi al brano**, poi **Salva**.",
           ],
         },
         {
           type: "steps",
-          title: "Sul web",
+          title: "Più brani insieme",
           items: [
-            "In **Aggiungi brano**, tocca **Altre opzioni**, poi **Aggiungi testo e accordi** (nella pagina di un brano, **Editor** › **Esperto** › **Struttura** › **Importa accordi e testi**) e resta su **Dal forum**. Per aggiungere brani nuovi direttamente dal forum, tocca invece **Da iReal Pro** in **Aggiungi brano**.",
-            "Controlla il titolo in **Cerca nel forum** e tocca **Cerca nel forum di iReal Pro** (senza titolo il pulsante dice **Apri il forum di iReal Pro**). Il forum si apre in una finestra accanto all’app, già sulla sua ricerca del brano.",
-            "Trascina il link di un brano o di una playlist dalla finestra del forum sulla casella (che dice **Rilascia qui il link**).",
-            "Oppure copia il link e tocca **Incolla link**, o incollalo in **Link di iReal Pro**. La finestra del forum si chiude appena il link è dentro.",
+            "In **Aggiungi brano**, tocca **Più brani da iReal Pro** e cerca nel forum.",
+            "Una playlist si apre con tutto il suo elenco. I brani con il nome che hai cercato arrivano già spuntati: spuntane altri, o scrivi in **Cerca un brano** per accorciare un elenco lungo.",
+            "Tocca il pulsante in basso: dice quanti brani entrano.",
           ],
         },
-        {
-          type: "p",
-          text: "Il link di una playlist si apre con tutto l’elenco (“… · 12 brani”), mai ristretto al tuo titolo; scrivi in **Cerca un brano** per restringere un elenco lungo. Nell’importazione per un singolo brano, tocca il brano da usare. In **Aggiungi brano** › **Da iReal Pro**, i brani con il nome che hai cercato sono già spuntati: spuntane altri, e **Importa 2 brani** porta dentro insieme quelli spuntati. **Cambia** torna al link.",
-        },
-        {
-          type: "list",
-          title: "Cosa viene importato",
-          items: [
-            "Gli accordi e la forma (sezioni, battute, ritornelli), più tonalità, stile, tempo e tempo in chiave. Niente melodia e niente testo.",
-            "Titolo, compositore (come artista), tonalità e BPM compilano i campi vuoti del brano.",
-            "La chart compare nelle viste **Testo e accordi** e **Griglia accordi** del lettore, e l’editor degli accordi può usarla per posizionare gli accordi.",
-          ],
-        },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Se il browser blocca la finestra del forum, consenti i pop-up per BandWith e riprova.",
-        },
+        { type: "p", text: "In tutti e due i posti puoi anche incollare un link irealb:// in **Link di iReal Pro**." },
+        { type: "p", text: "Cosa arriva: gli accordi e la forma (sezioni, battute, ripetizioni), con tonalità, stile, tempo e tempo in chiave. Né melodia né testo." },
+        { type: "note", tone: "tip", text: "Se il browser blocca la finestra del forum, consenti i pop-up per BandWith e riprova." },
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "Il forum non si può aprire dentro la pagina, quindi si apre in una finestra accanto all’app, sulla sua ricerca. Riporti il link trascinandolo sulla casella, con **Incolla link** o incollandolo." },
+            { devices: ["web"], text: "Il forum si apre in una finestra accanto all’app. Trascina il link di un brano sul riquadro, oppure copialo e tocca **Incolla link**." },
           ],
         },
       ],
@@ -913,7 +872,7 @@ const music: AreaText = {
           type: "steps",
           title: "Scegliere dalla nostra lista di brani",
           items: [
-            "In **Aggiungi brano**, tocca **Scrivilo**, poi scrivi qualche lettera del titolo o dell’artista: sotto il campo compaiono i brani della nostra lista.",
+            "In **Aggiungi brano**, scrivi qualche lettera del titolo o dell’artista: sotto il campo compaiono i brani del nostro elenco.",
             "Toccane uno per compilare titolo, artista, genere e durata. Nella libreria non entra nulla finché non aggiungi il brano.",
           ],
         },
@@ -934,7 +893,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Vede **Importa lista brani** ed **Elimina brani**." },
-            { role: "member", text: "Non vede questi pulsanti." },
+            { role: "member", text: "Li vede solo in **I miei brani**, per una lista propria." },
           ],
         },
       ],
@@ -989,10 +948,10 @@ const music: AreaText = {
           type: "steps",
           title: "Aggiungere una nota",
           items: [
-            "Apri il brano nel lettore (**Testo** o **Griglia accordi**) o in Live.",
-            "Tocca **Aggiungi nota** (in Live, **Nota**). **Le mie note** si attivano da sole; la prima volta un foglio spiega cosa sono: tocca **Ho capito**.",
+            "Apri la pagina del brano o Live. Tieni premuta una riga, o una battuta della griglia, per mezzo secondo, poi tocca **Nota per me**.",
+            "Oppure tocca **Aggiungi nota**: è in **Le mie impostazioni**, nel menu del brano (in Live il pulsante è **Nota**). **Le mie note** si accendono da sole; la prima volta un foglio spiega cosa sono: tocca **Ho capito**.",
             "Una barra in fondo allo schermo dice **Tocca la riga dove vuoi la nota**: tocca la riga che vuoi, oppure **Tutto il brano** per una nota su tutto il brano. **Annulla** per uscire.",
-            "Più veloce: tieni premuta una riga per mezzo secondo. Si apre **Nota su questa riga**: tocca **Nota per me**. Mentre guidi un brano in Live, tenere premuta una riga chiede invece di spostare la band: tocca **Opzioni**, poi **Nota**.",
+            "Mentre guidi un brano in Live, tenere premuta una riga chiede invece di spostare la band: tocca **Opzioni**, poi **Nota**.",
             "Lo stesso menu copia le parole: **Copia la riga** o **Copia tutto il testo** (con Le mie note attive, tenere premuta una riga apre questo menu invece di selezionare il testo).",
             "Per una riga, scegli a cosa si riferisce la nota: **Tutta la riga**, una delle sue parole o uno dei suoi accordi.",
             "Scrivi in **La mia nota** e tocca **Salva nota**.",
@@ -1073,7 +1032,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca il brano, poi **Suggerisci una modifica** in fondo alla sua pagina. Su uno schermo stretto è in **Opzioni** (•••).",
+            "Nel repertorio, tocca il brano, apri il menu, poi **Opzioni** e **Suggerisci una modifica**.",
             "Scegli **Testo o accordi**, **Tonalità, tempo o durata** oppure **Nota per la band**. Puoi compilarne più di uno: ogni scheda compilata mostra un numero sul suo pulsante, come **Nota per la band · 1**.",
             "Per una nuova tonalità, un nuovo tempo o una nuova durata, imposta **Tonalità**, **BPM** o **Durata**: la riga sotto dice cosa cambia, per esempio “BPM: da 96 a 104”. L’admin vede i nuovi valori e li applica con **Applica in Info sul brano**.",
             "Per testo o accordi, cambia il testo in **Testo con accordi**. Gli accordi vanno tra parentesi quadre prima della parola: [Am]parola. La riga sotto la casella dice cosa hai cambiato, per esempio “Accordi cambiati su 2 righe”.",
@@ -1473,7 +1432,7 @@ const music: AreaText = {
           head: ["Azione", "Admin", "Membro"],
           rows: [
             ["Leggere tutti i brani, testi, accordi e file", "Sì", "Sì"],
-            ["Aggiungere un brano alla libreria", "Sì, come Pronto", "Lo suggerisce, come Proposto"],
+            ["Aggiungere un brano alla libreria", "Sì, come In studio o Pronto", "Lo suggerisce, come Proposto"],
             ["Modificare, trasporre per la band, modificare gli accordi, eliminare un brano", "Sì", "No: suggerisce una modifica"],
             ["Importare una lista di brani", "Sì", "No"],
             ["Rivedere i suggerimenti", "Sì, tutti quelli della band", "Vede solo i propri"],
@@ -1768,12 +1727,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri la pagina del brano, tocca **Editor**, poi **Esperto** e la scheda **Tempi**. Se il brano non ha ancora un BPM, impostalo in **BPM**.",
+            "Nella pagina del brano, tocca **Modifica**, poi **Tempo e base** in **Dettagli**. Il BPM è poco sopra.",
             "Scegli il **Tempo (metro)**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
-            "Sotto **Conteggio: i click prima di partire**, scegli **1 battuta** o **2 battute**. Due battute vanno bene per i brani lenti: la prima battuta conta a metà tempo.",
-            "La riga sotto dice dove entra la band. **Prima nota sul tempo 1** è il primo movimento della battuta. Se il brano parte prima, tocca − (**Un movimento prima**): in 4/4, **Prima nota sul tempo 4** è un movimento prima della battuta. Tocca + (**Un movimento dopo**) per tornare indietro.",
-            "Se il brano si suona con una base, attiva **Suonato con una base**: la band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il conteggio.",
-            "Tocca **Salva** in basso: BPM, tempo (metro) e conteggio si salvano insieme.",
+            "In **Conteggio**, scegli **1 battuta** o **2 battute**. Due battute vanno bene per i brani lenti: la prima conta a metà tempo.",
+            "**Dove parte il brano** dice dove entra la band. **Prima nota sul battito 1** è il primo battito della battuta. Se il brano parte prima, tocca **Un movimento prima**: in 4/4, **Prima nota sul battito 4** è un battito prima della battuta.",
+            "In **Come lo suonate**, scegli **Con una base** se si suona su una base: la band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il conteggio.",
+            "**Seguire la registrazione** ha i cambi di tempo, le parti del brano e i tempi del testo. Ognuno ha la sua finestra e salva subito. Per il resto, tocca **Salva** in alto.",
           ],
         },
         {

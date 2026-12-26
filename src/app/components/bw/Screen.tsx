@@ -390,9 +390,11 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
     style={collapse ? undefined : { paddingTop: 'calc(var(--safe-top) + 8px)' }}
   >
     {hasRow && (
+      // Collapsing, the row is a child of the page's own column: a long list squeezed it, and Back lay over the
+      // band's name (12-26).
       <div
         ref={rowRef}
-        className={cn('bw-head-row flex items-center gap-3 min-h-11', collapse && 'sticky top-0 z-30 px-4 pb-2 bg-background')}
+        className={cn('bw-head-row flex items-center gap-3 min-h-11', collapse && 'shrink-0 sticky top-0 z-30 px-4 pb-2 bg-background')}
         style={collapse ? { paddingTop: 'calc(var(--safe-top) + 8px)' } : undefined}
       >
         {showBack && <IconButton label={backLabel} icon={<ArrowLeft />} onClick={onBack} offlineMark />}
@@ -414,7 +416,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
     )}
     {actions && railOwns && <RailHeaderActions pane={pane}>{actions}</RailHeaderActions>}
     {(overline || title) && (
-      <div className={cn('bw-head-titles flex flex-col gap-1 min-w-0', collapse && 'px-4 pt-1')}>
+      <div className={cn('bw-head-titles flex flex-col gap-1 min-w-0', collapse && 'shrink-0 px-4 pt-1')}>
         {overline && <p className="bw-label-sm text-muted-foreground">{overline}</p>}
         {title && (
           <h1

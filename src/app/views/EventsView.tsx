@@ -285,11 +285,11 @@ const formatBandTotal = (price: string): string => {
 
 /** What is missing on a card, and the event's editor that fills it in (Dec 20 feedback 91). */
 type EventIssue = { label: string; card: EditCard };
-const WARNING_CARD: Record<string, EditCard> = { 'Missing venue': 'venue', 'Missing date': 'event', 'Missing fee': 'fee' };
+const WARNING_CARD: Record<string, EditCard> = { 'Missing venue': 'venue', 'Missing date': 'event', 'No fee set': 'fee' };
 
-/** Card warnings; "Missing fee" only for who manages the event (the fee is admin-only). */
+/** Card warnings; "No fee set" only for who manages the event (the fee is admin-only). */
 const getEventWarnings = (event: EventData, managesFee: boolean): EventIssue[] =>
-  // t('Missing venue') t('Missing date') t('Missing fee')
+  // t('Missing venue') t('Missing date') t('No fee set')
   eventWarningKeys(event, managesFee).map((k) => ({ label: t(k), card: WARNING_CARD[k] ?? 'event' }));
 
 const getEventSuggestions = (event: EventData): EventIssue[] => {
@@ -408,6 +408,18 @@ export const EventsView: React.FC<EventsViewProps> = ({
   /** Fee shown on a card: the member's own fee, else the band fee (0 when private). */
   const feeNumOf = (event: EventData): number =>
     ownFeeOf(event) ?? (parseFloat(String(event.price || '').replace(/[^0-9.]/g, '')) || 0);
+  /**
+   * What a gig says where its fee goes. With none, "Fee TBD" (said on purpose) or "No fee set", never $0, and only
+   * to who may read the fee: a member is told nothing, the band's fee is not theirs to see.
+   */
+  const feeTextOf = (event: EventData): { label?: string; text: string; quiet?: boolean } | undefined => {
+    const badge = getPrimaryBadge(event);
+    if (badge === 'REHEARSAL') return undefined;
+    // My own fee stays, also while the band's is still to agree.
+    if (feeNumOf(event) > 0 && (ownFeeOf(event) != null || event.paymentStatus !== 'tbd')) return { label: getFeeLabel(event) === 'YOUR FEE' ? t('YOUR FEE') : t('FEE'), text: getDisplayFee(event) };
+    if (badge !== 'GIG' || !(event.band_id ? adminOfBand(event.band_id) : true)) return undefined;
+    return { text: event.paymentStatus === 'tbd' ? t('Fee TBD') : t('No fee set'), quiet: true };
+  };
 
   const activePolls = useMemo(() => {
     if (!rehearsalPolls) return [];
@@ -1253,7 +1265,6 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const manages = event.band_id ? adminOfBand(event.band_id) : true;
     const issues = cancelled || residency || draftOf ? [] : [...getEventWarnings(event, manages), ...(manages && event.band_id ? getEventSuggestions(event) : [])];
     const total = event.members?.length || 0;
-    const feeNum = feeNumOf(event);
     const live = !cancelled && !draftOf;
 
     return (
@@ -1274,7 +1285,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           onEventClick(event);
           if (event.eventId) askSpot({ kind: 'answer' }, { scope: event.eventId });
         }}
-        value={live && feeNum > 0 && badge !== 'REHEARSAL' ? { label: getFeeLabel(event) === 'YOUR FEE' ? t('YOUR FEE') : t('FEE'), text: getDisplayFee(event) } : undefined}
+        value={live ? feeTextOf(event) : undefined}
         label={draftOf ? t('{title}, draft, only you can see it', { title: event.title }) : undefined}
         selected={!!selectedEventId && event.eventId === selectedEventId}
         raised={issues.length > 0 && warningPopoverId === event.id}
@@ -2091,8 +2102,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           const sub = badge === 'QUOTE' ? ev.quoteStatus : evPast && badge === 'GIG' ? ev.paymentStatus : undefined;
                           const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub).charAt(0).toUpperCase() + String(sub).slice(1) : null].filter(Boolean).join(' · ');
                           const meta = [ev.location?.split(',')[0] || ev.clientName, ev.time ? formatEventTime(ev.time) : null].filter(Boolean).join(' · ');
-                          const feeNum = feeNumOf(ev);
-                          const value = badge !== 'REHEARSAL' && feeNum > 0 ? getDisplayFee(ev) : null;
+                          const value = feeTextOf(ev);
                           return (
                             <li key={String(ev.id || ev.eventId)}>
                               <button
@@ -2126,7 +2136,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                   {meta && <span className="bw-body-sm text-muted-foreground truncate">{meta}</span>}
                                 </span>
                                 {value ? (
-                                  <span className="bw-label-md shrink-0">{value}</span>
+                                  <span className={value.quiet ? 'bw-label-sm shrink-0 text-muted-foreground' : 'bw-label-md shrink-0'}>{value.text}</span>
                                 ) : (
                                   <ChevronRight className="w-[18px] h-[18px] text-muted-foreground shrink-0" aria-hidden />
                                 )}

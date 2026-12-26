@@ -49,10 +49,16 @@ const rehearsal = (over: Partial<DeputyGig> = {}): DeputyGig => ({
 });
 
 describe('191: a rehearsal for a gig, as the sub sees it', () => {
-  it('calls the rehearsal’s hours “Time”, not “Show”', () => {
+  it('says the rehearsal’s hours large, under its day, and never calls them “Show”', () => {
     render(<DeputyGigsList gigs={[rehearsal()]} onChanged={() => {}} />);
-    expect(screen.getByText('Time')).toBeTruthy();
+    expect(screen.getByText('7 PM–9 PM').className).toContain('bw-h2');
     expect(screen.queryByText('Show')).toBeNull();
+  });
+
+  it('one lime at a time: the first request to answer', () => {
+    render(<DeputyGigsList gigs={[rehearsal(), { ...rehearsal(), id: 'second', token: 'second' }]} onChanged={() => {}} />);
+    const yes = screen.getAllByRole('button', { name: "I'll be there" });
+    expect(yes.map((b) => b.className.includes('bg-accent'))).toEqual([true, false]);
   });
 
   it('says new rehearsal, for which gig, and lists its songs', () => {

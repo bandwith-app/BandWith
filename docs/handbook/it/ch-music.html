@@ -271,52 +271,50 @@
   <p>I lettori di schermo dicono il nome di ogni segno nella lingua dell’app. Le parole scritte su una battuta che non sono un segno restano come sono. Anche le sigle importate prima di questo aggiornamento mostrano i segni; una corona, una barra o una ripetizione di due battute che mancava torna quando la sigla viene importata di nuovo.</p>
 
   <h3 id="art-transpose-and-tempo" data-roles="admin,member">Trasporre un brano e trovarne il tempo</h3>
-  <p>Cambiare la tonalità per tutta la band o solo sul proprio schermo, e impostare il BPM battendo il tempo o dalla registrazione.</p>
   <table class="grid">
     <thead><tr><th>Dove</th><th>Cosa cambia</th><th>Chi</th></tr></thead>
     <tbody>
-      <tr><td>L'<b class="ui">Editor</b> del brano › <b class="ui">Expert</b> › <b class="ui">Chords</b>, <b class="ui">Transpose for the band</b></td><td>Tonalità, griglia accordi e accordi nel testo, per tutti, una volta salvato.</td><td>Admin</td></tr>
-      <tr><td>La pagina del brano (<b class="ui">Chords</b>, <b class="ui">Chart</b>), il lettore e Live, − tonalità +</td><td>Solo ciò che mostra il proprio schermo; per la band il brano resta nella sua tonalità. Memorizzato per brano su quel dispositivo.</td><td>Tutti</td></tr>
+      <tr><td><b class="ui">Transpose</b>, nell’editor del brano</td><td>La tonalità, la griglia e gli accordi sulle parole, per tutti, dopo il salvataggio.</td><td>Admin</td></tr>
+      <tr><td><b class="ui">My key</b>, nella pagina del brano</td><td>Solo quello che mostra il proprio schermo, e resta su questo dispositivo. Per la band il brano resta nella sua tonalità.</td><td>Tutti</td></tr>
+      <tr><td><b class="ui">Key in this setlist</b></td><td>La tonalità in cui la band lo suona solo in quella scaletta: vedi <a data-ref="setlist-key">suonare un brano in un’altra tonalità in una scaletta</a>.</td><td>Admin</td></tr>
     </tbody>
   </table>
-  <p class="steps-title">Trasporre per tutta la band</p>
+  <p class="steps-title">Trasportare per tutta la band</p>
   <ol class="steps">
-    <li>Aprire la pagina del brano, toccare <b class="ui">Editor</b>, poi <b class="ui">Expert</b> e la scheda <b class="ui">Chords</b>.</li>
-    <li>Sotto <b class="ui">Transpose for the band</b>, toccare <b class="ui">Transpose down a semitone</b> (−) o <b class="ui">Transpose up a semitone</b> (+). Il numero tra i due indica di quanto ci si è spostati.</li>
+    <li>Nella pagina del brano, toccare <b class="ui">Edit song</b>. Sul telefono, aprire <b class="ui">More tools</b> in fondo a <b class="ui">Details</b>.</li>
+    <li>In <b class="ui">Transpose</b> si scende o si sale di un semitono alla volta. Tonalità e accordi si spostano insieme.</li>
     <li>Toccare <b class="ui">Save</b>. La band viene avvisata che tonalità e accordi sono cambiati.</li>
   </ol>
   <p class="steps-title">Trovare il BPM</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, o nell'<b class="ui">Editor</b> del brano › <b class="ui">Expert</b> › <b class="ui">Timing</b>, toccare <b class="ui">Tap</b> a tempo con il brano. Dopo due tocchi il BPM si compila; accanto al pulsante compare il numero di tocchi.</li>
-    <li>Oppure toccare <b class="ui">BPM from the recording</b>, se il brano ha una registrazione caricata. Il tempo viene calcolato sul dispositivo. Nell'editor, toccare <b class="ui">Save</b> per conservarlo.</li>
-    <li>Se il risultato è la metà o il doppio del tempo reale, toccare ÷2 o ×2.</li>
+    <li>In <b class="ui">Details</b>, nell’editor, si batte <b class="ui">Tap</b> a tempo con il brano. Dopo due tocchi il BPM si compila.</li>
+    <li>Se il numero è la metà o il doppio del tempo vero, si tocca ÷2 o ×2.</li>
   </ol>
-  <aside class="note tip">Scelta una registrazione per un brano senza BPM, in <b class="ui">Add song</b> o in <b class="ui">Easy</b> nell'editor? L'app ne propone uno, per esempio <b class="ui">From the recording: about 96 BPM (estimated).</b> Toccare <b class="ui">Use it</b> per inserirlo, poi controllarlo battendo il tempo.</aside>
-  <aside class="note tip">Il tempo ricavato dalla registrazione è una stima: l'app indica <b class="ui">“Estimated from the recording: check it by tapping along.”</b></aside>
+  <p>Il brano accelera o rallenta? I cambi di tempo sono in <b class="ui">Tempo &amp; track</b>: vedi <a data-ref="song-live-settings">preparare un brano per il count-in</a>.</p>
 
   <h3 id="art-chord-editor" data-roles="admin">Modificare gli accordi di un brano</h3>
-  <p>Nell'editor gli accordi si posano sulle parole con un tocco, si spostano trascinandoli e si copiano da una sezione all'altra.</p>
+  <p class="steps-title">Sulle parole</p>
   <ol class="steps">
-    <li>Nel Repertoire toccare il brano, poi <b class="ui">Editor</b>, quindi <b class="ui">Expert</b> e la scheda <b class="ui">Chords</b>. In <b class="ui">Easy</b> funziona allo stesso modo sotto <b class="ui">Lyrics and chords</b> (“Tap a word to add a chord”). Si può anche toccare <b class="ui">Edit chords</b> nell'intestazione del lettore: l'editor degli accordi si apre da solo.</li>
-    <li>Toccare una parola. La barra in basso mostra <b class="ui">Chord on “…”</b> e gli accordi già usati nel brano.</li>
-    <li>Toccare un accordo per posarlo sulla parola, o scriverne uno nuovo in <b class="ui">New chord, e.g. F#m7</b> e toccare <b class="ui">Add</b>. Toccare <b class="ui">No chord</b> per rimuoverlo. Toccare <b class="ui">Done</b> per chiudere la barra.</li>
-    <li>Per spostare un accordo, trascinarlo su un'altra parola.</li>
-    <li>Per segnare chi canta una riga, usare <b class="ui">Voice</b> nella stessa barra (vedi <a data-ref="mark-voice-parts">Segnare chi canta una riga</a>).</li>
-    <li>Per riutilizzare gli accordi di una strofa, toccare <b class="ui">Copy chords from…</b> sopra una sezione e scegliere la sezione di origine.</li>
-    <li>Se il brano ha una griglia iReal, toccare <b class="ui">From iReal (…)</b> sopra una sezione per stendere sulle sue righe gli accordi della sezione corrispondente.</li>
-    <li>Toccare <b class="ui">Undo</b> per annullare (accanto a <b class="ui">Save</b> nell'editor del brano, in alto a destra nell'editor degli accordi da solo). Al termine toccare <b class="ui">Save</b>, o <b class="ui">Save chords</b> nell'editor degli accordi da solo.</li>
+    <li>Nella pagina del brano, toccare <b class="ui">Edit song</b>, poi <b class="ui">Lyrics &amp; chords</b>.</li>
+    <li>Toccare una parola, poi <b class="ui">Chord</b>. Si sceglie uno degli accordi del brano o se ne scrive uno nuovo. Un’altra parola per continuare, <b class="ui">Done</b> per tornare alle parole.</li>
+    <li>Per cambiare o togliere un accordo, basta toccarlo. Per spostarlo, si trascina su un’altra parola.</li>
+    <li>Stessi accordi nella strofa dopo? Se una sezione non ne ha ancora, <b class="ui">Copy chords</b> li prende da un’altra.</li>
   </ol>
-  <p class="steps-title">Controlli dell'editor</p>
+  <p class="steps-title">Battuta per battuta</p>
+  <ol class="steps">
+    <li>Toccare <b class="ui">Chart</b>. Se non c’è ancora una griglia, si parte da <b class="ui">From the chords on the words</b>, <b class="ui">Write it by hand</b> o <b class="ui">Import a chart</b>.</li>
+    <li>Toccando una battuta se ne cambiano gli accordi, le ripetizioni e quello che viene dopo. Toccando il nome di una sezione la si rinomina, sposta, copia o elimina.</li>
+    <li><b class="ui">With repeats</b> mostra la griglia breve, con i suoi segni; <b class="ui">Every bar</b> la mostra nell’ordine in cui si suona.</li>
+  </ol>
+  <p class="steps-title">I controlli dell’editor</p>
   <ul>
-    <li><b class="ui">Tidy the format</b> compare quando nomi di sezione o accordi non rispettano il formato della band; un tocco li corregge.</li>
-    <li><b class="ui">“Not in the iReal chart: …”</b> elenca gli accordi del testo che la partitura non suona mai.</li>
-    <li><b class="ui">“The chords sound in …, the song is in ….”</b> compare quando gli accordi non corrispondono alla tonalità del brano, con un pulsante per trasporli.</li>
+    <li><b class="ui">Tidy the format</b> compare quando nomi delle sezioni o accordi si possono sistemare; lo fa anche il salvataggio.</li>
+    <li>L’editor avvisa quando gli accordi suonano in una tonalità diversa da quella del brano, con un pulsante per trasportarli, e quali accordi sono sulle parole ma non nella griglia.</li>
   </ul>
-  <p>Gli accordi richiedono un testo. Se manca, l'editor del brano chiede di aggiungere prima le parole in <b class="ui">Words</b>; l'editor degli accordi da solo offre <b class="ui">Add the lyrics</b>, che apre l'<b class="ui">Editor</b> della pagina del brano sul testo (oppure dice “Add them on the song’s page, in its Editor, then come back for the chords.”). Dopo il salvataggio la band riceve una push che segnala il cambio degli accordi.</p>
-  <aside class="note tip">Nell'editor degli accordi da solo, <b class="ui">Save chords</b> è sempre visibile. Dopo il salvataggio dice “Chords saved” e resta aperto; se il salvataggio fallisce, l'errore compare subito sopra <b class="ui">Save chords</b> con <b class="ui">Try again</b>. Uscendo con modifiche non salvate compare <b class="ui">“Save your changes?”</b> con <b class="ui">Save</b>, <b class="ui">Discard</b> e <b class="ui">Keep editing</b>. Se qualcun altro ha salvato lo stesso testo durante la modifica, l'editor lo dice e conserva le modifiche: toccare <b class="ui">Load the latest version</b> per vedere le sue (le proprie vanno perse) o <b class="ui">Save mine instead</b> per salvare le proprie sopra le sue.</aside>
+  <p>Alla fine si tocca <b class="ui">Save</b>. La band riceve una push che dice che gli accordi sono cambiati. La freccia in alto annulla l’ultimo passo.</p>
   <div class="roles">
     <div data-role="admin">Modifica gli accordi della band per tutti.</div>
-    <div data-role="member">Non ha l'editor degli accordi; propone una correzione con <b class="ui">Suggest a change</b> (vedi <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica</a>).</div>
+    <div data-role="member">Propone una correzione degli accordi con <b class="ui">Suggest a change</b> (vedi <a data-ref="suggest-a-change-to-a-song">suggerire una modifica a un brano</a>), o modifica una copia in <b class="ui">My songs</b> (vedi <a data-ref="my-songs">i miei brani: il tuo repertorio</a>).</div>
   </div>
 
   <h2>Le parti vocali</h2>
@@ -351,25 +349,18 @@
   <!-- SCREENSHOT PLACEHOLDER: voice-parts-stage@phone (integrated pass) -->
 
   <h3 id="art-mark-voice-parts" data-roles="admin">Segnare chi canta una riga</h3>
-  <p>Nell'editor del brano o nell'editor degli accordi si tocca una riga o alcune parole e si sceglie Lead, 2nd voice, Backing, All o Spoken.</p>
   <ol class="steps">
-    <li>Nel Repertoire toccare il brano, poi <b class="ui">Editor</b>, quindi <b class="ui">Expert</b> e la scheda <b class="ui">Voices</b> (funziona anche su <b class="ui">Chords</b>). C'è anche nell'editor degli accordi aperto da <b class="ui">Edit chords</b> nel lettore.</li>
-    <li>Si tocca una parola della riga da segnare: la barra in basso mostra <b class="ui">Voice</b> sopra gli accordi.</li>
-    <li>Con <b class="ui">Whole line</b> si segna tutta la riga. Per segnare solo alcune parole si tocca <b class="ui">Just these words</b> e poi le altre parole della stessa riga.</li>
-    <li>Si tocca una parte: <b class="ui">Lead</b>, <b class="ui">2nd voice</b>, <b class="ui">Backing</b>, <b class="ui">All</b> o <b class="ui">Spoken</b>. Le parole prendono subito il suo aspetto.</li>
-    <li>Per togliere una parte si tocca una sua parola e si sceglie <b class="ui">Lead</b>.</li>
-    <li>Toccare <b class="ui">Save</b> (nell'editor degli accordi da solo, <b class="ui">Save chords</b>).</li>
+    <li>Nella pagina del brano, toccare <b class="ui">Edit song</b>, poi <b class="ui">Lyrics &amp; chords</b>.</li>
+    <li>Selezionare le parole di una voce. Per una riga intera sul telefono, si tocca la riga e poi <b class="ui">Mark</b>, sopra la tastiera; dal nome di una sezione, <b class="ui">Mark</b> prende tutta la sezione.</li>
+    <li>Toccare la voce. Le parole prendono subito il suo aspetto. <b class="ui">Lead</b> toglie un segno.</li>
+    <li>Toccare <b class="ui">Save</b>.</li>
   </ol>
-  <p class="steps-title">I suggerimenti dell'app</p>
-  <ul>
-    <li>In un testo incollato o importato, una riga tutta tra parentesi, come “(ooh, yeah)”, sembra di cori; una riga che inizia con “All:” o “Tutti:” sembra di tutti insieme.</li>
-    <li>L'editor degli accordi e la scheda <b class="ui">Words</b> dell'editor lo dicono, ad es. <b class="ui">“2 lines look like backing vocals or all together.”</b></li>
-    <li><b class="ui">Mark the voice parts</b> le segna. Finché non lo si tocca non cambia nulla.</li>
-  </ul>
+  <p>Nel testo, una riga tutta tra parentesi, come “(ooh, yeah)”, sembra un coro, e una che inizia con “Tutti:” sembra cantata da tutti insieme. L’editor dice quante ne ha trovate: <b class="ui">Mark the voice parts</b> le segna, <b class="ui">Not now</b> lascia il testo com’è.</p>
   <div class="roles">
     <div data-role="admin">Segna le parti per tutta la band.</div>
-    <div data-role="member">Vede le parti. Per chiedere una modifica usa <b class="ui">Suggest a change</b> (vedi <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica</a>).</div>
+    <div data-role="member">Vede le parti. Per chiedere una modifica usa <b class="ui">Suggest a change</b> (vedi <a data-ref="suggest-a-change-to-a-song">suggerire una modifica a un brano</a>).</div>
   </div>
+
   <!-- SCREENSHOT PLACEHOLDER: voice-picker@phone (integrated pass) -->
 
   <h3 id="art-who-sings-what" data-roles="admin">Dire chi canta cosa</h3>
@@ -413,59 +404,50 @@
   <h2>Importare, ascoltare e annotare</h2>
 
   <h3 id="art-import-chords-and-lyrics" data-roles="admin,member">Importare accordi e testi in un brano</h3>
-  <p>Accordi e testo possono arrivare dal forum di iReal Pro, da un file o dagli appunti.</p>
+  <p class="steps-title">Trovare e incollare il testo</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, toccare <b class="ui">More options</b>, poi <b class="ui">Add lyrics &amp; chords</b>. Nella pagina di un brano, toccare <b class="ui">Editor</b>, poi <b class="ui">Expert</b>, la scheda <b class="ui">Structure</b> e <b class="ui">Import chords and lyrics</b>.</li>
-    <li>Si sceglie una scheda: <b class="ui">From the forum</b>, <b class="ui">From file</b> o <b class="ui">Lyrics</b>.</li>
-    <li><b class="ui">From file</b>: con <b class="ui">Choose a file</b> si sceglie un file MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro), di testo (.txt) o con i tempi delle righe (.lrc). <b class="ui">From a file</b>, subito sopra le parole, apre lo stesso posto.</li>
-    <li><b class="ui">Lyrics</b>: <b class="ui">Find lyrics</b> apre una ricerca sul web con titolo e artista già scritti. Si copiano le parole, si torna nell'app e si tocca <b class="ui">Paste from clipboard</b>, oppure le si incolla nella casella e si tocca <b class="ui">Preview</b>. <b class="ui">Find lyrics</b> e <b class="ui">Paste lyrics</b> sono anche subito sopra le parole in <b class="ui">Add song</b> e nell'<b class="ui">Editor</b> del brano.</li>
-    <li>Si controlla l'anteprima e si tocca <b class="ui">Use these lyrics</b>, oppure <b class="ui">Back</b>. In <b class="ui">Add song</b> il pulsante diventa allora <b class="ui">Lyrics &amp; chords added</b>; nell'editor una scheda <b class="ui">Lyrics</b> mostra la prima riga e il numero di righe, con <b class="ui">Preview lyrics</b> e una X per rimuoverlo. Chiudendo il foglio di importazione con un testo non ancora usato, l'app prima lo chiede.</li>
-    <li>Si tocca <b class="ui">Add song</b>, oppure <b class="ui">Save</b> nell'editor.</li>
+    <li>In <b class="ui">Details</b>, nell’editor, toccare <b class="ui">Find lyrics</b>: si apre una ricerca web con titolo e artista già scritti. Serve segnale.</li>
+    <li>Copiare le parole, tornare e toccare <b class="ui">Paste lyrics</b>. L’app legge gli appunti solo con quel tocco.</li>
+    <li>Controllare l’anteprima, poi toccare <b class="ui">Use these lyrics</b>. Se il brano ha già un testo, l’anteprima dice che questo lo sostituisce.</li>
   </ol>
+  <p><b class="ui">Lyrics &amp; chords</b> ha gli stessi due pulsanti, <b class="ui">Find</b> e <b class="ui">Paste</b>, per il testo con i suoi accordi.</p>
+  <p class="steps-title">Importare un file o un link</p>
+  <ol class="steps">
+    <li>In <b class="ui">Lyrics &amp; chords</b>, toccare <b class="ui">Import</b>. In <b class="ui">Details</b> il pulsante è <b class="ui">Import chords</b>, e in <b class="ui">Chart</b>, se non c’è ancora una griglia, <b class="ui">Import a chart</b>.</li>
+    <li><b class="ui">Choose a file</b>: MusicXML, ChordPro, testo, un PDF o una foto. Oppure si incollano gli accordi sopra le parole, o un link di iReal Pro, e si tocca <b class="ui">Read</b>.</li>
+    <li><b class="ui">What’s inside</b> elenca quello che è stato trovato, ognuno con il suo interruttore: testo e accordi, griglia, partitura, registrazione. Ognuno dice se sostituisce quello che il brano ha già o se lo tiene.</li>
+    <li>Toccare <b class="ui">Add to the song</b>, poi <b class="ui">Save</b>.</li>
+  </ol>
+  <p class="steps-title">Buono a sapersi</p>
   <ul>
-    <li>Il testo passa sempre da un'anteprima; se il brano ha già un testo, l'anteprima avvisa che verrà sostituito.</li>
-    <li>Una partitura di soli accordi viene allegata subito, senza anteprima.</li>
-    <li>L'importazione riempie solo i campi vuoti: titolo, artista, tonalità e tempo già inseriti restano.</li>
-    <li>Incollando, le righe vuote separano le sezioni; gli accordi sopra le parole o tra [parentesi] restano agganciati ad esse.</li>
-    <li>Quello che la pagina lascia attorno alle parole (come crediti, link e pulsanti) viene tolto, e l'anteprima dice cosa. Un testo senza nomi delle sezioni viene diviso in strofe, pre-ritornelli e ritornelli. <b class="ui">Edit the words</b> nell'anteprima permette di correggere.</li>
-    <li><b class="ui">Undo</b> rimette il testo di prima, finché le parole non cambiano di nuovo.</li>
-    <li>BandWith legge gli appunti solo quando si tocca incolla. Quello che si stava scrivendo resta sul dispositivo durante la ricerca, anche se il telefono chiude l'app; un file scelto va scelto di nuovo.</li>
-    <li>Un file <b class="ui">.lrc</b> ha le parole con un tempo per ogni riga. L'anteprima propone <b class="ui">Use lyrics and times</b> (testo e tempi), <b class="ui">Use only the words</b> (solo il testo) e, quando il brano ha già queste parole, <b class="ui">Add only the times</b> (solo i tempi): parole e accordi del brano restano. Dopo il salvataggio, Live accende ogni riga al suo momento senza che nessuno tocchi.</li>
-    <li>Live conta in battiti, quindi ai tempi servono i BPM del brano: se mancano, l'app li chiede, o li stima dalla registrazione del brano: vanno controllati. I tempi valgono per una registrazione: se quella della band ha un'altra durata, o se le righe hanno già i loro tempi, l'anteprima lo dice prima.</li>
-    <li><b class="ui">Find lyrics</b> ha bisogno di segnale. Incollare funziona anche senza, come aggiungere un brano nuovo. Una modifica a un brano fatta senza segnale resta sul dispositivo e parte al ritorno del segnale.</li>
-    <li>Da iReal Pro sul dispositivo: Share › Export › MusicXML, salvataggio in File, poi <b class="ui">From file</b>.</li>
+    <li>Incollando, le righe vuote separano le sezioni; gli accordi sopra le parole o tra [parentesi quadre] restano con loro. Le parole senza nomi di sezione vengono divise in strofe, pre-ritornelli e ritornelli.</li>
+    <li>Quello che la pagina ha lasciato attorno alle parole (crediti, link, pulsanti) viene tolto, e l’anteprima dice cosa.</li>
+    <li>Un file .lrc ha anche il minuto di ogni riga, per una registrazione: si importa da <b class="ui">Lyrics &amp; chords</b>. Live allora illumina ogni riga da solo. I tempi hanno bisogno del BPM del brano: se manca, l’app lo chiede.</li>
+    <li>Da iReal Pro sul proprio dispositivo: Condividi › Esporta › MusicXML, salvarlo in File, poi <b class="ui">Choose a file</b>.</li>
   </ul>
-  <aside class="note privacy">Testi e partiture importati sono visibili solo alla band. Vanno importati solo contenuti che si ha il diritto di usare.</aside>
+  <aside class="note privacy">Solo la band vede testi e griglie importati. Vanno importati solo contenuti che si ha il diritto di usare.</aside>
   <div class="roles">
-    <div data-role="admin">Importa in qualsiasi brano mentre lo aggiunge o dal suo <b class="ui">Editor</b>.</div>
-    <div data-role="member">Non ha l'importazione. Manda testo o accordi all'admin con <b class="ui">Suggest a change</b> (vedi <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica</a>).</div>
+    <div data-role="admin">Importa in qualsiasi brano della band.</div>
+    <div data-role="member">Importa nei brani di <b class="ui">My songs</b>. Per un brano della band usa <b class="ui">Suggest a change</b> (vedi <a data-ref="suggest-a-change-to-a-song">suggerire una modifica a un brano</a>).</div>
   </div>
 
   <h3 id="art-import-from-ireal-pro" data-roles="admin,member">Importare una partitura da iReal Pro</h3>
-  <p>Cercare il brano sul forum di iReal Pro e portare in BandWith accordi, forma, tonalità e tempo di un brano o di una playlist.</p>
-  <p class="steps-title">Nelle app per iPhone, iPad e Android</p>
+  <p class="steps-title">In un brano</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, toccare <b class="ui">More options</b>, poi <b class="ui">Add lyrics &amp; chords</b> (nella pagina di un brano, <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Structure</b> › <b class="ui">Import chords and lyrics</b>) e restare su <b class="ui">From the forum</b>. Per aggiungere brani nuovi direttamente dal forum, toccare invece <b class="ui">From iReal Pro</b> in <b class="ui">Add song</b>.</li>
-    <li>Controllare il titolo in <b class="ui">Search the forum</b> e toccare <b class="ui">Search the iReal Pro forum</b> (senza titolo, il pulsante dice <b class="ui">Browse the iReal Pro forum</b>). Il forum si apre dentro l'app, già sulla sua ricerca del brano.</li>
-    <li>Toccare il link di un brano o di una playlist. Gli accordi tornano direttamente.</li>
-    <li>Oppure incollare un link irealb:// in <b class="ui">iReal Pro link</b>.</li>
+    <li>Nell’editor del brano, aprire <b class="ui">Import chords</b> in <b class="ui">Details</b>, poi <b class="ui">Look for it in the iReal Pro forum</b>.</li>
+    <li>Controllare il titolo e toccare <b class="ui">Search the iReal Pro forum</b>. Il forum si apre su quella ricerca: toccando un brano, i suoi accordi arrivano subito.</li>
+    <li>Controllare <b class="ui">What’s inside</b>, toccare <b class="ui">Add to the song</b>, poi <b class="ui">Save</b>.</li>
   </ol>
-  <p class="steps-title">Sul web</p>
+  <p class="steps-title">Più brani insieme</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, toccare <b class="ui">More options</b>, poi <b class="ui">Add lyrics &amp; chords</b> (nella pagina di un brano, <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Structure</b> › <b class="ui">Import chords and lyrics</b>) e restare su <b class="ui">From the forum</b>. Per aggiungere brani nuovi direttamente dal forum, toccare invece <b class="ui">From iReal Pro</b> in <b class="ui">Add song</b>.</li>
-    <li>Controllare il titolo in <b class="ui">Search the forum</b> e toccare <b class="ui">Search the iReal Pro forum</b> (senza titolo, il pulsante dice <b class="ui">Open the iReal Pro forum</b>). Il forum si apre in una finestra accanto all'app, già sulla sua ricerca del brano.</li>
-    <li>Trascinare il link di un brano o di una playlist dalla finestra del forum sulla casella (che mostra <b class="ui">Drop the link here</b>).</li>
-    <li>Oppure copiare il link e toccare <b class="ui">Paste link</b>, o incollarlo in <b class="ui">iReal Pro link</b>. La finestra del forum si chiude appena il link è inserito.</li>
+    <li>In <b class="ui">Add song</b>, toccare <b class="ui">Several songs from iReal Pro</b> e cercare nel forum.</li>
+    <li>Una playlist si apre con tutto il suo elenco. I brani con il nome cercato arrivano già spuntati: se ne possono spuntare altri, o scrivere in <b class="ui">Find a song</b> per accorciare un elenco lungo.</li>
+    <li>Toccare il pulsante in basso: dice quanti brani entrano.</li>
   </ol>
-  <p>Il link di una playlist apre l'intera lista (<b class="ui">“… · 12 songs”</b>), mai ristretta al titolo; scrivere in <b class="ui">Find a song</b> per restringere una lista lunga. Nell'importazione di un singolo brano, toccare il brano da usare. In <b class="ui">Add song</b> › <b class="ui">From iReal Pro</b>, i brani con il nome cercato sono già spuntati: spuntarne anche altri, e <b class="ui">Import 2 songs</b> porta dentro insieme quelli spuntati. <b class="ui">Change</b> torna al link.</p>
-  <p class="steps-title">Cosa viene importato</p>
-  <ul>
-    <li>Accordi e forma (sezioni, battute, ritornelli), più tonalità, stile, tempo e indicazione di tempo. Niente melodia, niente testo.</li>
-    <li>Titolo, compositore (come artista), tonalità e BPM riempiono i campi vuoti del brano.</li>
-    <li>La partitura compare nelle viste <b class="ui">Lyrics &amp; chords</b> e <b class="ui">Chord chart</b> del lettore e l'editor degli accordi può usarla per posizionare gli accordi.</li>
-  </ul>
-  <aside class="note tip">Se il browser blocca la finestra del forum, occorre consentire i pop-up per BandWith e riprovare.</aside>
-  <div class="devnote" data-devices="web">Il forum non può aprirsi all'interno della pagina: si apre in una finestra accanto all'app, sulla sua ricerca. Il link si riporta trascinandolo sulla casella, con <b class="ui">Paste link</b> o incollandolo.</div>
+  <p>In tutti e due i posti si può anche incollare un link irealb:// in <b class="ui">iReal Pro link</b>.</p>
+  <p>Cosa arriva: gli accordi e la forma (sezioni, battute, ripetizioni), con tonalità, stile, tempo e tempo in chiave. Né melodia né testo.</p>
+  <aside class="note tip">Se il browser blocca la finestra del forum, consentire i pop-up per BandWith e riprovare.</aside>
+  <div class="devnote" data-devices="web">Il forum si apre in una finestra accanto all’app. Si trascina il link di un brano sul riquadro, oppure lo si copia e si tocca <b class="ui">Paste link</b>.</div>
 
   <h3 id="art-open-a-chart-from-another-app" data-roles="admin,member">Aprire una partitura MusicXML da un'altra app</h3>
   <ol class="steps">
@@ -508,13 +490,13 @@
   </ol>
   <p class="steps-title">Scegliere dalla nostra lista di brani</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, toccare <b class="ui">Write it</b>, poi scrivere alcune lettere del titolo o dell’artista: sotto il campo compaiono i brani della nostra lista.</li>
+    <li>In <b class="ui">Add song</b>, scrivere qualche lettera del titolo o dell’artista: sotto il campo compaiono i brani del nostro elenco.</li>
     <li>Toccandone uno si compilano titolo, artista, genere e durata. In libreria non entra nulla finché non si aggiunge il brano.</li>
   </ol>
   <aside class="note privacy">L'importazione di un elenco è riservata agli admin, perché finisce direttamente nella libreria della band. I membri suggeriscono un brano alla volta e un admin li esamina uno per uno.</aside>
   <div class="roles">
     <div data-role="admin">Vede <b class="ui">Import song list</b> e <b class="ui">Delete songs</b>.</div>
-    <div data-role="member">Non vede questi pulsanti.</div>
+    <div data-role="member">Li vede solo in <b class="ui">My songs</b>, per una lista propria.</div>
   </div>
 
   <h3 id="art-play-a-song-recording" data-roles="admin,member">Ascoltare una registrazione, aprire una partitura o un link</h3>
