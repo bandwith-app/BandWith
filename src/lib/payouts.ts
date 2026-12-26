@@ -250,7 +250,8 @@ export const moneyIn =
   (formatMoney: (n: number) => string, currency?: string | null, locale?: string) =>
   (n: number): string => {
     const k = currencyKey(currency);
-    return k ? moneyWithCents(n, currencySymbol(k), locale ?? intlLocale()) : formatMoney(n);
+    // Money given back: "−€80", never "€-80".
+    return k ? `${n < 0 ? '−' : ''}${moneyWithCents(Math.abs(n), currencySymbol(k), locale ?? intlLocale())}` : formatMoney(n);
   };
 
 /** "$300 · €300": one total per currency that has some (none anywhere: a zero in the first). */

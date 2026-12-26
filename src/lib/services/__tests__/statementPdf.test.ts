@@ -40,6 +40,21 @@ describe('statement PDF', () => {
     expect(out).toContain('Private party \\(Montauk\\)');
   });
 
+  it('the names are whole, money given back has its minus first, and the last page is never only the closing words', () => {
+    const title = 'Rooftop Session: the long night of brass, strings and ballads for two families';
+    const many = Array.from({ length: 40 }, (_, i) => ({ ...rows[1], eventId: `m${i}`, title: i % 9 ? 'Late Bus Home' : title, fee: i === 3 ? -80 : 200, currency: 'EUR' }));
+    for (let n = 1; n <= many.length; n++) {
+      const out = text(buildStatementPdfBytes({ ...input, rows: many.slice(0, n) }));
+      const last = out.split('endstream').filter((x) => x.includes(' Tj')).pop()!;
+      expect(last, `${n} gigs`).toMatch(/\((Late Bus Home|and ballads for two|two families|families)\) Tj/);
+    }
+    const later = text(buildStatementPdfBytes({ ...input, rows: many, musician: 'Lena Alexandra Whitfield-Calloway von Hohenstein of the Hudson River Brass' })).split('endstream').filter((x) => x.includes(' Tj'));
+    expect(later[1]).toMatch(/\x85 \xb7 [^()]*20\d\d\) Tj/);
+    const out = text(buildStatementPdfBytes({ ...input, rows: many.slice(0, 5) }));
+    expect(out).toContain('(-\x80');
+    expect(out).not.toContain('\x85');
+  });
+
   it('each gig: fee, paid or due, method and paid date, the note', () => {
     const out = text(buildStatementPdfBytes(input));
     expect(out).toContain('Jul 4, 2026');
