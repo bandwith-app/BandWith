@@ -79,7 +79,7 @@ const renderHub = () =>
 const bandCard = () => within(screen.getByRole('region', { name: 'Current band' }));
 const openEdit = () => fireEvent.click(bandCard().getByRole('button', { name: /^edit band details$/i }));
 const colors = () => screen.getByRole('radiogroup', { name: 'Calendar color' });
-const save = () => fireEvent.click(screen.getByRole('button', { name: /save details/i }));
+const save = () => fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
 
 describe('Band details: the calendar color', () => {
   it('offers Automatic and the palette, Automatic chosen for a band that never picked', () => {

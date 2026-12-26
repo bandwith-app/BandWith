@@ -36,17 +36,12 @@ export interface HubRowProps {
   trailing?: React.ReactNode;
   /** Faces: whole beside the words, or not at all where the column is narrow (tablet 1024). */
   faces?: React.ReactNode;
-  /** The arrow at the end; a row that opens in place has its own mark. */
-  arrow?: React.ReactNode;
   ariaLabel?: string;
-  expanded?: boolean;
   testId?: string;
   onClick?: () => void;
-  /** Opens inside the card, under the row. */
-  children?: React.ReactNode;
 }
 
-export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, arrow, ariaLabel, expanded, testId, onClick, children }) => {
+export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, ariaLabel, testId, onClick }) => {
   const inside = (
     <>
       {leading ?? (
@@ -70,7 +65,7 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
         </span>
       )}
       {trailing}
-      {onClick && (arrow ?? <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />)}
+      {onClick && <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
     </>
   );
   const box = 'w-full min-w-0 min-h-[72px] flex items-center gap-3 px-4 py-3 text-left text-foreground';
@@ -81,7 +76,6 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
           type="button"
           onClick={onClick}
           aria-label={ariaLabel}
-          aria-expanded={expanded}
           data-testid={testId}
           className={cn(box, 'cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')}
         >
@@ -90,7 +84,6 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
       ) : (
         <div className={box} data-testid={testId}>{inside}</div>
       )}
-      {children}
     </li>
   );
 };
