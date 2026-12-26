@@ -72,7 +72,7 @@ export type TurnItem =
   // Admins: corrections, notes and new songs members suggested, still to review.
   | { kind: 'suggestions'; id: string; count: number; sortKey: string }
   // The to-dos given to me on one event: `first` is the one its page lights.
-  | { kind: 'todo'; id: string; event: TurnEvent; count: number; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; sortKey: string }
+  | { kind: 'todo'; id: string; event: TurnEvent; count: number; /** Every one of them: a notification finds its row. */ ids?: string[]; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; sortKey: string }
   // Admins: the client whose money has waited longest (as in Money), and how many more owe. One row: the rest is in Money.
   | { kind: 'owing'; id: string; client: OwingClient; more: number; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
@@ -303,6 +303,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       id: `todo-${id}`,
       event: { id, title: (e ? e.title : of!.title) || '', date, type: e ? typeOf(e) : of!.type === 'rehearsal' ? 'rehearsal' : 'gig' },
       count: list.length,
+      ids: list.map((x) => x.id),
       first: { id: first.id, title: first.title, due: day(first.due_date) || null },
       late: list.map((x) => day(x.due_date)).filter((d): d is string => !!d && d < today).sort()[0] ?? null,
       // What is due first, first: a late one is on top.

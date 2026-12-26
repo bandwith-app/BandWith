@@ -324,8 +324,8 @@ export const DayNews: React.FC<{ changes: DayChanges; above: ChangesAbove | null
   );
 };
 
-/** A band with nothing in it yet: the step to do now, from the Get started list on the left. */
-export const DayFirstStep: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => {
+/** A band with nothing in it yet: the step to do now, from the Get started list on the left. `main` false: something waits for an answer first. */
+export const DayFirstStep: React.FC<{ steps: GetStartedStep[]; main?: boolean }> = ({ steps, main = true }) => {
   const t = useT();
   const step = nextStepOf(steps);
   if (!step) return null;
@@ -338,7 +338,7 @@ export const DayFirstStep: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) =
         <h2 className={cn(ROW_TITLE, 'text-[32px]')}>{c.title}</h2>
         <p className="bw-body-md text-muted-foreground">{c.hint}</p>
       </div>
-      <button type="button" onClick={step.onGo} className="min-h-12 px-6 rounded-full bg-accent text-accent-foreground bw-label-sm active:scale-[var(--press-scale,0.97)] transition-transform">
+      <button type="button" onClick={step.onGo} className={cn('min-h-12 px-6 rounded-full bw-label-sm active:scale-[var(--press-scale,0.97)] transition-transform', main ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40 text-foreground')}>
         {c.action}
       </button>
     </section>

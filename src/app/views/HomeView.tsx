@@ -614,7 +614,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
     // Next up + up to 3 coming up (Part U · Home A rev 2).
     return listed.slice(0, 4);
-  }, [dashboardData?.upcomingEvents, upcomingRehearsals, residencyProblems, saidNo]);
+  }, [dashboardData?.upcomingEvents, subDates, upcomingRehearsals, residencyProblems, saidNo]);
 
 
 
@@ -1210,7 +1210,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const numbersLine = <NumbersLine numbers={numbers} title={t('Numbers')}>{moneyNotes}</NumbersLine>;
   // A band waits for their yes: said before the steps of a new band, whose button is then not the main one.
   const subsAsk = turnItems.some((i) => i.kind === 'sub');
-  const getStartedList = getStartedSteps && <GetStarted steps={getStartedSteps} main={!subsAsk && (!day?.host || underDesk || !!nextEvent || !!eventsLoadFailed)} />;
+  const getStartedList = getStartedSteps && <GetStarted steps={getStartedSteps} main={!subsAsk && (!day?.host || underDesk || !!eventsLoadFailed)} />;
   const comingUpList = comingUp.length > 0 && (
     <div className="flex flex-col gap-3">
       <HomeLabel>{t('Coming up')}</HomeLabel>
@@ -1359,8 +1359,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const datesUnread = day && !nextEvent && !eventsLoadFailed ? day.datesUnread : undefined;
   const theDay = day?.host && !underDesk && createPortal(
     <div className="@container mx-auto w-full max-w-[920px] flex flex-col gap-8" data-testid="home-day">
+      {/* A gig ahead as a sub is no step of the band's: it comes after the first one, as on a phone. */}
+      {getStartedSteps && nextEvent && !eventsLoadFailed && <DayFirstStep steps={getStartedSteps} main={!subsAsk} />}
       {datesUnread === 'waiting' ? <Waiting label={t('Loading…')} />
-        : getStartedSteps && !nextEvent && !eventsLoadFailed ? <DayFirstStep steps={getStartedSteps} />
+        : getStartedSteps && !nextEvent && !eventsLoadFailed ? <DayFirstStep steps={getStartedSteps} main={!subsAsk} />
         : datesUnread ? <LoadFailed message={t('Couldn’t load your dates')} onRetry={day.onRetryLineups} />
         : nextUpSection}
       {nextEvent && nextId && (runsNext ? (

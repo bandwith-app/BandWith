@@ -6,7 +6,7 @@ import { render, cleanup, screen, within, fireEvent } from '@testing-library/rea
  * date free. The row said only "Possible gig · Fri, Dec 4 · Pier Hall"; the band's name came
  * only after tapping Answer.
  */
-vi.mock('@/lib/spotlight', () => ({ askSpot: vi.fn() }));
+vi.mock('@/lib/spotlight', async (real) => ({ ...(await real<object>()), askSpot: vi.fn() }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));

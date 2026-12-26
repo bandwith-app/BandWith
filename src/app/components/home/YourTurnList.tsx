@@ -1,5 +1,5 @@
 import React from 'react';
-import { askSpot, type SpotFocus } from '@/lib/spotlight';
+import { askSpot, spot, useSpotAsk, type SpotFocus } from '@/lib/spotlight';
 import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, ListMusic, Lock, MessageCircle, Music, Poll, Repeat, Send, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
@@ -554,7 +554,7 @@ const RowHead: React.FC<{ row: RowView; lead?: Lead }> = ({ row, lead }) => (
   </>
 );
 
-const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers; strong?: boolean; calm?: boolean }> = ({ item, first, isAdmin, handlers, strong, calm }) => {
+const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers; strong?: boolean; calm?: boolean; /** The to-do a notification is about: its row is lit. */ lit?: string }> = ({ item, first, isAdmin, handlers, strong, calm, lit }) => {
   const row = useRow(item, isAdmin, handlers);
   const given = useGivenAnswers();
   // A tap anywhere on the row does what its button says (owner, 11 Dec); on a question, it opens the facts.
@@ -597,7 +597,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
     );
   }
   return (
-    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-2' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind}>
+    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-2' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind} {...(lit === undefined ? {} : spot('todo', undefined, lit))}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
       {/* The payout's button has three words: on a phone it goes under the amount, not beside a name cut in two. */}
       <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', item.kind === 'payout' && isAdmin && !strong ? 'basis-[17rem]' : large || under ? 'basis-full' : 'basis-[min-content]')}>
@@ -623,6 +623,10 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   );
 };
 
+/** Which of the to-dos asked for this row holds ('': whichever it is); undefined: none. */
+const askedTodo = (item: TurnItem, ask: SpotFocus): string | undefined =>
+  item.kind !== 'todo' ? undefined : ask.parts ? ask.parts.find((id) => (item.ids ?? [item.first.id]).includes(id)) : '';
+
 export const YourTurnList: React.FC<{
   items: TurnItem[];
   isAdmin: boolean;
@@ -641,6 +645,17 @@ export const YourTurnList: React.FC<{
   const t = useT();
   const [all, setAll] = React.useState(false);
   const headingId = React.useId();
+  // To-dos a notification opened Home for: never behind "more", also when the list comes late.
+  const ask = useSpotAsk('todo');
+  const asked = ask && !ask.scope && !ask.id ? ask : null;
+  const wanted = React.useRef<SpotFocus | null>(null);
+  React.useEffect(() => {
+    if (asked) wanted.current = asked;
+    const at = wanted.current ? items.findIndex((i) => askedTodo(i, wanted.current!) !== undefined) : -1;
+    if (at < 0) return;
+    if (limit && items.some((i, n) => n >= limit && askedTodo(i, wanted.current!) !== undefined)) setAll(true);
+    wanted.current = null;
+  }, [asked, items, limit]);
   const shown = all || !limit ? items : items.slice(0, limit);
   const hidden = items.length - shown.length;
   const couldNotCheck = unread && <LoadFailed compact message={t('Couldn’t check what’s waiting for you.')} noSignal={t('No signal. Anything else waiting for you shows when it’s back.')} onRetry={onRetry} />;
@@ -672,7 +687,7 @@ export const YourTurnList: React.FC<{
       </HomeLabel>
       <ul className="@container rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
         {shown.map((item, i) => (
-          <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} strong={strong} calm={calm} />
+          <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} strong={strong} calm={calm} lit={asked ? askedTodo(item, asked) : undefined} />
         ))}
       </ul>
       {hidden > 0 && (
