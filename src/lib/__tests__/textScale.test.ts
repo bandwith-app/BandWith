@@ -3,11 +3,13 @@ import { installTextScale, longestWord } from '../textScale';
 
 /** The phone's text size, as the measured word tells it. */
 let size = 1;
-let resized = () => {};
+let watched: (() => void)[] = [];
+const resized = () => watched.forEach((tell) => tell());
 let stop = () => {};
 beforeEach(() => {
   size = 1;
-  vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { resized = cb; } observe() {} disconnect() {} });
+  watched = [];
+  vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { watched.push(cb); } observe() {} unobserve() {} disconnect() {} });
   // It answers in the coming frame (lib/watchSize): here, at once.
   vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => { f(0); return 0; });
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => Math.round(20 * size));

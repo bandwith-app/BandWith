@@ -2183,7 +2183,7 @@ const dict: Dictionary = {
   "Try again: {text}": "Tentar de novo: {text}",
   "Delete unsent message: {text}": "Apagar mensagem não enviada: {text}",
   "Someone": "Alguém",
-  "{count}m": "{count} min",
+  "{count} min": "{count} min",
   "Band Chat": "Conversa da banda",
   "Event Chat": "Conversa do evento",
   "Direct messaging is only available with band admins.": "Mensagens diretas só estão disponíveis com os admins da banda.",
@@ -2278,8 +2278,6 @@ const dict: Dictionary = {
   "NO EVENTS FOUND": "NENHUM EVENTO ENCONTRADO",
   "You can only chat in events you are participating in.": "Você só pode conversar nos eventos dos quais participa.",
   "Message {name}": "Enviar mensagem a {name}",
-  "Open {name} chat": "Abrir conversa {name}",
-  "Select to continue": "Selecione para continuar",
 
   // Notifications & toasts
   "This rehearsal": "Este ensaio",

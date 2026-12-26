@@ -8,10 +8,13 @@ import {
   X, 
   Search,
   Loader2,
-  MessageSquare,
+  ChevronRight,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { EventMark, eventKindOf, IconButton, Tag, PillButton } from '@/app/components/bw';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
+import { Facts } from '@/app/components/strong/Facts';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { EventMark, eventKindOf, IconButton, PillButton } from '@/app/components/bw';
 import { RailSheet } from '@/lib/railActions';
 import { createChat, chatErrorMessage } from '@/lib/services/chats';
 import { getBandMembersForChat, getBands } from '@/lib/services/bands';
@@ -19,7 +22,7 @@ import { getEvents } from '@/lib/services/events';
 import { supabase } from '@/lib/supabase';
 import type { BandWithMembers } from '@/lib/services/bands';
 import type { Event } from '@/lib/services/events';
-import { personName, personFirstName, personInitials } from '@/lib/personName';
+import { personName, personInitials } from '@/lib/personName';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT, intlLocale } from '@/lib/i18n';
 import { chatEventGroups } from '@/lib/chatBandRows';
@@ -56,16 +59,14 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
   const [chatType, setChatType] = useState<ChatTypeOption>('band');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [creating, setCreating] = useState(false);
+  /** The row being opened. */
+  const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [allMembers, setAllMembers] = useState<MemberWithBand[]>([]);
   const [allBands, setAllBands] = useState<BandWithMembers[]>([]);
   const [allEvents, setAllEvents] = useState<EventWithBand[]>([]);
 
-  const [selectedMember, setSelectedMember] = useState<MemberWithBand | null>(null);
-  const [selectedBandChat, setSelectedBandChat] = useState<BandWithMembers | null>(null);
-  const [selectedEvent, setSelectedEvent] = useState<EventWithBand | null>(null);
 
   /** Something could not be read, now or before: an empty list is not "nobody". */
   const [notRead, setNotRead] = useState(false);
@@ -201,118 +202,85 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
     return chatEventGroups(filteredEvents, today);
   }, [filteredEvents]);
 
-  const bandInitials = (name?: string) => (name ? name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() : '??');
+  const initialsOf = (name?: string, none = '??') => (name || '').split(' ').filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase() || none;
 
   const formatEventDate = (dateStr: string) => {
     // "2026-11-14" is a calendar day: read it in local time, not as UTC
     // midnight (which is the day before west of Greenwich).
     const date = parseLocalDate(dateStr);
     return date.toLocaleDateString(intlLocale(), { 
-      day: 'numeric', 
+      weekday: 'short',
+      day: 'numeric',
       month: 'short',
       year: date.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined
     });
   };
 
-  const handleSelect = (type: ChatTypeOption, item: any) => {
-    if (type === 'direct') {
-      setSelectedMember(item);
-      setSelectedBandChat(null);
-      setSelectedEvent(null);
-    } else if (type === 'band') {
-      setSelectedBandChat(item);
-      setSelectedMember(null);
-      setSelectedEvent(null);
-    } else {
-      setSelectedEvent(item);
-      setSelectedMember(null);
-      setSelectedBandChat(null);
-    }
-  };
-
-  /** The BAND tab, with the band picked when there is only one (B-5). */
+  /** The BAND tab; with only one band, its chat at once (B-5). */
   const openBandTab = () => {
+    if (allBands.length === 1) {
+      void openChat('band', allBands[0]);
+      return;
+    }
     setChatType('band');
     setSearchQuery('');
-    setSelectedMember(null);
-    setSelectedEvent(null);
-    setSelectedBandChat(allBands.length === 1 ? allBands[0] : null);
   };
 
-  const handleCreateChat = async () => {
-    setCreating(true);
+  /** One tap: the chat with this person, of this band or of this event opens (made on the way if it is new). */
+  const openChat = async (type: ChatTypeOption, item: any) => {
+    if (opening) return;
+    setOpening(`${type}:${item.id}:${item.bandId ?? ''}`);
     setError(null);
 
     try {
-      if (chatType === 'direct' && selectedMember) {
+      if (type === 'direct') {
         const { data, error: createError } = await createChat({
           type: 'direct',
-          band_id: selectedMember.bandId,
-          participant_ids: [selectedMember.id],
+          band_id: item.bandId,
+          participant_ids: [item.id],
         });
         if (createError) throw createError;
-        const memberName = personName(selectedMember, 'User');
-        const memberInitials = personInitials(selectedMember, 'U');
         if (data) onChatCreated(data.id, {
           type: 'direct',
-          name: memberName,
-          initials: memberInitials,
-          avatarUrl: selectedMember.avatar_url,
+          name: personName(item, 'User'),
+          initials: personInitials(item, 'U'),
+          avatarUrl: item.avatar_url,
         });
-        
-      } else if (chatType === 'band' && selectedBandChat) {
-        const memberIds = selectedBandChat.members?.map(m => m.user_id) || [];
+      } else if (type === 'band') {
         const { data, error: createError } = await createChat({
           type: 'band',
-          name: selectedBandChat.name,
-          band_id: selectedBandChat.id,
-          participant_ids: memberIds,
+          name: item.name,
+          band_id: item.id,
+          participant_ids: item.members?.map((m: { user_id: string }) => m.user_id) || [],
         });
         if (createError) throw createError;
-        const bandName = selectedBandChat.name || 'Band';
-        const bandInitials = bandName.split(' ').filter(Boolean).map((w: string) => w[0]).join('').slice(0, 2).toUpperCase() || 'B';
-        if (data) onChatCreated(data.id, {
-          type: 'band',
-          name: bandName,
-          initials: bandInitials,
-        });
-        
-      } else if (chatType === 'event' && selectedEvent) {
+        const bandName = item.name || 'Band';
+        if (data) onChatCreated(data.id, { type: 'band', name: bandName, initials: initialsOf(bandName, 'B') });
+      } else {
         const { data, error: createError } = await createChat({
           type: 'event',
-          name: selectedEvent.title,
-          band_id: selectedEvent.band_id || undefined,
-          event_id: selectedEvent.id,
+          name: item.title,
+          band_id: item.band_id || undefined,
+          event_id: item.id,
           participant_ids: [],
         });
         if (createError) throw createError;
-        const eventTitle = selectedEvent.title || t('Event');
-        const eventInitials = eventTitle.split(' ').filter(Boolean).map((w: string) => w[0]).join('').slice(0, 2).toUpperCase() || 'E';
-        if (data) onChatCreated(data.id, {
-          type: 'event',
-          name: eventTitle,
-          initials: eventInitials,
-        });
+        const eventTitle = item.title || t('Event');
+        if (data) onChatCreated(data.id, { type: 'event', name: eventTitle, initials: initialsOf(eventTitle, 'E') });
       }
     } catch (err: any) {
       setError(chatErrorMessage(err, t('Failed to create chat')));
     }
 
-    setCreating(false);
+    if (alive.current) setOpening(null);
   };
-
-  const canCreate = 
-    (chatType === 'direct' && selectedMember) ||
-    (chatType === 'band' && selectedBandChat) ||
-    (chatType === 'event' && selectedEvent);
 
   const canMessageAnyMember = allBands.some(b => b.user_role === 'admin');
 
-  /** Shared row chrome: 16px-radius row, an outline when selected (Part U: never lime). */
-  const rowClass = (isSelected: boolean) => cn(
-    "w-full p-3 rounded-[16px] border-[1.5px] flex items-center gap-3 text-left transition-colors cursor-pointer",
-    isSelected ? "bg-foreground/[0.08] border-foreground" : "border-transparent hover:bg-foreground/[0.05]"
-  );
+  /** Every row opens a chat: an arrow at its end, a spinner while it opens. */
+  const rowClass = 'w-full min-h-16 py-3 border-b border-foreground/15 last:border-0 flex items-center gap-3 text-left cursor-pointer active:scale-[0.99] transition-transform disabled:opacity-50';
+  const rowEnd = (key: string) =>
+    opening === key ? <Loader2 className="w-5 h-5 shrink-0 animate-spin" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />;
 
   const avatarClass = "w-11 h-11 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center shrink-0 overflow-hidden";
   const avatarInitialsClass = "bw-h3";
@@ -361,36 +329,22 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
 
         <div className="flex flex-col gap-3 px-5 pt-4 min-h-0 flex-1">
           <SavedCopyLine savedAt={savedAt} className="shrink-0" />
-          {/* Type selector */}
-          <div className="flex gap-2 shrink-0" role="tablist" aria-label={t('Chat type')}>
-            {[
-              { type: 'direct' as const, label: t('DIRECT') },
-              { type: 'band' as const, label: t('BAND') },
-              { type: 'event' as const, label: t('EVENT') },
-            ].map(({ type, label }) => (
-              <button
-                key={type}
-                type="button"
-                role="tab"
-                aria-selected={chatType === type}
-                onClick={() => {
-                  setChatType(type);
-                  setSelectedMember(null);
-                  setSelectedBandChat(null);
-                  setSelectedEvent(null);
-                  setSearchQuery('');
-                }}
-                className={cn(
-                  "min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap transition-colors cursor-pointer",
-                  chatType === type
-                    ? "bg-surface-inverse text-surface-inverse-foreground"
-                    : "border border-foreground/85 text-foreground hover:bg-foreground/[0.08]"
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {/* Who with: one person, a band, an event */}
+          <SegmentedTabs
+            variant="chips"
+            label={t('Chat type')}
+            value={chatType}
+            onChange={(v) => {
+              setChatType(v);
+              setSearchQuery('');
+            }}
+            className="shrink-0"
+            tabs={[
+              { value: 'direct' as const, label: t('DIRECT') },
+              { value: 'band' as const, label: t('BAND') },
+              { value: 'event' as const, label: t('EVENT') },
+            ]}
+          />
 
           {/* Search */}
           <div className="bg-foreground/[0.08] rounded-full flex items-center px-4 gap-2 h-12 shrink-0">
@@ -457,17 +411,15 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                             )}
                           </div>
                           
-                          <div className="flex flex-col gap-2">
+                          <div className="flex flex-col">
                             {bandMembers.map(member => {
-                              const isSelected = selectedMember?.id === member.id && selectedMember?.bandId === member.bandId;
                               return (
-                                <motion.button
+                                <button
                                   key={`${member.id}-${member.bandId}`}
                                   type="button"
-                                  aria-pressed={isSelected}
-                                  onClick={() => handleSelect('direct', member)}
-                                  whileTap={{ scale: 0.98 }}
-                                  className={rowClass(isSelected)}
+                                  disabled={!!opening}
+                                  onClick={() => void openChat('direct', member)}
+                                  className={rowClass}
                                 >
                                   <div className={avatarClass}>
                                     {member.avatar_url ? (
@@ -484,17 +436,15 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                                     )}
                                   </div>
                                   <div className="flex-1 min-w-0 flex flex-col gap-1">
-                                    <p className="bw-label-md text-foreground truncate">
+                                    <p className={cn(LIST_TITLE, 'text-foreground')}>
                                       {personName(member, '')}
                                     </p>
-                                    <p className="bw-body-sm text-foreground/85 truncate">
-                                      {member.instrument ? instrumentText(member.instrument) : member.role === 'admin' ? t('Admin') : t('Member')}
+                                    <p className="bw-label-sm text-foreground/70 truncate">
+                                      {[member.instrument && instrumentText(member.instrument), member.role === 'admin' ? t('Admin') : !member.instrument && t('Member')].filter(Boolean).join(' · ')}
                                     </p>
                                   </div>
-                                  {member.role === 'admin' && (
-                                    <Tag variant="accent">{t('Admin')}</Tag>
-                                  )}
-                                </motion.button>
+                                  {rowEnd(`direct:${member.id}:${member.bandId}`)}
+                                </button>
                               );
                             })}
                           </div>
@@ -526,32 +476,31 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
 
                 {/* BAND TAB */}
                 {chatType === 'band' && (
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col">
                     {filteredBands.map(band => {
-                      const isSelected = selectedBandChat?.id === band.id;
                       const memberCount = band.members?.length || 0;
                       
                       return (
-                        <motion.button
+                        <button
                           key={band.id}
                           type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => handleSelect('band', band)}
-                          whileTap={{ scale: 0.98 }}
-                          className={rowClass(isSelected)}
+                          disabled={!!opening}
+                          onClick={() => void openChat('band', band)}
+                          className={rowClass}
                         >
                           <div className={avatarClass}>
-                            <span className={avatarInitialsClass}>{bandInitials(band.name)}</span>
+                            <span className={avatarInitialsClass}>{initialsOf(band.name)}</span>
                           </div>
                           <div className="flex-1 min-w-0 flex flex-col gap-1">
-                            <p className="bw-label-md text-foreground truncate">
+                            <p className={cn(LIST_TITLE, 'text-foreground')}>
                               {band.name}
                             </p>
-                            <p className="bw-body-sm text-foreground/85">
+                            <p className="bw-label-sm text-foreground/70">
                               {memberCount === 1 ? t('{count} member', { count: memberCount }) : t('{count} members', { count: memberCount })}
                             </p>
                           </div>
-                        </motion.button>
+                          {rowEnd(`band:${band.id}:`)}
+                        </button>
                       );
                     })}
 
@@ -565,43 +514,40 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
 
                 {/* EVENT TAB */}
                 {chatType === 'event' && (
-                  <div className="flex flex-col gap-2">
+                  <div className="flex flex-col">
                     {[...eventGroups.upcoming, ...(showPastEvents || searchQuery.trim() ? eventGroups.past : [])].map(event => {
-                      const isSelected = selectedEvent?.id === event.id;
                       const startOfToday = new Date();
                       startOfToday.setHours(0, 0, 0, 0);
                       const kind = eventKindOf(event, parseLocalDate(event.event_date) < startOfToday);
                       
                       return (
-                        <motion.button
+                        <button
                           key={event.id}
                           type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => handleSelect('event', event)}
-                          whileTap={{ scale: 0.98 }}
-                          className={rowClass(isSelected)}
+                          disabled={!!opening}
+                          onClick={() => void openChat('event', event)}
+                          className={rowClass}
                         >
                           <span className="w-11 h-11 flex items-center justify-center shrink-0">
                             <EventMark kind={kind} size={32} />
                           </span>
                           <div className="flex-1 min-w-0 flex flex-col gap-1">
-                            <p className="bw-label-md text-foreground truncate">
+                            <p className={cn(LIST_TITLE, 'text-foreground')}>
                               {event.title}
                             </p>
-                            <p className="bw-body-sm text-foreground/85 truncate">
-                              {formatEventDate(event.event_date)}
-                              {event.bandName && <> · {event.bandName}</>}
-                            </p>
+                            <Facts className="bw-label-sm text-foreground/70">
+                              <span>{event.event_type === 'rehearsal' ? t('Rehearsal') : isCancelledGig(event as { status?: string }) ? t('Canceled') : !event.band_id ? t('Personal') : isQuoteRow(event as { status?: string }) ? t('Quote') : t('Gig')}</span>
+                              <span>{formatEventDate(event.event_date)}</span>
+                              {event.bandName && allBands.length > 1 && <span>{event.bandName}</span>}
+                            </Facts>
                           </div>
-                          <Tag variant="subtle" className="bg-foreground/[0.12]">
-                            {event.event_type === 'rehearsal' ? t('Rehearsal') : isCancelledGig(event as { status?: string }) ? t('CANCELED') : !event.band_id ? t('Personal') : isQuoteRow(event as { status?: string }) ? t('Quote') : t('Gig')}
-                          </Tag>
-                        </motion.button>
+                          {rowEnd(`event:${event.id}:`)}
+                        </button>
                       );
                     })}
 
                     {eventGroups.past.length > 0 && !showPastEvents && !searchQuery.trim() && (
-                      <PillButton variant="ghost" size="sm" onClick={() => setShowPastEvents(true)}>
+                      <PillButton variant="outline" size="sm" fullWidth={false} className="self-center my-4" onClick={() => setShowPastEvents(true)}>
                         {t('Past events ({count})', { count: eventGroups.past.length })}
                       </PillButton>
                     )}
@@ -615,27 +561,6 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                 )}
               </>
             )}
-          </div>
-
-          {/* Action Button */}
-          <div className="pt-1 shrink-0">
-            <PillButton
-              onClick={handleCreateChat}
-              disabled={!canCreate}
-              loading={creating}
-              icon={canCreate ? <MessageSquare className="w-5 h-5 shrink-0" /> : undefined}
-              className="[&>span]:min-w-0 [&>span>span]:truncate"
-            >
-              <span>
-                {chatType === 'direct' && selectedMember
-                  ? t('Message {name}', { name: personFirstName(selectedMember, t('User')) })
-                  : chatType === 'band' && selectedBandChat
-                  ? t('Open {name} chat', { name: selectedBandChat.name })
-                  : chatType === 'event' && selectedEvent
-                  ? t('Open {name} chat', { name: selectedEvent.title })
-                  : t('Select to continue')}
-              </span>
-            </PillButton>
           </div>
         </div>
       </motion.div>

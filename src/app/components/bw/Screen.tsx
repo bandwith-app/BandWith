@@ -24,11 +24,13 @@ import { watchSize } from '@/lib/watchSize';
 
 /* ────────────────────────────── Icon Button ────────────────────────────── */
 
-export type IconButtonStyle = 'outline' | 'filled' | 'ghost' | 'event' | 'sheet';
+export type IconButtonStyle = 'outline' | 'filled' | 'accent' | 'ghost' | 'event' | 'sheet';
 
 const ICON_BTN_STYLE: Record<IconButtonStyle, string> = {
   outline: 'border-[1.5px] border-foreground text-foreground',
   filled: 'bg-surface-inverse text-surface-inverse-foreground',
+  /** The page's one main action, when it is an icon (Send). */
+  accent: 'bg-accent text-accent-foreground',
   ghost: 'text-foreground',
   event: 'border-[1.5px] border-current',
   sheet: 'border-[1.5px] border-sheet-foreground/85 text-sheet-foreground',

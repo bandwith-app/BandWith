@@ -46,16 +46,3 @@ export interface ChatItem {
   /** A band chat not in the list yet (B-1): tapping opens it, created on the way. */
   openBandId?: string;
 }
-
-export const toTitleCase = (str?: string): string => {
-  if (!str) return '';
-  const isAllUpper = str === str.toUpperCase() && str !== str.toLowerCase();
-  const isAllLower = str === str.toLowerCase() && str !== str.toUpperCase();
-  if (isAllUpper || isAllLower) {
-    return str.replace(
-      /\b\w+/g,
-      (txt) => txt.charAt(0).toUpperCase() + txt.slice(1).toLowerCase()
-    );
-  }
-  return str.replace(/\b\w/g, (char) => char.toUpperCase());
-};
