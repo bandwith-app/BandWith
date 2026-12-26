@@ -78,6 +78,9 @@ export function demoCopySong(args: Row, ctx: DemoCopyCtx): Out {
     last_played_at: null,
     status: src.status === 'suggested' || src.status === 'archived' ? 'learning' : src.status,
     audio_url: audioUrl,
+    // Its second file comes after, copied by the app (335).
+    other_audio_url: null,
+    other_audio_timing: null,
     ...(src.audio_url != null && audioUrl == null ? { backing_track: false } : {}),
     chart_url: args.p_chart_url ?? (stored(src.chart_url) ? null : src.chart_url ?? null),
     ...(src.vocal_parts !== undefined ? { vocal_parts: parts } : {}),

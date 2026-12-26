@@ -410,6 +410,19 @@ describe('a recording lent to a song of mine', () => {
     await clearLeftBands(ME, []);
     expect(h.audio.has(two)).toBe(true);
   });
+  it('a backing track beside the recording (335): added or turned it replaces nothing; replaced, only its own is the previous one', async () => {
+    const [track, track2] = ['t1', 't2'].map((n) => `sb://song-files/${VELVET}/track/${n}.wav`);
+    const two = (front: string, other: string | null, backing = false) => link(null, { files: { audio_url: front, other_audio_url: other, backing_track: backing } });
+    h.audio.add(was).add(track);
+    expect(await again([link(was)], [two(was, track)])).toBe(false);
+    expect(await again([two(was, track)], [two(track, was, true)])).toBe(false);
+    expect(await replacedAudio(ME)).toEqual({});
+    expect([was, track].map((r) => h.audio.has(r))).toEqual([true, true]);
+    expect(await again([two(track, was, true)], [two(track2, was, true)])).toBe(true);
+    expect(await replacedAudio(ME)).toEqual({ 'l:track': { songs: ['mine', 'theirs'], was: [track], is: track2 } });
+    await again([two(track2, was, true)], [two(track2, is, true)]);
+    expect(Object.keys(await replacedAudio(ME)).sort()).toEqual(['l', 'l:track']);
+  });
   it('the new one here, the old one gone: known for as long as a gig pack still asks for the old one', async () => {
     const pack = key(VELVET, 'live_pack:e1');
     data.set(pack, { songs: [{ id: 'r', songId: 'theirs', audio: was }] });

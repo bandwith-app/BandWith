@@ -69,7 +69,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
               member: here,
               band_name: table('bands').find((b) => b.id === l.band_id)?.name ?? l.band_name,
               song: song ? fieldsOf(song) : null,
-              files: song ? { audio_url: song.audio_url ?? null, chart_url: song.chart_url ?? null, score: false } : null,
+              files: song ? { audio_url: song.audio_url ?? null, other_audio_url: song.other_audio_url ?? null, backing_track: !!song.backing_track, chart_url: song.chart_url ?? null, score: false } : null,
               proposal: g ? { id: g.id, kind: g.kind, status: g.status, reason: g.reason, created_at: g.created_at, reviewed_at: g.reviewed_at, reviewer: by?.full_name ?? null } : null,
             };
           })
@@ -141,7 +141,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
           ctx.persist();
           return ok({ status: 'linked' });
         }
-        const made: Row = { ...mine, id: ctx.uuid(), band_id: band.id, audio_url: null, chart_url: null, status: admin ? 'learning' : 'suggested', added_by: uid, created_at: now, updated_at: now };
+        const made: Row = { ...mine, id: ctx.uuid(), band_id: band.id, audio_url: null, other_audio_url: null, other_audio_timing: null, chart_url: null, status: admin ? 'learning' : 'suggested', added_by: uid, created_at: now, updated_at: now };
         table('songs').push(made);
         relink({ source_song_id: made.id, base: fieldsOf(made), suggestion_id: admin ? null : send({ song_id: made.id, song_title: mine.title, kind: 'new_song' }) });
         ctx.persist();

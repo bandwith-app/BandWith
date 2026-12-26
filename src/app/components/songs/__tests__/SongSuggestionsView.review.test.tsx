@@ -58,7 +58,7 @@ describe('a suggested new song opens before Accept / Decline (59)', () => {
     expect(m.openResource).toHaveBeenCalledWith(newSong.chart_url);
     const play = screen.getByRole('button', { name: /^Recording.*Play 2:58/ });
     await act(async () => fireEvent.click(play));
-    expect(m.playTrack).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', title: 'Night Bus' }), newSong.audio_url);
+    expect(m.playTrack).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1', title: 'Night Bus', bandId: newSong.band_id }), newSong.audio_url);
     expect(screen.getByRole('button', { name: 'Accept' })).toBeTruthy();
   });
 
