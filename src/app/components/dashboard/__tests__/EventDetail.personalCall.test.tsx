@@ -82,6 +82,13 @@ describe('Event detail: personal gig times (111)', () => {
     expect(screen.getAllByText('START').length).toBeGreaterThan(0);
   });
 
+  it('starts as every other event: the day in large dots first, then the name', async () => {
+    render(<EventDetail event={personal} onClose={vi.fn()} onEventUpdated={vi.fn()} onToast={vi.fn()} currentUserId="u-2" />);
+    const name = await screen.findByRole('heading', { level: 1 });
+    const day = name.closest('header')!.querySelector('[data-big-word]')!;
+    expect(day.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('a call time that exists still shows', async () => {
     render(<EventDetail event={{ ...personal, loadInTime: '10:30' } as EventData} onClose={vi.fn()} onEventUpdated={vi.fn()} onToast={vi.fn()} currentUserId="u-2" />);
     await screen.findAllByText('Vocal lesson');

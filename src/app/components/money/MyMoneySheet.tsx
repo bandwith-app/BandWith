@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { useSystemBack } from '@/lib/backStack';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { ScreenHeader } from '@/app/components/bw/Screen';
+import { FoldColumn, ScreenHeader } from '@/app/components/bw/Screen';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { FirstAmount } from './MoneyOverviewCards';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
@@ -43,10 +43,6 @@ import { StatementGigList, StatementSheet } from '@/app/components/event/Stateme
 const ALL_BANDS = 'all';
 /** What the gigs already played are worth: paid, sent and not confirmed yet, still due. */
 const played = (x: { paid: number; sent: number; due: number }): number => Math.round((x.paid + x.sent + x.due) * 100) / 100;
-
-/** One column; as a laptop its two halves are the scroller's own children (`bw-fold-form`). */
-const Page: React.FC<{ split: boolean; children: React.ReactNode }> = ({ split, children }) =>
-  split ? <>{children}</> : <div className="max-w-2xl mx-auto w-full">{children}</div>;
 
 export const MyMoneySheet: React.FC<{
   open: boolean;
@@ -327,7 +323,7 @@ export const MyMoneySheet: React.FC<{
               {/* bw-fold-form: on the Duo as a laptop the title and the sum hold the upright half, the rows scroll on the flat one. */}
               <div className="bw-fold-form flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
                 {/* Elsewhere one column with the rows: Back stays in reach all the way down. */}
-                <Page split={laptop}>
+                <FoldColumn split={laptop}>
                 <div className={laptop ? 'max-w-2xl mx-auto w-full bg-background' : 'contents'}>
                   <ScreenHeader pane onBack={onClose} overline={[scope === ALL_BANDS ? t('All bands') : shownBandName, year].filter(Boolean).join(' · ')} title={t('My money')} collapseTitle={laptop ? undefined : t('My money')} />
                   {laptop && owedTotal && <div className="px-4 pt-6">{owedTotal}</div>}
@@ -456,7 +452,7 @@ export const MyMoneySheet: React.FC<{
                     {rows && totals && <p className="bw-body-sm text-muted-foreground">{t('Only you and the band’s admins see this.')}</p>}
                   </div>
                 </div>
-                </Page>
+                </FoldColumn>
               </div>
               <div className="shrink-0 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">

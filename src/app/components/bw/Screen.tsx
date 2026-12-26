@@ -442,6 +442,11 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   );
 };
 
+/** A `bw-fold-form`'s one column. As a laptop its two halves are the scroller's own children; elsewhere head and rows
+ *  share a box, so the head's Back (`collapseTitle`) stays all the way down. */
+export const FoldColumn: React.FC<{ split: boolean; children: React.ReactNode }> = ({ split, children }) =>
+  split ? <>{children}</> : <div className="max-w-2xl mx-auto w-full">{children}</div>;
+
 /* ───────────────────────────── Search field ───────────────────────────── */
 
 export interface SearchFieldProps extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'> {
