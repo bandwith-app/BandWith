@@ -3,6 +3,7 @@ import { spot } from '@/lib/spotlight';
 import { ArrowRight, CalendarPlus, MapPin, Loader2 } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { GigDayCard } from '@/app/components/event/GigDayCard';
+import { BigDate } from '@/app/components/strong/BigDate';
 import { dayMoment, daySteps } from '@/lib/gigDaySteps';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
@@ -58,7 +59,9 @@ const feedUrl = (key: string | null | undefined, kind: 'gig' | 'feed') =>
 export const DeputyGigCard: React.FC<{
   gig: DeputyGig;
   onChanged: (gig: DeputyGig) => void;
-}> = ({ gig, onChanged }) => {
+  /** The one to answer now: its button is the page's lime. */
+  lead?: boolean;
+}> = ({ gig, onChanged, lead = false }) => {
   const t = useT();
   const rehearsal = gig.event_type === 'rehearsal';
   // 191: the gig a rehearsal is for and its songs (the list may not carry them).
@@ -166,7 +169,9 @@ export const DeputyGigCard: React.FC<{
   const onDay = playsToday(gig);
 
   const rows: [string, string, DeputyChangeKey | null][] = [];
-  if (gig.event_date) rows.push([t('Date'), deputyGigDate(gig.event_date), 'date']);
+  // The day and its time come first, large; a closed one is a line among the others.
+  const bigDay = !gig.closed && !onDay && !!gig.event_date;
+  if (gig.event_date && !bigDay) rows.push([t('Date'), deputyGigDate(gig.event_date), 'date']);
   if (gig.repeats) {
     const n = gig.repeats.every > 1 ? gig.repeats.every : 1;
     const often = gig.repeats.freq === 'monthly'
@@ -177,9 +182,10 @@ export const DeputyGigCard: React.FC<{
   if (!onDay) {
     if (gig.load_in_time) rows.push([t('Load-in'), clockLabel(gig.load_in_time), 'load_in']);
     if (gig.soundcheck_time) rows.push([t('Soundcheck'), clockLabel(gig.soundcheck_time), 'soundcheck']);
-    if (gig.start_time) rows.push([rehearsal ? t('Time') : t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
-    if (gig.venue_name) rows.push([t('Venue'), gig.venue_name, 'venue']);
-    if (gig.venue_city) rows.push([t('City'), gig.venue_city, 'city']);
+    if (gig.start_time && !bigDay) rows.push([rehearsal ? t('Time') : t('Show'), clockRange(gig.start_time, gig.end_time), 'start']);
+    // One line for the place: the answers stay in sight without a scroll.
+    if (gig.venue_name) rows.push([t('Venue'), [gig.venue_name, gig.venue_city].filter(Boolean).join(', '), 'venue']);
+    else if (gig.venue_city) rows.push([t('City'), gig.venue_city, 'city']);
     if (address) rows.push([t('Address'), address, 'address']);
   }
   if (gig.role) rows.push([t('Role'), gig.role, null]);
@@ -228,6 +234,13 @@ export const DeputyGigCard: React.FC<{
         </p>
       </div>
 
+      {bigDay && (
+        <div className="flex flex-col gap-3">
+          <BigDate date={gig.event_date} size={72} />
+          {gig.start_time && <p className="bw-h2">{clockRange(gig.start_time, gig.end_time)}</p>}
+        </div>
+      )}
+
       {changed && !gig.closed && (
         <section className="rounded-[16px] bg-surface-inverse text-surface-inverse-foreground p-4 flex flex-col gap-3" aria-label={t('Something changed')}>
           <p className="bw-label-md">{t('Something changed')}</p>
@@ -247,7 +260,7 @@ export const DeputyGigCard: React.FC<{
             ))}
           </dl>
           <div className="flex flex-wrap gap-2">
-            <PillButton size="sm" variant="primary" fullWidth={false} loading={busy === gig.status} disabled={!!busy} onClick={() => void reply(gig.status as DeputyAnswer, false)}>
+            <PillButton size="sm" variant={lead ? 'primary' : 'white'} fullWidth={false} loading={busy === gig.status} disabled={!!busy} onClick={() => void reply(gig.status as DeputyAnswer, false)}>
               {t('Still OK')}
             </PillButton>
             <PillButton size="sm" variant="white" fullWidth={false} loading={busy === 'unavailable'} disabled={!!busy} onClick={() => void reply('unavailable', false)}>
@@ -270,7 +283,7 @@ export const DeputyGigCard: React.FC<{
 
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 bw-body-sm">
         {rows.map(([k, v, key]) => {
-          const isChanged = !!key && (gig.changes.includes(key) || (key === 'start' && gig.changes.includes('end')));
+          const isChanged = !!key && (gig.changes.includes(key) || (key === 'start' && gig.changes.includes('end')) || (key === 'venue' && gig.changes.includes('city')));
           return (
             <React.Fragment key={k}>
               <dt className="text-muted-foreground">{k}</dt>
@@ -319,20 +332,20 @@ export const DeputyGigCard: React.FC<{
             // real box (the block above is `contents`), small enough to leave
             // the tour card room on a phone; the whole card would not.
             data-tour="deputy-requests"
-            className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet grid grid-cols-1 gap-2', rehearsal ? '@min-[520px]:grid-cols-2' : '@min-[520px]:grid-cols-3')}
+            className={cn(typing ? 'relative' : 'sticky', 'z-[1] -mx-2 px-2 py-2 rounded-[20px] bg-card dark:bg-sheet flex flex-wrap gap-2')}
             // Over the app's own bottom bar where one floats on the page (index.css sets the
             // clearance); in the flow while typing, where an offset would only shift it.
             style={typing ? undefined : { bottom: 'max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-hub-pinned-clear, 0px))' }}
           >
-            <PillButton size="md" variant="primary" loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
+            <PillButton size="md" className="flex-[1_1_100%] @min-[520px]:flex-[1_1_0]" variant={lead ? 'primary' : 'dark'} loading={busy === 'available'} disabled={!!busy} onClick={() => void reply('available')}>
               {rehearsal ? t("I'll be there") : t('Yes')}
             </PillButton>
             {!rehearsal && (
-              <PillButton size="md" variant="outline" loading={busy === 'maybe'} disabled={!!busy} onClick={() => void reply('maybe')}>
+              <PillButton size="md" variant="outline" fullWidth={false} className="flex-auto @min-[520px]:flex-[1_1_0]" loading={busy === 'maybe'} disabled={!!busy} onClick={() => void reply('maybe')}>
                 {t('Not sure yet')}
               </PillButton>
             )}
-            <PillButton size="md" variant="outline" loading={busy === 'unavailable'} disabled={!!busy} onClick={() => void reply('unavailable')}>
+            <PillButton size="md" variant="outline" fullWidth={false} className="flex-auto @min-[520px]:flex-[1_1_0]" loading={busy === 'unavailable'} disabled={!!busy} onClick={() => void reply('unavailable')}>
               {rehearsal ? t("Can't make it") : t("No, I can't")}
             </PillButton>
           </div>
@@ -443,6 +456,7 @@ export const DeputyGigsList: React.FC<{
     );
   }
   const { open, closed } = sortDeputyGigs(gigs);
+  const lead = open.find((g) => !['available', 'maybe', 'unavailable'].includes(g.status) || (g.status !== 'unavailable' && g.changes.length > 0));
   if (open.length === 0 && closed.length === 0) {
     return <p data-tour="deputy-requests" className="bw-body-md text-muted-foreground py-6">{t('No requests right now. When a band asks you to play, it shows up here and you get a notification.')}</p>;
   }
@@ -452,7 +466,7 @@ export const DeputyGigsList: React.FC<{
         <ul className="grid grid-cols-1 @min-[640px]:grid-cols-2 gap-3 items-start" aria-label={t('Upcoming')}>
           {open.map((g) => (
             <li key={g.id} className="min-w-0">
-              <DeputyGigCard gig={g} onChanged={onChanged} />
+              <DeputyGigCard gig={g} onChanged={onChanged} lead={g === lead} />
             </li>
           ))}
         </ul>

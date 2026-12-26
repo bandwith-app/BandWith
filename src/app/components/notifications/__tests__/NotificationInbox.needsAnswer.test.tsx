@@ -1,7 +1,7 @@
 /**
  * UX audit 12-15 · B-16: the bell keeps every notification.
  * - Opening any item takes it off the number (owner, Dec 22); an unanswered
- *   invite or poll keeps its place under "Needs your answer" until answered.
+ *   invite or poll keeps its place under "Your turn" until answered.
  * - "Mark all read" leaves invites and polls that still need an answer.
  * - Opening the RSVP / vote sheet or an item's screen never deletes it.
  */
@@ -34,13 +34,20 @@ const old = item('n-old', 'event_update', 'Setlist updated', true, 60);
 const sections = () => screen.getAllByRole('group').map((g) => within(g).getAllByRole('heading')[0].textContent);
 
 describe('inbox: invites wait for an answer (B-16)', () => {
-  it('pins unanswered invites and polls under "Needs your answer", newest news below', () => {
+  it('pins unanswered invites and polls under "Your turn", newest news below', () => {
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[update, invite, poll, old]} />);
-    expect(sections()).toEqual(['Needs your answer', 'Other notifications']);
+    expect(sections()).toEqual(['Your turn', 'Other notifications']);
     const rows = screen.getAllByRole('listitem').map((li) => li.textContent || '');
     expect(rows[0]).toContain('Brooklyn Bowl');
     expect(rows[1]).toContain('Vote on rehearsal times');
     expect(rows[2]).toContain('Load-in moved');
+  });
+
+  // Six rules, Dec 26: a possible gig was a lime circle here and a small dot on Home.
+  it('the kind is a small dot before its word, as on Home: no circle filled with its color', () => {
+    render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite, poll]} />);
+    expect(screen.getAllByTestId('inbox-kind-dot').map((d) => d.className.match(/bg-\S+/)![0])).toEqual(['bg-accent-gig', 'bg-accent-rehearsal']);
+    for (const row of screen.getAllByRole('listitem')) expect(row.querySelectorAll('.w-11[class*="bg-accent"]')).toHaveLength(0);
   });
 
   it('one list, called Notifications, when nothing needs an answer', () => {
@@ -64,7 +71,7 @@ describe('inbox: invites wait for an answer (B-16)', () => {
     const props = { isOpen: true, onClose: () => {}, notification: null, onClearAll, onMarkAllAsRead: vi.fn() };
     render(<NotificationDetailModal {...props} notifications={[{ ...invite, read_at: at }, { ...poll, read_at: at }, old]} />);
     const rows = () => screen.getAllByRole('listitem').map((li) => li.textContent || '');
-    expect(sections()).toEqual(['Needs your answer', 'Other notifications']);
+    expect(sections()).toEqual(['Your turn', 'Other notifications']);
     expect(rows()[0]).toContain('Brooklyn Bowl');
     expect(rows()[1]).toContain('Vote on rehearsal times');
     // No red dot, no "Mark all read", nothing under Unread.

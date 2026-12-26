@@ -1,6 +1,8 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { onFontsChanged } from '@/lib/fontsChanged';
+import { watchSize } from '@/lib/watchSize';
+import { tryStyles } from '@/lib/tryStyles';
 
 /**
  * Fit tiers — the type steps a long name walks down before it is clamped.
@@ -86,45 +88,39 @@ export const FitText: React.FC<FitTextProps> = ({
       const width = el.clientWidth;
       if (width === 0 || width === lastWidth) return;
       lastWidth = width;
-      const saved = el.getAttribute('style');
-      // With Reduce Motion every change is a 0.01 ms transition (index.css): read right
-      // after it is set, a size is still the one before, so the text never stepped down.
-      el.style.transitionProperty = 'none';
-      el.style.display = 'block';
-      el.style.webkitLineClamp = 'unset';
-      el.style.overflow = 'visible';
-      el.style.whiteSpace = 'normal';
-      if (wholeWords) el.style.overflowWrap = 'normal';
       let chosen = steps.length - 1;
       let fits = false;
-      for (let i = 0; i < steps.length; i++) {
-        el.style.fontSize = `${steps[i].size}px`;
-        if (steps[i].lines > 1 && i >= sizes.length) el.style.overflowWrap = 'normal';
-        const lh = parseFloat(getComputedStyle(el).lineHeight) || steps[i].size;
-        const lines = Math.round(el.scrollHeight / lh);
-        if (lines <= steps[i].lines && el.scrollWidth <= el.clientWidth + 1) {
-          chosen = i;
-          fits = true;
-          break;
+      tryStyles(el, () => {
+        el.style.display = 'block';
+        el.style.webkitLineClamp = 'unset';
+        el.style.overflow = 'visible';
+        el.style.whiteSpace = 'normal';
+        if (wholeWords) el.style.overflowWrap = 'normal';
+        for (let i = 0; i < steps.length; i++) {
+          el.style.fontSize = `${steps[i].size}px`;
+          if (steps[i].lines > 1 && i >= sizes.length) el.style.overflowWrap = 'normal';
+          const lh = parseFloat(getComputedStyle(el).lineHeight) || steps[i].size;
+          const lines = Math.round(el.scrollHeight / lh);
+          if (lines <= steps[i].lines && el.scrollWidth <= el.clientWidth + 1) {
+            chosen = i;
+            fits = true;
+            break;
+          }
         }
-      }
-      if (saved === null) el.removeAttribute('style');
-      else el.setAttribute('style', saved);
+      });
       setTier(chosen);
       setClamped(!fits);
     };
 
     setExpanded(false);
-    fit();
-    const ro = new ResizeObserver(() => fit());
-    ro.observe(el);
+    const stop = watchSize(el, fit);
     const stopFonts = onFontsChanged(() => {
       lastWidth = -1;
       fit();
     });
     return () => {
       stopFonts();
-      ro.disconnect();
+      stop();
     };
   }, [text, key, maxLines, wholeWords]);
 

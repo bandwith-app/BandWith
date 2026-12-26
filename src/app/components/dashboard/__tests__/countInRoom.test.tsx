@@ -183,6 +183,13 @@ describe('rows the strip would show cut in half', () => {
     expect(lay(panel)).toEqual(['now']);
   });
 
+  // Run 7 (Dec 26), the Duo open: "E♭m · 60 BPM" showed cut in half, for its ♭ alone is drawn lower.
+  it('a line of words goes whole, whatever is drawn lower in it', () => {
+    const facts = at(85, 115, 'E' + at(100, 112, '♭', 'span', 'flat') + 'm · 60 BPM', 'span', 'facts');
+    const status = at(85, 115, at(99, 107, '', 'span', 'dot') + at(90, 112, 'Leading', 'span', 'words'), 'span', 'status');
+    expect(lay(at(80, 300, facts + status + at(140, 160, 'Map', 'p', 'map'), 'section', 'deck'))).toEqual(['facts', 'status']);
+  });
+
   // Re-review: the click's frame around the screen went dark for the whole count.
   it('a layer over the whole screen (the beat light’s frame) stays', () => {
     const h = window.innerHeight;

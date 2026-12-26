@@ -365,8 +365,10 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   const busy = verifying || resend === 'sending';
   /** What shares the field's line: a column each, none left empty. */
   const beside = [canPaste, laptopKeyboard && mail, laptopKeyboard].filter(Boolean);
+  // One lime: the way to the email until a digit is in, then Verify.
+  const toMail = !!mail && !code;
   const openMailButton = mail && (
-    <PillButton variant="outline" fullWidth={false} onClick={openMail} className={laptopKeyboard ? 'shrink-0 h-[52px]' : 'grow'}>
+    <PillButton variant={toMail ? 'primary' : 'outline'} fullWidth={false} onClick={openMail} className={laptopKeyboard ? 'shrink-0 h-[52px]' : 'grow'}>
       {t('Open mail')}
     </PillButton>
   );
@@ -432,7 +434,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
           aria-describedby={hintId}
           className="bw-code-field contents [&>label]:col-span-full [&>label]:row-start-1 [&>label]:mb-2 [&>div]:row-start-2 [&>div]:col-start-1 [&>p]:row-start-3 [&>p]:col-span-full [&>p]:mt-2 max-[340px]:[&>div>svg]:hidden"
           // Small phones: six digits and the button beside them, whole (at 320 px the error keeps its words and red line).
-          inputClassName="text-center text-[24px] max-[374px]:text-[20px] tracking-[0.3em] tabular-nums placeholder:tracking-[0.3em]"
+          inputClassName="text-center text-[24px] max-[374px]:text-[20px] tracking-[0.3em] max-[340px]:tracking-[0.2em] tabular-nums placeholder:tracking-[0.3em] max-[340px]:placeholder:tracking-[0.2em]"
           autoFocus
         />
         {canPaste && (
@@ -443,7 +445,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
             // The keyboard stays as it is: the field keeps the focus.
             onMouseDown={(e) => e.preventDefault()}
             disabled={busy}
-            className="bw-code-paste row-start-2 shrink-0 h-[52px]"
+            className="bw-code-paste row-start-2 shrink-0 h-[52px] [&>:first-child]:mr-px"
           >
             {t('Paste code')}
           </PillButton>
@@ -452,6 +454,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
         {laptopKeyboard && (
           <PillButton
             type="submit"
+            variant={toMail ? 'outline' : 'primary'}
             fullWidth={false}
             loading={verifying}
             disabled={code.length !== SIGNUP_CODE_LENGTH || resend === 'sending'}
@@ -487,6 +490,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
           {openMailButton}
           <PillButton
             type="submit"
+            variant={toMail ? 'outline' : 'primary'}
             fullWidth={false}
             className="grow"
             form="confirm-email-code-form"

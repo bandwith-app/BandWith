@@ -128,7 +128,7 @@ export const RidersView: React.FC<{
     const n = daysTo(g.date, today);
     return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : longDay(g.date);
   };
-  const nextAction = next && (!next.g.rider ? t('Prepare the rider') : next.g.rider.answer ? t('See what the venue asks') : t('Send to the venue'));
+  const nextAction = next && (!next.g.rider ? t('Prepare the rider') : next.g.rider.answer ? t('See what the venue asks') : t('SHARE LINK WITH THE VENUE'));
 
   const nextText = next && (
     <div className="flex flex-col gap-1.5">

@@ -124,3 +124,37 @@ describe('D-10: gig expenses', () => {
     expect(screen.queryByText('Travel')).toBeNull();
   });
 });
+
+describe('2.0: the same words in the list and in the sheet, and one main button', () => {
+  it('an admin marking their own payout reads "Mark as sent" too, with nobody else to confirm it', () => {
+    render(<PayoutSheet open onClose={() => {}} who="Leo M." amount="$300.00" today="2026-12-07" onConfirm={() => {}} />);
+    expect(screen.getAllByText('Mark as sent').length).toBe(2); // title and button
+    expect(screen.queryByText('Mark as paid')).toBeNull();
+    expect(screen.queryByText(/It closes when they tap/)).toBeNull();
+  });
+
+  it('with payouts due, no row is lime: "Mark all as sent" under the list is; with none due, "Received" is', () => {
+    const lime = () => screen.getAllByRole('button').filter((b) => /\bbg-accent\b/.test(b.className)).map((b) => b.textContent);
+    const own = member({ userId: 'me', name: 'Leo M.', initials: 'LM', ...sent });
+    const page = render(<FeePayoutsContent {...base} isAdmin viewerId="me" onConfirmReceived={() => {}} onSetPaid={() => {}} members={[own, member({}), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR' })]} />);
+    expect(screen.getAllByRole('button', { name: /^Mark as sent: / })).toHaveLength(2);
+    expect(lime()).toEqual([]);
+    page.rerender(<FeePayoutsContent {...base} isAdmin viewerId="me" onConfirmReceived={() => {}} onSetPaid={() => {}} members={[own, member({ ...sent })]} />);
+    expect(lime()).toEqual(['Received']);
+  });
+
+  // Two real accounts on a past gig, Dec 25: the leader with no fee made it "Payouts due · 3", Home said 2.
+  it('who has no fee is in the list, and is not counted nor marked as sent', () => {
+    render(<FeePayoutsContent {...base} isAdmin viewerId="me" onSetPaid={() => {}} members={[member({ userId: 'me', name: 'Leo M.', initials: 'LM', fee: 0 }), member({}), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR', fee: 200 })]} />);
+    expect(screen.getByTestId('payouts-total').textContent).toBe('PAYOUTS DUE · 2$450.00');
+    expect(screen.getByText('MUSICIANS · 0 SENT · 0 CONFIRMED OF 2')).toBeTruthy();
+    expect(screen.getByText(/Leo M\./)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Mark as sent: / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Mark as sent: Marta C.', 'Mark as sent: Jonah R.']);
+  });
+
+  it('nobody with a fee: nothing "all sent"', () => {
+    render(<FeePayoutsContent {...base} isAdmin onSetPaid={() => {}} members={[member({ fee: 0 })]} />);
+    expect(screen.queryByTestId('shares-all-sent')).toBeNull();
+    expect(screen.queryByTestId('payouts-total')).toBeNull();
+  });
+});

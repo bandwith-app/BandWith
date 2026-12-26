@@ -21,8 +21,8 @@ test('@smoke offline, the bar says when the app was last updated, on one line th
   await app.settle();
   await context.setOffline(true);
   const prefix = app.t('Offline · updated {when}', { when: '§' }).split('§')[0];
-  // Said at once over the page; the bar comes with the next one (2.0: nothing moves under a finger).
-  await expect(app.page.getByRole('status').filter({ hasText: prefix }).first()).toBeVisible();
+  // Said at once; the bar comes with the next page (2.0: nothing moves under a finger).
+  await expect(app.page.getByRole('status').getByText(prefix).first()).toBeVisible();
   await openInbox(app);
   const bar = app.page.locator('.bw-offline-bar').filter({ hasText: prefix });
   await expect(bar).toBeVisible();
@@ -45,18 +45,22 @@ const places = (app: App) =>
   app.page.evaluate(() =>
     [...document.querySelectorAll('button, a, h1, h2, [data-inbox-row]')]
       .filter((e) => e.checkVisibility() && !e.closest('.bw-offline-bar, [data-bw-toast-live]'))
-      .map((e) => `${(e.getAttribute('aria-label') ?? e.textContent ?? '').slice(0, 30)} ${Math.round(e.getBoundingClientRect().y)}`),
+      // "Back, offline": the mark is in the name, the button is where it was.
+      .map((e) => `${(e.getAttribute('aria-label') ?? e.textContent ?? '').split(',')[0].slice(0, 30)} ${Math.round(e.getBoundingClientRect().y)}`),
   );
 
 test('@smoke the signal goes and comes back: no row moves on the page that is open', async ({ app, context }) => {
-  const word = (source: string) => app.page.getByRole('status').filter({ hasText: app.t(source).split('·')[0].trim() }).first();
+  const word = (source: string) => app.page.getByRole('status').getByText(app.t(source).split('·')[0].trim()).first();
   await app.settle();
-  // Home, opened with signal: the words come over the page.
+  // Home, opened with signal: the words are read aloud, over nothing.
   const home = await places(app);
   expect(home.length).toBeGreaterThan(5);
   await context.setOffline(true);
   await expect(word('You’re offline · showing saved info')).toBeVisible();
   expect(await places(app), 'Home, with no signal').toEqual(home);
+  // The mark on the page says it: no message over Live and Open.
+  await expect(app.page.getByTestId('offline-mark').filter({ visible: true })).toHaveCount(1);
+  await expect(app.page.locator('.bw-toast')).toHaveCount(0);
 
   // The Inbox, opened without: the bar is there, and stays when the signal is back.
   await openInbox(app);

@@ -241,8 +241,7 @@ test('to-do lists: with the phone\'s text at 200% every word is whole @smoke', a
 });
 
 test('writing a to-do with the on-screen keyboard: Open Live steps aside, and comes back @smoke', async ({ app }) => {
-  // The Duo has Open Live among the page's own buttons: there the bar of a gig with something missing.
-  await openEvent(app, test.info().project.name.startsWith('duo') ? SEED.wedding : SEED.gigToday);
+  await openEvent(app, SEED.gigToday);
   const bar = eventDetail(app).getByTestId('ed-primary-bar');
   await expect(bar).toBeVisible();
   const field = todosOf(app).getByRole('textbox', { name: app.t('Add a to-do') });

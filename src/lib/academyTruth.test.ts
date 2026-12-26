@@ -149,7 +149,7 @@ describe('Academy: what the app does today (H3–H5 and the medium findings)', (
   it('gig page: the setlist is a preview with EDIT, the answer bar is at the bottom', () => {
     expect(bodyOf(english.get('gig-setlist')!)).toMatch(/read-only preview/);
     expect(bodyOf(english.get('gig-workspace')!)).toMatch(/bar fixed at the bottom/);
-    expect(bodyOf(english.get('gig-workspace')!)).toContain('**OVERVIEW**, **MONEY** (admins), **RIDER & STAGE** and **SETLIST**');
+    expect(bodyOf(english.get('gig-workspace')!)).toContain('**OVERVIEW**, **SETLIST**, **RIDER & STAGE** and **MONEY** (admins)');
     expect(bodyOf(english.get('calendar-overview')!)).not.toMatch(/\*\*See all\*\* next to \*\*Upcoming\*\*/);
   });
 

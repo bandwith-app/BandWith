@@ -33,7 +33,7 @@ export const SetLines: React.FC<{ songs: DisplaySong[]; sweep?: boolean }> = ({ 
       {rows.map(([n, list]) => (
         <span key={n} className="flex items-start gap-3 w-full">
           {rows.length > 1 && (
-            <span className="w-[46px] shrink-0 flex flex-col gap-1">
+            <span className="w-[46px] [.bw-large-text_&]:w-auto shrink-0 flex flex-col gap-1 whitespace-nowrap">
               <span className="bw-label-xs">{t('Set {n}', { n })}</span>
               {lengthOf(list) > 0 && <span className="bw-label-xs text-muted-foreground normal-case">{durationLabel(Math.round(lengthOf(list) / 60), t)}</span>}
             </span>

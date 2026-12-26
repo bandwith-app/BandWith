@@ -10,7 +10,10 @@ import { asSongChart, chordLabel, type ChartBar, type SongChart } from '@/lib/ir
 import { chordTokenSymbol } from '@/lib/musicSymbols';
 import { chartChords, sectionLabel, songChords } from '@/lib/songFormat';
 import { addBar, asTyped, copySection, dropBar, dropSection, editBar, EMPTY, MAX_CHORDS, moveSection, nameSection, nextBar, setBarChords, typedChords } from '@/lib/songPage/build';
+import { signAtTime, timesPlayed, withCue } from '@/lib/songPage/bandSigns';
+import { nthTime, signText } from '@/lib/songPage/signWords';
 import { SideRow } from './parts';
+import { Segments, SignPad } from './SignPad';
 import { barText, toToken } from '@/lib/songPage/charts';
 import { counts, JUMPS, marksOf, onBar, orderOf, playOut, roadIssue, sectionPlays, setPlays, setTimes, timesOn, toggleRoad, type RoadKey } from '@/lib/songPage/play';
 
@@ -20,7 +23,7 @@ import { counts, JUMPS, marksOf, onBar, orderOf, playOut, roadIssue, sectionPlay
  * step Undo takes back.
  */
 
-type Mode = 'chords' | 'road' | 'bar';
+type Mode = 'chords' | 'signs' | 'road' | 'bar';
 /** Bar -1 is the section itself. */
 type At = [section: number, bar: number];
 
@@ -46,8 +49,10 @@ export interface BarsBox {
   /** The tools of what is picked, for the foot of the page. */
   pad: React.ReactNode;
   picked: boolean;
-  /** Picks a bar (a new section's first one). */
-  open: (at: At) => void;
+  /** "section:bar", as the chart names its bars. */
+  at: string | null;
+  /** Picks a bar (a new section's first one). `signs`: at what is written on it, `time`: the time round it is played. */
+  open: (at: At, tools?: 'signs', time?: number) => void;
   stop: () => void;
   remove: () => void;
   /** The chart taken away and not saved yet: it can come back. */
@@ -59,6 +64,8 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
   const nameOf = useMusicSymbolName();
   const [at, setAt] = React.useState<At | null>(null);
   const [mode, setMode] = React.useState<Mode>('chords');
+  /** Which time round a sign is for; 0: every one. */
+  const [time, setTime] = React.useState(0);
   const [typed, setTyped] = React.useState('');
   const [bad, setBad] = React.useState(false);
   /** On a narrow pane the four D.S. and D.C. are behind one button. */
@@ -96,7 +103,14 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
   const pickAt = (to: At | null) => {
     setBack(false);
     setAt(to);
+    setTime(0);
     if (to && mode === 'bar' && to[1] >= 0) setMode('chords');
+  };
+  const open: BarsBox['open'] = (to, tools, round = 0) => {
+    pickAt(to);
+    if (tools) setMode(tools);
+    else if (mode === 'signs') setMode('chords');
+    if (chart && round && timesPlayed(chart, to) > 1) setTime(round);
   };
   const put = (next: SongChart | null, to: At | null = here, typing: boolean | 'first' = false) => {
     // No sections left: the song has no chart, not an empty one.
@@ -158,13 +172,15 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
     ['fine', 'Fine', null],
   ];
   const backs = (['ds-al-coda', 'ds-al-fine', 'dc-al-coda', 'dc-al-fine'] as const).map((k): [RoadKey, string, React.ReactNode] => [k, JUMPS[k]!, null]);
+  /** What the band wrote there: "Stop", "2nd: Build". */
+  const cues = (x: { cue?: string; times?: Record<number, string> }) => [...(x.cue ? [signText(x.cue, t)] : []), ...Object.entries(x.times ?? {}).map(([n, w]) => `${nthTime(Number(n), t)}: ${signText(w, t)}`)];
   const spoken = (b: ChartBar) =>
     [
       b.chords.map((c) => (chordTokenSymbol(c) ? nameOf(chordTokenSymbol(c)!) : chordLabel(c))).join(' '),
       ...[...roads, ...jumps, ...backs].filter(([k]) => onBar(b, k)).map(([, l]) => l),
       ...marksOf(b).flatMap((m) => (m.id === 'comment' ? [m.text ?? ''] : m.id === 'repeat-times' ? [`${m.n}×`] : [])),
       ...(b.fermata ? [nameOf('fermata')] : []),
-      ...(b.cue ? [b.cue] : []),
+      ...cues(b),
     ]
       .filter(Boolean)
       .join(', ');
@@ -192,7 +208,7 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
       const x = chart?.sections[s]?.bars[b];
       return button([s, b], `${t('Bar {n}', { n: b + 1 })}, ${secName(s)}: ${x ? spoken(x) : ''}`);
     },
-    section: (i) => button([i, -1], t('Whole section: {name}', { name: secName(i) })),
+    section: (i) => button([i, -1], [t('Whole section: {name}', { name: secName(i) }), ...cues(chart?.sections[i] ?? {})].join(', ')),
   };
 
   // ── The tools ──
@@ -206,13 +222,45 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
   if (chart && here && sec) {
     const [s, b] = here;
     const act = (label: string, icon: React.ReactNode, go: () => void, off = false) => <IconButton label={label} size="sm" variant="outline" icon={icon} disabled={off} onClick={go} />;
+    const plays = timesPlayed(chart, here);
+    const round = time <= plays && plays > 1 ? time : 0;
+    /** Played more than once: for every time, or for one. */
+    const rounds = plays > 1 && (
+      <Row label={t('Which time')}>
+        {[0, ...Array.from({ length: plays }, (_, i) => i + 1)].map((n) => (
+          <Chip key={n} on={round === n} onClick={() => setTime(n)}>
+            {n ? nthTime(n, t) : t('Every time')}
+          </Chip>
+        ))}
+      </Row>
+    );
     const title = (text: string) => <p className="flex-1 min-w-[88px] line-clamp-2 [overflow-wrap:anywhere] bw-label-sm text-muted-foreground">{text}</p>;
-    if (whole) {
+    if (whole && mode === 'signs') {
+      pad = (
+        <div data-bars-pad="signs" className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+            {title(t('Whole section'))}
+            <Segments value="signs" onChange={(m) => m === 'part' && setMode('chords')} tabs={[['part', t('Section')], ['signs', t('Signs', { context: 'band' })]]} />
+          </div>
+          {rounds}
+          <SignPad
+            key={`${key}:${round}`}
+            whole
+            t={signAtTime(sec, round)}
+            road={t('For that, use the buttons above.')}
+            onSet={(x) => put({ ...chart, sections: chart.sections.map((y, i) => (i === s ? withCue(y, round, x) : y)) })}
+            onHold={() => {}}
+            onDone={stop}
+          />
+        </div>
+      );
+    } else if (whole) {
       const plays = sectionPlays(sec.bars);
       pad = (
         <div data-bars-pad="section" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {title(t('Whole section'))}
+            <Segments value="part" onChange={(m) => m === 'signs' && setMode('signs')} tabs={[['part', t('Section')], ['signs', t('Signs', { context: 'band' })]]} />
             <span role="group" aria-label={secName(s)} className="flex gap-2">
               {act(t('Move the section up'), <ChevronUp />, () => put(moveSection(chart, s, -1), [s - 1, -1]), !s)}
               {act(t('Move the section down'), <ChevronDown />, () => put(moveSection(chart, s, 1), [s + 1, -1]), s === chart.sections.length - 1)}
@@ -245,7 +293,7 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
         </div>
       );
     } else if (bar) {
-      const modes: [Mode, string][] = [['chords', t('Chords')], ['road', t('Repeats', { context: 'bars' })], ...(wide ? [] : ([['bar', t('Bar')]] as [Mode, string][]))];
+      const modes: [Mode, string][] = [['chords', t('Chords')], ['signs', t('Signs', { context: 'band' })], ['road', t('Repeats', { context: 'bars' })], ...(wide ? [] : ([['bar', t('Bar')]] as [Mode, string][]))];
       const now = wide && mode === 'bar' ? 'chords' : mode;
       const works = (
         <>
@@ -278,6 +326,23 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
               {works}
               <span className="ml-auto">{done}</span>
             </div>
+          </div>
+        );
+      else if (now === 'signs')
+        pad = (
+          <div data-bars-pad="signs" className="flex flex-col gap-3">
+            {head}
+            {rounds}
+            <SignPad
+              key={`${key}:${round}`}
+              whole={false}
+              t={signAtTime(bar, round)}
+              hold={bar.fermata}
+              road={t('That’s a repeat: it’s under Repeats.')}
+              onSet={(x) => change((y) => withCue(y, round, x))}
+              onHold={() => change((y) => ({ ...y, fermata: y.fermata ? undefined : true }))}
+              onDone={stop}
+            />
           </div>
         );
       else if (now === 'road') {
@@ -418,7 +483,7 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
       }
     }
   }
-  return { pick, pad, picked: !!here, open: pickAt, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
+  return { pick, pad, picked: !!here, at: here ? `${here[0]}:${Math.max(0, here[1])}` : null, open, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
 }
 
 /** The chords to tap: the chart's own as they are stored, then those over the words. */

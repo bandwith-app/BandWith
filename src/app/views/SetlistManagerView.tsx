@@ -22,6 +22,7 @@ import {
   Save,
   AlertTriangle,
   ChevronRight,
+  Calendar,
   FileText,
   Upload,
   MessageSquare,
@@ -208,6 +209,8 @@ interface SetlistManagerViewProps {
   onCreateBand?: () => void;
   /** Setlists of a gig or a rehearsal in the next days: having their audio on the device comes first. */
   soonSetlists?: readonly string[];
+  /** "New rehearsal" in a setlist's options (admins): the page that makes one, with these songs. */
+  onNewRehearsal?: (bandId: string, songIds: string[]) => void;
 }
 
 type ViewMode = 'songs' | 'setlists';
@@ -242,7 +245,7 @@ let openedAsk = 0;
 
 const SET_KEY_DONE = 'bw-set-key-changed';
 
-export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists }) => {
+export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists, onNewRehearsal }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
   // No real band (src/lib/bandFeatures.ts): there is no band library to load,
@@ -2630,6 +2633,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           ...(running && songPages && !editMode && canEditThis && !editorLoadFailed
             ? [{ key: 'edit', label: t('Edit setlist'), icon: <Pencil />, onSelect: () => setSetlistEditing(true) }]
             : []),
+          // Not while the setlist is being changed: the rehearsal takes the saved one.
+          ...(onNewRehearsal && canEditThis && !editMode && !mine && editorBandRef.current.id && editorRows.length > 0
+            ? [{ key: 'rehearsal', label: t('New rehearsal'), icon: <Calendar />, onSelect: () => onNewRehearsal(editorBandRef.current.id!, editorRows.map((r) => r.item.songId)) }]
+            : []),
           {
             key: 'export',
             label: t('Export setlist as PDF'),
@@ -2999,7 +3006,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     {/* Not loaded, not deleted, not exported: said while reading too. */}
                     {editorError && <div className="max-w-[40rem] w-full pb-3"><FormError>{editorError}</FormError></div>}
                     {running && songPages && <div ref={playerDock} data-player-dock className="max-w-[40rem] w-full" />}
-                    <div className={cn('max-w-[40rem] w-full flex items-center gap-3', running && songPages && !editorLoadFailed && 'hidden')}>
+                    <div className={cn('max-w-[40rem] w-full flex flex-wrap items-center gap-3', running && songPages && !editorLoadFailed && 'hidden')}>
                       {editorSongs.length > 0 && running && !songPages && (
                         <PillButton
                           className="flex-1"

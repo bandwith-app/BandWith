@@ -20,19 +20,14 @@ export async function openHub(app: App) {
     // the browser sent the click to neither (CI 12-21, ipad-landscape: Members).
     await pressItself(
       app.page
-        // Their names start with the initials on their face ("LM, Open profile").
-        .getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open Identity and Account Hub'))}$`) })
-        .or(app.page.getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open profile'))}$`) }))
+        // Their names start with the initials on their face ("LM, Open profile"), and end with ", offline" while it is.
+        .getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open Identity and Account Hub'))}(,|$)`) })
+        .or(app.page.getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open profile'))}(,|$)`) }))
         .filter({ visible: true })
         .first(),
     );
-  // Phones: a layer with a close button. Duo/tablet: a pane, with its search on top.
-  await expect(
-    app.page
-      .getByRole('button', { name: app.t('Close Account Hub'), exact: true })
-      .or(app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }))
-      .first(),
-  ).toBeVisible();
+  // Its search is on top everywhere (no X: the tabs are the way out, 2.0).
+  await expect(app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }).first()).toBeVisible();
 }
 
 /**

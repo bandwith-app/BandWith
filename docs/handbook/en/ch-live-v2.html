@@ -9,8 +9,8 @@
   <figure class="shot" data-shot="live-v2-screen" data-device="tablet"><figcaption>Live before the first song: the setlist beside it, the song with its chord rows, and Play with the count-in's tempo.</figcaption></figure>
   <p class="steps-title">The strip at the top</p>
   <ul>
-    <li>The song's place in the setlist and its title, for example “04/12 Superstition”. A song struck off for tonight is crossed out.</li>
-    <li>Under the title, <b class="ui">Next</b> and the title of the next song, or <b class="ui">Last song</b>. Songs struck off for tonight are skipped.</li>
+    <li>On top, in small type, who leads: <b class="ui">Leading</b> for the admin, <b class="ui">Following</b> and the leader’s name for a member. Below, the song’s place in the setlist and its title, for example 04/12 Superstition. A song skipped tonight is crossed out.</li>
+    <li>Under the title, the key and the BPM, then <b class="ui">Next</b> and the title of the next song, or <b class="ui">Last song</b>. Songs skipped tonight don’t count.</li>
     <li>A thin bar with one piece per section of the song. While the band plays, the section being played is lit.</li>
     <li>Tap the strip to open the setlist. Following the leader goes on while you read it.</li>
     <li>At the right are two round buttons: <b class="ui">Options</b> and X (<b class="ui">Exit Live</b>). On a very narrow screen only <b class="ui">Options</b> shows, with the way out inside it.</li>
@@ -26,7 +26,7 @@
   <ul>
     <li><b class="ui">Up next</b>, near the end of the song (see <a data-ref="live-v2-up-next">Up next: the next song and who starts it</a>).</li>
     <li>Your own notes on the song, when they are on (see <a data-ref="my-notes-and-files">My notes and files on a song</a>).</li>
-    <li>When the last song of the setlist has played out, <b class="ui">End of the setlist</b> with the number of songs played and <b class="ui">Exit live</b>.</li>
+    <li>When the last song of the setlist has played out, <b class="ui">End of the setlist</b> with the number of songs played and <b class="ui">Exit Live</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Leads. The middle button is <b class="ui">Play</b> or <b class="ui">Stop</b> (in a rehearsal, <b class="ui">Pause</b>), and going to another song moves the whole band.</div>
@@ -44,7 +44,7 @@
     <tbody>
       <tr><td><b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b>, <b class="ui">Big chords</b></td><td>The view of the song. Only the views this song has are offered. <b class="ui">Big chords</b> shows the chord to play now and the next one in very large type instead of the song. It is offered for a song with chords and a BPM, and the choice is kept on this device.</td></tr>
       <tr><td><b class="ui">Text size</b></td><td>− and + make the song's text smaller or bigger.</td></tr>
-      <tr><td><b class="ui">Transpose</b></td><td>− and + move the chords down or up a semitone on your screen. Shown when the song has chords.</td></tr>
+      <tr><td><b class="ui">My key</b></td><td>− and + move the chords down or up a semitone, only for you. Shown when the song has chords.</td></tr>
       <tr><td><b class="ui">Arrangement</b></td><td>Admins only: the order the song's sections are played in (see <a data-ref="live-v2-arrangement">Change the order a song's sections are played in</a>).</td></tr>
       <tr><td><b class="ui">Moving highlight</b></td><td>On, the chord to play now lights up while the band plays. Off hides it on this device (see <a data-ref="live-v2-chords-on-the-beat">The chord to play now, lit on its beat</a>).</td></tr>
       <tr><td><b class="ui">Show the next chord</b></td><td><b class="ui">Off</b>, <b class="ui">½ beat</b> or <b class="ui">1 beat</b>: how early the next chord is outlined, on this device.</td></tr>
@@ -54,7 +54,7 @@
       <tr><td>Your notes</td><td>The switch and the buttons for your own notes on this song (see <a data-ref="my-notes-and-files">My notes and files on a song</a>).</td></tr>
       <tr><td><b class="ui">Stage manager: play audio here</b></td><td>Admins, and the member named stage manager for the event: makes this device the one that plays the songs' audio (see <a data-ref="stage-manager">Play the songs' audio from the stage manager device</a>). Once it plays, its controls are on the screen again.</td></tr>
       <tr><td><b class="ui">Full screen</b></td><td>Gives Live the whole screen. The strip and the buttons stay.</td></tr>
-      <tr><td><b class="ui">Exit live</b></td><td>Closes Live.</td></tr>
+      <tr><td><b class="ui">Exit Live</b></td><td>Closes Live.</td></tr>
     </tbody>
   </table>
 
@@ -132,7 +132,7 @@
   <div class="devnote" data-devices="tablet,web,duoBook,duoLaptop">The chord now and the next one are also shown in big type beside, above or under the song, with the beats left to the change.</div>
 
   <h3 id="art-live-v2-step-songs" data-roles="admin,member">Go to another song: buttons, swipe, pedals and Undo</h3>
-  <p>There are four ways to go to another song in Live. Songs struck off for tonight are stepped over.</p>
+  <p>There are four ways to go to another song in Live. Songs skipped tonight are stepped over.</p>
   <ul>
     <li>Tap <b class="ui">Next</b> or <b class="ui">Prev</b> at the bottom.</li>
     <li>Swipe the song sideways: to the left for the next song, to the right for the previous one.</li>
@@ -153,7 +153,7 @@
     <li>When the cue names you, by your account or by the instrument you play, the card is filled with the highlight color and says <b class="ui">You start</b>.</li>
     <li>A gig's setlist can carry its own cue for a song. It wins over the song's cue, detail by detail.</li>
     <li>On the count-in's last beat, <b class="ui">First chord</b> shows the cue's chord, or else the first chord of the song.</li>
-    <li>Songs struck off for tonight are skipped: the card is about the next song the band will play.</li>
+    <li>Songs skipped tonight don’t count: the card is about the next song the band will play.</li>
     <li>The last song has no card. When it has played out, the screen says <b class="ui">End of the setlist</b>.</li>
   </ul>
   <div class="devnote" data-devices="tablet,web,duoBook">In landscape, the start cue also sits under the next song in the setlist column.</div>

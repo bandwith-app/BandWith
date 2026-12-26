@@ -2,7 +2,8 @@ import { keepCopy, readCopy } from '@/lib/offline/keptCopy';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React from 'react';
-import { BackButton, PillButton } from '@/app/components/bw/Form';
+import { PillButton } from '@/app/components/bw/Form';
+import { ScreenHeader } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useT } from '@/lib/i18n';
 import { useDeputyClaim } from '@/lib/deputyClaim';
@@ -129,7 +130,7 @@ export const DeputyGigsScreen: React.FC<{
           role="status"
           className={
             message.tone === 'ok'
-              ? 'rounded-[24px] bg-accent text-accent-foreground p-5 flex flex-col gap-2'
+              ? 'rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-2'
               : 'rounded-[24px] bg-surface-inverse text-surface-inverse-foreground p-5 flex flex-col gap-2'
           }
         >
@@ -190,13 +191,7 @@ export const DeputyGigsScreen: React.FC<{
       aria-modal="true"
       aria-label={t('Sub gigs')}
     >
-      <header className="sticky top-0 z-30 bg-background px-4" style={{ paddingTop: 'var(--safe-top)' }}>
-        <div className="h-14 flex items-center gap-3">
-          {onClose && <BackButton onClick={onClose} />}
-          <h1 className="bw-h2 flex-1 min-w-0 truncate">{t('Sub gigs')}</h1>
-          <AcademyHelpButton article="deputy-gigs" />
-        </div>
-      </header>
+      <ScreenHeader sticky onBack={onClose} title={t('Sub gigs')} actions={<AcademyHelpButton article="deputy-gigs" />} className="max-w-[960px] mx-auto w-full" />
       {body}
     </div>
   );

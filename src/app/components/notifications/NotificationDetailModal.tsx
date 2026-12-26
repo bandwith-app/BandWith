@@ -305,6 +305,9 @@ function getNotificationMeta(type: string, data?: Record<string, unknown>): Noti
   return { label: t('Alert'), icon: Bell, fill: 'bg-surface-inverse text-surface-inverse-foreground', onDark: true };
 }
 
+/** The kind's color as Home says it: a small dot before its word. */
+const dotOf = (fill: string) => (fill.startsWith('bg-surface-inverse') ? 'bg-muted-foreground/60' : fill.split(' ')[0]);
+
 /** Key/value line of the Figma "Event specifications" card. */
 const KV: React.FC<{ k: string; v: React.ReactNode }> = ({ k, v }) => (
   <div className="flex items-baseline gap-3">
@@ -598,7 +601,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const detailTarget = detailNotif ? notificationTarget(detailNotif.type, detailNotif.data) : null;
 
   const renderListHeader = () => (
-            <header className="shrink-0 px-4 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+            <header className="shrink-0 px-4 pb-3 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
               <div className="max-w-xl mx-auto w-full flex items-end gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   <p className="bw-label-sm text-muted-foreground">{t('Activity & updates')}</p>
@@ -618,7 +621,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
             </header>
   );
   const renderDetailHeader = () => (
-            <header className="shrink-0 px-4 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+            <header className="shrink-0 px-4 pb-3 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
               <div className="max-w-xl mx-auto w-full h-11 flex items-center gap-3">
                 {split ? null : viewingIndex !== null ? (
                   <NavBackButton pane label={t('Back to notification list')} onClick={backToList} />
@@ -709,7 +712,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       <InboxRow
         state={state}
         icon={<IconComponent />}
-        iconClass={meta.fill}
+        dot={dotOf(meta.fill)}
         typeLine={typeLine}
         time={formatTime(notif.created_at)}
         title={title}
@@ -802,7 +805,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
             </Selector>
           </div>
           {markable.length > 0 && onMarkAllAsRead && (
-            <PillButton variant="ghost" size="sm" fullWidth={false} onClick={() => onMarkAllAsRead(markable)} className="px-0 ml-auto min-h-11">
+            <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => onMarkAllAsRead(markable)} className="ml-auto min-h-11">
               {/* Its words are its name (WCAG 2.5.3): no shorter label on the face. */}
               {t('Mark all read')}
             </PillButton>
@@ -834,7 +837,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         </div>
       ) : (
         <>
-          {section(t('Needs your answer'), pinned)}
+          {/* Named as on Home. */}
+          {section(t('Your turn'), pinned)}
           {section(t('Sending'), sending)}
           {section(
             pinned.length + sending.length > 0 ? t('Other notifications') : t('Notifications'),
@@ -842,7 +846,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
             // Beside what it clears; Undo is in its message, so nothing to confirm.
             onClearAll && filter === 'all' && clearable.length > 0 && (
               <PillButton
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 fullWidth={false}
                 icon={<Trash2 className="w-4 h-4" />}
@@ -851,7 +855,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   onClearAll(clearable);
                 }}
                 aria-label={`${t('Clear')}: ${pinned.length + sending.length > 0 ? t('Other notifications') : t('Notifications')}`}
-                className="px-0 min-h-11"
+                className="min-h-11"
               >
                 {t('Clear')}
               </PillButton>
@@ -1306,7 +1310,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {isListView ? renderListHeader() : renderDetailHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" style={isListView ? { paddingBottom: 'calc(var(--safe-bottom) + 96px)' } : undefined} tabIndex={0}>
+          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-1 pb-6" style={isListView ? { paddingBottom: 'calc(var(--safe-bottom) + 96px)' } : undefined} tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {isListView ? renderList() : renderDetail()}
             </div>
@@ -1348,7 +1352,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {renderListHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
+          <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-1 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {renderList()}
             </div>

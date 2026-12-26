@@ -407,6 +407,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
   if (!scope?.song) return null;
   const { song, stage, show, setShow, picking, setPicking, files, placed } = scope;
   const muted = stage ? 'text-white/60' : 'text-muted-foreground';
+  const inOptions = stage && parts === 'controls';
   // Stage: compact buttons, so the bar stays one row above the lyrics.
   const btn = cn(
     'min-h-9 rounded-full bw-label-sm flex items-center justify-center gap-1.5 border whitespace-nowrap',
@@ -439,10 +440,12 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
       {parts !== 'content' && (
         <div className="flex flex-wrap items-center gap-2">
           {/* Live is black in light mode too: the switch takes the dark look there. */}
-          <label className={cn('flex items-center gap-2 min-h-9 cursor-pointer', stage && 'dark')}>
-            <Toggle checked={show} onCheckedChange={(v) => withInfo(() => setShow(v))} aria-label={t('My notes')} />
-            <span className={cn('bw-label-sm', stage ? 'text-white' : 'text-foreground')}>{t('My notes')}</span>
+          {/* In Live's Options it is a row like the others: the name, then the switch at the end; its two buttons under it. */}
+          <label className={cn('flex items-center gap-2 cursor-pointer', stage && 'dark', inOptions ? 'order-2 ml-auto min-h-11' : 'min-h-9')}>
+            <Toggle checked={show} onCheckedChange={(v) => withInfo(() => setShow(v))} aria-label={t('My notes')} className={cn(inOptions && 'data-[state=checked]:bg-accent')} />
+            {!inOptions && <span className={cn('bw-label-sm', stage ? 'text-white' : 'text-foreground')}>{t('My notes')}</span>}
           </label>
+          {inOptions && <span className="bw-body text-white" aria-hidden>{t('My notes')}</span>}
           <button
             type="button"
             onClick={() => setSheet({ kind: 'info' })}
@@ -451,7 +454,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
           >
             <Info className="w-5 h-5" />
           </button>
-          <div className="flex items-center gap-2 ml-auto">
+          <div className={cn('flex items-center gap-2', inOptions ? 'order-3 w-full [&>button:first-child]:flex-1' : 'ml-auto')}>
             {/* Always here: adding a note turns My notes on (no need to switch them on first). */}
             <button
               type="button"

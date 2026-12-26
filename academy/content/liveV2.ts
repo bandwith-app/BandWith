@@ -25,8 +25,8 @@ export const liveV2Articles: Article[] = [
         type: "list",
         title: "The strip at the top",
         items: [
-          "The song's place in the setlist and its title, for example “04/12 Superstition”. A song struck off for tonight is crossed out.",
-          "Under the title, **Next** and the title of the next song, or **Last song**. Songs struck off for tonight are skipped.",
+          "On top, in small type, who leads: **Leading** for the admin, **Following** and the leader’s name for a member. Below, the song’s place in the setlist and its title, for example 04/12 Superstition. A song skipped tonight is crossed out.",
+          "Under the title, the key and the BPM, then **Next** and the title of the next song, or **Last song**. Songs skipped tonight don’t count.",
           "A thin bar with one piece per section of the song. While the band plays, the section being played is lit.",
           "Tap the strip to open the setlist. Following the leader goes on while you read it.",
           "At the right are two round buttons: **Options** and X (**Exit Live**). On a very narrow screen only **Options** shows, with the way out inside it.",
@@ -48,7 +48,7 @@ export const liveV2Articles: Article[] = [
         items: [
           "**Up next**, near the end of the song (see [[live-v2-up-next]]).",
           "Your own notes on the song, when they are on (see [[my-notes-and-files]]).",
-          "When the last song of the setlist has played out, **End of the setlist** with the number of songs played and **Exit live**.",
+          "When the last song of the setlist has played out, **End of the setlist** with the number of songs played and **Exit Live**.",
         ],
       },
       {
@@ -100,7 +100,7 @@ export const liveV2Articles: Article[] = [
             "The view of the song. Only the views this song has are offered. **Big chords** shows the chord to play now and the next one in very large type instead of the song. It is offered for a song with chords and a BPM, and the choice is kept on this device.",
           ],
           ["**Text size**", "− and + make the song's text smaller or bigger."],
-          ["**Transpose**", "− and + move the chords down or up a semitone on your screen. Shown when the song has chords."],
+          ["**My key**", "− and + move the chords down or up a semitone, only for you. Shown when the song has chords."],
           ["**Arrangement**", "Admins only: the order the song's sections are played in (see [[live-v2-arrangement]])."],
           ["**Moving highlight**", "On, the chord to play now lights up while the band plays. Off hides it on this device (see [[live-v2-chords-on-the-beat]])."],
           ["**Show the next chord**", "**Off**, **½ beat** or **1 beat**: how early the next chord is outlined, on this device."],
@@ -111,7 +111,7 @@ export const liveV2Articles: Article[] = [
           ["Your notes", "The switch and the buttons for your own notes on this song (see [[my-notes-and-files]])."],
           ["**Stage manager: play audio here**", "Admins, and the member named stage manager for the event: makes this device the one that plays the songs' audio (see [[stage-manager]]). Once it plays, its controls are on the screen again."],
           ["**Full screen**", "Gives Live the whole screen. The strip and the buttons stay."],
-          ["**Exit live**", "Closes Live."],
+          ["**Exit Live**", "Closes Live."],
         ],
       },
     ],
@@ -192,7 +192,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "When you open Live you follow the leader. The song on your screen changes when the leader moves, and while the band plays the highlight moves with the music. One switch covers both: the middle button, **Following**.",
+        text: "When you open Live you follow the leader. Nobody there yet? The middle says **Waiting for leader** and you move your own screen. Once they are in, the song on your screen changes when the leader moves, and while the band plays the highlight moves with the music. One switch covers both: the middle button, **Following**.",
       },
       {
         type: "steps",
@@ -274,7 +274,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "There are four ways to go to another song in Live. Songs struck off for tonight are stepped over.",
+        text: "There are four ways to go to another song in Live. Songs skipped tonight are stepped over.",
       },
       {
         type: "list",
@@ -323,7 +323,7 @@ export const liveV2Articles: Article[] = [
           "When the cue names you, by your account or by the instrument you play, the card is filled with the highlight color and says **You start**.",
           "A gig's setlist can carry its own cue for a song. It wins over the song's cue, detail by detail.",
           "On the count-in's last beat, **First chord** shows the cue's chord, or else the first chord of the song.",
-          "Songs struck off for tonight are skipped: the card is about the next song the band will play.",
+          "Songs skipped tonight don’t count: the card is about the next song the band will play.",
           "The last song has no card. When it has played out, the screen says **End of the setlist**.",
         ],
       },

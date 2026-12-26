@@ -8,6 +8,7 @@
  * above the transport.
  */
 import { useLayoutEffect, type RefObject } from 'react';
+import { watchSize } from '@/lib/watchSize';
 
 /** Half a pixel of give, for sub-pixel layouts. */
 const SLACK = 0.5;
@@ -35,22 +36,16 @@ export function useWholeOrHidden(ref: RefObject<HTMLElement | null>, on = true):
     const box = ref.current;
     if (!box || !on) return;
     const run = () => fitWhole(box);
-    run();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(run) : null;
-    const watch = () => {
-      ro?.disconnect();
-      ro?.observe(box);
-      box.querySelectorAll('[data-whole]').forEach((p) => ro?.observe(p));
-    };
-    watch();
+    const watch = () => watchSize([box, ...box.querySelectorAll('[data-whole]')], run);
+    let stop = watch();
     const mo = new MutationObserver(() => {
-      watch();
-      run();
+      stop();
+      stop = watch();
     });
     mo.observe(box, { childList: true, subtree: true, characterData: true });
     window.addEventListener('resize', run);
     return () => {
-      ro?.disconnect();
+      stop();
       mo.disconnect();
       window.removeEventListener('resize', run);
       box.querySelectorAll<HTMLElement>('[data-whole]').forEach((p) => {

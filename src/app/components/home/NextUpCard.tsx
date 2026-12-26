@@ -107,8 +107,7 @@ export const NextUpCard: React.FC<{
   const valid = !!d && !isNaN(d.getTime());
   const when = [
     valid ? dateName(d!, { weekday: 'short', month: 'short', day: 'numeric' }) : '',
-    // On Home's right side the times have their own tiles.
-    day ? '' : [clockLabel(event.start_time), clockLabel(event.end_time)].filter(Boolean).join('–'),
+    [clockLabel(event.start_time), clockLabel(event.end_time)].filter(Boolean).join('–'),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -127,7 +126,6 @@ export const NextUpCard: React.FC<{
   const places = readiness?.items.find((i) => i.key === 'lineup')?.count ?? lineupPlaces(lineup ?? []);
   const statusLabel = (event.status || '').toLowerCase() === 'confirmed' ? t('Confirmed') : null;
   const liveFirst = isToday && !!onLive;
-  const times = day ? dayTimes(event, isRehearsal, t) : [];
 
   const filled = 'bg-[var(--nu-fg)] text-[var(--nu-bg)]';
   const ghost = 'border-[1.5px] border-[color:color-mix(in_srgb,var(--nu-fg)_40%,transparent)]';
@@ -141,10 +139,12 @@ export const NextUpCard: React.FC<{
     onOpen();
   };
   const card = useCardOpen(open);
-  // One large thing on the card: its day, or on the day what comes next.
-  const strong = !day && valid;
+  // One large thing on the card: its day, or on the day what comes next. The same on Home's right side.
+  const strong = valid;
   const steps = strong && isToday && !until ? daySteps(event.date, { loadIn: event.load_in_time, soundcheck: event.soundcheck_time, show: event.start_time, end: event.end_time }) : [];
 
+  // What comes next has every time of the day already.
+  const times = day && steps.length === 0 ? dayTimes(event, isRehearsal, t) : [];
   const shareLine = steps.length > 0 && going.length > 0;
   const readyFacts = readiness && isAdmin && !isRehearsal ? [
     t('{done} of {total} things ready', { done: readiness.done, total: readiness.total }),
@@ -207,8 +207,8 @@ export const NextUpCard: React.FC<{
       </div>
 
       <div className="flex flex-col gap-1.5 bw-label-sm">
-        {/* On the day its times are above, in order; the day itself is above too. */}
-        {when && steps.length === 0 && <MetaLine text={when} />}
+        {/* On the day its times are above, in order; the day itself is above too. On Home's right side they have their own tiles. */}
+        {when && !day && steps.length === 0 && <MetaLine text={when} />}
         {where && (
           <span className="flex items-start gap-2">
             <MapPin className="w-4 h-4 shrink-0" aria-hidden />

@@ -14,7 +14,7 @@
  *
  * Pure: no React, no channel.
  */
-import type { SongChart } from './ireal';
+import { hasHoles, type SongChart } from './ireal';
 import { parseLyrics } from './lyrics';
 import { barMs, meterOf, songMeter, type Meter } from './meter';
 import { parseSectionName } from './songFormat';
@@ -321,7 +321,9 @@ function timedLayout(
 const barsToFollow = (song: TimelineSong): SongChart | null =>
   song.chart?.sections?.length ? song.chart : parseLyrics(song.lyrics).length ? null : (song.form ?? null);
 
-export function buildTimeline(input: TimelineSong): Timeline | null {
+export function buildTimeline(asked: TimelineSong): Timeline | null {
+  // A chart saved with holes in it: the lyrics are followed (Live and Practice).
+  const input = asked.chart && hasHoles(asked.chart) ? { ...asked, chart: null } : asked;
   const song = cutTrackFit(input.form ? { ...input, chart: input.chart?.sections?.length ? input.chart : barsToFollow(input), form: null } : input);
   const meter = songMeter({ timeSignature: song.timeSignature, chart: song.chart });
   const lyricSections = parseLyrics(song.lyrics);

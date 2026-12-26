@@ -50,6 +50,7 @@ import type { BandMember } from '@/lib/services/bands';
 import { DotText } from '@/app/components/bw';
 import { spot, useSpotAsk, useSpotRead } from '@/lib/spotlight';
 import { MemberDetail } from '@/app/components/band/MemberDetail';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handOver';
 import { createChat, chatErrorMessage } from '@/lib/services/chats';
@@ -872,13 +873,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                         src={member.profile?.avatar_url}
                         alt={personName(member.profile)}
                         initials={getInitials(member)}
-                        accent={member.role === 'admin'}
                       />
                       <div className="flex-1 min-w-0 flex flex-col gap-1">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="bw-label-md truncate">{name}</span>
+                          <span className={cn(ROW_TITLE, 'min-w-0')}>{name}</span>
                         </div>
-                        <span className="flex items-start gap-1.5 min-w-0 bw-body-sm text-muted-foreground">
+                        <span className={cn('flex items-start gap-1.5 min-w-0 bw-label-sm', !(hubShell && detailId === member.id) && 'text-muted-foreground')}>
                           {memberInstrument(member) && (
                             <InstrumentIcon instrumentId={memberInstrument(member)} className="w-3.5 h-3.5 shrink-0 mt-[0.2em]" aria-hidden />
                           )}
@@ -1004,6 +1004,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               viewerIsAdmin={isAdmin}
               initials={getInitials(m)}
               canBeAdmin={canBeAdmin(m)}
+              adminLimit={{
+                line: (adminLimit ?? activeAdmins) === 1 ? t('Your band’s plan has room for one admin.') : t('Your band’s plan has room for {count} admins.', { count: adminLimit ?? activeAdmins }),
+                onOpen: () => showPlanLimit({ key: 'admins', bandId: selectedBand?.id ? String(selectedBand.id) : null, used: activeAdmins, limit: adminLimit }),
+              }}
               onClose={() => setDetailId(null)}
               actionError={memberAlert?.memberId === m.id ? { message: memberAlert.message, onRetry: memberAlert.retry } : null}
               onMessage={canMessage ? () => void message() : undefined}

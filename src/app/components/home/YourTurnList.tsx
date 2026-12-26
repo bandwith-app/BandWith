@@ -167,7 +167,8 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         title: item.event.title || t('Untitled Event'),
         // Answered as it is: the day, the time and the place are on the row.
         meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
-        tone: eventTone(item.event.type),
+        // Not confirmed yet: the calendar's color for it, on every row that asks.
+        tone: item.possible ? 'quote' : eventTone(item.event.type),
         action: t('Answer'),
         subject: item.event.title,
         onAction: () => openAt(item.event.id, { kind: 'answer' }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
@@ -191,7 +192,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         kind: item.bandName ? `${t('Possible gig')} · ${item.bandName}` : t('Possible gig'),
         title: holdDay(item.date),
         meta: [item.time, item.place].filter(Boolean).join(' · '),
-        tone: 'gig',
+        tone: 'quote',
         action: t('Answer'),
         subject: [t('Possible gig'), holdDay(item.date)].join(', '),
         onAction: () => h.onOpenHold(item.eventId),
@@ -298,7 +299,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'proposal':
       return {
         icon: <Poll />,
-        kind: t('Rehearsal proposal'),
+        kind: [t('Rehearsal proposal'), item.bandName].filter(Boolean).join(' · '),
         title: item.title || t('Rehearsal proposal'),
         meta: '',
         tone: 'rehearsal',

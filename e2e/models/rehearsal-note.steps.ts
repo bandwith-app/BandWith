@@ -1,6 +1,6 @@
 import { expect } from '../fixtures';
 import { eventDetail, openEvent } from '../support/flows';
-import { FOCUS, WEEKLY, liveDialog, notesBar, openLive, openWithFocusSongs, savedNotes, sheet } from '../support/live';
+import { FOCUS, WEEKLY, exitLive, liveDialog, notesBar, openLive, openWithFocusSongs, savedNotes, sheet } from '../support/live';
 import { rehearsalNote } from './rehearsal-note.model.ts';
 import { stepsFor, type Ctx } from './steps.ts';
 
@@ -79,8 +79,7 @@ export const rehearsalNoteSteps = stepsFor(rehearsalNote, {
     },
     CLOSE: async (c) => closeSheet(c, list(c)),
     EXIT: async (c) => {
-      await c.app.button('Exit Live', { exact: true }).first().click();
-      await c.app.settle();
+      await exitLive(c.app);
     },
     OK: async (c) => okButton(c).click(),
     REOPEN: async (c) => undoButton(c).click(),

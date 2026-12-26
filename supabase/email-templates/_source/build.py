@@ -148,12 +148,13 @@ def fallback_link(url):
 # below it: app versions already installed only know the link.
 def confirm_signup(variant="lime"):
     return document(
-        "Your BandWith confirmation code",
-        "Enter the code in BandWith and your account is ready.",
+        # Also the subject in the dashboard. Phones look for "code is 123456" in the notification.
+        "Your BandWith code is {{ .Token }}",
+        "Your BandWith code is {{ .Token }}. Copy it and paste it in the app.",
         [
             hero(variant, "Confirm your email", "One code<br>and you&rsquo;re in.",
-                 "Enter this code in BandWith to confirm this address and finish setting up &mdash; gigs, rehearsals and your whole band in one calendar.",
-                 "Confirm with this link", "{{ .ConfirmationURL }}", code_box("{{ .Token }}")),
+                 "Copy this code and paste it in BandWith to finish creating your account.",
+                 "Confirm with this link", "{{ .ConfirmationURL }}", code_box("{{ .Token }}", "Your BandWith code is")),
             info_card([
                 fallback_link("{{ .ConfirmationURL }}"),
                 info_block("Not you?",
@@ -348,11 +349,11 @@ def invite_expired(variant="ink"):
     )
 
 
-def code_box(code):
+def code_box(code, kicker="Your code"):
     return ('<div style="height:26px;line-height:26px;font-size:0;">&nbsp;</div>'
             f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>'
             f'<td align="center" style="background:#1C1C1C;border-radius:24px;padding:26px 12px;">'
-            f'<div style="font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.08em;text-transform:uppercase;color:#9A9A9A;">Your code</div>'
+            f'<div style="font-family:{MONO};font-size:11px;line-height:14px;letter-spacing:0.08em;text-transform:uppercase;color:#9A9A9A;">{kicker}</div>'
             f'<div class="bw-code" style="margin-top:10px;font-family:{MONO};font-size:44px;line-height:48px;font-weight:700;letter-spacing:0.22em;color:{LIME};">{code}</div>'
             '</td></tr></table>')
 

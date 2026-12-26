@@ -4,10 +4,11 @@ import type { Model, Tok } from './words';
 
 /**
  * The band's own colours on a song: chosen on a big screen, read on every one. Not the pink of the personal pencil, nor the lime of Play,
- * and each readable on the light and on the dark page (html.py: --ink-*).
+ * and each readable on the light and on the dark page (styles/band-styles.css: --ink-*). No orange
+ * and no gold among them (ASPETTO.md): wine and olive, measured apart from the others in both themes.
  */
-export type Ink = 'blue' | 'teal' | 'green' | 'gold' | 'orange' | 'violet' | 'grey';
-export const BAND_INKS: [Ink, string][] = [['blue', 'Blue'], ['teal', 'Teal'], ['green', 'Green'], ['gold', 'Gold'], ['orange', 'Orange'], ['violet', 'Violet'], ['grey', 'Grey']];
+export type Ink = 'blue' | 'teal' | 'green' | 'violet' | 'wine' | 'olive' | 'grey';
+export const BAND_INKS: [Ink, string][] = [['blue', 'Blue'], ['teal', 'Teal'], ['green', 'Green'], ['violet', 'Violet'], ['wine', 'Wine'], ['olive', 'Olive'], ['grey', 'Gray']];
 export const inkVar = (i?: Ink) => (i ? `var(--ink-${i})` : undefined);
 /** What a whole song can colour: its chords, and the line under each style. */
 export type Inks = Partial<Record<VoiceTag | 'chords', Ink>>;
@@ -41,5 +42,31 @@ export function tintsOf(m: Model, toks: Tok[]): Tint[] {
   }
   return sorted(out);
 }
-/** Where they fall on the drawn song: the line as the app numbers it, the word in it, and its chord's place in the line (-1: none). */
-export const tintsOnWords = (tints: Tint[], lyrics: string) => (tints.length ? chordStarts(lyrics).flatMap((x) => tints.filter((t) => t.l === x.l).map((t) => { const word = Math.min(t.w, x.words - 1); return { line: x.at, word, chord: x.starts.indexOf(word), c: t.c, k: t.k }; })) : []);
+/** The colors of a drawn line: by word, and by chord of the line. */
+export interface LineInks { words: Map<number, Ink>; chords: Map<number, Ink> }
+/** Where they fall on the drawn song: by line as the app numbers it ("section:line"). A word with two chords colors both. */
+export function inksOnLines(tints: Tint[], lyrics: string): Map<string, LineInks> {
+  const out = new Map<string, LineInks>();
+  if (!tints.length) return out;
+  for (const x of chordStarts(lyrics)) for (const t of tints) {
+    if (t.l !== x.l) continue;
+    const word = Math.min(t.w, x.words - 1), at = out.get(x.at) ?? { words: new Map(), chords: new Map() };
+    if (t.c) at.words.set(word, t.c);
+    if (t.k) x.starts.forEach((w, j) => { if (w === word) at.chords.set(j, t.k!); });
+    out.set(x.at, at);
+  }
+  return out;
+}
+/** Where a text stands in the words of its line: the last word begun (-1: none), and whether it is still going on. */
+export interface WordAt { n: number; open: boolean }
+export const LINE_START: WordAt = { n: -1, open: false };
+/** A text in pieces, each with the number of its word (-1: a space). */
+export function inWords(text: string, from: WordAt): { pieces: { text: string; word: number }[]; to: WordAt } {
+  let { n, open } = from;
+  const pieces = text.split(/(\s+)/).filter(Boolean).map((p) => {
+    if (/\s/.test(p[0])) { open = false; return { text: p, word: -1 }; }
+    if (!open) n++;
+    open = true; return { text: p, word: n };
+  });
+  return { pieces, to: { n, open } };
+}

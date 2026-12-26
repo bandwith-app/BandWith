@@ -1,7 +1,7 @@
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React from 'react';
-import { InstrumentIcon, Link, Loader2, Mail, Pencil, Phone, Plus, Trash2, Users } from '@/app/components/icons';
+import { AlertCircle, InstrumentIcon, Link, Loader2, Mail, Pencil, Phone, Plus, Trash2, Users } from '@/app/components/icons';
 import { UserError, userMessage } from '@/lib/userError';
 import { BwSheet, Card, IconButton, Tag } from '@/app/components/bw/Screen';
 import { ActionError } from '@/app/components/bw/SaveStatus';
@@ -323,7 +323,10 @@ export const DeputiesSection: React.FC<{
                   {row.deputies.length > 0 ? (
                     <span className="bw-body-sm truncate">{t('Subs: {names}', { names: row.deputies.map((d) => d.name).join(', ') })}</span>
                   ) : (
-                    <span className="bw-body-sm text-destructive">{t('No sub yet')}</span>
+                    <span className="flex items-center gap-1.5 bw-label-sm">
+                      <AlertCircle aria-hidden className="w-4 h-4 shrink-0" />
+                      {t('No sub yet')}
+                    </span>
                   )}
                 </span>
                 {row.deputies.length === 0 && (

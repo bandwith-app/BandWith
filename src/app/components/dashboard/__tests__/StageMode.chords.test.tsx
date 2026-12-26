@@ -7,6 +7,8 @@ vi.mock('@/lib/haptics', () => ({
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import { BROKEN_CHARTS } from '@/lib/__fixtures__/brokenCharts';
+import { songFromRow } from '@/lib/livePack';
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
@@ -78,6 +80,18 @@ const stage = (state: PlayheadState, v2 = true) => {
   openSong();
 };
 const chordState = (sel: string) => document.querySelector(sel)?.getAttribute('data-follow-chord') ?? null;
+
+describe.each(['off', 'on'])('Stage mode, a chart saved with holes (the new song page %s)', (page) => {
+  it.each(BROKEN_CHARTS.flatMap(([name, c]) => (['lyrics', 'chords', 'structure'] as const).map((v) => [name, v, c] as const)))('%s, on %s: drawn, the lyrics followed', (_n, v, c) => {
+    localStorage.setItem('bw-song-page-v2', page);
+    localStorage.setItem('bw-song-view', v);
+    const song = songFromRow({ id: 'r1', song_id: 's1', song: { title: 'Canal Street', key: 'C', bpm: 120, lyrics, chord_chart: c } }, '') as StageSong;
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={[song]} live={live(playing(2_600), true)} onClose={vi.fn()} />);
+    openSong();
+    if (v === 'structure') expect(document.querySelector('[data-chart-section], [data-cell]')).not.toBeNull();
+    else expect(document.querySelector('[data-line="0:0"]')?.hasAttribute('data-follow-now')).toBe(true);
+  });
+});
 
 describe('Stage mode, live v2: chord-level follow', () => {
   it('lyrics: the inline chord being played lights, inside the softly lit line', () => {

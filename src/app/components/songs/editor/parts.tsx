@@ -3,6 +3,7 @@ import { ChevronRight, Trash2 } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { IconButton } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
+import { watchSize } from '@/lib/watchSize';
 
 /** A part of Details, under its name. */
 export const Group: React.FC<{ title: string; id?: string; children: React.ReactNode }> = ({ title, id, children }) => (
@@ -59,12 +60,7 @@ export const SideRow: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ classN
     if (b.left - a.left >= (el.scrollLeft > 4 ? FADE : 0) && a.right - b.right >= FADE) return;
     el.scrollTo?.({ left: el.scrollLeft + b.left - a.left - (a.width - b.width) / 2 });
   }, [on]);
-  React.useEffect(() => {
-    if (!row.current || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(look);
-    ro.observe(row.current);
-    return () => ro.disconnect();
-  }, [look]);
+  React.useEffect(() => watchSize(row.current, look), [look]);
   const fade = more && `linear-gradient(to right, ${more === 'right' ? '#000' : 'transparent'}, #000 ${FADE}px, #000 calc(100% - ${FADE}px), ${more === 'left' ? '#000' : 'transparent'})`;
   return (
     <div {...rest} ref={row} data-more={more || undefined} onScroll={look} className={cn('flex gap-2 overflow-x-auto scrollbar-hide', className)} style={fade ? { WebkitMaskImage: fade, maskImage: fade } : undefined}>

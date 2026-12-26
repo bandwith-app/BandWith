@@ -47,8 +47,6 @@ export interface EditorDetailsProps {
   /** Save was asked for without a title. */
   asksTitle: boolean;
   onImport: (what: 'all' | 'chords') => void;
-  /** To the words, or to the chart. */
-  onOpen: (tab: 'words' | 'chart') => void;
   onPaste: (song: ImportedSong) => void;
   onAnalyze?: () => void;
   onSaved: (song: Song) => void;
@@ -60,7 +58,7 @@ const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
 const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
 
 /** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
-export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onOpen, onPaste, onAnalyze, onSaved, liveV2, isNew }) => {
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, onSaved, liveV2, isNew }) => {
   const t = useT();
   const { draft, set, loaded } = edit;
   const [titleSeen, setTitleSeen] = React.useState(false);
@@ -150,12 +148,12 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
 
   const words = (
     <Group title={t('Lyrics')} id="lyrics">
-      <FindPaste title={draft.title} artist={draft.artist} has={hasWords} onPaste={onPaste} timesFor={edit.timesFor} onOpen={() => onOpen('words')} />
+      <FindPaste title={draft.title} artist={draft.artist} has={hasWords} onPaste={onPaste} timesFor={edit.timesFor} />
     </Group>
   );
   const chords = (
     <Group title={t('Chords')}>
-      <FindChords title={draft.title} artist={draft.artist} has={hasChords} onImport={() => onImport('chords')} onOpen={() => onOpen(songChords(draft.lyrics).length ? 'words' : 'chart')}>
+      <FindChords title={draft.title} artist={draft.artist} has={hasChords} onImport={() => onImport('chords')}>
         {onAnalyze && (
           <PillButton size="md" variant="outline" fullWidth={false} icon={<Mic className="w-4 h-4" />} onClick={onAnalyze} data-analyze-audio>
             {t('Analyze audio')}

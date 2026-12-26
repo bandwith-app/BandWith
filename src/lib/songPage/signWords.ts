@@ -19,7 +19,7 @@ export const signText = (text: string, t: Say): string =>
     .join(' · ');
 /** "1st", "2nd"… as each language writes it. */
 export const nthTime = (n: number, t: Say): string => (n === 1 ? t('1st', { context: 'time' }) : n === 2 ? t('2nd', { context: 'time' }) : n === 3 ? t('3rd', { context: 'time' }) : t('{n}th', { n }));
-/** What is written on a part with no words (bandSigns' `before`): "Bass only, bar 4 Stop". */
+/** What is written on a part with no words (bandSigns' `before`): "Bass only, bar 4: Stop". */
 export const waitText = (text: string, t: Say): string =>
   text
     .split(', ')

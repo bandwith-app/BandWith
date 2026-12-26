@@ -159,6 +159,24 @@ describe('EventDetail setlist editing (EDIT opens the setlist sheet)', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull());
   });
 
+  // 2.0: "Open Live" and "Save" were two lime buttons, one bar over the other.
+  it('changes waiting for Save: one bar at the bottom, theirs; the page\'s own is back after Cancel', async () => {
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    render(<EventDetail event={{ ...gig, date: today, time: '23:59' }} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
+    await waitFor(() => expect(screen.getByTestId('ed-primary-bar')).toBeTruthy());
+    await openEditor();
+    await waitFor(() => expect(order()).toHaveLength(2));
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Reorder Volare' }), { key: 'ArrowUp' });
+    fireEvent.click(screen.getByRole('button', { name: 'Close sheet' }));
+    await waitFor(() => expect(screen.queryAllByRole('button', { name: /^Reorder / })).toHaveLength(0));
+    expect(screen.queryByTestId('ed-primary-bar')).toBeNull();
+    // Live is still one tap away, in the head.
+    expect(screen.getByRole('button', { name: 'Open Live' })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('region', { name: 'Unsaved changes' })).getByRole('button', { name: /^Cancel$/i }));
+    await waitFor(() => expect(screen.getByTestId('ed-primary-bar')).toBeTruthy());
+  });
+
   it('Cancel puts the saved order back without writing', async () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
     await openEditor();

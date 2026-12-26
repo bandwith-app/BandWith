@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Link, Loader2, X } from '@/app/components/icons';
 import { BrandLockup } from '@/app/components/bw/BrandMark';
-import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { PillButton, PillField } from '@/app/components/bw/Form';
+import { Facts } from '@/app/components/strong/Facts';
 import { isDemoMode, signIn } from '@/lib/supabase';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
@@ -139,13 +140,12 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           <p className="bw-welcome-lede text-[18px] font-medium leading-[1.35] tracking-[-0.005em] max-w-[340px]">
             {t('Manage gigs, rehearsals and sync your band — or just keep your own calendar in tune.')}
           </p>
-          <ul className="bw-welcome-features flex flex-wrap gap-x-2 gap-y-1.5" aria-label={t('Features')}>
+          {/* What is in it: words to read, not things to tap. */}
+          <Facts className="bw-welcome-features bw-label-md">
             {FEATURES.map((f) => (
-              <li key={f}>
-                <Selector>{f}</Selector>
-              </li>
+              <span key={f}>{f}</span>
             ))}
-          </ul>
+          </Facts>
         </motion.div>
 
         <motion.div

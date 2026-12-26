@@ -142,8 +142,7 @@ export const SongMainRow: React.FC<{
     const u = ruler.current;
     if (!r || !u) return;
     // The ruler is the names as written: it grows with the font and the phone's text size.
-    const see = () => setRoom(`${r.clientWidth}:${u.offsetWidth}:${words}`);
-    return watchSize([r, u], see);
+    return watchSize([r, u], () => setRoom(`${r.clientWidth}:${u.offsetWidth}:${words}`));
   }, [words]);
   React.useLayoutEffect(() => {
     const r = row.current;

@@ -85,7 +85,7 @@ describe('298: an answer waiting on this phone shows as sending', () => {
   it('the list puts it under Sending with the answer; a tap opens the answer to change, its page says it sends when online', () => {
     const onOpenRSVP = vi.fn();
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite]} calendarEvents={[]} onOpenRSVP={onOpenRSVP} waitingAnswers={{ e1: 'declined' }} />);
-    expect(screen.queryByText('Needs your answer')).toBeNull();
+    expect(screen.queryByText('Your turn')).toBeNull();
     expect(screen.getByText('Sending')).toBeTruthy();
     expect(screen.getByTestId('inbox-answer-sending').textContent).toBe("You said you can't");
     fireEvent.click(screen.getByText('Jazz Club Night'));
