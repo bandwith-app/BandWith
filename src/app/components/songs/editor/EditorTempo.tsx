@@ -194,9 +194,9 @@ export const EditorTempo: React.FC<{
               </div>
             </Part>
           )}
-          {more && (audio.file || isStoredSongFile(audio.ref)) && (
+          {more && !audio.file && isStoredSongFile(audio.ref) && (
             <Part title="BPM">
-              <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => edit.set('bpm', v.slice(0, 3))} audioFile={null} storedAudio={audio.file ? undefined : audio.ref || undefined} canTranspose={false} moved={0} onTranspose={() => {}} />
+              <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => edit.set('bpm', v.slice(0, 3))} audioFile={null} storedAudio={audio.ref || undefined} canTranspose={false} moved={0} onTranspose={() => {}} />
             </Part>
           )}
           {more && liveV2 && !isNew && (

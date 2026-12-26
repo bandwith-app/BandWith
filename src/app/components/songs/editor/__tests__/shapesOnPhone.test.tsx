@@ -129,3 +129,12 @@ it('every tool has the row with its Done marked, so it can stay in reach while t
   // Drawn as its check there: the word is still its name.
   expect(save().querySelector('[data-save-word]')).toHaveTextContent('Save');
 });
+
+it('the sheet names the chord as it is written: a minor one is not in capitals', () => {
+  open({ lyrics: '# Verse 1\n[Em]Paper [F]boats' });
+  bar('0:1');
+  fireEvent.click(way('Am7'));
+  const title = screen.getByRole('dialog', { name: /Am7/ }).querySelector('h2')!;
+  expect(title).toHaveTextContent('Am7');
+  expect(title.querySelector('.normal-case')).toHaveTextContent('Am7');
+});

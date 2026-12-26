@@ -149,7 +149,8 @@ const Fretboard: React.FC<{ chord: string | null; shape?: string; app: boolean; 
       open={!!chord}
       onClose={onClose}
       overline={t('For guitar')}
-      title={chord ? chordLabel(chord) : ''}
+      // Em, not EM: the titles' capitals would name another chord.
+      title={chord ? <span className="normal-case">{chordLabel(chord)}</span> : ''}
       footer={
         <div className="flex gap-3">
           {app && (
