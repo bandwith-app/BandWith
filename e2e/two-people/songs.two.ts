@@ -325,6 +325,8 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     before = [MARTA, GIAN].map((id) => told(id, SONG).length);
     await onServer('told once', () => told(LEO, SONG).map((n) => n.type), ['song_suggestion']);
     expect(sql(`select 1 from notifications where type = 'song_suggestion' and user_id <> '${LEO}'`)).toHaveLength(0);
+    // Off the song's page he was reading: the notice is opened from Home.
+    await leo.reopen();
     await openNotice(leo, new RegExp(escapeRe(SONG), 'i'));
     const review = leo.page.getByTestId('version-review');
     await expect(review).toBeVisible({ timeout: 20_000 });
