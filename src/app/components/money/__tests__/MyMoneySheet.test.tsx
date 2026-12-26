@@ -39,6 +39,9 @@ vi.mock('@/lib/services/statementPdf', async (orig) => ({
 }));
 vi.mock('@/lib/nativeFiles', () => ({ shareFile: (blob: Blob, name: string) => shareFile(blob, name) }));
 
+const laptop = vi.fn(() => false);
+vi.mock('@/app/components/duo/FoldSplit', async (orig) => ({ ...(await orig<typeof import('@/app/components/duo/FoldSplit')>()), useLaptopPose: () => laptop() }));
+
 import { MyMoneySheet } from '../MyMoneySheet';
 import { reportNetworkStatus } from '@/lib/offline/networkState';
 import { setActiveCurrency } from '@/lib/currency';
@@ -80,6 +83,22 @@ describe('My money opened on a gig', () => {
     render(<MyMoneySheet {...props} today="2027-01-05" />);
     await waitFor(() => expect(getMemberStatement).toHaveBeenCalled());
     expect(getMemberStatement.mock.calls[0]).toEqual(['b1', 'me', '2027-01-01', '2027-12-31']);
+  });
+});
+
+// Run 10: a row's button lay on the hinge, where it can't be tapped.
+describe('My money on the Duo as a laptop', () => {
+  afterEach(() => { laptop.mockReturnValue(false); });
+  it('the title and the sum share the part held over the fold; the rows scroll under it', async () => {
+    laptop.mockReturnValue(true);
+    render(<MyMoneySheet {...props} />);
+    const total = await screen.findByTestId('my-money-total');
+    const form = total.closest('.bw-fold-form.overflow-y-auto')!;
+    const held = form.firstElementChild!;
+    expect(held.contains(total)).toBe(true);
+    expect(within(held as HTMLElement).getByRole('heading', { name: 'My money' })).toBeTruthy();
+    expect(held.contains(screen.getAllByText('Summer Fest Opening')[0])).toBe(false);
+    expect(form.contains(screen.getAllByText('Summer Fest Opening')[0])).toBe(true);
   });
 });
 

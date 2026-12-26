@@ -8,9 +8,8 @@ import { goBack, hubRow, openHub, openHubPage } from '../support/hub';
  */
 
 const MARTA_BIO = 'Drummer for 12 years, funk and soul. Also plays percussion.';
-const PRICING_TABS = ['LINEUP & RATES', 'SETS & ADD-ONS', 'TRAVEL & SOUND', 'RULES & TAX', 'BRANDING & PAYMENT'];
-const pricingTab = (app: App, label: string) =>
-  app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(label))}(\\s+\\d+)?$`, 'i') }).first();
+// One page of parts since 2.0: each opens in place, and its name is followed by what it holds now.
+const PRICING_PARTS = { rates: 'Lineup & rates', services: 'Sets & add-ons', production: 'Travel & sound', commercial: 'Rules & tax', branding: 'Branding & payment' };
 
 test.describe('Account hub as admin', () => {
   test('@smoke the hub lists identity, band, band assets and app settings', async ({ app }) => {
@@ -50,19 +49,22 @@ test.describe('Account hub as admin', () => {
     await app.check('member detail');
   });
 
-  test('Pricing: every tab opens, healthy, and shows Save changes', async ({ app }) => {
+  test('Pricing: every part opens, healthy, and shows Save changes', async ({ app }) => {
     await openHub(app);
     await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}`, 'i') }).first().click();
     await app.settle();
-    for (const tab of PRICING_TABS) {
-      await test.step(tab, async () => {
-        await pricingTab(app, tab).click();
-        await expect(pricingTab(app, tab)).toHaveAttribute('aria-pressed', 'true');
-        for (const other of PRICING_TABS.filter((o) => o !== tab)) {
-          await expect(pricingTab(app, other)).toHaveAttribute('aria-pressed', 'false');
-        }
-        await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('SAVE CHANGES'))}$`, 'i') }).first()).toBeVisible();
-        await app.check(`Pricing: ${tab}`);
+    for (const [id, name] of Object.entries(PRICING_PARTS)) {
+      await test.step(name, async () => {
+        const part = app.page.getByTestId(`pricing-${id}`).filter({ visible: true });
+        const head = part.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(name))}`, 'i') }).first();
+        // The first one is open already.
+        if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+        await expect(head).toHaveAttribute('aria-expanded', 'true');
+        await expect(part.locator('input:visible, button:visible').nth(1)).toBeVisible();
+        await expect(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('SAVE CHANGES'))}$`, 'i') }).filter({ visible: true }).first()).toBeVisible();
+        await app.check(`Pricing: ${name}`);
+        await head.click();
+        await expect(head).toHaveAttribute('aria-expanded', 'false');
       });
     }
     await app.page.getByRole('button', { name: app.t('Close pricing') }).first().click();

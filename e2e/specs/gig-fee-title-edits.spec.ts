@@ -173,7 +173,8 @@ test('71: Edit fee brought to $0 saves $0', async ({ app }) => {
   await saveSheet(app, sheet);
   expect(await feeOf(app, EVENT_IDS.rooftop)).toBe(0);
   // Reopened: nothing came back as an extra band fee.
-  const reopened = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit fee') }), 'Edit fee');
+  // 2.0: a gig at $0 has no fee yet, and its button says so.
+  const reopened = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Set the fee') }), 'Edit fee');
   await expect(reopened.getByLabel(app.t('Extra band fee / services'))).toHaveValue('');
   await app.check('fee sheet at $0');
 });
