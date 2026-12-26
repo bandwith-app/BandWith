@@ -8923,6 +8923,8 @@ const dict: Dictionary = {
   "No signal: it’s saved on this device. 1 member gets a notification when you’re back online.": "Nessun segnale: si salva su questo dispositivo. 1 membro riceve una notifica quando torni online.",
   "No signal: it’s saved on this device. {count} members get a notification when you’re back online.": "Nessun segnale: si salva su questo dispositivo. {count} membri ricevono una notifica quando torni online.",
   "No signal: the poll can’t go out now. Keep this page open and publish it when you’re back online.": "Nessun segnale: il sondaggio non può partire ora. Tieni aperta questa pagina e pubblicalo quando torni online.",
+  "1 more client is late": "Un altro cliente è in ritardo",
+  "{count} more clients are late": "Altri {count} clienti sono in ritardo",
 };
 
 export default dict;

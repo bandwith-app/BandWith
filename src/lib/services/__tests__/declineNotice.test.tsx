@@ -81,10 +81,10 @@ describe("can't make it vs dropped out", () => {
     const onOpenRSVP = vi.fn();
     const onAction = vi.fn();
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[]} onOpenRSVP={onOpenRSVP} onAction={onAction} />);
-    fireEvent.click(screen.getByRole('button', { name: "Can't make it" }));
+    fireEvent.click(screen.getByRole('button', { name: "I can't" }));
     expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n2' }), 'declined');
     expect(onAction).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /^Going$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: "I'm in" })).toBeTruthy();
   });
 });
 
