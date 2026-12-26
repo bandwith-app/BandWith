@@ -25,6 +25,8 @@ describe('Home: a button’s name holds its words', () => {
     render(<NumbersLine title="Numbers" numbers={[{ key: 'gigs', value: 3, label: 'Gigs', name: 'Confirmed gigs', tone: 'gig', onOpen: () => {} }]} />);
     for (const b of named()) expect(said(b.getAttribute('aria-label')!)).toContain(read(b));
     expect(named()).toHaveLength(1);
+    // axe reads the text as it is in the page: the two parts have a space between them there too.
+    expect(said(named()[0].textContent!)).toBe('3 gigs');
   });
   it('a band tool that needs attention', () => {
     render(<BandTools title="Band tools" compact canSetUp tools={[{ key: 'inv', label: 'Gear & inventory', icon: Music, onOpen: () => {}, state: 'filled', line: '16 items · 2 in repair', attention: '2 in repair' }]} />);

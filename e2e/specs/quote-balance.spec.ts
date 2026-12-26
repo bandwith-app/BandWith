@@ -4,9 +4,9 @@ import { openEvent, eventDetail, SEED, checkWholeScreen, quoteStep, sheetTitled 
 /**
  * The final balance (saldo) of an accepted quote (migration 168).
  *
- * Seed: "Hudson Valley Wedding" is the gig of the accepted quote Q-2026-0014
- * (total $3,600: band and sound, no VAT); the gig records a $960 deposit as
- * received, and its fee is $3,200. The band has US bank details and a Stripe
+ * "Hudson Valley Wedding" is the gig of the accepted quote Q-2026-0014; the gig
+ * records a $960 deposit as received, and its fee is $3,200. In the demo the quote
+ * is $3,200 too; here it is made $3,600 (band and sound, no VAT), for the warning. The band has US bank details and a Stripe
  * payment link. So the balance is $2,640, with a warning that the gig fee differs.
  */
 
@@ -25,7 +25,15 @@ async function openBalance(app: App) {
 const link = async (app: App) => (await app.readDb()).quote_links.find((l) => l.quote_id === QUOTE_ID)!;
 const gig = async (app: App) => (await app.readDb()).events.find((e) => e.title === SEED.wedding)!;
 
+// The client accepted $3,600, the gig's fee says $3,200.
+const quoteOver = (app: App) =>
+  app.editDb((db) => {
+    Object.assign(db.quotes.find((q) => q.id === '10000386-0000-4000-8000-000000000902')!, { base_fee: 3200, sound_fee: 400, subtotal: 3600, net_amount: 3600, total: 3600 });
+  });
+
 test.describe('Final balance as admin', () => {
+  test.beforeEach(({ app }) => quoteOver(app));
+
   test('the balance sheet fits every screen and says what is still due @smoke', async ({ app }) => {
     await openBalance(app);
     const sheet = balanceSheet(app);

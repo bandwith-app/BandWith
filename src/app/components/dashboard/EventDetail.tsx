@@ -2653,8 +2653,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const strongTabs = !!tab && !isPersonalGig && !isQuote;
   const strongGig = (detailTiles || strongTabs) && eventType === 'gig' && !laptopPose;
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
-  // A rehearsal's page starts the same way.
-  const strongHero = (strongGig || (isRehearsal && !laptopPose)) && !dayView;
+  // A rehearsal's page and a gig not confirmed yet start the same way.
+  const strongHero = (strongGig || ((isRehearsal || isQuote) && !laptopPose)) && !dayView;
   // My answer to a rehearsal is a fact beside its hours, with Change (as "You're in" is on a gig); still to give, it is the bar.
   const answerBesideHours = strongHero && showRehearsalRsvp && !rehearsalPending && !sendingAnswer;
   const strongTitle = tab ? [40, 34, 28, 24, 21] : [28, 24, 21];
@@ -3090,7 +3090,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <div className="flex flex-col gap-3">
                 {activeMembers.length > 0 && !feesNotRead && (
                   <KeyValueRow
-                    label={t('Musician payouts ({count})', { count: activeMembers.length })}
+                    label={t('Musician payouts ({count})', { count: activeMembers.filter((m) => Number(m.fee) > 0).length })}
                     value={formatCurrencyExact(payoutTotal)}
                   />
                 )}
@@ -3923,11 +3923,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             ) : showRsvpCard ? (
               <div className="flex flex-col gap-2.5">
-                <div className="flex items-baseline justify-between gap-3">
+                <div className="flex flex-col gap-1">
                   <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
                   {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
                   {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
-                    <span className="bw-label-sm text-right" data-testid="answer-fee">
+                    <span className="bw-label-sm" data-testid="answer-fee">
                       {t('Your fee')} <span className="bw-label-md tabular-nums">{feeShownValue}</span>
                     </span>
                   )}
@@ -4135,7 +4135,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongTitle} maxLines={2} wholeWords expandable className="bw-display" />
                     <div className="-mt-1 flex flex-col items-start gap-1.5">
                       <Facts>{heroChips}</Facts>
-                      {isRehearsal && (
+                      {(isRehearsal || isQuote) && (
                         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 self-stretch @min-[640px]:justify-start">
                           {heroWhen}
                           {heroAnswer}
@@ -4462,11 +4462,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       loading={markingPaid}
                       icon={<Check className="w-[18px] h-[18px]" />}
                     >
-                      {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
+                      {t('Mark all as sent')}
                     </PillButton>
                   )}
                   {canAskBalance && (
-                    <PillButton variant="white" type="button" onClick={() => setIsBalanceOpen(true)}>
+                    <PillButton variant="outline" type="button" onClick={() => setIsBalanceOpen(true)}>
                       {event.paymentStatus === 'paid' ? t('BALANCE · PAID') : t('FINAL BALANCE')}
                       <ArrowUpRight className="w-4 h-4" />
                     </PillButton>
@@ -4568,7 +4568,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 loading={markingPaid}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >
-                {receiptsOn ? t('Mark all as sent') : t('Mark all as paid')}
+                {t('Mark all as sent')}
               </PillButton>
             ) : activeSheet === 'lineup' && lineupAction?.label === t('EDIT') ? (
               // Behind a tile alone (a gig today with everyone going): the lineup is edited from here.

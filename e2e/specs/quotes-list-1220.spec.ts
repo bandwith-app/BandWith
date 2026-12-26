@@ -14,7 +14,7 @@ import { openHub } from '../support/hub';
  * - #137: Pricing › Sets & add-ons: tapping a service changes everything, its description too.
  *
  * Demo quotes (src/lib/demo/seed.ts): 40th birthday party (draft, $1,900), Year-end gala
- * (discussing, $4,700), Hudson Valley Wedding (accepted, $3,600). The spec adds one quote
+ * (discussing, $4,700), Hudson Valley Wedding (accepted, $3,200). The spec adds one quote
  * in euros (sent, €1,000), as e2e/support/abroad.ts does for a gig: the demo stays in dollars.
  */
 
