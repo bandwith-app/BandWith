@@ -34,6 +34,8 @@ export interface Song {
   priority: SongPriority;
   
   audio_url?: string;
+  /** Its second file: the recording beside its backing track, or the other way round (335, songAudio.ts). */
+  other_audio_url?: string | null;
   chart_url?: string;
   lyrics?: string;
   /** Chords and form imported from iReal Pro (no melody, no lyrics). */
@@ -130,8 +132,8 @@ export const SONG_LIST_COLUMNS =
  */
 const SONG_CORE_COLUMNS =
   `${SONG_LIST_COLUMNS}, lyrics, notes, chord_chart, time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts`;
-/** Columns of migrations that may not be on a database yet (199, 201, 202, 215, 333): dropped while missing. */
-const SONG_NEWER_COLUMNS = ['source', 'first_downbeat_ms', 'start_cue', 'arrangement', 'track_arrangement', 'band_marks'];
+/** Columns of migrations that may not be on a database yet (199, 201, 202, 215, 333, 335): dropped while missing. */
+const SONG_NEWER_COLUMNS = ['source', 'first_downbeat_ms', 'start_cue', 'arrangement', 'track_arrangement', 'band_marks', 'other_audio_url'];
 const missingNewer = new Set<string>();
 
 /** The full columns this database has, as far as we know. */
@@ -152,6 +154,9 @@ async function withFullColumns<T extends { error: unknown }>(run: (cols: string)
     missingNewer.add(gone);
   }
 }
+
+/** This database keeps a song's backing track beside its recording (335). */
+export const hasTwoFiles = () => !missingNewer.has('other_audio_url');
 
 /** Tests: ask for the newer columns again. */
 export const resetSongColumnsProbe = () => missingNewer.clear();
@@ -340,11 +345,17 @@ export const updateSong = async (
   }
 };
 
+const fileColumns = () => ['audio_url', 'chart_url', 'band_id', ...(hasTwoFiles() ? ['other_audio_url'] : [])].join(', ');
+const filesIn = (row: unknown): (string | null | undefined)[] => {
+  const s = (row ?? {}) as Partial<Record<'audio_url' | 'other_audio_url' | 'chart_url', string | null>>;
+  return [s.audio_url, s.other_audio_url, s.chart_url];
+};
+
 export const deleteSong = async (songId: string): Promise<{ error: Error | null }> => {
   try {
     const { data: existing } = await supabase
       .from('songs')
-      .select('audio_url, chart_url, band_id')
+      .select(fileColumns())
       .eq('id', songId)
       .maybeSingle();
     const scores = await scoreFilesOf([{ id: songId }]);
@@ -362,7 +373,7 @@ export const deleteSong = async (songId: string): Promise<{ error: Error | null 
       throw permissionError('Only band admins can delete songs.');
     }
     // Files in storage go with the song (only once it is really gone).
-    await removeSongFiles([existing?.audio_url, existing?.chart_url]);
+    await removeSongFiles(filesIn(existing));
     await removeScoreFiles([...scores.values()]);
 
     return { error: null };
@@ -383,14 +394,13 @@ export const deleteSongs = async (ids: string[]): Promise<{ deleted: number; err
   try {
     for (let i = 0; i < unique.length; i += 100) {
       const chunk = unique.slice(i, i + 100);
-      const { data: files } = await supabase.from('songs').select('id, audio_url, chart_url, band_id').in('id', chunk);
-      const scores = await scoreFilesOf((files ?? []) as { id: string }[]);
+      const { data: files } = await supabase.from('songs').select(`id, ${fileColumns()}`).in('id', chunk);
+      const scores = await scoreFilesOf((files ?? []) as unknown as { id: string }[]);
       const { data: gone, error } = await supabase.from('songs').delete().in('id', chunk).select('id');
       if (error) throw error;
       const goneIds = new Set(((gone ?? []) as { id: string }[]).map((r) => r.id));
       deleted += goneIds.size;
-      const rows = ((files ?? []) as { id: string; audio_url?: string | null; chart_url?: string | null }[]).filter((r) => goneIds.has(r.id));
-      await removeSongFiles(rows.flatMap((r) => [r.audio_url, r.chart_url]));
+      await removeSongFiles(((files ?? []) as unknown as { id: string }[]).filter((r) => goneIds.has(r.id)).flatMap(filesIn));
       await removeScoreFiles([...scores].filter(([id]) => goneIds.has(id)).map(([, path]) => path));
     }
     if (unique.length > 0 && deleted === 0) throw permissionError('Only band admins can delete songs.');

@@ -27,6 +27,7 @@ import {
   draftChanges,
   draftFieldLabel as labelOf,
   draftOf,
+  hasPickedFile,
   keepBothNotes,
   slotValue,
   wordsOf,
@@ -63,7 +64,7 @@ export const fileNameOf = (ref: string): string => {
 /** What is wrong with a link typed here, in words. Only links changed here are checked: an old one stored on the song never blocks another change. */
 export function linkProblem(draft: SongDraft, changed: DraftField[], t: ReturnType<typeof useT>): string | null {
   const bad = (k: DraftField, v: string) => changed.includes(k) && !!v.trim() && !safeHttpsUrl(v);
-  const badLink = (['audio', 'score', 'youtubeUrl', 'chordsUrl'] as const).find((k) => bad(k, k === 'audio' || k === 'score' ? draft[k].link : draft[k]));
+  const badLink = (['audio', 'track', 'score', 'youtubeUrl', 'chordsUrl'] as const).find((k) => bad(k, k === 'audio' || k === 'track' || k === 'score' ? draft[k].link : draft[k]));
   if (badLink) return t('{field}: the link must start with https://', { field: labelOf(badLink, t) });
   if (changed.includes('spotify') && draft.spotify.trim() && !linkFields(draft.spotify).spotify_id) return t('Paste a Spotify track link, like https://open.spotify.com/track/…');
   return null;
@@ -107,8 +108,8 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
 
   // ── Files ──
   const fileInput = React.useRef<HTMLInputElement>(null);
-  const pickFor = React.useRef<'audio' | 'score'>('audio');
-  const pick = (which: 'audio' | 'score') => {
+  const pickFor = React.useRef<'audio' | 'track' | 'score'>('audio');
+  const pick = (which: 'audio' | 'track' | 'score') => {
     pickFor.current = which;
     fileInput.current?.click();
   };
@@ -123,8 +124,9 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
     }
     setFileError(null);
     // The file goes where it belongs, whichever slot was tapped.
-    const kind = classifySongFile(p.file) ?? (pickFor.current === 'audio' ? 'audio' : 'chart');
-    if (kind === 'audio') setDraft((d) => ({ ...d, audio: { ...d.audio, file: p.file } }));
+    const kind = classifySongFile(p.file) ?? (pickFor.current === 'score' ? 'chart' : 'audio');
+    const slot = pickFor.current === 'track' ? 'track' : 'audio';
+    if (kind === 'audio') setDraft((d) => ({ ...d, [slot]: { ...d[slot], file: p.file } }));
     else setDraft((d) => ({ ...d, score: { ...d.score, file: p.file } }));
   };
 
@@ -304,21 +306,21 @@ export function useSongEdit({
       const chordsOnly = changed.length === 1 && changed[0] === 'lyrics' && wordsOf(loaded.lyrics || '') === wordsOf(draft.lyrics);
 
       // Everything else waits on the phone with no signal; a file has to go up now.
-      if ((draft.audio.file || draft.score.file) && navigator.onLine === false) {
+      if (hasPickedFile(draft) && navigator.onLine === false) {
         throw new UserError(t('You’re offline. A new file needs a connection: nothing is lost, save again when you’re back online.'));
       }
       // Picked files go up first; the song then points at them (removed again if the save fails).
       const uploaded: string[] = [];
-      const up = async (slot: FileSlot): Promise<FileSlot> => {
+      const up = async (slot: FileSlot, track?: boolean): Promise<FileSlot> => {
         if (!slot.file) return slot;
-        const r = await uploadSongFile(loaded.band_id, slot.file);
+        const r = await uploadSongFile(loaded.band_id, slot.file, { track });
         if (r.error) throw r.error;
         uploaded.push(r.ref);
         return { ref: r.ref, file: null, link: '' };
       };
       let result: Awaited<ReturnType<typeof saveSongDraft>>;
       try {
-        const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), score: await up(draft.score), lyrics: changed.includes('lyrics') ? normalizeLyrics(keeps ? withoutEmptyNames(draft.lyrics) : draft.lyrics) : draft.lyrics };
+        const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), track: await up(draft.track, true), score: await up(draft.score), lyrics: changed.includes('lyrics') ? normalizeLyrics(keeps ? withoutEmptyNames(draft.lyrics) : draft.lyrics) : draft.lyrics };
         const chordsLabel = t('Chords');
         const sent = await saveSongEditOrQueue({
           loaded,
@@ -336,7 +338,7 @@ export function useSongEdit({
           // Those uploads are gone again: the draft kept for the choice holds the picked files, uploaded on the next save.
           const back = (slot: FileSlot, picked: FileSlot) => (slot.ref && uploaded.includes(slot.ref) ? picked : slot);
           const kept = result.conflict.draft;
-          const open = { ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), score: back(kept.score, draft.score) } };
+          const open = { ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), track: back(kept.track, draft.track), score: back(kept.score, draft.score) } };
           conflictRef.current = open;
           setConflict(open);
           return null;
@@ -418,7 +420,7 @@ export function useSongEdit({
   /** The editor's own way out. A picked file, or a device that can't keep the draft, still asks: that would be lost. */
   const leave = (close: () => void) => {
     if (persist.saving) return;
-    if (!keeps || !dirty || draft.audio.file || draft.score.file || !keptKey || !kept.store()) return guard.leave(close);
+    if (!keeps || !dirty || hasPickedFile(draft) || !keptKey || !kept.store()) return guard.leave(close);
     leftToast = showAppToast(
       mine ? t('Draft kept. Not saved yet.') : t('Draft kept. Not saved for the band yet.'),
       'info',
@@ -451,7 +453,7 @@ export function useSongEdit({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per choice
   }, [saveAgain]);
   const shown = (k: DraftField, v: unknown): string => {
-    if (k === 'audio' || k === 'score') {
+    if (k === 'audio' || k === 'track' || k === 'score') {
       const s = v as FileSlot;
       return s.file?.name ?? (s.link.trim() || (s.ref ? fileNameOf(s.ref) : '')) ?? '';
     }
