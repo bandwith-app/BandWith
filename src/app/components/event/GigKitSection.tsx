@@ -388,7 +388,8 @@ export const GigKitSection: React.FC<{
       {gigKits.length === 0 ? (
         <div className="rounded-[24px] bg-card p-5 flex flex-col gap-4">
           <p className="bw-body-md text-muted-foreground">{t('No gear chosen for this gig yet. Its kit is the list to pack.')}</p>
-          <PillButton size="md" variant="dark" onClick={() => setPicking(true)}>
+          {/* On the Gear page picking the kit is the one thing to do; on the gig's page it is one of many. */}
+          <PillButton size={small ? 'lg' : 'md'} variant={small ? 'primary' : 'dark'} onClick={() => setPicking(true)}>
             {t('Pick a kit')}
           </PillButton>
         </div>

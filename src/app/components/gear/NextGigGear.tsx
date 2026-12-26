@@ -4,6 +4,7 @@
  * broken or missing, so nobody finds out at the venue; the rest that is broken comes last.
  */
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ArrowUpRight, Box, Loader2 } from '@/app/components/icons';
 import { Selector } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -16,6 +17,7 @@ import type { InventoryItem } from '@/lib/services/inventory';
 import { todayLocal } from '@/lib/dates';
 import { daysTo } from '@/lib/bandTodoList';
 import { useT } from '@/lib/i18n';
+import { cn } from '@/app/components/ui/utils';
 
 /** Gigs to pick from, the soonest first. */
 const GIGS = 4;
@@ -36,7 +38,9 @@ export const NextGigGear: React.FC<{
   ownerName: (id: string) => string;
   onOpenItem: (item: InventoryItem) => void;
   onOpenGig?: (eventId: string) => void;
-}> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig }) => {
+  /** iPhone Duo as a laptop: the gig's name goes up on the Display, its kit stays under the thumbs. */
+  display?: HTMLElement | null;
+}> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig, display }) => {
   const t = useT();
   const [picked, setPicked] = useState<string | null>(null);
   const today = todayLocal();
@@ -66,6 +70,23 @@ export const NextGigGear: React.FC<{
       ))}
     </ul>
   );
+  const name = gig && (
+    <button
+      type="button"
+      onClick={() => onOpenGig?.(gig.id)}
+      disabled={!onOpenGig}
+      className="w-full flex items-start justify-between gap-3 text-left rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <span className="min-w-0 flex flex-col gap-1">
+        <span className="flex items-center gap-2 bw-label-sm text-muted-foreground">
+          <span aria-hidden className="w-2 h-2 rounded-full bg-accent-gig shrink-0" />
+          {day(gig)}
+        </span>
+        <span className={cn(display ? 'bw-display-lg' : 'bw-h1 normal-case', '[overflow-wrap:anywhere]')}>{gig.title}</span>
+      </span>
+      {onOpenGig && <ArrowUpRight className="w-6 h-6 shrink-0 mt-1" aria-hidden />}
+    </button>
+  );
   return (
     <div className="flex flex-col gap-8 pb-4">
       {loading ? (
@@ -89,21 +110,7 @@ export const NextGigGear: React.FC<{
               ))}
             </div>
           )}
-          <button
-            type="button"
-            onClick={() => onOpenGig?.(gig.id)}
-            disabled={!onOpenGig}
-            className="w-full flex items-start justify-between gap-3 text-left rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="min-w-0 flex flex-col gap-1">
-              <span className="flex items-center gap-2 bw-label-sm text-muted-foreground">
-                <span aria-hidden className="w-2 h-2 rounded-full bg-accent-gig shrink-0" />
-                {day(gig)}
-              </span>
-              <span className="bw-h1 normal-case [overflow-wrap:anywhere]">{gig.title}</span>
-            </span>
-            {onOpenGig && <ArrowUpRight className="w-6 h-6 shrink-0 mt-1" aria-hidden />}
-          </button>
+          {display ? createPortal(name, display) : name}
           {inKit.length > 0 && (
             <div role="group" aria-label={t('Fix before this gig')} className="flex flex-col gap-3 py-2" data-testid="kit-needs-look">
               <HomeLabel meta={String(inKit.length)}>{t('Fix before this gig')}</HomeLabel>
