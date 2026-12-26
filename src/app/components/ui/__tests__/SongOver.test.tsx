@@ -1,10 +1,11 @@
 import { act, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SongChart } from '@/lib/ireal';
 import { withSigns } from '@/lib/songPage/bandMarks';
 import { keepBandMarks } from '@/lib/songPage/prefs';
 import { SONG_PAGE_V2_DEVICE_KEY } from '@/lib/songPageV2';
 import { SongOverScope, useSongOver } from '../SongOver';
+import { spotsOf } from '@/lib/songPage/drawnWords';
 import { SongBody } from '../SongViews';
 
 const WORDS = '# Verse 1\n[C]Paper lamps on [G]Lantern Street\n{v2}Playing half of every song{/v2}\n\n# Chorus\n[F]Hold on [G]to me';
@@ -68,6 +69,26 @@ describe('the band’s signs over a song', () => {
     draw({ marks: withSigns(null, WORDS, [{ l: 1, w: 3, t: 'Stop' }]), lyrics: '# Verse 1\nSomething else altogether' });
     expect(cues()).toEqual([]);
   });
+});
+
+it('a song with no chart: its boxes of chords can be written on too, never taken for the bars of a chart', () => {
+  const Here = () => {
+    const at = useSongOver();
+    return <span data-testid="pencil">{at ? `${at.view} ${spotsOf(at.root, at.lyrics).map((s) => s.a).join(' ')}` : ''}</span>;
+  };
+  render(<SongOverScope over={<Here />}><SongBody page song={{ lyrics: WORDS }} view="structure" size={20} /></SongOverScope>);
+  expect(screen.getByTestId('pencil')).toHaveTextContent('chart c|800:0 c|800:1 c|801:0 c|801:1');
+});
+
+it('scrolled to the end of a song, a sign stays on its place: making room for it can move the page', () => {
+  // While no line has the room for its sign the song is shorter, and the end of the page pulls it down 40 px.
+  const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const top = document.querySelector<HTMLElement>('[data-lyric-section]')?.style.paddingTop ? 0 : 40;
+    return new DOMRect(0, this.matches('[data-lyric-section]') ? top + 100 : top, 300, 50);
+  });
+  draw({ chart });
+  expect(document.querySelector<HTMLElement>('[data-wait]')!.style.top).toBe('100px');
+  rect.mockRestore();
 });
 
 it('what is written over the song shares its layer, after the signs', () => {

@@ -5,7 +5,7 @@ import { useT } from '@/lib/i18n';
 import { watchSize } from '@/lib/watchSize';
 import { ownOnWords, signsOnWords, type Sign, type SignsOnWords } from '@/lib/songPage/bandSigns';
 import { signText, waitText } from '@/lib/songPage/signWords';
-import { wordsOf } from '@/lib/songPage/drawnWords';
+import { keepScroll, wordsOf } from '@/lib/songPage/drawnWords';
 import { inksOnLines, inkVar, type Ink, type Inks, type LineInks, type Tint } from '@/lib/songPage/inks';
 import { cn } from './utils';
 
@@ -104,8 +104,9 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
     };
     const clear = () => touched.splice(0).forEach((e) => (e.style.paddingTop = e.style.paddingBottom = e.style.lineHeight = ''));
     const measure = () => {
+      const back = keepScroll(root);
       clear();
-      const o = root.getBoundingClientRect();
+      let o = root.getBoundingClientRect();
       // Seen through a zoom (a preview, a page being pulled): measured in its own pixels.
       const z = o.width && root.offsetWidth ? o.width / root.offsetWidth : 1;
       const out: Put[] = [];
@@ -158,6 +159,9 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
           all.forEach((w, j) => add(waitText(w.t, t), r.left, (last ? r.bottom - all.length * step * z : r.top) + j * step * z, { from: w.from, bars: w.bars, name: sectionLabel(w.name, t) }));
         });
       }
+      // The page back where it was, and only now where the song is.
+      back();
+      o = root.getBoundingClientRect();
       later.forEach((f) => f());
       // Never past the edge, never over the next one.
       const wide = root.clientWidth;
