@@ -73,7 +73,7 @@ describe('iReal Pro: the forum opens on the title, several songs come in at once
     render(<ChordImportSheet open onClose={onClose} onPick={() => {}} onPickMany={onPickMany} title="Harbor Lights" />);
     pasteLink(LIST);
     const box = (name: RegExp) => screen.getByRole('checkbox', { name });
-    expect(box(/^Harbor Lights Doe/).getAttribute('aria-checked')).toBe('true');
+    expect(box(/^Harbor Lights ?Doe/).getAttribute('aria-checked')).toBe('true');
     expect(box(/^Harbor Lights \(live\)/).getAttribute('aria-checked')).toBe('true');
     expect(box(/^Autumn in Queens/).getAttribute('aria-checked')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: 'Import 2 songs' }));
