@@ -2,6 +2,7 @@
 // account on their link. 298's bw_deputy_request_extras gives the notes to a
 // sub who said yes or "not sure yet"; /deputy.html shows them in a card.
 import { describe, it, expect } from 'vitest';
+import { accidentalNodes } from '../accidentalNodes';
 import { DEPUTY_STRINGS } from '../../deputy/strings';
 import page from '../../deputy.ts?raw';
 import html from '../../../deputy.html?raw';
@@ -17,8 +18,9 @@ describe("the sub's reply page shows the band's notes", () => {
 
   it('shows them to a sub who said yes or maybe, as text, with their line breaks', () => {
     expect(page).toMatch(/\(v\.status === 'available' \|\| v\.status === 'maybe'\) && v\.notes\?\.trim\(\)\) app\.append\(notesCard\(v\.notes\.trim\(\)\)\)/);
-    // Text, never HTML: the h() helper appends strings as text nodes.
-    expect(page).toMatch(/h\('p', \{ class: 'notes' \}, notes\)/);
+    // Text, never HTML: accidentalNodes gives text nodes, and the app's own drawing for ♭ and ♯.
+    expect(page).toMatch(/h\('p', \{ class: 'notes' \}, \.\.\.accidentalNodes\(notes\)\)/);
+    expect(accidentalNodes('<b>Black</b> shirts').map((n) => n.nodeType)).toEqual([Node.TEXT_NODE]);
     expect(page).not.toMatch(/innerHTML\s*=\s*[^;]*notes/);
     expect(html).toMatch(/\.notes \{ white-space: pre-line;/);
   });
