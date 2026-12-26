@@ -650,6 +650,8 @@ marker(m, f, txt) AS (VALUES
   ('339', 'bw_trg_event_member_nights', 'ELSIF ''declined'' IN (v_old, v_new) THEN'),
   ('339', 'bw_trg_event_nights', 'PERFORM public.bw_keep_nights(OLD, v_users, v_joined, NULL, v_day,'),
   ('339', 'bw_trg_band_member_nights', 'CASE WHEN TG_OP = ''DELETE'' THEN v_day ELSE ''infinity''::date END);'),
+  ('341', 'bw_event_notice_day', 'IF v_skip ? to_char(v_cur, ''YYYY-MM-DD'') THEN v_out := v_cur; ELSE v_last := v_cur; END IF;'),
+  ('341', 'bw_trg_app_notice_next_night', 'IF v_day = v_first THEN RETURN NEW; END IF;'),
   ('342', 'bw_quote_tell_apart', 'DO UPDATE SET state = excluded.state, told_at = now() WHERE t.state <> excluded.state;'),
   ('342', 'bw_quote_apart_text', '"de":"{name} möchte annehmen"')
 ),
@@ -789,6 +791,7 @@ source(m, pr) AS (VALUES
   ('338', '#814'),
   ('339', '#814'),
   ('340', '#814'),
+  ('341', '#814'),
   ('342', '#814')
 ),
 marked(m, ok, fns) AS (
@@ -1669,6 +1672,15 @@ FROM (VALUES
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), true),
           'bw_save_setlist_songs reads and gives back each song''s key, signed-in users only'),
+  -- 341 (2.0): a notice of a repeating rehearsal says its next night, or the last it had (the lines: redefined_functions.sql).
+  ('341', to_regprocedure('public.bw_event_notice_day(date, boolean, jsonb, uuid)') IS NOT NULL
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_event_notice_day(date, boolean, jsonb, uuid)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_notifications_0_next_night')
+          AND (SELECT count(*) = 11 FROM body WHERE strpos(src, 'public.bw_event_notice_day(') > 0
+                AND n IN ('bw_trg_event_changed', 'bw_trg_server_notification_text', 'bw_trg_app_notification_text', 'bw_trg_event_b8_mark', 'bw_trg_event_details_notice', 'bw_trg_deputy_gig_changed',
+                          'bw_trg_deputy_notification_text', 'bw_deputy_request_reply', 'bw_deputy_notify', 'bw_deputy_covered_notify', 'bw_deputy_booked_notify'))
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_b8_put_back' AND strpos(src, 'm ->> ''next_day''') > 0),
+          'functions bw_event_notice_day and bw_trg_app_notice_next_night (its trigger on notifications), not callable by users; a line or two in thirteen live bodies that write notices'),
   -- 342 (2.0): a client's yes refused because the gig has another date or time than its quote tells the band's admins, once.
   ('342', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'PERFORM public.bw_quote_tell_apart(v_link.quote_id); -- 342') > 0)
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_tell_apart(uuid)'), 'EXECUTE'), true)

@@ -26,8 +26,19 @@ export interface SaveToast {
 /** After a tap outside Live's page (the list beside it, a sheet), what answers it shows for this long. */
 const ANSWERS_MS = 10_000;
 const LIVE_PAGE = '.bw-stage, .bw-regia-full';
-/** The most that wait for Live to end: the last ones. */
+/** The most that wait for Live to end: the last ones, and every error. */
 const WAITING_MAX = 5;
+/** The queue with one more. The same error again is one, unless each has its own button (Try again). */
+const withWaiting = (queue: SaveToast[], to: SaveToast): SaveToast[] => {
+  if (to.type === 'success' && !to.action) return queue;
+  const error = (w: SaveToast) => w.type === 'error';
+  if (queue.includes(to)) return queue;
+  const same = queue.findIndex((w) => error(w) && error(to) && !w.action && !to.action && w.message === to.message);
+  if (same >= 0) return queue.map((w, i) => (i === same ? to : w)); // the last one's id closes it
+  const next = [...queue, to];
+  const oldest = next.length > WAITING_MAX ? next.findIndex((w) => !error(w)) : -1;
+  return oldest < 0 ? next : next.filter((_, i) => i !== oldest);
+};
 
 /**
  * The toast on screen and its setter. A toast goes away by itself after its
@@ -55,11 +66,13 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
     setNow((cur) => {
       const to = typeof next === 'function' ? next(cur) : next;
       if (!to || to === cur || to.inLive || performance.now() - outsideTap.current < ANSWERS_MS) return to;
-      if (!waiting.current.includes(to) && (to.type !== 'success' || to.action)) waiting.current = [...waiting.current, to].slice(-WAITING_MAX);
+      waiting.current = withWaiting(waiting.current, to);
       return cur;
     });
   }, []);
 
+  /** The first that waited, only when nothing is on screen. It leaves the queue once it shows (below): none is lost. */
+  const showWaiting = useCallback(() => setNow((cur) => cur ?? waiting.current[0] ?? null), []);
   useEffect(() => {
     const tap = (e: Event) => {
       if (onStageNow() && !(e.target as Element | null)?.closest?.(LIVE_PAGE)) outsideTap.current = performance.now();
@@ -74,7 +87,7 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
         outsideTap.current = -Infinity;
         // One still up when Live opens waits like the others.
         setNow((cur) => {
-          if (cur && !waiting.current.includes(cur) && (cur.type !== 'success' || cur.action)) waiting.current = [...waiting.current, cur];
+          if (cur) waiting.current = withWaiting(waiting.current, cur);
           return null;
         });
         return;
@@ -86,8 +99,7 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
           type: 'info',
           ...(open.current ? { action: { label: t('See'), onClick: () => open.current?.(chats) } } : {}),
         });
-      const first = waiting.current.shift();
-      if (first) setNow((cur) => cur ?? first);
+      showWaiting();
     };
     document.addEventListener('pointerdown', tap, true);
     const off = onStageChange(change);
@@ -95,17 +107,16 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
       off();
       document.removeEventListener('pointerdown', tap, true);
     };
-  }, []);
+  }, [showWaiting]);
   // The next that waited, once the one shown is gone.
   useEffect(() => {
+    if (saveToast) waiting.current = waiting.current.filter((w) => w !== saveToast);
     if (saveToast || onStageNow() || waiting.current.length === 0) return;
     const id = setTimeout(() => {
-      if (onStageNow()) return;
-      const next = waiting.current.shift();
-      if (next) setNow((cur) => cur ?? next);
+      if (!onStageNow()) showWaiting();
     }, 250);
     return () => clearTimeout(id);
-  }, [saveToast]);
+  }, [saveToast, showWaiting]);
   useEffect(() => {
     if (!saveToast) return;
     if (saveToast.type === 'success') {

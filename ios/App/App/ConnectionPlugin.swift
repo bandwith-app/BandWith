@@ -10,12 +10,15 @@ import Network
 /// JS (src/lib/connection.ts):
 /// - `current()` → `{ type, metered }`, type one of wifi (cable too) | cellular | none | unknown.
 /// - `change` event with the same shape when the connection changes.
+/// - `room()` → `{ bytes }`: what the device can still store (src/lib/deviceRoom.ts). A download that
+///   didn't land doesn't say why; a full device is said as that.
 @objc(ConnectionPlugin)
 public class ConnectionPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "ConnectionPlugin"
     public let jsName = "BwConnection"
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "current", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "room", returnType: CAPPluginReturnPromise),
     ]
 
     private let monitor = NWPathMonitor()
@@ -45,6 +48,14 @@ public class ConnectionPlugin: CAPPlugin, CAPBridgedPlugin {
             guard let self else { return call.reject("closed") }
             if let last = self.last { call.resolve(last) } else { self.waiting.append(call) }
         }
+    }
+
+    @objc func room(_ call: CAPPluginCall) {
+        let home = URL(fileURLWithPath: NSHomeDirectory())
+        guard let bytes = try? home.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage else {
+            return call.reject("not said")
+        }
+        call.resolve(["bytes": NSNumber(value: bytes)])
     }
 
     private static func state(_ path: NWPath) -> [String: Any] {

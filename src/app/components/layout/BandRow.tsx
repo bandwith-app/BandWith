@@ -33,7 +33,7 @@ export const BandRow: React.FC<{
       <span className="flex-1 min-w-0 flex flex-col gap-1">
         {/* E-10: the role in words; no dot that means something else in the hub. */}
         <span className="bw-label-xs">{isAdmin ? t('Admin') : t('Member')}</span>
-        <span className="bw-h3 truncate">{name}</span>
+        <span data-band-name className="bw-h3 truncate">{name}</span>
         {members != null && (
           <span className={cn('bw-body-sm', !active && 'text-muted-foreground')}>
             {members === 1 ? t('{count} member', { count: members }) : t('{count} members', { count: members })}

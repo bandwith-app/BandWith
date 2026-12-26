@@ -1,7 +1,7 @@
 import { motion } from 'motion/react';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { AboveButton } from '@/app/components/bw/AboveButton';
+import { AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { MonthCarousel, type MonthCarouselHandle } from './MonthCarousel';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Calendar, ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, X, AlertTriangle } from '@/app/components/icons';
@@ -222,6 +222,7 @@ export const PickerSheet: React.FC<PickerSheetProps> = ({
         )}
         style={{ zIndex, ...contentStyle }}
       >
+        <AboveButtonHome>
         {/* Sheet Header (Style=Light): swipe it down to close */}
         <div className="shrink-0 px-5 pt-3 pb-2 flex flex-col gap-3" {...drag.handle}>
           <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-muted-foreground/55" aria-hidden />
@@ -240,10 +241,14 @@ export const PickerSheet: React.FC<PickerSheetProps> = ({
         </div>
 
         {/* Sheet body */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-4 flex flex-col gap-3">{children}</div>
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-4 flex flex-col gap-3">
+          {children}
+          <AboveButtonSlot className="" />
+        </div>
         <div className="shrink-0 px-5 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)' }}>
           {footer}
         </div>
+        </AboveButtonHome>
       </motion.div>
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
@@ -558,7 +563,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       title={titleFromPlaceholder(placeholder, t('Date'))}
       footer={
         <div className="flex flex-col gap-3">
-          <AboveButton>
+          {/* They answer the tap on a day (a busy one keeps the sheet open): beside the button at every text size. */}
           {selectedFree && (
             <p role="status" className={cn('flex items-center gap-2 bw-label-sm', freeTone(selectedFree))}>
               <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
@@ -568,7 +573,6 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             </p>
           )}
           <DayConflictHint value={value} events={events} onPick={handleSelectShortcut} />
-          </AboveButton>
           <PillButton icon={<Check className="w-5 h-5" />} disabled={!value} onClick={() => setOpen(false)}>
             {value ? t('Select {date}', { date: selectedLabel }) : t('Select a day')}
           </PillButton>

@@ -64,7 +64,6 @@ vi.mock('@/lib/supabase', () => {
 const mates = vi.hoisted(() => ({ list: [] as { id: string; email: string; full_name: string }[] }));
 vi.mock('@/lib/services/bands', () => ({ getBandMembersForChat: vi.fn(async () => ({ data: mates.list, error: null })) }));
 vi.mock('@/lib/services/notifications', () => ({ markChatNotificationsAsRead: vi.fn() }));
-vi.mock('@/lib/services/activeChatTracker', () => ({ setActiveChat: vi.fn() }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me', email: 'jo@example.com', user_metadata: { full_name: 'Jo Park' } } }) }));
 vi.mock('@/lib/services/presence', () => ({ useOnlinePresence: () => new Set<string>() }));
 

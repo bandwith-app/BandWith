@@ -467,7 +467,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'From the quote',
           items: [
-            'When the client accepts on the page, every admin gets a push and, on Home, **Your turn** shows **Quote accepted – create the gig** until the gig is made. Tap it (or **Create gig**) to open the quote.',
+            'When the client accepts on the page, every admin gets a push and, on Home, **Your turn** shows **Accepted, no gig yet**, or **Accepted, gig not confirmed** when the gig is only on hold. Tap it (or its button) to open the quote.',
             'On the accepted quote, **Next steps** shows where the deposit, the gig and the balance stand. Tap **Create gig from quote**, or **Create gig** on the gig row when the deposit comes first. A gig not confirmed yet shows **Not confirmed yet**, and **Confirm & open gig** confirms it and opens it; if confirming fails, it turns red with **Try again**; if the gig cannot be confirmed (it was canceled, say), the row offers **Open gig** instead.',
             'The gig opens. Tap **Prepare contract** on the quote if you also want a contract: see [[create-a-contract]].',
           ],
@@ -655,7 +655,7 @@ const business: AreaModule = {
           type: 'list',
           title: 'The groups, from the top',
           items: [
-            '**Your turn**: a question to answer, a change the client was not told about, a quote that expired, a link turned off, a yes with no gig yet, a balance to ask for.',
+            '**Your turn**: a question to answer, a change the client was not told about, a gig on another date or time, a quote that expired, a link turned off, a yes with no gig yet, a balance to ask for. Home shows the same ones under its own **Your turn**.',
             '**Waiting for the client**: sent, opened or answered by you, with no yes or no yet. A deposit or a balance you asked for waits here too.',
             '**Drafts**: not sent yet. Every admin of the band sees them; members never do.',
             '**Booked**: accepted, with nothing for you to do now.',

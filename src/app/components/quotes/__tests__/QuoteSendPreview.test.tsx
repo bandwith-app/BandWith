@@ -70,3 +70,14 @@ describe('QuoteSendPreview', () => {
     expect(await screen.findByRole('img', { name: 'Page 1 of 3' })).toBeInTheDocument();
   });
 });
+
+it('with the phone’s text enlarged a travel fee to check stays beside Send, what Send does scrolls with the pages', () => {
+  document.body.classList.add('bw-large-text');
+  try {
+    render(<QuoteSendPreview {...base} travelCheck quote={{ clientName: 'Rachel Kim', clientEmail: 'rachel@example.com' }} onSend={vi.fn()} onShare={vi.fn()} />);
+    expect(screen.getByTestId('quote-travel-changed').closest('.overflow-y-auto')).toBeNull();
+    expect(screen.getByText(/^Saves the quote and emails/).closest('.overflow-y-auto')).not.toBeNull();
+  } finally {
+    document.body.classList.remove('bw-large-text');
+  }
+});

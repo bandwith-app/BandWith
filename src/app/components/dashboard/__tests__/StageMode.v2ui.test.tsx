@@ -294,6 +294,26 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(screen.getAllByText(/Valerie/).length).toBeGreaterThan(0);
   });
 
+  it('that song put back (its row is a new one): the words stay where they were; another song starts at its top', () => {
+    const had = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTo');
+    const top = vi.fn();
+    Element.prototype.scrollTo = top as unknown as Element['scrollTo'];
+    try {
+      const rowKey = (id: string | undefined) => (id === 'r9' ? 'r1' : id);
+      const ui = (list: StageSong[], over: Partial<StageLiveControls>) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={list} bandId="band-1" live={{ ...live().controls, rowKey, ...over }} onClose={onClose} />;
+      const view = render(ui(songs, { removed: 'Canal Street' }));
+      const tops = () => top.mock.calls.filter(([o]) => o?.top === 0 && o?.left === undefined).length;
+      const was = tops();
+      view.rerender(ui([songs[1], { ...songs[0], id: 'r9' }], { index: 1 }));
+      expect(tops()).toBe(was);
+      view.rerender(ui([songs[1], { ...songs[0], id: 'r9' }], { index: 0 }));
+      expect(tops()).toBeGreaterThan(was);
+    } finally {
+      if (had) Object.defineProperty(Element.prototype, 'scrollTo', had);
+      else delete (Element.prototype as { scrollTo?: unknown }).scrollTo;
+    }
+  });
+
   it('over the words: who leads, the key and the tempo; the signal dropping changes the words there, adds no row', () => {
     const rows = () => document.querySelector('[data-v2-strip]')!.children.length;
     stage(live({ isLeader: true }).controls);

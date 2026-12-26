@@ -1,10 +1,11 @@
-/** /compare/onsong/: BandWith next to OnSong, for people looking for an alternative. OnSong's facts: its own site and its store listing, on READ_ON. */
+/** /compare/onsong/: BandWith next to OnSong, for people looking for an alternative. OnSong's facts: its own site, the pages linked next to READ_ON. */
 import { FIGURES as F } from '../pricing';
 import { byIos } from '../store';
 import { hero, nextPage, questions, sheet, table } from './parts';
 
-/** The day OnSong's pages were read. */
-const READ_ON = 'December 24, 2026';
+/** The day OnSong's pages were read, and where. The group plan is per person ($5 a month, $48 a year from two to five): its page adds it up. */
+const READ_ON = 'December 26, 2026';
+const src = (page: string, name: string) => `<a href="https://onsongapp.com/${page}" rel="noopener">${name}</a>`;
 
 const ROWS: [string, string, string][] = [
   ['Made for', 'Running the band: dates, people, songs, clients and pay', 'The songs: charts, sets and what you play along to'],
@@ -22,8 +23,7 @@ const ROWS: [string, string, string][] = [
   ['Dates and availability', 'One calendar for the band, with polls to pick a date', 'Sets have a date and a place. Availability isn’t on its list of features'],
   ['Quotes, contracts, invoices', 'Yes, without online payments', 'Not on its list of features'],
   ['Each player’s pay', 'Yes. Each one sees only their own', 'Not on its list of features'],
-  ['Runs on', byIos('Android, web. Apple app on its way', 'Apple, Android, web'), 'Apple, Mac, Android, Kindle, and the web with Premium'],
-  ['Out since', '2026', '2010'],
+  ['Runs on', byIos('Android, web. Apple app on its way', 'Apple, Android, web'), 'Apple, Mac, Android, Kindle. With Premium, a computer’s browser can edit the songs too'],
 ];
 
 const list = (items: string[]) => `<ul class="gy">${items.map((x) => `<li><i data-i="check"></i><span>${x}</span></li>`).join('')}</ul>`;
@@ -48,7 +48,7 @@ export const compareOnsong = () => hero({
   lead: 'It depends on what you need. For charts, tracks, MIDI and lyrics on a screen, stay with OnSong. If your trouble is dates, subs, clients and pay, try BandWith.',
   to: ['#table', 'See the table'],
 }) +
-  sheet('c', 'table', 'Line by line', `We make BandWith. OnSong’s side comes from its own site and its store page, read on ${READ_ON}. Prices are in US dollars, before tax.`,
+  sheet('c', 'table', 'Line by line', `We make BandWith. OnSong’s side comes from its own site, read on ${READ_ON}: ${src('pricing/', 'the prices')}, ${src('pricing/group/', 'the group plan')}, ${src('features/comparison', 'the features of each plan')} and ${src('docs/features/unlimited/', 'the limit of 30 songs')}. Prices are in US dollars, before tax.`,
     table('BandWith and OnSong compared', ['What', 'BandWith', 'OnSong'], ROWS.map((cells) => ({ cells })), 'gt-3')) +
   `<section class="gs gs-b gvs" id="choose"><div class="in"><article><h2 data-split>Stay with OnSong if</h2>${list([
     'Your library is all PDFs, and you want the chords in them transposed.', 'Your show runs on MIDI, lights or multitracks.', 'You put lyrics on a screen for the room.', 'Your team works with Planning Center or SongSelect.', 'You play alone and want the songs, nothing else. It costs less than our Pro.'])}</article><article><h2 data-split>Try BandWith if</h2>${list([

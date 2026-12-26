@@ -63,9 +63,9 @@ describe('Your turn', () => {
   });
 
   it('what was read still shows, with the note', () => {
-    const item = { kind: 'quote', id: 'q1', quoteId: 'q1', days: 9, client: 'Ana', title: 'Wedding' };
+    const item = { kind: 'quote', id: 'q1', quoteId: 'q1', turn: { group: 'waiting', state: 'sent', step: 'remind' }, client: 'Ana', title: 'Wedding' };
     render(<Turn items={[item]} isAdmin handlers={{}} unread onRetry={() => {}} />);
-    expect(screen.getByText('Quote: no reply')).not.toBeNull();
+    expect(screen.getByText('Sent, not opened yet')).not.toBeNull();
     expect(screen.getByRole('alert')).not.toBeNull();
   });
 

@@ -5016,7 +5016,7 @@ const QuoteWizardForm: React.FC<
   );
   const stepActions = (
     <div className="flex flex-col gap-3">
-      {missingLine && <AboveButton>{missingLine}</AboveButton>}
+      {missingLine && <AboveButton stay={dateNudge && (!eventDate || datePassed)}>{missingLine}</AboveButton>}
       <div className={cn(laptopPose && 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] gap-3')}>
         {/* In the laptop pose the header with Save draft is under the quote's preview. */}
         {laptopPose && (

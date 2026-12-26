@@ -94,7 +94,7 @@ describe('a client late to pay: which rows', () => {
   });
 
   it('comes after what has a date and before the suggestions', () => {
-    const at = (k: TurnItem['kind']) => TURN_ORDER.indexOf(k);
+    const at = (k: (typeof TURN_ORDER)[number]) => TURN_ORDER.indexOf(k);
     expect(at('todo')).toBeLessThan(at('owing'));
     expect(at('owing')).toBeLessThan(at('suggestions'));
   });

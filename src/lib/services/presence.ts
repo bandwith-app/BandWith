@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { supabase } from '../supabase';
+import { lastTouch, onTouch } from '../someoneHere';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
 // Global cache of online user IDs so components can read synchronously if needed
@@ -22,6 +23,13 @@ const channels = new Map<string, RealtimeChannel>();
 let activeUserId: string | null = null;
 let lifecycleBound = false;
 let inForeground = true;
+/**
+ * The screen stays on while the app is in front, so in front doesn't mean somebody is there: "Online" goes after this
+ * long with no touch, and is back at the next one.
+ */
+const AWAY_MS = 5 * 60_000;
+let away = false;
+let awayTimer: ReturnType<typeof setTimeout> | undefined;
 /** Bumped on every init/cleanup so late async work from an old run stops. */
 let generation = 0;
 
@@ -31,6 +39,8 @@ function syncFromState() {
   channels.forEach((channel) => {
     Object.keys(channel.presenceState()).forEach((key) => globalOnlineUserIds.add(key));
   });
+  // Only gone quiet: the channels are still heard, and my own id says so (isPresenceSynced).
+  if (away && activeUserId && channels.size) globalOnlineUserIds.add(activeUserId);
   notifyListeners();
 }
 
@@ -54,7 +64,7 @@ function openChannel(bandId: string, userId: string) {
     .on('presence', { event: 'join' }, syncFromState)
     .on('presence', { event: 'leave' }, syncFromState)
     .subscribe((status) => {
-      if (status === 'SUBSCRIBED' && inForeground) {
+      if (status === 'SUBSCRIBED' && inForeground && !away) {
         void track(channel, userId);
       }
     });
@@ -86,6 +96,28 @@ async function openAll(userId: string, gen: number) {
 
 let backgroundedAt = 0;
 
+/** Counted from now, or from the last touch when it came after. */
+function waitForQuiet(from = Date.now()) {
+  clearTimeout(awayTimer);
+  if (!activeUserId || !inForeground) return;
+  awayTimer = setTimeout(() => {
+    if (lastTouch() > from) return waitForQuiet(lastTouch());
+    away = true;
+    channels.forEach((ch) => void ch.untrack().catch(() => {}));
+  }, Math.max(0, from + AWAY_MS - Date.now()));
+}
+
+function onTouched() {
+  if (!away || !inForeground) return;
+  away = false;
+  const userId = activeUserId;
+  if (!userId) return;
+  channels.forEach((ch) => {
+    if (ch.state === 'joined') void track(ch, userId);
+  });
+  waitForQuiet();
+}
+
 /**
  * Back in the foreground: show ourselves online right away. After a real stay
  * in the background the socket may look connected but be dead (iOS suspends
@@ -96,13 +128,15 @@ let backgroundedAt = 0;
 function onForeground() {
   if (inForeground) return; // visibilitychange and appStateChange both fire
   inForeground = true;
+  away = false;
   const userId = activeUserId;
   if (!userId) return;
+  waitForQuiet();
 
   // The demo client has no realtime socket.
   const realtime = (supabase as { realtime?: typeof supabase.realtime }).realtime;
-  const away = Date.now() - backgroundedAt;
-  if (realtime && (away > 5_000 || !realtime.isConnected())) {
+  const gone = Date.now() - backgroundedAt;
+  if (realtime && (gone > 5_000 || !realtime.isConnected())) {
     const gen = ++generation;
     void closeAll().finally(() => {
       if (gen !== generation || activeUserId !== userId) return;
@@ -120,6 +154,7 @@ function onForeground() {
 function onBackground() {
   if (!inForeground) return;
   inForeground = false;
+  clearTimeout(awayTimer);
   backgroundedAt = Date.now();
   channels.forEach((ch) => void ch.untrack().catch(() => {}));
 }
@@ -127,6 +162,7 @@ function onBackground() {
 function bindLifecycle() {
   if (lifecycleBound || typeof document === 'undefined') return;
   lifecycleBound = true;
+  onTouch(onTouched);
 
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') onForeground();
@@ -148,6 +184,8 @@ export function initPresence(userId: string) {
 
   activeUserId = userId;
   inForeground = typeof document === 'undefined' || document.visibilityState !== 'hidden';
+  away = false;
+  waitForQuiet();
   const gen = ++generation;
 
   // Switching users: the old channels must be gone first, or
@@ -180,6 +218,8 @@ export function refreshPresenceBands() {
 export function cleanupPresence() {
   generation += 1;
   activeUserId = null;
+  away = false;
+  clearTimeout(awayTimer);
   channels.forEach((ch) => void ch.untrack().catch(() => {}));
   void closeAll();
   globalOnlineUserIds.clear();

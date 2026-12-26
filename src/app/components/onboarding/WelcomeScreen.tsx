@@ -227,7 +227,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   type="button"
                   onClick={closeSheet}
                   aria-label={t('Close')}
-                  className="w-9 h-9 rounded-full border-[1.5px] border-foreground flex items-center justify-center active:scale-[var(--press-scale)] transition-transform"
+                  className="w-9 h-9 shrink-0 rounded-full border-[1.5px] border-foreground flex items-center justify-center active:scale-[var(--press-scale)] transition-transform"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -260,15 +260,15 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                 >
                   {t('Join')}
                 </PillButton>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between">
                   {onFindInviteByEmail ? (
-                    <PillButton variant="ghost" size="sm" fullWidth={false} onClick={onFindInviteByEmail} className="text-accent -ml-3">
+                    <PillButton variant="ghost" size="sm" fullWidth={false} onClick={onFindInviteByEmail} className="-ml-3">
                       {t('No code? Find my invite by email')}
                     </PillButton>
                   ) : (
                     <span />
                   )}
-                  <PillButton variant="ghost" size="sm" fullWidth={false} onClick={closeSheet} className="-mr-3">
+                  <PillButton variant="ghost" size="sm" fullWidth={false} onClick={closeSheet} className="ml-auto -mr-3">
                     {t('Cancel')}
                   </PillButton>
                 </div>

@@ -77,6 +77,28 @@ async function expectSongChords(app: App, song: string, line: RegExp) {
   await expect(sheet).toContainText(line);
 }
 
+/**
+ * The Stage manager card's two warnings (the speaker, a song that can't play). With room, both in full;
+ * on a phone or the Duo in short words, the first one on the card and all of them, in full, one tap away.
+ */
+const readWarnings = async (app: App, bar: Locator) => {
+  const full = app.t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.');
+  const small = isLaptop() || (await app.page.evaluate(() => matchMedia('(max-width: 599px), (max-height: 700px)').matches));
+  if (!small) {
+    await expect(bar.getByRole('alert').filter({ hasText: full })).toBeVisible();
+    await expect(bar.getByRole('alert').filter({ hasText: /can’t be played/ })).toBeVisible();
+    return;
+  }
+  const line = bar.getByRole('button', { name: app.t('Sound from this device. Plug in the mixer.') });
+  await expect(line).toBeInViewport({ ratio: 1 });
+  expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the warning is cut').toBe(true);
+  await line.click();
+  const sheet = app.page.getByRole('dialog', { name: app.t('Stage manager'), exact: true }).filter({ hasText: full }).last();
+  await expect(sheet).toContainText(/can’t be played/);
+  await sheet.getByRole('button', { name: app.t('Close') }).first().click();
+  await expect(sheet).toBeHidden();
+};
+
 for (const role of ['admin', 'member'] as const) {
   test.describe(`Rehearsal live mode as ${role}`, () => {
     test.use({ role, autoOpen: false });
@@ -484,9 +506,8 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await (await liveControl(app, stage, 'Stage manager: play audio here')).click();
     await regiaBackToAdmin(app);
     const bar = stage.getByRole('region', { name: app.t('Stage manager') });
-    await expect(bar.getByText(app.t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.'))).toBeAttached();
     // The first song's dead link is found while the set downloads: the bar says so on its own.
-    await expect(bar.getByRole('alert').filter({ hasText: /can’t be played/ })).toBeAttached();
+    await readWarnings(app, bar);
     await openSetlistView(app);
     const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in|next)/ });
     for (const i of [0, 1, 2]) await expect(rowPlays.nth(i)).toBeInViewport({ ratio: 1 });
@@ -494,7 +515,13 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     const third = (await rowPlays.nth(2).boundingBox())!;
     const transport = (await stage.getByRole('button', { name: app.t('Next song') }).filter({ visible: true }).last().boundingBox())!;
     expect(third.y + third.height, 'the third row lies over the controls').toBeLessThanOrEqual(transport.y);
-    // Play and Stop stay on screen too, and the warnings can still be read (they scroll).
+    // A song that can't play says why from its own row.
+    await stage.getByRole('button', { name: /^Why “.*” can’t be played$/ }).first().click();
+    const why = app.page.getByRole('dialog').filter({ hasText: /can’t be downloaded/ }).last();
+    await expect(why).toBeVisible();
+    await why.getByRole('button', { name: app.t('Close') }).click();
+    await expect(why).toBeHidden();
+    // Play and Stop stay on screen too.
     await expect(bar.getByRole('button', { name: app.t('Stop') })).toBeInViewport({ ratio: 1 });
     await app.check('Stage, Regia bar with speaker warning and audio error, three rows');
   });
@@ -539,8 +566,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await regiaBackToAdmin(app);
     const bar = app.page.getByRole('region', { name: app.t('Stage manager'), exact: true }).filter({ visible: true });
     await expect(bar).toHaveCount(1);
-    await expect(bar.getByText(speaker)).toBeAttached();
-    await expect(bar.getByRole('alert').filter({ hasText: /can’t be played/ })).toBeAttached();
+    await readWarnings(app, bar);
     await app.settle();
 
     // The Laptop pose's hinge (e2e/support/devices.ts, duo-laptop): nothing to tap may sit on it.
@@ -573,9 +599,8 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     };
     // Every control, as it opens: no scrolling to find them.
     for (const [what, loc] of Object.entries(controls)) await check(what, loc);
-    // The warnings can be read (scrolled to if the screen is short), and the controls stay put.
-    for (const alert of [bar.getByText(speaker), bar.getByRole('alert').filter({ hasText: /can’t be played/ })]) {
-      await alert.evaluate((el) => el.scrollIntoView({ block: 'nearest' }));
+    // The warnings the card shows are whole, over nothing and under nothing: no scrolling to read them either.
+    for (const alert of await bar.getByRole('alert').all()) {
       await check(`"${((await alert.textContent()) ?? '').slice(0, 30)}…"`, alert);
       for (const [what, loc] of Object.entries(controls)) await check(`${what} (warning in view)`, loc);
     }

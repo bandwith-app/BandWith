@@ -125,7 +125,7 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
       expect(within(column()).getByRole('button', { name: 'Cue Harbor Lights' })).not.toHaveTextContent('4:05');
       expect(within(column()).queryByRole('alert')).toBeNull();
       const pane = within(layer()).getByRole('region', { name: 'Song' });
-      expect(within(pane).getByRole('alert')).toHaveTextContent('Plug in the cable');
+      expect(within(pane).getByRole('alert')).toHaveTextContent('Sound from this device. Plug in the mixer.');
       expect(within(pane).getByText('4:05')).toBeTruthy();
     } finally {
       size(was[0], was[1]);
@@ -174,7 +174,7 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     localStorage.setItem('bw-regia-full-v1', '0');
     render(stage(r));
     const card = screen.getByRole('region', { name: 'Stage manager' });
-    expect(within(card).getByText(said)).toHaveAttribute('role', 'status');
+    expect(within(card).getByText(said).closest('[role]')).toHaveAttribute('role', 'status');
     fireEvent.click(within(card).getByRole('button', { name: 'Play it by hand' }));
     expect(r.toggle).toHaveBeenCalledTimes(2);
   });

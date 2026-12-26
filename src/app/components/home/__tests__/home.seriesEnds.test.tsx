@@ -18,7 +18,6 @@ const handlers = (over: Partial<YourTurnHandlers> = {}): YourTurnHandlers => ({
   onPay: vi.fn(),
   onVote: vi.fn(),
   onBuildPoll: vi.fn(),
-  onFollowUp: vi.fn(),
   onPractise: vi.fn(),
   ...over,
 });

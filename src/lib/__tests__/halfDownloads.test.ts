@@ -23,9 +23,12 @@ interface Answer {
   /** Asked for its size, a page answers (Drive's notice, a Wi-Fi sign-in). */
   page?: boolean;
 }
+/** Free on the phone, as the app's own plugin says it. */
+const phone = vi.hoisted(() => ({ free: 9e9 }));
 const net = vi.hoisted(() => ({ answer: ((_url: string) => ({})) as (url: string) => Answer, got: [] as string[], asked: [] as string[] }));
 
 vi.mock('@capacitor/core', () => ({
+  registerPlugin: () => ({ room: async () => ({ bytes: phone.free }) }),
   Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android', convertFileSrc: (u: string) => u.replace('file://', 'https://localhost/_capacitor_file_') },
   CapacitorHttp: {
     request: async () => {
@@ -339,6 +342,30 @@ describe('The same for what the live pack keeps', () => {
     net.answer = () => ({ bytes: whole });
     expect(await p.downloadPackFile('me', chart)).toMatchObject({ path: 'live-pack/me/f1-chart.pdf' });
     expect(disk.get(at)!.length).toBe(whole.length);
+  });
+
+  it('a 20 MB score, as big as one can be uploaded, comes down whole', async () => {
+    const p = await pack();
+    const scan = new Uint8Array(20 * 1024 * 1024).fill(7);
+    net.answer = () => ({ bytes: scan });
+    expect(await p.downloadPackFile('me', chart)).toMatchObject({ path: 'live-pack/me/f1-chart.pdf' });
+    expect(disk.get(at)!.length).toBe(scan.length);
+  });
+
+  it('the phone is full: said as that, whatever words the system used; a lost signal is not', async () => {
+    const p = await pack();
+    const room = await import('../deviceRoom');
+    const scan = new Uint8Array(20 * 1024 * 1024).fill(7);
+    const from = Date.now();
+    phone.free = 9e9;
+    net.answer = () => ({ bytes: scan, after: 1000, then: 'drops' });
+    expect(await p.downloadPackFile('me', chart)).toBeNull();
+    expect(room.deviceFullSince(from)).toBe(false);
+    phone.free = 12 * 1024 * 1024;
+    expect(await p.downloadPackFile('me', chart)).toBeNull();
+    expect(room.deviceFullSince(from)).toBe(true);
+    expect([...disk.keys()]).toEqual([]);
+    phone.free = 9e9;
   });
 
   it('killed in the middle: the file is not there, and what is left is among those no pack uses (they go at launch)', async () => {

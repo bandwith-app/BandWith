@@ -5,6 +5,7 @@ import { JSDOM } from 'jsdom';
 import { SCORES_LIVE } from '../src/content/site';
 import { englishPage } from '../tools/pages';
 import { sheetMusicApp } from '../src/content/guides/sheetMusicApp';
+import { PAGE_SIZE } from '../../src/lib/songPage/pageLook';
 import { MOST_PAGES } from '../../src/lib/pages/paper';
 import { makeTranslator, translateTree } from '../src/i18n/translate';
 
@@ -35,5 +36,18 @@ describe('sheet music on the site', () => {
     expect(t.querySelector('#not')!.textContent).toMatch(/doesn’t read a photo into notes[\s\S]*doesn’t write music[\s\S]*doesn’t change a PDF’s key/);
     expect(t.querySelector('a[href^="https://forscore.co/"]')).not.toBeNull();
     expect(t.textContent).toContain(`up to ${MOST_PAGES} pages`);
+  });
+});
+
+describe('what a page on the stand does', () => {
+  const text = body(false).textContent!;
+  it('dark pages are turned on by hand, and the size lasts while the pages are open', () => {
+    expect(text).toMatch(/Turn on Dark pages/);
+    expect(text).toMatch(/up to three times larger while they’re open/);
+    expect(PAGE_SIZE.max).toBe(3);
+  });
+  it('the scores of the week stay on the device after one yes, and no limit is named for it', () => {
+    expect(text).toMatch(/say yes once and the scores of your next seven days/);
+    expect(text).not.toMatch(/\b5 MB/);
   });
 });

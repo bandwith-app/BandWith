@@ -68,6 +68,10 @@ describe('words that are never cut', () => {
     expect(css).toMatch(/\.bw-large-text \[data-field-hint\] \{[^}]*font-size: max\(18px \/ var\(--bw-text-scale\), 13px\) !important;[^}]*white-space: normal;/);
     // A search: its everyday size, not half the field's ("Search songs" was 13 px).
     expect(css).toContain('font-size: calc(max(1em, 16px) / var(--bw-text-scale));');
+    // Welcome: its buttons right under the title, the text after them. A band's name whole where it is chosen.
+    expect(css).toMatch(/\.bw-large-text \.bw-welcome-cta \{\s*order: 1;/);
+    expect(css).toMatch(/\.bw-large-text \[data-band-name\] \{\s*white-space: normal;/);
+    expect(css).toMatch(/\.bw-picker \.bw-h3\.truncate\[aria-live\] \{\s*white-space: normal;/);
     // "SOUNDCHECK" whole, on a second line.
     expect(css).toMatch(/\.bw-large-text \[data-time-label\] \{[^}]*white-space: normal;[^}]*overflow: visible;/);
   });

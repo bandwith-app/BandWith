@@ -2606,7 +2606,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   /** Under the page, or under the preview beside it: what is still missing, never in the way (only the day is needed), then Create. */
   const renderCreate = () => (
     <>
-      <AboveButton>
+      <AboveButton stay={dateNudge && !details.date}>
       {!details.date ? (
         <p
           role={dateNudge ? 'alert' : undefined}

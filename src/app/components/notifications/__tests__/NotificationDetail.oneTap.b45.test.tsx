@@ -45,6 +45,18 @@ describe('115: Going answers in one tap', () => {
     expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'confirmed');
   });
 
+  it('with the phone’s text enlarged the answer just given is said where the buttons were', async () => {
+    document.body.classList.add('bw-large-text');
+    try {
+      render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[]} calendarEvents={[]} onOpenRSVP={vi.fn()} onQuickAnswer={vi.fn(async () => true)} />);
+      fireEvent.click(screen.getByRole('button', { name: "I'm in" }));
+      const change = await screen.findByRole('button', { name: 'Change' });
+      expect(change.parentElement!.contains(screen.getByTestId('rsvp-answer'))).toBe(true);
+    } finally {
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   it('another date the same day: the sheet opens instead (it shows the conflict)', () => {
     const onOpenRSVP = vi.fn();
     const onQuickAnswer = vi.fn(async () => true);

@@ -11,6 +11,7 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { holdDay } from '@/lib/dateHolds';
 import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
+import { quoteStateText, quoteStepLabel } from '@/lib/quoteTurn';
 import type { OwingClient } from '@/lib/moneyOverview';
 import { askWord } from '@/app/components/money/useAskClient';
 import type { ContextTone } from '@/app/components/bw/Screen';
@@ -53,9 +54,8 @@ export interface YourTurnHandlers {
   onReviewSuggestions?: () => void;
   /** A client late to pay (admins): the same sheet as in Money. */
   onAskClient?: (client: OwingClient) => void;
-  onFollowUp: (quoteId: string) => void;
   onPractise: (songId: string, title?: string | null) => void;
-  /** 246: an accepted quote, to make its gig (admins). */
+  /** The quote itself (admins): the same place its row in Quotes opens. */
   onOpenQuote?: (quoteId: string) => void;
   /** 246: "Got it" on a confirmed date (members). */
   onAckDate?: (quoteId: string) => void;
@@ -150,16 +150,6 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         tone: 'danger',
         action: t('Try again'),
         onAction: () => h.onTellAdmins?.(),
-      };
-    case 'accepted':
-      return {
-        icon: <FileText />,
-        kind: t('Quote accepted – create the gig'),
-        title: item.client || item.title || t('Untitled Event'),
-        meta: shortDate(item.date),
-        tone: 'quote',
-        action: t('Create gig'),
-        onAction: () => h.onOpenQuote?.(item.quoteId),
       };
     case 'confirmed':
       return {
@@ -400,26 +390,6 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         action: t('Extend'),
         onAction: () => h.onOpenResidency?.(item.seriesId),
       };
-    case 'question':
-      return {
-        icon: <MessageCircle />,
-        kind: t('Asked you a question'),
-        title: item.title || item.client || t('Quote'),
-        meta: item.title ? item.client : '',
-        tone: 'quote',
-        action: t('Reply'),
-        onAction: () => h.onFollowUp(item.quoteId),
-      };
-    case 'quoteChanged':
-      return {
-        icon: <Send />,
-        kind: t('Changed, client not told'),
-        title: item.title || item.client || t('Quote'),
-        meta: item.title ? item.client : '',
-        tone: 'quote',
-        action: t('Send the update'),
-        onAction: () => h.onFollowUp(item.quoteId),
-      };
     case 'suggestions':
       return {
         icon: <ListMusic />,
@@ -430,16 +400,25 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         action: t('Open', { context: 'verb' }),
         onAction: () => h.onReviewSuggestions?.(),
       };
-    case 'quote':
+    case 'quote': {
+      // The Quotes list's own words, state and button (lib/quoteTurn).
+      const { state, step } = item.turn;
+      const title = item.title || item.client || t('Quote');
       return {
-        icon: <FileText />,
-        kind: t('Quote: no reply'),
-        title: item.client || item.title || t('Quote'),
-        meta: t('{count} days', { count: item.days }),
+        icon: state === 'question' ? <MessageCircle /> : state === 'balance_due' ? <Wallet /> : step === 'match' || step === 'renew' ? <Calendar /> : step === 'gig' ? <FileText /> : <Send />,
+        kind: quoteStateText(state, t),
+        title,
+        meta: [
+          item.owed ? gigMoney(item.owed.due, item.owed.currency ?? undefined) : '',
+          item.client !== title ? item.client : '',
+          step === 'remind' && item.sentAt ? t('sent {date}', { date: dateName(new Date(item.sentAt), { month: 'short', day: 'numeric' }) }) : shortDate(item.date),
+        ].filter(Boolean).join(' · '),
         tone: 'quote',
-        action: t('Follow up'),
-        onAction: () => h.onFollowUp(item.quoteId),
+        action: quoteStepLabel(item.turn, t) ?? t('Open', { context: 'verb' }),
+        // The balance opens its sheet, as its button in Quotes does; the others open the quote, its next step in front.
+        onAction: () => (item.owed && h.onAskClient ? h.onAskClient(item.owed) : h.onOpenQuote?.(item.quoteId)),
       };
+    }
     case 'practise':
       return {
         icon: <Music />,
@@ -475,7 +454,7 @@ const leadOf = (item: TurnItem): Lead => {
     case 'hold':
     case 'confirmed':
     case 'untold':
-    case 'accepted':
+    case 'quote':
     case 'payout':
     case 'received':
     case 'unconfirmed':
@@ -490,7 +469,7 @@ const leadOf = (item: TurnItem): Lead => {
 };
 /** The amount a row is about, when money is what waits. */
 const amountOf = (item: TurnItem): string | null =>
-  item.kind === 'payout' || item.kind === 'unconfirmed' ? gigMoney(item.total, item.currency) : item.kind === 'received' ? gigMoney(item.amount, item.currency) : item.kind === 'owing' ? gigMoney(item.client.due, item.client.currency ?? undefined) : null;
+  item.kind === 'payout' || item.kind === 'unconfirmed' ? gigMoney(item.total, item.currency) : item.kind === 'received' ? gigMoney(item.amount, item.currency) : item.kind === 'owing' ? gigMoney(item.client.due, item.client.currency ?? undefined) : item.kind === 'quote' && item.owed ? gigMoney(item.owed.due, item.owed.currency ?? undefined) : null;
 
 const RowLead: React.FC<{ lead: { day: string } }> = ({ lead }) => {
   const d = parseLocalDate(lead.day);
@@ -563,12 +542,14 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   const lead = strong ? leadOf(item) : null;
   const large = !!strong && !calm && first && (!!lead || !!amountOf(item));
   // The payout's button has three words: beside the amount, under the name; under the amount too where that has no room (German at 360).
-  const under = strong && !large && item.kind === 'payout' && isAdmin;
+  // So do a quote's longer ones ("Send with a new date"), or the state and the name go in pieces.
+  const longStep = item.kind === 'quote' && ['update', 'renew', 'match', 'balance'].includes(item.turn.step ?? '');
+  const under = strong && !large && ((item.kind === 'payout' && isAdmin) || longStep);
   const meta = withoutDay(row.meta, lead);
   const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={strong ? { ...row, meta: under ? '' : meta } : row} lead={lead} />;
   if (row.ask || row.body) {
     return (
-      <li {...card} className={cn('flex flex-col @min-[560px]:flex-row @min-[560px]:items-center', large ? 'p-5 gap-4' : strong ? 'px-5 pt-3 gap-3 pb-4' : 'px-4 pt-3 gap-3 pb-4')} data-turn={item.kind}>
+      <li {...card} className={cn('flex flex-col @min-[560px]:flex-row @min-[560px]:items-center', large ? 'p-5 gap-4' : strong ? 'px-5 pt-3 gap-3 pb-4' : 'px-4 pt-3 gap-3 pb-4')} data-turn={item.kind} data-state={item.kind === 'quote' ? item.turn.state : undefined}>
         <button
           type="button"
           data-card-primary
@@ -597,7 +578,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
     );
   }
   return (
-    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-2' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind} {...(lit === undefined ? {} : spot('todo', undefined, lit))}>
+    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-2' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind} data-state={item.kind === 'quote' ? item.turn.state : undefined} {...(lit === undefined ? {} : spot('todo', undefined, lit))}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
       {/* The payout's button has three words: on a phone it goes under the amount, not beside a name cut in two. */}
       <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', item.kind === 'payout' && isAdmin && !strong ? 'basis-[17rem]' : large || under ? 'basis-full' : 'basis-[min-content]')}>

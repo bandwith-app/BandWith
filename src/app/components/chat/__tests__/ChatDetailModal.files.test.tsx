@@ -57,7 +57,6 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: new Proxy({}, { get: () => () => b }), getSafeUser: async () => ({ data: { user: who.id ? { id: who.id } : null } }) };
 });
 vi.mock('@/lib/services/notifications', () => ({ markChatNotificationsAsRead: vi.fn() }));
-vi.mock('@/lib/services/activeChatTracker', () => ({ setActiveChat: vi.fn() }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/services/presence', () => ({ useOnlinePresence: () => new Set<string>() }));
 const store = vi.hoisted(() => ({

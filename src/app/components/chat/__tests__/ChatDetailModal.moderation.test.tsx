@@ -22,7 +22,6 @@ vi.mock('@/lib/supabase', () => {
 });
 vi.mock('@/lib/services/chatFileStorage', () => ({ uploadChatFile: upload, removeChatFile: vi.fn(), chatFileUrl: vi.fn() }));
 vi.mock('@/lib/services/notifications', () => ({ markChatNotificationsAsRead: vi.fn(), sendPushToUsers: vi.fn() }));
-vi.mock('@/lib/services/activeChatTracker', () => ({ setActiveChat: vi.fn() }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/services/presence', () => ({ useOnlinePresence: () => new Set<string>() }));
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;

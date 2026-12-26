@@ -23,6 +23,7 @@ import { cn } from '@/app/components/ui/utils';
 import { Switch } from '@/app/components/ui/switch';
 import { useT } from '@/lib/i18n';
 import { useKeepAwake } from '@/lib/posture';
+import { useHoldSound } from '@/lib/liveMode';
 import { haptic } from '@/lib/haptics';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
@@ -34,7 +35,7 @@ import type { Meter } from '@/lib/meter';
 import type { SongChart } from '@/lib/ireal';
 import type { TempoSegment } from '@/lib/tempoMap';
 import { barsPerLineEstimate, moveLines, msOfTicks, TAP_START, tapLines, tapReducer, timingFromLineBars, timingFromTaps } from '@/lib/syncLines';
-import { draftFor, draftKeyOf, keepAsking, writeDraft, type SyncDraft } from '@/lib/syncLinesDraft';
+import { draftFor, draftKeyOf, writeDraft, type SyncDraft } from '@/lib/syncLinesDraft';
 import { MoveLines } from './MoveLines';
 import { clockMs } from './TempoMapSheet';
 
@@ -101,9 +102,6 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   const [{ draft, asked }] = React.useState(() => draftFor(songId, lyrics, recording, picked));
   /** Lines tapped in the app before, which didn't say on which recording: null, none or answered. */
   const [before, setBefore] = React.useState(asked);
-  React.useEffect(() => {
-    if (before) keepAsking(songId, lyrics);
-  }, [before, songId, lyrics]);
   /** The copy that didn't say its recording: gone once it is in this one's, or answered about. */
   const dropBefore = React.useCallback(() => {
     if (recording && !before) writeDraft(draftKeyOf(songId, lyrics), null);
@@ -386,6 +384,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   useFocusTrap(deckRef, laptop);
 
   const tapping = mode === 'tap' && !!trackUrl && !trackFailed;
+  useHoldSound(playing && tapping); // no notification over the track
   // Tap along picked while the track can't be played: only the message.
   const tapUnavailable = mode === 'tap' && trackFailed;
   const pickTab = (v: Mode) => {

@@ -1,4 +1,7 @@
 import { getSongs, getSetlists, getSetlistSongIds, type Song, type Setlist } from '@/lib/services/songs';
+import { readRepertoire } from '@/lib/offline/repertoire';
+import { firstKeys } from '@/lib/services/rehearsalSubs';
+import { sessionUserId } from '@/lib/sessionUser';
 
 export interface RehearsalLibrary {
   songs: Song[];
@@ -26,7 +29,8 @@ export function rehearsalRows(data: {
  * Songs and setlists for the rehearsal wizard. It shows titles, durations and
  * genres only, so songs come without lyrics/charts/notes, and the setlists'
  * running orders come from one ids-only query instead of one full setlist
- * (with every song's lyrics) per setlist (Supabase egress).
+ * (with every song's lyrics) per setlist (Supabase egress). What can't be read (no signal) comes from the
+ * repertoire kept on the device.
  */
 export async function loadRehearsalLibrary(bandId: string): Promise<RehearsalLibrary> {
   const [songsRes, setlistsRes] = await Promise.all([
@@ -34,9 +38,15 @@ export async function loadRehearsalLibrary(bandId: string): Promise<RehearsalLib
     getSetlists(bandId),
   ]);
   const setlists = setlistsRes.data ?? [];
-  const { data: ids, keys } = await getSetlistSongIds(setlists.map((s) => s.id));
+  const { data: ids, keys, error } = await getSetlistSongIds(setlists.map((s) => s.id));
+  const kept = !songsRes.data || !setlistsRes.data || error ? await readRepertoire(await sessionUserId().catch(() => null), bandId) : null;
   return {
-    songs: songsRes.data ?? [],
-    setlists: setlists.map((setlist) => ({ setlist, songIds: ids.get(setlist.id) ?? [], keys: keys?.get(setlist.id) })),
+    songs: songsRes.data ?? kept?.songs.filter((s) => s.status !== 'archived') ?? [],
+    setlists: (setlistsRes.data ?? kept?.setlists ?? []).map((setlist) => {
+      const rows = setlistsRes.data && !error ? undefined : kept?.setlists.find((s) => s.id === setlist.id)?.rows;
+      return rows
+        ? { setlist, songIds: rows.map((r) => r.song_id), keys: firstKeys(rows) }
+        : { setlist, songIds: ids.get(setlist.id) ?? [], keys: keys?.get(setlist.id) };
+    }),
   };
 }

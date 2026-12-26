@@ -77,14 +77,14 @@ describe('quote reminders (246)', () => {
 
 describe('Your turn with a quote accepted (246)', () => {
   const base = { today: '2026-12-15', userId: 'u1', events: [] };
-  it('admins: "create the gig" first of all', () => {
+  it('admins: "Accepted, no gig yet" first of all', () => {
     const items = yourTurn({
       ...base,
       isAdmin: true,
       accepted: [{ quoteId: 'q2', client: 'Riverside Events', date: '2027-01-04' }],
       polls: [{ id: 'p1', status: 'proposed', created_by: 'u2' }],
     });
-    expect(items.map((i) => i.kind)).toEqual(['accepted', 'proposal']);
+    expect(items).toMatchObject([{ kind: 'quote', quoteId: 'q2', turn: { state: 'no_gig', step: 'gig' } }, { kind: 'proposal' }]);
   });
 
   it('members: "Date confirmed" first, and the possible gig of that date is gone', () => {

@@ -91,6 +91,25 @@ export function resolveStartCue(song: unknown, override: unknown): StartCue | nu
   return isEmpty(out) ? null : out;
 }
 
+/** The chords in a few words moved, whatever stands between them ("E, G", "E,G", "E-G", "(E)", "E | G"); the words stay. */
+function moveChords(text: string, by: number, flats: boolean): string {
+  const plain = (x: string) => x.replace(/♭/g, 'b').replace(/♯/g, '#');
+  const isChord = (x: string) => isChordToken(plain(x));
+  const moved = (x: string) => (isChord(x) ? transposeChord(plain(x), by, flats) : x);
+  return text.replace(/\S+/g, (run) =>
+    isChord(run)
+      ? moved(run)
+      : run
+          .split(/([,;:.|·>→–—()[\]]+)/)
+          .map((piece) => {
+            // "E-G", but not "E-Bow": a hyphen or a slash may be inside a name.
+            const parts = piece.split(/([-/+]+)/);
+            return isChord(piece) || parts.some((x, i) => i % 2 === 0 && !isChord(x)) ? moved(piece) : parts.map(moved).join('');
+          })
+          .join(''),
+  );
+}
+
 /**
  * The cue as it is played in this setlist: its chord follows the setlist's key (330) and `mine`, this reader's own
  * on top, with the song's chords. Both cues, the song's and the setlist's, are kept in the song's own key, so a
@@ -102,7 +121,7 @@ export function playedCue(song: { key?: string | null; ownKey?: string | null; s
   const by = foldSemitones(setShift(song.key, own) + mine);
   if (!cue?.first || !by) return cue;
   const flats = prefersFlats(own, by);
-  return { ...cue, first: cue.first.replace(/\S+/g, (word) => { const chord = word.replace(/♭/g, 'b').replace(/♯/g, '#'); return isChordToken(chord) ? transposeChord(chord, by, flats) : word; }) };
+  return { ...cue, first: moveChords(cue.first, by, flats) };
 }
 
 /** The first chord played (prefills "first chord or note"). */

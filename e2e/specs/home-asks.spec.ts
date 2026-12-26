@@ -80,7 +80,7 @@ test.describe('admin', () => {
 
   test('@smoke a client’s question and the songs to review are on Home; the quote opens on the question', async ({ app }) => {
     const more = turn(app).getByRole('button', { name: new RegExp(`^${app.t('{count} more', { count: '\\d+' })}$`) });
-    await expect(turn(app).locator('[data-turn="question"]')).toContainText('Year-end gala');
+    await expect(turn(app).locator('[data-turn="quote"][data-state="question"]')).toContainText('Year-end gala');
     if (await more.isVisible()) await more.click();
     await expect(turn(app).locator('[data-turn="suggestions"]')).toContainText(app.t('{count} to review', { count: 3 }));
     await app.check('Home, a client asked something');

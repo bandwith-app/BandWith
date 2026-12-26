@@ -529,7 +529,7 @@ const basics: AreaModule = {
           type: "table",
           head: ["Section", "Admin", "Member"],
           rows: [
-            ["**Your turn**", "What waits on you: your answers to gigs and rehearsals, possible gigs, payouts due after a show, rehearsal polls and proposals, musicians who haven't answered, quotes with no reply, to-dos given to you and songs to practice", "Your answers to gigs and rehearsals, possible gigs, what you are owed, rehearsal polls to vote on, to-dos given to you and songs to practice"],
+            ["**Your turn**", "What waits on you: your answers to gigs and rehearsals, possible gigs, payouts due after a show, rehearsal polls and proposals, musicians who haven't answered, quotes waiting for you or for a reminder, to-dos given to you and songs to practice", "Your answers to gigs and rehearsals, possible gigs, what you are owed, rehearsal polls to vote on, to-dos given to you and songs to practice"],
             ["**Next up**", "The next gig or rehearsal: date, times, place, load-in and soundcheck. For a gig, also who is in and how ready the show is", "The next gig or rehearsal: date, times, place, load-in and soundcheck, with your own fee"],
             ["**Coming up**", "Up to 3 events after that; gigs show the band fee", "Up to 3 events after that; gigs show your own fee"],
             ["**Drafts**", "Your unfinished gigs, rehearsals and quotes ([[drafts]])", "Not shown"],
@@ -542,7 +542,7 @@ const basics: AreaModule = {
           type: "table",
           head: ["Line", "Who sees it", "Its button"],
           rows: [
-            ["**Quote accepted – create the gig**", "Admins, when a client accepts a quote, until its gig is made", "**Create gig** opens the quote"],
+            ["**Accepted, no gig yet**, **Accepted, gig not confirmed**", "Admins, when a client accepts a quote, until its gig is confirmed", "**Create gig** or **Confirm gig** opens the quote"],
             ["**Date confirmed**", "Members not on its lineup, when a quote's gig is confirmed: the band, the day, the time and the place", "**Got it** takes the line away, on all your devices"],
             ["**Are you in?**", "Everyone on the line-up who hasn't answered yet", "**Answer** opens the gig or rehearsal"],
             ["**Possible gig**", "Musicians asked to keep a date free who haven't answered", "**Answer** opens the card with **I'm free** and **I can't**"],
@@ -556,7 +556,8 @@ const basics: AreaModule = {
             ["**Rehearsal proposal**", "Admins", "**Build poll** opens the poll builder"],
             ["**{count} to-dos**", "Whoever was given to-dos on a gig or rehearsal: one line per event, with the to-do itself when there is only one, and when it is due", "**Open** opens the event at the to-do"],
             ["**{name} hasn't answered**", "Admins, for band events in the next 14 days", "**Open** opens the event"],
-            ["**Quote: no reply**", "Admins, 3 days after a quote was sent or viewed", "**Follow up** opens the quotes"],
+            ["Any other quote under **Your turn** in Quotes: a question, a change the client was not told about, a gig on another date or time, a quote that expired, a link turned off, a balance to ask for", "Admins, with the same words and the same button as in Quotes ([[quotes-overview]])", "Opens the quote"],
+            ["**Sent, not opened yet**, **Opened, no answer yet**", "Admins, when a client has been quiet for 3 days", "**Remind** opens the quote"],
             ["**To practice: …**", "Everyone with open rehearsal notes", "**Open** opens the song's page"],
           ],
         },

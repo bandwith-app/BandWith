@@ -522,7 +522,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Sezione", "Admin", "Membro"],
           rows: [
-            ["**Tocca a te**", "Quello che aspetta te: le tue risposte a gig e prove, i possibili gig, i pagamenti da fare dopo uno show, sondaggi e proposte di prova, i musicisti che non hanno risposto, i preventivi senza risposta, le cose da fare per te e i brani da studiare", "Le tue risposte a gig e prove, i possibili gig, quanto ti spetta, i sondaggi sulle prove da votare, le cose da fare per te e i brani da studiare"],
+            ["**Tocca a te**", "Quello che aspetta te: le tue risposte a gig e prove, i possibili gig, i pagamenti da fare dopo uno show, sondaggi e proposte di prova, i musicisti che non hanno risposto, i preventivi che aspettano te o un promemoria, le cose da fare per te e i brani da studiare", "Le tue risposte a gig e prove, i possibili gig, quanto ti spetta, i sondaggi sulle prove da votare, le cose da fare per te e i brani da studiare"],
             ["**A seguire**", "Il prossimo gig o la prossima prova: data, orari, luogo, carico e soundcheck. Per un gig, anche chi c’è e quanto è pronto lo show", "Il prossimo gig o la prossima prova: data, orari, luogo, carico e soundcheck, con il tuo compenso"],
             ["**In arrivo**", "Fino a 3 eventi successivi; i gig mostrano il compenso della band", "Fino a 3 eventi successivi; i gig mostrano il tuo compenso"],
             ["**Bozze**", "I tuoi gig, prove e preventivi non finiti ([[drafts]])", "Non visibile"],
@@ -535,7 +535,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Riga", "Chi la vede", "Il suo pulsante"],
           rows: [
-            ["**Preventivo accettato – crea il gig**", "Gli admin, quando un cliente accetta un preventivo, finché il gig non è creato", "**Crea gig** apre il preventivo"],
+            ["**Accettato, il gig non c’è ancora**, **Accettato, gig da confermare**", "Gli admin, quando un cliente accetta un preventivo, finché il gig non è confermato", "**Crea gig** o **Conferma gig** apre il preventivo"],
             ["**Data confermata**", "I membri fuori dalla sua formazione, quando il gig di un preventivo è confermato: la band, il giorno, l’orario e il luogo", "**Ho capito** toglie la riga, su tutti i tuoi dispositivi"],
             ["**Ci sei?**", "Chi è in formazione e non ha ancora risposto", "**Rispondi** apre il gig o la prova"],
             ["**Possibile gig**", "I musicisti a cui è stato chiesto di tenere libera una data e che non hanno risposto", "**Rispondi** apre la scheda con **Sono libero** e **Non posso**"],
@@ -549,7 +549,8 @@ const basics: AreaText = {
             ["**Proposta di prova**", "Admin", "**Crea sondaggio** apre la creazione del sondaggio"],
             ["**{count} cose da fare**", "Chi ha ricevuto cose da fare su un gig o una prova: una riga per evento, con la cosa da fare stessa quando è una sola, e quando scade", "**Apri** apre l’evento sulla cosa da fare"],
             ["**{name} non ha risposto**", "Admin, per gli eventi della band nei prossimi 14 giorni", "**Apri** apre l’evento"],
-            ["**Preventivo: nessuna risposta**", "Admin, 3 giorni dopo l’invio o l’apertura di un preventivo", "**Sollecita** apre i preventivi"],
+            ["Ogni altro preventivo sotto **Tocca a te** in Preventivi: una domanda, una modifica che il cliente non sa, un gig con un’altra data o ora, un preventivo scaduto, un link disattivato, un saldo da chiedere", "Admin, con le stesse parole e lo stesso pulsante di Preventivi ([[quotes-overview]])", "Apre il preventivo"],
+            ["**Inviato, non ancora aperto**, **Aperto, ancora nessuna risposta**", "Admin, quando un cliente non dice nulla da 3 giorni", "**Ricorda** apre il preventivo"],
             ["**Da studiare: …**", "Chi ha note di prova aperte", "**Apri** apre la pagina del brano"],
           ],
         },

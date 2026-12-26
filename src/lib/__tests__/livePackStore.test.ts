@@ -78,9 +78,6 @@ const files = vi.hoisted(() => ({
   gone: new Set<string>(),
   /** Removing a file really takes it off the device (hasPackFile then says no). */
   removeIsReal: false,
-  /** The stored band chart is over 5 MB (its HEAD says so). */
-  tooBig: false,
-  sizeChecks: 0,
   /** What is in the user's folder (downloads land here, removals take them off). */
   onDisk: new Set<string>(),
   /** hasPackFile waits for this (a slow file check on the phone). */
@@ -127,7 +124,6 @@ vi.mock('../livePackFiles', async (orig) => ({
     if (files.removeIsReal) paths.forEach((x) => files.gone.add(x));
   },
   packFileCut: async (f: { local?: { path: string } }) => !!f.local && files.cut.has(f.local.path),
-  packFileTooBig: async () => (files.sizeChecks++, files.tooBig),
   removePackFiles: async (fs: Array<{ local?: { path: string } }>) => {
     const paths = fs.filter((f) => f.local).map((f) => f.local!.path);
     files.removed.push(...paths);
@@ -147,7 +143,7 @@ vi.mock('../livePackFiles', async (orig) => ({
   },
 }));
 
-import { getCacheKey, getOfflineItem, setOfflineItem, syncCachedRoles, clearOfflineCache } from '../offline/storage';
+import { getCacheKey, getOfflineItem, removeOfflineItem, setOfflineItem, syncCachedRoles, clearOfflineCache } from '../offline/storage';
 import {
   deleteAllPacks,
   deletePack,
@@ -1478,27 +1474,55 @@ describe('the band chart in the pack (D-21)', () => {
     expect((await bandChartFromPacks(me, 'song1', chartRef))?.local?.path).toBe(at);
   });
 
-  it('a chart over 5 MB stays online only: not downloaded, the pack is still ready, checked once', async () => {
+  // 1.1.0 left a chart over 5 MB online only and said ready: the musician found out on stage (12-26).
+  it('a pack 1.1.0 called ready without a big chart isn’t; the chart comes down with the next refresh, by itself', async () => {
     files.available = true;
-    files.tooBig = true;
-    files.local = { path: 'live-pack/u1/chart-song1-paper-boats.pdf', directory: 'LIBRARY_NO_CLOUD' };
+    const at = packFilePath(me, bandChartFile('song1', chartRef));
+    files.local = { path: at, directory: 'LIBRARY_NO_CLOUD' };
     answers.setlist_songs = () => ({ data: [withChart()], error: null });
-    try {
-      await refreshPack({ userId: me, event: gig(), withFiles: true });
-      const p = await readPack(me, 'b1', 'e1');
-      expect(files.downloads).toBe(0);
-      expect(p?.bandCharts?.song1).toMatchObject({ big: true });
-      expect(p?.bandCharts?.song1?.local).toBeUndefined();
-      expect(isPackReady(p)).toBe(true);
-      // The next refresh remembers it: no second HEAD, still no download.
-      const checks = files.sizeChecks;
-      window.dispatchEvent(new Event('online'));
-      await refreshPack({ userId: me, event: gig(), withFiles: true });
-      expect(files.sizeChecks).toBe(checks);
-      expect(files.downloads).toBe(0);
-    } finally {
-      files.tooBig = false;
-    }
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    const k = packKey(me, 'b1', 'e1');
+    const then = (await getOfflineItem<any>(k))!;
+    then.bandCharts.song1 = { ...then.bandCharts.song1, big: true, local: undefined };
+    await setOfflineItem(k, then);
+    // Nothing of it is lost, and it is not said to be ready.
+    let p = await readPack(me, 'b1', 'e1');
+    expect(p?.songs).toHaveLength(1);
+    expect(isPackReady(p)).toBe(false);
+    files.downloads = 0;
+    // A copy of moments ago: the prefetch doesn't take it for fresh.
+    writeChoice(me, { auto: true, events: [], wifiOnly: false });
+    answers.events = () => ({ data: [{ id: 'e1', status: 'confirmed', event_date: inDays(3), is_recurring: false }], error: null });
+    await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events: [{ eventId: 'e1', bandId: 'b1', setlistId: 's1', date: inDays(3), eventType: 'gig', status: 'confirmed', row: gig() } as never], online: true });
+    expect(files.downloads).toBe(1);
+    p = await readPack(me, 'b1', 'e1');
+    expect(p?.bandCharts?.song1?.big).toBeUndefined();
+    expect(p?.bandCharts?.song1?.local?.path).toBe(at);
+    expect(isPackReady(p)).toBe(true);
+  });
+
+  it('a pack that lists a chart and has no file for it is never ready on a phone', async () => {
+    files.available = true;
+    files.local = { path: packFilePath(me, bandChartFile('song1', chartRef)), directory: 'LIBRARY_NO_CLOUD' };
+    answers.setlist_songs = () => ({ data: [withChart()], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    const k = packKey(me, 'b1', 'e1');
+    const { bandCharts: _gone, ...then } = (await getOfflineItem<any>(k))!;
+    await setOfflineItem(k, then);
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(false);
+  });
+
+  it('in a browser: ready only with the chart kept too, whatever the pack says', async () => {
+    const kept = `bw:${me}:b1:score_page:${chartRef}`;
+    answers.setlist_songs = () => ({ data: [withChart()], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    const k = packKey(me, 'b1', 'e1');
+    const { partial: _p, ...asReady } = (await getOfflineItem<any>(k))!;
+    await setOfflineItem(k, asReady);
+    await removeOfflineItem(kept);
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(false);
+    await setOfflineItem(kept, 'x');
+    expect(isPackReady(await readPack(me, 'b1', 'e1'))).toBe(true);
   });
 
   it('a chart 1.1.0 kept half downloaded comes down again; until it is here the pack isn’t ready and the old copy stays', async () => {
@@ -1825,7 +1849,7 @@ describe('H14: the setlist editor\'s rows never complete a pack', () => {
   });
 });
 
-describe('M7: the 5 MB cap is for band charts only', () => {
+describe('M7: my own big files come down too', () => {
   // Re-review 12-17: a pack an older build completed without my big file is not ready.
   it('a pack held with my file marked big and not on the device reads partial (prefetch completes it)', async () => {
     answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
@@ -1845,27 +1869,22 @@ describe('M7: the 5 MB cap is for band charts only', () => {
 
   it('my own 8 MB chart is downloaded with the pack; not here, the pack is not ready', async () => {
     files.available = true;
-    files.tooBig = true;
-    try {
-      answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
-      answers.song_personal_files = () => ({ data: [big], error: null });
-      // The download fails: not ready, not skipped.
-      files.local = null;
-      await refreshPack({ userId: me, event: gig(), withFiles: true });
-      let p = await readPack(me, 'b1', 'e1');
-      expect(files.downloads).toBe(1);
-      expect(p?.personal.song1.files[0].big).toBeUndefined();
-      expect(isPackReady(p)).toBe(false);
-      // It comes down: ready.
-      files.local = { path: 'live-pack/u1/f9-arrangement.pdf', directory: 'LIBRARY_NO_CLOUD' };
-      window.dispatchEvent(new Event('online'));
-      await refreshPack({ userId: me, event: gig(), withFiles: true });
-      p = await readPack(me, 'b1', 'e1');
-      expect(p?.personal.song1.files[0].local?.path).toBe('live-pack/u1/f9-arrangement.pdf');
-      expect(isPackReady(p)).toBe(true);
-    } finally {
-      files.tooBig = false;
-    }
+    answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
+    answers.song_personal_files = () => ({ data: [big], error: null });
+    // The download fails: not ready, not skipped.
+    files.local = null;
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    let p = await readPack(me, 'b1', 'e1');
+    expect(files.downloads).toBe(1);
+    expect(p?.personal.song1.files[0].big).toBeUndefined();
+    expect(isPackReady(p)).toBe(false);
+    // It comes down: ready.
+    files.local = { path: 'live-pack/u1/f9-arrangement.pdf', directory: 'LIBRARY_NO_CLOUD' };
+    window.dispatchEvent(new Event('online'));
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    p = await readPack(me, 'b1', 'e1');
+    expect(p?.personal.song1.files[0].local?.path).toBe('live-pack/u1/f9-arrangement.pdf');
+    expect(isPackReady(p)).toBe(true);
   });
 });
 

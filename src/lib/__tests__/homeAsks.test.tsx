@@ -73,7 +73,8 @@ describe('the question found at launch', () => {
       { kind: 'hold', id: 'b', eventId: 'e2' },
       { kind: 'vote', id: 'c', pollId: 'p1' },
       { kind: 'payout', id: 'd', eventId: 'e3' },
-      { kind: 'accepted', id: 'f', quoteId: 'q1' },
+      { kind: 'quote', id: 'f', quoteId: 'q1', turn: { step: 'gig' } },
+      { kind: 'quote', id: 'g', quoteId: 'q2', turn: { step: 'reply' } },
     ] as unknown as TurnItem[];
     expect([...askKeysOf(items)]).toEqual(['event:e1', 'series:s1', 'event:e2', 'poll:p1', 'quote:q1']);
   });

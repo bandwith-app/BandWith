@@ -522,7 +522,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Bereich", "Admin", "Mitglied"],
           rows: [
-            ["**Du bist dran**", "Was auf dich wartet: deine Antworten auf Gigs und Proben, mögliche Gigs, offene Auszahlungen nach einem Auftritt, Probenumfragen und Probenvorschläge, Musiker, die nicht geantwortet haben, Angebote ohne Antwort, Aufgaben für dich und Songs zum Üben", "Deine Antworten auf Gigs und Proben, mögliche Gigs, was dir zusteht, Probenumfragen, in denen du abstimmen sollst, Aufgaben für dich und Songs zum Üben"],
+            ["**Du bist dran**", "Was auf dich wartet: deine Antworten auf Gigs und Proben, mögliche Gigs, offene Auszahlungen nach einem Auftritt, Probenumfragen und Probenvorschläge, Musiker, die nicht geantwortet haben, Angebote, die auf dich oder eine Erinnerung warten, Aufgaben für dich und Songs zum Üben", "Deine Antworten auf Gigs und Proben, mögliche Gigs, was dir zusteht, Probenumfragen, in denen du abstimmen sollst, Aufgaben für dich und Songs zum Üben"],
             ["**Als Nächstes**", "Der nächste Gig oder die nächste Probe: Datum, Zeiten, Ort, Load-in und Soundcheck. Bei einem Gig auch, wer dabei ist und wie bereit die Show ist", "Der nächste Gig oder die nächste Probe: Datum, Zeiten, Ort, Load-in und Soundcheck, mit deiner eigenen Gage"],
             ["**Demnächst**", "Bis zu 3 Termine danach; Gigs zeigen die Band-Gage", "Bis zu 3 Termine danach; Gigs zeigen deine eigene Gage"],
             ["**Entwürfe**", "Deine unfertigen Gigs, Proben und Angebote ([[drafts]])", "Nicht angezeigt"],
@@ -535,7 +535,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Zeile", "Wer sie sieht", "Ihr Button"],
           rows: [
-            ["**Angebot angenommen – Gig erstellen**", "Admins, wenn ein Kunde ein Angebot annimmt, bis der Gig erstellt ist", "**Gig erstellen** öffnet das Angebot"],
+            ["**Angenommen, noch kein Gig**, **Angenommen, Gig nicht bestätigt**", "Admins, wenn ein Kunde ein Angebot annimmt, bis der Gig bestätigt ist", "**Gig erstellen** oder **Gig bestätigen** öffnet das Angebot"],
             ["**Termin bestätigt**", "Mitglieder außerhalb seiner Besetzung, wenn der Gig eines Angebots bestätigt ist: Band, Tag, Uhrzeit und Ort", "**Verstanden** nimmt die Zeile weg, auf all deinen Geräten"],
             ["**Bist du dabei?**", "Alle in der Besetzung, die noch nicht geantwortet haben", "**Antworten** öffnet den Gig oder die Probe"],
             ["**Möglicher Gig**", "Musiker, die sich einen Termin freihalten sollen und noch nicht geantwortet haben", "**Antworten** öffnet die Karte mit **Ich habe Zeit** und **Ich kann nicht**"],
@@ -549,7 +549,8 @@ const basics: AreaText = {
             ["**Probenvorschlag**", "Admins", "**Zur Umfrage** öffnet den Umfrage-Editor"],
             ["**{count} Aufgaben**", "Wer Aufgaben für einen Gig oder eine Probe bekommen hat: eine Zeile pro Termin, mit der Aufgabe selbst, wenn es nur eine ist, und wann sie fällig ist", "**Öffnen** öffnet den Termin bei der Aufgabe"],
             ["**{name} hat nicht geantwortet**", "Admins, für Band-Termine in den nächsten 14 Tagen", "**Öffnen** öffnet den Termin"],
-            ["**Angebot: keine Antwort**", "Admins, 3 Tage nachdem ein Angebot gesendet oder angesehen wurde", "**Nachfassen** öffnet die Angebote"],
+            ["Jedes andere Angebot unter **Du bist dran** in den Angeboten: eine Frage, eine Änderung, von der der Kunde nichts weiß, ein Gig mit anderem Datum oder anderer Uhrzeit, ein abgelaufenes Angebot, ein deaktivierter Link, ein Restbetrag, den du anfordern kannst", "Admins, mit denselben Worten und demselben Button wie in den Angeboten ([[quotes-overview]])", "Öffnet das Angebot"],
+            ["**Gesendet, noch nicht geöffnet**, **Geöffnet, noch keine Antwort**", "Admins, wenn ein Kunde seit 3 Tagen still ist", "**Erinnern** öffnet das Angebot"],
             ["**Zum Üben: …**", "Alle mit offenen Probennotizen", "**Öffnen** öffnet die Seite des Songs"],
           ],
         },

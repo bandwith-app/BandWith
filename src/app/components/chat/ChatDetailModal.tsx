@@ -48,7 +48,7 @@ import { ChatPeopleSheet, ReadBySheet, type ChatPerson } from '@/app/components/
 import { splitMentions } from '@/lib/chatMentions';
 import { DeleteChatSheet, RemoveChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { markChatNotificationsAsRead } from '@/lib/services/notifications';
-import { setActiveChat } from '@/lib/services/activeChatTracker';
+import { inView, watchChatRead } from '@/lib/chatRead';
 import { useAuth } from '@/lib/AuthContext';
 import { useOnlinePresence } from '@/lib/services/presence';
 import { getBandMembersForChat } from '@/lib/services/bands';
@@ -624,11 +624,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     highlightRef.current = null;
     // A search result's message waits only for its own chat.
     if (focusPendingRef.current && focusPendingRef.current.id !== focusMessage?.id) focusPendingRef.current = null;
-    setActiveChat(chat.id);
     loadMessages();
     loadParticipants();
-    markChatAsRead(chat.id);
-    markChatNotificationsAsRead(chat.id);
+    // Read only while somebody sees it: the sender must not see read ticks for a chat left open.
+    const reading = watchChatRead(chat.id, () => inView(scrollRef.current), () => {
+      void markChatNotificationsAsRead(id);
+      void markChatAsRead(id);
+    });
 
     const uid = user?.id;
     const apply = (p: ChatPermission) => {
@@ -860,18 +862,6 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       }
     })();
     
-    // Read only while it is on screen: with the app in the background
-    // (Android keeps running) the sender must not see read ticks.
-    const markRead = () => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
-      markChatNotificationsAsRead(id);
-      markChatAsRead(id);
-    };
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') markRead();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-
     // Realtime first: the latest page is fetched again only when the channel
     // (re)joins, when the app comes back, or slowly while the channel is down
     // (src/lib/chatSync.ts). Never on a fast timer: that was most of our egress.
@@ -885,6 +875,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         setLoadError(false);
         freshChatRef.current = id;
         setSavedAt(null);
+        if (known.size && data.some((m) => !known.has(m.id) && m.sender_id !== user?.id)) reading.arrived();
         // More than a page arrived meanwhile: fetch forward from the newest
         // message on screen so no block of history goes missing (07 #7).
         const caught = await catchUpPage(messagesRef.current, data, async (after) =>
@@ -911,7 +902,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const unsubscribe = subscribeToChat(chat.id, (message) => {
       if (!live()) return;
       setMessages(prev => appendIncoming(prev, message));
-      markRead();
+      reading.arrived();
     }, {
       onDeleted: (id) => {
         if (!live()) return;
@@ -936,12 +927,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     });
 
     return () => {
-      document.removeEventListener('visibilitychange', onVisible);
+      reading.stop();
       sync.stop();
       offResume();
       unsubscribe();
       unsubscribeReceipts();
-      setActiveChat(null);
     };
   }, [chat.id, user?.id]);
 

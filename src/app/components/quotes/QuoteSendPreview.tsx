@@ -110,10 +110,11 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
       className="bw-sheet-roomy"
       footer={
         <div className="flex flex-col gap-2">
-          <AboveButton>
+          {/* To read before Send: beside it at every text size. */}
           {travelCheck && (
             <p role="status" data-testid="quote-travel-changed" className="bw-body-sm font-bold text-foreground text-center">{t('Travel fee: check it, the place changed')}</p>
           )}
+          <AboveButton>
           <p className="bw-body-sm text-muted-foreground text-center">
             {email
               ? t('Saves the quote and emails {email} the link to it, with the PDF.', { email })

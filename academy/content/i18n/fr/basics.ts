@@ -522,7 +522,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Section", "Admin", "Membre"],
           rows: [
-            ["**À toi**", "Ce qui t’attend : tes réponses aux concerts et répétitions, les concerts possibles, les paiements à faire après un concert, les sondages et propositions de répétition, les musiciens qui n’ont pas répondu, les devis sans réponse, les tâches pour toi et les morceaux à travailler", "Tes réponses aux concerts et répétitions, les concerts possibles, ce qu’on te doit, les sondages de répétition où voter, les tâches pour toi et les morceaux à travailler"],
+            ["**À toi**", "Ce qui t’attend : tes réponses aux concerts et répétitions, les concerts possibles, les paiements à faire après un concert, les sondages et propositions de répétition, les musiciens qui n’ont pas répondu, les devis qui t’attendent ou à relancer, les tâches pour toi et les morceaux à travailler", "Tes réponses aux concerts et répétitions, les concerts possibles, ce qu’on te doit, les sondages de répétition où voter, les tâches pour toi et les morceaux à travailler"],
             ["**À suivre**", "Le prochain concert ou la prochaine répétition : date, horaires, lieu, arrivée et balance. Pour un concert, aussi qui en est et où en est la préparation du show", "Le prochain concert ou la prochaine répétition : date, horaires, lieu, arrivée et balance, avec ton propre cachet"],
             ["**À venir**", "Jusqu’à 3 événements suivants ; les concerts affichent le cachet du groupe", "Jusqu’à 3 événements suivants ; les concerts affichent ton propre cachet"],
             ["**Brouillons**", "Tes concerts, répétitions et devis inachevés ([[drafts]])", "Non affiché"],
@@ -535,7 +535,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Ligne", "Qui la voit", "Son bouton"],
           rows: [
-            ["**Devis accepté – crée le concert**", "Les admins, quand un client accepte un devis, jusqu’à ce que le concert soit créé", "**Créer le concert** ouvre le devis"],
+            ["**Accepté, pas encore de concert**, **Accepté, concert pas confirmé**", "Les admins, quand un client accepte un devis, jusqu’à ce que le concert soit confirmé", "**Créer le concert** ou **Confirmer le concert** ouvre le devis"],
             ["**Date confirmée**", "Les membres hors de sa formation, quand le concert d’un devis est confirmé : le groupe, le jour, l’heure et le lieu", "**Compris** retire la ligne, sur tous tes appareils"],
             ["**Tu en es ?**", "Les musiciens prévus qui n’ont pas encore répondu", "**Répondre** ouvre le concert ou la répétition"],
             ["**Concert possible**", "Les musiciens à qui on a demandé de garder une date libre et qui n’ont pas répondu", "**Répondre** ouvre la carte avec **Je suis libre** et **Je ne peux pas**"],
@@ -549,7 +549,8 @@ const basics: AreaText = {
             ["**Proposition de répétition**", "Admins", "**Créer sondage** ouvre la création du sondage"],
             ["**{count} tâches**", "Toute personne à qui on a confié des tâches sur un concert ou une répétition : une ligne par événement, avec la tâche elle-même s’il n’y en a qu’une, et son échéance", "**Ouvrir** ouvre l’événement sur la tâche"],
             ["**{name} n’a pas répondu**", "Admins, pour les événements du groupe des 14 prochains jours", "**Ouvrir** ouvre l’événement"],
-            ["**Devis : pas de réponse**", "Admins, 3 jours après l’envoi du devis ou sa lecture par le client", "**Relancer** ouvre les devis"],
+            ["Tout autre devis sous **À toi** dans Devis : une question, un changement que le client ignore, un concert à une autre date ou heure, un devis expiré, un lien désactivé, un solde à demander", "Admins, avec les mêmes mots et le même bouton que dans Devis ([[quotes-overview]])", "Ouvre le devis"],
+            ["**Envoyé, pas encore ouvert**, **Ouvert, pas encore de réponse**", "Admins, quand un client ne dit rien depuis 3 jours", "**Rappeler** ouvre le devis"],
             ["**À travailler : …**", "Toute personne avec des notes de répétition ouvertes", "**Ouvrir** ouvre la page du morceau"],
           ],
         },

@@ -116,6 +116,30 @@ describe('setOfflineItem tells the truth', () => {
     expect(await storage.getOfflineItem('k')).toEqual(['newest']);
   });
 
+  // Written as text, a file is "{}": it was said to be kept, and on stage it was nothing (12-26).
+  it('a file IndexedDB has no room for: false, nothing left in its place, and the device is said to be full', async () => {
+    fakeIndexedDB(new Map(), () => 'abortAtCommit');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const storage = await import('@/lib/offline/storage');
+    const { deviceFullSince } = await import('@/lib/deviceRoom');
+    const from = Date.now();
+    expect(deviceFullSince(from)).toBe(false);
+    expect(await storage.setOfflineItem('f', new ArrayBuffer(20 * 1024 * 1024))).toBe(false);
+    expect(localStorage.getItem('f')).toBeNull();
+    expect(await storage.getOfflineItem('f')).toBeNull();
+    expect(deviceFullSince(from)).toBe(true);
+  });
+
+  it('something small that found its place in localStorage: nothing is said', async () => {
+    fakeIndexedDB(new Map(), () => 'abortAtCommit');
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const storage = await import('@/lib/offline/storage');
+    const { deviceFullSince } = await import('@/lib/deviceRoom');
+    const from = Date.now();
+    expect(await storage.setOfflineItem('k', [1])).toBe(true);
+    expect(deviceFullSince(from)).toBe(false);
+  });
+
   it('both refuse: false', async () => {
     fakeIndexedDB(new Map(), () => 'abortAtCommit');
     const storage = await import('@/lib/offline/storage');

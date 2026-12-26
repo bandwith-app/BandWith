@@ -78,6 +78,24 @@ describe('the cue as this setlist plays it (330)', () => {
     expect(at('Am then C', 'D', 'C')).toBe('Bm then D');
   });
 
+  it.each([
+    ['E, G', 'F#, A'],
+    ['E,G', 'F#,A'],
+    ['Em7;C/G,D', 'F#m7;D/A,E'],
+    ['E-G-A', 'F#-A-B'],
+    ['E–G', 'F#–A'],
+    ['(E) | G', '(F#) | A'],
+    ['E|G.', 'F#|A.'],
+    ['riff:E,Bb', 'riff:F#,C'],
+    ['C(add9),G', 'D(add9),A'],
+    ['E → G', 'F# → A'],
+    ['E-Bow', 'E-Bow'],
+    ['Fill, Drums', 'Fill, Drums'],
+  ])('every chord moves, whatever is between them: %s', (written, played) => {
+    // G → A: up a tone, sharps.
+    expect(at(written, 'A', 'G')).toBe(played);
+  });
+
   it('no cue, no chord: as it is', () => {
     expect(playedCue({ key: 'D', ownKey: 'C' })).toBeNull();
     expect(playedCue({ key: 'D', ownKey: 'C', startCue: { how: 'pad' } })).toEqual({ how: 'pad' });

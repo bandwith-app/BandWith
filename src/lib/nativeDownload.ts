@@ -6,6 +6,7 @@
  */
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import type { Directory as Dir } from '@capacitor/filesystem';
+import { noteIfNoRoom } from './deviceRoom';
 
 export interface Place {
   path: string;
@@ -64,6 +65,7 @@ export async function downloadWhole(
     });
   } catch (e) {
     await Filesystem.deleteFile(as(part)).catch(() => undefined);
+    await noteIfNoRoom(expected);
     // `left`: what came couldn't be deleted.
     const left = await Filesystem.stat(as(part)).then(() => true, () => false);
     throw Object.assign(e instanceof Error ? e : new Error(String(e)), { left });

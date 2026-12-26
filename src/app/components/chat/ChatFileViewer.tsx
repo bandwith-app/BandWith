@@ -6,6 +6,7 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { IconButton, PillButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
+import { useHoldSound } from '@/lib/liveMode';
 import { useSystemBack } from '@/lib/backStack';
 import { chatFileKind, chatFileSaveName, formatFileSize } from '@/lib/chatFiles';
 import { chatFileBlob, chatFileUrl } from '@/lib/services/chatFileStorage';
@@ -14,6 +15,14 @@ import { lazyScreen } from '@/app/components/ui/lazyLayer';
 
 // pdf.js loads with the first PDF that needs it, not with the app.
 const ChatPdfPages = lazyScreen(() => import('./ChatPdfPages').then((m) => ({ default: m.ChatPdfPages })));
+
+/** Audio or video with the device's own controls. While it plays no notification comes over it (Quiet Live). */
+const Played: React.FC<React.VideoHTMLAttributes<HTMLVideoElement> & { as: 'audio' | 'video' }> = ({ as: Tag, ...rest }) => {
+  const [playing, setPlaying] = useState(false);
+  useHoldSound(playing);
+  const stopped = () => setPlaying(false);
+  return <Tag controls {...rest} onPlay={() => setPlaying(true)} onPause={stopped} onEnded={stopped} />;
+};
 
 /** pdf.js didn't load or broke while drawing (an old WebView): the file panel instead. */
 class PdfBoundary extends React.Component<{ onError: () => void; children: React.ReactNode }, { broken: boolean }> {
@@ -237,11 +246,11 @@ export const ChatFileViewer: React.FC<{ file: ChatFileRef; chatName: string; onC
               </div>
             ) : kind === 'video' ? (
               <div className="flex-1 min-h-0 flex items-center justify-center">
-                <video src={url} controls playsInline onError={() => setUnplayable(true)} className="max-w-full max-h-full rounded-[20px] bg-black" aria-label={file.name} />
+                <Played as="video" src={url} playsInline onError={() => setUnplayable(true)} className="max-w-full max-h-full rounded-[20px] bg-black" aria-label={file.name} />
               </div>
             ) : kind === 'audio' ? (
               <div className="flex-1 flex items-center justify-center">
-                <audio src={url} controls onError={() => setUnplayable(true)} className="w-full max-w-md" aria-label={file.name} />
+                <Played as="audio" src={url} onError={() => setUnplayable(true)} className="w-full max-w-md" aria-label={file.name} />
               </div>
             ) : (
               <pre className="flex-1 min-h-0 overflow-auto whitespace-pre-wrap break-words rounded-[20px] bg-card p-4 bw-body-md font-[inherit]">{text}</pre>

@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { isFlagOn, useFlag } from '@/lib/appFlags';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { getCacheKey, getOfflineItem, listOfflineKeys, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
+import { isOwnFile } from '@/lib/livePack';
 import { packFilesAvailable } from '@/lib/livePackFiles';
 import { resolveSongFileUrl } from '@/lib/services/songFiles';
 import { patiently, scoresKeptSince } from '@/lib/score/store';
@@ -26,12 +27,10 @@ export const PAGES_BUCKET = 'song-pages';
 export const pageRef = (path: string) => `sb://${PAGES_BUCKET}/${path}`;
 
 const COLUMNS = 'song_id, band_id, chart_ref, files, pages, starts, updated_at';
-/** A browser keeps no larger file by itself: one page can be a whole book. */
-export const KEPT_BYTES = 5 * 1024 * 1024;
+/** A score only looked at is kept up to here, so that looking through many doesn't fill the device; a gig's always is (keepPages). */
+const LOOKED_AT_BYTES = 5 * 1024 * 1024;
 /** 20 MB on a slow phone line; given up earlier when the server can't be reached. */
 const FILE_WAIT_MS = 180_000;
-/** Said instead of the bytes of one larger: not brought down again to find out. */
-const BIG = 'big';
 
 /** The band a stored file is of: "sb://song-files/<band>/…", or an older link to the same storage. */
 export const bandOfRef = (ref: string): string | null =>
@@ -53,15 +52,10 @@ const tell = () => listeners.forEach((l) => l());
 /** File references are long: this many in one address. */
 const CHUNK = 15;
 
-/**
- * Reads the pages made on these files: the device's own first, then the
- * server's. True when the server answered.
- */
-export async function loadPapers(userId: string | null | undefined, refs: readonly string[]): Promise<boolean> {
-  const all = [...new Set(refs)];
-  if (!all.length || !isFlagOn('song_pages')) return true;
+/** What this device knows of the pages of these files, read once a session. */
+async function readKept(userId: string | null | undefined, refs: readonly string[]): Promise<void> {
   let shown = false;
-  for (const ref of all) {
+  for (const ref of refs) {
     if (known.has(seen(userId, ref))) continue;
     const here = await getOfflineItem<SongPaper[]>(rowKey(userId, ref));
     if (!Array.isArray(here) || known.has(seen(userId, ref))) continue;
@@ -69,6 +63,16 @@ export async function loadPapers(userId: string | null | undefined, refs: readon
     shown = true;
   }
   if (shown) tell();
+}
+
+/**
+ * Reads the pages made on these files: the device's own first, then the
+ * server's. True when the server answered.
+ */
+export async function loadPapers(userId: string | null | undefined, refs: readonly string[]): Promise<boolean> {
+  const all = [...new Set(refs)];
+  if (!all.length || !isFlagOn('song_pages')) return true;
+  await readKept(userId, all);
   const found = new Map<string, SongPaper[]>(all.map((r) => [r, []]));
   const from = Date.now();
   try {
@@ -187,40 +191,83 @@ export async function pageFile(userId: string | null | undefined, ref: string, s
   const copy = (await here(userId, ref)) ?? (await fromPack(userId, songId, ref));
   if (copy) return copy;
   const got = await download(ref);
-  if (got) await keep(userId, ref, got, kept).catch(() => false);
+  if (got && (got.size <= LOOKED_AT_BYTES || ref.startsWith(pageRef('')))) await keep(userId, ref, got, kept).catch(() => false);
   return got;
 }
 
 async function keep(userId: string | null | undefined, ref: string, file: Blob, ok: () => boolean): Promise<boolean> {
-  if (file.size > KEPT_BYTES && !ref.startsWith(pageRef(''))) return setOfflineItem(fileKey(userId, ref), BIG, ok);
   return setOfflineItem(fileKey(userId, ref), await bytesOf(file), ok);
 }
 
+type ScoreOf = { songId: string; chart: string | null | undefined };
+/** The scores that are files of ours: a link to another site opens only online. */
+const stored = (songs: readonly ScoreOf[]) => songs.flatMap((s) => (s.chart && isOwnFile(s.chart) ? [{ songId: s.songId, ref: s.chart }] : []));
+/** A song's own file, which on a phone the pack keeps itself, straight to disk (livePackStore.ts bandCharts). */
+const inPack = (ref: string) => packFilesAvailable() && ref.startsWith('sb://song-files/');
+/** What is kept here of a score: its first file, but for one in the pack, and the pages added to it. */
+const filesOf = (userId: string | null | undefined, songId: string, ref: string) => [
+  ...(inPack(ref) ? [] : [ref]),
+  ...(isFlagOn('song_pages') ? (heldPaper(userId, ref, songId)?.files ?? []) : []).map((f) => pageRef(f.path)),
+];
+/** The files on this device, by name: reading them to know would bring each into memory. */
+const keptKeys = async (userId: string | null | undefined) => new Set((await listOfflineKeys(`bw:${userId || 'anonymous'}:`)).filter((k) => k.includes(':score_page:')));
+
+/** The files of these songs' scores that should be on this device and aren't (but for those a phone's pack keeps itself). */
+export async function pagesMissing(userId: string | null | undefined, songs: readonly ScoreOf[]): Promise<string[]> {
+  const charts = stored(songs);
+  if (!charts.length) return [];
+  if (isFlagOn('song_pages')) await readKept(userId, charts.map((c) => c.ref));
+  const files = [...new Set(charts.flatMap((c) => filesOf(userId, c.songId, c.ref)))];
+  if (!files.length) return [];
+  const here = await keptKeys(userId);
+  return files.filter((f) => !here.has(fileKey(userId, f)));
+}
+
+/** The device is full: the scores of no gig kept here, nor of `now`, go. True when something went. */
+async function makeRoom(userId: string, now: readonly { songId: string; ref: string }[]): Promise<boolean> {
+  const { listPacks } = await import('@/lib/livePackStore');
+  const used = [...now, ...(await listPacks(userId)).flatMap((p) => stored(p.songs.map((s) => ({ songId: s.songId ?? '', chart: s.score }))))];
+  await readKept(userId, used.map((u) => u.ref));
+  const keep = new Set(used.flatMap((u) => [u.ref, ...filesOf(userId, u.songId, u.ref)]).map((f) => fileKey(userId, f)));
+  const spare = [...(await keptKeys(userId))].filter((k) => !keep.has(k));
+  for (const k of spare) await removeOfflineItem(k);
+  return spare.length > 0;
+}
+
 /**
- * The pages of a gig's songs on this device, before the gig (the live pack).
+ * The pages of a gig's songs on this device, before the gig (the live pack), as large as they are.
  * In a browser the first file too, which a phone keeps in the pack itself.
  * True when all are here. `may`: asked right before each file comes down.
  */
-export async function keepPages(userId: string, songs: readonly { songId: string; chart: string | null | undefined }[], may: () => boolean = () => true): Promise<boolean> {
-  const charts = songs.flatMap((s) => (s.chart && (s.chart.startsWith('sb://') || bandOfRef(s.chart)) ? [{ songId: s.songId, ref: s.chart }] : []));
+export async function keepPages(userId: string, songs: readonly ScoreOf[], may: () => boolean = () => true): Promise<boolean> {
+  const charts = stored(songs);
   if (!charts.length) return true;
   let all = await loadPapers(userId, charts.map((c) => c.ref));
   // On the web what draws a PDF comes down only when needed (shellWorker isOnDemandChunk): now.
   if (typeof navigator !== 'undefined' && navigator.serviceWorker?.controller) await import('./pdf').then((m) => m.warmPdf()).catch(() => (all = false));
+  const here = await keptKeys(userId);
+  let roomMade = false;
+  // One at a time: a 20 MB scan is in memory only until it is written.
   for (const { songId, ref } of charts) {
-    const files = (heldPaper(userId, ref, songId)?.files ?? []).map((f) => pageRef(f.path));
-    for (const f of packFilesAvailable() ? files : [ref, ...files]) {
+    const files = filesOf(userId, songId, ref);
+    for (const f of files) {
       const kept = keepsSince(userId, f);
-      const had = await getOfflineItem<unknown>(fileKey(userId, f));
-      if (had === BIG || (had instanceof ArrayBuffer && had.byteLength > 0)) continue;
+      if (here.has(fileKey(userId, f))) continue;
       if (!may() || !kept()) {
         all = false;
         continue;
       }
       const got = await download(f);
-      if (!got || !(await keep(userId, f, got, kept).catch(() => false))) all = false;
+      const write = () => keep(userId, f, got!, kept).catch(() => false);
+      let done = !!got && (await write());
+      if (got && !done && kept() && !roomMade) {
+        roomMade = true;
+        done = (await makeRoom(userId, charts).catch(() => false)) && (await write());
+      }
+      if (done) here.add(fileKey(userId, f));
+      else all = false;
     }
-    await dropLeft(userId, songId, files);
+    await dropLeft(userId, songId, files.filter((f) => f.startsWith(pageRef(''))));
   }
   return all;
 }

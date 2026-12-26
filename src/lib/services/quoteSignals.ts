@@ -9,7 +9,6 @@ import type { Quote } from '@/app/data/quotes';
 import { readInChunks } from '@/lib/services/allPages';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { LIVE_LINKS, untoldDifferences, type ClientVersion } from '@/lib/services/quoteVersion';
-import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 import { gigSchedulePatch } from '@/lib/services/quoteLinks';
 import { signalsOf, type QuoteLineLike, type QuoteLinkLike, type QuoteSignals } from '@/lib/quoteTurn';
 
@@ -27,7 +26,6 @@ interface GigRow {
   created_at: string | null;
 }
 type QuoteRef = { id: string; status: string; convertedToEventId?: string | null } & Partial<Omit<Quote, 'id' | 'status' | 'convertedToEventId'>>;
-type SavedQuote = Parameters<typeof dbQuoteToAppQuote>[0];
 type VersionRow = ClientVersion & { quote_id: string; status: string | null; revoked_at: string | null };
 const VERSION_COLUMNS = 'quote_id, status, lang, revoked_at, snapshot';
 
@@ -88,41 +86,6 @@ export async function getQuoteSignals(bandId: string, quotes: readonly QuoteRef[
         return [q.id, !gig && q.convertedToEventId ? { ...s, gig: 'unknown' as const } : s];
       }),
     );
-  } catch {
-    return null;
-  }
-}
-
-/** What Home asks an admin about their quotes: a client waiting for an answer, a change the client doesn't have. */
-export interface ClientAsks {
-  questions: Set<string>;
-  toTell: Set<string>;
-  /** Those quotes, as saved: Home's own list has only the last few. */
-  quotes: SavedQuote[];
-}
-
-/** Only the words and the versions, for Home (the list reads the rest). Null: it could not be read. */
-export async function getClientAsks(bandId: string): Promise<ClientAsks | null> {
-  try {
-    const { data, error } = await supabase.from('quote_links').select(VERSION_COLUMNS).eq('band_id', bandId).in('status', LIVE_LINKS);
-    if (error || !Array.isArray(data)) return null;
-    const live = data as unknown as VersionRow[];
-    if (!live.length) return { questions: new Set(), toTell: new Set(), quotes: [] };
-    const ids = live.map((v) => v.quote_id);
-    const [activity, saved] = await Promise.all([
-      readInChunks<ActivityRow>(ids, (chunk) =>
-        supabase.from('quote_activity').select('quote_id, kind, body, created_at').in('quote_id', chunk).in('kind', KINDS).order('created_at', { ascending: true }) as unknown as PromiseLike<{ data: ActivityRow[] | null; error: unknown }>, 60),
-      readInChunks<SavedQuote>(ids, (chunk) =>
-        supabase.from('quotes').select('*, musicians:quote_musicians(*)').in('id', chunk) as unknown as PromiseLike<{ data: SavedQuote[] | null; error: unknown }>, 60),
-    ]);
-    if (activity.error || saved.error || !Array.isArray(activity.data) || !Array.isArray(saved.data)) return null;
-    const lines = byQuoteId(activity.data);
-    const said = live.map((v) => ({ v, s: signalsOf({ status: v.status, first_viewed_at: null, revoked_at: v.revoked_at }, lines.get(v.quote_id) ?? [], null, null) }));
-    const questions = new Set(said.filter(({ s }) => s.question !== null).map(({ v }) => v.quote_id));
-    // Published and the client not told of it, or not even published.
-    const toTell = new Set(said.filter(({ s }) => s.changed && !s.linkOff).map(({ v }) => v.quote_id));
-    for (const id of await notTold(saved.data.map((q) => dbQuoteToAppQuote(q)), live)) toTell.add(id);
-    return { questions, toTell, quotes: saved.data.filter((q) => questions.has(q.id) || toTell.has(q.id)) };
   } catch {
     return null;
   }

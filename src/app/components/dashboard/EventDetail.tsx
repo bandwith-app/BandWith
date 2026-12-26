@@ -1548,6 +1548,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     jumpTo: stageLive.jumpTo,
     // On standby (another admin leads) Play asks for the lead first (Codex audit 12-17, 03 #1).
     leads: stageLive.isLeader,
+    putBack: stageLive.putBack,
+    rowHere: stageLive.rowHere,
   });
   const liveSong = stageLive.songs[stageLive.index];
   // The floor wedge's Count in (the countdown itself is Stage mode's).
@@ -4064,7 +4066,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
             {/* A residency checks each of its nights itself. */}
-            {!event.seriesId && <AboveButton><AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" /></AboveButton>}
+            {/* Read before saying yes: beside the answers at every text size. */}
+            {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
             {showRsvpCard && event.seriesId ? (
               <ResidencyAnswerBar
                 seriesId={event.seriesId}
