@@ -174,7 +174,9 @@ for (const [name, k] of Object.entries(kinds)) {
   ok(file?.recurrence?.until === rule.until, `H1 ${name}: and so does the "Add to calendar" file (${JSON.stringify(file?.recurrence)})`);
 
   // The first date skipped is not the rehearsal cancelled.
-  await shift({ first: comingOf(first, rule)[0], rule });
+  // Months back and forth at a month's end (the 29th, then Feb 28) can leave a series with one date only: its end is set again.
+  const on = comingOf(first, rule)[0];
+  await shift({ first: on, rule: { ...rule, until: step(4, on) } });
   const all = comingOf(first, rule);
   await shift({ first, rule: { ...rule, skip_dates: [first] } });
   const s = await view(sue.token);
