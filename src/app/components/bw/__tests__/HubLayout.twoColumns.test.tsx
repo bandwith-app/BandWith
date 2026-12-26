@@ -167,3 +167,15 @@ describe('whose page it is', () => {
       expect(lead.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe('hub page in one column (iPad upright)', () => {
+  it('Back’s row stays at the top while the list scrolls, and has the name', () => {
+    layout.navDock = 'bottom';
+    render(<Members />);
+    layout.navDock = 'left';
+    const row = screen.getByRole('button', { name: 'Back' }).closest('.bw-hub-top')!;
+    expect(row.classList.contains('sticky')).toBe(true);
+    expect(row.textContent).toContain('Band members');
+    expect(row.contains(screen.getByRole('heading', { name: 'Band members' }))).toBe(false);
+  });
+});

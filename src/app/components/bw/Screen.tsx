@@ -279,7 +279,7 @@ export interface ScreenHeaderProps {
  * The collapsing header (U1.3): `collapsed` is true once the big title has
  * gone under the pinned Back/actions row.
  */
-function useCollapsingHeader(on: boolean) {
+export function useCollapsingHeader(on: boolean) {
   const rowRef = React.useRef<HTMLDivElement>(null);
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const [collapsed, setCollapsed] = React.useState(false);
