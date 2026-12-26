@@ -18,7 +18,7 @@ export interface DisplaySong {
 /** Black in both themes: where the app shows music (the live screen, the player), and only there. */
 export const DISPLAY = 'dark bg-sheet text-sheet-foreground';
 /** The music on it: the page's off-white, a step quieter than the words. */
-export const MUSIC = 'text-[color:var(--bw-music,#BDBAB4)]';
+export const MUSIC = 'text-[#BDBAB4]';
 
 /** Each set on its line, as long as its music, its songs by number: all on one scale. */
 export const SetLines: React.FC<{ songs: DisplaySong[]; sweep?: boolean }> = ({ songs, sweep }) => {
@@ -100,7 +100,7 @@ export interface DisplayTime {
 
 /**
  * The night and its music, on one black display: the times in their order
- * (facts, and one pencil that changes them), then the setlist, which opens
+ * (one button with one pencil: it changes them and the date), then the setlist, which opens
  * whole from its arrow. It holds what were three time tiles and the setlist's.
  */
 export const MusicDisplay: React.FC<{
@@ -114,6 +114,8 @@ export const MusicDisplay: React.FC<{
   onOpenSetlist: () => void;
 }> = ({ times = [], onEditTimes, songs, fact, detail, onOpenSetlist }) => {
   const t = useT();
+  // One pencil for all of them: a tap on any time opens the same sheet, date included.
+  const Times = onEditTimes ? 'button' : 'div';
   const drawn = canDraw(songs);
   const counted = !drawn && songs.length > 0;
   const way = (
@@ -125,27 +127,28 @@ export const MusicDisplay: React.FC<{
   return (
     <section data-testid="music-display" className={cn(DISPLAY, 'rounded-[24px] overflow-hidden')}>
       {times.length > 0 && (
-        <div className="relative w-full px-4 pt-3 pb-2.5 flex items-end gap-2">
-          <dl className="flex-1 min-w-0 flex justify-between gap-2">
+        <Times {...(onEditTimes ? { type: 'button' as const, onClick: onEditTimes, title: t('Edit date & times') } : {})} data-testid="display-times" className={cn('w-full px-4 pt-3 pb-2.5 flex items-end gap-3 text-left', onEditTimes && 'cursor-pointer active:opacity-80')}>
+          <span className="flex-1 min-w-0 flex justify-between gap-2">
             {times.map((x) => {
               const [main, suffix] = timeTileParts(x.value);
               return (
-                <div key={x.key} {...x.spot} className="flex flex-col gap-1.5 min-w-0">
-                  <dt className="bw-label-xs text-muted-foreground truncate">{x.label}</dt>
-                  <dd className="flex items-baseline gap-0.5 whitespace-nowrap">
+                <span key={x.key} {...x.spot} className="flex flex-col gap-1.5 min-w-0">
+                  <span className="bw-label-xs text-muted-foreground truncate">{x.label}</span>
+                  <span className="flex items-baseline gap-0.5 whitespace-nowrap">
                     <span className="bw-num !text-[18px]">{main}</span>
                     {suffix && <span className="bw-label-xs">{suffix}</span>}
-                  </dd>
-                </div>
+                  </span>
+                </span>
               );
             })}
-          </dl>
+          </span>
           {onEditTimes && (
-            <button type="button" onClick={onEditTimes} aria-label={t('Edit date & times')} title={t('Edit date & times')} className="relative shrink-0 w-6 h-6 -mr-1 flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-2.5 after:content-['']">
+            <span className="shrink-0 h-[18px] inline-flex items-center">
               <Pencil className="w-4 h-4" aria-hidden />
-            </button>
+              <span className="sr-only">{t('Edit date & times')}</span>
+            </span>
           )}
-        </div>
+        </Times>
       )}
       <button
         type="button"

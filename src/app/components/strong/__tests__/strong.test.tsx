@@ -61,15 +61,14 @@ describe('few lengths known: the songs are counted, nothing is drawn', () => {
 });
 
 describe('what can be touched', () => {
-  it('the times are facts with one pencil; the setlist opens whole', () => {
+  it('any time opens the one sheet of date and times; the setlist opens whole', () => {
     const onEditTimes = vi.fn();
     const onOpenSetlist = vi.fn();
     render(<MusicDisplay times={[{ key: 'show', label: 'Show', value: '9:00 PM' }]} onEditTimes={onEditTimes} songs={songs(12)} fact="12 songs" onOpenSetlist={onOpenSetlist} />);
     expect(screen.getAllByRole('button')).toHaveLength(2);
     screen.getByText('9:00').click();
-    expect(onEditTimes).not.toHaveBeenCalled();
-    screen.getByRole('button', { name: 'Edit date & times' }).click();
     expect(onEditTimes).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: /9:00.*Edit date & times/ })).toBeTruthy();
     screen.getByTestId('tile-setlist').click();
     expect(onOpenSetlist).toHaveBeenCalledTimes(1);
   });

@@ -3733,7 +3733,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         title={hasValidLocation ? t('Open {place} in Maps', { place: fullLocationQuery }) : t('Venue TBD')}
         className={cn(
           'group inline-flex items-center gap-1 text-left max-w-full',
-          strongHero && "relative min-w-0 after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']",
           hasValidLocation ? 'cursor-pointer active:opacity-70' : 'cursor-default opacity-75'
         )}
       >
@@ -3741,13 +3740,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         <span
           className={cn(
             'bw-label-md truncate',
-            hasValidLocation && !strongHero && 'underline decoration-dotted decoration-1 underline-offset-[3px]'
+            hasValidLocation && 'underline decoration-dotted decoration-1 underline-offset-[3px]'
           )}
         >
           {venueShown}
         </span>
         {hasValidLocation && (
-          <span className={cn('inline-flex items-center gap-0.5 shrink-0 rounded-full border bw-label-xs', strongHero ? 'px-2.5 h-7 ml-1 border-current' : 'px-1.5 h-[18px] border-current/40 opacity-85')}>
+          <span className="inline-flex items-center gap-0.5 shrink-0 px-1.5 h-[18px] rounded-full border border-current/40 bw-label-xs opacity-85">
             {t('MAP')}
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
           </span>
@@ -3760,21 +3759,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           onClick={() => openEdit('venue')}
           aria-label={t('Edit venue')}
           title={t('Edit venue')}
-          className="relative w-8 h-8 -my-2 shrink-0 rounded-full after:absolute after:-inset-1.5 after:content-[''] inline-flex items-center justify-center cursor-pointer active:opacity-70"
+          className="w-8 h-8 -my-2 shrink-0 rounded-full inline-flex items-center justify-center cursor-pointer active:opacity-70"
         >
-          <span className={cn('rounded-full inline-flex items-center justify-center', !strongHero && 'w-[22px] h-[22px]')} style={strongHero ? undefined : heroTintStyle}>
-            <Pencil className={strongHero ? 'w-4 h-4' : 'w-3 h-3'} aria-hidden />
+          <span className="w-[22px] h-[22px] rounded-full inline-flex items-center justify-center" style={heroTintStyle}>
+            <Pencil className="w-3 h-3" aria-hidden />
           </span>
         </button>
       )}
       </div>
       )}
-      {strongHero ? (
-        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 max-w-full">
-          {heroAddress}
-          {heroSettingAsk}
-        </span>
-      ) : heroAddress}
+      {heroAddress}
     </>
   );
   const heroAside = (
@@ -3888,7 +3882,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             style={{ backgroundColor: theme.accentColor, color: theme.accentFg }}
           >
             <div
-              className={cn('mx-auto w-full px-4 flex flex-col gap-3', strongHero ? 'pb-12' : 'pb-14', tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]')}
+              className={cn('mx-auto w-full px-4 flex flex-col gap-3', strongHero ? 'pb-12' : strongGig ? 'pb-11' : 'pb-14', tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]')}
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               {/* Top bar: back + stage mode / options (pinned below once scrolled) */}
@@ -3902,10 +3896,47 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
                   <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={[28, 24, 21]} maxLines={2} wholeWords expandable className="bw-display" />
                   <div className={cn('-mt-1', FACTS)}>{heroChips}</div>
-                  <div className="flex items-end justify-between gap-3">
-                    <div {...spot('details', null, 'date')} className="flex-1 min-w-0 flex flex-col items-start gap-1">{heroVenue}</div>
-                    <div className="shrink-0">{heroAside}</div>
-                  </div>
+                  {personalNoPlace ? heroVenue : (
+                    <div className="flex flex-col gap-1.5">
+                      {/* The place's name whole, on two lines if it needs them; what to do with it on the line of its address. */}
+                      <span {...spot('details', null, 'venue')} data-spot-around className="flex items-start gap-1.5 bw-label-md">
+                        {hasValidLocation && <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden />}
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{venueShown}</span>
+                      </span>
+                      <div className="flex items-end justify-between gap-3">
+                        <div className="flex-1 min-w-0 flex flex-col items-start gap-2">
+                          <span className="max-w-full flex items-center gap-2 empty:hidden">
+                            {venueAddress && <span {...spot('details', null, 'address')} data-spot-around className="min-w-0 bw-label-xs [overflow-wrap:anywhere]">{venueAddress}</span>}
+                            {hasValidLocation && (
+                              <button
+                                type="button"
+                                onClick={handleOpenMaps}
+                                aria-label={t('Open {place} in Maps', { place: fullLocationQuery })}
+                                title={t('Open {place} in Maps', { place: fullLocationQuery })}
+                                className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+                              >
+                                {t('MAP')}
+                                <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
+                              </button>
+                            )}
+                            {(canEditOverview || (!hasValidLocation && onEdit)) && (
+                              <button
+                                type="button"
+                                onClick={canEditOverview ? () => openEdit('venue') : onEdit}
+                                aria-label={t('Edit venue')}
+                                title={t('Edit venue')}
+                                className="relative shrink-0 w-7 h-7 inline-flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+                              >
+                                <Pencil className="w-4 h-4" aria-hidden />
+                              </button>
+                            )}
+                          </span>
+                          {heroSettingAsk}
+                        </div>
+                        <div className="shrink-0">{heroAside}</div>
+                      </div>
+                    </div>
+                  )}
                 </>
               ) : (
                 <>
