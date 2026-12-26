@@ -449,7 +449,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         {edit.fileInputEl}
 
         {foot && (
-          <div data-editor-foot={foot} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', picker && 'pt-4')}>
+          <div data-editor-foot={foot} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', wide && '@min-[760px]:px-6', picker && 'pt-4')}>
             {/* The tools over a big page say it there. */}
             {picker && !wide && tab === 'words' && <LostChords lost={words.lost} />}
             {picker ?? bar ?? tablist}

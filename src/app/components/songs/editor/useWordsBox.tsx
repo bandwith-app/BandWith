@@ -12,6 +12,7 @@ import { caretAt, emptyName, hide, isName as isHead, settle } from '@/lib/songPa
 import { change, compose, open, ownLines, paste, placed, section, taken, voicesOf, type Edited, type Model } from '@/lib/songPage/words';
 import { setLineVoice, type VoicePart, type VoiceTag } from '@/lib/voiceParts';
 import type { ChordPlacer } from '../ChordEditor';
+import { tapRoom } from './tapRoom';
 
 /*
  * Lyrics & chords (Repertoire 2.0, block 4): the words are written in a plain
@@ -36,6 +37,8 @@ interface Box extends Spot {
   y: number;
   w: number;
   h: number;
+  /** row: where a finger touches it, wider than it is drawn. */
+  tap?: { x: number; w: number };
 }
 const LINE = 42;
 export const NAMES = ['Verse', 'Chorus', 'Pre-chorus', 'Bridge', 'Intro', 'Solo', 'Outro'] as const;
@@ -410,6 +413,7 @@ export function useWordsBox({
         if (isHead(l)) box('head', -1, 0, l.replace(/^\s*#+\s*|^\[|\]$/g, ''), starts[i], end);
         else if (p?.row) {
           let n = 0;
+          const row: { b: Box; at: [number, number] }[] = [];
           for (const x of l.matchAll(/\[([^\]\s]+)\]/g)) {
             const was = out[out.length - 1];
             box('row', -1, n++, x[1], starts[i] + x.index!, starts[i] + x.index! + x[0].length);
@@ -421,10 +425,19 @@ export function useWordsBox({
               now.x += over;
               now.w -= over;
             }
+            const drawnAt = now !== was ? rect(starts[i] + x.index! + 1, starts[i] + x.index! + 1 + x[1].length) : null;
+            if (drawnAt) row.push({ b: now, at: [drawnAt.x, drawnAt.r] });
           }
           if (placing) {
             const q = l.trim() ? rect(starts[i] + l.trimEnd().length - 1, starts[i] + l.trimEnd().length) : null;
             if (q) out.push({ key: `add${i}`, kind: 'add', line: i, word: -1, n, label: '', x: Math.min(q.r + 4, o.width - 44), y: q.b - LINE + 2, w: 44, h: LINE + 2 });
+          }
+          // Each drawn row on its own (a long line wraps).
+          for (const y of new Set(row.map((r) => r.b.y))) {
+            const same = row.filter((r) => r.b.y === y);
+            const plus = out.find((b) => b.key === `add${i}` && Math.abs(b.y - y) < 6);
+            const rooms = tapRoom(same.map((r) => r.at), 0, Math.max(plus ? plus.x : o.width, same[same.length - 1].at[1]));
+            same.forEach((r, k) => (r.b.tap = rooms[k]));
           }
         } else if (p && placing) {
           words.forEach((w, n) => box('word', n, 0, [w.text, ...(p.words[n]?.chords.map((x) => x.chord) ?? [])].join(', '), w.s, w.e));
@@ -761,9 +774,11 @@ export function useWordsBox({
               tabIndex={on || (!placing && b.key === firstChord) ? 0 : -1}
               onKeyDown={(e) => walkBoxes(e, placing ? '[data-place]' : CHORDS)}
               onClick={() => pick(b)}
-              className={cn(PLACE, on && ON, b.kind === 'add' && 'flex items-end justify-center pb-2')}
-              style={{ left: b.x, top: b.y, width: b.w, height: b.h }}
+              className={cn(b.tap ? cn('absolute pointer-events-auto scroll-my-6 group', on && 'outline-none') : cn(PLACE, on && ON), b.kind === 'add' && 'flex items-end justify-center pb-2')}
+              style={{ left: b.tap?.x ?? b.x, top: b.y, width: b.tap?.w ?? b.w, height: b.h }}
             >
+              {/* The mark stays on the chord as it is drawn. */}
+              {b.tap && <span aria-hidden className={cn('absolute inset-y-0 rounded-[8px] group-hover:bg-foreground/5', on && ON)} style={{ left: b.x - b.tap.x, width: b.w }} />}
               {b.kind === 'add' && <Plus className="w-4 h-4" aria-hidden />}
             </button>
           );
