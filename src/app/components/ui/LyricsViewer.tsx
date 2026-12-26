@@ -279,7 +279,8 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const voicesFlag = useFlag('voice_parts');
   // "Band marks" off (My setup): the words alone.
   const bandMarks = useBandMarks();
-  const voicesOn = voicesFlag && (bandMarks || !useSongPageV2());
+  const pageV2 = useSongPageV2();
+  const voicesOn = voicesFlag && (bandMarks || !pageV2);
   const parts = React.useMemo(() => (voicesOn ? songVoiceParts(normalizeLyrics(lyrics)) : []), [lyrics, voicesOn]);
   const myPart = useMyVoicePart();
   const [highlight, setHighlight] = useVoiceHighlight();
