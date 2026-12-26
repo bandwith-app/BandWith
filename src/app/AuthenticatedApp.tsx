@@ -355,7 +355,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { SoloStart, SoloWays } from "@/app/components/home/SoloStart";
 import { LeftBandLine } from "@/app/components/home/LeftBandLine";
 import type { LeftBand } from "@/lib/useOwnPlace";
-import { subAsks, subEvents } from "@/lib/subHome";
+import { subAsks, subCalendar, subClashes, subEvents } from "@/lib/subHome";
 import { useSiteSetlistFirst } from "@/app/hooks/useWaitingSiteSetlist";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
@@ -1821,6 +1821,25 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       .filter((e) => !q || e.title.toLowerCase().includes(q) || e.location.toLowerCase().includes(q));
     return holds.length ? [...calendarEventsBase, ...holds] : calendarEventsBase;
   }, [calendarEventsBase, myDateHolds, selectedBandPill, eventFilter, eventSearch]);
+  // Another band's dates with me as a sub: with the same filters, and in the search. They open in Sub gigs.
+  const subDates = useMemo(() => subCalendar(subs.data?.gigs), [subs.data]);
+  const withSubDates = useCallback((list: EventData[]): EventData[] => {
+    const q = eventSearch.trim().toLowerCase();
+    const shown = subDates.filter((e) =>
+      matchesBandFilter(e.band_id, selectedBandPill)
+      // One not answered yet is listed under what it is for.
+      && passesTypeFilter({ status: e.eventType === 'rehearsal' ? 'REHEARSAL' : 'CONFIRMED' }, eventFilter)
+      && (!q || [e.title, e.location, e.band_name].some((v) => (v || '').toLowerCase().includes(q))));
+    return shown.length ? [...list, ...shown] : list;
+  }, [subDates, selectedBandPill, eventFilter, eventSearch]);
+  const calendarDates = useMemo(() => withSubDates(isSolo ? visuallyFilteredEvents : calendarEvents), [withSubDates, isSolo, visuallyFilteredEvents, calendarEvents]);
+  const searchableDates = useMemo(() => (subDates.length ? [...searchableEvents, ...subDates] : searchableEvents), [searchableEvents, subDates]);
+  // What I'm told of a day already taken: my own calendar and the gigs I said yes to as a sub.
+  // For my eyes only: no lineup, no "who's free" and nothing written reads it.
+  const myTakenDates = useMemo(() => {
+    const yes = subClashes(subs.data?.gigs);
+    return yes.length ? [...events, ...yes] : events;
+  }, [events, subs.data]);
   const [previewDraftId, setPreviewDraftId] = useState<string | null>(null);
   const previewDraft = previewDraftId ? myEventDrafts.find((d) => d.id === previewDraftId) || null : null;
 
@@ -5138,6 +5157,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       setHoldSheetEventId(event.holdOf.eventId);
       return;
     }
+    // Another band's, with me as a sub: Sub gigs, on it.
+    if (event.subOf) return openSub(event.subOf.requestId);
     // A saved draft: its own sheet (only the author has it).
     if (event.draftId) {
       setPreviewDraftId(event.draftId);
@@ -7202,7 +7223,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onRetryLoad={() => refetchChats?.()} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
-            <EventsView key="events" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} saidNoTo={saidNoDates} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
+            <EventsView key="events" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarDates} rawEvents={searchableDates} declinedEvents={declinedEvents} saidNoTo={saidNoDates} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
               // Calendar showing one band: create in that band (make it active),
               // not in the active one. The buttons only show to its admins.
               // Who's free names its band (110).
@@ -7235,7 +7256,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           )}
           {/* PLG: Solo mode fallback for Chat tab */}
           {activeTab === "Chat" && !chatTabShown && (
-            <EventsView key="events-solo" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} saidNoTo={saidNoDates} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
+            <EventsView key="events-solo" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarDates} rawEvents={searchableDates} declinedEvents={declinedEvents} saidNoTo={saidNoDates} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
           )}
         </AnimatePresence>
 
@@ -7670,7 +7691,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 onDismiss={() => { setIsCreateEventOpen(false); setEditingEventData(null); setCreateEventInitialDate(null); setCreateEventInitialTasks(undefined); setActiveEventDraft(null); }}
                 onCreate={handleEventCreate}
                 draft={editingEventData ? null : activeEventDraft}
-                existingEvents={events}
+                existingEvents={myTakenDates}
                 initialTasks={createEventInitialTasks}
                 forGig={createRehearsalForGig}
                 startSongIds={createRehearsalSongs}
@@ -7755,7 +7776,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 refetchEvents();
               }}
               carry={pollCarry}
-              existingEvents={events}
+              existingEvents={myTakenDates}
               onScheduleDirectly={scheduleDirectlyFromPoll}
               onShowToast={(msg, type) => setSaveToast({ message: msg, type })}
             />
@@ -7885,7 +7906,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             onRetry={() => void refetchNotifications()}
             // Conflicts: the member's calendar (not declined, theirs). The invite's own event, for
             // its day and time: every event this phone has, a declined one too (Codex rev4 of #703 #8).
-            calendarEvents={events}
+            calendarEvents={myTakenDates}
             inviteEvents={inviteEvents}
             bandNames={(realBands?.length ?? 0) > 1 ? bandLookup : undefined}
             // UX audit B-16: opening the RSVP or vote sheet keeps the item under
@@ -8119,7 +8140,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               if (status === 'declined') return handleEventDecline();
             }}
             canRespond={!!selectedEventMembership}
-            allEvents={events}
+            allEvents={myTakenDates}
             onNotifyConflict={handleNotifyConflict}
             onEventUpdated={() => Promise.all([refetchEvents(), refetchDashboard?.().catch(() => {})]).then(([read]) => read)}
             onReadAnswer={async () => {
@@ -8197,7 +8218,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             notification={rsvpNotification}
             // Conflicts: the member's calendar (not declined, theirs). The invite's own event, for
             // its day and time: every event this phone has, a declined one too (Codex rev4 of #703 #8).
-            calendarEvents={events}
+            calendarEvents={myTakenDates}
             inviteEvents={inviteEvents}
             currentUserId={user?.id}
             initialStatus={rsvpPreset}

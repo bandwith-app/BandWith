@@ -227,6 +227,15 @@ test.describe('the only band is gone', () => {
     await expect(ask).toHaveCount(0);
     await expect(app.page.getByTestId('next-up').filter({ visible: true }).first()).toContainText(/The Late Shift.*Jazz Brunch/is);
     await look(app, 'own Home, a gig ahead as a sub');
+    // "Next up · Calendar": it is there too, under its band, and opens Sub gigs.
+    await app.tab('Calendar');
+    const date = app.page.getByTestId('date-row').filter({ hasText: 'Jazz Brunch', visible: true });
+    await expect(date).toHaveCount(1);
+    await expect(date).toContainText('The Late Shift');
+    await expect(date).toContainText('$150');
+    await look(app, 'own Calendar, a gig ahead as a sub');
+    await date.getByRole('button').first().click();
+    await expect(app.page.getByRole('heading', { name: app.t('Sub gigs') }).filter({ visible: true }).first()).toBeVisible();
   });
 
   test('left from the app: his own Home says what stayed and what didn’t, and nothing of the band is on it', async ({ app }) => {

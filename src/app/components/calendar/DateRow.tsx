@@ -111,6 +111,7 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
       id={domId}
       data-testid={series ? 'series-card' : 'date-row'}
       data-date={date ? date.slice(0, 10) : undefined}
+      data-asks={answer === 'ask' && onAnswer ? '' : undefined}
       className={cn('relative rounded-[24px] px-4 py-3 flex items-start gap-3 cursor-pointer active:scale-[0.99] transition-transform', raised && 'z-10')}
       style={{
         backgroundColor: bg,
@@ -137,7 +138,7 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
         <DotLine parts={meta} />
         {/* What is missing stands beside the facts while there is room, else under them. */}
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-          <div className="grow min-w-0 max-w-full flex items-end gap-3">
+          <div data-part="facts" className="grow min-w-0 max-w-full flex items-end gap-3">
             <Facts className="grow min-w-0 bw-label-sm pointer-events-none">
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <EventMark kind={kind} size={20} bare />

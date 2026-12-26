@@ -113,7 +113,7 @@ import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
 import { isSkippedOccurrence, skippedDates } from '@/lib/recurrenceSkips';
 import { seriesUpcomingDates } from '@/lib/series';
-import { clockRange } from '@/lib/clock';
+import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
 import { prefetchStageKey } from '@/lib/stageBleNative';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
@@ -2926,7 +2926,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <>
         {/* ─── PERSONAL GIG: conflict + privacy ─── */}
         {isPersonalGig && bandConflict && (
-          <ScheduleConflictCard conflict={bandConflict} onNotify={onNotifyConflict} />
+          bandConflict.subOf ? (
+            // Played as a sub: said to me, with no admin of mine to tell.
+            <div className="bg-card rounded-[16px] p-5"><AlsoThatDay what={[bandConflict.title, clockLabel(bandConflict.time)].filter(Boolean).join(' · ')} /></div>
+          ) : <ScheduleConflictCard conflict={bandConflict} onNotify={onNotifyConflict} />
         )}
         {isPersonalGig && <PersonalPrivacyCard />}
       </>

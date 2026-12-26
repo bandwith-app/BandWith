@@ -71,6 +71,20 @@
     position: static;
   }
 
+  /* ── Calendar: Answer goes under a date's words, which beside it had no room (the band's name was cut) ── */
+  .bw-large-text [data-asks] {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-asks] [data-part="facts"] {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-asks] > [id$="-name"] {
+    flex-basis: calc(100% - 52px);
+  }
+  .bw-large-text [data-asks] > [data-testid="answer-date"] {
+    margin-left: 52px;
+  }
+
   /* ── Home's "Coming up" ── */
   .bw-large-text [data-coming-up-row] {
     container-type: inline-size;

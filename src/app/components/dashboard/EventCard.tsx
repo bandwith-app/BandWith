@@ -7,6 +7,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { useT, dateName } from '@/lib/i18n';
 import type { DateHold } from '@/lib/dateHolds';
+import type { BandMark } from '@/lib/bandColor';
 
 export interface EventData {
   id: number;
@@ -86,6 +87,8 @@ export interface EventData {
   draftId?: string;
   /** A date on hold (178) in a member's calendar: day, time and place only. */
   holdOf?: DateHold;
+  /** Another band's date with me as a sub, only for my own eyes: it opens in Sub gigs. `asked`: no yes given. */
+  subOf?: { requestId: string; band: BandMark; asked: boolean; maybe?: boolean };
   /** Month grid: a later date of a series, drawn outlined with the repeat icon (owner request Dec 15). */
   seriesRepeat?: boolean;
 }
