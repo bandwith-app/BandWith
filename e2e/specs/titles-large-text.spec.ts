@@ -91,5 +91,15 @@ test('Add personal gig: its name and its button whole', async ({ app }) => {
   const form = app.page.getByRole('dialog', { name: app.t('Add personal gig') });
   await expect(form).toBeVisible();
   await wholeTitles(app);
+  // "Add personal …" said half of it.
+  expect(await form.locator('#personal-gig-title').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   expect(await cutText(form.getByRole('button', { name: app.t('Create personal gig') }))).toEqual([]);
+});
+
+test('New gig: its month, "3/5" whole inside each day', async ({ app }) => {
+  await openCreate(app, 'New gig');
+  const days = app.page.locator('[data-bw-heatmap]').filter({ visible: true }).first();
+  await expect(days.locator('.bw-heat-count').first()).toBeVisible();
+  await wholeTitles(app);
+  expect((await cutText(days)).filter((x) => x.startsWith('out of its button'))).toEqual([]);
 });

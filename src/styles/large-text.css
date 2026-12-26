@@ -296,7 +296,7 @@
     border-radius: 32px;
   }
   /* Two to a row where their words fit ("WhatsApp" went past the screen), else one under the other. */
-  .bw-large-text button[data-variant].min-w-fit {
+  .bw-large-text button[data-variant]:is(.min-w-fit, .min-w-min) {
     min-width: min-content;
   }
   .bw-large-text button[data-variant] > span:first-child {
@@ -373,6 +373,18 @@
   .bw-large-text :is(.bw-display, .bw-h1) {
     font-size: min(32px, calc(38px / var(--bw-text-scale)));
   }
+  /* A page's own title beside its Back: whole, on a second line when it needs one ("Add personal …"). */
+  .bw-large-text :is(h1, h2).bw-h2.truncate {
+    overflow: visible;
+    overflow-wrap: normal;
+    white-space: normal;
+    line-height: 1.1;
+    padding-block: 6px;
+  }
+  .bw-large-text .h-14:has(> :is(h1, h2).bw-h2.truncate) {
+    height: auto;
+    min-height: 56px;
+  }
   .bw-large-text .bw-h2 {
     font-size: min(24px, calc(32px / var(--bw-text-scale)));
   }
@@ -385,6 +397,29 @@
     font-size: min(18px, calc(26px / var(--bw-text-scale))) !important;
   }
   /* The days of a month: seven to a line have no room to grow. */
+  /* New gig's month: a day as tall as its number and "3/5" under it. */
+  .bw-large-text .bw-heat-cell {
+    height: auto;
+    min-height: 48px;
+    padding-block: 3px;
+  }
+  /* New rehearsal's week: seven days side by side, "3/5 free" inside its own. */
+  .bw-large-text :is([role="radiogroup"], [role="group"]).grid-cols-7 .bw-label-xs {
+    font-size: calc(12px / var(--bw-text-scale));
+  }
+  .bw-large-text :is([role="radiogroup"], [role="group"]).grid-cols-7 .bw-h2 {
+    font-size: calc(24px / var(--bw-text-scale));
+  }
+  /* A time beside another on a small phone: "6:30" over "PM", not "6:30 …". */
+  .bw-large-text button > .truncate.tabular-nums {
+    white-space: normal;
+    line-height: 1.15;
+  }
+  @media (max-width: 359px) {
+    .bw-large-text button > .truncate.tabular-nums {
+      font-size: calc(22px / var(--bw-text-scale));
+    }
+  }
   .bw-large-text [data-month-days] * {
     font-size: calc(15px / var(--bw-text-scale)) !important;
   }
