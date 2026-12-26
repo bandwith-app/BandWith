@@ -88,13 +88,13 @@ test.describe('admin', () => {
     await expect(app.page.getByText(/Could you add a DJ set/).filter({ visible: true }).last()).toBeVisible();
   });
 
-  test('@smoke a client late to pay is one row, and Remind opens the same sheet as in Money', async ({ app }) => {
+  test('@smoke a client who hasn’t paid is one row, and Remind opens the same sheet as in Money', async ({ app }) => {
     await allOfThem(app);
-    const late = turn(app).locator('[data-turn="late"]');
-    await expect(late).toHaveCount(1);
-    await expect(late).toContainText('Alex Rivera');
-    await expect(late).toContainText(app.t('{count} days late', { count: 19 }));
-    await late.getByRole('button', { name: new RegExp(`^${app.t('Remind')}: Alex Rivera`) }).click();
+    const owing = turn(app).locator('[data-turn="owing"]');
+    await expect(owing).toHaveCount(1);
+    await expect(owing).toContainText('Alex Rivera');
+    await expect(owing).toContainText(app.t('Still to collect'));
+    await owing.getByRole('button', { name: new RegExp(`^${app.t('Remind')}: Alex Rivera`) }).click();
     await expect(app.page.getByRole('dialog', { name: /Alex Rivera/ }).filter({ visible: true }).last()).toBeVisible();
     await app.check('Home, reminding a client');
   });
@@ -145,9 +145,9 @@ test.describe('admin', () => {
 test.describe('member', () => {
   test.use({ role: 'member' });
 
-  test('who is late to pay is not said to a member', async ({ app }) => {
+  test('who hasn’t paid is not said to a member', async ({ app }) => {
     await allOfThem(app);
-    await expect(app.page.locator('[data-turn="late"]')).toHaveCount(0);
+    await expect(app.page.locator('[data-turn="owing"]')).toHaveCount(0);
   });
 
   test('my own gig outside the band is in Coming up, as in the calendar', async ({ app }) => {

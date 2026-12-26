@@ -121,6 +121,7 @@ import { lightAround, newestRows } from '@/lib/repertoireSpot';
 import { askSpot, clearSpot, spotGone, spotGoneLine, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
 import { AddSongSheet, type ManyInfo } from '@/app/components/songs/QuickAddSong';
 import { bandFilesOf, withBandFiles } from '@/lib/mySongs/files';
+import { songHeard } from '@/lib/songAudio';
 import { SongAddPage } from '@/app/components/songs/editor/SongAddPage';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
@@ -1701,12 +1702,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // My songs play the bands' recordings where they have none (326).
   const lentFiles = useMemo(() => new Map((myLinks ?? []).map((l) => [l.song_id, bandFilesOf(myLinks!.filter((x) => x.song_id === l.song_id))])), [myLinks]);
   const editorSongs = useMemo(
-    () => editorRows.map((r) => ({ ...withBandFiles(r.song, lentFiles.get(r.song.id)), rowId: r.item.rowId, setKey: r.item.key })),
+    () => editorRows.map((r) => ({ ...songHeard(withBandFiles(r.song, lentFiles.get(r.song.id))), rowId: r.item.rowId, setKey: r.item.key })),
     [editorRows, lentFiles],
   );
   /** For "Audio on this device": every song with a recording. */
   const audioFirst = !!editingSetlistId && !!soonSetlists?.includes(editingSetlistId);
-  const editorAudio = useMemo(() => editorSongs.map((s) => ({ title: s.title, audio: s.audio_url || undefined })), [editorSongs]);
+  const editorAudio = useMemo(() => editorSongs.flatMap((s) => [s.audio_url, s.other_audio_url].filter((x, i) => x || !i).map((x) => ({ title: s.title, audio: x || undefined }))), [editorSongs]);
 
   /** Running time of the setlist, plus songs with no duration. */
   const editorTotals = useMemo(() => {
@@ -2234,7 +2235,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           </button>
                         ) : (
                           <div data-repertoire-row={rowState(song.id) ?? ''} className="flex items-center gap-3 py-2">
-                            <IconButton label={t('Play {title}', { title: song.title })} size="sm" icon={<Play />} disabled={!canPlay} onClick={() => handlePlaySong(song, true)} />
+                            <IconButton label={t('Play {title}', { title: song.title })} size="sm" icon={<Play />} disabled={!canPlay} onClick={() => handlePlaySong(songHeard(song), true)} />
                             <button type="button" onClick={() => openSongRow(song, false)} data-testid="rep-song-row" className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left active:opacity-70">
                               <span className="flex-1 min-w-0 flex flex-col gap-1.5">
                                 <span className={SONG_TITLE}>{song.title}</span>

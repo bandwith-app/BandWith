@@ -123,6 +123,7 @@ export function draftValueText(k: DraftField, d: SongDraft, t: T): string {
     case 'marks':
       return marksText(d.marks ?? null, t) || t('None');
     case 'audio':
+    case 'track':
     case 'score':
       return d[k].link.trim() || (d[k].ref ? t('Yes') : t('None'));
     case 'durationSeconds':

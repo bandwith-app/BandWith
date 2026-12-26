@@ -207,7 +207,8 @@
     padding: 10px 10px 10px 20px; border-radius: 28px; background: var(--tq-bg); color: var(--tq-fg);
     box-shadow: 0 12px 30px rgba(0,0,0,.28); transition: opacity .2s ease, transform .2s ease;
   }
-  .actionbar[data-away] { opacity: 0; pointer-events: none; transform: translate(-50%, 16px); }
+  /* Away is gone for the keyboard and screen readers too, not only for the eye. */
+  .actionbar[data-away] { opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, 16px); transition: opacity .2s ease, transform .2s ease, visibility 0s .2s; }
   .actionbar .what { min-width: 0; }
   .actionbar .kicker { display: block; opacity: .7; }
   .actionbar b { display: block; margin-top: 2px; font-size: 21px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -218,7 +219,7 @@
   .actionbar .go:focus-visible { outline: 3px solid #3A7BFF; outline-offset: 2px; }
   body.has-bar { padding-bottom: max(112px, calc(env(safe-area-inset-bottom) + 96px)); }
   h2[tabindex="-1"]:focus { outline: none; }
-  @media (prefers-reduced-motion: reduce) { .actionbar { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .actionbar, .actionbar[data-away] { transition: none; } }
   /* Desktop: the quote on the left, the answer (or how to pay) beside it. */
   main.wide { max-width: 1100px; grid-template-columns: minmax(0, 1fr) 380px; column-gap: 16px; align-items: start; }
   main.wide > .topbar, main.wide > .note { grid-column: 1 / -1; }

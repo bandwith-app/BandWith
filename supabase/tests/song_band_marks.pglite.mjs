@@ -67,6 +67,9 @@ const s326 = file('326_my_songs_links.sql');
 const fn = (name) => s326.match(new RegExp(`CREATE OR REPLACE FUNCTION public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))[0];
 await db.exec(fn('bw_vocal_parts_of'));
 await db.exec(fn('bw_copy_song_row'));
+// What 333 reads and changes of My songs' links (used on the whole schema in song_band_marks_take.pglite.mjs).
+await db.exec('CREATE TABLE public.song_links (id uuid, song_id uuid, owner_id uuid, band_id uuid, source_song_id uuid, base jsonb, recording boolean, updated_at timestamptz)');
+for (const f of ['bw_song_fields', 'bw_song_part_fields', 'bw_same_song_part', 'bw_song_as_seen', 'bw_write_song_parts', 'bw_take_band_song']) await db.exec(fn(f));
 
 const before = JSON.stringify((await db.query('SELECT * FROM songs ORDER BY id')).rows);
 const schemaBefore = await schemaOf(db);

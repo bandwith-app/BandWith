@@ -14,10 +14,10 @@ import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 import type { OwingClient } from './moneyOverview';
 
-export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'question' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'late' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'question' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'question', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'late', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'question', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'owing', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -66,8 +66,8 @@ export type TurnItem =
   | { kind: 'suggestions'; id: string; count: number; sortKey: string }
   // The to-dos given to me on one event: `first` is the one its page lights.
   | { kind: 'todo'; id: string; event: TurnEvent; count: number; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; sortKey: string }
-  // Admins: the client latest to pay (as in Money), and how many more are late. One row: the rest is in Money.
-  | { kind: 'late'; id: string; client: OwingClient; more: number; sortKey: string }
+  // Admins: the client whose money has waited longest (as in Money), and how many more owe. One row: the rest is in Money.
+  | { kind: 'owing'; id: string; client: OwingClient; more: number; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
 
 export interface YourTurnInput {
@@ -141,7 +141,7 @@ export interface YourTurnInput {
   quotes?: Array<{ id: string; status: string; client_name?: string | null; event_name?: string | null; event_date?: string | null; sent_at?: string | null; viewed_at?: string | null }>;
   /** The quotes whose client is waiting for an answer (useClientQuestions). */
   questions?: ReadonlySet<string>;
-  /** The clients who owe the band, latest to pay first (moneyOverview). Read for admins only. */
+  /** The clients who owe the band, the longest waiting first (moneyOverview). Read for admins only. */
   owing?: OwingClient[];
   /** Members' song suggestions still to review (admins). */
   suggestions?: number;
@@ -313,8 +313,14 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     });
   }
 
+  // Not the ones whose gig or due date is still ahead: nothing to do for them yet.
+  const unpaid = isAdmin ? (input.owing ?? []).filter((c) => c.state !== 'notYet') : [];
+  const unpaidGigs = new Set(unpaid.map((c) => c.eventId));
+
   // Payouts after a show (admin: the musicians; member: their own fee).
   for (const p of input.payouts ?? []) {
+    // The client's money comes first, and has its own row: "hasn't paid" is not said twice.
+    if (isAdmin && p.locked && unpaidGigs.has(p.eventId)) continue;
     items.push({
       kind: 'payout',
       id: `payout-${p.eventId}`,
@@ -474,9 +480,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     }
   }
 
-  // Not the ones only due soon: nothing to do for them yet.
-  const lateClients = isAdmin ? (input.owing ?? []).filter((c) => c.late) : [];
-  if (lateClients.length > 0) items.push({ kind: 'late', id: 'late-client', client: lateClients[0], more: lateClients.length - 1, sortKey: '0000' });
+  if (unpaid.length > 0) items.push({ kind: 'owing', id: 'owing-client', client: unpaid[0], more: unpaid.length - 1, sortKey: '0000' });
 
   if (isAdmin && input.suggestions) items.push({ kind: 'suggestions', id: 'suggestions', count: input.suggestions, sortKey: '9999' });
 

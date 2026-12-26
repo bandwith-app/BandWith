@@ -39,10 +39,18 @@ describe('loadPracticeTiming', () => {
   it('online: the tempo map, bar 1, the synced lines and the track sections, as saved now', async () => {
     db.row = { audio_url: 'sb://song-files/ferry.m4a', tempo_map: MAP, first_downbeat_ms: 1000, line_timing: { v: 1, at: [0, 4] }, track_arrangement: { v: 1 } };
     const t = await loadPracticeTiming({ songId: 'song-1', audio: 'sb://song-files/ferry.m4a', userId: 'me' });
-    expect(db.select).toBe('audio_url, tempo_map, first_downbeat_ms, line_timing, track_arrangement');
+    expect(db.select).toBe('audio_url, tempo_map, first_downbeat_ms, line_timing, track_arrangement, backing_track, other_audio_url, other_audio_timing');
     expect(db.eq).toEqual([['id', 'song-1']]);
     expect(t).toEqual({ tempoMap: MAP, firstDownbeatMs: 1000, lineTiming: { v: 1, at: [0, 4] }, trackArrangement: { v: 1 }, fresh: true });
     expect(packs.listPacks).not.toHaveBeenCalled();
+  });
+
+  it('a song with two files (335): each its own timing, whichever is in front', async () => {
+    const [take, track] = ['sb://song-files/b/audio/take.m4a', 'sb://song-files/b/track/track.m4a'];
+    db.row = { audio_url: track, other_audio_url: take, backing_track: true, first_downbeat_ms: 300, tempo_map: null, line_timing: null, track_arrangement: null, other_audio_timing: { first_downbeat_ms: 1200, tempo_map: { ...MAP, audio: 'song-files/b/audio/take.m4a' }, line_timing: { v: 1, at: [0] } } };
+    expect(await loadPracticeTiming({ songId: 'song-1', audio: track, userId: 'me' })).toMatchObject({ firstDownbeatMs: 300, tempoMap: null });
+    expect(await loadPracticeTiming({ songId: 'song-1', audio: take, userId: 'me' })).toMatchObject({ firstDownbeatMs: 1200, tempoMap: { source: 'tap' }, lineTiming: { v: 1, at: [0] } });
+    expect(await loadPracticeTiming({ songId: 'song-1', audio: 'sb://song-files/b/audio/gone.m4a', userId: 'me' })).toBeNull();
   });
 
   it('offline: the Live pack on this device gives the tempo map and bar 1 of the same recording', async () => {

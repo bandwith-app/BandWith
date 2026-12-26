@@ -36,6 +36,16 @@ describe('a song saved on this device', () => {
     expect(await screen.findByRole('button', { name: 'Save on this device' })).toBeTruthy();
   });
 
+  it('a recording and its backing track: one row, both saved and both taken off', async () => {
+    m.kept.add('sb://song-files/a.mp3');
+    render(<SavedAudioRow audioUrl="sb://song-files/a.mp3" andUrl="sb://song-files/b.mp3" />);
+    expect(await screen.findByText('Audio on this device 1/2')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save on this device' }));
+    expect(await screen.findByText('Saved on this device')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(m.kept.size).toBe(0));
+  });
+
   it('no internet: says why and offers to try again', async () => {
     m.fail = 'offline';
     render(<SavedAudioRow audioUrl="sb://song-files/a.mp3" />);

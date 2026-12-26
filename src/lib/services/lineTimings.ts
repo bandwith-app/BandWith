@@ -5,6 +5,8 @@
  * the live pack (its trigger follows line_timing).
  */
 import { supabase } from '../supabase';
+import { audioKey } from '../tempoMap';
+import { writeTiming } from './timedFile';
 import { asLineTiming, type LineTiming } from '../lineTiming';
 import { asSongChart, type SongChart } from '../ireal';
 
@@ -49,9 +51,9 @@ export async function loadLineSync(songId: string): Promise<{ source: LineSyncSo
   };
 }
 
-/** null: back to the estimate. */
-export async function saveLineTiming(args: { songId: string | undefined; lineTiming: LineTiming | null }): Promise<{ error: unknown }> {
+/** null: back to the estimate. `audio`: the recording it was tapped on. */
+export async function saveLineTiming(args: { songId: string | undefined; audio?: string; lineTiming: LineTiming | null }): Promise<{ error: unknown }> {
   if (!args.songId) return { error: new Error('No song to save the line timing on.') };
-  const { error } = await supabase.from('songs').update({ line_timing: args.lineTiming }).eq('id', args.songId);
-  return { error: error ?? null };
+  const line_timing = args.lineTiming && args.audio ? { ...args.lineTiming, audio: audioKey(args.audio) } : args.lineTiming;
+  return writeTiming(supabase.from('songs').update({ line_timing }).eq('id', args.songId), args.audio, !line_timing);
 }

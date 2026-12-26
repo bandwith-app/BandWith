@@ -143,6 +143,19 @@ check (`app.check`) on each screen it reaches.
 | Duo rail: Open profile shows the Account hub on top from the inbox, a notification and Calendar's Search events (they close), in every Duo posture | `rail-profile-on-top` | Duo profiles |
 | Duo Laptop, keyboard up: the field being typed in rests on the Deck strip (or whole on the Display), never on the fold or under a pinned header: Deputy gigs (home and in the app), new contract, gig wizard, Sign in, Create account | `fold-layers` | laptop |
 
+## Songs: the editor (2.0, flag `song_page_v2`)
+
+| Flow | Spec | Profiles |
+| --- | --- | --- |
+| Song → Options → Edit song: one editor, Details / Lyrics / Chart, nothing out of it; closed without saving, the change is back at the next opening; Save | `song-editor-one` | all (the draft: `phone-portrait`) |
+| Add song: a title is enough; a song the band has is said while typing | `song-editor-one` | `phone-portrait` |
+| Lyrics: words written with every chord on its word | `song-editor-one` | `phone-portrait` |
+| Chart: one bar corrected, the others stay; opened and closed, nothing to save | `song-editor-one` | `phone-portrait` |
+| A big screen: the preview beside the editor or in its place | `song-editor-one` | see the spec |
+| Lyrics: a sign on a word or a section, one whose word is gone put back; the names of the styles; colors of the chords, a style, words picked; chord shapes, from the words or the chart | unit: `SongEditorPage.save` | - |
+| Lyrics with a chart: the chart's signs over the words are only read; a tap opens their bar in Chart, on Signs | unit: `SongEditorPage.save` | - |
+| Reading: a tap on a chord, over the words or in the chart, shows its shape; not while the song plays or with the pencil in hand | unit: `SongShapes` | - |
+
 ## Settings, assets, chat
 
 | Flow | Spec | Profiles |

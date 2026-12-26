@@ -8,6 +8,7 @@ import type { LineTiming } from '../lineTiming';
 import { lrcPlacedAgain, type ClockRow } from '../lrc';
 import { supabase } from '../supabase';
 import { parseTempoMap, type TempoMap } from '../tempoMap';
+import { writeTiming } from './timedFile';
 import { markedAudio, type Bar1Marker } from '../trackBar1';
 
 /** Bar 1 in ms (0: the file's very start, set; null: not set, also played from 0). */
@@ -15,6 +16,8 @@ const downbeat = (ms: number | null | undefined) => (typeof ms === 'number' && N
 
 export async function saveTempoMap(args: {
   songId: string | undefined;
+  /** The file it was made on. */
+  audio?: string;
   /** The map, or bar 1 alone's marker (trackBar1.bar1Marker: which file it was set on). */
   tempoMap: TempoMap | Bar1Marker | null;
   firstDownbeatMs: number | null;
@@ -26,12 +29,18 @@ export async function saveTempoMap(args: {
   const now = await supabase.from('songs').select('bpm, time_signature, chord_chart, audio_url, tempo_map, first_downbeat_ms, line_timing').eq('id', args.songId).maybeSingle();
   if (now.error) return { error: now.error };
   const row = (now.data ?? {}) as ClockRow & { line_timing?: unknown };
-  const lines = lrcPlacedAgain(row.line_timing, row, { ...row, ...clock });
-  const { error } = await supabase
-    .from('songs')
-    .update({ ...clock, ...(lines ? { line_timing: lines } : {}) })
-    .eq('id', args.songId);
-  return { error: error ?? null, ...(lines && !error ? { lines } : {}) };
+  // Made on a file no longer in front (335): the lines there are the other file's, and stay.
+  const moved = !!args.audio && !!row.audio_url && row.audio_url !== args.audio;
+  const lines = moved ? null : lrcPlacedAgain(row.line_timing, row, { ...row, ...clock });
+  const { error } = await writeTiming(
+    supabase
+      .from('songs')
+      .update({ ...clock, ...(lines ? { line_timing: lines } : {}) })
+      .eq('id', args.songId),
+    args.audio,
+    !args.tempoMap,
+  );
+  return { error, ...(lines && !error ? { lines } : {}) };
 }
 
 export async function loadTempoMap(
