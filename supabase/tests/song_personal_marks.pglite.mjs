@@ -118,11 +118,19 @@ ok((await letters()) === lettersBefore && lettersBefore > 2000, `letters before 
 
 // ── 6. To My songs, and gone ────────────────────────────────────────────────
 await as(LEO, `DELETE FROM song_personal_marks WHERE mark ->> 'k' = 'stop'`);
+for (const [i, m] of (await q(`SELECT id FROM song_personal_marks WHERE user_id = $1 ORDER BY id`, [LEO])).entries()) await q(`UPDATE song_personal_marks SET mark = mark || jsonb_build_object('n', $2::int) WHERE id = $1`, [m.id, i]);
+await q(`ALTER TABLE song_personal_marks DISABLE TRIGGER song_personal_marks_keep`);
+await q(`UPDATE song_personal_marks SET created_at = '2026-12-20T20:00:00Z'::timestamptz - (mark ->> 'n')::int * interval '1 minute' WHERE user_id = $1`, [LEO]);
+await q(`ALTER TABLE song_personal_marks ENABLE TRIGGER song_personal_marks_keep`);
+const order = (rows) => rows.map((r) => r.n).join();
+const orderWas = order(await q(`SELECT mark ->> 'n' AS n FROM song_personal_marks WHERE song_id = $1 AND user_id = $2 ORDER BY created_at, id`, [HARBOR, LEO]));
 const kept = (await read(LEO)).map((r) => JSON.stringify(r.mark)).sort();
 const brought = await as(LEO, `SELECT bw_bring_songs($1, $2) AS r`, [VELVET, [HARBOR]]);
 ok(brought.rows[0]?.r.added === 1, `brought to My songs (${brought.error ?? 'one song'})`);
 const there = await q(`SELECT user_id, mark FROM song_personal_marks WHERE song_id <> $1`, [HARBOR]);
 ok(there.every((r) => r.user_id === LEO) && JSON.stringify(there.map((r) => JSON.stringify(r.mark)).sort()) === JSON.stringify(kept) && kept.length === 3, `my marks came whole, nobody else's (${there.length})`);
+const orderIs = order(await q(`SELECT mark ->> 'n' AS n FROM song_personal_marks WHERE song_id <> $1 ORDER BY created_at, id`, [HARBOR]));
+ok(orderIs === orderWas && orderIs.length === 5, `in the order they were written (${orderWas}, ${orderIs})`);
 ok((await q(`SELECT count(*)::int AS n FROM song_personal_notes WHERE song_id <> $1`, [HARBOR]))[0].n === anchors.length, 'and my notes, as before 334');
 ok((await as(LEO, `UPDATE song_personal_marks SET mark = mark || '{"t":"mine"}' WHERE song_id <> $1`, [HARBOR])).n === 3, 'I write on my own song');
 await q(`DELETE FROM band_members WHERE band_id = $1 AND user_id = $2`, [VELVET, MARTA]);

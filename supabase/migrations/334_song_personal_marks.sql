@@ -6,7 +6,7 @@
 -- `mark` is read and written by the app (src/lib/songPage/anchors.ts):
 --   {"a": where it is held (the words of its line and which one, a bar, a note,
 --         a point of a page), "k": which tool, "t": words or color,
---    "to": its other end, "d": a line drawn, "f": the file it is on}
+--    "to": its other end, "d": a line drawn, "f": the file it is on (its ref: a song brought to My songs gives its files new ids)}
 -- One row each, with an id made on the device: two devices of one person that
 -- write with no signal keep both what they wrote, and the same change sent
 -- twice is one.
@@ -24,7 +24,8 @@
 -- it keeps the marks on the device and sends them when it is there.
 -- Quiet hour; on lock timeout nothing is applied, run it again.
 --
--- To take it off (every pencil mark goes with it; the notes of 109 stay):
+-- To take it off (every pencil mark goes with it; the notes of 109 stay). Quiet hour too: for a moment
+-- it locks songs and profiles:
 -- @undo
 -- BEGIN;
 -- SET LOCAL lock_timeout = '5s';
@@ -32,10 +33,13 @@
 -- DECLARE
 --   v_def text := pg_get_functiondef(to_regprocedure('public.bw_bring_songs(uuid, uuid[], uuid)'));
 --   v_more text := $n$
---         INSERT INTO song_personal_marks (song_id, user_id, mark)
---         SELECT v_mine, v_uid, n.mark FROM song_personal_marks n WHERE n.song_id = v_id AND n.user_id = v_uid ORDER BY n.created_at;$n$;
+--         INSERT INTO song_personal_marks (song_id, user_id, mark, created_at)
+--         SELECT v_mine, v_uid, n.mark, n.created_at FROM song_personal_marks n WHERE n.song_id = v_id AND n.user_id = v_uid ORDER BY n.created_at;$n$;
 -- BEGIN
 --   IF strpos(v_def, v_more) > 0 THEN EXECUTE replace(v_def, v_more, ''); END IF;
+--   IF strpos(pg_get_functiondef(to_regprocedure('public.bw_bring_songs(uuid, uuid[], uuid)')), 'song_personal_marks') > 0 THEN
+--     RAISE EXCEPTION '334: bw_bring_songs still names the marks: take that statement out first';
+--   END IF;
 -- END
 -- $u$;
 -- DROP TABLE IF EXISTS public.song_personal_marks;
@@ -129,8 +133,8 @@ DECLARE
   v_def text := pg_get_functiondef(v_fn);
   v_old constant text := $o$SELECT v_mine, v_uid, n.anchor, n.body FROM song_personal_notes n WHERE n.song_id = v_id AND n.user_id = v_uid ORDER BY n.created_at;$o$;
   v_more constant text := $n$
-        INSERT INTO song_personal_marks (song_id, user_id, mark)
-        SELECT v_mine, v_uid, n.mark FROM song_personal_marks n WHERE n.song_id = v_id AND n.user_id = v_uid ORDER BY n.created_at;$n$;
+        INSERT INTO song_personal_marks (song_id, user_id, mark, created_at)
+        SELECT v_mine, v_uid, n.mark, n.created_at FROM song_personal_marks n WHERE n.song_id = v_id AND n.user_id = v_uid ORDER BY n.created_at;$n$;
 BEGIN
   IF strpos(v_def, v_more) > 0 THEN RETURN; END IF;
   IF strpos(v_def, v_old) = 0 THEN RAISE EXCEPTION '334: the notes are not where they were in bw_bring_songs'; END IF;

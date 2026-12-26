@@ -279,8 +279,7 @@ FROM (VALUES
   -- 314 also keeps a reported file: 299's list of files to remove with one condition more.
   ('bw_chat_files_orphans', '314', '299', 'WHERE r.kind = ''message'' AND r.file_ref = o.name AND r.handled_at IS NULL)'),
   ('bw_icon_unread', '314', '309', 'AND NOT EXISTS (SELECT 1 FROM public.user_blocks b WHERE b.blocker_id = p_user AND b.blocked_id = m.sender_id)) u'),
-  -- 334 adds a person's pencil marks to 326's songs brought to My songs (326 → 334).
-  ('bw_bring_songs', '334', '326', 'INSERT INTO song_personal_marks'),
+  -- bw_bring_songs (326) is not here: 334 adds one statement to its live body, and checks/334_song_personal_marks.sql proves it.
   ('bw_withdraw_song_suggestion', '197', '108', 'EXECUTE ''SELECT public.bw_song_files_left_unused($1)'' INTO v_files')
 ) AS v(fn, final, replaces, mark)
 UNION ALL
