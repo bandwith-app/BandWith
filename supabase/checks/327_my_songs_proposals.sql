@@ -20,7 +20,7 @@ UNION ALL
 SELECT 'the two calls are for people signed in, the inner ones for nobody',
        (SELECT count(*) = 2 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_propose_song', 'bw_review_song_version')
            AND has_function_privilege('authenticated', p.oid, 'EXECUTE') AND NOT has_function_privilege('anon', p.oid, 'EXECUTE'))
-       AND NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_accept_song_parts', 'bw_suggest_my_song', 'bw_pick_song_parts', 'bw_keep_voice_parts', 'bw_song_proposal_fits', 'bw_take_back_my_proposal')
+       AND NOT EXISTS (SELECT 1 FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_accept_song_parts', 'bw_suggest_my_song', 'bw_pick_song_parts', 'bw_keep_voice_parts', 'bw_tidy_voice_lines', 'bw_whole_line_voice', 'bw_is_lyric_heading', 'bw_without_chords', 'bw_song_proposal_fits', 'bw_take_back_my_proposal')
            AND (has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))), NULL
 UNION ALL
 SELECT 'a song proposed from My songs is for the admins until accepted',

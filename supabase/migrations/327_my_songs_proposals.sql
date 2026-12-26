@@ -37,7 +37,7 @@
 --
 -- Additive: no row is changed. Needs 326. Run twice: same result.
 -- Undo. What still waits for an answer goes, or the whole band would see it; so do the versions, which
--- nothing before this can read. What a band accepted stays the band's.
+-- nothing before this can read. What a band accepted, or has in a setlist, stays the band's.
 -- @undo
 -- BEGIN;
 -- DO $u$
@@ -50,7 +50,7 @@
 --     DELETE FROM public.notifications WHERE reference_id = g.id;
 --     DELETE FROM public.song_suggestions WHERE id = g.id;
 --     IF g.kind = 'new_song' THEN
---       DELETE FROM public.songs WHERE id = g.song_id AND status = 'suggested';
+--       DELETE FROM public.songs s WHERE s.id = g.song_id AND s.status = 'suggested' AND NOT EXISTS (SELECT 1 FROM public.setlist_songs p WHERE p.song_id = s.id);
 --     END IF;
 --   END LOOP;
 --   -- The five functions without what 327 put in them.
@@ -77,7 +77,8 @@
 -- DROP TRIGGER bw_notifications_my_songs_again ON public.notifications;
 -- DROP FUNCTION public.bw_song_proposed_quietly(uuid), public.bw_trg_my_songs_going(), public.bw_trg_my_songs_left_band(),
 --   public.bw_trg_my_songs_link_gone(), public.bw_trg_my_songs_again(), public.bw_take_back_my_proposal(uuid),
---   public.bw_song_proposal_fits(jsonb), public.bw_keep_voice_parts(text, text), public.bw_propose_song(uuid, uuid, text, jsonb),
+--   public.bw_song_proposal_fits(jsonb), public.bw_keep_voice_parts(text, text), public.bw_tidy_voice_lines(text[]),
+--   public.bw_whole_line_voice(text), public.bw_is_lyric_heading(text), public.bw_without_chords(text), public.bw_propose_song(uuid, uuid, text, jsonb),
 --   public.bw_review_song_version(uuid, text, text[], text, jsonb), public.bw_suggest_my_song(public.songs, uuid, uuid, text),
 --   public.bw_accept_song_parts(uuid, jsonb, text[]), public.bw_pick_song_parts(jsonb, text[]);
 -- ALTER TABLE public.song_suggestions DROP COLUMN from_my_songs;
@@ -335,20 +336,145 @@ AS $$
   SELECT coalesce(jsonb_object_agg(f, coalesce(p_from -> f, 'null')), '{}') FROM unnest(public.bw_song_part_fields(p_parts)) f;
 $$;
 
+/** Who sings what, as the app reads and writes it (src/lib/voiceParts.ts): the three below are its
+    normalizeVoiceLines, lineVoice and keepVoiceParts, line by line the same. One list of cases, and
+    random texts, run through both (supabase/tests/fixtures/voice-lines.json, voice_parts_same.pglite.mjs). */
+
+/** The text without its chords ([Am], [N.C.]; [x2] and [Chorus] are words). isChordToken in src/lib/lyrics.ts. */
+CREATE OR REPLACE FUNCTION public.bw_without_chords(p_text text)
+RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO 'public'
+AS $$
+  SELECT regexp_replace(p_text, '\[(?=[^]\s\u00a0]{1,16}\])(?:N\.C\.|[A-G][b#♭♯]?(?:maj|min|dim|aug|sus|add|alt|M|m|o|h|ø|°|\+|-|\^|[0-9]|[b#♭♯]|\(|\)|,)*(?:/[A-G][b#♭♯]?)?)\]', '', 'g');
+$$;
+
+/** A heading: "# Chorus", "[Verse 1]" (a chord in brackets is no heading). */
+CREATE OR REPLACE FUNCTION public.bw_is_lyric_heading(p_line text)
+RETURNS boolean LANGUAGE sql IMMUTABLE SET search_path TO 'public'
+AS $$
+  SELECT p_line ~ '^[\s\u00a0]{0,3}#{1,6}[\s\u00a0]+[^\s\u00a0]'
+      OR (p_line ~ '^[\s\u00a0]*\[[^]]{1,40}\][\s\u00a0]*$' AND public.bw_without_chords(btrim(p_line, E' \t\n\r\f\x0b\u00a0')) <> '');
+$$;
+
+/** Each line's voices closed on the line: one left open goes on, line by line, until it closes or a heading. */
+CREATE OR REPLACE FUNCTION public.bw_tidy_voice_lines(p_lines text[])
+RETURNS text[] LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public'
+AS $$
+DECLARE
+  c_mark constant text := '\{/?(?:v2|bv|all|sp)\}';
+  c_open constant text := '\{(?:v2|bv|all|sp)\}';
+  c_sp constant text := E' \t\n\r\f\x0b\u00a0';
+  v_line text;
+  v_carry text;
+  v_open text;
+  v_marks text[];
+  v_words text[];
+  v_tag text;
+  v_out text;
+  v_was text;
+  v_rest text;
+  v_hit text;
+  v_chords text;
+  n integer;
+BEGIN
+  FOR i IN 1 .. coalesce(cardinality(p_lines), 0) LOOP
+    v_line := p_lines[i];
+    IF public.bw_is_lyric_heading(v_line) THEN
+      v_carry := NULL;
+      CONTINUE;
+    END IF;
+    CONTINUE WHEN btrim(v_line, c_sp) = '' OR (v_carry IS NULL AND v_line !~* c_mark);
+    IF v_carry IS NOT NULL THEN
+      n := length(v_line) - length(ltrim(v_line, c_sp));
+      v_line := left(v_line, n) || '{' || v_carry || '}' || substr(v_line, n + 1);
+    END IF;
+    v_line := rtrim(v_line, c_sp);
+    v_words := regexp_split_to_array(v_line, c_mark, 'i');
+    v_marks := ARRAY(SELECT lower(m[1]) FROM regexp_matches(v_line, '(' || c_mark || ')', 'gi') WITH ORDINALITY x(m, o) ORDER BY o);
+    v_out := v_words[1];
+    v_open := NULL;
+    FOR k IN 1 .. cardinality(v_marks) LOOP
+      v_tag := btrim(v_marks[k], '{/}');
+      IF v_marks[k] NOT LIKE '{/%' THEN
+        IF v_open IS DISTINCT FROM v_tag THEN
+          v_out := v_out || CASE WHEN v_open IS NOT NULL THEN '{/' || v_open || '}' ELSE '' END || '{' || v_tag || '}';
+          v_open := v_tag;
+        END IF;
+      ELSIF v_open = v_tag THEN
+        v_out := v_out || '{/' || v_tag || '}';
+        v_open := NULL;
+      END IF;
+      v_out := v_out || v_words[k + 1];
+    END LOOP;
+    IF v_open IS NOT NULL THEN
+      v_out := rtrim(v_out, c_sp) || '{/' || v_open || '}';
+    END IF;
+    LOOP
+      v_was := v_out;
+      -- "[Am]{bv}" is "{bv}[Am]": the chord belongs to the word inside.
+      v_rest := v_out;
+      v_out := '';
+      LOOP
+        v_hit := substring(v_rest from '(?:\[[^]\s\u00a0]{1,16}\])+[\s\u00a0]*' || c_open);
+        EXIT WHEN v_hit IS NULL;
+        n := strpos(v_rest, v_hit);
+        v_chords := substring(v_hit from '^(?:\[[^]\s\u00a0]{1,16}\])+');
+        v_out := v_out || left(v_rest, n - 1) || CASE WHEN public.bw_without_chords(v_chords) = '' THEN substring(v_hit from c_open || '$') || v_chords ELSE v_hit END;
+        v_rest := substr(v_rest, n + length(v_hit));
+      END LOOP;
+      v_out := v_out || v_rest;
+      -- Spaces stay outside, and an empty voice goes.
+      v_out := regexp_replace(v_out, '(' || c_open || ')([\s\u00a0]+)', '\2\1', 'g');
+      v_out := regexp_replace(v_out, '([\s\u00a0]+)(\{/(?:v2|bv|all|sp)\})', '\2\1', 'g');
+      v_out := regexp_replace(v_out, '\{(v2|bv|all|sp)\}\{/\1\}', '', 'g');
+      EXIT WHEN v_out = v_was;
+    END LOOP;
+    p_lines[i] := rtrim(v_out, c_sp);
+    v_carry := v_open;
+  END LOOP;
+  RETURN p_lines;
+END;
+$$;
+
+/** The one voice of a tidy line, but lead; null when it is lead, shared by several, or has no words. */
+CREATE OR REPLACE FUNCTION public.bw_whole_line_voice(p_line text)
+RETURNS text LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public'
+AS $$
+DECLARE
+  c_mark constant text := '\{/?(?:v2|bv|all|sp)\}';
+  v_words text[] := regexp_split_to_array(p_line, c_mark);
+  v_marks text[] := ARRAY(SELECT m[1] FROM regexp_matches(p_line, '(' || c_mark || ')', 'g') WITH ORDINALITY x(m, o) ORDER BY o);
+  v_now text := '';
+  v_found text;
+BEGIN
+  FOR k IN 1 .. cardinality(v_words) LOOP
+    IF k > 1 THEN
+      v_now := CASE WHEN v_marks[k - 1] LIKE '{/%' THEN '' ELSE btrim(v_marks[k - 1], '{}') END;
+    END IF;
+    IF public.bw_without_chords(v_words[k]) ~ '[^\s\u00a0]' THEN
+      IF v_now = '' OR v_found <> v_now THEN RETURN NULL; END IF;
+      v_found := v_now;
+    END IF;
+  END LOOP;
+  RETURN v_found;
+END;
+$$;
+
 /** New words over a band's: who sings what stays the band's, whatever p_text says of it. A line with the
-    same words is the band's own line; a changed one keeps the voice its whole line had. The app's
-    keepVoiceParts (src/lib/voiceParts.ts); one list of cases runs in both tests
-    (supabase/tests/fixtures/voice-lines.json). */
+    same words is the band's own line, wherever it is now; one changed where it was keeps the voice its
+    whole line had. */
 CREATE OR REPLACE FUNCTION public.bw_keep_voice_parts(p_band text, p_text text)
 RETURNS text LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public'
 AS $$
 DECLARE
   c_mark constant text := '\{/?(v2|bv|all|sp)\}';
-  v_text text := regexp_replace(p_text, c_mark, '', 'gi');
+  c_sp constant text := E' \t\n\r\f\x0b\u00a0';
+  v_text text := replace(regexp_replace(p_text, c_mark, '', 'gi'), E'\r\n', E'\n');
   v_old text[];
   v_plain text[];
   v_new text[];
   v_out text[];
+  v_hits integer[];
+  v_used boolean[];
   v_from integer := 1;
   v_old_to integer;
   v_new_to integer;
@@ -356,9 +482,9 @@ DECLARE
   o integer;
 BEGIN
   IF coalesce(v_text, '') = '' OR coalesce(p_band, '') !~* c_mark THEN RETURN v_text; END IF;
-  v_old := string_to_array(replace(replace(p_band, E'\r\n', E'\n'), E'\r', E'\n'), E'\n');
-  v_plain := ARRAY(SELECT rtrim(regexp_replace(x, c_mark, '', 'gi')) FROM unnest(v_old) WITH ORDINALITY u(x, n) ORDER BY n);
-  v_new := ARRAY(SELECT rtrim(x) FROM unnest(string_to_array(replace(replace(v_text, E'\r\n', E'\n'), E'\r', E'\n'), E'\n')) WITH ORDINALITY u(x, n) ORDER BY n);
+  v_old := public.bw_tidy_voice_lines(string_to_array(replace(p_band, E'\r\n', E'\n'), E'\n'));
+  v_plain := ARRAY(SELECT regexp_replace(x, c_mark, '', 'gi') FROM unnest(v_old) WITH ORDINALITY u(x, n) ORDER BY n);
+  v_new := string_to_array(v_text, E'\n');
   v_old_to := cardinality(v_old);
   v_new_to := cardinality(v_new);
   v_out := v_new;
@@ -372,30 +498,29 @@ BEGIN
     v_old_to := v_old_to - 1;
     v_new_to := v_new_to - 1;
   END LOOP;
-  IF v_old_to - v_from = v_new_to - v_from OR v_old_to = v_from THEN
-    -- Changed in place, or one line grown into several: the line's voice, if it is one from end to end.
-    FOR n IN v_from .. v_new_to LOOP
+  IF v_new_to < v_from OR v_old_to < v_from THEN RETURN array_to_string(v_out, E'\n'); END IF;
+  -- In between, first the words: the old line each new one is, one each.
+  v_hits := ARRAY(
+    SELECT b.i FROM (SELECT x, i, row_number() OVER (PARTITION BY x ORDER BY i) AS nth FROM unnest(v_new[v_from : v_new_to]) WITH ORDINALITY u(x, i)) m
+      LEFT JOIN (SELECT x, i, row_number() OVER (PARTITION BY x ORDER BY i) AS nth FROM unnest(v_plain[v_from : v_old_to]) WITH ORDINALITY u(x, i)) b
+             ON b.x = m.x AND b.nth = m.nth
+     ORDER BY m.i);
+  v_used := ARRAY(SELECT h.i IS NOT NULL FROM generate_series(1, v_old_to - v_from + 1) g LEFT JOIN (SELECT unnest(v_hits) AS i) h ON h.i = g ORDER BY g);
+  FOR n IN v_from .. v_new_to LOOP
+    IF v_hits[n - v_from + 1] IS NOT NULL THEN
+      v_out[n] := v_old[v_from - 1 + v_hits[n - v_from + 1]];
+    ELSIF v_old_to = v_new_to OR v_old_to = v_from THEN
+      -- Then the place: a line changed where it was, or one line grown into several.
       o := CASE WHEN v_old_to = v_from THEN v_from ELSE n END;
-      IF v_old_to = v_new_to AND v_plain[o] = v_new[n] THEN
-        v_out[n] := v_old[o];
-      ELSIF v_old[o] ~* c_mark AND v_new[n] ~ '\S' AND v_new[n] !~ '^\s{0,3}#{1,6}\s+\S' AND v_new[n] !~ '^\s*\[[^]]{1,40}\]\s*$' THEN
-        SELECT t INTO v_voice FROM unnest(ARRAY['v2', 'bv', 'all', 'sp']) t
-         WHERE regexp_replace(regexp_replace(v_old[o], '\[[^] \t]{1,16}\]', '', 'g'), '\{' || t || '\}[^{}]*(\{/' || t || '\}|$)', '', 'gi') ~ '^\s*$';
+      IF NOT v_used[o - v_from + 1] AND v_new[n] ~ '[^\s\u00a0]' AND NOT public.bw_is_lyric_heading(v_new[n]) THEN
+        v_voice := public.bw_whole_line_voice(v_old[o]);
         IF v_voice IS NOT NULL THEN
-          v_out[n] := substring(v_new[n] from '^\s*') || '{' || v_voice || '}' || ltrim(v_new[n], E' \t') || '{/' || v_voice || '}';
+          v_out[n] := left(v_new[n], length(v_new[n]) - length(ltrim(v_new[n], c_sp))) || '{' || v_voice || '}' || btrim(v_new[n], c_sp) || '{/' || v_voice || '}'
+            || right(v_new[n], length(v_new[n]) - length(rtrim(v_new[n], c_sp)));
         END IF;
       END IF;
-    END LOOP;
-  ELSIF v_new_to >= v_from AND v_old_to >= v_from THEN
-    -- Lines moved, added or taken away: the same words, the same voices, one each.
-    v_out := v_out[1 : v_from - 1] || ARRAY(
-      SELECT coalesce(b.line, m.x)
-        FROM (SELECT x, i, row_number() OVER (PARTITION BY x ORDER BY i) AS nth FROM unnest(v_new[v_from : v_new_to]) WITH ORDINALITY u(x, i)) m
-        LEFT JOIN (SELECT plain, line, row_number() OVER (PARTITION BY plain ORDER BY i) AS nth
-                     FROM unnest(v_plain[v_from : v_old_to], v_old[v_from : v_old_to]) WITH ORDINALITY u(plain, line, i)) b
-               ON b.plain = m.x AND b.nth = m.nth
-       ORDER BY m.i) || v_out[v_new_to + 1 :];
-  END IF;
+    END IF;
+  END LOOP;
   RETURN array_to_string(v_out, E'\n');
 END;
 $$;
@@ -521,8 +646,9 @@ BEGIN
     DELETE FROM notifications WHERE type = 'song_suggestion' AND reference_id = g.id;
     -- The row first: its song's trigger then finds nothing to answer, and tells nobody.
     DELETE FROM song_suggestions WHERE id = g.id;
+    -- A song the band already has in a setlist stays there, with nobody's name: an admin approves it from the song.
     IF g.kind = 'new_song' THEN
-      DELETE FROM songs WHERE id = g.song_id AND status = 'suggested';
+      DELETE FROM songs s WHERE s.id = g.song_id AND s.status = 'suggested' AND NOT EXISTS (SELECT 1 FROM setlist_songs r WHERE r.song_id = s.id);
     END IF;
   END LOOP;
   RETURN OLD;
@@ -534,7 +660,7 @@ CREATE TRIGGER bw_my_songs_going BEFORE DELETE ON public.bands
 
 REVOKE ALL ON FUNCTION public.bw_pick_song_parts(jsonb, text[]), public.bw_accept_song_parts(uuid, jsonb, text[]),
   public.bw_suggest_my_song(public.songs, uuid, uuid, text), public.bw_trg_my_songs_going(), public.bw_song_proposal_fits(jsonb),
-  public.bw_keep_voice_parts(text, text), public.bw_trg_my_songs_again(), public.bw_take_back_my_proposal(uuid),
+  public.bw_keep_voice_parts(text, text), public.bw_tidy_voice_lines(text[]), public.bw_whole_line_voice(text), public.bw_is_lyric_heading(text), public.bw_without_chords(text), public.bw_trg_my_songs_again(), public.bw_take_back_my_proposal(uuid),
   public.bw_trg_my_songs_left_band(), public.bw_trg_my_songs_link_gone() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.bw_propose_song(uuid, uuid, text, jsonb), public.bw_review_song_version(uuid, text, text[], text, jsonb), public.bw_song_proposed_quietly(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.bw_propose_song(uuid, uuid, text, jsonb), public.bw_review_song_version(uuid, text, text[], text, jsonb), public.bw_song_proposed_quietly(uuid) TO authenticated;

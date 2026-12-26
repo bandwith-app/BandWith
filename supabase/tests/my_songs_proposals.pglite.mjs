@@ -218,7 +218,7 @@ ok(!(await q(`SELECT 1 FROM song_suggestions WHERE created_by = $1 AND status = 
 await q(`UPDATE band_members SET is_active = true WHERE band_id = $1 AND user_id = $2`, [VELVET, LEO]);
 const v5 = await propose(LEO, harbor, VELVET);
 ok(v5.status === 'pending' && (await propose(LEO, no, VELVET)).status === 'pending', 'back in it: sent again');
-const inner = await q(`SELECT p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_pick_song_parts', 'bw_accept_song_parts', 'bw_suggest_my_song', 'bw_trg_my_songs_going', 'bw_song_proposal_fits', 'bw_keep_voice_parts', 'bw_take_back_my_proposal', 'bw_trg_my_songs_again', 'bw_trg_my_songs_left_band', 'bw_trg_my_songs_link_gone') AND (has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))`);
+const inner = await q(`SELECT p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_pick_song_parts', 'bw_accept_song_parts', 'bw_suggest_my_song', 'bw_trg_my_songs_going', 'bw_song_proposal_fits', 'bw_keep_voice_parts', 'bw_tidy_voice_lines', 'bw_whole_line_voice', 'bw_is_lyric_heading', 'bw_without_chords', 'bw_take_back_my_proposal', 'bw_trg_my_songs_again', 'bw_trg_my_songs_left_band', 'bw_trg_my_songs_link_gone') AND (has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))`);
 ok(!inner.length, 'the inner ones can\'t be called');
 
 // ── 8. The account goes ─────────────────────────────────────────────────────
@@ -273,6 +273,11 @@ ok(!inner.length, 'the inner ones can\'t be called');
     const r = await q(`SELECT bw_keep_voice_parts($1, $2) AS t`, [c.band, c.text]).catch((e) => [{ t: e.message }]);
     ok(r[0].t === c.kept, `${c.name}${r[0].t === c.kept ? '' : `: ${JSON.stringify(r[0].t)}`}`);
   }
+  // [the band's, the new words, what the app's keepVoiceParts makes of them]: voiceParts.keep.test.ts holds the app to it.
+  const random = JSON.parse(readFileSync(`${REPO}/supabase/tests/fixtures/voice-lines-random.json`, 'utf8'));
+  const wrong = [];
+  for (const [band, text, kept] of random) if ((await one(`SELECT bw_keep_voice_parts($1, $2) AS t`, [band, text])).t !== kept) wrong.push([band, text]);
+  ok(random.length === 300 && !wrong.length, `300 random texts: the same as the app${wrong.length ? `, but ${wrong.length}: ${JSON.stringify(wrong[0])}` : ''}`);
   const took = Date.now();
   await q(`SELECT bw_keep_voice_parts('{bv}x{/bv}' || repeat(E'\\na', 40000), repeat(E'b\\n', 49999))`).catch(() => undefined);
   ok(Date.now() - took < 5000, `the longest words in ${Date.now() - took} ms`);
@@ -380,6 +385,26 @@ for (const [how, leave] of [
   await waitingFor().catch(() => undefined);
   await q(`DELETE FROM bands WHERE id = $1`, [VELVET]);
   ok(!(await q(`SELECT 1 FROM song_suggestions`)).length && (await q(`SELECT 1 FROM songs WHERE band_id = $1`, [space])).length > 0, 'the band goes with things waiting: nothing stops it, mine stay');
+}
+for (const [how, go] of [
+  ['my account goes', async () => {
+    await q(`UPDATE band_members SET role = 'admin' WHERE band_id = $1 AND user_id = $2`, [OWLS, MARTA]);
+    await q(`SELECT bw_account_deletion_begin($1)`, [LEO]);
+    await q(`SELECT bw_prepare_account_deletion($1)`, [LEO]);
+    await q(`DELETE FROM auth.users WHERE id = $1`, [LEO]);
+  }],
+  ['the person removed straight away', async () => {
+    await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'admin') ON CONFLICT (band_id, user_id) DO UPDATE SET role = 'admin'`, [OWLS, SAM]);
+    await q(`DELETE FROM auth.users WHERE id = $1`, [LEO]);
+  }],
+]) {
+  at = await early.clone();
+  await waitingFor();
+  await go();
+  const played = await one(`SELECT s.id, s.status, s.added_by, (SELECT count(*)::int FROM setlist_songs r WHERE r.song_id = s.id) AS sets FROM songs s WHERE s.band_id = $1 AND s.title = 'Already Played'`, [VELVET]);
+  ok(played?.status === 'suggested' && played.added_by === null && played.sets === 1 && !(await inBand('Quiet One')), `${how}: the song in a setlist stays there, with nobody's name; the other goes`);
+  await as(PRIYA, `UPDATE songs SET status = 'learning' WHERE id = $1`, [played?.id ?? id(99)]);
+  ok((await one(`SELECT status FROM songs WHERE id = $1`, [played?.id ?? id(99)]))?.status === 'learning', 'and an admin can still approve it');
 }
 at = db;
 

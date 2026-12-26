@@ -10,6 +10,15 @@
     { "name": "the same line twice, sung by two", "band": "{bv}Ooh{/bv}\nOne\n{v2}Ooh{/v2}\nTwo", "text": "Start\nOoh\nUno\nOoh\nTwo more\nEnd", "kept": "Start\n{bv}Ooh{/bv}\nUno\n{v2}Ooh{/v2}\nTwo more\nEnd" },
     { "name": "chords, a heading and an empty line", "band": "# Chorus\n{all}[C]Harbor [G]lights{/all}\n\n{bv}[Am]ooh{/bv}\nLast", "text": "# Chorus\n[C]Harbor [F]lights\n\n[Am]ooh\nLast one", "kept": "# Chorus\n{all}[C]Harbor [F]lights{/all}\n\n{bv}[Am]ooh{/bv}\nLast one" },
     { "name": "a line taken away", "band": "One\n{bv}Ooh{/bv}\nThree\n{sp}Count it{/sp}", "text": "One\nThree\nCount it", "kept": "One\nThree\n{sp}Count it{/sp}" },
-    { "name": "the band marks nobody", "band": "One\nTwo", "text": "One\nDue", "kept": "One\nDue" }
+    { "name": "the band marks nobody", "band": "One\nTwo", "text": "One\nDue", "kept": "One\nDue" },
+    { "name": "two lines swapped", "band": "{bv}ooh{/bv}\n{v2}hey{/v2}", "text": "hey\nooh", "kept": "{v2}hey{/v2}\n{bv}ooh{/bv}" },
+    { "name": "two lines swapped around a changed one", "band": "{bv}ooh{/bv}\n{all}One{/all}\n{v2}hey{/v2}", "text": "hey\nUno\nooh", "kept": "{v2}hey{/v2}\n{all}Uno{/all}\n{bv}ooh{/bv}" },
+    { "name": "a line moved up", "band": "One\nTwo\n{bv}ooh{/bv}\nFour", "text": "ooh\nOne\nTwo\nFour", "kept": "{bv}ooh{/bv}\nOne\nTwo\nFour" },
+    { "name": "one taken away, one added", "band": "One\n{bv}ooh{/bv}\n{v2}hey{/v2}\nFour", "text": "One\nhey\nnew\nFour", "kept": "One\n{v2}hey{/v2}\nnew\nFour" },
+    { "name": "the same line three times, one moved", "band": "{bv}ooh{/bv}\nx\n{v2}ooh{/v2}\n{all}ooh{/all}", "text": "x\nooh\nooh\nooh", "kept": "x\n{bv}ooh{/bv}\n{v2}ooh{/v2}\n{all}ooh{/all}" },
+    { "name": "chords alone, changed", "band": "{bv}[G] [C]{/bv}\n{all}ooh{/all}\nx", "text": "[D] [C]\n[C]\nx", "kept": "[D] [C]\n{all}[C]{/all}\nx" },
+    { "name": "a repeat note is a word", "band": "{bv}[x2]{/bv}\n{v2}ooh{/v2}", "text": "[x3]\nooh", "kept": "[x3]\n{v2}ooh{/v2}" },
+    { "name": "a voice left open over three lines, closed there", "band": "{bv}one\ntwo\nthree{/bv}\nfour", "text": "one\ntwo\nthree!\nfour", "kept": "{bv}one{/bv}\n{bv}two{/bv}\n{bv}three!{/bv}\nfour" },
+    { "name": "a voice left open stops at a heading", "band": "{BV}one\n# Chorus\ntwo\n[Am]{v2} hey {/v2}", "text": "one\n# Chorus\ndue\n[Am] hey", "kept": "{bv}one{/bv}\n# Chorus\ndue\n{v2}[Am] hey{/v2}" }
   ]
 }
