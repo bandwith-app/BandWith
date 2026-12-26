@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const me = vi.hoisted(() => ({ instrument: 'Guitar' }));
+vi.mock('@/lib/ThemeContext', () => ({ useTheme: () => ({ mode: 'system', setMode: vi.fn(), resolvedTheme: 'light' }) }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/BandContext', () => {
   const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [{ user_id: 'me', instrument: me.instrument }] }, isAdmin: true });
@@ -396,6 +397,25 @@ describe('Options', () => {
     expect(rows(rest)).toEqual(['points', 'ug', 'delete']);
     fireEvent.click(within(rest).getByRole('button', { name: /^Delete/ }));
     expect(p.onDelete).toHaveBeenCalled();
+  });
+
+  // Owner, Dec 26: what the signs mean is in the Academy, never under the music.
+  it('a chart on the page: its signs are explained in the Academy, from More; nothing about them on the page', async () => {
+    known();
+    render(<SongPage {...props()} />);
+    let sheet = await options();
+    expect(rows(more(sheet))).not.toContain('signs');
+    cleanup();
+    render(<SongPage {...props()} />);
+    tap(within(music()).getByRole('tabpanel'));
+    tap(screen.getByRole('tab', { name: 'Chart' }));
+    expect(music().querySelector('details, dl')).toBeNull();
+    tap(within(page()).getByRole('button', { name: 'Options' }));
+    sheet = (await screen.findByRole('list', { name: 'Song details' })).closest<HTMLElement>('[role="dialog"]')!;
+    const rest = more(sheet);
+    expect(rows(rest).slice(0, 2)).toEqual(['points', 'signs']);
+    fireEvent.click(within(rest).getByRole('button', { name: /^Chart symbols/ }));
+    await waitFor(() => expect(document.querySelector<HTMLIFrameElement>('iframe[src*="#/a/chart-symbols"]')).toBeTruthy());
   });
 
   it('Ready for Live: something to fix is among the first rows and says how many; ready, it is in More', async () => {

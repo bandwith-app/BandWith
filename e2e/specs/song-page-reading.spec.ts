@@ -15,10 +15,19 @@ const open = async (app: App, title: string) => {
   await openSong(app, title);
 };
 const menu = (app: App, side: 'top' | 'bottom') => songPage(app).locator(`[data-menu="${side}"]`);
-/** The two buttons of the reading page, at the bottom right: the arrow opens the menu, the one under it plays and pauses. */
+/** The two buttons of the reading page, in their own room under the song: the arrow opens the menu, the one at its right plays and pauses. */
 const wayIn = (app: App) => songPage(app).locator('[data-way-in]');
 const readPlay = (app: App) => songPage(app).locator('[data-read-play]');
 const play = (app: App) => menu(app, 'bottom').locator(PLAY);
+
+/** What of the song lies under the two buttons (its box ends where theirs begins, on every device). */
+const nothingUnder = (app: App) =>
+  songPage(app).evaluate((page) => {
+    const body = page.querySelector('[data-song-body]')!.getBoundingClientRect();
+    return [...page.querySelectorAll('[data-reading-buttons] button')]
+      .filter((b) => { const r = b.getBoundingClientRect(); return r.left < body.right - 0.5 && r.right > body.left + 0.5 && r.top < body.bottom - 0.5 && r.bottom > body.top + 0.5; })
+      .map((b) => b.getAttribute('aria-label') ?? b.textContent);
+  });
 
 test('the first line of the song is in the first 160 px, the menus come with a tap and move nothing', async ({ app, profileId }) => {
   test.skip(profileId !== 'phone-portrait', 'measured at 390 × 844');
@@ -27,22 +36,26 @@ test('the first line of the song is in the first 160 px, the menus come with a t
   const line = songPage(app).locator('p[data-line]').first();
   const at = (await line.boundingBox())!.y;
   expect(at).toBeLessThan(160);
-  // One above the other at the bottom right, 48 px each, 12 apart, 16 from the edge; nothing beside the title any more.
+  // Side by side at the bottom right, 48 px each, 12 apart, 16 from the edge; nothing beside the title any more.
   const way = (await wayIn(app).boundingBox())!;
   const go = (await readPlay(app).boundingBox())!;
   for (const b of [way, go]) {
     expect(b.width).toBeCloseTo(48, 0);
     expect(b.height).toBeCloseTo(48, 0);
-    expect(b.x + b.width).toBeCloseTo(390 - 16, 0);
   }
-  expect(go.y - (way.y + way.height)).toBeCloseTo(12, 0);
-  expect(go.y + go.height).toBeLessThanOrEqual(844 - 16 + 0.5);
-  expect(way.y).toBeGreaterThan(844 / 2);
-  // The song's last line goes up past them.
+  expect(go.y).toBeCloseTo(way.y, 0);
+  expect(go.x - (way.x + way.width)).toBeCloseTo(12, 0);
+  expect(go.x + go.width).toBeCloseTo(390 - 16, 0);
+  expect(go.y + go.height).toBeLessThanOrEqual(844 - 8 + 0.5);
+  // The song ends above them: at no point of the scroll is anything of it under them, and its last line goes up to be read.
   const last = songPage(app).locator('[data-line]').last();
-  await songPage(app).locator('[data-song-body]').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  const body = songPage(app).locator('[data-song-body]');
+  for (const part of [0, 0.5, 1]) {
+    await body.evaluate((e, k) => { e.scrollTop = (e.scrollHeight - e.clientHeight) * k; }, part);
+    expect(await nothingUnder(app)).toEqual([]);
+  }
   await expect.poll(async () => { const b = (await last.boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(way.y);
-  await songPage(app).locator('[data-song-body]').evaluate((e) => { e.scrollTop = 0; });
+  await body.evaluate((e) => { e.scrollTop = 0; });
   await expect.poll(async () => Math.round((await line.boundingBox())!.y - at)).toBe(0);
   await wayIn(app).click();
   await expect(menu(app, 'top')).toBeVisible();
@@ -53,6 +66,13 @@ test('the first line of the song is in the first 160 px, the menus come with a t
   await expect(readPlay(app)).toHaveCount(0);
   expect((await line.boundingBox())!.y).toBeCloseTo(at, 0);
   await app.check('song page, menus open');
+});
+
+test('on every device the two buttons lie over nothing of the song, on its side too', async ({ app }) => {
+  await open(app, 'Last Train to Bay Ridge');
+  // Two columns and Laptop pose have the menus always there, and no buttons.
+  test.skip((await wayIn(app).count()) === 0, 'the menus are always there');
+  expect(await nothingUnder(app)).toEqual([]);
 });
 
 test('the views, Chords and Play never overlap in the menu', async ({ app, profileId }) => {

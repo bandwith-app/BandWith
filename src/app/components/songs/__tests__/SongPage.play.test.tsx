@@ -471,53 +471,86 @@ describe('two buttons while reading (2.0, part D)', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Pause');
   });
 
-  it('in words only where they lie over no line; else the arrow alone, which still says it', () => {
+  it('in words when they fit in the strip beside Play; else the arrow alone, which still says it', () => {
     localStorage.removeItem('bw-song-menus');
-    const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
-    // A phone of 390: the buttons end at 374, the words of the arrow are 154 px wide.
-    let end = 200;
-    const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset.wayIn ? 48 : 0; });
+    // The words of the arrow are 154 px wide; with Play and the air between they need 214.
+    let room = 358;
     const wide = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset.wayIn === 'words' ? 154 : 48; });
-    const boxes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) { return this.dataset.readingButtons !== undefined ? rect(16, 686, 358, 108) : rect(0, 0, 0, 0); });
-    // Every line of the song ends there, beside the arrow's words.
-    Range.prototype.getClientRects = () => [rect(16, 690, end - 16, 30)] as unknown as DOMRectList;
+    const inner = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset.readingButtons !== undefined ? room : 0; });
     try {
       show();
       expect(arrow()!.textContent).toBe('Show the menu');
-      // Scrolled, a longer line comes under it.
-      end = 300;
-      fireEvent.scroll(page().querySelector('[data-song-body]')!);
-      wait(50);
-      expect(arrow()!.textContent).toBe('');
-      expect(arrow()!.getAttribute('aria-label')).toBe('Show the menu');
       cleanup();
+      room = 210;
       show();
       expect(arrow()!.textContent).toBe('');
+      expect(arrow()!.getAttribute('aria-label')).toBe('Show the menu');
       expect(play()).toBeTruthy();
     } finally {
       cleanup();
-      for (const m of [tall, wide, boxes]) m.mockRestore();
-      delete (Range.prototype as { getClientRects?: unknown }).getClientRects;
+      for (const m of [wide, inner]) m.mockRestore();
     }
   });
 
-  it('a setlist’s next song: beside the buttons on a page that is all in sight, above them at the end of a longer one', () => {
+  it('they have their own room after the song, never over it; it stays with the menus out, so no word moves', () => {
+    show();
+    const strip = () => page().querySelector<HTMLElement>('[data-reading-strip]')!;
+    const body = page().querySelector<HTMLElement>('[data-song-body]')!;
+    const inFlow = () => {
+      expect(strip().parentElement).toBe(body.parentElement);
+      expect(body.parentElement!.className).toMatch(/\bflex-col\b/);
+      for (const el of [strip(), ...strip().querySelectorAll<HTMLElement>('*')]) expect(el.getAttribute('class') ?? '').not.toMatch(/(^|\s)-?(absolute|fixed|sticky|m[trbxy]?--?\S+|z-\S+)/);
+    };
+    inFlow();
+    expect(strip().dataset.readingStrip).toBe('bottom');
+    // The arrow, then Play at the far right.
+    expect([...both()!.children]).toEqual([arrow(), play()]);
+    expect(both()!.className).toMatch(/\bjustify-end\b/);
+    tap(arrow()!);
+    expect(both()).toBeNull();
+    inFlow();
+    tap(within(music()).getByRole('tabpanel'));
+    // The count takes the same place, in the page too.
+    press1();
+    const dock = page().querySelector<HTMLElement>('[data-song-dock]')!;
+    expect(dock.querySelector('[data-song-count]')).toBeTruthy();
+    expect(dock.className).not.toMatch(/absolute|fixed/);
+    expect(strip()).toBeNull();
+    wait(COUNTED);
+    inFlow();
+  });
+
+  it('a phone on its side: a column at the right, which stays while the band is counted in', () => {
+    const real = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes('max-height: 479px'), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as never;
+    try {
+      localStorage.removeItem('bw-song-menus');
+      show();
+      const strip = () => page().querySelector<HTMLElement>('[data-reading-strip]')!;
+      expect(strip().dataset.readingStrip).toBe('side');
+      expect(strip().parentElement!.className).toMatch(/\bflex-row\b/);
+      // No room for words there.
+      expect(arrow()!.textContent).toBe('');
+      expect(both()!.className).toMatch(/\bflex-col\b/);
+      press1();
+      expect(state()).toBe('counting');
+      expect(strip().dataset.readingStrip).toBe('side');
+      expect(both()).toBeNull();
+    } finally {
+      cleanup();
+      window.matchMedia = real;
+    }
+  });
+
+  it('a setlist’s next song has the whole width of the page', () => {
     const songs = { id: 's', name: 'Rooftop set', index: 1, total: 3, prev: { id: 'p', title: 'Ferry Lights' }, next: { id: 'n', title: 'Paper Boats', key: 'D', bpm: 104 }, go: vi.fn() };
-    const card = () => page().querySelector<HTMLElement>('[data-next-card]')!;
-    const body = () => page().querySelector('[data-song-body]')!;
-    show({ setlist: songs as never });
-    expect(card()).not.toHaveAttribute('data-beside');
-    expect(body()).toHaveAttribute('data-clear');
-    cleanup();
     const high = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700);
     try {
       show({ setlist: songs as never });
-      expect(card()).toHaveAttribute('data-beside');
-      expect(card().className).toMatch(/\bmr-15\b/);
-      expect(card().textContent).toContain('Paper Boats');
-      expect(card().textContent).toContain('104 BPM');
-      // Nothing more to scroll than before.
-      expect(body()).not.toHaveAttribute('data-clear');
+      const card = page().querySelector<HTMLElement>('[data-next-card]')!;
+      expect(card.className).not.toMatch(/\bm[rxl]-/);
+      expect(card.textContent).toContain('Paper Boats');
+      expect(card.textContent).toContain('104 BPM');
     } finally {
       cleanup();
       high.mockRestore();
@@ -551,8 +584,6 @@ describe('two buttons while reading (2.0, part D)', () => {
     show({ song: { ...song, youtube_url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' } as Song });
     press1();
     expect(page().querySelector('[data-song-outside="youtube"]')).toBeTruthy();
-    // Its player pushes the words down: the last one has room to go up past the two buttons.
-    expect(page().querySelector('[data-song-body]')).toHaveAttribute('data-clear');
     expect(play()!.dataset.readPlay).toBe('loading');
   });
 
