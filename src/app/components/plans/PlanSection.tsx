@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { Crown, ArrowUpRight } from '@/app/components/icons';
+import { AlertTriangle, ArrowUpRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useOptionalBand } from '@/lib/BandContext';
 import { invalidatePlan, usePlan } from '@/lib/usePlan';
@@ -33,6 +33,8 @@ const AHEAD: readonly CheckoutOffer[] = (['pro', 'bandleader'] as const).map((pl
 const NONE: readonly CheckoutOffer[] = [];
 // Two halves side by side, or one under the other when the words don't fit (large text, long prices):
 // the words decide, so no side padding counts here, and the corners stay clear of a second line.
+/** A small way out under the plans (terms, privacy, restore): outlined, a finger high. */
+const SMALL = 'min-h-11 px-4 rounded-full border-[1.5px] border-foreground/40 text-foreground disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground';
 const PRICE = 'h-auto min-h-14 w-auto grow basis-[calc(50%-0.5rem)] min-w-fit px-0 py-2 rounded-[28px] whitespace-normal text-center text-balance';
 
 /** Something did not load: said in one line, with the way to ask again. */
@@ -265,14 +267,14 @@ export const PlanSection: React.FC = () => {
             : t('Renews automatically until you cancel. Cancel anytime in Google Play, at least a day before it renews.')}
         </span>
       )}
-      <span className="flex flex-wrap gap-x-4 gap-y-1 bw-label-sm">
-        <button type="button" className="underline underline-offset-2" onClick={() => setLegal('terms')}>
+      <span className="flex flex-wrap gap-2 bw-label-sm">
+        <button type="button" className={SMALL} onClick={() => setLegal('terms')}>
           {t('Terms of Service')}
         </button>
-        <button type="button" className="underline underline-offset-2" onClick={() => setLegal('privacy')}>
+        <button type="button" className={SMALL} onClick={() => setLegal('privacy')}>
           {t('Privacy Policy')}
         </button>
-        <button type="button" className="underline underline-offset-2 disabled:opacity-50" onClick={() => void restore()} disabled={!!buying} aria-busy={buying === 'restore' || undefined}>
+        <button type="button" className={SMALL} onClick={() => void restore()} disabled={!!buying} aria-busy={buying === 'restore' || undefined}>
           {buying === 'restore' ? t('Restoring…') : t('Restore purchases')}
         </button>
       </span>
@@ -289,29 +291,27 @@ export const PlanSection: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-3" data-testid="plan-section">
-      <div className="dark bg-sheet text-sheet-foreground rounded-[24px] p-5 flex flex-col gap-2">
-        <span className="bw-label-sm text-sheet-foreground/70 truncate">{band.name}</span>
-        <span className="flex items-center gap-2">
-          <Crown aria-hidden className="w-[22px] h-[22px] text-accent shrink-0" />
-          <span className="bw-h3">{planName(ent)}</span>
-        </span>
-        <p className="bw-body-md text-sheet-foreground/85">{planLine(ent, new Date())}</p>
+      {/* First thing: the plan the band has, on the page's own ground. */}
+      <div className="px-1 pb-2 flex flex-col gap-1">
+        <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{band.name}</span>
+        <h2 className="bw-display text-[28px] leading-[1.05] text-foreground [overflow-wrap:anywhere]">{planName(ent)}</h2>
+        <p className="bw-body-md text-foreground">{planLine(ent, new Date())}</p>
         {from && (
-          <p className="bw-body-md text-sheet-foreground/85" data-testid="plan-choose-from">
+          <p className="bw-body-md text-foreground" data-testid="plan-choose-from">
             {from}
           </p>
         )}
       </div>
 
       {founding && (
-        <div role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex flex-col gap-1" data-testid="plan-founding">
+        <div role="note" className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-1" data-testid="plan-founding">
           <span className="bw-label-md">{founding.title}</span>
           <span className="bw-body-sm">{founding.body}</span>
         </div>
       )}
 
       {notice && !paying && (
-        <div role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex flex-col gap-1">
+        <div role="note" className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-1">
           <span className="bw-label-md">{t('Plans start on {date}', { date: noticeDate(notice) })}</span>
           <span className="bw-body-sm">
             {buyPlans.length > 0
@@ -354,8 +354,8 @@ export const PlanSection: React.FC = () => {
 
       {buyPlans.length > 0 && (
         <div className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-3" data-testid="plan-checkout">
-          {buyPlans.map((o) => (
-            <div key={o.plan} className="flex flex-col gap-2" data-plan={o.plan}>
+          {buyPlans.map((o, i) => (
+            <div key={o.plan} className="flex flex-col gap-2 border-t border-border pt-4 first:border-t-0 first:pt-0" data-plan={o.plan}>
               <div className="flex flex-col gap-1">
                 <span className="bw-label-md">{o.plan === 'pro' ? t('Choose Pro for this band') : t('Choose Bandleader')}</span>
                 <span className="bw-body-sm">{planIncludes(o.plan, ent, leader?.cap)}</span>
@@ -385,6 +385,8 @@ export const PlanSection: React.FC = () => {
                     <PillButton
                       key={p}
                       className={PRICE}
+                      // One lime button on the page: the trial, where there is one, else the first plan by the month.
+                      variant={!offer && i === 0 && p === 'month' ? 'primary' : 'outline'}
                       onClick={() => void buy(o, p)}
                       loading={buying === `${o.plan}:${p}` || (waits && storeAsk.loading)}
                       disabled={waits || (!!buying && buying !== `${o.plan}:${p}`)}
@@ -438,11 +440,14 @@ export const PlanSection: React.FC = () => {
             <li key={r.key} className="flex flex-col gap-2">
               <span className="flex items-baseline gap-3">
                 <span className="bw-label-md flex-1 min-w-0 truncate">{r.label}</span>
-                <span className={cn('bw-label-sm shrink-0', r.over ? 'text-destructive' : 'text-muted-foreground')}>{r.value}</span>
+                <span className={cn('bw-label-sm shrink-0 inline-flex items-center gap-1.5', r.over ? 'text-foreground' : 'text-muted-foreground')}>
+                  {r.over && <AlertTriangle aria-hidden className="w-4 h-4 shrink-0" />}
+                  {r.value}
+                </span>
               </span>
               <span aria-hidden className="h-1.5 rounded-full bg-foreground/[0.08] overflow-hidden">
                 <span
-                  className={cn('block h-full rounded-full', r.over ? 'bg-destructive' : 'bg-accent')}
+                  className="block h-full rounded-full bg-foreground"
                   style={{ width: `${Math.round(r.fill * 100)}%` }}
                 />
               </span>

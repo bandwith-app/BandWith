@@ -214,9 +214,10 @@ describe('180: one total per currency in Analytics', () => {
     const card = await screen.findByTestId('money-owing');
     expect(owingRow(card, 'Festival Lyon').textContent).toContain('€1,500');
     // Montauk 1500 + wedding 2240; the euros apart.
-    const head = card.querySelector('h2')!.parentElement!.textContent;
-    expect(head).toContain('$3,740');
-    expect(head).toContain('€1,500');
+    const head = card.querySelector('h2')!.parentElement!;
+    // The first currency is drawn in dots: its name says it.
+    expect(within(head).getByRole('img', { name: /\$3,740/ })).toBeTruthy();
+    expect(head.textContent).toContain('€1,500');
   });
 
   it('a musician’s euro fees are not in their dollar total', async () => {

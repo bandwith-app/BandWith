@@ -20,7 +20,7 @@ export const BandleaderCard: React.FC<{ offer: BandleaderOffer; advice: Bandlead
         </h3>
         <p className="bw-body-sm text-muted-foreground">{t('One plan for the person who runs two or more bands: Pro on each of them.')}</p>
       </div>
-      <p className={cn('bw-body-sm rounded-[16px] px-3 py-2', advice.kind === 'pro_cheaper' ? 'bg-accent text-accent-foreground' : 'bg-foreground/[0.05]')} data-advice={advice.kind}>
+      <p className={cn('bw-body-sm', advice.kind === 'pro_cheaper' && 'font-medium')} data-advice={advice.kind}>
         {advice.text}
       </p>
       <ul className="flex flex-col" aria-label={t('Bands you run')}>

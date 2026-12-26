@@ -45,12 +45,12 @@ const shortDay = (ymd: string): string => {
   return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
 };
 
-const FirstAmount: React.FC<{ total: string }> = ({ total }) => {
+export const FirstAmount: React.FC<{ total: string; otherTestId?: string }> = ({ total, otherTestId }) => {
   const [first, ...others] = total.split(' · ');
   return (
     <div className="pt-1 flex flex-col gap-2 min-w-0">
       <DotAmount text={first} size={52} className="bw-display-xl tabular-nums [overflow-wrap:anywhere]" />
-      {others.length > 0 && <span className="bw-h2 tabular-nums [overflow-wrap:anywhere]">{others.join(' · ')}</span>}
+      {others.length > 0 && <span data-testid={otherTestId} className="bw-h2 tabular-nums [overflow-wrap:anywhere]">{others.join(' · ')}</span>}
     </div>
   );
 };

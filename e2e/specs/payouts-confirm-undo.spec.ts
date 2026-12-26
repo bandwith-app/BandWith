@@ -89,7 +89,7 @@ test.describe('176: "Received" can be undone', () => {
     await openHub(app);
     await hubRow(app, 'My money').click();
     await app.settle();
-    const sheet = sheetTitled(app, app.t('My money'));
+    const sheet = app.page.getByTestId('my-money');
     const received = sheet.getByRole('button', { name: app.t('Received: {title}', { title: FEST }) });
     await received.scrollIntoViewIfNeeded();
     await received.click();

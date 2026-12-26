@@ -320,6 +320,8 @@ describe('Contracts & docs · block 6 review', () => {
     h.rows = [{ ...signedWedding, file_url: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf' }];
     h.gigDates = { 'e-9': '2026-11-28' };
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    // Its gig moved: it waits under Your turn, no longer among the done.
+    await within(await screen.findByTestId('docs-turn')).findByText('The gig moved to Nov 28, 2026.');
     fireEvent.click(await screen.findByText('Wedding agreement'));
     fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Update and send again' }));
     const ask = await screen.findByRole('alertdialog');
@@ -360,6 +362,8 @@ describe('Contracts & docs · block 6 review', () => {
     h.rows = [signedWedding];
     h.gigDates = { 'e-9': '2026-11-28' };
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    // Its gig moved: it waits under Your turn, no longer among the done.
+    await within(await screen.findByTestId('docs-turn')).findByText('The gig moved to Nov 28, 2026.');
     fireEvent.click(await screen.findByText('Wedding agreement'));
     fireEvent.click(within(await screen.findByTestId('gig-moved')).getByRole('button', { name: 'Update and send again' }));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));

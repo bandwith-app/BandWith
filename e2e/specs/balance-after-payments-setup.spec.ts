@@ -22,7 +22,7 @@ const noBank = (app: App) =>
 const askBalance = (app: App) => quoteStep(app, 'Balance').getByRole('button', { name: app.t('Open', { context: 'verb' }), exact: true });
 const balanceSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Final balance'))) }).last();
 const pricing = (app: App) =>
-  app.page.locator('.bw-pane-detail').filter({ has: app.page.getByRole('heading', { name: new RegExp(`^${escapeRe(app.t('Pricing & services'))}$`, 'i') }) });
+  app.page.locator('.bw-pane-detail').filter({ has: app.page.getByRole('heading', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}$`, 'i') }) });
 
 test('183: back from "Set up payments" the balance sheet is open again, with Bank transfer', async ({ app }) => {
   await noBank(app);
