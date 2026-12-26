@@ -1811,7 +1811,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const formatClock = (seconds?: number) => (seconds ? formatDuration(seconds) : '—');
 
   const laptop = useLaptopPose();
-  const repertoireCard = !loading && !songsNotRead && !setlistsNotRead && (songs.length > 0 || setlists.length > 0) ? (
+  // One band's numbers (or mine): none for all my bands together, the line under the title has theirs.
+  const repertoireCard = !all && !loading && !songsNotRead && !setlistsNotRead && (songs.length > 0 || setlists.length > 0) ? (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
@@ -3194,7 +3195,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           extra={extra}
           listLabel={viewMode === 'songs' ? t('Songs · A–Z') : t('Setlists')}
           primary={repCta ? (
-    <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={addHere}>
+    <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className={ADD_WRAPS} onClick={addHere}>
       {addLabel}
       {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
     </PillButton>
@@ -3252,7 +3253,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       {repCta && (
         <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
-            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={addHere}>
+            <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className={ADD_WRAPS} onClick={addHere}>
               {addLabel}
               {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
             </PillButton>
@@ -3266,6 +3267,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 };
 
 export default SetlistManagerView;
+
+/** A band's name, or another language, can be longer than the button: it goes on two lines, never past its edge. */
+const ADD_WRAPS = 'h-auto min-h-14 py-2 whitespace-normal !leading-tight text-balance';
 
 /** Puts a row back where it was (Undo, or its delete failed). */
 function putBack<T extends { id: string }>(list: T[], row: T, index: number): T[] {

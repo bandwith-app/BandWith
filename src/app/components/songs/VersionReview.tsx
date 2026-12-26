@@ -117,9 +117,10 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
           );
         })}
       </div>
-      <div className="bw-answer-bar px-4 pt-3 bg-background flex flex-col gap-2" data-testid="version-answer">
-        {error && <FormError>{error}</FormError>}
-        <PillButton onClick={() => void run('accept')} loading={busy === 'accept'} disabled={!!busy || open.length > 0 || taken.length === 0}>
+      {/* Side by side where there is room, as for the other suggestions. */}
+      <div className="bw-answer-bar px-4 pt-3 bg-background flex flex-wrap items-center gap-2 [&>*]:flex-[1_1_13rem]" data-testid="version-answer">
+        {error && <FormError className="!basis-full">{error}</FormError>}
+        <PillButton onClick={() => void run('accept')} loading={busy === 'accept'} disabled={!!busy || open.length > 0 || taken.length === 0} className="!flex-[2_1_13rem]">
           {open.length > 0
             ? t('Choose first: {part}', { part: partLabel(open[0], t) })
             : taken.length === 1
