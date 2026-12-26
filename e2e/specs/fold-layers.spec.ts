@@ -169,12 +169,12 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
 
   /**
    * The song form scrolled its fields across the whole screen, so a scrolled
-   * field rested on the fold (#298, voice-parts on CI). Its successor, the
-   * song page's Editor (block 3; the Lyrics & chords sheet before), on its
-   * longest tab (Words), keeps its fields on the Deck: checked at every
-   * scroll position.
+   * field rested on the fold (#298, voice-parts on CI). The song editor of 2.0
+   * splits the two halves: what is edited scrolls on the Display, over the
+   * keyboard, and its three parts are on the Deck. Checked at every scroll
+   * position of its longest part (Lyrics & chords).
    */
-  test('@laptop the song editor keeps its fields on the Deck, wherever it is scrolled', async ({ app, duo }) => {
+  test('@laptop the song editor keeps its fields on the Display and its parts on the Deck, wherever it is scrolled', async ({ app, duo }) => {
     const fold = duo!.foldBand!;
     await openHub(app);
     await hubRow(app, 'Repertoire').click();
@@ -189,13 +189,13 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
         while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
         if (!sc) return null;
         sc.scrollTop = top;
-        return { top: sc.getBoundingClientRect().top, at: sc.scrollTop, max: sc.scrollHeight - sc.clientHeight };
+        return { bottom: sc.getBoundingClientRect().bottom, at: sc.scrollTop, max: sc.scrollHeight - sc.clientHeight };
       }, top);
     const start = await scrollTo(0);
     expect(start, 'the editor scrolls').not.toBeNull();
-    // The editor's head holds the Display (pinned), so the fields scroll on the Deck only.
-    const head = (await sheet.locator('.bw-song-head').first().boundingBox())!;
-    expect(head.y + head.height, `the head reaches the Deck (fold ${fold.top}–${fold.bottom})`).toBeGreaterThanOrEqual(fold.bottom - 1);
+    expect(start!.bottom, `the fields end on the Display (fold ${fold.top}–${fold.bottom})`).toBeLessThanOrEqual(fold.top + 1);
+    const parts = (await sheet.locator('[data-editor-tabs]').boundingBox())!;
+    expect(parts.y, `the parts are on the Deck (fold ${fold.top}–${fold.bottom})`).toBeGreaterThanOrEqual(fold.bottom - 1);
     for (let top = 0; top <= start!.max + 40; top += 40) {
       await scrollTo(top);
       await app.check(`Song editor, scrolled to ${top}`);

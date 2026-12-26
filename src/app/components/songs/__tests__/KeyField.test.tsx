@@ -30,6 +30,13 @@ describe('canonicalKey', () => {
 });
 
 describe('KeyField', () => {
+  it('with no key yet, says "Key" once: in the label, or in the field when there is no label', () => {
+    const { rerender } = render(<KeyField label="Key" value="" onChange={() => {}} />);
+    const empty = () => (screen.getByLabelText('Key') as HTMLSelectElement).options[0].text;
+    expect(empty()).toBe('–');
+    rerender(<KeyField label="Key" value="" onChange={() => {}} hideLabel />);
+    expect(empty()).toBe('Key');
+  });
   it('shows a stored "C maj" as C major and keeps an unusual key as it is', () => {
     const { rerender } = render(<KeyField label="Key" value="C maj" onChange={() => {}} />);
     expect((screen.getByLabelText('Key') as HTMLSelectElement).value).toBe('C');

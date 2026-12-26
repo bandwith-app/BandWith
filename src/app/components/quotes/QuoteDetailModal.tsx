@@ -4,7 +4,7 @@ import { useWayBack } from '@/app/hooks/useAfterClose';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { DepositReceivedSheet } from '@/app/components/quotes/DepositReceivedSheet';
 import { AnimatePresence, motion } from 'motion/react';
-import { Check, Copy, Edit2, MoreHorizontal, RotateCcw, Share2, Trash2, X } from '@/app/components/icons';
+import { AlertTriangle, Check, Copy, Edit2, MoreHorizontal, RotateCcw, Share2, Trash2, X } from '@/app/components/icons';
 import { Quote, getEventTypeLabel } from '@/app/data/quotes';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
 import { useBand } from '@/lib/BandContext';
@@ -16,6 +16,7 @@ import { DotText } from '@/app/components/bw';
 import { useRailOwnsChrome } from '@/lib/railActions';
 import { cn } from '@/app/components/ui/utils';
 import { AnchoredMenu } from '@/app/components/bw/AnchoredMenu';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { Card, HeaderAction, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -288,8 +289,6 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
     },
   ].filter(Boolean) as { label: string; value: string }[];
 
-  const heroChipStyle: React.CSSProperties = { backgroundColor: 'var(--accent-quote-fg)', color: 'var(--accent-quote)' };
-  const heroTintStyle: React.CSSProperties = { backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)' };
 
   const item = (label: string, icon: React.ReactNode, onClick: () => void, opts: { note?: string; danger?: boolean; off?: boolean } = {}) => (
     <button
@@ -387,7 +386,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         {...spotScope(String(quote.id))}
         // iPhone Duo: the quote colour runs under the rail (Figma "Event detail / Quote").
         className={cn(
-          'bw-pane-detail fixed inset-0 z-[118] flex flex-col overflow-y-auto overscroll-contain scroll-pb-32 text-foreground',
+          'bw-pane-detail bw-quote-page fixed inset-0 z-[118] flex flex-col overflow-y-auto overscroll-contain scroll-pb-32 text-foreground',
           railChrome ? 'bg-accent-quote' : 'bg-background',
         )}
       >
@@ -417,19 +416,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0 flex flex-col gap-3">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center whitespace-nowrap" style={heroChipStyle}>
-                    {t('Quote')}
-                  </span>
-                  <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center whitespace-nowrap" style={heroChipStyle}>
-                    {statusLabel}
-                  </span>
-                  {eventTypeLabel && (
-                    <span className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center whitespace-nowrap" style={heroTintStyle}>
-                      {eventTypeLabel}
-                    </span>
-                  )}
-                </div>
+                {/* Facts are words: what it is, where it stands, the kind of event. */}
+                <MetaLine className="bw-label-sm" data-testid="quote-facts" text={[t('Quote'), statusLabel, eventTypeLabel].filter(Boolean).join(' · ')} />
                 <h1 className="bw-display-lg [overflow-wrap:anywhere]">{displayTitle}</h1>
               </div>
               <div
@@ -447,9 +435,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 {(quote.clientCompany || quote.clientName) !== displayTitle && (
                   <span className="bw-label-md max-w-full [overflow-wrap:anywhere]">{quote.clientCompany || quote.clientName || t('Client TBD')}</span>
                 )}
-                <span className="mt-1 min-h-6 px-2 py-1 rounded-[6px] bw-label-xs inline-block max-w-full leading-[16px]" style={heroTintStyle}>
-                  {heroDateTime}
-                </span>
+                <MetaLine className="bw-label-sm max-w-full" text={heroDateTime} />
               </div>
               <span className="bw-h2 shrink-0 whitespace-nowrap" data-testid="quote-total">{money(displayTotal)}</span>
             </div>
@@ -457,7 +443,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         </header>
 
         {/* ═══ CONTENT SHEET ═══ */}
-        <div className="relative -mt-8 rounded-t-[32px] bg-background flex-1">
+        <div className="bw-quote-sheet relative -mt-8 rounded-t-[32px] bg-background flex-1">
           <div
             className="max-w-[640px] mx-auto w-full px-4 pt-5 flex flex-col gap-4"
             style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}
@@ -469,7 +455,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                   <KeyValueRow label={t('Quote')} value={t('Accepted')} />
                   <div className="flex items-baseline justify-between gap-3 min-w-0">
                     <span className="bw-body-md text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{t('Gig')}</span>
-                    <span className="bw-label-md text-destructive text-right [overflow-wrap:anywhere]">
+                    <span className="bw-label-md inline-flex items-center gap-1.5 text-right [overflow-wrap:anywhere]">
+                      <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />
                       {gigStep.reason ? t('Can’t be confirmed') : t('Not confirmed yet')}
                     </span>
                   </div>

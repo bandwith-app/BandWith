@@ -138,8 +138,11 @@ test.describe('axe: no critical or serious violations', () => {
     const view = app.page.getByRole('dialog', { name: app.t('Suggestions') });
     await expect(view.getByRole('group', { name: app.t('Before and after') })).toBeVisible();
     await scan(app, 'Suggestion', view);
-    // Back in the view: the list with its Waiting / Reviewed picker.
+    // One Back is where it was opened from, the Inbox (2.0). The list, with its Waiting / Reviewed
+    // picker, is opened on its own.
     await view.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+    await expect(view).toHaveCount(0);
+    await app.page.evaluate(() => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'songSuggestions' } })));
     await expect(view.getByRole('group', { name: app.t('Suggestions') })).toBeVisible();
     await scan(app, 'Suggestions', view);
   });

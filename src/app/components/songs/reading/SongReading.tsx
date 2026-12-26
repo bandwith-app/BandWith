@@ -39,7 +39,7 @@ import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
 import { NextCard, SetRow, SoonCard, SwipeName, usePlaceInSet } from './SetlistParts';
 import { DotLine, KeyTag, drawnKey } from './SetKey';
-import { useMenuRoom } from './useMenuRoom';
+import { useHeadRoom, useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
 import { useSwipe } from '@/lib/songPage/useSwipe';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
@@ -49,9 +49,13 @@ import type { ReadingView } from './useReadingView';
 
 /** Fit the screen: on until switched off (this device). */
 export const FIT_KEY = 'bw-song-fit';
-const readFit = () => {
+/** The lyrics' own: a size chosen by hand on a short song is wanted there, not on the charts. */
+export const WORDS_FIT_KEY = 'bw-lyrics-fit';
+/** The largest a song's words get by themselves. */
+const WORDS_MAX = 40;
+const readFit = (key: string) => {
   try {
-    return localStorage.getItem(FIT_KEY) !== 'off';
+    return localStorage.getItem(key) !== 'off';
   } catch {
     return true;
   }
@@ -164,19 +168,25 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const toastClear = useToastClear();
 
   const { size, step, min, max } = useLyricsSize();
-  const [fitOn, setFitOn] = React.useState(readFit);
+  const chartHere = read.tab === 'structure';
+  const wordsHere = read.tab === 'lyrics' && !empty;
+  const fits = chartHere || wordsHere;
+  const [fitsOn, setFitsOn] = React.useState(() => ({ chart: readFit(FIT_KEY), words: readFit(WORDS_FIT_KEY) }));
+  const fitOn = chartHere ? fitsOn.chart : fitsOn.words;
   const keepFit = (on: boolean) => {
-    setFitOn(on);
+    setFitsOn((f) => (chartHere ? { ...f, chart: on } : { ...f, words: on }));
     try {
-      localStorage.setItem(FIT_KEY, on ? 'on' : 'off');
+      localStorage.setItem(chartHere ? FIT_KEY : WORDS_FIT_KEY, on ? 'on' : 'off');
     } catch {
       /* while the page is open */
     }
   };
-  const chartHere = read.tab === 'structure';
   const signs = useRepeatSigns();
-  const fit = useFit(body, fitOn && chartHere, `${song.id}|${signs}|${p.written.semitones}|${song.updated_at ?? ''}`, false, over);
-  const shownSize = chartHere && fit != null ? fit : size;
+  // Lyrics never get smaller than the size this person reads at, and nothing changes size while the song plays.
+  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}`, live || phase === 'paused', over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
+  const shownSize = fits && fit != null ? fit : size;
+  /** Larger (or a chart smaller) than the size this person keeps: the page found it. */
+  const fitted = fit != null && (chartHere || fit !== size);
   // An uploaded page has its own size and key.
   const paper = read.tab === 'score' && !digital;
   const canKey = !paper && (!!songKey || p.hasChords || (read.tab === 'score' && !!digital));
@@ -221,6 +231,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     };
   }, [laptop]);
   const room = useMenuRoom(root, body, over, away);
+  useHeadRoom(root, over);
   // Picking a line for a note: the song is all there.
   const hideMenus = menus.hide;
   React.useEffect(() => {
@@ -302,11 +313,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   }, [tapIt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const resize = (d: 1 | -1) => {
-    // A size chosen by hand is wanted: the chart stops fitting itself.
-    if (chartHere && fitOn) keepFit(false);
+    // A size chosen by hand is wanted: the page stops choosing it. (Bigger, on words already at this person's size: that is their new smallest, Fit goes on from there.)
+    if (fits && fitOn && (chartHere || fitted || d < 0)) keepFit(false);
     // From what is on screen: "bigger" is never smaller than the size the chart had found.
     const drawn = chartHere ? body.current?.querySelector<HTMLElement>('[data-chart-size]') : null;
-    step(d, drawn ? Math.round(parseFloat(getComputedStyle(drawn).fontSize)) || undefined : undefined);
+    step(d, drawn ? Math.round(parseFloat(getComputedStyle(drawn).fontSize)) || undefined : fitted ? shownSize : undefined);
   };
   // "Ebm" → "E♭m": drawn with the app's own flat and sharp.
   const keyNow = songKey ? drawnKey(transposeKey(songKey, semitones)) : null;
@@ -316,7 +327,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       {semitones !== 0 && ` (${semitoneLabel(semitones)})`}
     </span>
   );
-  /** Played in another key in this setlist: that one, in bold; mine after the place in the setlist, which is never cut. */
+  /** Played in another key in this setlist: that one, in bold, then mine; the setlist's name stays with the place in it. */
   const moved = set?.key && p.written.key && set.key !== p.written.key ? set.key : null;
   const keyFact = moved ? (
     <span className="inline-flex items-center align-middle">
@@ -325,26 +336,27 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   ) : (
     keyText
   );
+  const mine = !!moved && semitones !== 0;
   const placeInSet = usePlaceInSet();
   const facts = [
     ...(keyFact ? [<React.Fragment key="key">{keyFact}</React.Fragment>] : []),
-    ...(!keyText && !song.bpm ? [<span key="artist">{song.artist || t('Unknown artist')}</span>] : []),
-    // From a setlist its place comes before the tempo: the line is cut at the end when the buttons are out.
-    ...(set ? [<span key="place" data-set-place>{placeInSet(set.index + 1, set.total)}</span>] : []),
-    ...(moved && semitones !== 0
+    ...(mine
       ? [
-          <span key="mine" className="font-semibold text-[color:var(--accent-personal-ink)]">
+          <span key="mine" className="font-semibold text-foreground">
             {t('My key')} <AccText text={keyNow!} />
           </span>,
         ]
       : []),
+    ...(!keyText && !song.bpm ? [<span key="artist">{song.artist || t('Unknown artist')}</span>] : []),
+    // From a setlist its place comes before the tempo: the line is cut at the end when the buttons are out.
+    ...(set ? [<span key="place" data-set-place>{placeInSet(set.index + 1, set.total)}</span>] : []),
     ...(set ? [<span key="set">{set.name}</span>] : []),
     ...(song.bpm ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
   ];
-  // On two lines rather than cut: my key and the setlist's name are at its end.
-  const line = (more: React.ReactNode[]) => <DotLine facts={more} className="leading-[1.3] max-h-[2.6em]" />;
+  // On more lines rather than cut: a third one when the song has two keys here.
+  const line = (more: React.ReactNode[]) => <DotLine facts={more} className={cn('leading-[1.3]', mine ? 'max-h-[3.9em]' : 'max-h-[2.6em]')} />;
 
-  const sizeValue = chartHere && fit != null ? t('Fit') : shownSize;
+  const sizeValue = fitted ? t('Fit') : shownSize;
   const barsName = useBarsName();
   const sourceName = useSourceName();
   const quick: QuickItem[] = empty
@@ -374,7 +386,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                     min={min}
                     max={max || full}
                     extra={
-                      chartHere && !fitOn ? (
+                      fits && !fitOn ? (
                         <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => keepFit(true)}>
                           {t('Fit')}
                         </PillButton>
@@ -445,7 +457,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   // The menu lies exactly over it: opening one moves nothing, and no word ever passes under the button.
   const title = over && (
     <div data-song-head ref={p.parts.title} aria-hidden={menus.shown || undefined} className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
-      <div className="h-[60px] flex items-center gap-3">
+      <div className="flex items-center gap-3" style={{ height: 'max(60px, calc(var(--head-h, 0px) - var(--safe-top)))' }}>
         <div onClick={tapPage} className="flex-1 min-w-0 flex flex-col gap-0.5">
           <h1 tabIndex={-1} className={cn(TITLE, 'outline-none')}>
             {song.title}
@@ -484,12 +496,13 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         <ScorePane song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
       ) : read.view ? (
         <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
-          <div data-fit={chartHere || undefined}>
+          <div data-fit={fits || undefined}>
             <SongBody
               page
               song={content}
               view={read.view}
               size={shownSize}
+              assign={!live}
               // Who sings what comes after the words: the first line is the first thing.
               className={cn('w-full flex flex-col pt-2', chartHere ? 'gap-6' : 'gap-8 [&>[data-voice-legend]]:order-last')}
               chartClassName="w-full flex flex-col gap-6 pt-2"
@@ -497,7 +510,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </div>
         </VoiceAssignmentScope>
       ) : null,
-    [read.tab, read.view, digital, content, size, shownSize, chartHere, song.id, song.title],
+    [read.tab, read.view, digital, content, size, shownSize, chartHere, fits, live, song.id, song.title],
   );
   const followed = (
     <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
@@ -509,7 +522,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   return (
     <div ref={root} data-testid="song-reading" data-player-beside={beside || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
-        <header className="px-4 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
+        <header className="px-4 pb-1 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
             <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />
           </span>
@@ -569,13 +582,19 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               followed
             ) : (
               <div className="flex flex-col items-start gap-4 pt-6">
-                <p className="bw-body-lg text-muted-foreground">{going ? t('Nothing to play here') : t('No lyrics for this song yet.')}</p>
-                {/* A setlist is going on by itself: nothing to press, only what comes next (SoonCard). */}
-                {going ? null : isAdmin ? (
+                <p className="bw-body-lg text-muted-foreground">{t('No lyrics or chart yet')}</p>
+                {/* A setlist is going on by itself (SoonCard says what comes next): adding the words stops it here. */}
+                {going ? (
+                  isAdmin && (
+                    <PillButton variant="outline" fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => { soon.stop(); p.onEdit('lyrics'); }}>
+                      {t('Add lyrics')}
+                    </PillButton>
+                  )
+                ) : isAdmin ? (
                   <>
                     {/* It plays all the same: Play is the main thing then. */}
                     <PillButton variant={p.canPlay ? 'outline' : 'primary'} fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => p.onEdit('lyrics')}>
-                      {t('Add lyrics & chords')}
+                      {t('Add lyrics')}
                     </PillButton>
                     {!p.hasFiles && (
                       <PillButton variant="outline" fullWidth={false} icon={<FileMusic className="w-[18px] h-[18px]" />} onClick={() => p.onEdit('files')}>
@@ -609,9 +628,10 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       {footer && (
         <SongMenuBar ref={away ? undefined : toastClear} side="bottom" away={away} over={over} onTouch={menus.touched}>
           <div data-song-foot className="px-4 pt-2 flex flex-col gap-1.5">
-            {counting ? (
+            {/* Over the words the count has its own place (data-song-dock): one card, never two while this menu goes. */}
+            {counting && !(over && away) ? (
               countCard()
-            ) : (
+            ) : counting ? null : (
               <div data-item style={{ ['--i' as string]: 1 }} className="empty:hidden">
                 {phase === 'error' ? <PlayError play={play} /> : !outside && (phase === 'playing' || phase === 'paused') ? <SongTransport play={play} /> : quick.length > 0 ? <QuickRow items={quick} /> : null}
               </div>
@@ -653,7 +673,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         onClose={() => setSheet(null)}
         read={read}
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
-        fit={chartHere ? { on: fitOn, tooLong: fit == null, set: keepFit } : null}
+        fit={fits ? { on: fitOn, tooLong: fit == null, words: wordsHere, set: keepFit } : null}
         repeats={chartHere && hasRoad(content.chart) ? { on: signs, set: keepRepeatSigns } : null}
         songKey={canKey ? { key: songKey, semitones, set: p.onSemitones, own: moved ? p.written.key : null } : null}
         play={p.canPlay ? play : null}

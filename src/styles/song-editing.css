@@ -186,6 +186,9 @@
 }
 /* A phone on its side: what is played and Done go beside the bar's name, so the bar stays in view. */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  [data-bars-pad] {
+    gap: 6px;
+  }
   [data-bars-pad="road"] {
     flex-flow: row wrap;
     align-items: center;

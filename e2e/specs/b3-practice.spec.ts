@@ -145,7 +145,9 @@ test.describe('@smoke block 3 Practice', () => {
       await expect(page.locator('[data-set-place]').first()).toContainText(app.t('{n} of {total}', { n, total: 3 }));
     };
     await on(1, 'Superstition');
-    await inMenus(app, (p) => p.locator('[data-set-row] [data-turn="1"]').click({ timeout: 3_000 }));
+    // No words and no recording here: it says so, and goes on by itself. (Next tapped here as well would
+    // go one song further.)
+    await expect(page.locator('[data-song-soon="nothing"]').filter({ visible: true })).toContainText('Ferry Lights');
     await on(2, 'Ferry Lights');
     // What comes next, by name, where the way there is.
     await inMenus(app, (p) => expect(p.locator('[data-set-row]')).toContainText('Valerie', { timeout: 2_000 }));
@@ -157,6 +159,8 @@ test.describe('@smoke block 3 Practice', () => {
     await playing(app);
     await inMenus(app, (p) => p.locator('[data-set-row] [data-turn="-1"]').click({ timeout: 3_000 }));
     await on(2, 'Ferry Lights');
+    await inMenus(app, (p) => p.locator('[data-set-row] [data-turn="1"]').click({ timeout: 3_000 }));
+    await on(3, 'Valerie');
   });
 
   test('53 Who sings what: a color and a name for each singer, Add a voice', async ({ app }, info) => {

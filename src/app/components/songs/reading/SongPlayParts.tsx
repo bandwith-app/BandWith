@@ -90,8 +90,8 @@ export const SongTransport: React.FC<{ play: SongPlay }> = ({ play }) => {
     <div data-song-transport className="flex items-center gap-3">
       <IconButton label={t('Stop')} icon={<Square />} className="border-border" onClick={play.stop} />
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex items-baseline justify-between gap-3 bw-label-sm normal-case">
-          <span data-song-place className="truncate">{place ?? (play.phase === 'paused' ? t('Paused') : t('Playing'))}</span>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 bw-label-sm normal-case">
+          <span data-song-place>{place ?? (play.phase === 'paused' ? t('Paused') : t('Playing'))}</span>
           {time && <span className="tabular-nums text-muted-foreground shrink-0">{time}</span>}
         </div>
         {max > 0 && (

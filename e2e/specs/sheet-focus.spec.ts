@@ -17,7 +17,10 @@ const focusInside = (layer: Locator) =>
 async function cycle(app: App, layer: Locator, key: 'Tab' | 'Shift+Tab', presses: number) {
   for (let i = 0; i < presses; i++) {
     await app.page.keyboard.press(key);
-    expect(await focusInside(layer), `${key} #${i + 1} stays in the layer`).toBe(true);
+    const inside = await focusInside(layer);
+    // Where it went, when it left: seen once on Android and not reproduced.
+    const went = inside ? '' : await app.page.evaluate(() => `${document.activeElement?.tagName} "${(document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').slice(0, 60)}"`);
+    expect(inside, `${key} #${i + 1} stays in the layer${went && `, focus went to ${went}`}`).toBe(true);
   }
 }
 

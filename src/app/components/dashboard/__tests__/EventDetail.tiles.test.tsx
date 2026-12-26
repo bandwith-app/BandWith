@@ -162,12 +162,12 @@ describe('a gig on a tablet or a computer', () => {
     page();
     await waitFor(() => expect(document.querySelector('[data-strong]')).toBeTruthy());
     expect(await screen.findByTestId('tile-setlist')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'OVERVIEW' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'OVERVIEW' })).toBeTruthy();
     localStorage.clear();
   });
   it('its button: "See what’s open" and what it is; from another tab it goes to the list', async () => {
     page();
-    fireEvent.click(await screen.findByRole('button', { name: 'SETLIST' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'SETLIST' }));
     expect(screen.queryByRole('region', { name: 'Show readiness' })).toBeNull();
     const button = await within(await screen.findByTestId('ed-primary-bar')).findByRole('button', { name: 'See what’s open' });
     expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/rider/);

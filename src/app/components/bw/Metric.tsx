@@ -103,6 +103,8 @@ export const Metric: React.FC<MetricProps> = ({ label, value, fill, variant = 'd
     <Comp
       type={onClick ? 'button' : undefined}
       onClick={onClick}
+      // Said once: the drawing below names itself too, and a button read out all three.
+      aria-label={onClick ? `${label}: ${value}` : undefined}
       className={cn(
         'flex flex-col gap-3 text-left min-w-0 text-foreground',
         onClick && 'cursor-pointer active:scale-[0.98] transition-transform',

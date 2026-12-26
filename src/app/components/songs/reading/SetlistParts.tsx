@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, ArrowRight, Play, SkipBack, SkipForward, Square } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
+import { SONG_TITLE } from '@/app/components/strong/SongRows';
 import { KeyTag } from './SetKey';
 import { useT } from '@/lib/i18n';
 import type { SongInSetlist, SongName } from '@/lib/songPage/inSetlist';
@@ -36,7 +37,7 @@ export const SetRow: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => voi
       <IconButton data-turn="-1" label={prev ? t('Go back to {title}', { title: prev.title }) : t('First song')} size="sm" variant="ghost" disabled={!prev} icon={<SkipBack />} onClick={() => onTurn(-1)} />
       <button type="button" tabIndex={-1} aria-hidden disabled={!next} onClick={() => onTurn(1)} className="flex-1 min-w-0 min-h-11 flex items-center justify-center gap-2">
         <span className="bw-label-xs normal-case text-muted-foreground shrink-0">{next ? t('Next', { context: 'song' }) : t('Last song')}</span>
-        {next && <span className="bw-label-md normal-case line-clamp-2 text-left">{next.title}</span>}
+        {next && <span className={cn(SONG_TITLE, 'text-left')}>{next.title}</span>}
         {next?.key && next.inSet && <KeyTag own={next.key} inSet={next.inSet} className="bw-label-sm" />}
       </button>
       <IconButton data-turn="1" label={next ? t('Go on to {title}', { title: next.title }) : t('Last song')} size="sm" variant="ghost" disabled={!next} icon={<SkipForward />} onClick={() => onTurn(1)} />
@@ -58,7 +59,7 @@ export const NextCard: React.FC<{ set: SongInSetlist; onTurn: (dir: 1 | -1) => v
         <button type="button" onClick={() => onTurn(1)} className="flex-1 min-w-0 min-h-14 flex items-center gap-3 px-4 py-3 rounded-[16px] bg-card text-card-foreground text-left active:scale-[var(--press-scale,0.97)] transition-transform">
           <span className="flex-1 min-w-0 flex flex-col gap-1">
             <span className="bw-label-xs text-muted-foreground">{t('Next', { context: 'song' })}</span>
-            <span className="bw-body-lg line-clamp-2">{next.title}</span>
+            <span className={SONG_TITLE}>{next.title}</span>
           </span>
           <Facts song={next} className="shrink-0" />
           <SkipForward className="w-5 h-5 shrink-0" aria-hidden />
@@ -87,7 +88,7 @@ export const SoonCard: React.FC<{ set: SongInSetlist; start: SetlistStart; class
   const place = usePlaceInSet();
   const nothing = start.state === 'nothing';
   const left = useSecondsLeft(start.until, nothing);
-  const title = nothing ? t('Nothing to play here') : t('Starts by itself');
+  const title = nothing ? t('No lyrics or chart yet') : t('Starts by itself');
   return (
     <div data-song-soon={start.state} role="group" aria-label={title} className={cn('rounded-[20px] border border-border bg-card text-card-foreground pl-3 pr-2 h-16 flex items-center gap-3', className)}>
       <span className="w-[41px] shrink-0 flex justify-center" aria-hidden>

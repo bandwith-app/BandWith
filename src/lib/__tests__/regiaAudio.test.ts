@@ -281,7 +281,7 @@ describe('Regia audio on a phone (native)', () => {
     expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
     expect(fromUri(transfer.mock.calls[0][0].path).directory).toBe(stat.mock.calls[stat.mock.calls.length - 1][0].directory);
     expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
-    expect((await playableUrl(DRIVE))?.local).toBe(true);
+    expect((await playableUrl(DRIVE, 's1'))?.local).toBe(true);
   });
 
   it('saved in the library with no cloud backup, by the file-transfer plugin (not the deprecated download)', async () => {
@@ -588,7 +588,7 @@ describe('#296 round 3: nothing of the recordings is left behind', () => {
     auth.user = null;
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
-    expect((await playableUrl(DRIVE))?.local).toBe(true);
+    expect((await playableUrl(DRIVE, 's1'))?.local).toBe(true);
     transfer.mockClear();
     const other = 'https://drive.google.com/file/d/yyy111222333/view';
     expect((await downloadAudio(other)).ok).toBe(false);
@@ -683,7 +683,7 @@ describe('#296 round 6 (Codex r7 B3): after the update, the older build’s song
     await finishPendingAudioCleanup();
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
-    expect((await playableUrl(DRIVE))?.local).toBe(true);
+    expect((await playableUrl(DRIVE, 's1'))?.local).toBe(true);
     expect(files.has(`LIBRARY_NO_CLOUD:regia-audio-by-owner/admin-1/${k}`)).toBe(true);
     expect(files.has(`LIBRARY_NO_CLOUD:regia-audio/${k}`)).toBe(false);
     // The session expired offline afterwards: still found (read only).
@@ -720,7 +720,7 @@ describe('#296 round 6 (Codex r7 B3): after the update, the older build’s song
     expect([...idbData.get('bw-regia-audio')!.keys()]).toEqual([`admin-1/${k}`]);
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
-    expect((await playableUrl(DRIVE))?.local).toBe(true);
+    expect((await playableUrl(DRIVE, 's1'))?.local).toBe(true);
   });
 
   it('first launch with no session (expired offline): left in place and still found; a sign-in later (maybe someone else) deletes them', async () => {
@@ -732,7 +732,7 @@ describe('#296 round 6 (Codex r7 B3): after the update, the older build’s song
     await finishPendingAudioCleanup();
     expect(files.has(`LIBRARY_NO_CLOUD:regia-audio/${k}`)).toBe(true);
     expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
-    expect((await playableUrl(DRIVE))?.local).toBe(true);
+    expect((await playableUrl(DRIVE, 's1'))?.local).toBe(true);
     auth.user = 'member-2';
     await legacyAudioSignedIn();
     expect(files.has(`LIBRARY_NO_CLOUD:regia-audio/${k}`)).toBe(false);
@@ -1009,18 +1009,36 @@ describe('out of a band while its recordings come down', () => {
   });
 });
 
-describe('a recording its band replaced, the new one not here yet', () => {
+describe('a recording its band replaced', () => {
   const NEW = 'sb://song-files/b/audio/new.mp3';
-  it('offline, or with no answer for the link, the one before plays; online the new one does', async () => {
+  const offline = () => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+  const replaced = () => changeReplacedAudio('admin-1', (all) => void (all.l = { songs: ['mine', 'theirs'], was: [DRIVE], is: NEW }));
+  it('the new one not here yet: offline, or with no answer for the link, the one before plays; online the new one does', async () => {
     expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
-    await changeReplacedAudio('admin-1', (all) => void (all[DRIVE] = NEW));
-    const old = await savedAudioUrl(DRIVE);
+    await replaced();
+    const old = await savedAudioUrl(DRIVE, 'mine');
     expect(old).toBeTruthy();
-    expect(await savedAudioUrl(NEW)).toBeNull(); // online: the new one, from the network
-    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
-    expect(await savedAudioUrl(NEW)).toBe(old);
-    expect(await playableUrl(NEW)).toEqual({ url: old, local: true });
+    expect(await savedAudioUrl(NEW, 'mine')).toBeNull(); // online: the new one, from the network
+    expect(await savedAudioUrl(NEW, 'mine', true)).toBe(old); // its link gave nothing
+    offline();
+    expect(await savedAudioUrl(NEW, 'mine')).toBe(old);
+    expect(await playableUrl(NEW, 'theirs')).toEqual({ url: old, local: true });
     expect(await cachedAudio([NEW])).toEqual(new Set()); // still to download
-    expect(await savedAudioUrl('sb://song-files/b/audio/other.mp3')).toBeNull();
+  });
+  it('the new one here, the old one gone: a pack that still asks for the old one plays the new one', async () => {
+    expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
+    await changeReplacedAudio('admin-1', (all) => void (all.l = { songs: ['mine', 'theirs'], was: [NEW], is: DRIVE }));
+    offline();
+    const now = await savedAudioUrl(DRIVE, 'theirs');
+    expect(now).toBeTruthy();
+    expect(await playableUrl(NEW, 'theirs')).toEqual({ url: now, local: true });
+  });
+  it('never for another song with the same link, nor when it isn’t known which song asks', async () => {
+    expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
+    await replaced();
+    offline();
+    expect(await savedAudioUrl(NEW, 'another')).toBeNull();
+    expect(await savedAudioUrl(NEW, null)).toBeNull();
+    expect(await savedAudioUrl('sb://song-files/b/audio/other.mp3', 'mine')).toBeNull();
   });
 });

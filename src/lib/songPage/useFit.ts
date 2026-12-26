@@ -9,16 +9,20 @@ export function step(h: Hunt, fits: boolean, wide: number): Hunt {
   const ok = fits && wide <= h.wide, lo = ok ? h.size : h.lo, hi = ok ? h.hi : h.size - 1;
   return lo >= hi ? { ...h, lo, hi, size: lo, done: true } : { ...h, lo, hi, size: Math.ceil((lo + hi) / 2) };
 }
-const start = (key: string, again = 0, max = FIT.max): Hunt => ({ key, lo: FIT.min, hi: max, size: FIT.min, done: false, none: false, wide: -1, again });
+const start = (key: string, again = 0, max: number = FIT.max, min: number = FIT.min): Hunt => ({ key, lo: min, hi: Math.max(min, max), size: min, done: false, none: false, wide: -1, again });
+/** Lines on the page, in half lines: one more means that a line broke at this size. */
+const rows = (lines: HTMLElement[], size: number) => lines.reduce((n, l) => n + Math.round((2 * l.offsetHeight) / (size * 1.45)), 0);
 
 /**
  * The largest size at which a whole chart is on one screen, or null when it is too long and has to scroll.
- * Found before anything is painted. `rest`: the page is being drawn on, so nothing moves under the hand.
+ * Found before anything is painted. `rest`: the song plays (or the page is drawn on), so once found nothing moves.
+ * `words`: the lyrics, from the reader's own size up, never smaller, and never at a size that breaks a line.
  * `clear`: the page's own bottom padding is kept free too (Play stays there, over the music).
  */
-export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, what: string, rest: boolean, clear = false): number | null {
-  const [room, setRoom] = React.useState(''), key = `${what}|${room}`, [h, setH] = React.useState<Hunt>(() => start(key)), tall = React.useRef(0);
-  const top = () => ((body.current?.clientWidth ?? 0) > 700 ? FIT.wide : FIT.max);
+export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, what: string, rest: boolean, clear = false, words?: { from: number; max: number }): number | null {
+  const [room, setRoom] = React.useState(''), key = `${what}|${room}`, [h, setH] = React.useState<Hunt>(() => start(key, 0, FIT.max, words?.from)), tall = React.useRef(0), found = React.useRef<string | null>(null);
+  const from = words?.from, most = words?.max, still = rest && h.done && found.current === what;
+  const top = () => most ?? ((body.current?.clientWidth ?? 0) > 700 ? FIT.wide : FIT.max);
   const live = React.useRef(rest); live.current = rest;
   React.useLayoutEffect(() => {
     const B = body.current; if (!on || !B) return;
@@ -26,16 +30,18 @@ export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, w
     see(); const o = new ResizeObserver(see); o.observe(B); return () => o.disconnect();
   }, [on, what, rest]);
   React.useLayoutEffect(() => {
-    const B = body.current, el = B?.querySelector<HTMLElement>('[data-fit]'); if (!on || !B || !el || rest) return;
-    if (h.key !== key) { setH(start(key, 0, top())); return; }
-    if (h.done) { tall.current = el.offsetHeight; return; }
-    const end = el.getBoundingClientRect().bottom - B.getBoundingClientRect().top + B.scrollTop;
-    setH(step(h, end + Math.max(12, clear ? parseFloat(getComputedStyle(B).paddingBottom) || 0 : 0) <= B.clientHeight, [...el.querySelectorAll<HTMLElement>('[data-cell]')].filter((c) => c.scrollWidth > c.clientWidth + 1).length));
+    const B = body.current, el = B?.querySelector<HTMLElement>('[data-fit]'); if (!on || !B || !el || still) return;
+    if (h.key !== key) { setH(start(key, 0, top(), from)); return; }
+    if (h.done) { tall.current = el.offsetHeight; found.current = what; return; }
+    const lines = words ? [...el.querySelectorAll<HTMLElement>('[data-line]')] : [];
+    // What comes after the words (who sings what) may be further down.
+    const end = (lines[lines.length - 1] ?? el).getBoundingClientRect().bottom - B.getBoundingClientRect().top + B.scrollTop;
+    setH(step(h, end + Math.max(12, clear ? parseFloat(getComputedStyle(B).paddingBottom) || 0 : 0) <= B.clientHeight, words ? rows(lines, h.size) : [...el.querySelectorAll<HTMLElement>('[data-cell]')].filter((c) => c.scrollWidth > c.clientWidth + 1).length));
   }, [on, key, h, rest]);
   // A phrase is engraved a moment later and takes its room then.
   React.useEffect(() => {
     const el = body.current?.querySelector<HTMLElement>('[data-fit]'); if (!on || !el || !h.done || rest) return;
-    const o = new ResizeObserver(() => { if (Math.abs(el.offsetHeight - tall.current) > 3 && h.again < 3) setH(start(h.key, h.again + 1, top())); });
+    const o = new ResizeObserver(() => { if (Math.abs(el.offsetHeight - tall.current) > 3 && h.again < 3) setH(start(h.key, h.again + 1, top(), from)); });
     o.observe(el); return () => o.disconnect();
   }, [on, h, rest]);
   return on && !h.none ? h.size : null;

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { escapeRe, eventDetail, isWide, openCreate, SEED, systemBack, quoteMore } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { serveTrack } from '../support/practice';
-import { playOnPage, transport } from '../support/songs';
+import { playersOnScreen, playOnPage, transport } from '../support/songs';
 
 /**
  * One navigation model (src/app/nav, Dec 20 feedback block 2): one item says
@@ -377,17 +377,23 @@ test.describe('navigation model', () => {
     await playOnPage(app);
     await expect(transport(app)).toBeVisible();
     await app.settle();
+    const beside = await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
+    // Two columns: always one player on screen, of the song that plays. Never two, never none while it sounds.
+    const onlyFerry = () => expect.poll(() => playersOnScreen(app)).toEqual([{ song: 'Ferry Lights', sounds: true }]);
+    if (beside) await onlyFerry();
     const chat = ((await app.readDb()).chats as Array<{ id: string }>)[0].id;
     await push(app.page, { screen: 'chat', chatId: chat });
     await app.settle();
     await expect(app.page.locator('.bw-chat-detail').last()).toBeVisible();
     // …and the music stops with it (owner, 12-22). Beside the Repertoire (two columns) it goes on, its player over that list.
-    const beside = await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
-    // (There the song's page waits as it was under the chat: its player isn't what is on screen.)
-    if (!beside) await expect(transport(app)).toHaveCount(0);
+    // (There the song's page waits as it was under the chat, its own player covered.)
+    if (beside) await onlyFerry();
+    else await expect(transport(app)).toHaveCount(0);
     await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toHaveCount(beside ? 1 : 0);
     if (beside) expect(await coveredByPlayer(app.page, '.bw-chat-detail')).toEqual([]);
     await systemBack(app);
+    // Back on the song: its own player again, and only that.
+    if (beside) await onlyFerry();
     // A recording Drive won't play keeps the player up, in its tallest state.
     await app.page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
     await app.editDb((db) => {

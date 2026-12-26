@@ -60,7 +60,8 @@ export interface RailAction {
   id: number;
   label: string;
   icon: React.ReactNode;
-  run: () => void;
+  /** `button`: the rail's own, a menu opens beside it. */
+  run: (button?: HTMLElement) => void;
   pane?: boolean;
   /** Belongs to a tab's main header: any layer above it hides it. */
   base?: boolean;
@@ -269,7 +270,7 @@ export interface RailActionOptions {
  * Hand a header action to the rail. Returns true when the rail took it, in
  * which case the caller must not render its own button.
  */
-export function useRailAction(run: (() => void) | undefined, opts: RailActionOptions): boolean {
+export function useRailAction(run: ((button?: HTMLElement) => void) | undefined, opts: RailActionOptions): boolean {
   const owns = useRailOwnsChrome();
   const present = useIsPresent();
   const runRef = useRef(run);
@@ -310,7 +311,7 @@ export function useRailAction(run: (() => void) | undefined, opts: RailActionOpt
         destructive: o.destructive,
         disabled: o.disabled,
         badgeCount: o.badgeCount,
-        run: () => runRef.current?.(),
+        run: (button) => runRef.current?.(button),
       };
       idRef.current = entry.id;
       actions = inOrder(actions, entry);

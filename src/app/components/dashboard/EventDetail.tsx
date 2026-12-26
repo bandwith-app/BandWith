@@ -3844,8 +3844,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             // The word on it first: who speaks to the phone says what they read.
             aria-label={`${t('MAP')} · ${t('Open {place} in Maps', { place: fullLocationQuery })}`}
             title={t('Open {place} in Maps', { place: fullLocationQuery })}
-            // 44 px to touch, more under it than over it: the place's name is right above.
-            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-x-2 after:-top-1 after:-bottom-3 after:content-['']"
+            // 44 px to touch, more under it than over it: the place's name is right above, the pencil right beside.
+            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-left-2 after:right-0 after:-top-1 after:-bottom-3 after:content-['']"
           >
             {t('MAP')}
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
@@ -4369,7 +4369,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     />
                   ) : showRsvpCard ? (
                     <div className="flex flex-col gap-2.5">
-                      <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
+                      <div className="flex items-baseline justify-between gap-3">
+                        <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
+                        {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
+                        {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
+                          <span className="bw-label-sm text-right" data-testid="answer-fee">
+                            {t('Your fee')} <span className="bw-label-md tabular-nums">{feeShownValue}</span>
+                          </span>
+                        )}
+                      </div>
                       <div className="grid grid-cols-2 gap-2">
                         {/* The same two answers as on Home and in the inbox (2.0). */}
                         <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>

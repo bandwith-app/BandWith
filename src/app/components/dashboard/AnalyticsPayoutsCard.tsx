@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, Lock } from '@/app/components/icons';
+import { AlertTriangle, ChevronDown, Lock } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { MoneyHead } from '@/app/components/money/MoneyOverviewCards';
@@ -118,8 +118,8 @@ export const AnalyticsPayoutsCard: React.FC<{
           <li key={`${p.eventId}:${p.userId}`} className="flex flex-col px-4 py-3 min-w-0" data-testid="payout-not-arrived">
             <span className="flex items-start gap-3 min-w-0">
               <span className="flex-1 min-w-0 flex flex-col gap-1">
-                <span className="flex items-baseline gap-2 bw-label-xs text-destructive">
-                  <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-destructive-solid" />
+                <span className="flex items-center gap-2 bw-label-xs text-foreground">
+                  <AlertTriangle aria-hidden className="w-3.5 h-3.5 shrink-0" />
                   {t('Says it hasn’t arrived · {date}', { date: day(p.flaggedAt || p.paidAt) })}
                 </span>
                 <span className={ROW_TITLE}>{people[p.userId]?.name ?? t('Member')}</span>
@@ -158,7 +158,7 @@ export const AnalyticsPayoutsCard: React.FC<{
                     <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', gig.locked ? 'bg-muted-foreground/60' : 'bg-accent')} />
                     {gig.locked ? t('Payouts locked') : t('Payouts due')}
                   </span>
-                  <span className={ROW_TITLE}>{gig.title || t('Untitled')}</span>
+                  <span className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:break-word]')}>{gig.title || t('Untitled')}</span>
                   <span className="bw-label-sm text-muted-foreground">
                     {gig.payouts.length === 1 ? t('{count} musician', { count: 1 }) : t('{count} musicians', { count: gig.payouts.length })}
                   </span>

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import {
+import { AlertTriangle,
   ArrowUpRight,
   Bell,
   CalendarPlus,
@@ -444,7 +444,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           {rows.map((r, i) => (
             <li key={r.key} className={cn('flex items-center gap-3 py-2 min-h-11 flex-wrap', i > 0 && `border-t ${line}`)}>
               <span className={cn('bw-body-sm flex-1 min-w-[96px]', muted)}>{r.label}</span>
-              <span className={cn('bw-label-md inline-flex items-center gap-1.5 [overflow-wrap:anywhere]', r.warn && 'text-destructive')}>
+              <span data-warn={r.warn || undefined} className="bw-label-md inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
+                {r.warn && <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />}
                 {r.done && <Check className="w-4 h-4 shrink-0" />}
                 {r.value}
               </span>
@@ -980,9 +981,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
             ))}
           </ol>
           {timeline.length > HISTORY_ROWS && !allHistory && (
-            <button type="button" onClick={() => setAllHistory(true)} className="self-start min-h-11 bw-label-sm text-muted-foreground underline-offset-4 hover:underline">
+            <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" onClick={() => setAllHistory(true)}>
               {t('{count} more', { count: timeline.length - HISTORY_ROWS })}
-            </button>
+            </PillButton>
           )}
         </Card>
       )}

@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const online = vi.hoisted(() => ({ is: true }));
+const people = vi.hoisted(() => ({ are: [] as { user_id: string }[] }));
 vi.mock('@/lib/BandContext', () => {
-  const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [] }, bands: [{ id: 'band-1', name: 'Velvet Static' }], isAdmin: true });
+  const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: people.are }, bands: [{ id: 'band-1', name: 'Velvet Static' }], isAdmin: true });
   return { useBand: ctx, useOptionalBand: ctx };
 });
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -19,6 +20,9 @@ vi.mock('@/app/nav/useNav', async (orig) => ({
   useNavOptional: () => (gig.key == null ? null : { top: { hub: { id: 'repertoire' }, detail: { id: 'event', key: gig.key } }, twoPane: { current: true } }),
 }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+// Resume, as the app calls the page back.
+const music = vi.hoisted(() => ({ back: (_place: string) => {} }));
+vi.mock('@/lib/musicPlace', async (orig) => ({ ...(await orig<object>()), useMusicBack: (f: (place: string) => void) => { music.back = f; } }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn(), light: vi.fn() } }));
 vi.mock('@/lib/services/personalLayer', async (orig) => ({ ...(await orig<typeof import('@/lib/services/personalLayer')>()), usePersonalLayer: () => ({ notes: [], files: [] }) }));
 vi.mock('@/lib/services/practiceTiming', () => ({ loadPracticeTiming: vi.fn(async () => null) }));
@@ -53,12 +57,13 @@ globalThis.ResizeObserver = class {
 
 import { SetlistManagerView } from '../SetlistManagerView';
 import { openSongAt, takeSongTarget } from '@/lib/songEdit';
-import { __resetPracticeSession, practiceSession } from '@/lib/practiceSession';
+import { __resetPracticeSession, practiceSession, returnToPractice, startPractice } from '@/lib/practiceSession';
 import { currentLyricsDoc } from '@/lib/lyrics';
 
 vi.setConfig({ testTimeout: 20_000 });
 beforeEach(() => {
   online.is = true;
+  people.are = [{ user_id: 'me' }, { user_id: 'nora' }];
   saveSetlistKey.mockReset().mockResolvedValue({ error: null });
   localStorage.setItem('bw-song-page-v2', 'on');
   svc.getSongs.mockResolvedValue({ data: songs, error: null });
@@ -107,6 +112,9 @@ describe('from the setlist', () => {
     };
     await openSet();
     expect(await under()).toBe(true);
+    // One row, and the songs' names are the lists' own.
+    expect(screen.getByText('1 recording not on this device')).toBeTruthy();
+    expect(screen.getByText('Superstition').className).toContain('var(--font-display)');
     cleanup();
     await openSet(['sl-1']);
     expect(await under()).toBe(false);
@@ -181,6 +189,28 @@ describe('two columns, a gig opened over the page', () => {
     await waitFor(() => expect(screen.getAllByTestId('song-page').some((p) => p.getAttribute('aria-label') === 'Ferry Lights' && z(p) > 90)).toBe(true));
   });
 
+  it('Resume brings back its song, then its setlist: the song is in front', async () => {
+    Element.prototype.getClientRects = () => [{}] as unknown as DOMRectList;
+    render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findAllByTestId('rep-song-row');
+    act(() => {
+      music.back('setlist:sl-1');
+      startPractice(['s2', 's1', 's3'].map((id) => songs.find((s) => s.id === id)!), 1, { name: 'Rooftop set', setlistId: 'sl-1', page: true });
+      returnToPractice(practiceSession()!, () => {});
+    });
+    await page();
+    const set = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[data-under-song]');
+      expect(el?.textContent).toContain('3 songs');
+      return el!;
+    });
+    // The setlist, arrived last, isn't lifted over its own song (its level is the class's).
+    expect(set.style.zIndex).toBe('');
+    fireEvent.click(within(await page()).getByRole('button', { name: 'Back', hidden: true }));
+    await waitFor(() => expect(document.querySelector('[data-under-song]')).toBeNull());
+    expect(document.querySelector('[data-repertoire-row]')).toBeTruthy();
+  });
+
   it('its setlist tapped in the list comes back in front', async () => {
     const view = render(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
@@ -214,6 +244,21 @@ describe('a key only for this setlist', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: /Superstition.*Hudson Line/ }));
     expect((await page()).querySelector('[data-song-head] [data-moved="1"]')).toBeTruthy();
+  });
+
+  it('members on an older app: said while the key is another one, never to who plays alone', async () => {
+    const said = 'Members need BandWith 2.0 or later to see this key.';
+    await openSet();
+    fireEvent.click(keyButton());
+    expect(screen.queryByText(said)).toBeNull();
+    up();
+    expect(screen.getByText(said)).toBeTruthy();
+    cleanup();
+    people.are = [{ user_id: 'me' }];
+    await openSet();
+    fireEvent.click(keyButton());
+    up();
+    expect(screen.queryByText(said)).toBeNull();
   });
 
   it('not written: it goes back, and says so', async () => {

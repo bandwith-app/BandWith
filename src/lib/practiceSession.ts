@@ -77,6 +77,8 @@ export interface PracticeSession {
   start?: { n: number; wait: boolean };
   /** The page's Back, when it was opened from somewhere else (a gig). */
   back?: () => void;
+  /** Its page was closed by hand: the setlist goes on, also after Resume, and the page stays closed. */
+  closed?: boolean;
 }
 
 /** This device: at the end of a song the next one starts by itself (on until switched off). */
@@ -287,15 +289,23 @@ export function takePracticePage(): boolean {
   const asked = pageAsked && !!session?.page;
   pageAsked = false;
   if (asked) pageOpen = true;
+  if (asked && session?.closed) {
+    session = { ...session, closed: undefined };
+    emit();
+  }
   return asked;
 }
 
-/** Back from the page: a recording goes on in the mini player, over the setlist; without one, it is over. */
-export function closePracticePage(): void {
+/**
+ * Back from the page: a recording goes on in the mini player, over the setlist; without one, it is over.
+ * `left`: not by hand, the Repertoire itself is leaving the screen. Resume brings the page back then.
+ */
+export function closePracticePage(left = false): void {
+  const was = pageOpen;
   pageOpen = false;
   if (!session?.page) return;
   if (playerState().track?.id !== session.songs[session.index]?.id) session = null;
-  else if (session.start) session = { ...session, start: undefined };
+  else session = { ...session, start: undefined, ...(was && !left ? { closed: true } : {}) };
   emit();
 }
 
@@ -437,7 +447,7 @@ export function returnToPractice(was: PracticeSession, play: () => void): void {
   retried = false;
   session = was.start ? { ...was, start: undefined } : was;
   if (session.name) listen();
-  if (session.page) askForPage();
+  if (session.page && !session.closed) askForPage();
   moving = true;
   try {
     emit();

@@ -193,7 +193,8 @@ test('Ready for Live on a cut track with its sections marked: the length is chec
   await home(app);
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
-  const ready = await openReadyRow(app);
+  // Nothing left to fix: it waits under More.
+  const ready = await openReadyRow(app, false);
   await ready.click();
   await app.settle();
   const after = dialog(app, 'Ready for Live');

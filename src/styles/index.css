@@ -635,6 +635,10 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
    the rows scroll on the Deck under it, so no row or button lies across the fold. */
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar {
   min-height: var(--bw-deck-top);
+  /* Pinned at the top as the page sees it: with the status bar's room counted twice it ended 8px over the hinge's
+     lower edge, and a button scrolled up to it was cut there. */
+  top: 0 !important;
+  margin-top: 0 !important;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
