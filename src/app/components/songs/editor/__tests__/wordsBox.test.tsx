@@ -229,6 +229,14 @@ describe('placing chords', () => {
     expect(foot().getByRole('button', { name: 'Chord' })).toBeDisabled();
   });
 
+  it('calls a section by the name written on the page, not by its translation', () => {
+    const box = open(SONG.replace('Verse 1', 'Strofa 1').replace('Verse 2', 'Strofa 2'));
+    caret(box, 'Strofa 2');
+    fireEvent.click(foot().getByRole('button', { name: 'Chord' }));
+    expect(foot().getByText('Chords for Strofa 2, from')).toBeInTheDocument();
+    expect(foot().getByRole('button', { name: 'Strofa 1' })).toBeInTheDocument();
+  });
+
   it('from a section’s name: another section’s chords, word by word, or the chart’s', () => {
     const chart = { sections: [{ label: 'Verse', bars: [{ chords: ['Dm'] }, { chords: ['Bb'] }] }] } as unknown as SongChart;
     const box = open(SONG, chart);

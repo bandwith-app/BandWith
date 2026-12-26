@@ -1,7 +1,6 @@
 import React from 'react';
 import type { PayoutMethod } from '@/lib/payouts';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
-import { IconButton } from '@/app/components/bw/Screen';
 import { ArrowUpRight, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -28,6 +27,18 @@ export const KeyValueRow: React.FC<{ label: React.ReactNode; value: React.ReactN
   </span>
 );
 
+/** Changes what it stands beside: a pencil and the word, the same on every page (ASPETTO, "What you can touch"). */
+export const EditAction: React.FC<{ label?: string; ariaLabel?: string; onClick: () => void; className?: string }> = ({ label, ariaLabel, onClick, className }) => {
+  const t = useT();
+  const word = label ?? t('EDIT');
+  return (
+    <button type="button" onClick={onClick} aria-label={ariaLabel} className={cn('shrink-0 min-h-11 min-w-11 -mr-1 px-1 inline-flex items-center justify-end gap-2 bw-button-sm cursor-pointer active:opacity-70', className)}>
+      <Pencil className="w-[18px] h-[18px] shrink-0" aria-hidden />
+      {word}
+    </button>
+  );
+};
+
 export const SectionTitle: React.FC<{
   title: string;
   /** Next to the title, quieter: "· 22 songs" (the setlist's count, 12-11). */
@@ -38,7 +49,7 @@ export const SectionTitle: React.FC<{
   action?: 'edit' | 'open' | 'do';
 }> = ({ title, meta, actionLabel, onAction, action = 'do' }) => (
   // The title takes what is left beside the action; the action goes under it when not even its longest word fits (large text).
-  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-10">
+  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-11">
     {/* The dot hangs left of the meta: on a line of its own it is clipped, so no line starts with it. */}
     <h2 className="bw-h1 grow w-min max-w-full [overflow-x:clip] [overflow-wrap:break-word]">
       {meta ? <span className="pr-3.5">{title}</span> : title}
@@ -52,7 +63,7 @@ export const SectionTitle: React.FC<{
       )}
     </h2>
     {actionLabel && onAction && (action === 'edit' ? (
-      <IconButton label={`${actionLabel}: ${title}`} size="sm" icon={<Pencil />} onClick={onAction} />
+      <EditAction label={actionLabel} ariaLabel={`${actionLabel}: ${title}`} onClick={onAction} />
     ) : (
       <button
         type="button"

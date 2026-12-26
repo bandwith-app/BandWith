@@ -171,6 +171,14 @@ describe('Calendar, several bands: each band’s mark', () => {
   });
 });
 
+describe('Calendar, one band picked: everything on it is that band’s', () => {
+  it('no dot and no band name on the dates; the filter says whose they are', () => {
+    renderCalendar({ selectedBandPill: 'b1' });
+    expect(dots(cell(10))).toEqual([]);
+    expect(document.querySelectorAll('[data-band-chip]').length).toBe(0);
+  });
+});
+
 describe('Calendar, one band: nothing to tell apart', () => {
   it('no band dots anywhere', () => {
     const { container } = renderCalendar({ bands: [{ id: 'b1', name: 'Hudson Line' }], bandFilterOptions: [] });

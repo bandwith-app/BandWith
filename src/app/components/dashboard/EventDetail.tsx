@@ -74,7 +74,7 @@ import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { StageMode } from './StageMode';
 import { FloorWedgeMode, useLaptopPose } from '@/app/components/duo';
-import { parseLocalDate, todayLocal } from '@/lib/dates';
+import { parseLocalDate, showsYear, todayLocal } from '@/lib/dates';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import { currencySymbol, getActiveCurrency, useCurrency } from '@/lib/currency';
@@ -304,12 +304,11 @@ const formatEventDateFull = (dateStr: string): string => {
   if (!dateStr) return 'DATE TBD';
   const d = parseLocalDate(dateStr);
   if (isNaN(d.getTime())) return 'DATE TBD';
-  if (getLocale() !== 'en') return d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
+  if (getLocale() !== 'en') return d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', ...(showsYear(d) ? { year: 'numeric' } : {}) }).toUpperCase();
   const weekday = dateName(d, { weekday: 'short' }).toUpperCase();
   const month = dateName(d, { month: 'short' }).toUpperCase();
   const day = d.getDate();
-  const year = d.getFullYear();
-  return `${weekday}, ${month} ${day}, ${year}`;
+  return `${weekday}, ${month} ${day}${showsYear(d) ? `, ${d.getFullYear()}` : ''}`;
 };
 
 const formatRehearsalDay = (day: string): string =>
@@ -1209,6 +1208,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       handleScroll();
     }
   });
+  /** A rehearsal's "Change" pressed: its two answers are at the top of the page. */
+  const [changingAnswer, setChangingAnswer] = useState(false);
+  const changeAnswerRef = React.useRef<HTMLButtonElement>(null);
+  const answerChanged = () => {
+    setChangingAnswer(false);
+    changeAnswerRef.current?.focus({ preventScroll: true });
+  };
   /** "See what's open" pressed: the readiness list opens in its place. */
   const [openListAsked, setOpenListAsked] = useState(0);
   /** A rehearsal's Notes and To-dos, further down the page: its tiles go there. */
@@ -1224,7 +1230,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const openListShown = (el: HTMLElement | null) => {
     belowRefs.current.open = el;
     goBelow('open');
-    el?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    el?.querySelector<HTMLElement>(tab ? '[data-state="to-do"] button' : 'button')?.focus({ preventScroll: true });
+    // Said once: opening its tab again must not take the page there.
+    setOpenListAsked(0);
   };
   const jumpTo = (key: JumpKey) => {
     const scroller = heroRef.current?.parentElement;
@@ -2104,7 +2112,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
   };
   const longDate = (day: string) =>
-    parseLocalDate(day).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    parseLocalDate(day).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', ...(showsYear(parseLocalDate(day)) ? { year: 'numeric' } : {}) });
 
   const handleOpenMaps = () => {
     if (!hasValidLocation) return;
@@ -2466,13 +2474,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const shownSongs = canEditSetlist ? setlistDraft.sets.reduce((n, s) => n + s.songs.length, 0) : numSongs;
   // What the overview and the read-only sheet show: the edits waiting for Save, else the saved setlist.
   // (No hook here: EventDetail returns early above.)
-  const previewSongs: PreviewSong[] = canEditSetlist
+  const songReads = new Map(setlistSongs.map((s) => [
+    s.songId,
+    s.lyrics?.trim() ? 'lyrics' as const : hasLyricsOrChart(null, s.chart, scores.get(s.songId ?? '')) ? 'chart' as const : undefined,
+  ]));
+  const previewSongs: PreviewSong[] = (canEditSetlist
     ? setlistDraft.sets
         .filter((set) => set.songs.length > 0)
         .flatMap((set, i) =>
           set.songs.map((sg) => ({ ...((sg.source ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1 })),
         )
-    : setlistSongs;
+    : setlistSongs
+  ).map((s: PreviewSong) => ({ ...s, reads: s.songId ? songReads.get(s.songId) : undefined }));
   // The same songs as drawn: their length, as saved.
   const displaySongs = previewSongs.map((s) => ({ title: s.title, seconds: parseDurationSeconds(s.duration), setNumber: s.setNumber }));
   /** The setlist sheet: the editor ('edit', admins) or the whole list read-only ('view', "+ N more songs"). */
@@ -2601,10 +2614,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             sub: [numSongs === 1 ? t('1 song') : t('{count} songs', { count: numSongs }), totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : ''].filter(Boolean).join(' · '),
           }
         : {
-            // Phones: the list of what is open, each with its way there (or Skip); tablets have it on the
-            // page, so the button is the first of them, by name.
-            title: detailTiles ? t('See what’s open') : t('Complete: {items}', { items: primaryItemName(primary.open, t) }),
-            sub: detailTiles ? readiness.items.filter((i) => !i.done).map((i) => primaryItemName(i.key, t)).join(', ') : null as string | null,
+            // The list of what is open, each with its way there (or Skip): it opens on a phone, and is on the page
+            // on a tablet or a computer. The second line says what is in it.
+            title: t('See what’s open'),
+            sub: readiness.items.filter((i) => !i.done).map((i) => primaryItemName(i.key, t)).join(', '),
           };
   const primarySubId = `ed-primary-sub-${event.id}`;
   const answerByDate = dayBefore(event.date);
@@ -2635,12 +2648,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const lineupInLine = (isRehearsal || dayView) && !isPersonalGig;
 
   // The look of 2.0: a band's gig on a phone. The date is the page's one large thing, the times and the setlist share a display.
-  // Tablets and computers: the same, with their tabs (strong_look until the owner has seen it).
-  const strongTabs = !!tab && !isPersonalGig && !isQuote && strongOn;
+  // Tablets and computers: the same, with their tabs.
+  const strongTabs = !!tab && !isPersonalGig && !isQuote;
   const strongGig = (detailTiles || strongTabs) && eventType === 'gig' && !laptopPose;
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
   // A rehearsal's page starts the same way (strong_look until the owner has seen it).
   const strongHero = (strongGig || (isRehearsal && strongOn && !laptopPose)) && !dayView;
+  // My answer to a rehearsal is a fact beside its hours, with Change (as "You're in" is on a gig); still to give, it is the bar.
+  const answerBesideHours = strongHero && showRehearsalRsvp && !rehearsalPending && !sendingAnswer;
   const strongTitle = tab ? [40, 34, 28, 24, 21] : [28, 24, 21];
   const heroChipStyle: React.CSSProperties = { backgroundColor: theme.accentFg, color: theme.accentColor };
 
@@ -3743,6 +3758,24 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       </Facts>
     </HeroWhen>
   );
+  const heroAnswer = answerBesideHours && (
+    <span {...spot('answer')} className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span id={`ed-answer-${event.id}`} data-testid="rsvp-answer" className="bw-label-sm inline-flex items-center gap-1">
+        {userResponse === 'accepted' && <Check className="w-3 h-3 shrink-0" aria-hidden />}
+        {userResponse === 'accepted' ? t("You're in") : t("You can't make it")}
+      </span>
+      <button
+        type="button"
+        ref={changeAnswerRef}
+        aria-expanded={changingAnswer}
+        aria-describedby={`ed-answer-${event.id}`}
+        onClick={() => setChangingAnswer((v) => !v)}
+        className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+      >
+        {t('Change')}
+      </button>
+    </span>
+  );
   const heroChips = (
     <>
       {!isPersonalGig && event.band_name && chip(<span className="line-clamp-2">{event.band_name}</span>, 'band', 'min-w-0 max-w-full whitespace-normal')}
@@ -3757,12 +3790,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             </>,
           )
         : showPendingChip
-          ? chip(
-              <>
-                <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-                {t('INVITE PENDING')}
-              </>,
-            )
+          ? chip(t('INVITE PENDING'))
           : null}
       {answerInHero && (
         <span data-testid="ed-gig-answered" {...spot('answer')} className="bw-label-sm inline-flex items-center gap-1 whitespace-nowrap">
@@ -3779,7 +3807,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       type="button"
       onClick={() => openEdit('venue')}
       data-testid="ed-setting-ask"
-      className="relative h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 whitespace-nowrap bw-label-sm cursor-pointer after:absolute after:-inset-2 after:content-['']"
+      // Touched on 44 px from its own edge down: over it is the map's.
+      className="relative h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 whitespace-nowrap bw-label-sm cursor-pointer after:absolute after:-inset-x-2 after:top-0 after:-bottom-4 after:content-['']"
     >
       <Plus className="w-2.5 h-2.5" aria-hidden />
       {t('Indoor or outdoor?')}
@@ -3801,7 +3830,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   const editPlace = canEditOverview ? () => openEdit('venue') : hasValidLocation ? undefined : onEdit;
   const heroPlaceDo = dayView || personalNoPlace ? null : (
-    <div className="flex flex-col items-start gap-2 empty:hidden">
+    <div className="flex flex-col items-start gap-3 empty:hidden">
       <span className="max-w-full flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
         {venueAddress && <span {...spot('details', null, 'address')} data-spot-around className="min-w-0 max-w-full bw-label-xs [overflow-wrap:anywhere]">{venueAddress}</span>}
         {/* The way there and the pencil stay together: under a long address, not beside it in pieces. */}
@@ -3813,8 +3842,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             // The word on it first: who speaks to the phone says what they read.
             aria-label={`${t('MAP')} · ${t('Open {place} in Maps', { place: fullLocationQuery })}`}
             title={t('Open {place} in Maps', { place: fullLocationQuery })}
-            // 44 px to touch, more under it than over it: the place's name is right above.
-            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-x-2 after:-top-1 after:-bottom-3 after:content-['']"
+            // 44 px to touch, more under it than over it: the place's name is right above, the pencil right beside.
+            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-left-2 after:right-0 after:-top-1 after:-bottom-3 after:content-['']"
           >
             {t('MAP')}
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
@@ -4101,7 +4130,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongTitle} maxLines={2} wholeWords expandable className="bw-display" />
                     <div className="-mt-1 flex flex-col items-start gap-1.5">
                       <Facts>{heroChips}</Facts>
-                      {isRehearsal && heroWhen}
+                      {isRehearsal && (
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 self-stretch @min-[640px]:justify-start">
+                          {heroWhen}
+                          {heroAnswer}
+                        </div>
+                      )}
                     </div>
                     <div className="flex flex-col gap-1.5">
                       {heroPlace}
@@ -4292,9 +4326,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
               {/* ─── RSVP (rehearsal, once answered: one line with Change) ─── */}
-              {showRehearsalRsvp && !rehearsalPending && (
-                <div role="group" aria-label={t('Are you coming?')} {...spot('answer')}>
+              {showRehearsalRsvp && !rehearsalPending && (!answerBesideHours || changingAnswer) && (
+                <div role="group" aria-label={t('Are you coming?')} {...(answerBesideHours ? {} : spot('answer'))}>
                   <RsvpChoiceCard
+                    key={String(answerBesideHours)}
+                    onDone={answerBesideHours ? answerChanged : undefined}
                     title={t('Are you coming?')}
                     current={userResponse}
                     sending={sendingAnswer}
@@ -5283,7 +5319,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
 };
 
-/** The missing readiness item, as the bottom primary names it ("Complete: setlist, rider"). */
+/** The missing readiness item, as the bottom primary names it ("setlist, rider"). */
 function primaryItemName(key: ReadinessKey, t: ReturnType<typeof useT>): string {
   switch (key) {
     case 'setlist':

@@ -31,6 +31,8 @@ vi.mock('@/lib/supabase', () => {
   };
   return { supabase: new Proxy({}, { get: () => () => builder() }) };
 });
+const layout = vi.hoisted(() => ({ rail: false, wide: false }));
+vi.mock('@/lib/deviceRegions', async (orig) => ({ ...(await orig<object>()), useRailLayout: () => layout }));
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: band, bands: [band] }), useOptionalBand: () => null }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 const members = vi.hoisted(() => [
@@ -122,4 +124,55 @@ it('a canceled gig: who had confirmed, and no "You’re in"', async () => {
   await waitFor(() => expect(tile(/^Lineup/).textContent).toContain('1 of 2 confirmed'));
   expect(screen.queryByTestId('ed-gig-answered')).toBeNull();
   expect(screen.queryByText("You're in")).toBeNull();
+});
+
+// 2.0 (owner, Dec 25): black is for music, so my answer is a fact beside the hours, with Change.
+describe('a rehearsal, answered', () => {
+  const rehearsal = { ...gig, eventType: 'rehearsal', status: 'REHEARSAL', title: 'Weekly rehearsal', endTime: '23:00' } as unknown as EventData;
+  const onRespond = vi.fn(async () => {});
+  const props = { isAdmin: false, currentUserId: 'u-2', canRespond: true, onRespond, event: rehearsal } as Partial<React.ComponentProps<typeof EventDetail>>;
+  beforeEach(() => localStorage.setItem('bw-strong-look', 'on'));
+  afterEach(() => localStorage.clear());
+  it('"You\'re in" in the head, no card; Change shows the two answers and goes away once one is saved', async () => {
+    page({ ...props, userResponse: 'accepted' });
+    expect(screen.getByTestId('rsvp-answer').textContent).toBe("You're in");
+    expect(screen.queryByRole('radiogroup', { name: 'Your RSVP' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }));
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Your RSVP' })).getByRole('radio', { name: "I can't" }));
+    await waitFor(() => expect(screen.queryByRole('radiogroup', { name: 'Your RSVP' })).toBeNull());
+    expect(onRespond).toHaveBeenCalled();
+  });
+  it('still to answer: the answer is the bar at the bottom, nothing said in the head', () => {
+    page({ ...props, userResponse: 'pending' });
+    expect(screen.queryByTestId('rsvp-answer')).toBeNull();
+    expect(screen.getByRole('radiogroup', { name: 'Your RSVP' })).toBeTruthy();
+  });
+});
+
+// The owner chose this page: tablets and computers have it without the flag, and their button says the phone's words.
+describe('a gig on a tablet or a computer', () => {
+  beforeEach(() => {
+    layout.wide = true;
+  });
+  afterEach(() => {
+    layout.wide = false;
+  });
+  it('starts with the day and the one display, whatever strong_look says', async () => {
+    localStorage.setItem('bw-strong-look', 'off');
+    page();
+    await waitFor(() => expect(document.querySelector('[data-strong]')).toBeTruthy());
+    expect(await screen.findByTestId('tile-setlist')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'OVERVIEW' })).toBeTruthy();
+    localStorage.clear();
+  });
+  it('its button: "See what’s open" and what it is; from another tab it goes to the list', async () => {
+    page();
+    fireEvent.click(await screen.findByRole('tab', { name: 'SETLIST' }));
+    expect(screen.queryByRole('region', { name: 'Show readiness' })).toBeNull();
+    const button = await within(await screen.findByTestId('ed-primary-bar')).findByRole('button', { name: 'See what’s open' });
+    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/rider/);
+    fireEvent.click(button);
+    const list = await screen.findByRole('region', { name: 'Show readiness' });
+    await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
+  });
 });

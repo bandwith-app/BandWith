@@ -41,13 +41,20 @@ describe('the band color palette', () => {
     expect(new Set(BAND_COLORS.map((c) => c.hex.toUpperCase())).size).toBe(BAND_COLORS.length);
   });
 
-  // The band dot is ringed with the text color of the surface it sits on:
-  // black on the light theme and the lime, pink and taupe event cards, white
-  // on the dark theme, the dark sheets, Live and the blue and gray cards.
-  // 3:1 against both (WCAG 1.4.11) keeps it readable on every one of them.
-  it.each(BAND_COLORS.map((c) => [c.key, c.hex] as const))('%s reads against a black and a white ring', (_key, hex) => {
-    expect(contrast(hex, '#000000')).toBeGreaterThanOrEqual(3);
-    expect(contrast(hex, '#FFFFFF')).toBeGreaterThanOrEqual(3);
+  // The dot is ringed with the text color of the surface it sits on, black or white (BandDot):
+  // the ring is what makes it seen on every one, so a color may be light or dark, never both rings' twin.
+  it.each(BAND_COLORS.map((c) => [c.key, c.hex] as const))('%s stands out from its ring, black or white', (_key, hex) => {
+    expect(Math.max(contrast(hex, '#000000'), contrast(hex, '#FFFFFF'))).toBeGreaterThanOrEqual(4.5);
+    expect(Math.min(contrast(hex, '#000000'), contrast(hex, '#FFFFFF'))).toBeGreaterThanOrEqual(1.5);
+  });
+
+  // Owner, Dec 25: a calm set beside the lime. No orange, amber, red or green, on any page.
+  it.each(BAND_COLORS.map((c) => [c.key, c.hex] as const))('%s is calm: between teal and violet', (_key, hex) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const [max, min] = [Math.max(r, g, b), Math.min(r, g, b)];
+    const h = ((max === r ? (g - b) / (max - min) : max === g ? (b - r) / (max - min) + 2 : (r - g) / (max - min) + 4) * 60 + 360) % 360;
+    expect(h).toBeGreaterThan(150);
+    expect(h).toBeLessThan(300);
   });
 
   // The calendar already speaks in colors: lime gig, blue rehearsal, taupe

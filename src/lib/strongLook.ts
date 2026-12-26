@@ -8,7 +8,7 @@ import { useMemo } from 'react';
 import { useBandFlag } from '@/lib/flags';
 import { useBand } from '@/lib/BandContext';
 import { isRealBand } from '@/lib/bandFeatures';
-import { bandMarks, type BandColorKey, type BandMark } from '@/lib/bandColor';
+import { bandMarks, type BandMark } from '@/lib/bandColor';
 
 export const STRONG_LOOK_DEVICE_KEY = 'bw-strong-look';
 
@@ -27,27 +27,8 @@ export function useStrongLook(bandId: string | null | undefined): boolean {
   return strongLookOn(useBandFlag(bandId, 'strong_look'));
 }
 
-/**
- * Where bands are mixed, each has a small mark beside its name, from a calm
- * set that sits with lime, black and stone: no orange, amber, red or green
- * near the lime. One for each color a band can have (lib/bandColor): what is
- * saved stays as it is, only the drawing changes.
- */
-export const CALM_COLORS: Record<BandColorKey, string> = {
-  violet: '#6F5FD6',
-  tangerine: '#A9C4DC',
-  teal: '#1F8A86',
-  orchid: '#A77BC9',
-  amber: '#5D6B80',
-  cyan: '#3E93BD',
-  emerald: '#2F6F5E',
-  moss: '#C9BFE8',
-};
-export const calmMarks = (marks: Record<string, BandMark>): Record<string, BandMark> =>
-  Object.fromEntries(Object.entries(marks).map(([id, m]) => [id, { ...m, color: { ...m.color, hex: CALM_COLORS[m.color.key] } }]));
-
-/** My bands' marks, calm; none with one band, there is nothing to tell apart. */
-export function useCalmMarks(): Record<string, BandMark> {
+/** My bands' marks, for where bands are mixed; none with one band, there is nothing to tell apart. */
+export function useBandMarks(): Record<string, BandMark> {
   const { bands } = useBand();
-  return useMemo(() => calmMarks(bandMarks((bands ?? []).filter(isRealBand))), [bands]);
+  return useMemo(() => bandMarks((bands ?? []).filter(isRealBand)), [bands]);
 }

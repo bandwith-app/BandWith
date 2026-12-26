@@ -9,7 +9,7 @@ import React, { useEffect, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { Pencil } from '@/app/components/icons';
+import { EditAction } from '@/app/components/event/parts';
 import { useT } from '@/lib/i18n';
 import { changesLabel, sectionName, TERMS_MAX } from '@/lib/bandRider';
 import { applyBandRiderToGig, listGigsToUpdate, type GigToUpdate } from '@/lib/services/bandStage';
@@ -252,15 +252,7 @@ export const BandRiderScreen: React.FC<{
     <section className="bg-card rounded-[24px] p-4 flex flex-col gap-2" aria-label={t('Hospitality & notes')}>
       <div className="flex items-center justify-between gap-3 min-h-9">
         <h3 className="bw-h2">{t('HOSPITALITY & NOTES')}</h3>
-        <button
-          type="button"
-          onClick={() => setEditingTerms(true)}
-          aria-label={t('Edit hospitality & notes')}
-          className="h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-        >
-          <Pencil className="w-3.5 h-3.5" />
-          {t('EDIT')}
-        </button>
+        <EditAction ariaLabel={t('Edit hospitality & notes')} onClick={() => setEditingTerms(true)} />
       </div>
       <p className="bw-body-sm text-muted-foreground whitespace-pre-line [overflow-wrap:anywhere] line-clamp-[12]">
         {band.terms || t("Meals, green room, parking, load-in… A new rider for a gig starts with this text.")}
