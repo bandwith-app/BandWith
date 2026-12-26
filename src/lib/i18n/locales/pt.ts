@@ -5894,6 +5894,7 @@ const dict: Dictionary = {
   "The band follows you": "A banda segue você",
   "Following the leader. Tap to stay on your own": "Seguindo o líder. Toque para ficar por conta própria",
   "Following": "Seguindo",
+  "{name} leads": "{name} conduz",
   "The leader leads": "O líder conduz",
   "Follow the leader again": "Voltar a seguir o líder",
   "Follow": "Seguir",

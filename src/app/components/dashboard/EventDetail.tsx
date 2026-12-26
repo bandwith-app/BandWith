@@ -3057,7 +3057,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="bw-label-sm">{feeCardLabel}</span>
-                <span role={myFeeNotRead ? 'img' : undefined} aria-label={myFeeNotRead ? t("Couldn't load this") : undefined} className="bw-h1 tabular-nums">{feeExactValue}</span>
+                <span role={myFeeNotRead ? 'img' : undefined} aria-label={myFeeNotRead ? t("Couldn't load this") : undefined} className={cn('tabular-nums', noFeeSet ? 'bw-h3' : 'bw-h1')}>{feeExactValue}</span>
               </div>
               {isAdmin && depositDue && (
                 <span className="bw-label-sm inline-flex items-center gap-1.5 pt-0.5">
