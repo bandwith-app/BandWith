@@ -39,7 +39,7 @@ import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
 import { NextCard, SetRow, SoonCard, SwipeName, usePlaceInSet } from './SetlistParts';
 import { DotLine, KeyTag, drawnKey } from './SetKey';
-import { useMenuRoom } from './useMenuRoom';
+import { useHeadRoom, useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
 import { useSwipe } from '@/lib/songPage/useSwipe';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
@@ -221,6 +221,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     };
   }, [laptop]);
   const room = useMenuRoom(root, body, over, away);
+  useHeadRoom(root, over);
   // Picking a line for a note: the song is all there.
   const hideMenus = menus.hide;
   React.useEffect(() => {
@@ -445,7 +446,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   // The menu lies exactly over it: opening one moves nothing, and no word ever passes under the button.
   const title = over && (
     <div data-song-head ref={p.parts.title} aria-hidden={menus.shown || undefined} className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
-      <div className="h-[60px] flex items-center gap-3">
+      <div className="flex items-center gap-3" style={{ height: 'max(60px, calc(var(--head-h, 0px) - var(--safe-top)))' }}>
         <div onClick={tapPage} className="flex-1 min-w-0 flex flex-col gap-0.5">
           <h1 tabIndex={-1} className={cn(TITLE, 'outline-none')}>
             {song.title}
@@ -509,7 +510,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   return (
     <div ref={root} data-testid="song-reading" data-player-beside={beside || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
-        <header className="px-4 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
+        <header className="px-4 pb-1 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
             <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />
           </span>
