@@ -17,7 +17,7 @@ import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { HoldButton, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
-import { KeyTag } from '@/app/components/songs/reading/SetKey';
+import { DotLine, KeyTag } from '@/app/components/songs/reading/SetKey';
 import type { StageSong } from './StageMode';
 
 /**
@@ -330,7 +330,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     <span className="inline-flex items-center rounded-full border border-white/40 px-2 py-0.5 bw-label-xs text-white">{t('Paused')}</span>
   ) : null;
 
-  const meta = [shown.key, shown.bpm ? `${shown.bpm} BPM` : null, shown.duration].filter(Boolean).join(' · ');
+  const meta = [
+    shown.artist,
+    shown.key && <KeyTag key="key" own={shown.ownKey ?? shown.key} inSet={shown.key} />,
+    shown.bpm ? t('{bpm} BPM', { bpm: shown.bpm }) : null,
+    shown.duration,
+  ].filter(Boolean);
   const narrow = !twoPane && !laptop && w < 640;
   const short = h < 520;
   // The song's column is narrow (a phone in landscape, the Duo as a book or turned): Stop
@@ -372,12 +377,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     ) : done ? null : !song.audio ? (
       <span className="bw-label-xs shrink-0 rounded-full border border-white/30 px-2 py-0.5 text-white/70">{t('Live')}</span>
     ) : null;
-    const songMeta = (song.key || song.duration) && (
-      <>
-        {song.key && <KeyTag own={song.ownKey ?? song.key} inSet={song.key} />}
-        {song.key && song.duration ? ' · ' : ''}
-        {song.duration}
-      </>
+    const songMeta = (song.artist || song.key || song.duration) && (
+      <DotLine facts={[song.artist, song.key && <KeyTag key="key" own={song.ownKey ?? song.key} inSet={song.key} />, song.duration]} />
     );
     return (
       <li key={song.id ?? `${song.title}-${i}`} data-regia-row={i} className="flex items-center gap-1">
@@ -410,7 +411,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             {(tag || songMeta) && (
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                 {tag}
-                {songMeta && <span className={cn('bw-body-sm whitespace-nowrap', isAir && playing ? 'text-black/70' : 'text-white/55')}>{songMeta}</span>}
+                {songMeta && <span className={cn('min-w-0 bw-body-sm', isAir && playing ? 'text-black/70' : 'text-white/55')}>{songMeta}</span>}
               </span>
             )}
           </span>
@@ -498,10 +499,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           onClick={() => pick(v)}
           className={cn(
             'min-h-11 px-3 rounded-full bw-label-sm whitespace-nowrap shrink-0',
-            picked === v ? 'text-black' : 'text-white/70 border border-white/20',
+            picked === v ? 'bg-white text-black' : 'text-white/70 border border-white/20',
             !tabOn(v) && 'opacity-35 border-dashed',
           )}
-          style={picked === v ? { backgroundColor: accent } : undefined}
         >
           {v === 'big' ? t('Big chords') : songViewLabel(v, t)}
         </button>
@@ -521,7 +521,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const titleBlock = (
     <>
       <h2 className={cn('normal-case text-white truncate', short || narrow ? 'bw-h3' : 'bw-h2')}>{shown.title}</h2>
-      {meta && !short && <span className="bw-body-sm text-white/60 truncate">{meta}</span>}
+      {meta.length > 0 && !short && <span className="bw-body-sm text-white/60"><DotLine facts={meta} /></span>}
     </>
   );
   // A phone held upright: the way back and the setlist on one row, the title under them at full width.

@@ -65,7 +65,7 @@ const mates = vi.hoisted(() => ({ list: [] as { id: string; email: string; full_
 vi.mock('@/lib/services/bands', () => ({ getBandMembersForChat: vi.fn(async () => ({ data: mates.list, error: null })) }));
 vi.mock('@/lib/services/notifications', () => ({ markChatNotificationsAsRead: vi.fn() }));
 vi.mock('@/lib/services/activeChatTracker', () => ({ setActiveChat: vi.fn() }));
-vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me', email: 'jo@example.com', user_metadata: { full_name: 'Jo Park' } } }) }));
 vi.mock('@/lib/services/presence', () => ({ useOnlinePresence: () => new Set<string>() }));
 
 globalThis.ResizeObserver = class {
@@ -134,6 +134,8 @@ describe('band chat: people, read by, composer, mentions', () => {
     await settle();
     const list = screen.getByRole('list', { name: 'People in this chat' });
     expect(within(list).getByText('You')).toBeTruthy();
+    // My own initials, not "Y" of "You".
+    expect(within(list).getByText('JP')).toBeTruthy();
     expect(within(list).getByText('Leo M.')).toBeTruthy();
     expect(within(list).getByText('José R.')).toBeTruthy();
     cleanup();
