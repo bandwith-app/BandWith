@@ -178,6 +178,7 @@ ok(yes.status === 'accepted_edited' && after.lyrics === 'One line\nAnd a second'
 ok(JSON.stringify((await one(`SELECT vocal_parts AS v FROM songs WHERE id = $1`, [HARBOR])).v) === JSON.stringify({ lead: [MARTA] }), 'who sings what is still the band\'s');
 ok(JSON.stringify(Object.keys((await one(`SELECT applied AS a FROM song_suggestions WHERE id = $1`, [v2.suggestion_id])).a).sort()) === '["lyrics","notes"]', 'the row says what was taken');
 ok((await notes(LEO)).some((n) => n.type === 'song_suggestion_reviewed' && n.data.status === 'accepted_edited') && (await notes(MARTA)).some((n) => n.type === 'song_updated' && n.data.fields.join() === 'lyrics,notes'), 'I hear the answer, the band hears its song changed');
+ok((await notes(LEO)).map((n) => n.type).join() === 'song_suggestion_reviewed' && (await notes(MARTA)).map((n) => n.type).join() === 'song_updated' && !(await notes(PRIYA)).length, `one thing, one notice each: the answer to me, the change to the others (me: ${(await notes(LEO)).map((n) => n.type).join(', ')})`);
 {
   const l = await link(LEO, harbor, VELVET);
   ok(l.base.lyrics === after.lyrics && l.base.notes === null && l.base.bpm === 88 && l.base.key === 'G', 'on my list: those parts are the same now; my tempo is still mine, the band\'s key still news');
@@ -261,9 +262,35 @@ ok(!inner.length, 'the inner ones can\'t be called');
   ok((await rpc(MARTA, 'bw_song_proposed_quietly($1)', [s])) === true && (await rpc(OTTO, 'bw_song_proposed_quietly($1)', [s])) === null && (await rpc(OTTO, 'bw_song_proposed_quietly($1)', [id(99)])) === null, 'nobody outside its band is told it waits: the same answer as for no song');
   ok(!!(await as(null, `SELECT bw_song_proposed_quietly($1)`, [s])).error, 'signed out: refused');
   await old(PRIYA, sent.suggestion_id, 'accept');
-  ok((await rpc(PRIYA, `bw_notify_song_updated($1, ARRAY['lyrics'])`, [s])) === 2 && (await notes(MARTA)).some((n) => n.type === 'song_updated'), 'once accepted, a change is news as for any song');
+  ok((await rpc(PRIYA, `bw_notify_song_updated($1, ARRAY['lyrics'])`, [s])) === 1 && (await notes(MARTA)).some((n) => n.type === 'song_updated') && (await notes(LEO)).map((n) => n.type).join() === 'song_suggestion_reviewed', 'accepted and saved in one go: news for the band, and I have my answer already');
+  await q(`DELETE FROM notifications`);
+  await q(`UPDATE song_suggestions SET reviewed_at = now() - interval '2 minutes' WHERE id = $1`, [sent.suggestion_id]);
+  ok((await rpc(PRIYA, `bw_notify_song_updated($1, ARRAY['lyrics'])`, [s])) === 2, 'later, a change is news as for any song, for me too');
   const byHand = (kind, mine) => as(MARTA, `INSERT INTO song_suggestions (band_id, song_id, kind, proposed, created_by, from_my_songs) VALUES ($1, $2, $3, '{"note": "Slower"}', $4, $5)`, [VELVET, HARBOR, kind, MARTA, mine]);
   ok(!!(await byHand('note', true)).error && !(await byHand('note', false)).error, 'no app says by itself that something comes from My songs; a plain note is sent as before');
+}
+
+// ── 9b. One thing, one notice ───────────────────────────────────────────────
+{
+  at = await early.clone();
+  const told = async (u) => (await notes(u)).map((n) => n.type).join();
+  const add = async (by, kind, proposed) => (await one(`INSERT INTO song_suggestions (band_id, song_id, kind, proposed, created_by) VALUES ($1, $2, $3, $4, $5) RETURNING id`, [VELVET, HARBOR, kind, proposed, by])).id;
+  for (const [kind, proposed] of [['lyrics', '{"lyrics": "One line, better"}'], ['note', '{"note": "Slower at the end"}']]) {
+    const g = await add(MARTA, kind, proposed);
+    await q(`DELETE FROM notifications`);
+    ok(!(await old(PRIYA, g, 'accept')).error && (await told(MARTA)) === 'song_suggestion_reviewed' && (await told(LEO)) === 'song_updated', `a member's ${kind}, as sent today, accepted: the answer to her, the change to the others (${await told(MARTA)})`);
+  }
+  // Somebody else's change, or an answer that was no, takes nothing away.
+  const g = await add(MARTA, 'lyrics', '{"lyrics": "Another line"}');
+  await old(PRIYA, g, 'reject');
+  await q(`DELETE FROM notifications`);
+  ok((await rpc(PRIYA, `bw_notify_song_updated($1, ARRAY['key'])`, [HARBOR])) === 1, 'the two accepted a moment ago still speak for this admin');
+  await q(`UPDATE song_suggestions SET reviewed_at = now() - interval '2 minutes' WHERE status <> 'rejected' AND reviewed_at IS NOT NULL`);
+  await q(`DELETE FROM notifications`);
+  ok((await rpc(PRIYA, `bw_notify_song_updated($1, ARRAY['key'])`, [HARBOR])) === 2, 'a no is not the news of a change: she is told');
+  await q(`DELETE FROM notifications`);
+  await q(`UPDATE song_suggestions SET status = 'accepted', reviewed_at = now() WHERE id = $1`, [g]);
+  ok((await rpc(LEO, `bw_notify_song_updated($1, ARRAY['key'])`, [HARBOR])) === 2 && (await told(MARTA)) === 'song_updated', 'nor is another person\'s change');
 }
 
 // ── 10. Who sings what ──────────────────────────────────────────────────────

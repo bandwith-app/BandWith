@@ -85,7 +85,9 @@ import { AskDeputySheet, deputyMessageMode, deputyStatusLabel, type DeputyReques
 import { armTellAfterDelete } from '@/app/components/band/TellAfterDelete';
 import { TellSubsSheet, changeByEmail, gigChangeForSubs, NOTICE_WINDOW_MS, peopleToldCount, savedAfterChange, savedAndEmailed, subsToTell, type SubToTell } from '@/app/components/band/TellSubsSheet';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
-import { bookedSubs, coveredByDeputies, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
+import { bookedSubs, coveredByDeputies, listCovers, listDeputyRequests, type DeputyRequest } from '@/lib/services/deputies';
+import { coverOf, placeTaken, withCovers, type Cover } from '@/lib/covers';
+import { startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { KeyValueRow, LINK_CLASS, MemberRow, SectionTitle, type ResolvedMember } from '@/app/components/event/parts';
 import { useEventMembers } from '@/app/components/event/useEventMembers';
 import { useEventLiveRefresh } from '@/app/components/event/useEventLiveRefresh';
@@ -210,6 +212,8 @@ interface EventDetailProps {
   /** This night is part of a residency (250): open the residency's page. */
   onOpenResidency?: (seriesId: string) => void;
   onClose: () => void;
+  /** Goes up when a notice about a sub comes (a yes, a no): who plays for whom is read again. */
+  subNews?: number;
   /** The viewer's own answer (an older 'maybe' asks for I'm in / I can't on the rehearsal RSVP card). */
   userResponse?: RsvpAnswer;
   /** Resolves `false` when the answer was not saved: the page stays open. */
@@ -520,6 +524,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   memberFee,
   startInStage,
   startOnFee,
+  subNews,
   startOnLivePack,
   isAdmin = true,
   currentUserId,
@@ -563,6 +568,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [deputyFor, setDeputyFor] = useState<ResolvedMember | null>(null);
   /** Deputies asked for this gig and their answers (084, admins only). */
   const [deputyRequests, setDeputyRequests] = useState<DeputyRequest[]>([]);
+  /** Members: who plays for whom, names and parts only (the requests, with the fees, are the admins'). */
+  const [bandCovers, setBandCovers] = useState<Cover[]>([]);
   const [subsRead, setSubsRead] = useState<SpotLoaded>(false);
   // Case 194: booked subs with no account, to tell of a new date, time or place.
   const [tellSubs, setTellSubs] = useState<{ tell: SubToTell[]; emailed: SubToTell[] } | null>(null);
@@ -1270,16 +1277,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // over: read again (the server's live update), the lineup stands. Not one waiting for the signal.
   const [saidYesOver, setSaidYesOver] = useState<ResolvedMember[] | null>(null);
   const myYesCounts = !!dbMembers && saidYesOver === dbMembers && userResponse === 'accepted' && !rsvpWaiting && !!currentUserId;
+  const isBandGig = !isRehearsal && !isPersonalGig && !!event.band_id;
+  // D-15: the booked subs count in the band fund after the gig too, when the payouts happen.
+  const canSeeSubs = isAdmin && isBandGig;
   const resolvedMembers: ResolvedMember[] = useMemo(
-    () => (myYesCounts ? (dbMembers || []).map((m) => (m.userId === currentUserId ? { ...m, status: 'confirmed' as const } : m)) : dbMembers || []),
-    [dbMembers, myYesCounts, currentUserId],
+    () => withCovers(
+      myYesCounts ? (dbMembers || []).map((m) => (m.userId === currentUserId ? { ...m, status: 'confirmed' as const } : m)) : dbMembers || [],
+      canSeeSubs ? coveredByDeputies(deputyRequests) : bandCovers,
+    ),
+    [dbMembers, myYesCounts, currentUserId, canSeeSubs, deputyRequests, bandCovers],
   );
   // A member said no: the admin can ask one of the band's deputies instead.
   const canFindDeputy = isAdmin && !isPast && !gigCancelled && !isRehearsal && !isPersonalGig && !!event.band_id;
   // A change or a delete tells the subs: of a gig, or of a rehearsal they are asked to.
   const canTellSubs = isAdmin && !isPast && !gigCancelled && !isPersonalGig && !!event.band_id;
-  // D-15: the booked subs count in the band fund after the gig too, when the payouts happen.
-  const canSeeSubs = isAdmin && !isRehearsal && !isPersonalGig && !!event.band_id;
   // 190: the rehearsals made for this gig, on the gig's page (admins, until it is over).
   const showGigRehearsals = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId && !isPast;
   const {
@@ -1305,14 +1316,36 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   useEffect(() => {
     if (activeSheet === 'lineup' || activeSheet === null) void loadDeputyRequests();
   }, [activeSheet, loadDeputyRequests]);
+  const someoneOut = resolvedMembers.some((m) => m.status === 'declined');
+  const loadCovers = React.useCallback(async () => {
+    if (canSeeSubs) return loadDeputyRequests();
+    if (!isBandGig || !event.eventId) return;
+    try {
+      const { data } = await keptRead(`gig-covers:${event.eventId}`, event.band_id, async () => ({ data: await listCovers(event.eventId!), error: null }));
+      setBandCovers(data);
+    } catch {
+      // What is known stays; read again with the signal, or on the next look.
+    }
+  }, [canSeeSubs, loadDeputyRequests, isBandGig, event.eventId, event.band_id]);
+  useEffect(() => {
+    if (someoneOut && !canSeeSubs) void loadCovers();
+  }, [someoneOut, canSeeSubs, loadCovers, subNews]);
+  // A sub answers on a page of their own: a notice says so, and coming back to the app looks again.
+  useEffect(() => {
+    if (subNews && canSeeSubs) void loadDeputyRequests();
+  }, [subNews, canSeeSubs, loadDeputyRequests]);
+  useEffect(() => (someoneOut && isBandGig ? startSafetyNetPoll(loadCovers) : undefined), [someoneOut, isBandGig, loadCovers]);
   const activeMembers = resolvedMembers.filter((m) => m.status !== 'declined');
 
   // Rider & stage (092/093): upcoming and past band gigs, not quotes or rehearsals.
   const hasRiderStage = eventType === 'gig' && !isPersonalGig && !!event.band_id;
   const stageLineup = useMemo(
-    () => activeMembers.map((m) => ({ name: m.name, instrument: m.role })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dbMembers],
+    // Who is on stage: a booked sub in the place of who can't.
+    () => resolvedMembers.flatMap((m) => {
+      const sub = coverOf(m);
+      return sub ? [{ name: sub.name, instrument: sub.role || m.role }] : m.status !== 'declined' ? [{ name: m.name, instrument: m.role }] : [];
+    }),
+    [resolvedMembers],
   );
   const riderTimes = useMemo(
     () => ({ loadIn: event.loadInTime, soundcheck: event.soundcheckTime, show: event.timeSet === false ? null : event.time, end: event.endTime }),
@@ -2435,7 +2468,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     timeSet: gigTimes.start != null,
     venueSet: venueName !== 'TBD',
     lineup: resolvedMembers,
-    coveredIds: canFindDeputy ? coveredByDeputies(deputyRequests) : undefined,
+    subsKnown: canFindDeputy,
     setlistSongs: setlistSongs.length,
     lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart, scores.get(s.songId ?? ''))).length,
     // Not read (no signal): the check stays out rather than say "No rider yet".
@@ -2458,7 +2491,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   };
 
 
-  const confirmedExact = resolvedMembers.filter((m) => m.status === 'confirmed').length;
+  // The places with somebody in them, a booked sub's yes included.
+  const confirmedExact = resolvedMembers.filter(placeTaken).length;
   // Follows the admin's edits while they wait for Save (new songs count 0 until saved).
   const songSeconds = (
     setlistDraft.dirty
@@ -2872,8 +2906,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   ) : null;
   // The page's sections, each written once; sectionOrder says what comes first (2.0).
   const inLine = lineupInLine && resolvedMembers.length > 0 && !(membersLoading && !dbMembers);
-  // Everyone is in: the tile says it, and there is no name to show.
-  const allGoing = confirmedExact === memberCount && !membersStale && !lineupSavedAt && !membersError;
+  // Everyone is in: the tile says it, and there is no name to show. A sub is one: who plays for whom.
+  const allGoing = resolvedMembers.every((m) => m.status === 'confirmed') && !membersStale && !lineupSavedAt && !membersError;
   const showTodos = !isPersonalGig && !!event.eventId && !!event.band_id && (eventTasks.length > 0 || canEditOverview || !!eventTasksError);
   const sections = {
     personal: (
@@ -4709,7 +4743,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         {(isAdmin || m.userId === currentUserId) && m.fee > 0 && m.status !== 'declined' && (
                           <span className="bw-label-md shrink-0">{formatCurrencyExact(m.fee)}</span>
                         )}
-                        {canFindDeputy && m.status === 'declined' && (
+                        {canFindDeputy && m.status === 'declined' && !coverOf(m) && (
                           <PillButton size="sm" variant="white" fullWidth={false} className="shrink-0" onClick={() => setDeputyFor(m)}>
                             {t('Find a sub', { context: 'button' })}
                           </PillButton>

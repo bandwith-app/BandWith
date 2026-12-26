@@ -33,7 +33,8 @@
 --   bw_song_suggestion_text        two texts more, six languages
 --   bw_trg_song_suggested          the message, and that it comes from My songs
 --   bw_review_song_suggestion      refuses a 'version'
---   bw_notify_song_updated         says nothing of a song proposed quietly
+--   bw_notify_song_updated         says nothing of a song proposed quietly, nor to who has just been told
+--                                  "accepted" (a version, and the corrections of today: one thing, one notice)
 --
 -- Additive: no row is changed. Needs 326. Run twice: same result.
 -- Undo. What still waits for an answer goes, or the whole band would see it; so do the versions, which
@@ -59,7 +60,8 @@
 --     ('public.bw_song_suggestion_text(text, text, jsonb)', $a$    WHEN 'version\.title' THEN [^\n]*\n    WHEN 'version\.body' THEN [^\n]*\n$a$, ''),
 --     ('public.bw_trg_song_suggested()', $a$    -- 327[^\n]*\n([^\n]*created_by), message, from_my_songs\)\n([^\n]*v_by), nullif[^\n]*\n[^\n]*\);$a$, E'\\1)\n\\2);'),
 --     ('public.bw_review_song_suggestion(uuid, text, text, jsonb, boolean)', $a$  -- 327[^\n]*\n  IF g\.kind = 'version' THEN\n[^\n]*\n  END IF;\n$a$, ''),
---     ('public.bw_notify_song_updated(uuid, text[])', $a$  -- 327[^\n]*\n  IF public\.bw_song_proposed_quietly[^\n]*\n$a$, '')
+--     ('public.bw_notify_song_updated(uuid, text[])', $a$  -- 327[^\n]*\n  IF public\.bw_song_proposed_quietly[^\n]*\n$a$, ''),
+--     ('public.bw_notify_song_updated(uuid, text[])', $a$\n         -- 327[^\n]*\n         AND NOT EXISTS [^\n]*$a$, '')
 --   ) x(fn, added, was) LOOP
 --     v_def := pg_get_functiondef(r.fn::regprocedure);
 --     IF v_def !~ r.added THEN
@@ -140,7 +142,12 @@ BEGIN
     ('public.bw_notify_song_updated(uuid, text[])', $a$  -- Known fields only, in a fixed order.$a$,
      $b$  -- 327: not the band's news until an admin says yes.
   IF public.bw_song_proposed_quietly(p_song_id) THEN RETURN 0; END IF;
-  -- Known fields only, in a fixed order.$b$)
+  -- Known fields only, in a fixed order.$b$),
+    -- One thing, one notice: whose version, correction or song this admin has just accepted reads "accepted", which says more.
+    ('public.bw_notify_song_updated(uuid, text[])', $a$ AND n.created_at > now() - interval '1 minute')$a$,
+     $b$ AND n.created_at > now() - interval '1 minute')
+         -- 327: just told that it was accepted.
+         AND NOT EXISTS (SELECT 1 FROM public.song_suggestions g WHERE g.song_id = p_song_id AND g.created_by = u AND g.reviewed_by = v_uid AND g.status IN ('accepted', 'accepted_edited') AND g.reviewed_at > now() - interval '1 minute')$b$)
   ) AS x(fn, was, now)
   LOOP
     v_def := pg_get_functiondef(r.fn::regprocedure);

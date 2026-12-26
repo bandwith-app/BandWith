@@ -15,7 +15,7 @@ import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { saveSongIfChartUnchanged, saveSongLyricsIfUnchanged, updateSong, type Song } from '@/lib/services/songs';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
 import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
-import { songFieldsChanged } from '@/lib/setlistChanges';
+import { songFieldsChanged, type SongField } from '@/lib/setlistChanges';
 import { replacedFiles, songUpdatePayload, type SongChanges, type SongFormValues } from '@/lib/songPayload';
 import { parseGenres } from '@/lib/songGenres';
 import { asLineTiming, type LineTiming } from '@/lib/lineTiming';
@@ -299,7 +299,12 @@ export async function saveSongEdit(
   song: Song,
   patch: SongEditPatch,
   /** chartBase: the chord chart the sheet opened with; the save then lands only over it (saveSongIfChartUnchanged). */
-  opts: { lyricsBase?: string | null; chartBase?: unknown } = {},
+  opts: {
+    lyricsBase?: string | null;
+    chartBase?: unknown;
+    /** Called instead of telling the band: whoever saves tells it later (after a suggestion's answer, or its author hears twice). */
+    tell?: (fields: SongField[]) => void;
+  } = {},
 ): Promise<SongEditResult> {
   const changes: SongChanges = songEditChanges(song, patch);
   if (Object.keys(changes).length === 0) return { saved: song };
@@ -331,7 +336,9 @@ export async function saveSongEdit(
   // Files the song no longer uses (replaced or removed); links stay where they are.
   const opened = formValuesOf(song);
   await removeSongFiles(replacedFiles(opened, changes).filter((r) => isStoredSongFile(r)));
-  void notifySongUpdated(song.id, songFieldsChanged(changes as Record<string, unknown>));
+  const fields = songFieldsChanged(changes as Record<string, unknown>);
+  if (opts.tell) opts.tell(fields);
+  else void notifySongUpdated(song.id, fields);
   const stored = { ...changes, ...(await filesAsStored(song, changes)) };
   const saved = { ...song, ...(stored as Partial<Song>) } as Song;
   try {

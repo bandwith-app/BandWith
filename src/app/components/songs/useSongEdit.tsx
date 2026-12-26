@@ -290,6 +290,8 @@ export function useSongEdit({
   }, [dirty, clearKept]);
 
   // ── Save ──
+  /** Words nobody touched are handed on as the band keeps them, not in the editor's form: beside the band's they are the same. */
+  const asKept = (s: Song): Song => (s.lyrics !== song.lyrics && s.lyrics === asEdited(song).lyrics ? { ...s, lyrics: song.lyrics } : s);
   const lyricsChanged = changed.includes('lyrics');
   const tooLong = lyricsChanged && lyricsTooLong(draft.lyrics);
   const tooLongText = t('The lyrics are too long to save: {count} characters, the limit is {max}. Shorten them, the full text stays here.', {
@@ -365,7 +367,7 @@ export function useSongEdit({
           const typed = Object.fromEntries(DRAFT_FIELDS.filter((k) => d[k] !== draft[k]).map((k) => [k, d[k]]));
           return { ...now, ...typed, ...left(d) };
         });
-        onSaved(saved);
+        onSaved(asKept(saved));
       };
       if (pages) {
         // A bandmate put another score there meanwhile: these are not its pages.
@@ -413,7 +415,7 @@ export function useSongEdit({
         clearKept();
         setLoaded(r.saved);
         setDraft(draftOf(r.saved));
-        onSaved(r.saved);
+        onSaved(asKept(r.saved));
         retapOwed.current = undefined;
         if (r.waits) showAppToast(keptOnPhoneText(t, r.waits === 'timedOut'), 'info');
         else showAppToast(r.chordsOnly && !retapLineNumbers(r.saved.lyrics, r.retap).length ? (savedText ?? t('Chords saved')) : r.retap ? timingSavedText(r.saved.lyrics, r.retap) : (savedText ?? t('Saved')), 'success');

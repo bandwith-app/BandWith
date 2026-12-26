@@ -123,6 +123,12 @@ describe('my pencil in hand', () => {
     expect(page().querySelector('[data-pencil-hand]')).toBeNull();
     expect(inked('circle')).toBe(1);
   });
+  it('is over the bars with a sign on them too, which stand over the others: a tap there writes', () => {
+    show();
+    take();
+    // ChordChartPage lifts such a bar to z-[1]; a finger on it has to find the pencil.
+    expect(hand()).toHaveClass('z-[2]');
+  });
   it('who sings starts with the breath, who plays has Stop in its place', () => {
     db.instrument = 'Vocals';
     show();

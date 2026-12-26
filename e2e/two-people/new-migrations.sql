@@ -16,7 +16,11 @@ BEGIN
     ('330 setlist_songs.key', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'setlist_songs' AND column_name = 'key')),
     ('331 song_page_prefs', to_regclass('public.song_page_prefs') IS NOT NULL),
     ('332 its two switches on', (SELECT count(*) = 2 FROM public.app_flags WHERE key IN ('song_page_v2', 'my_songs') AND enabled)),
-    ('336 song_pages', to_regclass('public.song_pages') IS NOT NULL)
+    ('333 songs.band_marks', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'songs' AND column_name = 'band_marks')),
+    ('334 song_personal_marks', to_regclass('public.song_personal_marks') IS NOT NULL),
+    ('335 songs.other_audio_url', EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'songs' AND column_name = 'other_audio_url')),
+    ('336 song_pages', to_regclass('public.song_pages') IS NOT NULL),
+    ('336 its switch on', EXISTS (SELECT 1 FROM public.app_flags WHERE key = 'song_pages' AND enabled))
   ) v(what, there) WHERE NOT there;
   IF missing IS NOT NULL THEN RAISE EXCEPTION 'Not in the database: %', missing; END IF;
 END $$;

@@ -6,6 +6,8 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { spot } from '@/lib/spotlight';
+import { coverOf, type CoveredBy } from '@/lib/covers';
+import { personInitials } from '@/lib/personName';
 
 /* Figma kit pieces shared by the event detail screens (Figma 22:674 · 22:895 · 23:862 · 23:993 · 23:1104). */
 
@@ -90,6 +92,8 @@ export interface ResolvedMember {
   role: string;
   fee: number;
   status: 'confirmed' | 'pending' | 'declined' | 'maybe';
+  /** A sub plays in their place: only while they can't. */
+  coveredBy?: CoveredBy | null;
   /** event_members.paid_at (057). undefined when the column is not available. */
   paidAt?: string | null;
   /** How, when and a note (207); only on rows the viewer may see the money of. */
@@ -155,14 +159,16 @@ export const MemberRow: React.FC<{
     'NO ANSWER': t('NO ANSWER'),
     "CAN'T": t("CAN'T"),
   };
-  const base = MEMBER_STATUS[member.status] || MEMBER_STATUS.pending;
-  const status = member.leftBand
+  // Their place is taken: the row is who plays, and says for whom.
+  const sub = coverOf(member);
+  const base = sub ? MEMBER_STATUS.confirmed : MEMBER_STATUS[member.status] || MEMBER_STATUS.pending;
+  const status = member.leftBand && !sub
     ? { label: t('NOT IN THE BAND'), dot: 'off' as const }
     : availability
       ? { ...base, label: AVAILABILITY_LABEL[member.status] || base.label }
       : base;
-  const declined = member.status === 'declined' && !member.leftBand;
-  const faded = member.status === 'declined';
+  const faded = member.status === 'declined' && !sub;
+  const declined = faded && !member.leftBand;
   return (
     <span className="flex items-center gap-3 flex-1 min-w-0 w-full" {...(spotted && member.userId ? { ...spot('lineup', member.userId), 'data-spot-around': '' } : {})}>
       <span
@@ -171,11 +177,13 @@ export const MemberRow: React.FC<{
           faded && 'opacity-50',
         )}
       >
-        {member.initials}
+        {sub ? personInitials({ full_name: sub.name }) : member.initials}
       </span>
       <span className={cn('flex flex-col gap-1 flex-1 min-w-0', faded && 'opacity-60')}>
-        <span className={PERSON_NAME}>{member.name}</span>
-        <span className="bw-body-sm text-muted-foreground break-words">{memberRoleLabel(member.role, t)}</span>
+        <span className={PERSON_NAME}>{sub ? sub.name : member.name}</span>
+        <span className="bw-body-sm text-muted-foreground break-words">
+          {sub ? [memberRoleLabel(sub.role || member.role.split(' · ')[0], t), t('plays for {name}', { name: member.name })].join(' · ') : memberRoleLabel(member.role, t)}
+        </span>
       </span>
       <span
         className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}

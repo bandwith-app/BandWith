@@ -24,7 +24,7 @@ export type ChordSource = 'chart' | 'lyric' | null;
 import { sectionLabel } from '@/lib/songFormat';
 import { transposeChord } from '@/lib/transpose';
 import { useTranspose } from '@/app/components/ui/Transpose';
-import { firstChordOf, resolveStartCue, setlistLine } from '@/lib/setlistAware';
+import { resolveStartCue, setlistLine } from '@/lib/setlistAware';
 import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { placeText, useFollowFrame, statusText, type FollowTempo } from './StageFollow';
 import { LiveStatus, type V2Facts } from './StageV2';
@@ -85,12 +85,12 @@ function useNowNext(follow: FollowTempo, source: ChordSource = null, always = fa
   const { semitones, flats } = useTranspose();
   // As the song body writes it (ChordToken → chordLabel): "Bb7" → "B♭7".
   const show = (chord: string) => (chord === 'N.C.' ? t('No chord') : chordLabel(transposeChord(chord, semitones, flats)));
-  const first = always && follow.canFollow ? firstChordOf(follow.ctx?.timeline) : undefined;
+  // The place the lime is drawn: the chart's bar or the lyric's chord. With no chords on screen, the timeline's own.
+  const fromChart = (has: boolean) => (source ? source === 'chart' : follow.ctx?.timeline.source === 'chart' && has);
+  const first = always && follow.canFollow ? follow.firstChord?.[fromChart(!!follow.firstChord.chart) ? 'chart' : 'lyric'] : undefined;
   const still = first ? { starting: true, still: !follow.active, now: null, next: follow.active && frame && frame.status.kind !== 'starting' ? null : { chord: show(first), beats: 0 } } : null;
   if (!follow.active || !follow.chords || !frame?.chords) return still;
-  // The place the lime is drawn: the chart's bar or the lyric's chord. With no chords on screen, the timeline's own.
-  const fromChart = source ? source === 'chart' : follow.ctx?.timeline.source === 'chart' && !!(frame.chords.chart.now || frame.chords.chart.change);
-  const c = fromChart ? frame.chords.chart : frame.chords.lyric;
+  const c = fromChart(!!(frame.chords.chart.now || frame.chords.chart.change)) ? frame.chords.chart : frame.chords.lyric;
   if (!c.now && !c.change) return still;
   return { starting: frame.status.kind === 'starting', still: false, now: c.now ? show(c.now.chord) : null, next: c.change ? { chord: show(c.change.chord), beats: c.change.beatsLeft } : null };
 }

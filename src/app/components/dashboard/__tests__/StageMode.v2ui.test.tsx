@@ -479,6 +479,21 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     expect(rows()).toEqual(stopped);
   });
 
+  it.each([
+    ['iPad landscape', 1194, 834],
+    ['iPad portrait', 834, 1194],
+  ])('%s: a song with chords in its lyrics and no chart: its first chord is there before Play too, so Play moves no word', (_, w, h) => {
+    size(w, h);
+    const words = [{ ...cued[0], chart: undefined }, cued[1]];
+    const ui = (l: StageLiveControls) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={words} bandId="band-1" live={l} onClose={onClose} />;
+    const { rerender } = render(ui(live().controls));
+    expect(document.querySelector('[data-v2-now-next]')).toHaveTextContent('First chordC');
+    rerender(ui(live({}, playing(-1_500)).controls));
+    expect(document.querySelector('[data-v2-now-next]')).toHaveTextContent('First chordC');
+    rerender(ui(live({}, playing(2_500)).controls));
+    expect(document.querySelector('[data-v2-now-next] [aria-label^="Now:"]')).not.toBeNull();
+  });
+
   it('the cue is mine: a lime "You start" card in the top deck', () => {
     size(1024, 1366);
     wide(live().controls, cued, 'u-marcus');

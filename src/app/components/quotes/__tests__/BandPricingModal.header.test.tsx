@@ -3,7 +3,7 @@
 // (a US band's PDFs are Letter) and an "authorised" signer (UK spelling).
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 
 vi.mock('@/app/components/ui/VenueAutocomplete', () => ({ VenueAutocomplete: () => null }));
 vi.mock('@/lib/BandContext', () => ({
@@ -50,5 +50,15 @@ describe('Prices & quotes header and branding hints', () => {
     expect(form.firstElementChild!.contains(screen.getByRole('heading', { name: 'Prices & quotes' }))).toBe(true);
     expect(form.firstElementChild!.contains(screen.getByTestId('pricing-rates'))).toBe(false);
     laptop.mockReturnValue(false);
+  });
+
+  it('Save is lime only once there is something to save', async () => {
+    render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" />);
+    await screen.findByTestId('pricing-sample');
+    const save = () => screen.getByRole('button', { name: 'Save changes' });
+    await waitFor(() => expect((save() as HTMLButtonElement).disabled).toBe(false));
+    expect(save().getAttribute('data-variant')).toBe('outline');
+    fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '275' } });
+    expect(save().getAttribute('data-variant')).toBe('primary');
   });
 });
