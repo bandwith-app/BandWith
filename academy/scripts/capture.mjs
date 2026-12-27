@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Captures Academy screenshots from the web demo with headless Chrome, over the
- * DevTools protocol (no puppeteer: Node's built-in WebSocket is enough).
+ * Captures Academy screenshots from the web demo with Playwright's own Chromium, headless, over the
+ * DevTools protocol (Node's built-in WebSocket is enough).
  *
  *   VITE_DEMO_MODE=true npx vite --port 5185 --strictPort   # in another shell
  *   node academy/scripts/capture.mjs <shot-id>[,<shot-id>…] [--devices phone,tablet,web] [--base http://localhost:5185] [--out <folder>] [--lang de] [--theme light]
@@ -31,6 +31,7 @@
  * Google Play listing: --devices playPhone,playTablet7,playTablet10 --out <folder> writes PNGs at Play's sizes
  * (1080×1920, 1920×1200, 2560×1600) with the same recipes (the tablets take the wide ones).
  */
+import { chromium } from '@playwright/test';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,7 +41,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SHOTS = path.resolve(HERE, '../public/shots');
 const OUT = path.resolve(HERE, '../../docs/handbook/out');
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+/** Playwright's own browser (npx playwright install chromium), never Google Chrome.app: a hidden copy of that one keeps the person at the Mac from opening theirs. */
+const CHROME = process.env.CHROME || chromium.executablePath();
 
 const DEVICES = {
   phone: { width: 390, height: 844, mobile: true, webp: 780 },
@@ -544,6 +546,10 @@ async function launch() {
   const dir = mkdtempSync(path.join(tmpdir(), 'bw-capture-'));
   const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`,
     '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  // Stopped half way (Ctrl+C, a time limit), it leaves no browser behind.
+  const gone = () => proc.kill();
+  process.once('exit', gone);
+  proc.once('exit', () => process.off('exit', gone));
   const wsUrl = await new Promise((resolve, reject) => {
     let buf = '';
     proc.stderr.on('data', (d) => {
@@ -893,6 +899,7 @@ if (published) {
   jobs = all.filter(([shotId, device]) => DEVICES[device] && recipeOf(shotId, device)).filter((_, i) => i % shard[1] === shard[0] - 1);
   console.log(`${jobs.length} pictures`);
 }
+for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(signal, () => process.exit(code));
 let browser = await launch();
 try {
   for (const [shotId, device] of jobs) {

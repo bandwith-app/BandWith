@@ -162,6 +162,10 @@ describe('channel pages', () => {
     expect(text('stage-offline')).toMatch(/Who has the setlist on their phone for no signal\./);
     expect(text('stage-manager')).toMatch(/Audio ready 11\/11/);
     expect(text('stage-manager')).toMatch(/Now playing/);
+    // The confirmed stage manager (12-27): a Play on every row but the song that's on, Stop beside, nothing of the old player (Pause, Turn off).
+    expect(text('stage-manager')).toMatch(/Playing in sync[\s\S]*Superstition[\s\S]*Up next[\s\S]*Playing\s+Stop/);
+    expect(text('stage-manager')).not.toMatch(/Pause|Turn off/);
+    expect(FRAGMENTS['stage-manager'].html.match(/#i-play/g)).toHaveLength(2);
     expect(text('rider-brings')).toMatch(/BAND BRINGS[\s\S]*VENUE PROVIDES[\s\S]*The venue agreed to this/);
   });
 });

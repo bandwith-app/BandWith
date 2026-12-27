@@ -8,13 +8,12 @@
 import { dayLabel, DEMO, longDay } from '../demoDates';
 
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
-const arrow = `<svg class="ico qc__arr" aria-hidden="true"><use href="#i-arrow-right"/></svg>`;
 
 const hero =
-  `<section class="qc qc--lime">` +
+  `<p class="qc__p qc__hello" data-qd-hello>Hi Emma Parker, Velvet Static sent you this quote. Have a look, then accept it, decline it or ask a question.</p>` +
+  `<section class="qc qc--ink qc--hero">` +
   `<p class="qc__k">Velvet Static · Quote ${DEMO.quoteRef}</p>` +
   `<h3 class="qc__h1">Hudson Valley Wedding</h3>` +
-  `<p class="qc__p" data-qd-hello>Hi Emma Parker, Velvet Static sent you this quote. Have a look, then accept it, decline it or ask a question.</p>` +
   `<dl class="qc__dl">` +
   `<dt>Date</dt><dd>${longDay(DEMO.gig)}</dd>` +
   `<dt>Time</dt><dd>8:30 PM–12:30 AM</dd>` +
@@ -22,7 +21,7 @@ const hero =
   `<dt>City</dt><dd>Rhinebeck, NY</dd>` +
   `<dt>Guests</dt><dd>140</dd>` +
   `<dt>Line-up</dt><dd>5 musicians</dd>` +
-  `</dl></section>`;
+  `</dl><p class="qc__sum"><span>Total</span><strong>$2,400</strong></p></section>`;
 
 const items =
   `<section class="qc"><h3 class="qc__h2">What’s in the quote</h3>` +
@@ -42,12 +41,12 @@ const answer =
   `<p class="qc__err" id="qd-name-err" data-qd-err="name" hidden>Type your full name to accept.</p>` +
   `<div class="qc__check"><input type="checkbox" id="qd-check" data-qd-check /><label for="qd-check">I accept this quote (${DEMO.quoteRef}, version 1).</label></div>` +
   `<p class="qc__err" id="qd-check-err" data-qd-err="check" hidden>Tick the box to confirm.</p>` +
-  `<button type="button" class="qc__btn" data-qd-act="accept">Accept the quote${arrow}</button>` +
+  `<button type="button" class="qc__btn qc__btn--lime" data-qd-act="accept">${ico('check')}<span>Accept the quote</span></button>` +
   `<p class="qc__mute">Your name, the date and the time are saved as your acceptance of this quote. It is not a legal signature: if a contract is needed, Velvet Static will send it to you to sign separately.</p>` +
   `<details class="qc__dec" data-qd-decline><summary>Decline the quote</summary>` +
   `<label class="qc__k qc__lab" for="qd-reason">Reason (optional)</label>` +
   `<textarea class="qc__in" id="qd-reason" rows="2" maxlength="200" placeholder="e.g. we chose another date" data-qd-reason></textarea>` +
-  `<button type="button" class="qc__btn qc__btn--light" data-qd-act="decline">Decline${arrow}</button>` +
+  `<button type="button" class="qc__btn qc__btn--light" data-qd-act="decline">${ico('x')}<span>Decline</span></button>` +
   `</details></section>`;
 
 const chat =
@@ -57,7 +56,7 @@ const chat =
   `<label class="qc__k qc__lab" for="qd-msg">Your message</label>` +
   `<textarea class="qc__in" id="qd-msg" rows="3" maxlength="300" placeholder="e.g. Could you play one more set?" data-qd-msg>Could you play one more set after dinner?</textarea>` +
   `<p class="qc__err" data-qd-err="msg" hidden>Write a message first.</p>` +
-  `<button type="button" class="qc__btn qc__btn--lime" data-qd-act="send">Send message${arrow}</button></section>`;
+  `<button type="button" class="qc__btn qc__btn--light" data-qd-act="send">${ico('send')}<span>Send message</span></button></section>`;
 
 export const markup = () =>
   `<div class="qd" data-qd-demo>` +

@@ -14,8 +14,10 @@
  * - stage-offline: the gig's "Offline: {n} of {m} members ready" card with
  *   Remind (capture live-offline-ready). The five cells above it are ours:
  *   one cell per member, the one without the setlist left empty.
- * - stage-manager: the stage manager's player (capture stage-manager) and,
- *   under it, what every phone shows: Now playing.
+ * - stage-manager: the stage manager while a song plays (StageRegiaFull.tsx):
+ *   the setlist, the song that's on filled in lime, the next one outlined, a
+ *   round Play on every other row, and Stop always in reach. Under it, what
+ *   every phone shows: Now playing. The first songs of the demo's Rooftop set.
  *
  * - rider-brings: "Who brings what" on a gig's Rider & stage (RiderParts.tsx):
  *   a black card BAND BRINGS, a white card VENUE PROVIDES, one item per line,
@@ -30,6 +32,8 @@ const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-$
 /** Song lyrics and chord names stay as the band wrote them, in every language. */
 const keep = (s: string) => `<span data-i18n-skip>${s}</span>`;
 
+/** The first songs of the demo's Rooftop set (src/lib/demo/seed.ts). */
+const SET = [['01', 'Superstition', 'E♭m', '4:05'], ['02', 'September', 'A♭', '3:35'], ['03', 'Valerie', 'E♭', '3:53']];
 const MEMBERS = ['Leo', 'Sara', 'Nico', 'Tom'];
 
 export const FRAGMENTS: Record<string, Fragment> = {
@@ -55,15 +59,16 @@ export const FRAGMENTS: Record<string, Fragment> = {
       `</div>`,
   },
   'stage-manager': {
-    alt: 'The stage manager’s player: audio ready for 11 of 11 songs, September playing, and Now playing on three phones',
+    alt: 'The stage manager while a song plays: audio ready for 11 of 11 songs, Superstition on, September up next, a Play button on each of the other songs, Stop, and Now playing on three phones',
     html:
       `<div class="frag fr-card fr-mgr">` +
-        `<div class="fr-mgr__top">${ico('music')}<div><span class="fr-m">Stage manager</span><b>Audio ready 11/11</b></div><span class="fr-pill fr-pill--sm"><span>Turn off</span></span></div>` +
-        `<p class="fr-mgr__song"><span data-i18n-skip>September</span><span>0:01 / 3:35</span></p>` +
+        `<div class="fr-m fr-mgr__top"><span>Audio ready 11/11</span><span class="fr-mgr__on"><i class="fr-dot"></i><span>Playing in sync</span></span></div>` +
+        `<ol class="fr-mgr__list">${SET.map(([n, title, key, length], i) =>
+          `<li class="${['is-on', 'is-next', ''][i]}"><span class="fr-mgr__row"><i>${n}</i><span class="fr-mgr__song"><b data-i18n-skip>${title}</b><small>${i === 1 ? '<span>Up next</span>' : ''}${keep(i === 1 ? ` · ${key}` : key)}</small></span><em>${length}</em></span>${i ? `<span class="fr-mgr__play">${ico('play')}</span>` : ''}</li>`).join('')}</ol>` +
         `<div class="fr-mgr__line"><i></i></div>` +
-        `<div class="fr-mgr__btns"><span class="fr-pill fr-pill--lime"><i class="fr-pause"></i><span>Pause</span></span><span class="fr-pill fr-pill--dark"><i class="fr-stop"></i><span>Stop</span></span></div>` +
+        `<div class="fr-m fr-mgr__bar"><span>Playing</span><span class="fr-mgr__stop"><i class="fr-stop"></i><span>Stop</span></span></div>` +
       `</div>` +
-      `<div class="frag fr-fan">${[0, 1, 2].map(() => `<div class="fr-mini"><span class="fr-m"><i class="fr-dot"></i><span>Now playing</span></span><b data-i18n-skip>September</b></div>`).join('')}</div>`,
+      `<div class="frag fr-fan">${[0, 1, 2].map(() => `<div class="fr-mini"><span class="fr-m"><i class="fr-dot"></i><span>Now playing</span></span><b data-i18n-skip>${SET[0][1]}</b></div>`).join('')}</div>`,
   },
   'rider-brings': {
     alt: 'Who brings what on a gig: the band brings two amps and a keyboard, the venue provides the PA, four wedges and a drum riser, and the venue agreed',

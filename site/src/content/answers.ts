@@ -217,7 +217,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How do I send our rider to the venue?',
-      a: 'Tap Share link, or Share rider PDF for a file. The venue opens the rider in a browser with no account: the gig’s times, the stage plot, the input list and who brings what, never the client or any fee.',
+      a: 'Open the gig’s Rider & stage and tap Share link, or Share rider PDF for a file. The venue opens the rider in a browser with no account: the gig’s times, the stage plot, the input list and who brings what, never the client or any fee. It can answer right there: Looks good or Needs changes.',
     },
     {
       q: 'What if the rider changes after we sent it?',
@@ -268,7 +268,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Does BandWith work on tablets and dual-screen phones?',
-      a: 'Yes. On a tablet BandWith shows two panes side by side. On a dual-screen phone it fits every posture: closed, open like a book, and half folded like a laptop.',
+      a: 'Yes. On a tablet, as on a computer, BandWith shows two panes: the list on the left, what you open on the right. On a dual-screen phone it fits every posture: closed, open like a book, and half folded like a laptop.',
     },
     {
       q: 'What can the phone apps do that the web can’t?',

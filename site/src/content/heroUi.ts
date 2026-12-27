@@ -254,7 +254,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       `<p class="hs-tabbar">${mark(3)}<span>${HOME}Home</span><span class="is-on">${ico('calendar')}Calendar</span><span>${ico('message-circle')}Chat</span><span>${ico('sliders')}Band</span></p>`,
     notes: notes(
       ['One account, any screen', 'Phone, tablet or browser: the same bands, gigs and rules.'],
-      ['The layout fits the screen', 'One screen on a phone, two panes on a tablet or an open dual-screen phone.'],
+      ['The layout fits the screen', 'One screen on a phone, two panes on a tablet, a computer or an open dual-screen phone.'],
       ['Still there with no signal', 'Offline, the app shows what it last loaded.'],
     ),
   },

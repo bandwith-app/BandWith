@@ -332,7 +332,7 @@ describe('findings 11 to 19 and 21 to 30: the small claims', () => {
     expect(inApp('Accepted') && inApp("You're booked")).toBe(true);
     for (const l of ['AUDIENCE', 'CREATE RIDER']) expect(inApp(l), l).toBe(true);
     expect(read('src/content/heroUi.ts')).not.toMatch(/Front of stage/);
-    expect(JSON.stringify(PAGES['stage-plot-rider'])).toMatch(/Tap CREATE RIDER, then Share link, or SHARE RIDER PDF for a file/);
+    expect(JSON.stringify(PAGES['stage-plot-rider'])).toMatch(/the button at the bottom is CREATE RIDER first, then Share link\. Share rider PDF sends a file instead/);
     // On the button since Dec 26; the long name is only what a screen reader says.
     for (const l of ['Share link', 'SHARE RIDER PDF', 'Directions']) expect(inApp(l), l).toBe(true);
     for (const f of ['src/ui/demos/people.ts', 'src/ui/demos/stage-plot-rider.ts', 'src/content/heroUi.ts']) expect(read(f), f).not.toMatch(/Open in Maps|Share link with the venue/);

@@ -375,6 +375,9 @@ function pageName(rel: string, title: string) {
   return ch ? ch.name : PAGE_NAMES[rel] ?? title.replace(/\s*·\s*BandWith$/, '');
 }
 
+/** Where to get the app, near the top of llms.txt and llms-full.txt: the two stores and the web app (as APP_SAME_AS in the JSON-LD). */
+const GET_THE_APP = `Get BandWith: [App Store](${APP_STORE_URL}) for Apple phones and tablets, [Google Play](${PLAY_URL}) for Android phones and tablets, or the web app at ${APP_URL} in any browser. One account for all three.`;
+
 /** llms.txt (llmstxt.org): what BandWith is and where each topic lives, in Markdown. */
 /** Previews of what is not in the app yet: last, under their own heading. */
 export const NOT_BUILT: string[] = ['community/index.html', 'agencies/index.html'];
@@ -390,8 +393,9 @@ export function llmsTxt(): string {
     '',
     `> ${DEFINITION}`,
     '',
+    GET_THE_APP,
+    '',
     'BandWith is free to start: the Free plan stays free, and Pro and Bandleader are paid plans for bands that work with clients (' + SITE_ORIGIN + '/pricing/). Roles decide what each person sees: admins run the deal (client, quote, contract, every fee), members see their gigs and their own fee, subs see only the requests sent to them. The server enforces it.',
-    `The app is at ${APP_URL}.`,
     '',
     '## Pages',
     '',
@@ -490,6 +494,8 @@ export function llmsFullTxt(pages: { rel: string; html: string }[]): string {
     '# BandWith: the full text of bandwith.fun',
     '',
     `> ${DEFINITION}`,
+    '',
+    GET_THE_APP,
     '',
     `Every page of ${SITE_ORIGIN}, in English, as plain text. The same pages exist in Italian (${SITE_ORIGIN}/it/) and Spanish (${SITE_ORIGIN}/es/).`,
   ];

@@ -65,7 +65,7 @@ export const page: ChannelPage = {
       {
         title: 'The stage manager plays the songs',
         tag: 'Admin or named member',
-        body: 'One device cabled to the mixer plays each song and moves every screen. With no internet only the phone and tablet apps follow. Phones never play the recording.',
+        body: 'One device on the mixer has a Play on each song, and moves every screen. With no internet only phone and tablet apps follow. Phones never play the recording.',
         ui: { fragment: 'stage-manager' },
       },
     ],

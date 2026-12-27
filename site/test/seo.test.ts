@@ -446,6 +446,13 @@ describe('llms.txt', () => {
     expect(txt).toContain(`${SITE_ORIGIN}/it/`);
     expect(txt).toContain(`${SITE_ORIGIN}/es/`);
   });
+  test('says near the top where to get the app: both stores and the web app, in the short file and in the full one', () => {
+    for (const t of [txt, llmsFullTxt([])]) {
+      const top = t.split('\n').slice(0, 6).join('\n');
+      for (const url of [APP_STORE_URL, PLAY_URL]) expect(top).toContain(`(${url})`);
+      expect(top).toContain(APP_URL);
+    }
+  });
   test('what is not in the app yet comes last, under a heading that says so', () => {
     const [before, after] = txt.split("## What's next (not in the app yet)");
     for (const p of ['/community/', '/agencies/']) {
