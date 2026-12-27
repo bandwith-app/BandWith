@@ -1915,10 +1915,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                       aria-current={open ? 'true' : undefined}
                       data-hub-row
                       data-large-stack
-                      className="min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-foreground after:absolute after:inset-0 after:content-['']"
+                      className="min-w-0 min-h-11 flex flex-wrap items-start gap-x-3 gap-y-1 text-left rounded-[16px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-foreground after:absolute after:inset-0 after:content-['']"
                     >
                       {/* The title is written first, for who listens: it tells one row from the next. The day and the state are seen before it. */}
-                      <span className="flex-1 min-w-0 flex flex-col gap-1">
+                      <span className="flex-1 basis-32 min-w-0 flex flex-col gap-1">
                         <span role="heading" aria-level={3} className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:anywhere]')}>{contract.title}</span>
                         <span className="order-first"><StatusLine contract={contract} status={status} words={statusWords(contract, today, t)} /></span>
                         <span><MetaLine text={meta} className="bw-label-sm text-muted-foreground" /></span>

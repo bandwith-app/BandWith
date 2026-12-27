@@ -843,7 +843,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                       data-testid="member-row"
                       {...spot('member', member.user_id)}
                       className={cn(
-                        'relative flex items-center gap-3 p-4 pr-3 rounded-[24px] border-[1.5px]',
+                        // Larger text: the menu and the arrow go under the name, which keeps its words whole.
+                        'relative flex flex-wrap items-center justify-end gap-3 p-4 pr-3 rounded-[24px] border-[1.5px]',
                         // Tablet shell (a/20): the member open beside the list is the selected row (inverse + check).
                         hubShell && shownId === member.id
                           ? 'bw-row-open border-transparent'
@@ -862,7 +863,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                           })
                         }
                         aria-label={t('Open {name}', { name })}
-                        className="flex-1 min-w-0 flex items-center gap-3 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ring)]"
+                        className="flex-1 basis-40 min-w-0 flex items-center gap-3 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--ring)]"
                       >
                       <Avatar
                         src={member.profile?.avatar_url}
@@ -1413,7 +1414,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           actions={<AcademyHelpButton article="band-members" />}
           search={members.length > 0 ? { value: memberFind, onChange: setMemberFind, placeholder: t('Name, instrument…') } : undefined}
           tabs={memberTabs}
-          tab={memberTab}
+          // A member has no Everyone: what is listed is the band, so its tab is the one selected.
+          tab={memberTabs.some((x) => x.key === memberTab) ? memberTab : 'band'}
           closeDetailOnTab={false}
           onTab={(k) =>
             runGuarded(() => {

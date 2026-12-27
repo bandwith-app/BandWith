@@ -237,7 +237,7 @@ export const MemberDetail: React.FC<{
       {...besideList(beside)}
       className="bw-pane-detail bw-member-detail bw-fold-form fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
-      role="dialog"
+      role={beside ? 'region' : 'dialog'}
       aria-label={name}
     >
       {/* Who. On the Duo in Laptop pose it holds the Display and the rest scrolls on the Deck: no row across the fold. */}

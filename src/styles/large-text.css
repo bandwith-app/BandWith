@@ -189,6 +189,10 @@
   .bw-large-text [data-hub-find] > * {
     flex: 1 1 100%;
   }
+  /* Filters over a list: two or three words fill the row, so they go on more lines. */
+  .bw-large-text .bw-chip-row {
+    flex-wrap: wrap;
+  }
   /* The list's columns are as wide as at the normal size: their names, and a song's state, stay inside. */
   .bw-large-text [data-rep-head] {
     font-size: calc(13px / var(--bw-text-scale));

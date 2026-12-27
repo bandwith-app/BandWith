@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
+import { runGuarded } from '@/lib/unsavedGuard';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -158,7 +159,8 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   );
   const topRow = (
     <div className="flex items-center justify-between gap-3">
-      <NavBackButton onClick={onBack} label={backLabel} />
+      {/* On two columns what stands beside may hold something typed: it asks first, as from the bar. */}
+      <NavBackButton onClick={() => runGuarded(onBack)} label={backLabel} />
       <HeadName shown={collapsed}>{title}</HeadName>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
@@ -215,14 +217,15 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const column = (
     <>
       {pinnedRow}
-      <div className="shrink-0 px-4 pt-2 flex flex-col gap-4">
+      {/* On two columns a little closer: the list is what the column is for. */}
+      <div className={cn('shrink-0 px-4 pt-2 flex flex-col', two ? 'gap-3' : 'gap-4')}>
         {heading}
         {lead}
         {tabList}
         {searchField}
         {extra}
       </div>
-      <section aria-label={title} onKeyDown={moveInList} className="bw-hub-list flex-1 flex flex-col gap-3 px-4 pt-4 pb-6">
+      <section aria-label={title} onKeyDown={moveInList} className={cn('bw-hub-list flex-1 flex flex-col gap-3 px-4 pb-6', two ? 'pt-3' : 'pt-4')}>
         {children}
       </section>
       {primary && (
