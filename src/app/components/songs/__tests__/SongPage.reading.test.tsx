@@ -487,13 +487,9 @@ describe('Options', () => {
     expect(editor.textContent).toContain('Your suggestion');
     expect(p.onSuggestChange).not.toHaveBeenCalled();
     fireEvent.click(within(editor).getByRole('button', { name: 'Close the editor' }));
-    const again = await options2();
+    const again = await options();
     expect(rows(more(again))).toEqual(['points', 'ug']);
   });
-  const options2 = async () => {
-    tap(within(page()).getByRole('button', { name: 'Options' }));
-    return (await screen.findByRole('list', { name: 'Song details' })).closest<HTMLElement>('[role="dialog"]')!;
-  };
 
   it('a member reads the band’s note, and has no button to change it', async () => {
     known();

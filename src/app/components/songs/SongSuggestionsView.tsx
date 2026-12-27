@@ -585,7 +585,7 @@ export const SuggestionDetail: React.FC<{
 }> = ({ s, song: loadedSong, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef }) => {
   const t = useT();
   /** The song's texts as another admin saved them while this was open (304), over the row that was loaded. */
-  const [latest, setLatest] = React.useState<{ over: SongRow; texts: Partial<SongRow> } | null>(null);
+  const [latest, setLatest] = React.useState<{ over: SongRow; texts: SongTexts & Partial<Pick<SongRow, 'key' | 'bpm' | 'duration_seconds'>> } | null>(null);
   const song = React.useMemo(() => (loadedSong && latest?.over === loadedSong ? { ...loadedSong, ...latest.texts } as SongRow : loadedSong), [loadedSong, latest]);
   /** Accepting stopped because the song changed: both versions, to choose. */
   const [conflict, setConflict] = React.useState<null | 'accept' | 'edit'>(null);
@@ -792,7 +792,7 @@ export const SuggestionDetail: React.FC<{
       setWay(to);
       if (to !== 'accept') return stop(null);
       if (detailsMoved(song, now, details.proposed)) {
-        setLatest({ over: loadedSong, texts: { ...(latest?.over === loadedSong ? latest.texts : {}), key: now.key ?? undefined, bpm: now.bpm ?? undefined, duration_seconds: now.duration_seconds ?? undefined } as Partial<SongRow> });
+        setLatest({ over: loadedSong, texts: { ...(latest?.over === loadedSong ? latest.texts : {}), key: now.key ?? undefined, bpm: now.bpm ?? undefined, duration_seconds: now.duration_seconds ?? undefined } });
         return stop(t('The song changed while you were looking. Check it again.'));
       }
       // Answered by another admin meanwhile: the song is left alone, the answer below says so.
