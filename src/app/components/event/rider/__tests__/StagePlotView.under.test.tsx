@@ -33,4 +33,29 @@ describe('the list under the stage', () => {
     const said = [...container.querySelectorAll('[data-plot-under] > span')].map((e) => e.textContent);
     expect(said).toEqual(['Riser 8 × 8 ft · 1 ft', 'DR Drums and all of the percussion', '2 × Power drop (2 × 20 A)']);
   });
+
+  it('a channel with no free place is read there beside its code, and only there; a monitor’s mix stays', () => {
+    const full: StagePlot = {
+      ...plot,
+      items: [
+        { id: 'bs', kind: 'player', code: 'BS', label: 'Bass', x: 0.3, y: 0.5 },
+        { id: 'ky', kind: 'player', code: 'KY', label: 'Keys', x: 0.35, y: 0.5 },
+        { id: 'di', kind: 'di', x: 0.5, y: 0.5 },
+        { id: 'w1', kind: 'wedge', x: 0.7, y: 0.5 },
+      ],
+    };
+    const input = (id: string, itemId: string) => ({ id, source: 'Line', mic: '', kind: 'di' as const, who: '', itemId });
+    const { container } = render(
+      <StagePlotView
+        plot={full}
+        units="imperial"
+        inputs={[input('a', 'bs'), input('b', 'di'), input('c', 'di'), input('d', 'ky'), input('e', 'ky')]}
+        mixes={[{ id: 'm1', kind: 'wedge', who: 'Ava', wants: '', itemIds: ['w1'] }]}
+      />,
+    );
+    const said = [...container.querySelectorAll('[data-plot-under] > span')].map((e) => e.textContent);
+    expect(said).toEqual(['BS Bass 1', 'KY Keys 4, 5', 'DI 2, 3']);
+    const drawn = [...container.querySelectorAll('[data-held-size]:not(.invisible)')].map((e) => e.textContent);
+    expect(drawn).toEqual(['BS', 'KY', 'DI', 'M1']);
+  });
 });
