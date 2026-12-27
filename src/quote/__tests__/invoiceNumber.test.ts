@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pageListeners } from '@/test/pageListeners';
 import type { ClientBalance, QuoteLinkView } from '../types';
 
 /**
@@ -75,7 +76,9 @@ async function openPage(v: QuoteLinkView, query = '') {
 const ticket = () => document.querySelector('[data-testid="invoice-ticket"]') as HTMLElement;
 const doc = () => ticket().querySelector('[data-testid="invoice-doc"]') as HTMLElement | null;
 
+let closePage: () => void;
 beforeEach(() => {
+  closePage = pageListeners();
   vi.useFakeTimers();
   vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
@@ -90,6 +93,7 @@ beforeEach(() => {
   );
 });
 afterEach(() => {
+  closePage();
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();

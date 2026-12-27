@@ -57,7 +57,7 @@ import {
 } from '@/lib/services/quoteLinks';
 import { useAlive } from '@/lib/useAlive';
 import { useLoad } from '@/lib/loadState';
-import { depositToCount, paidGigOf, receiptMoney } from '@/lib/paidAmount';
+import { depositToCount, paidGigOf, receiptMoney, unsaidUnder } from '@/lib/paidAmount';
 import { clientPaidOf, isSettled, paidWords } from '@/app/components/money/clientPaid';
 import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
 import { useMarkPaid } from '@/app/components/money/useMarkPaid';
@@ -687,6 +687,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const sameCurrency = !gig?.currency || !prev || gig.currency.toUpperCase() === prev.currency.toUpperCase();
   const receipt = isPaid && prev && clientMoney ? receiptMoney(prev.total, clientMoney, sameCurrency) : null;
   const noReceipt = receipt && 'none' in receipt ? receipt.none : null;
+  // Marked paid at a price under the balance asked, and never said how much came in: asked before a receipt leaves.
+  const askWhatCame = isPaid && prev && clientMoney && sameCurrency ? unsaidUnder(prev.total, clientMoney) : null;
   const noReceiptWhy =
     noReceipt === 'calledOff' ? t('The gig was canceled and the client got money back, so there’s no receipt.')
     : noReceipt === 'currency' ? t('The gig and this balance are in different currencies, so a receipt can’t say how much was paid.')
@@ -723,11 +725,10 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     // What came in is the deposit and the balance the client was asked, whatever the gig's price says (deposits that
     // came after it was sent are part of it). The difference is then asked about, as on any payment.
     const inAlready = gig?.deposit_paid ? deposit : 0;
-    const came = !sameCurrency || (gig?.currency && gig.currency.toUpperCase() !== currency.toUpperCase())
-      ? null
-      : prev
-        ? Math.max(inAlready, Math.min(Number(prev.total) || 0, roundCents(inAlready + previousOtherReceived(prev) + (Number(prev.amount) || 0))))
-        : Math.max(roundCents(inAlready + otherNum), total);
+    const came = !prev || !sameCurrency || (gig?.currency && gig.currency.toUpperCase() !== currency.toUpperCase())
+      ? // No balance was asked (the money came another way): what the gig says is its price.
+        null
+      : Math.max(inAlready, Math.min(Number(prev.total) || 0, roundCents(inAlready + previousOtherReceived(prev) + (Number(prev.amount) || 0))));
     // The gig is read again first: another admin may have said what came in since this opened.
     const res = await keepSaid(gig ? [gig.id] : [], paid ? 'paid' : 'notPaid', () => markQuoteBalancePaid(quoteId, paid), paid ? came : null);
     setBusy(null);
@@ -752,7 +753,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   // The price changed after it was paid (338): the same words and answers as on the gig.
   const paid = clientMoney && clientPaidOf(clientMoney);
   // A deposit over the price of now is asked about first, before any balance.
-  const gap = (plan.mode === 'paid' ? paid?.gap?.owed || paid?.gap?.unsettled : plan.mode !== 'blocked' && paid?.gap?.onlyDeposit) ? paid!.gap! : null;
+  const gap = (plan.mode === 'paid' ? paid?.gap?.owed || paid?.gap?.unsettled : plan.mode !== 'blocked' && paid?.gap?.onlyDeposit) ? paid!.gap! : plan.mode === 'paid' ? askWhatCame : null;
   const gigMoney = (n: number) => formatQuoteMoney(n, currencySymbol(gig?.currency || currency), intlLocale());
   const [howMuch, setHowMuch] = useState(false);
   const readGig = async () => {

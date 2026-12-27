@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const existing: { data: unknown; error: unknown } = { data: [], error: null };
 const status = { now: 'confirmed' };
+const notes = { now: null as string | null };
 const calls: Array<[string, ...unknown[]]> = [];
 const rpc = vi.fn(async (..._a: unknown[]): Promise<{ data: unknown; error: unknown }> => ({ data: 1, error: null }));
 
@@ -22,7 +23,8 @@ vi.mock('@/lib/supabase', () => {
   return {
     supabase: {
       from: (table: string) => { calls.push(['from', table]); return chain; },
-      rpc: (...a: unknown[]) => rpc(...a),
+      // The notes of the gig as it is now: read before the price's reason goes in them.
+      rpc: (...a: unknown[]) => (a[0] === 'bw_event_private' ? Promise.resolve({ data: [{ event_id: 'e1', private: { internal_notes: notes.now } }], error: null }) : rpc(...a)),
     },
   };
 });
@@ -370,7 +372,7 @@ const NO_ANSWER = { data: null, error: { message: '<html><h1>502 Bad Gateway</h1
 
 describe('the fee sheet', () => {
   const sheet = { expectedFee: 1000, members: [MARTA, LEO], symbol: '$' };
-  const patch = { fee: 1050, payment_status: 'pending', internal_notes: 'n' };
+  const patch = { fee: 1050, payment_status: 'pending', internal_notes: 'Fee vs quote: Cash' };
 
   it('the gig’s fee, its status and notes and every musician’s fee are one save, each over the one loaded', async () => {
     expect(await saveEventFees('e1', patch, 'Wedding', sheet)).toEqual({ error: null });
@@ -379,13 +381,24 @@ describe('the fee sheet', () => {
         p_event_id: 'e1',
         p_request: expect.any(String),
         p_save: {
-          expected_fee: 1000, fee: 1050, payment_status: 'pending', internal_notes: 'n',
+          expected_fee: 1000, fee: 1050, payment_status: 'pending', internal_notes: 'Fee vs quote: Cash',
           members: [{ user_id: 'marta', expected: 300, fee: 300 }, { user_id: 'leo', expected: 200, fee: 250 }],
         },
       },
     ]);
     expect(updateEvent).not.toHaveBeenCalled();
     expect(saveEventLineup).not.toHaveBeenCalled();
+  });
+
+  it('the reason goes in the notes as they are now: a line written since the sheet opened stays', async () => {
+    notes.now = 'Door code 4411\nFee vs quote: Agency\nPayment answered at the price of: 1000';
+    await saveEventFees('e1', { ...patch, internal_notes: 'Door code 4411\nFee vs quote: Cash' }, 'Wedding', sheet);
+    await saveEventFees('e1', { ...patch, internal_notes: 'Door code 4411' }, 'Wedding', sheet);
+    notes.now = null;
+    expect(feeCalls().map((c) => c.p_save.internal_notes)).toEqual([
+      'Door code 4411\nPayment answered at the price of: 1000\nFee vs quote: Cash',
+      'Door code 4411\nPayment answered at the price of: 1000',
+    ]);
   });
 
   it('gap a: only a musician’s fee changed, and someone else changed it meanwhile: refused, nothing written', async () => {

@@ -9,9 +9,11 @@
  */
 import { supabase } from '@/lib/supabase';
 import { newLocalId } from '@/lib/sessionUser';
+import { feeNoteOf, withFeeNote } from '@/lib/gigAmount';
 import { tellPriceSaved } from '@/lib/paidAmount';
 import { updateEvent } from './events';
 import { isMissingRpc, saveEventLineup, type LineupRow } from './eventMemberMoney';
+import { getEventPrivate } from './eventPrivate';
 import { keepSaid } from './gigPayment';
 
 /** One musician's fee: the one the sheet loaded and the new one. */
@@ -163,6 +165,13 @@ export async function sendFeeSave(eventId: string, save: FeeSave, fees: Record<s
 async function send(eventId: string, save: FeeSave, fees: Record<string, unknown>): Promise<FeeSaveOutcome> {
   // A total that came out the same as the server's, and nothing else.
   if (Object.keys(fees).length === 0 && save.members.length === 0) return { kind: 'saved' };
+  if ('internal_notes' in fees) {
+    // The sheet writes only why the price isn't the quote's: every other line stays as it is on the gig now.
+    const { data: now, error: notRead } = await getEventPrivate([eventId]);
+    if (notRead) return { kind: (notRead as { code?: string }).code ? 'error' : 'noAnswer', error: notRead };
+    const row = now[0]?.private;
+    if (row) fees = { ...fees, internal_notes: withFeeNote(row.internal_notes as string | null, feeNoteOf(fees.internal_notes as string | null)) };
+  }
   const { data, error, status } = await supabase.rpc('bw_save_event_fees', {
     p_event_id: eventId,
     p_request: save.requestId,

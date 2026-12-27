@@ -66,7 +66,7 @@ export async function updateLinkedQuoteEvent(
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
-/** A quote saved; `acceptedOn`: the client had said yes meanwhile, and nothing they accepted changed. */
+/** A quote saved; `acceptedOn`: the client had said yes meanwhile, and only what they never see changed. */
 export const quoteSavedWords = (acceptedOn: string | null | undefined, t: T): string =>
   acceptedOn ? t('Saved. The client accepted this quote on {day}.', { day: dateName(new Date(acceptedOn), { month: 'long', day: 'numeric' }) }) : t('Quote updated');
 
