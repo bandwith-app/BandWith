@@ -24,8 +24,8 @@ describe('the first screens say what BandWith is, for whom, and what it does', (
     for (const w of ['gigs', 'quotes', 'rehearsals', 'setlist', 'pay', 'bandleader', 'musician']) expect(say, w).toContain(w);
   });
 
-  it('the section right after the hero is the plain definition', () => {
-    expect(doc.querySelector('#top')!.nextElementSibling!.id).toBe('date');
+  it('after the hero comes the app itself, then the plain definition', () => {
+    expect([...doc.querySelectorAll('main > section')].slice(0, 3).map((s) => s.id)).toEqual(['top', 'peek', 'date']);
     expect(text(doc.querySelector('#date .lead'))).toMatch(/^BandWith is the app that runs a working band\./);
   });
 

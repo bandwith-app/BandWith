@@ -12,8 +12,8 @@ import { DEFINITION, HOME_ANSWERS } from './answers';
 import { PAGES } from './pages';
 import { answerHtml, byIos } from './store';
 import {
-  AGENCY_DAY, ASK, BANDS, CHAPTERS, PADS, PAD_SHOT, PAGE_FEEDS, PAGE_MSG, PAGE_SONGS, PLANS_HOME, ROLE, SAT, SIX, SRC, SRC_ON, ST, WORDS,
-  allAbout, freeOn, mmss, patchRows, planUnit, type Ask, type Tool,
+  AGENCY_DAY, ASK, BANDS, PADS, PAD_SHOT, PAGE_FEEDS, PAGE_MSG, PAGE_SONGS, PLANS_HOME, ROLE, SAT, SIX, SRC, SRC_ON, ST, WORDS,
+  allAbout, freeOn, patchRows, planUnit, type Ask, type Tool,
 } from './homeData';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -26,10 +26,6 @@ export const sixThread = () => SIX.map(([, who, q, a]) =>
   `<li><div class="q"><span class="av" aria-hidden="true">${esc(who[0])}</span><p><small><span>${esc(who)}</span> <span class="role">${esc(ROLE[who])}</span></small> <span>${esc(q)}</span></p></div><div class="a"><small class="ab">In BandWith</small><p>${esc(a)}</p></div></li>`,
 ).join('');
 export const sixWhen = () => SIX.map(([w]) => `<li>${esc(w)}</li>`).join('');
-
-export const filmChapters = () => CHAPTERS.map(([s, name, slug, tool]) =>
-  `<li><button type="button"><b>${esc(name)}</b> <small>${mmss(s)}</small></button><a href="/features/${slug}/">${esc(tool)}${i('up')}</a><i></i></li>`,
-).join('');
 
 /** The eleven tools, with their line and lead (the pads' panel). */
 export const TOOLS: Tool[] = MENU.flatMap((g) => g.slugs).map((s) => {
@@ -87,18 +83,36 @@ export const footTools = () => MENU.map((g) => `<section><h2>${esc(g.name)}</h2>
   return `<a href="${channelUrl(c)}">${esc(c.name)}</a>`;
 }).join('')}</section>`).join('');
 
-/** What 2.0 brings, one card each: what you can do now, and the page that explains it. */
-const NEW: [icon: string, title: string, line: string, href: string, lineLive?: string][] = [
-  ['note', 'Your own version of a song', 'Copy it into My songs and change the key, the words or the chords. Only you see it.', '/features/songs/'],
-  ['doc', 'Sheet music on the song', 'PDFs and photos, and a pencil only you see. With the words or chart in BandWith too, the pages follow the music.', '/sheet-music-app/'],
-  ['mic', 'A key for Saturday’s singer', 'Play a song higher or lower in one setlist. Every other setlist stays as it was.', '/guides/transpose-a-song/'],
-  ['cal', 'What to do next', 'The calendar opens on this week, and a gig shows its admin the one next step.', '/features/calendar-gigs/'],
-  ['cash', 'Whose turn is it?', 'Quotes that wait for you, quotes that wait for the client. The list says which.', '/features/quotes-contracts/'],
-  ['play', 'No calls in the middle of a song', 'In the Android app, allow it once and Do Not Disturb turns on with Live. Alarms still ring and, on Android 10 to 14, so do the apps you let through.', '/features/stage/',
-    // Once the Apple app is in the App Store: it is the one that shows the steps on Apple devices.
-    'Set your phone up once and it goes quiet in Live. The app shows you how. Alarms still ring and, on Android 10 to 14, so do the apps you let through.'],
+/**
+ * The app itself, in pictures taken from it (public/shots/app, one per language; Spanish shows the English ones).
+ * They are the store's own pictures without their words: a new set of those is a new set here.
+ */
+const shot20 = (name: string, alt: string) => `<img src="/shots/app/${name}.en.webp" alt="${esc(alt)}" width="780" height="1696" loading="lazy" decoding="async">`;
+
+/** Right under the title: the app as it opens on the day of a gig. */
+export const homePeek = () => `<section class="peek" id="peek"><div class="in"><div class="s20">${shot20('home', 'The app’s Home on the day of a gig: load-in at 5:00 PM, soundcheck and show times, the address, who is coming, and what waits for you')}</div>` +
+  `<div class="pkt"><h2 data-split>Open it on gig day.</h2><p class="lead">When you load in, where to go, who’s coming, what’s still missing. And under it, what waits for you.</p></div></div></section>`;
+
+type Story = { shot: string; alt: string; title: string; line: string; href: string; fine?: [soon: string, live: string] };
+/** New in 2.0: the same gig from the yes to the last payment, each step with its screen and the page that explains it. */
+const STORIES: Story[] = [
+  { shot: 'quote', title: 'The client says yes from a link.', line: 'No account, no app to install. Your list says whose turn it is: yours or the client’s.', href: '/features/quotes-contracts/',
+    alt: 'An accepted quote in the app: $3,200, deposit received, gig confirmed' },
+  { shot: 'gig', title: 'The whole gig on one page.', line: 'Times, setlist, lineup, what you bring. Its admin sees the money too, and the one next step.', href: '/features/calendar-gigs/',
+    alt: 'A gig in the app: the date, the venue, load-in, soundcheck and show times, 18 songs in three sets, five of five going' },
+  { shot: 'song', title: 'Your key. Your version.', line: 'Copy a song into My songs and change the key, the words or the chords. Only you see it.', href: '/features/songs/',
+    alt: 'A song in the app with its chords, in My key: A, two semitones up' },
+  { shot: 'live', title: 'Every screen on the same line.', line: 'One phone leads, everybody’s follows.', href: '/features/stage/',
+    alt: 'Live in the app: the line being sung is lit, the next song is named at the top',
+    fine: ['In the Android app, allow it once and Do Not Disturb turns on with Live. Alarms still ring and, on Android 10 to 14, so do the apps you let through.',
+      // Once the Apple app is in the App Store: it is the one that shows the steps on Apple devices.
+      'Set your phone up once and it goes quiet in Live. The app shows you how. Alarms still ring and, on Android 10 to 14, so do the apps you let through.'] },
+  { shot: 'money', title: 'See who’s been paid.', line: 'Mark each player’s pay as sent, and they tap Received. Each one sees only their own.', href: '/features/money/',
+    alt: 'The money of a gig in the app: the client has paid, and three of five players have received their pay' },
 ];
-export const homeNew = () => `<section class="newin" id="new"><div class="in"><h2 data-split>New in 2.0</h2><ul>${NEW.map(([ic, t, l, href, live]) => `<li><a href="${href}">${i(ic)}<b>${esc(t)}</b>${live ? byIos(l, live) : `<span>${esc(l)}</span>`}<i data-i="right"></i></a></li>`).join('')}</ul></div></section>`;
+export const homeNew = () => `<section class="newin" id="new" aria-labelledby="new-h"><div class="in"><p class="endk">New in 2.0</p><h2 id="new-h" data-split>One gig, start to finish.</h2>` +
+  `<ol class="st20">${STORIES.map((s) => `<li class="st-${s.shot}"><a href="${s.href}"><div class="stx"><b>${esc(s.title)}</b><span>${esc(s.line)}</span>${i('right')}</div><div class="stp"><div class="s20">${shot20(s.shot, s.alt)}</div></div></a>${s.fine ? `<div class="stf">${byIos(...s.fine)}</div>` : ''}</li>`).join('')}</ol>` +
+  `<p class="also">Also new: <a href="/sheet-music-app/">Sheet music on the song</a> <a href="/guides/transpose-a-song/">A key for Saturday’s singer</a></p></div></section>`;
 
 /**
  * "What is BandWith?": the definition (seo.test: one short paragraph) and the home's

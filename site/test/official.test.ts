@@ -49,13 +49,6 @@ describe('BandWith is official: nothing says beta', () => {
     expect(OFFER_AVAILABILITY).toBe('https://schema.org/InStock');
   });
 
-  test('the film subtitles, in every language', () => {
-    const dir = path.join(SITE_ROOT, 'public/videos/film');
-    const vtts = readdirSync(dir).filter((f) => f.endsWith('.vtt'));
-    expect(vtts.length).toBeGreaterThanOrEqual(3);
-    for (const f of vtts) expect(offences(readFileSync(path.join(dir, f), 'utf8')), f).toEqual([]);
-  });
-
   test('text the scripts write (the Italian and Spanish dictionaries hold every one)', () => {
     const vals = [...Object.values(itDict), ...Object.values(esDict)].join('\n');
     expect(offences(vals)).toEqual([]);

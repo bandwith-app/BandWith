@@ -305,7 +305,7 @@ describe('translator', () => {
   test('a <noscript> the browser sees as text is left alone; the build, which sees its elements, translates it', () => {
     const dom = new JSDOM('<main><noscript></noscript></main>');
     dom.window.document.querySelector('noscript')!.textContent = '<p class="ytns"><a href="https://example.com/">Guarda il film su YouTube</a></p>';
-    const live = makeTranslator('it', IT, SAME);
+    const live = makeTranslator('it', { 'Watch the film on YouTube': 'Guarda il film su YouTube' }, SAME);
     translateTree(dom.window.document.body, live);
     expect([...live.misses]).toEqual([]);
     const built = new JSDOM('<main><noscript><p><a href="https://example.com/">Watch the film on YouTube</a></p></noscript></main>');

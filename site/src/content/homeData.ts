@@ -33,22 +33,8 @@ export const SIX: [string, string, string, string][] = [
   ['Sunday', 'Nico', 'Has everyone been paid?', 'Everyone. Each player sees only their own fee.'],
 ];
 
-/* the film: [second, chapter, tool page, the tool's name] */
 /** Who plays what in Velvet Static (the same five as the band page and the sub pads). */
 export const ROLE: Record<string, string> = { Nico: 'Drums', Sara: 'Vocals', Lena: 'Keys', Tom: 'Guitar', Leo: 'Bass' };
-
-export const CHAPTERS: [number, string, string, string][] = [
-  [17, 'Book the gig', 'quotes-contracts', 'Quotes & contracts'],
-  [50, 'The band', 'people', 'People'],
-  [74, 'Rehearse', 'rehearsals-polls', 'Rehearsals & polls'],
-  [93, 'Songs', 'songs', 'Songs & setlists'],
-  [130, 'Showtime', 'stage', 'Live'],
-  [158, 'Payday', 'money', 'Fees & payouts'],
-];
-export const FILM_END = 176;
-/** The film on YouTube (the same cut), for readers without JavaScript and for search engines. */
-export const FILM_YT = '0qUmNSsRBAQ';
-export const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 
 /* the tools as pads: [tool page, the pad's name, icon], in the order of a band's week */
 export const PADS: [string, string, string][] = [

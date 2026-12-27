@@ -127,7 +127,7 @@ function measure() { veilTo(); if (!stage) return; stage.box = heroBox(); stage.
   keysT = still ? [[0, 0], [d - 1, 0], [d, 1], [s - 1, 1], [s, 3], [k - v - 1, 3], [k - v, 4], [u - v - 1, 4], [u - v, 5], [e - v, 5], [e - v + 1, 7]] : [[0, 0], [v * .12, 0], [d + v * .12, 1], [s - v * 1.15, 1], [s - 2, 2], [s + v * .35, 3], [s + sH, 3], [k - v, 3], [k - v * .22, 4], [u - v - 1, 4], [u - v, 5], [u + uH, 5], [e - v * 1.02, 5], [e - v, 6], [e + v * .28, 7]];
   const p = $('#phone'), b = p.getBoundingClientRect(), st = $('#six .st').getBoundingClientRect(); stage.rect = { x: b.left, y: b.top - st.top, w: b.width, h: b.height, r: b.width * .142 };
   const kb = $('#pbox').getBoundingClientRect(), ka = $('#all').getBoundingClientRect(); stage.kitBox = [kb.left, kb.top - ka.top, kb.right, kb.bottom - ka.top];
-  cover = [[top($('#film')) + $('#film').offsetHeight - v * 1.6, k - v], [top($('#patch')) + 90, u - v], [top($('#agency')) + 4, e - v]]; glue = [still ? [-1e9, -1e9, v] : [u, u + uH - v, v], [k, k + kH + v, v]]; }
+  cover = [[top($('#new')) + 90, k - v], [top($('#patch')) + 90, u - v], [top($('#agency')) + 4, e - v]]; glue = [still ? [-1e9, -1e9, v] : [u, u + uH - v, v], [k, k + kH + v, v]]; }
 const Tat = y => { for (let i = 1; i < keysT.length; i++) if (y < keysT[i][0]) { const [a, p] = keysT[i - 1], [b, q] = keysT[i]; return p + (q - p) * clamp((y - a) / (b - a || 1)); } return keysT[keysT.length - 1][1]; };
 function onScroll() { const y = scrollY; if (!stage || !keysT.length) return; const t = Tat(y); Math.abs(t - stage.T) > 1.2 ? stage.jump(t) : stage.T = t; stage.live = !cover.some(([a, b]) => y > a && y < b);
   // the map of players belongs to its section: it arrives and leaves with it, so the names stay on their pads

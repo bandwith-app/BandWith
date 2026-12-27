@@ -316,20 +316,6 @@ describe('findings 11 to 19 and 21 to 30: the small claims', () => {
     expect(JSON.stringify(PAGES['rehearsals-polls'])).toMatch(/Pick a day, up to the first date, and a time/);
   });
 
-  it('the film says what a sub gets: the address and the times, not the whole gig sheet', () => {
-    const cue = (lang: string) => /\n16\n[^\n]+\n([\s\S]*?)\n\n/.exec(read(`public/videos/film/one-gig.${lang}.vtt`))![1];
-    expect(cue('en')).toBe('The sub says yes, and gets the\naddress and the times, instantly.');
-    expect(cue('en') + cue('it') + cue('es')).not.toMatch(/whole gig sheet|tutta\s+la scheda|toda\s+la hoja/);
-    // Two lines, none longer than the longest of the film (42 characters).
-    for (const lang of ['en', 'it', 'es']) {
-      const lines = cue(lang).split('\n');
-      expect(lines.length, lang).toBe(2);
-      expect(Math.max(...lines.map((l) => l.length)), lang).toBeLessThanOrEqual(42);
-    }
-    // The timing is the film's.
-    for (const lang of ['en', 'it', 'es']) expect(read(`public/videos/film/one-gig.${lang}.vtt`)).toContain('16\n00:01:09.240 --> 00:01:13.180\n');
-  });
-
   it('the small labels: Live in the /app/ description, Open Live, Line-up, Thank you!, AUDIENCE, CREATE RIDER, party bands', () => {
     expect(read('app/index.html')).not.toMatch(/Stage and rider/);
     expect(read('app/index.html')).toMatch(/songs, Live and rider\./);

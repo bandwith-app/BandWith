@@ -73,10 +73,6 @@ export const TOOLS: Record<string, { name: string; category: string }> = {
 const SERVICES: Record<string, string> = { 'bring-your-band/index.html': 'We type your song list' };
 
 /** The pages whose Q&A carries FAQPage markup (every question marked up on one URL only). */
-/** The film on Home (videos/film/one-gig.mp4, 3:04; the same v7 cut went up on YouTube on 12-14). */
-const FILM_DATE = '2026-12-14T22:00:00-05:00';
-const FILM_DURATION = 'PT3M4S';
-
 export const FAQ_SCHEMA: string[] = ['faq/index.html', 'get/index.html'];
 
 /** The offer's availability: BandWith is official and open to everyone (12-11), no cap. */
@@ -243,23 +239,6 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     nodes.push({
       '@type': 'ItemList', '@id': `${url}#apps`, itemListOrder: 'https://schema.org/ItemListOrderAscending', numberOfItems: list.length,
       itemListElement: list.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.name, url: a.url ?? `${SITE_ORIGIN}/` })),
-    });
-  }
-  // The film on Home: the site's own file (the same cut as on YouTube), with its six chapters.
-  const vid = doc.querySelector('#film video');
-  if (vid) {
-    page.video = { '@id': `${url}#film` };
-    nodes.push({
-      '@type': 'VideoObject', '@id': `${url}#film`, name: norm(doc.querySelector('#film h2')?.textContent),
-      description: vid.getAttribute('aria-label'), inLanguage: 'en',
-      thumbnailUrl: [`${SITE_ORIGIN}/videos/film/one-gig-1600.jpg`, `${SITE_ORIGIN}/videos/film/one-gig-800.jpg`],
-      uploadDate: FILM_DATE, duration: FILM_DURATION,
-      contentUrl: `${SITE_ORIGIN}/videos/film/one-gig.mp4`, embedUrl: `https://www.youtube.com/embed/${FILM_YT}`,
-      publisher: { '@id': ORG },
-      hasPart: CHAPTERS.map(([t, name], i) => ({
-        '@type': 'Clip', name: tr(name), startOffset: t, endOffset: CHAPTERS[i + 1]?.[0] ?? FILM_END,
-        url: `${url}?t=${t}#film`,
-      })),
     });
   }
   if (shown.length) {

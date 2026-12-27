@@ -98,6 +98,8 @@ export function finalizePage(html: string, enRel: string, lang: Lang, misses?: M
         if (v?.startsWith('/videos/install/en/')) el.setAttribute(attr, v.replace('/videos/install/en/', `/videos/install/${lang}/`));
       }
     });
+    // The app's pictures come in English and Italian (site/public/shots/app).
+    if (lang === 'it') doc.querySelectorAll('img[src^="/shots/app/"]').forEach((el) => el.setAttribute('src', el.getAttribute('src')!.replace('.en.webp', '.it.webp')));
     doc.querySelectorAll('a[href]').forEach((a) => {
       if (a.closest('[data-lang-switch]')) return;
       const h = a.getAttribute('href')!;
