@@ -94,6 +94,16 @@ const FILLED: Record<string, string | string[]> = {
   'Sales tax exempt': ['Sales tax exempt', 'VAT exempt'],
 };
 
+/**
+ * Lines the app puts together from two texts, that also have an old text of their own in the
+ * dictionaries: the texts it really writes, by hand against the place named beside them.
+ */
+const PIECES: Record<string, string[]> = {
+  'Your turn · {count}': ['Your turn'], // YourTurnList: the words, then the count that rolls
+  'Gig · Draft': ['Gig', 'Draft · saved {date}'], // HomeView: a draft's line
+  'Rehearsal · Draft': ['Rehearsal', 'Draft · saved {date}'],
+};
+
 /** Labels, guide by guide, that no dictionary of src/ has. Each one is checked by hand against the place named beside it. */
 const ELSEWHERE: Record<string, string[]> = {
   // The gig's public page is the site's, in English, Italian and Spanish only (site/src/core/publicGig.ts).
@@ -144,6 +154,13 @@ const SOURCES = import.meta.glob<string>(['/src/**/*.{ts,tsx}', '!/src/**/*.test
   eager: true,
 });
 const APP_CODE = Object.values(SOURCES).join('\n');
+/**
+ * The app's texts as its code writes them. A dictionary keeps a text long after the screen that showed it
+ * is gone: the guide still said "FROM LAST TIME" when the rehearsal's page had lost that heading, and
+ * the key was still there to vouch for it (12-27). Comments don't count: they name what was there before.
+ */
+const UNCOMMENTED = APP_CODE.replace(/(?<![^\s{([,;])\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/[^\n]*/g, '$1').replace(/\\(['"`])/g, '$1').replace(/\\u2019|’/g, "'");
+const written = (text: string) => ["'", '"', '`'].some((q) => UNCOMMENTED.includes(q + text + q));
 
 function texts(b: Block): string[] {
   switch (b.type) {
@@ -273,6 +290,17 @@ function translates(lang: string, label: string, text: string): boolean {
 /** Labels a guide may have without a text in the app: written down above, one by one. */
 const byHand = (id: string, label: string): boolean => !!ELSEWHERE[id]?.includes(label);
 
+/** Is what a label says still written in the app's code? With all its parts, if it is made of more texts. */
+const said = (label: string): boolean => {
+  if (PIECES[label]) return PIECES[label].every(written);
+  const text = same(label);
+  // "Set 1" has a text of its own and is "Set {n}" too: either will do.
+  const keys = [...sourcesOf(label).map((s) => s.key), ...PATTERN_KEYS.filter((k) => fill(k, text)), ...filledFrom(label)];
+  if (keys.length) return keys.some(written);
+  if (PLUS.test(label)) return said(label.replace(PLUS, ''));
+  return JOINT.test(label) && label.split(JOINT).every(said);
+};
+
 const english = new Map(SOURCE.flatMap((m) => m.articles.map((a) => [a.id, a] as const)));
 
 describe('Academy labels are the app’s labels', () => {
@@ -292,6 +320,22 @@ describe('Academy labels are the app’s labels', () => {
     }
     expect(unknown).toEqual([]);
   }, 60_000);
+
+  it('English: every label is still in the app’s code, not only in its dictionaries', () => {
+    const gone = new Set<string>();
+    for (const [id, guide] of english) {
+      for (const label of labelsOf(guide)) {
+        if (!byHand(id, label) && !BUILT_IN_CODE.has(label) && !said(label)) gone.add(`${id}: “${label}”`);
+      }
+    }
+    expect([...gone]).toEqual([]);
+  }, 60_000);
+
+  // "Open in Maps" is on the pages for people without the app. In the app it is "Directions", Sub gigs too.
+  it('the way there is "Directions" wherever the guide is about the app', () => {
+    const outside = ['share-a-gig', 'deputies-on-a-gig', 'deputy-reply-page'];
+    expect([...english].filter(([id, g]) => !outside.includes(id) && labelsOf(g).includes('Open in Maps')).map(([id]) => id)).toEqual([]);
+  });
 
   it.each(Object.keys(ACADEMY))('%s: every label of every guide is the app’s translation', (lang) => {
     const translated = new Map(ACADEMY[lang].flatMap((m) => m.articles.map((a) => [a.id, a] as const)));

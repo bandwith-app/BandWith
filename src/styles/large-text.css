@@ -849,7 +849,7 @@
     font-size: calc(12px * min(1, 1.25 / var(--bw-text-scale)));
     line-height: 1.2;
   }
-  @media (min-width: 700px) {
+  @container pencil (min-width: 700px) {
     .bw-large-text [data-pencil-tools='named'] {
       grid-template-columns: repeat(8, minmax(0, 1fr));
     }

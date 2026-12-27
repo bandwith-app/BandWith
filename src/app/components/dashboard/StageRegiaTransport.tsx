@@ -10,7 +10,8 @@ import { haptic } from '@/lib/haptics';
 import { regiaTransport } from '@/lib/liveTransport';
 import { Pause, Square } from '@/app/components/icons';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { HoldButton, useJustBack, useNoStrayTaps } from './StageRegia';
+import { HoldButton, useJustBack } from './StageRegia';
+import { useNoStrayTaps } from './useNoStrayTaps';
 import { BAR_SIDE, StageV2Transport } from './StageV2';
 import type { StageSong } from './StageMode';
 

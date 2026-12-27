@@ -551,7 +551,7 @@ const basics: AreaText = {
             ["**{name} non ha risposto**", "Admin, per gli eventi della band nei prossimi 14 giorni", "**Apri** apre l’evento"],
             ["Ogni altro preventivo sotto **Tocca a te** in Preventivi: una domanda, una modifica che il cliente non sa, un gig con un’altra data o ora, un preventivo scaduto, un link disattivato, un saldo da chiedere", "Admin, con le stesse parole e lo stesso pulsante di Preventivi ([[quotes-overview]])", "Apre il preventivo"],
             ["**Inviato, non ancora aperto**, **Aperto, ancora nessuna risposta**", "Admin, quando un cliente non dice nulla da 3 giorni", "**Ricorda** apre il preventivo"],
-            ["**Da studiare: …**", "Chi ha note di prova aperte", "**Apri** apre la pagina del brano"],
+            ["**Da studiare**", "Chi ha note di prova aperte", "**Apri** apre la pagina del brano"],
           ],
         },
         {
@@ -707,12 +707,12 @@ const basics: AreaText = {
         { type: "p", text: "Una notifica da un’altra band ti chiede prima se vuoi cambiare band ([[several-bands]])." },
         {
           type: "list",
-          title: "Le notizie sui soldi hanno una scheda tutta loro (admin)",
+          title: "Un preventivo accettato ha una scheda tutta sua (admin)",
           items: [
-            "Quando un cliente accetta un preventivo, o un altro admin registra un pagamento, gli admin vedono una scheda color lime alla prossima apertura dell’app: **PREVENTIVO ACCETTATO** o **PAGAMENTO RICEVUTO**, che cosa è successo (per esempio “Emma Parker ha accettato il preventivo”), l’importo, il gig e il numero del preventivo.",
-            "Tocca **Apri il preventivo** (**Apri finanze** per un pagamento) per andarci subito, oppure **Più tardi** per chiudere la scheda e lasciare la notifica nell’elenco.",
+            "Quando un cliente accetta un preventivo, gli admin vedono una scheda color lime alla prossima apertura dell’app: **PREVENTIVO ACCETTATO**, che cosa è successo (per esempio “Emma Parker ha accettato il preventivo”), l’importo, il gig e il numero del preventivo.",
+            "Tocca **Apri il preventivo** per andarci subito, oppure **Più tardi** per chiudere la scheda e lasciare la notifica nell’elenco.",
             "Se sono più di una condividono un’unica scheda, **Mentre eri via**: tocca una riga per aprirla. Oltre le quattro, la scheda dice quante altre ce ne sono nelle notifiche.",
-            "Ogni scheda compare una volta sola per persona su ogni dispositivo, e non compare se hai già letto la notifica nell’elenco. Le notizie minori, come il cliente che apre il preventivo o manda un messaggio, restano solo nelle notifiche.",
+            "Ogni scheda compare una volta sola per persona su ogni dispositivo, e non compare se hai già letto la notifica nell’elenco. Le altre notizie, come il cliente che apre il preventivo o manda un messaggio, o un altro admin che registra un pagamento, restano solo nelle notifiche.",
           ],
         },
         {

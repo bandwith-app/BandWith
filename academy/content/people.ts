@@ -556,7 +556,7 @@ const people: AreaModule = {
             'Date, load-in, soundcheck, show, venue, city, role and **Fee offered**. The address appears after a yes.',
             'To answer: **I\'m in**, **Not sure yet** or **I can\'t**, with an optional message. Later, **Change your answer**.',
             'If the gig changed: **Something changed**, then **Still OK** or **I can\'t anymore**.',
-            'After a yes: **Open in Maps**, **Add to calendar**, **Google Calendar** and **Subscribe to my gigs**.',
+            'After a yes: **Directions**, **Add to calendar**, **Google Calendar** and **Subscribe to my gigs**.',
           ],
         },
         { type: 'p', text: 'Open requests come first; closed ones are under **Past and closed**. Requests show from 30 days ago on. The line at the top lists “Bands that call you as a sub”.' },

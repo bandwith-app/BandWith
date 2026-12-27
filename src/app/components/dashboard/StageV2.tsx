@@ -29,6 +29,7 @@ import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, useSimplifie
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { watchSize } from '@/lib/watchSize';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
+import { useNoStrayTaps } from './useNoStrayTaps';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -512,7 +513,12 @@ const StateButton: React.FC<{
       )}
     </span>
   );
-  const press = (fn: () => void) => () => {
+  // Following, Follow and Back share one place, and Back turns into Following by itself: the second tap of a double one, or
+  // one a moment late, never puts anyone on their own. (Play and Stop have their own rule, StageMode: at a gig Stop always answers.)
+  const noStray = useNoStrayTaps(['following', 'follow', 'back', 'alone'].includes(state.kind) ? state.kind : 'leads');
+  const press = (fn: () => void) => (e: React.MouseEvent) => {
+    noStray(e);
+    if (e.defaultPrevented) return;
     haptic.tap();
     fn();
   };
@@ -638,7 +644,7 @@ const StateButton: React.FC<{
   }
 };
 
-const BackNow: React.FC<{ until: number; onFollow: () => void; accent: string }> = ({ until, onFollow, accent }) => {
+const BackNow: React.FC<{ until: number; onFollow: (e: React.MouseEvent) => void; accent: string }> = ({ until, onFollow, accent }) => {
   const t = useT();
   const now = useNow(250);
   const seconds = peekSecondsLeft({ mode: 'peeking', until }, now);

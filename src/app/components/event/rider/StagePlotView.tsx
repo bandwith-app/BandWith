@@ -24,7 +24,8 @@ import {
 } from '@/lib/stagePlot';
 import { fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
 import { placePlotText, type Letter, type PlotMarkBox, type PlotTextPlaces, type Rect } from '@/lib/plotText';
-import { powerText, riserText } from '@/lib/showSchedule';
+import { watchSize } from '@/lib/watchSize';
+import { powerText, riserSize, riserText } from '@/lib/showSchedule';
 
 /** Width / depth of the drawn stage: wider stages draw wider, never too flat or too tall. */
 export function plotRatio(plot: StagePlot): number {
@@ -127,18 +128,12 @@ export const StagePlotView: React.FC<{
     const ruler = letters.current;
     const held = heldLetters.current;
     if (!el || !ruler || !held) return;
-    const read = () => {
+    return watchSize([el, ruler], () => {
       const letterOf = (e: HTMLElement): Letter => ({ width: e.offsetWidth / RULER.length, height: e.offsetHeight });
       const next = { width: el.clientWidth, height: el.clientHeight, letter: letterOf(ruler), held: letterOf(held) };
       if (!next.width || !next.letter.width) return;
       setMeasured((was) => (was && was.width === next.width && was.height === next.height && was.letter.width === next.letter.width ? was : next));
-    };
-    read();
-    if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(read);
-    watch.observe(el);
-    watch.observe(ruler);
-    return () => watch.disconnect();
+    });
   }, [size]);
   const places = useMemo<PlotTextPlaces | null>(
     () =>
@@ -162,9 +157,15 @@ export const StagePlotView: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps -- badgeOf reads inputs and mixes, listed
     [measured, size, plot, units, inputs, mixes, t],
   );
-  // What had no free place in the drawing is read under it: "KY Keys".
+  // What had no free place in the drawing is read under it: "KY Keys", "DI 18, 19", "2 × Power drop (2 × 20 A)".
   const under = places
-    ? [...new Set(plot.items.filter((i) => places.captions[i.id] === null).map((i) => [i.kind === 'player' ? i.code : i.kind === 'riser' ? '' : i.kind === 'iem' ? 'IEM' : kindName(i.kind, t), captionOf(i, units, t)].filter(Boolean).join(' ')))]
+    ? counted(
+        byKind(plot.items).flatMap((i) => {
+          const words = places.captions[i.id] === null;
+          const channels = places.badges[i.id] === null ? badgeOf(i) : '';
+          return words || channels ? [[underWords(i, units, t, words), channels].filter(Boolean).join(' ')] : [];
+        }),
+      )
     : [];
   const size2 = stageSizeIn(plot, units);
   const ratio = plotRatio(plot);
@@ -397,7 +398,7 @@ export const StagePlotView: React.FC<{
           {RULER}
         </span>
         {/* Risers first: they sit under the musicians on them. */}
-        {[...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser')).map((item) => (
+        {byKind(plot.items).map((item) => (
           <PlotMark
             key={item.id}
             item={item}
@@ -581,6 +582,24 @@ export const StagePlotView: React.FC<{
 
 const DIAMETER = { md: 44, sm: 34, xs: 18 } as const;
 
+/** Risers first. */
+const byKind = (items: PlotItem[]) => [...items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));
+
+/** An item of the list under the stage: what it is, with its own words when the drawing has no place for them. */
+const underWords = (item: PlotItem, units: StageUnits, t: ReturnType<typeof useT>, words: boolean): string => {
+  if (item.kind === 'riser') return [t('Riser'), riserSize(item, units)].filter(Boolean).join(' ');
+  if (item.kind === 'power') return `${t('Power drop')} (${powerCaption(item)})`;
+  const name = item.kind === 'player' ? item.code : item.kind === 'iem' ? 'IEM' : item.kind === 'di' ? 'DI' : kindName(item.kind, t);
+  return [name, words && item.label].filter(Boolean).join(' ');
+};
+
+/** Equal ones once, with how many they are. */
+const counted = (words: string[]): string[] =>
+  [...new Set(words)].map((w) => {
+    const n = words.filter((x) => x === w).length;
+    return n > 1 ? `${n} × ${w}` : w;
+  });
+
 const RULER = '0000000000';
 /** Codes and numbers are part of the drawing: with large text they grow as far as it holds them, the words are read under it. */
 const HELD = { '--held-size': '12px' } as React.CSSProperties;
@@ -714,7 +733,7 @@ const PlotMark: React.FC<{
   onKeyDown?: (e: React.KeyboardEvent) => void;
   onClick?: () => void;
   /** Where its number and its words have a free place, measured from the stage's corner; without it, under and beside the mark. */
-  at?: { from: Rect; badge?: Rect; caption?: Rect | null };
+  at?: { from: Rect; badge?: Rect | null; caption?: Rect | null };
 }> = ({ item, plot, units, channels, size, selected, lifted, onPointerDown, name, describedBy, onKeyDown, onClick, at }) => {
   const t = useT();
   const d = DIAMETER[size];
@@ -723,6 +742,7 @@ const PlotMark: React.FC<{
   const put = (r: Rect | null | undefined, border = 0): React.CSSProperties | undefined =>
     at && r ? { left: r.left - at.from.left - border, top: r.top - at.from.top - border, right: 'auto', bottom: 'auto', margin: 0, transform: 'none', translate: 'none' } : undefined;
   const read = at?.caption !== null;
+  const number = size !== 'xs' && at?.badge !== null ? channels : '';
   const control = name
     ? {
         role: 'button',
@@ -766,7 +786,7 @@ const PlotMark: React.FC<{
             {item.label}
           </span>
         )}
-        {channels && size !== 'xs' && <ChannelBadge channels={channels} style={put(at?.badge)} />}
+        {number && <ChannelBadge channels={number} style={put(at?.badge)} />}
       </div>
     );
   }
@@ -851,7 +871,7 @@ const PlotMark: React.FC<{
         {...control}
       >
         {size !== 'xs' && 'IEM'}
-        {channels && size !== 'xs' && <ChannelBadge channels={channels} side={mixBadgeSide(item)} style={put(at?.badge, 1.5)} />}
+        {number && <ChannelBadge channels={number} side={mixBadgeSide(item)} style={put(at?.badge, 1.5)} />}
         {caption(item.label ?? '', 1.5)}
       </span>
     );
@@ -881,7 +901,7 @@ const PlotMark: React.FC<{
         {...control}
       >
         {size !== 'xs' && 'DI'}
-        {channels && size !== 'xs' && <ChannelBadge channels={channels} style={put(at?.badge, 1.5)} />}
+        {number && <ChannelBadge channels={number} style={put(at?.badge, 1.5)} />}
       </span>
     );
   }
@@ -893,7 +913,7 @@ const PlotMark: React.FC<{
       onPointerDown={onPointerDown}
       {...control}
     >
-      {channels && size !== 'xs' && <ChannelBadge channels={channels} side={mixBadgeSide(item)} style={put(at?.badge, 1.5)} />}
+      {number && <ChannelBadge channels={number} side={mixBadgeSide(item)} style={put(at?.badge, 1.5)} />}
     </span>
   );
 };

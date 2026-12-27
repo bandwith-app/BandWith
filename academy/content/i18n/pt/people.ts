@@ -550,7 +550,7 @@ const people: AreaText = {
             'Data, montagem, passagem de som, show, local, cidade, função e **Cachê oferecido**. O endereço aparece depois de um sim.',
             'Para responder: **Estou dentro**, **Ainda não sei** ou **Não posso**, com uma mensagem opcional. Depois, **Mudar sua resposta**.',
             'Se o show mudou: **Algo mudou**, depois **Ainda posso** ou **Não posso mais**.',
-            'Depois de um sim: **Abrir no Mapas**, **Adicionar ao calendário**, **Google Agenda** e **Assinar meus shows**.',
+            'Depois de um sim: **Como chegar**, **Adicionar ao calendário**, **Google Agenda** e **Assinar meus shows**.',
           ],
         },
         { type: 'p', text: 'Os pedidos abertos vêm primeiro; os encerrados ficam em **Passados e encerrados**. Aparecem os pedidos dos últimos 30 dias em diante. A linha no alto lista as “Bandas que chamam você como substituto”.' },

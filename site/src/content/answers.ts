@@ -217,7 +217,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'How do I send our rider to the venue?',
-      a: 'Tap Share link with the venue, or PDF for a file. The venue opens the rider in a browser with no account: the gig’s times, the stage plot, the input list and who brings what, never the client or any fee.',
+      a: 'Tap Share link, or Share rider PDF for a file. The venue opens the rider in a browser with no account: the gig’s times, the stage plot, the input list and who brings what, never the client or any fee.',
     },
     {
       q: 'What if the rider changes after we sent it?',

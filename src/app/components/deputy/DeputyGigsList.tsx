@@ -18,6 +18,7 @@ import { addressWithoutCity } from '@/lib/eventAddress';
 import { deputyCalendarUrl, GIG_LABELS, googleCalendarUrl } from '@/lib/deputyCalendar';
 import { googleSubscribeUrl, opensWebcal, webcalUrl } from '@/lib/memberCalendar';
 import { openExternal } from '@/lib/nativeFiles';
+import { mapsUrls } from '@/app/components/ui/MapsLink';
 import {
   answerDeputyGig,
   type DeputyAnswer,
@@ -197,7 +198,7 @@ export const DeputyGigCard: React.FC<{
   if (gig.fee != null && !rehearsal) rows.push([t('Fee offered'), money(gig.fee, gig.currency), null]);
 
   const place = [gig.venue_name, address, gig.venue_city].filter(Boolean).join(', ');
-  const openMaps = () => void openExternal(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`);
+  const openMaps = () => void openExternal(mapsUrls(place).google);
   const confirmed = gig.status === 'available' && !gig.closed;
   const calendarGig = gig.event_date
     ? {

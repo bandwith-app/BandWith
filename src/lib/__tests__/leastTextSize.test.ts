@@ -36,6 +36,22 @@ export function smallSizes(source: string): string[] {
   return found.filter((m) => Number(m[1]) > 0 && Number(m[1]) < LEAST).map((m) => m[0]);
 }
 
+/** The style sheets too, read from the disk (a sheet imported as text comes empty here). */
+const FS = 'node:fs';
+async function sheets(): Promise<Record<string, string>> {
+  const { readFileSync, readdirSync } = (await import(/* @vite-ignore */ FS)) as {
+    readFileSync: (p: string, enc: 'utf8') => string;
+    readdirSync: (p: string, o: { recursive: true }) => string[];
+  };
+  return Object.fromEntries(readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => [f, readFileSync(`src/${f}`, 'utf8')]));
+}
+/** `large-text.css`: its sizes are multiplied by the text size the person asked for (`--bw-text-scale`), so 11 px is 14 and more. */
+const MULTIPLIED = ['styles/large-text.css'];
+export const smallInSheet = (css: string): string[] =>
+  [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(?:^|[\s;{])(?:font-size|font|--held-size)\s*:\s*([^;}]*)/g)]
+    .filter((m) => [...m[1].split('/')[0].matchAll(/(?<![\w.-])(\d+(?:\.\d+)?)px/g)].some((n) => Number(n[1]) > 0 && Number(n[1]) < LEAST))
+    .map((m) => m[0].trim());
+
 describe('no words under 12 px', () => {
   it('the guard sees a small size however it is written', () => {
     expect(smallSizes(`<p className="text-[9px] max-[350px]:text-[8.5px]" />`)).toHaveLength(2);
@@ -54,6 +70,14 @@ describe('no words under 12 px', () => {
       if (small.length > (FINE[file]?.count ?? 0)) off.push(`${file}: ${small.join(', ')}`);
     }
     expect(Object.keys(SOURCES).length).toBeGreaterThan(300);
+    expect(off).toEqual([]);
+  });
+
+  it('every style sheet', async () => {
+    expect(smallInSheet(`.a { font-size: 9px; } .b { font: 600 11px/1 monospace } /* font-size: 8px */ .c { font: 600 13px/11px x; line-height: 10px; }`)).toHaveLength(2);
+    const all = await sheets();
+    expect(Object.keys(all).length).toBeGreaterThan(5);
+    const off = Object.entries(all).filter(([f]) => !MULTIPLIED.includes(f)).flatMap(([f, css]) => smallInSheet(css).map((s) => `${f}: ${s}`));
     expect(off).toEqual([]);
   });
 

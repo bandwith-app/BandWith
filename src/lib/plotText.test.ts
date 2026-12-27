@@ -29,11 +29,11 @@ describe('the words of a drawn stage', () => {
   it.each([[256, 34], [326, 34], [600, 44], [900, 44]])('nothing is over anything else on a stage %i px wide', (W, d) => {
     const { marks, stage } = band(W, d);
     const { badges, captions } = placePlotText(marks, stage, LETTER);
-    const words = [...Object.values(captions).filter((r): r is Rect => !!r), ...Object.values(badges)];
+    const words = [...Object.values(captions), ...Object.values(badges)].filter((r): r is Rect => !!r);
     const off: string[] = [];
     words.forEach((a, i) => words.slice(i + 1).forEach((b) => hit(a, b) && off.push(JSON.stringify([a, b]))));
     for (const [id, r] of Object.entries(captions)) for (const m of marks) if (r && m.kind !== 'riser' && hit(r, m.box)) off.push(`${id} over ${m.id}`);
-    for (const [id, r] of Object.entries(badges)) for (const m of marks) if (m.kind !== 'riser' && m.id !== id && hit(r, m.box)) off.push(`${id}'s number over ${m.id}`);
+    for (const [id, r] of Object.entries(badges)) for (const m of marks) if (m.kind !== 'riser' && m.id !== id && r && hit(r, m.box)) off.push(`${id}'s number over ${m.id}`);
     expect(off).toEqual([]);
     expect(words.every((r) => r.left >= 0 && r.left + r.width <= stage.width)).toBe(true);
   });
@@ -45,5 +45,76 @@ describe('the words of a drawn stage', () => {
     tight.marks.find((m) => m.id === 'vx')!.caption = 'Lead vocals and the acoustic guitar';
     const { captions } = placePlotText(tight.marks, tight.stage, LETTER);
     expect(['dr', 'bs', 'gt', 'ky', 'vx'].map((id) => captions[id])).toEqual([null, null, null, null, null]);
+  });
+});
+
+/** The most a band usually draws: seven players, monitors, packs, stands, power and 20 channels, on 7.3 × 4.9 m. */
+type Sizes = Record<'player' | 'wedge' | 'di' | 'iem' | 'power' | 'stand' | 'speaker', [number, number]>;
+const fullBand = (W: number, size: Sizes): { marks: PlotMarkBox[]; stage: { width: number; height: number } } => {
+  const H = (W * 4.9) / 7.3;
+  const at = (id: string, kind: keyof Sizes, x: number, y: number, badge?: string): PlotMarkBox => {
+    const [w, h] = size[kind];
+    return { id, kind, box: { left: x * W - w / 2, top: y * H - h / 2, width: w, height: h }, badge, side: kind === 'wedge' || kind === 'iem' ? (x < 0.5 ? 'left' : 'right') : undefined };
+  };
+  return {
+    stage: { width: W, height: H },
+    marks: [
+      at('dr', 'player', 0.5, 0.22, '1–7, 20'),
+      at('bs', 'player', 0.24, 0.3, '8, 9'),
+      at('ky', 'player', 0.12, 0.56, '12, 13, 17'),
+      at('gt', 'player', 0.76, 0.3, '10, 11'),
+      at('sx', 'player', 0.88, 0.56, '14'),
+      at('bv', 'player', 0.68, 0.68, '16'),
+      at('vx', 'player', 0.42, 0.68, '15'),
+      at('w1', 'wedge', 0.42, 0.92, 'M1'),
+      at('w2', 'wedge', 0.68, 0.92, 'M2'),
+      at('w3', 'wedge', 0.14, 0.82, 'M3'),
+      at('di', 'di', 0.27, 0.6, '18, 19'),
+      at('s1', 'speaker', 0.03, 0.9),
+      at('s2', 'speaker', 0.97, 0.9),
+      at('p1', 'power', 0.08, 0.08),
+      at('p2', 'power', 0.92, 0.08),
+      at('i1', 'iem', 0.66, 0.14, 'M4'),
+      at('t1', 'stand', 0.55, 0.8),
+    ],
+  };
+};
+/** The marks as the app and as the client's rider page draw them on a phone, and their letters at 100% and 120%. */
+const APP: Sizes = { player: [34, 34], wedge: [22, 10], di: [22, 16], iem: [28, 16], power: [18, 18], stand: [18, 18], speaker: [12, 33.6] };
+const PAGE: Sizes = { player: [34, 34], wedge: [28, 13], di: [22, 17], iem: [30, 17], power: [18, 18], stand: [16, 16], speaker: [14, 40] };
+const WIDTHS = [252, 262, 272, 282, 292, 302, 310, 326, 360, 430, 520, 712];
+
+/** By more than a hair's breadth. */
+const covers = (a: Rect, b: Rect) =>
+  Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left) > 1 && Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > 1;
+
+describe('the numbers of a full stage on a narrow phone', () => {
+  it.each([
+    ['the app', APP, { width: 7.44, height: 14 }, 1],
+    ['the app, larger text', APP, { width: 8.9, height: 17 }, 2],
+    ['the client’s page', PAGE, { width: 7, height: 16 }, 1],
+  ] as const)('%s: none is over another, nor over somebody else’s mark', (_, sizes, letter, mostUnder) => {
+    const off: string[] = [];
+    for (const W of WIDTHS) {
+      const { marks, stage } = fullBand(W, sizes);
+      const { badges } = placePlotText(marks, stage, LETTER, letter);
+      const shown = marks.filter((m) => badges[m.id]);
+      shown.forEach((m, i) => {
+        for (const x of marks) if (x.id !== m.id && covers(badges[m.id]!, x.box)) off.push(`${W}: ${m.id} over ${x.id}`);
+        for (const x of shown.slice(i + 1)) if (covers(badges[m.id]!, badges[x.id]!)) off.push(`${W}: ${m.id} and ${x.id}`);
+      });
+      const under = marks.filter((m) => m.badge && !badges[m.id]).map((m) => m.id);
+      // The drawing keeps nearly all of them, and every monitor's mix.
+      if (under.length > (W < 400 ? mostUnder : 0) || marks.some((m) => m.badge?.startsWith('M') && !badges[m.id])) off.push(`${W}: under the drawing ${under.join(', ')}`);
+    }
+    expect(off).toEqual([]);
+  });
+
+  it('with no free place left a channel goes under the drawing, the DI box first; a monitor’s mix stays', () => {
+    const mark = (id: string, kind: PlotMarkBox['kind'], left: number, top: number, badge: string, side?: 'left'): PlotMarkBox => ({ id, kind, box: { left, top, width: 22, height: 16 }, badge, side });
+    const marks = [mark('w', 'wedge', 2, 2, 'M1', 'left'), mark('di', 'di', 26, 2, '18, 19'), mark('p', 'player', 50, 2, '3')];
+    const { badges } = placePlotText(marks, { width: 74, height: 20 }, LETTER);
+    expect(badges.w).not.toBeNull();
+    expect(badges.di).toBeNull();
   });
 });
