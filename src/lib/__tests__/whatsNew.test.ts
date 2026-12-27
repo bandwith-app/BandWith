@@ -28,16 +28,18 @@ const LIVE = RELEASES.find((r) => r.id === '2026-12-live-v2')!;
 const BEFORE = RELEASES.find((r) => r.id === '2026-12-no-signal')!;
 /** 1.1.0, out since Dec 23: the last release with a "New" badge (Add song). */
 const TODOS = RELEASES.find((r) => r.id === '2026-12-todos-gear')!;
-const NOW = Date.parse('2026-12-10T12:00:00Z');
+const NOW = Date.parse('2027-01-03T12:00:00Z');
 const OLD = '2026-10-01T10:00:00Z';
-const FRESH = '2026-12-09T10:00:00Z';
+/** Made after 2.0 came out: it never had the old version. */
+const FRESH = '2027-01-02T10:00:00Z';
 
 beforeEach(() => localStorage.clear());
 
 describe('who gets What\'s new', () => {
-  it('an account from before the release: yes; one made this week (it gets the tour): no', () => {
+  it('an account from before the release: yes; one made after it (it gets the tour): no, not even weeks later', () => {
     expect(isExistingAccount(OLD, CURRENT, NOW)).toBe(true);
     expect(isExistingAccount(FRESH, CURRENT, NOW)).toBe(false);
+    expect(isExistingAccount(FRESH, CURRENT, Date.parse('2027-02-20T12:00:00Z'))).toBe(false);
     expect(isExistingAccount(null, CURRENT, NOW)).toBe(false);
   });
 

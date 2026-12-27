@@ -129,7 +129,7 @@ export const RELEASES: WhatsNewRelease[] = [
   {
     // App 2.0: everything people on 1.1.0 haven't seen (1.2.0 never came out alone).
     id: '2027-01-app-2',
-    shippedAt: null,
+    shippedAt: '2026-12-28',
     items: [
       {
         id: 'new-look',
