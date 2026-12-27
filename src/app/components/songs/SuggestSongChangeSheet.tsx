@@ -362,6 +362,9 @@ export const SuggestSongChangeSheet: React.FC = () => {
         <p className="bw-body-sm text-muted-foreground">
           {t('The band’s song stays the same for everyone until the admin accepts your suggestion.')}
         </p>
+        {/* Sent: the form, back to the song as it is, would look like the words had been lost. */}
+        {!sent && (
+        <>
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('What do you want to suggest?')}>
           <Selector size="md" selected={mode === 'text'} onClick={() => setMode('text')}>
             {tabLabel(t('Lyrics or chords'), 'text')}
@@ -445,6 +448,8 @@ export const SuggestSongChangeSheet: React.FC = () => {
           </label>
         )}
         {error && <FormError>{error}</FormError>}
+        </>
+        )}
       </div>
       {asking && (
       <BwSheet

@@ -161,6 +161,15 @@ describe('SongPage (Part U · U2.4)', () => {
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toContain('Score');
   });
 
+  it('Files with nothing in them say what goes there', () => {
+    const words = 'A recording, a score, or a link: here for the whole band.';
+    render(<SongPage {...props({ song: { ...song, audio_url: null, chart_url: null, youtube_url: null, spotify_id: null } as unknown as Song })} />);
+    expect(screen.getByText(words)).toBeTruthy();
+    cleanup();
+    render(<SongPage {...props()} />);
+    expect(screen.queryByText(words)).toBeNull();
+  });
+
   it('Files: a picture score shows its preview (case 45)', async () => {
     const files = await import('@/lib/services/songFiles');
     const spy = vi.spyOn(files, 'resolveSongFileUrl').mockResolvedValue('https://files.example/harbor-lights.png');

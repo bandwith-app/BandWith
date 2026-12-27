@@ -197,6 +197,16 @@ describe('landOn', () => {
     });
   });
 
+  it('the keyboard put away by hand stays away: the field doesn’t take the focus again', async () => {
+    row().outerHTML = '<textarea data-row></textarea>';
+    stop = landOn(() => body, 'timing');
+    await tick(100);
+    expect(document.activeElement).toBe(row());
+    row().blur();
+    await tick(500);
+    expect(document.activeElement).toBe(document.body);
+  });
+
   // From "Ready for Live": its sheet closes, the editor opens, and on a slow device both move the focus late.
   describe('the app moves the focus itself', () => {
     const other = () => body.querySelector<HTMLButtonElement>('[data-other]')!;

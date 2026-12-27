@@ -115,6 +115,14 @@ describe('verses and choruses', () => {
 
 /* The independent review of 12-22: words that were lost, names that were wrong. */
 describe('words that only look like something else', () => {
+  it('the title alone over the first section goes, with the artist under it too; over words that have no sections it may be sung', () => {
+    const sheet = '[Verse 1]\nG          D\nFolded in the rain\n\n[Chorus]\nC\nPaper boats go by';
+    expect(cleanPastedLyrics(`Paper Boats\n${sheet}`, SONG)).toEqual({ text: sheet, removed: ['Paper Boats'] });
+    expect(cleanPastedLyrics(`PAPER BOATS\n\nby The Test Band\n\n${sheet}`, SONG)).toEqual({ text: sheet, removed: ['PAPER BOATS', 'by The Test Band'] });
+    expect(cleanPastedLyrics(`Paper Boats\nFolded in the rain\n${sheet}`, SONG).text).toContain('Paper Boats\nFolded in the rain');
+    expect(cleanPastedLyrics('Paper Boats\nFolded in the rain', SONG).text).toBe('Paper Boats\nFolded in the rain');
+  });
+
   it('"Di notte" in a song called Notte is sung; "Testo di Notte" is the page’s title', () => {
     const words = 'Di notte\nLa luna sale piano\n\nResta qui\nFino a domani';
     expect(cleanPastedLyrics(words, { title: 'Notte', artist: 'Ana Ruiz' }).text).toContain('Di notte');
