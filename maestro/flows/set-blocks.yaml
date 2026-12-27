@@ -33,8 +33,14 @@ tags: [ios, android]
 - scrollUntilVisible:
     element: "(?i)add songs to set 2"
     timeout: 40000
-- assertVisible: "(?i)add songs to set 1"
 - takeScreenshot: set-blocks-gig
+# The setlist is longer than the sheet: back up to Set 1's own button, or the
+# tap lands over the sheet and closes it.
+- scrollUntilVisible:
+    element: "(?i)add songs to set 1"
+    direction: UP
+    timeout: 40000
+    centerElement: true
 # Set 1's picker: Ain't No Mountain High Enough (first in the library) is in Set 2.
 - tapOn: "(?i)add songs to set 1"
 - assertVisible: "(?i)add songs"
