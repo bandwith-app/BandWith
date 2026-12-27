@@ -86,6 +86,18 @@ describe('Live and the stage manager’s screen are one stage', () => {
     expect(manager.options).toEqual(band.options);
   });
 
+  // The Duo as a laptop and as a book, seen Dec 27: "SUPERSTITIO / N" beside a wide button.
+  it('the way back never takes the name’s room: beside it, where it is narrow, the arrow alone', () => {
+    Object.assign(window, { innerWidth: 1180, innerHeight: 820 });
+    localStorage.setItem('bw-regia-full-v1', '1');
+    render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={live} regia={regia} onClose={vi.fn()} />);
+    const head = document.querySelector<HTMLElement>('[data-regia-title]')!;
+    expect(head.className).toContain('@container');
+    const back = within(head).getByRole('button', { name: 'Back to Live' });
+    expect(within(back).getByText('Back to Live').className).toContain('@max-[680px]:hidden');
+    expect(back.className).toMatch(/min-w-11.*min-h-11/);
+  });
+
   it('no size and no button shape of its own in the stage manager’s files', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
     for (const f of ['StageRegia', 'StageRegiaFull', 'StageRegiaTransport']) {

@@ -11,7 +11,7 @@ import { stepOver } from '@/lib/stageLive';
 import { useSystemBack, isEditableTarget } from '@/lib/backStack';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { liveLayout, lyricColumns } from '@/lib/liveLayout';
-import { availableViews, normalizeLyrics, resolveView, SONG_VIEWS, type SongView } from '@/lib/songFormat';
+import { availableViews, hasSomethingToRead, normalizeLyrics, resolveView, SONG_VIEWS, type SongView } from '@/lib/songFormat';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
@@ -22,6 +22,7 @@ import { outputSays, RegiaMessages, RegiaOptionsEntry, RegiaPlayPrevious, regiaR
 import { regiaHere, RegiaTransport, type RegiaSync } from './StageRegiaTransport';
 import { watchSize } from '@/lib/watchSize';
 import { QuietLiveRow } from './QuietLive';
+import { CountInAhead } from './StageCountIn';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
 import { StageV2Options, StageV2Strip, useSideways, useSongFacts, type OptionsSheetProps, type StripStatus, type V2View } from './StageV2';
@@ -371,7 +372,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   );
 
   const cueLine = cued ? (
-    <p role="status" className="bw-body-md text-white/80 shrink-0">
+    <p role="status" className="w-full shrink-0 bw-body-md text-white/80 [overflow-wrap:anywhere]">
       {t('The band still sees {title}. Play in sync sends everyone here.', { title: onAirSong?.title ?? '' })}
     </p>
   ) : null;
@@ -444,7 +445,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   );
   // Live's title, and on its right the way back (Live has none there: it is left once, at the end of the night).
   const titleRow = (
-    <div className="bw-regia-head flex items-start gap-3 min-w-0 shrink-0">
+    <div data-regia-title className="@container bw-regia-head flex items-start gap-3 min-w-0 shrink-0">
       <StageV2TitleRow songs={songs} index={shownIndex} leader status={state} accent={accent} offline={saidOffline} facts={facts} skipped={skipped} className="flex-1" />
       <BackToLive onPress={leave} />
     </div>
@@ -514,6 +515,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         zIndex={188}
       />
       {sheetUp}
+      {/* As in Live: the count has its room from the start, so Play moves no word. */}
+      {sync && !(sideways && layout !== 'deck') && !!shown.bpm && hasSomethingToRead(shown) && <CountInAhead />}
     </>
   );
 
@@ -631,13 +634,13 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   return createPortal(layer, document.body);
 };
 
-/** Out of the stage manager's screen, in words where there is room for them. */
+/** Out of the stage manager's screen, in words where there is room for them: beside a name on the Duo's half, the arrow alone, as on a phone (the name keeps its room). */
 const BackToLive: React.FC<{ onPress: () => void }> = ({ onPress }) => {
   const t = useT();
   return (
-    <button type="button" onClick={onPress} className="shrink-0 min-h-11 flex items-center gap-2 px-4 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap" style={MONO}>
+    <button type="button" onClick={onPress} aria-label={t('Back to Live')} className="shrink-0 min-w-11 min-h-11 flex items-center justify-center gap-2 px-4 @max-[680px]:px-0 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap" style={MONO}>
       <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden />
-      {t('Back to Live')}
+      <span className="@max-[680px]:hidden">{t('Back to Live')}</span>
     </button>
   );
 };

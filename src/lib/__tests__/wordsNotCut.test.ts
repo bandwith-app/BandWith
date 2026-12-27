@@ -136,7 +136,9 @@ describe('words that are never cut', () => {
     expect(read('StageRegiaFull')).toContain('<StageV2Options');
     expect(read('StageRegiaFull')).not.toMatch(/SegmentedTabs|Song view/);
     const group = read('StageV2').match(/data-v2-views[\s\S]*?<\/div>/)![0];
-    expect(group).toContain('minmax(0, 1fr)');
+    // Equal, and never narrower than its longest word: "AKKORDCHART" ran 9 px out of its button at 320 and 360 px.
+    expect(group).toContain('flex-1 basis-0 min-w-min');
+    expect(group).toContain('flex-wrap');
     expect(group).not.toMatch(/truncate|whitespace-nowrap|text-\[/);
   });
   it('large text, small phone: room for a word before it gets smaller', async () => {

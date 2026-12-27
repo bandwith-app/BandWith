@@ -160,6 +160,14 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     expect(within(layer()).getByRole('button', { name: /^Stop · / })).toBeTruthy();
   });
 
+  // The Duo as a laptop, seen Dec 27: Play pushed the words 84 px down.
+  it('the count has its room before Play, as in Live: only for a song that is counted in', () => {
+    stage(regia(), live(null).controls);
+    expect(document.querySelectorAll('[data-countin-ahead]')).toHaveLength(1);
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Coney Island Nights' }));
+    expect(document.querySelector('[data-countin-ahead]')).toBeNull();
+  });
+
   // The count-in strip has no Stop of its own while this one is on screen (StageCountIn).
   it('in the count-in its Stop is the count\'s, as Live\'s; not while it says "Loading…" and does nothing', () => {
     const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;

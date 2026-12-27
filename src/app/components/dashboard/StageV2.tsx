@@ -235,7 +235,7 @@ export const StageV2Strip: React.FC<{
               offline={!!offline}
               lit={status ? status.lit : leader || mode === 'following' || !mode}
               accent={accent}
-              whole={sideways}
+              whole={sideways || !!status?.elsewhere}
             />
             {/* The title has priority: up to two lines; in a narrow strip (under 320 px, the
                 closed Duo on its side) the number goes above it so the title gets the width,
@@ -753,7 +753,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
       <div data-v2-options-sheet className="flex flex-col gap-1 text-white">
         {regiaBlock}
         {views.length > 1 && (
-          <div role="radiogroup" aria-label={t('Song view')} data-v2-views className="grid gap-1 p-1 rounded-[20px] bg-white/5" style={{ gridTemplateColumns: `repeat(${views.length}, minmax(0, 1fr))` }}>
+          <div role="radiogroup" aria-label={t('Song view')} data-v2-views className="flex flex-wrap gap-1 p-1 rounded-[20px] bg-white/5">
             {views.map((v) => (
               <button
                 key={v}
@@ -764,7 +764,8 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
                   haptic.tap();
                   p.onView(v);
                 }}
-                className={cn('min-h-14 rounded-[16px] bw-label-xs px-1', p.view === v ? 'bg-white text-black' : 'text-white/70')}
+                // The same width each, never narrower than its longest word ("AKKORDCHART" on a 320 px phone): then the last ones go on a second row.
+                className={cn('flex-1 basis-0 min-w-min min-h-14 rounded-[16px] bw-label-xs px-1', p.view === v ? 'bg-white text-black' : 'text-white/70')}
                 style={MONO}
               >
                 {viewLabel(v)}

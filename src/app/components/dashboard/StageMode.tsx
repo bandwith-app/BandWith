@@ -2415,7 +2415,8 @@ export const StageMode: React.FC<StageModeProps> = ({
           onStop={countUi.stop}
           // No lyrics or chart to read, or the floor wedge showing "Chorus in 4" instead of them.
           roomy={(!!countSong && !hasSomethingToRead(countSong)) || (laptop && !live.v2 && !regiaFull && (follow.active || !showLyrics))}
-          over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : live.v2 && sideways && !laptop && !regiaFull ? '[data-v2-strip]' : v2Layout === 'rail' && !regiaFull ? '[data-v2-title-row]' : undefined}
+          // The stage manager's screen: the same places on its own copy of them.
+          over={regiaFull ? (laptop ? undefined : sideways ? '[data-regia-full] [data-v2-strip]' : v2Layout === 'rail' ? '[data-regia-title]' : undefined) : songOnly && !laptop ? '.bw-song-only > div' : live.v2 && sideways && !laptop ? '[data-v2-strip]' : v2Layout === 'rail' ? '[data-v2-title-row]' : undefined}
           aside={!songOnly}
           firstChord={countFirst}
         />
