@@ -60,8 +60,8 @@
 -- Deposit $800 received, the price put to $500, "the client paid $500" (338's kept_amount), the price back to $900: the app
 -- asks $400, and 264's bw_quote_balance_publish_checked still counted the $800 and refused every send ("the quote
 -- changed"). It counts what the app counts now: the smaller of the two, while the gig isn't marked paid (it asks nothing
--- of a paid one). The client's page says that deposit too (187's bw_quote_link_view), not on a gig marked paid or
--- called off, where kept_amount answers another question. One line in each.
+-- of a paid one). The client's page says that deposit too (187's bw_quote_link_view), also once the gig is marked
+-- paid, but not on one called off, where kept_amount is what the band kept. One line in each.
 --
 -- Additive: no row changed. Rights: the four of point 4 taken away, one new function given to signed-in users. Idempotent. Needs 044, 185, 187, 264, 266, 285, 292, 293, 338, 339 and 341.
 -- Run 187, 264, 266 or 292 again: run 342 again.
@@ -368,7 +368,7 @@ VALUES
   ('public.bw_quote_link_view(text)',
    $w$    'deposit_paid_amount', CASE WHEN v_show_deposit THEN v_link.deposit_received_amount END,$w$,
    $n$    'deposit_paid_amount', CASE WHEN v_show_deposit THEN least(v_link.deposit_received_amount, (SELECT round(e.kept_amount, 2) FROM public.events e
-      WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND v_gig_paid <> 'paid' AND v_gig_status NOT IN ('cancelled', 'canceled'))) END, -- 342$n$)
+      WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND v_gig_status NOT IN ('cancelled', 'canceled'))) END, -- 342$n$)
 $l$;
 REVOKE ALL ON FUNCTION public.bw_342_lines() FROM PUBLIC, anon, authenticated;
 
