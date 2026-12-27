@@ -68,7 +68,7 @@ export function featurePage(slug: string) {
   const steps = P.flow.steps.map((s, i) => ({ ...s, ...(RG[`${slug}/${i}`] ?? {}) }));
   const demo = P.demo ? DEMOS[P.demo.kind]?.() : '';
   return `
-<section class="hero fh" id="top"><canvas id="gl" aria-hidden="true"></canvas><div class="ht"><a class="back" href="/app/"><i data-i="left"></i>The app</a>
+<section class="hero fh" id="top"><canvas id="gl" aria-hidden="true"></canvas><div class="ht"><a class="back" href="/app/"><i data-i="left"></i>Features</a>
   <h1>${P.hero.heading.lines.map((l, i) => `<span class="l${i ? ' w' : ''}"><b>${esc(l)}</b></span>`).join(' ')}</h1></div>
   <div class="say"><p>${esc(P.hero.lead)}</p><div class="cta">${demo ? `<a class="btn big" href="#try"><span>Try it here</span><i data-i="down"></i></a>` : `<a class="btn big" href="#how"><span>See how it works</span><i data-i="down"></i></a>`}<a class="btn big g" href="${signupUrl('site-hero')}" data-web-cta><span>Start free</span></a></div>${viaWeb('site-hero')}</div>
 </section>
