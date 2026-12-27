@@ -217,7 +217,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
   
   useEffect(() => {
     if (chatSearch.length < 2) {
+      // The same words typed again are searched again.
       setSearchResults([]);
+      setSearchedFor('');
       setShowSearchResults(false);
       return;
     }

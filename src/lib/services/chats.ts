@@ -15,7 +15,7 @@ import { clearedAtByChat, visibleAfterClear } from '@/lib/chatSearch';
 import { attachReplies, replyTargetIds, type ReplyTarget } from '@/lib/chatMessages';
 import type { ChatEventInfo } from '@/lib/chatEventLook';
 import { hasBlockedWord } from '@/lib/chatWords';
-import { fetchBlockedIds } from '@/lib/blockedPeople';
+import { blockedIdsHere, fetchBlockedIds, withoutBlocked } from '@/lib/blockedPeople';
 
 /**
  * The database has no such function yet (migration not applied): use the
@@ -1791,13 +1791,14 @@ const byName = (chats: ChatWithDetails[], query: string): SearchResult[] =>
 const searchKept = async (query: string, limit: number): Promise<SearchResult[]> => {
   const me = deviceAccount();
   if (!me) return [];
-  const chats = (await getOfflineItem<ChatWithDetails[]>(getCacheKey(me, undefined, 'chats_list')).catch(() => null)) ?? [];
+  const blocked = await blockedIdsHere(me);
+  const chats = withoutBlocked((await getOfflineItem<ChatWithDetails[]>(getCacheKey(me, undefined, 'chats_list')).catch(() => null)) ?? [], me, blocked);
   const clearedAt = clearedAtByChat(chats, me);
   const q = query.toLowerCase();
   const found = await Promise.all(
     chats.map(async (chat) =>
       ((await readCopy<Message[]>(`chat:${chat.id}`, null))?.value ?? [])
-        .filter((m) => !m.deleted && m.content?.toLowerCase().includes(q) && visibleAfterClear(m.created_at, clearedAt.get(chat.id)))
+        .filter((m) => !m.deleted && !(m.sender_id && blocked.has(m.sender_id)) && m.content?.toLowerCase().includes(q) && visibleAfterClear(m.created_at, clearedAt.get(chat.id)))
         .map((m) => {
           const sender = (m as { sender?: { full_name?: string | null; email?: string | null } }).sender;
           return asResult(m, chat, me, () => (sender ? personName(sender, t('Unknown')) : undefined));

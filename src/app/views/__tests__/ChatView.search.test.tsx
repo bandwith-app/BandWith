@@ -94,6 +94,20 @@ describe('the chat search', () => {
     await waitFor(() => expect(noMatch()).toBe('No chats or messages match.'));
   });
 
+  it('typed, cleared and typed again: the old answer doesn’t come first', async () => {
+    const page = render(ui('capo'));
+    await waitFor(() => expect(noMatch()).toBe('No chats or messages match.'));
+    page.rerender(ui(''));
+    let land!: (v: unknown) => void;
+    search.mockReturnValueOnce(new Promise((r) => { land = r; }));
+    page.rerender(ui('capo'));
+    expect(noMatch()).toBeNull();
+    await answered(2);
+    expect(noMatch()).toBeNull();
+    await act(async () => land({ data: [FOUND], error: null }));
+    expect(screen.getByText('Bring the capo')).toBeTruthy();
+  });
+
   it('the answer to words typed before never stands for these', async () => {
     let late!: (v: unknown) => void;
     search.mockReturnValueOnce(new Promise((r) => { late = r; }));

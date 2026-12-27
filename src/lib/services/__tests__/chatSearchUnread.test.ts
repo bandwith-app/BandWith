@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { keptStore } from '@/lib/offline/__tests__/keptStore';
 vi.mock('@/lib/offline/storage', async () => (await import('@/lib/offline/__tests__/keptStore')).storageMock());
 
-const server = vi.hoisted(() => ({ tables: {} as Record<string, unknown[]>, fail: {} as Record<string, unknown> }));
+const server = vi.hoisted(() => ({ tables: {} as Record<string, unknown[]>, fail: {} as Record<string, unknown>, rpc: [] as unknown[] }));
 vi.mock('@/lib/supabase', () => {
   const from = (table: string) => {
     let one = false;
@@ -23,9 +23,10 @@ vi.mock('@/lib/supabase', () => {
     return chain;
   };
   const getUser = async () => (server.fail.all ? { data: { user: null }, error: server.fail.all } : { data: { user: { id: 'me' } }, error: null });
-  return { supabase: { from, rpc: async () => ({ data: [], error: null }), auth: { getUser, getSession: async () => ({ data: { session: null } }) } }, isDemoMode: false, getSafeUser: getUser };
+  return { supabase: { from, rpc: async () => (server.fail.all ? { data: null, error: server.fail.all } : { data: server.rpc, error: null }), auth: { getUser, getSession: async () => ({ data: { session: null } }) } }, isDemoMode: false, getSafeUser: getUser };
 });
 import { searchChatsAndMessages } from '../chats';
+import { fetchBlockedIds } from '@/lib/blockedPeople';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 
 const NO_SIGNAL = { message: 'TypeError: Failed to fetch', code: '' };
@@ -45,6 +46,7 @@ beforeEach(() => {
   keptStore.clear();
   server.tables = {};
   server.fail = {};
+  server.rpc = [];
   setDeviceAccount('me');
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -88,6 +90,22 @@ describe('searchChatsAndMessages', () => {
     server.fail = { all: NO_SIGNAL };
     online(false);
     expect((await searchChatsAndMessages('capo')).data.map((r) => r.message_id)).toEqual(['here']);
+  });
+
+  it('never what somebody I blocked wrote, nor their direct chat, also after the app was closed', async () => {
+    keep([
+      { id: 'c1', name: 'Velvet Static', type: 'band', participants: [person('me'), person('marta')] },
+      { id: 'dm', name: 'Capo Marta', type: 'direct', participants: [person('me'), person('marta')] },
+    ], { c1: [message('hers', 'capo'), message('theirs', 'capo', { sender_id: 'dana' })], dm: [message('dm1', 'capo', { chat_id: 'dm' })] });
+    // Read online once, then the app starts again with no signal: only the disk knows.
+    server.rpc = [{ user_id: 'marta', full_name: 'Marta C.', avatar_url: null }];
+    await fetchBlockedIds('me');
+    await new Promise((r) => setTimeout(r, 0));
+    setDeviceAccount('someone');
+    setDeviceAccount('me');
+    server.fail = { all: NO_SIGNAL };
+    online(false);
+    expect((await searchChatsAndMessages('capo')).data.map((r) => r.message_id ?? r.chat_id)).toEqual(['theirs']);
   });
 
   it('everything answered: no error', async () => {

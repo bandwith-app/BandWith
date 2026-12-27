@@ -9659,6 +9659,8 @@ const dict: Dictionary = {
   "No signal. Only the messages kept on this device are searched. The rest are searched when it’s back.": "Pas de réseau. La recherche se fait seulement dans les messages gardés sur cet appareil. Elle se fait dans les autres quand il revient.",
   "The new version, to the venue": "La nouvelle version, à la salle",
   "The new version, to {venue}": "La nouvelle version, à {venue}",
+  "Couldn’t open that message": "Impossible d’ouvrir ce message",
+  "No signal. That message isn’t kept on this device. It opens when the signal is back.": "Pas de réseau. Ce message n’est pas gardé sur cet appareil. Il s’ouvre quand le réseau revient.",
 };
 
 export default dict;

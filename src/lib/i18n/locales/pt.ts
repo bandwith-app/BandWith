@@ -9663,6 +9663,8 @@ const dict: Dictionary = {
   "No signal. Only the messages kept on this device are searched. The rest are searched when it’s back.": "Sem sinal. A busca é só nas mensagens salvas neste aparelho. Nas outras, é feita quando ele voltar.",
   "The new version, to the venue": "A nova versão, para o local",
   "The new version, to {venue}": "A nova versão, para {venue}",
+  "Couldn’t open that message": "Não foi possível abrir essa mensagem",
+  "No signal. That message isn’t kept on this device. It opens when the signal is back.": "Sem sinal. Essa mensagem não está salva neste aparelho. Ela abre quando o sinal voltar.",
 };
 
 export default dict;

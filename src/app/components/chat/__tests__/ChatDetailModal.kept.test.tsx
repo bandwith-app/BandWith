@@ -72,3 +72,66 @@ describe('a chat opened again with no signal', () => {
     expect(screen.queryByText(/^Saved copy from/)).toBeNull();
   });
 });
+
+describe('a search result tapped with no signal', () => {
+  const at = (n: number) => `2026-12-20T${String(10 + Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}:00Z`;
+  const page = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => msg(`p${from + i}`, `Line ${from + i}`, at(from + i)));
+  const result = (id: string, n: number) => render(<ChatDetailModal chat={chat} onClose={() => {}} focusMessage={{ id, createdAt: at(n), at: 1 }} />);
+  const signal = (on: boolean) => act(async () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: on });
+    window.dispatchEvent(new Event(on ? 'online' : 'offline'));
+  });
+  const rowOf = (id: string) => document.querySelector(`[data-message-id="${id}"]`);
+  /** Read online before, then the signal goes. */
+  const readBefore = async (list: unknown[]) => {
+    svc.getMessages.mockResolvedValue({ data: list, error: null });
+    open();
+    await settle();
+    cleanup();
+    svc.getMessages.mockResolvedValue(NO_SIGNAL);
+    await signal(false);
+    vi.mocked(Element.prototype.scrollIntoView).mockClear();
+  };
+  const NOT_HERE = 'No signal. That message isn’t kept on this device. It opens when the signal is back.';
+  afterEach(() => signal(true));
+
+  it('the chat opens at that message, from the copy kept here', async () => {
+    await readBefore(page(51, 100));
+    result('p60', 60);
+    await settle();
+    expect(rowOf('p60')?.getAttribute('data-highlighted')).toBe('true');
+    const scrolled = vi.mocked(Element.prototype.scrollIntoView).mock.contexts;
+    expect(scrolled[scrolled.length - 1]).toBe(rowOf('p60'));
+    expect(screen.queryByText(NOT_HERE)).toBeNull();
+  });
+
+  it('older than the copy: says so, not left at the end, and it opens when the signal is back', async () => {
+    await readBefore(page(51, 100));
+    result('p10', 10);
+    await settle();
+    expect(screen.getByText(NOT_HERE)).toBeTruthy();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    svc.getMessages.mockImplementation(async (_id: string, o: { before?: string }) => ({ data: o?.before ? page(1, 50) : page(51, 100), error: null }));
+    await signal(true);
+    await waitFor(() => expect(rowOf('p10')?.getAttribute('data-highlighted')).toBe('true'));
+    expect(screen.queryByText(NOT_HERE)).toBeNull();
+  });
+
+  it('with signal, an older page that was refused: Try again goes there', async () => {
+    svc.getMessages.mockImplementation(async (_id: string, o: { before?: string }) => (o?.before ? { data: null, error: { code: 'XX000', message: 'boom' } } : { data: page(51, 100), error: null }));
+    result('p10', 10);
+    await settle();
+    expect(screen.getByText('Couldn’t open that message')).toBeTruthy();
+    svc.getMessages.mockImplementation(async (_id: string, o: { before?: string }) => ({ data: o?.before ? page(1, 50) : page(51, 100), error: null }));
+    await act(async () => screen.getByRole('button', { name: 'Try again' }).click());
+    await waitFor(() => expect(rowOf('p10')?.getAttribute('data-highlighted')).toBe('true'));
+  });
+
+  it('deleted meanwhile, as the server says: the end of the chat, and no word of the signal', async () => {
+    svc.getMessages.mockResolvedValue({ data: page(1, 20), error: null });
+    result('gone', 5);
+    await settle();
+    expect(screen.queryByText('Couldn’t open that message')).toBeNull();
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
+});
