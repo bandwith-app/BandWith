@@ -53,7 +53,7 @@ describe('the first yes is booked (253)', () => {
     expect(within(list).getByText('Superstition')).toBeTruthy();
     // The order of every list: title, artist on its line, then the key with the tempo.
     expect(within(list).getByText('Stevie Wonder')).toBeTruthy();
-    expect(list.textContent).toContain('E♭m · 100 BPM');
+    expect(list.textContent?.replace(/\u00a0/g, ' ')).toContain('E♭m · 100 BPM');
     expect(within(list).getByText('Set 2')).toBeTruthy();
     expect(list.querySelector('[data-moved]')).toBeNull();
   });

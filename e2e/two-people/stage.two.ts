@@ -160,7 +160,8 @@ test('scores, Live and setlists on two phones', async () => {
   // The order changed in Live, with the save going wrong in the ways it does on a stage. Toni saves, Gian only reads.
   const SAVE = '**/rest/v1/rpc/bw_save_setlist_songs*';
   const listed = async (p: Person, one: string, other: string) => {
-    const text = (await p.page.locator('body').innerText()).toLowerCase();
+    // Live only: the gig's page behind it reads the saved setlist.
+    const text = (await p.page.locator('[data-bw-stage]').last().innerText()).toLowerCase();
     return text.indexOf(one.toLowerCase()) >= 0 && text.indexOf(one.toLowerCase()) < text.indexOf(other.toLowerCase());
   };
   const inLive = async (p: Person) => {

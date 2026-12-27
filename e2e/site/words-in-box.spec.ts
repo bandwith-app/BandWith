@@ -162,7 +162,8 @@ test.describe('second review: what did not work', () => {
       await page.waitForTimeout(700);
       const m = await page.evaluate(() => {
         const menu = document.querySelector<HTMLElement>('#menu')!, lsw = menu.querySelector<HTMLElement>('.lsw')!;
-        const rows = [...menu.querySelectorAll<HTMLElement>(':scope > a')];
+        // "Use it in your browser" is there only where the header's button leads to a store.
+        const rows = [...menu.querySelectorAll<HTMLElement>(':scope > a')].filter((e) => e.offsetParent !== null || getComputedStyle(e).display !== 'none');
         const r = menu.getBoundingClientRect();
         const reach = rows.concat(lsw).map((e) => { e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return b.top >= r.top - 1 && b.bottom <= Math.min(innerHeight, r.bottom) + 1; });
         menu.scrollTop = menu.scrollHeight;
