@@ -1444,7 +1444,7 @@ const music: AreaText = {
             "No se guarda nada hasta que tocas **Guardar**. Entonces la formación del concierto (todos los que no han rechazado) recibe una sola push, por ejemplo «Setlist actualizada · Rooftop Session» y «Leo M.: 1 canción movida, 1 añadida.»",
             "Un concierto que aún no tiene setlist recibe una al guardar, con el nombre del concierto.",
             "Si sales del concierto con cambios sin guardar, se te pregunta «¿Guardar los cambios de la setlist?».",
-            "**+ … canciones más** debajo de la vista previa abre la setlist completa para leerla, como en **Setlists**, con **Tocar la setlist** y **Editar** abajo. **Opciones** (•••), arriba, tiene **Nuevo ensayo**, con las mismas canciones, y **Exportar setlist en PDF**.",
+            "**+ … canciones más** debajo de la vista previa, o **Ver canciones** cuando ya están todas, abre la setlist completa para leerla, como en **Setlists**, con **Tocar la setlist** y **Editar** abajo. **Opciones** (•••), arriba, tiene **Nuevo ensayo**, con las mismas canciones, y **Exportar setlist en PDF**.",
             "El resumen nunca edita la setlist: ahí no hay asas ni X. La página de un presupuesto no tiene sección de setlist; las canciones de un ensayo se abren con **EDITAR** junto a su título, como **CANCIONES DE MAÑANA**.",
           ],
         },
@@ -1452,7 +1452,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Edita la setlist de los conciertos de la banda con **EDITAR** junto a **SETLIST**." },
-            { role: "member", text: "Ve las primeras canciones en el resumen y la setlist completa con **+ … canciones más**. Ahí tiene **Tocar la setlist** y, en **Opciones**, **Exportar setlist en PDF**, pero no Editar. Sin setlist, la hoja dice «El admin de la banda aún no ha añadido una setlist.»" },
+            { role: "member", text: "Ve las primeras canciones en el resumen y la setlist completa con **+ … canciones más** o **Ver canciones**. Ahí tiene **Tocar la setlist** y, en **Opciones**, **Exportar setlist en PDF**, pero no Editar. Sin setlist, la hoja dice «El admin de la banda aún no ha añadido una setlist.»" },
           ],
         },
         {
@@ -1473,7 +1473,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, toca **Setlists** y abre una setlist. O ábrela desde un concierto: **+ … canciones más** debajo de la vista previa o, en una pantalla ancha, la pestaña **SETLIST**.",
+            "En el Repertorio, toca **Setlists** y abre una setlist. O ábrela desde un concierto: **+ … canciones más** o **Ver canciones** debajo de la vista previa o, en una pantalla ancha, la pestaña **SETLIST**.",
             "Toca **Opciones** (•••) arriba a la derecha y luego **Exportar setlist en PDF**.",
             "En un móvil, elige adónde enviarlo en el menú de compartir. En la web, el PDF se descarga.",
           ],
