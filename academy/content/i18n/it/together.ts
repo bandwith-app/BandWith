@@ -586,7 +586,7 @@ const together: AreaText = {
           head: ["Fase", "Cosa significa", "Chi la vede"],
           rows: [
             ["Proposta (**Attesa admin**)", "Un membro ha chiesto una prova.", "Il membro che l’ha proposta e gli admin."],
-            ["Sondaggio (**Sondaggio · Attivo**)", "Un admin ha pubblicato delle date da votare.", "I membri invitati e gli admin."],
+            ["Sondaggio (**Sondaggio prova · Attivo**)", "Un admin ha pubblicato delle date da votare.", "I membri invitati e gli admin."],
             ["Confermata (**Prova · Confermata**)", "È stata confermata una data; la prova è in calendario.", "Tutti quelli della prova."],
             ["Rifiutata, scaduta o eliminata", "Chiusa senza una prova (una proposta scade dopo il giorno in **Aperta fino a**).", "Nessuno: esce dagli elenchi."],
           ],

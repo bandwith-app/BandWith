@@ -586,7 +586,7 @@ const together: AreaText = {
           head: ["Phase", "Was das bedeutet", "Wer es sieht"],
           rows: [
             ["Vorschlag (**Admin prüft**)", "Ein Mitglied hat um eine Probe gebeten.", "Das Mitglied, das ihn gemacht hat, und die Admins."],
-            ["Umfrage (**Umfrage · Aktiv**)", "Ein Admin hat Termine zur Umfrage gestellt.", "Eingeladene Mitglieder und die Admins."],
+            ["Umfrage (**Probenumfrage · Aktiv**)", "Ein Admin hat Termine zur Umfrage gestellt.", "Eingeladene Mitglieder und die Admins."],
             ["Bestätigt (**Probe · Bestätigt**)", "Ein Termin wurde festgelegt; die Probe steht im Kalender.", "Alle in der Probe."],
             ["Abgelehnt, abgelaufen oder gelöscht", "Ohne Probe geschlossen (ein Vorschlag läuft nach dem Tag unter **Offen bis** ab).", "Niemand: Sie verschwindet aus den Listen."],
           ],

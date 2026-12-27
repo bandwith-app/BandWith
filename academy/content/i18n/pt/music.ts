@@ -1722,10 +1722,10 @@ const music: AreaText = {
           type: "list",
           title: "Para praticar, e o próximo ensaio",
           items: [
-            "Na tela Início, a lista Sua vez traz cada música com notas em aberto para você ou para a banda (**Para praticar: …**), do ensaio mais recente para o mais antigo; o botão dela abre a página da música. **Para praticar** · **Ver tudo**, abaixo da lista, abre a página **Para praticar** (também pelo Repertório e pela página da música), onde você toca em **Praticado** numa nota para você. Num celular de duas telas dobrado como notebook, as músicas ficam em **Sua vez**, na mesa.",
+            "Na tela Início, a lista Sua vez traz cada música com notas em aberto para você ou para a banda (**Para praticar**), do ensaio mais recente para o mais antigo; o botão dela abre a página da música. **Para praticar** · **Ver tudo**, abaixo da lista, abre a página **Para praticar** (também pelo Repertório e pela página da música), onde você toca em **Praticado** numa nota para você. Num celular de duas telas dobrado como notebook, as músicas ficam em **Sua vez**, na mesa.",
             "Na página **Para praticar**, toque no olho riscado de uma música para **Ocultar do Início**. Ela fica esperando em **Oculto**; **Mostrar no Início** a traz de volta. Só você vê isso, em todos os seus dispositivos, e uma nota nova na música volta a mostrá-la na tela Início.",
             "A página da música mostra **Dos ensaios** acima da música, embaixo da nota da banda. Uma nota de **Andamento** ou **Tom** que indica o valor (por exemplo “Andamento: 96” ou “Tom: Bb”) ganha um botão: para os admins **Definir na música: …** (diz **Salva: …** e a música mostra o novo valor na hora), para os membros **Sugerir à banda**.",
-            "A página do próximo ensaio mostra **DA ÚLTIMA VEZ**: as notas em aberto de ensaios anteriores sobre as músicas dele. Os admins tocam em **Feito** quando a banda já tem. No Live, um selo em cada música abre as notas dela da última vez.",
+            "Na página do próximo ensaio, as notas em aberto de ensaios anteriores ficam logo abaixo da música delas. Os admins tocam em **Feito** quando a banda já tem, e a nota se fecha para todos. No Live, um selo na música abre as mesmas notas, em **Da última vez**.",
             "Quando um admin cria um ensaio, **Das notas de ensaio em aberto** oferece as músicas com notas em aberto: um toque em cada uma para adicioná-la. Uma nova enquete de ensaio já vem com elas escolhidas; tire as que você não precisa.",
             "Quando um ensaio termina, quem tem músicas para praticar recebe um único push com elas (“Para praticar: …”), no próprio idioma; quem encerrou o ensaio vê o resumo. **Notificações push**, em **Banda** › **Notificações**, desliga esse aviso.",
           ],
@@ -1779,7 +1779,7 @@ const music: AreaText = {
           type: "table",
           head: ["Status na setlist", "Significado"],
           rows: [
-            ["**Live**", "Você está conduzindo (**A banda segue você**): pela internet ou, sem internet, por Bluetooth (apps de celular e tablet)."],
+            ["**Live**", "Você está conduzindo: pela internet ou, sem internet, por Bluetooth (apps de celular e tablet)."],
             ["**Offline**", "Sem internet e sem Bluetooth: nada chega à banda neste momento."],
             ["**Salvando…**, **Salvo**, **Não salvo**", "Depois de arrastar: a nova ordem é salva logo depois do seu último movimento. **Salvo** aparece por um instante e depois o status volta."],
           ],
