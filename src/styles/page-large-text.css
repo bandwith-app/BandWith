@@ -25,9 +25,10 @@
 .bw-large-text :is(h2, .btn, .go) {
   overflow-wrap: anywhere;
 }
-/* A legend is as wide as its words, unless told. */
-.bw-large-text legend {
-  max-width: 100%;
+/* The packages in a column, not a grid: turned upright, Safari kept the legend as wide as before, past the page. */
+.bw-large-text fieldset.opts {
+  display: flex;
+  flex-direction: column;
 }
 .bw-large-text p {
   overflow-wrap: break-word;

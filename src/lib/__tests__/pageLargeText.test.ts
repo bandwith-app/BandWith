@@ -72,6 +72,8 @@ describe('the pages a client, a venue or a sub opens from a link', () => {
     expect(PAGES['/src/quote.ts']).toMatch(/\.\.\.\(\/amount\$\/\.test\(key\) \? \{ class: 'amt' \} : \{\}\)/);
     // On the narrowest phone a step's state goes under its name: a long sum had 118 px beside "Più avanti".
     expect(quote).toMatch(/@media \(max-width: 340px\) \{ \.step \{ grid-template-columns: 30px minmax\(0, 1fr\); \}/);
+    // Safari, turned upright: the packages' legend stayed as wide as before in a grid.
+    expect(await css()).toMatch(/\.bw-large-text fieldset\.opts \{\s*display: flex;\s*flex-direction: column;/);
     // So the price of a package to choose.
     expect(quote).toMatch(/label\.opt \{ flex-wrap: wrap/);
     for (const row of ['\\.items', 'label\\.opt']) expect(quote).toMatch(new RegExp(`${row} \\.amt \\{ max-width: 100%; margin-left: auto; \\}`));
