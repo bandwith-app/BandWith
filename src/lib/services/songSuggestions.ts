@@ -194,7 +194,7 @@ export async function reviewSongSuggestion(
     // The song's lines are timed: their times follow the words. Not read, nothing is accepted.
     const songId = decision === 'accept' && (suggestion.kind === 'lyrics' || suggestion.kind === 'chords') && suggestion.song_id;
     const { res: sent, times } = songId
-      ? await withLineTimes({ id: songId, title: suggestion.song_title ?? '' }, opts.applied ?? suggestion.proposed ?? {}, send, (r) => (r.error ? null : !(r.data as { conflict?: boolean } | null)?.conflict))
+      ? await withLineTimes({ id: songId, title: suggestion.song_title ?? '', suggestion: suggestion.id }, opts.applied ?? suggestion.proposed ?? {}, send, (r) => (r.error ? null : !(r.data as { conflict?: boolean } | null)?.conflict))
       : { res: await send(), times: null };
     const { data, error } = sent;
     if (error) throw error;

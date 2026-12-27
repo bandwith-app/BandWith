@@ -153,7 +153,7 @@ export const reviewSongVersion = async (
     });
   if (decision !== 'accept' || !opts.song) return { ...(await send()), times: null };
   try {
-    const { res, times } = await withLineTimes(opts.song, { ...opts.song.to }, send, (r) => (r.error || !r.data ? null : !r.data.conflict));
+    const { res, times } = await withLineTimes({ id: opts.song.id, title: opts.song.title, suggestion: id }, { ...opts.song.to }, send, (r) => (r.error || !r.data ? null : !r.data.conflict));
     return { ...res, times };
   } catch (error) {
     return { data: null, error: error as Error, times: null };
