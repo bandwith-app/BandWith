@@ -7,7 +7,13 @@ vi.mock('@/lib/supabase', () => ({
     from: () => ({
       select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
       update: (v: Record<string, unknown>) => ({
-        in: async (_c: string, ids: string[]) => (db.writes.push([ids, v]), { error: db.fail ? { message: 'refused' } : null }),
+        in: async (_c: string, ids: string[]) => {
+          db.writes.push([ids, v]);
+          if (db.fail) return { error: { message: 'refused' } };
+          // 338: the price is what was paid, and an earlier answer starts again.
+          db.rows = db.rows.map((r) => ({ ...r, private: { ...r.private, ...v, paid_amount: v.payment_status === 'paid' ? r.private.fee : null, kept_amount: null } }));
+          return { error: null };
+        },
         eq: (_c: string, id: string) => ({ select: async () => (db.writes.push([id, v]), { data: [{ id }], error: null }) }),
       }),
     }),

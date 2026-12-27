@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { showAppToast } from '@/lib/appToast';
 import { useT } from '@/lib/i18n';
+import { onDeviceAccountChange } from '@/lib/deviceAccount';
 import { useOnline } from '@/lib/offline/useOnline';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { GIG_PAID_CHANGED, MONEY_OWED, owedCount, setGigPaid, setRestPaid, setSaidPaid } from '@/lib/services/gigPayment';
@@ -13,7 +14,12 @@ export const tellPaidChanged = () => {
 
 const onOwed = (tell: () => void) => {
   window.addEventListener(MONEY_OWED, tell);
-  return () => window.removeEventListener(MONEY_OWED, tell);
+  // Each account counts its own.
+  const off = onDeviceAccountChange(tell);
+  return () => {
+    window.removeEventListener(MONEY_OWED, tell);
+    off();
+  };
 };
 /** What an admin said of a client's money and waits on this device for a signal. */
 export const useOwedCount = (): number => useSyncExternalStore(onOwed, owedCount, () => 0);
