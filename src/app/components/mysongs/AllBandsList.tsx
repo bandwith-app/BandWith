@@ -72,7 +72,7 @@ const OnlyYou: React.FC = () => {
 export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; openId: string | null; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, openId, onOpen }) => {
   const marks = useBandMarks();
   const t = useT();
-  const { bands, lists, one, mineId, openBand, nameOf, refresh, gone } = places;
+  const { bands, lists, one, mineId, openBand, nameOf, refresh, retry, mineState, gone } = places;
   const has = (...texts: (string | null | undefined)[]) => !query || texts.some((x) => x?.toLowerCase().includes(query));
   const songs = view === 'songs' ? one.filter((r) => versionsOf(r).some((s) => has(s.title, s.artist))) : [];
   const placeIds = React.useMemo(() => [...bands.map((b) => b.id), ...(mineId ? [mineId] : [])], [bands, mineId]);
@@ -82,16 +82,15 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
   const songsById = React.useMemo(() => new Map(placeIds.flatMap((id) => listOf(lists, id)?.songs ?? []).map((s) => [s.id, s])), [lists, placeIds]);
   const waiting = bands.some((b) => !lists[b.id]);
   const failed = bands.filter((b) => lists[b.id] === 'failed');
-  const mineFailed = !!mineId && lists[mineId] === 'failed';
   /** Every place was read: only then nothing is in none of them. */
-  const read = !waiting && !failed.length && !mineFailed && (!mineId || !!listOf(lists, mineId));
+  const read = !waiting && !failed.length && mineState === 'read';
   const none = !songs.length && !setlists.length;
   return (
     <>
       {failed.map((b) => (
         <LoadFailed key={b.id} message={t('Could not load {band}’s songs and setlists', { band: b.name })} noSignal={t('No signal. Open {band}’s repertoire once with signal and it stays on this device.', { band: b.name })} onRetry={refresh} />
       ))}
-      {mineFailed && <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={refresh} />}
+      {mineState === 'failed' && <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={retry} />}
       <NoMatch read={read} when={none && !!query}>
         <EmptyState title={t('No matches')} />
       </NoMatch>
@@ -130,7 +129,7 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
           ))}
         </ul>
       )}
-      {waiting && !bands.every((b) => listOf(lists, b.id)) && (
+      {(waiting || mineState === 'loading') && (
         <div className="flex items-center justify-center py-10" role="status" aria-label={t('Loading…')}>
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </div>

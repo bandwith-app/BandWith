@@ -11,7 +11,7 @@ import { AllBandsList } from '../AllBandsList';
 const song = (id: string, seconds: number) => ({ id, band_id: 'a', title: id, duration_seconds: seconds });
 const row = (song_id: string, i: number) => ({ id: `r${i}`, setlist_id: 'set', song_id, position: i + 1, set_number: 1 });
 const places = {
-  bands: [{ id: 'a', name: 'Velvet Static' }], mineId: null, one: [], openBand: null, nameOf: () => 'Velvet Static', refresh: () => {}, gone: new Set<string>(),
+  bands: [{ id: 'a', name: 'Velvet Static' }], mineId: null, one: [], openBand: null, mineState: 'read', retry: () => {}, nameOf: () => 'Velvet Static', refresh: () => {}, gone: new Set<string>(),
   lists: {
     a: {
       at: 1, songs: [song('s1', 1800), song('s2', 1800), song('s3', 300)],
@@ -49,4 +49,17 @@ it('a band that couldn’t be read: never "no match" for all of them', () => {
   cleanup();
   search({ ...places.lists, b: { at: 1, songs: [], setlists: [] } });
   expect(document.querySelector('[data-no-match]')).not.toBeEmptyDOMElement();
+});
+
+it('my own place couldn’t be asked, or hasn’t answered: never "no match"', () => {
+  const retry = vi.fn();
+  const search = (mineState: string) => render(<AllBandsList places={{ ...places, mineState, retry } as never} view="songs" query="zzz" openId={null} onOpen={() => {}} />);
+  search('failed');
+  expect(document.querySelector('[data-no-match]')).toBeEmptyDOMElement();
+  screen.getByRole('button', { name: 'Try again' }).click();
+  expect(retry).toHaveBeenCalledTimes(1);
+  cleanup();
+  search('loading');
+  expect(document.querySelector('[data-no-match]')).toBeEmptyDOMElement();
+  expect(screen.getByRole('status', { name: 'Loading…' })).toBeTruthy();
 });

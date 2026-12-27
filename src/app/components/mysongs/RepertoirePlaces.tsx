@@ -8,10 +8,13 @@ import { hasAll, oneList, type OneSong } from '@/lib/mySongs/oneList';
 import { stillGone, useDeleteRefused } from '@/lib/heldDeletes';
 import type { KeptSetlist } from '@/lib/offline/repertoire';
 import type { Song } from '@/lib/services/songs';
-import { keepLinks, keepMySpace, keptLinks, keptMySpace } from '@/lib/mySongs/kept';
+import { keepLinks, keepMySpace, keepNoSpace, keptLinks, keptMySpace } from '@/lib/mySongs/kept';
 import { getMySpace, getSongLinks, mySpace, MY_SONGS_CHANGED, type SongLink } from '@/lib/services/mySongs';
 import type { BandWithMembers } from '@/lib/services/bands';
 import { useSpotAsk } from '@/lib/spotlight';
+
+/** Whether a list was read: only then something can be said not to be in it. */
+type ReadState = 'read' | 'loading' | 'failed';
 
 /** Whose songs the Repertoire shows: one band's, all of them together (mine too), or mine. */
 export type Place = 'band' | 'all' | 'mine';
@@ -42,7 +45,9 @@ export interface RepertoirePlace {
   /** The other place's songs, for a search in both. */
   others: Song[];
   /** Whether they were read: `others` is empty too while they load, or when they couldn't be. */
-  othersState: 'read' | 'loading' | 'failed';
+  othersState: ReadState;
+  /** The same for my own place; 'read' too when I have none. */
+  mineState: ReadState;
   nameOf: (bandId: string) => string;
   /** Read again what is older than a minute ("All" is opening). */
   refresh: () => void;
@@ -115,14 +120,17 @@ export const RepertoirePlaces: React.FC<{
     if (!on || !userId || has) return;
     let alive = true;
     setFailed(false);
+    setSpaceAsked(false);
     void getMySpace(create).then(async ({ data, error }) => {
       if (data) void keepMySpace(userId, data.id);
+      else if (!error) void keepNoSpace(userId);
       // No signal: the place known on this device, with the songs kept there.
       const kept = data ? null : await keptMySpace(userId);
       if (!alive) return;
       setSpaceAsked(true);
       if (data || kept) setSpace(data ?? mySpace(kept!));
-      else if (error) setFailed(true);
+      // Known to have none: nothing of mine is missing, unless it is to be made now.
+      else if (error && (create || kept === null)) setFailed(true);
     });
     return () => {
       alive = false;
@@ -193,12 +201,11 @@ export const RepertoirePlaces: React.FC<{
   const readAll = React.useCallback(() => setEvery(true), []);
   const otherIds = place === 'mine' ? (shown ? [shown.id] : bands.map((b) => b.id)) : place === 'band' && space ? [space.id] : [];
   const others = songsOf(lists, openBand ? otherIds : []);
-  const othersState = !openBand || place === 'all' ? 'read'
-    : (place === 'band' && failed) || otherIds.some((id) => lists[id] === 'failed') ? 'failed'
-    : (place === 'band' && !space && !spaceAsked) || otherIds.some((id) => !lists[id]) ? 'loading'
-    : 'read';
+  const readState = (ids: string[]): ReadState => (ids.some((id) => lists[id] === 'failed') ? 'failed' : ids.some((id) => !lists[id]) ? 'loading' : 'read');
+  const mineState: ReadState = space ? readState([space.id]) : failed ? 'failed' : spaceAsked ? 'read' : 'loading';
+  const othersState: ReadState = !openBand || place === 'all' ? 'read' : place === 'band' ? mineState : readState(otherIds);
   const value: RepertoirePlace | null = on
-    ? { place, band: openBand ? shown : undefined, bands, openBand, canAll, mineId: spaceId ?? null, go, open, links, lists, one, readAll, others, othersState, hide, gone, nameOf: (id) => bands.find((b) => b.id === id)?.name ?? '', refresh, failed, retry: () => { setTries((n) => n + 1); void read(); } }
+    ? { place, band: openBand ? shown : undefined, bands, openBand, canAll, mineId: spaceId ?? null, go, open, links, lists, one, readAll, others, othersState, mineState, hide, gone, nameOf: (id) => bands.find((b) => b.id === id)?.name ?? '', refresh, failed, retry: () => { setTries((n) => n + 1); void read(); } }
     : null;
   const scope = place === 'mine' ? space : place === 'all' ? (within && within === spaceId ? space : (bands.find((b) => b.id === within) ?? openBand)) : shown;
   return (
