@@ -44,10 +44,10 @@ import { showAppToast } from '@/lib/appToast';
 import { leaveQuoteDraft, openQuoteDraft } from '@/lib/quoteDraftSlots';
 import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
-import { editedFieldsOf, editOnTop, putEditBack, same, typedByPart, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
+import { editedFieldsOf, editOnTop, onlyTyped, putEditBack, same, typedByPart, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
 import { askWhenOpen } from '@/lib/askAboutChange';
 import { canAskClient, type AskClient } from '@/lib/services/acceptedVersion';
-import { dbQuoteToAppQuote, getQuote } from '@/lib/services/quotes';
+import { changedQuoteLineup, dbQuoteToAppQuote, getQuote, quoteUpdateRecord } from '@/lib/services/quotes';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { FormError, PillButton, PillField } from '@/app/components/bw/Form';
@@ -2619,7 +2619,10 @@ const QuoteWizardForm: React.FC<
         setGone(true);
         return false;
       }
-      const { quote, parts, answered } = editOnTop(now, typed, savedQuote, editCopyRef.current, seen);
+      // Over the client's yes, only what was typed: never what the form shows where the quote had nothing.
+      const overAccepted = String(now.status || '').toUpperCase() === 'ACCEPTED';
+      const { quote, parts, answered } = editOnTop(now, overAccepted ? onlyTyped(typed, savedQuote, typedFieldsRef.current) : typed, savedQuote, editCopyRef.current, seen);
+      if (overAccepted && !parts && !writesOver(quote, now)) return closeUnsaved();
       if (answered) {
         // Offered only when there is something to ask and a page to ask it on.
         const ask = answered === 'ACCEPTED' ? await canAskClient(quote, now).catch(() => undefined) : null;
@@ -2654,9 +2657,30 @@ const QuoteWizardForm: React.FC<
     showAppToast(t('This quote was changed meanwhile, and it couldn’t be read again. Nothing was saved: try again in a moment.'), 'error');
     return false;
   };
+  /** The fields of the form the person changed, read as it is saved. */
+  const typedFieldsRef = useRef<ReadonlySet<string>>(new Set());
+  const typedFieldsNowRef = useRef<(form: Partial<Quote>) => Set<string>>((form) => new Set(Object.keys(form)));
+  const writesOver = (quote: Partial<Quote>, now: Partial<Quote>) =>
+    Object.keys(quoteUpdateRecord(quote, '', now)).some((k) => k !== 'edit_base_at') || !!changedQuoteLineup(quote.musicians, now.musicians ?? []);
+  /** Nothing typed: nothing to save, nothing to ask. The question "Save your changes?" closes by itself. */
+  const closeUnsaved = (): true => {
+    if (!leaveSaveRef.current) setTimeout(onClose, 0);
+    return true;
+  };
   const saveQuote = (sendImmediately: boolean, sendToClient: boolean) => {
     setPricingMissing(false);
-    const quoteData = buildQuoteData();
+    const formData = buildQuoteData();
+    typedFieldsRef.current = typedFieldsNowRef.current(formData);
+    // Over the client's yes, only what was typed is saved.
+    const accepted = String(savedQuote?.status || '').toUpperCase() === 'ACCEPTED';
+    const quoteData = accepted ? onlyTyped(formData, savedQuote!, typedFieldsRef.current) : formData;
+    if (accepted && savedQuote!.updatedAt && !sendImmediately && !sendToClient && !writesOver(quoteData, savedQuote!)) {
+      const w = leaveSaveRef.current;
+      closeUnsaved();
+      deviceDraftRef.current?.clear();
+      settleLeaveSave(w, true);
+      return;
+    }
     const saveAs = saveAsRef.current!;
     if (!quoteData.id) {
       const sent = saveAs.sent ?? [];
@@ -4611,6 +4635,14 @@ const QuoteWizardForm: React.FC<
   }
   // The fields of this edit: brought back from the device, and changed since.
   const editedNow = [...new Set([...(putBack?.changed ?? []), ...changedFields, ...(validityPicked ? ['validityDays'] : [])])];
+  // The same, and what the form shows otherwise than when it opened (what it settles by itself moves along).
+  typedFieldsNowRef.current = (form) => {
+    const base = editBaselineRef.current;
+    if (!base) return new Set(Object.keys(form));
+    const opened = JSON.parse(base.own) as Record<string, unknown>;
+    const moved = Object.entries(form).filter(([k, v]) => JSON.stringify(v ?? null) !== (k in base.settled ? base.settled[k] : JSON.stringify(opened[k] ?? null)));
+    return new Set([...moved.map(([k]) => k), ...editedNow]);
+  };
   const editDirty =
     !!editSnapshot &&
     !!editBaselineRef.current &&
@@ -4739,8 +4771,6 @@ const QuoteWizardForm: React.FC<
           <p data-testid="quote-nothing-to-ask">
             {answeredSince.ask === 'linkOff'
               ? t('The client’s link is turned off, so you can’t ask them there. If the change matters to them, tell them yourself.')
-              : answeredSince.ask === 'unlisted'
-              ? t('The client’s page can’t show this change, so you can’t ask them there. If the change matters to them, tell them yourself.')
               : t('The client didn’t accept on their page, so you can’t ask them there. If the change matters to them, tell them yourself.')}
           </p>
         )}

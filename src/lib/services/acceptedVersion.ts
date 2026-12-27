@@ -1,7 +1,7 @@
 /**
  * 2.0: the client accepted a version behind the quote (its place, lineup, sets, notes, terms or
- * validity had changed since, and the new version was not out yet). Nobody is refused for that:
- * what they accepted is what they saw, and it is what the contract and the PDF say. Here: which
+ * validity had changed since, and the new version was not out yet), or the quote was changed after
+ * their yes. Nobody is refused for that: what they accepted is what they saw, and it is what the contract and the PDF say. Here: which
  * version it is, the quote as accepted, and "Keep what the client accepted". The price, the
  * deposit and the option are the band's sums: never written back by themselves, so the contract
  * and the PDF have the quote's, and it is said before either leaves (`apart`).
@@ -13,8 +13,9 @@ import { quoteConditionRows } from '@/lib/quoteConditions';
 import { isTbdVenue } from '@/lib/venueTbd';
 import { chosenOption, quoteBandSize } from '@/lib/quoteFacts';
 import type { ClientQuoteSnapshot } from '@/lib/services/quoteLinks';
-import { clientVersionDifferences, quoteDifferences, type ClientVersion, type QuoteDifference } from '@/lib/services/quoteVersion';
-import { changedQuoteLineup, quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
+import { termOf, termsApart, withoutTerms } from '@/lib/acceptedAs';
+import { compareWithPage, type ClientVersion, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { quoteUpdateRecord, termColumns, termsOfSave, updateQuote } from '@/lib/services/quotes';
 import type { Quote } from '@/app/data/quotes';
 
 /** Not agreements: the name of the party and how many come are said nowhere as "accepted". */
@@ -46,31 +47,50 @@ export async function readAcceptedVersions(quoteIds: readonly string[]): Promise
 
 export const readAcceptedVersion = async (quoteId: string): Promise<ClientVersion | null> => (await readAcceptedVersions([quoteId]))[quoteId] ?? null;
 
-/** Which lines of the quote are not the ones they accepted. */
-export const acceptedDifferences = async (quote: Partial<Quote>, version: ClientVersion | null): Promise<QuoteDifference[]> =>
-  version ? (await clientVersionDifferences(quote, version)).filter((d) => !UNSAID.has(d.fact)) : [];
+/** What is said already with another line: the street with the place, the rows with the price. */
+const SAID_WITH: Partial<Record<QuoteDifference['fact'], QuoteDifference['fact'][]>> = {
+  address: ['place', 'city'],
+  included: ['price'],
+  travel: ['price', 'included'],
+};
 
 /**
- * The quote's columns the client sees nowhere (page, PDF, contract, emails), and the time the edit was read. Any other
- * one that changes, a new one too, is taken as something they accepted: not every one is compared in quoteDifferences.
- * How to reach the client is theirs, not a term they accepted: a corrected phone or email asks them nothing.
+ * Which lines of the quote are not the ones they accepted: first what their page says, then what it has no words
+ * for and a save changed after their yes (lib/acceptedAs). The client's language must be loaded.
  */
-const OURS = new Set(['internal_notes', 'indoor_outdoor', 'edit_base_at', 'client_phone', 'client_email']);
+function apartNow(quote: Partial<Quote>, version: ClientVersion): QuoteDifference[] {
+  if (!version.snapshot) return [];
+  const { differences, compared } = compareWithPage(quote, version);
+  const since = termsApart(quote.acceptedAs, quote.respondedAt, termColumns(quote)).map(termOf);
+  const out = differences
+    .filter((d) => !UNSAID.has(d.fact) || since.some((x) => x.fact === d.fact))
+    // No number of guests then, or none now: its name says it.
+    .map((d): QuoteDifference => (UNSAID.has(d.fact) && (!d.client || !d.quote) ? { ...d, named: true } : d));
+  for (const { fact, onPage } of since) {
+    if ((onPage && compared.has(fact)) || out.some((d) => d.fact === fact || SAID_WITH[fact]?.includes(d.fact))) continue;
+    out.push({ fact, client: null, quote: null, named: true });
+  }
+  return out;
+}
+export const acceptedDifferences = async (quote: Partial<Quote>, version: ClientVersion | null): Promise<QuoteDifference[]> => {
+  if (!version) return [];
+  await loadLocale((version.lang || 'en') as Locale).catch(() => undefined);
+  return apartNow(quote, version);
+};
+
 /** What this save writes over `now` (the quote as it is on the server) is only the band's own. */
-export const onlyOurs = (quote: Partial<Quote>, now: Partial<Quote>): boolean =>
-  Object.keys(quoteUpdateRecord(quote, '', now)).every((column) => OURS.has(column)) && !changedQuoteLineup(quote.musicians, now.musicians ?? []);
+export const onlyOurs = (quote: Partial<Quote>, now: Partial<Quote>): boolean => termsOfSave(quote, now).changed.length === 0;
 
-/**
- * What a quote saved over the client's yes can do: be saved with nothing to say (`same`), ask them, or why they can't
- * be asked. `unlisted`: something they may have seen changed, and it isn't among the lines the question can name.
- */
-export type AskClient = 'ask' | 'same' | 'unlisted' | 'byBand' | 'linkOff';
+/** What a quote saved over the client's yes can do: be saved with nothing to say (`same`), ask them, or why they can't be asked. */
+export type AskClient = 'ask' | 'same' | 'byBand' | 'linkOff';
 /** The rule of the quote's own "Ask the client about the change", before the quote is saved. Throws when it can't be read. */
 export async function canAskClient(quote: Partial<Quote>, now: Partial<Quote>): Promise<AskClient> {
-  if (onlyOurs(quote, now)) return 'same';
+  const { changed, trace } = termsOfSave(quote, now);
+  if (!changed.length) return 'same';
   const version = await readAcceptedVersion(String(quote.id));
   if (!version) return 'byBand';
-  if (!(await acceptedDifferences(quote, version)).length) return 'unlisted';
+  // It goes back to what they accepted.
+  if (!(await acceptedDifferences({ ...quote, acceptedAs: trace }, version)).length) return 'same';
   const { data, error } = await supabase.from('quote_links').select('revoked_at').eq('quote_id', String(quote.id)).maybeSingle();
   if (error) throw error;
   return !data || (data as { revoked_at?: string | null }).revoked_at ? 'linkOff' : 'ask';
@@ -115,11 +135,14 @@ export function acceptedFields(quote: Partial<Quote>, version: ClientVersion, di
   const lang = (version.lang || 'en') as Locale;
   const differs = (...facts: QuoteDifference['fact'][]) => differences.some((d) => facts.includes(d.fact));
   const out: Partial<Quote> = {};
+  const trace = quote.acceptedAs;
+  const since = termsApart(trace, quote.respondedAt, termColumns(quote));
   if (differs('place', 'city')) {
     if (had.venue !== undefined) out.venueName = isTbdVenue(text(had.venue)) ? undefined : text(had.venue) ?? undefined;
     if (had.city !== undefined) out.venueCity = text(had.city) ?? undefined;
-    // The quote's street is the other place's.
-    out.venueAddress = undefined;
+    // The quote's street is the other place's, unless a save kept what it was then.
+    if (!since.includes('venue_name')) out.venueAddress = undefined;
+    else if (since.includes('venue_address')) out.venueAddress = text(trace!.was.venue_address) ?? undefined;
   }
   const option = chosenOption(quote);
   const size = differs('lineup') && !option ? sizeOf(text(had.lineup), lang) : null;
@@ -132,18 +155,23 @@ export function acceptedFields(quote: Partial<Quote>, version: ClientVersion, di
     // With no terms of their own, the client would read the cancellation text as the terms (a custom one has its own row).
     if (!text(had.terms) && quote.cancellationPolicy !== 'custom') out.cancellationTerms = undefined;
   }
-  if (differs('included')) Object.assign(out, cancellationOf(had, lang));
+  if (differs('cancellation')) Object.assign(out, cancellationOf(had, lang));
   if (differs('validUntil')) out.validUntil = text(had.validUntil)?.slice(0, 10) ?? undefined;
+  // What the page has no words for goes back to what the quote said then. A sum, a tax, a hotel or a player never does.
+  for (const key of since) {
+    const { fact, field } = termOf(key);
+    if (field && differs(fact)) (out as Record<string, unknown>)[field] = trace!.was[key] ?? undefined;
+  }
   return out;
 }
 
-/** The band's sums: said, never put back. */
-const SUMS = new Set<QuoteDifference['fact']>(['price', 'deposit', 'included']);
+/** Who and what the quote is for: a name put right is said before a document leaves, never undone in it by itself. */
+const DETAILS = new Set<QuoteDifference['fact']>(['address', 'client', 'title', 'event', 'guests', 'requests', 'description', 'other']);
 
 export interface AcceptedView {
   /** What to lay over the quote so it says what the client accepted; empty when it already does. */
   patch: Partial<Quote>;
-  /** What is still not as they accepted it then: a price, a deposit, an option changed after their yes. */
+  /** What is still not as they accepted it then: a price, a deposit, an option, a condition that can't be put back. */
   apart: QuoteDifference[];
 }
 
@@ -154,10 +182,10 @@ export async function acceptedView(quote: Partial<Quote>, read?: ClientVersion |
   const differences = await acceptedDifferences(quote, version);
   if (!differences.length) return { patch: {}, apart: [] };
   await loadLocale((version.lang || 'en') as Locale).catch(() => undefined);
-  const fields = acceptedFields(quote, version, differences);
+  const fields = acceptedFields(quote, version, differences.filter((d) => !DETAILS.has(d.fact)));
   // Names beyond the accepted lineup stay on the quote: only the number is said.
   const patch = { ...fields, ...(fields.musicianCount && quoteBandSize({ ...quote, ...fields }) !== fields.musicianCount ? { musicians: [] } : {}) };
-  return { patch, apart: quoteDifferences({ ...quote, ...patch }, version).filter((d) => SUMS.has(d.fact)) };
+  return { patch, apart: apartNow({ ...quote, ...patch }, version) };
 }
 
 export const acceptedPatch = async (quote: Partial<Quote>, read?: ClientVersion | null): Promise<Partial<Quote>> => (await acceptedView(quote, read)).patch;
@@ -167,8 +195,11 @@ export async function keepAccepted(quote: Partial<Quote>, version: ClientVersion
   await loadLocale((version.lang || 'en') as Locale).catch(() => undefined);
   const fields = acceptedFields(quote, version, differences);
   if (!Object.keys(fields).length) return { error: null };
+  // The trace of what goes back goes with it; the lines put back from the page alone leave none.
+  const after = { ...quote, ...fields };
+  const trace = withoutTerms(quote.acceptedAs, termsApart(quote.acceptedAs, quote.respondedAt, termColumns(after)));
   // Only what changes is written; the band is never part of an edit.
-  const { error } = await updateQuote(String(quote.id), quoteUpdateRecord(fields, '', quote));
+  const { error } = await updateQuote(String(quote.id), quoteUpdateRecord(fields, '', quote, { trace }));
   return { error };
 }
 
@@ -178,5 +209,5 @@ export async function keepAccepted(quote: Partial<Quote>, version: ClientVersion
  */
 export const canKeep = (quote: Partial<Quote>, version: ClientVersion, differences: readonly QuoteDifference[]): boolean => {
   const fields = acceptedFields(quote, version, differences);
-  return Object.keys(fields).length > 0 && quoteDifferences({ ...quote, ...fields }, version).every((d) => UNSAID.has(d.fact));
+  return Object.keys(fields).length > 0 && apartNow({ ...quote, ...fields }, version).length === 0;
 };

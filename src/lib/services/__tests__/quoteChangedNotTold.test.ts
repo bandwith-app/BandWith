@@ -156,6 +156,14 @@ describe('what is saved against what the client has', () => {
     expect(quoteDifferences(quote, { snapshot: null })).toEqual([]);
   });
 
+  it('a condition is said by its name; an older summary without conditions, and the usual ones: nothing', () => {
+    const had = buildClientQuoteSnapshot(quote, 'en');
+    const strict = quoteDifferences({ ...quote, cancellationPolicy: 'strict', paymentMethods: ['bank_transfer', 'cash'] }, { snapshot: had, lang: 'en' });
+    expect(strict.map((x) => differenceText(x, t))).toEqual(['Changed: Cancellation.', 'Changed: How to pay.']);
+    const { conditions: _none, ...old } = had;
+    expect(quoteDifferences({ ...quote, venueName: 'Harbor Hall' }, { snapshot: old, lang: 'en' }).map((x) => x.fact)).toEqual(['place']);
+  });
+
   it('says what the client has', () => {
     const d = quoteDifferences({ ...quote, eventDate: '2027-01-23' }, { snapshot: buildClientQuoteSnapshot(quote, 'en'), lang: 'en' });
     expect(d.map((x) => differenceText(x, t))).toEqual(['The client has: Sat, Jan 16. Your quote says Sat, Jan 23.']);

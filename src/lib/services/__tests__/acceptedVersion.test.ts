@@ -16,15 +16,22 @@ vi.mock('@/lib/services/eventPrivate', async (orig) => ({ ...(await orig<typeof 
 import { acceptedDifferences, acceptedPatch, acceptedView, canAskClient, canKeep, keepAccepted, readAcceptedVersion } from '../acceptedVersion';
 import { acceptedTerms, quoteTermsByGig } from '../contractStart';
 import { buildClientQuoteSnapshot } from '../quoteLinks';
-import { apartText, askAboutChange } from '../quoteVersion';
+import { apartText, askAboutChange, differenceText } from '../quoteVersion';
 import { apartIn } from '@/lib/contractFacts';
 import { loadLocale } from '@/lib/i18n';
+import { quoteUpdateRecord } from '../quotes';
 
 const was = {
   id: 'q1', status: 'ACCEPTED', updatedAt: '2026-11-16T15:00:00Z', clientName: 'Nora Patel', eventName: 'Winter Party', eventDate: '2027-01-16', eventTimeStart: '20:00',
   venueName: 'Old Mill', venueCity: 'Beacon, NY', venueAddress: '1 Mill Rd', musicianCount: 4, numberOfSets: 2, setDuration: 45, clientNotes: 'Load in from the back.',
   specialTerms: 'Two parking spots.', cancellationPolicy: 'moderate', validUntil: '2026-12-10', total: 2400, subtotal: 2400, baseFee: 2400, vatRate: 0, currency: 'USD', depositRequired: false, musicians: [], customItems: [],
 } as any;
+/** The quote after an edit is saved, as it comes back from the database (which keeps an object's keys in its own order). */
+const saved = (from: any, change: any): any => {
+  const { presentation } = quoteUpdateRecord({ ...from, ...change }, '', from) as { presentation?: Record<string, unknown> | null };
+  const turned = (v: any): any => (Array.isArray(v) ? v.map(turned) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).reverse().map(([k, x]) => [k, turned(x)])) : v);
+  return { ...from, ...change, ...(presentation === undefined ? {} : { acceptedAs: turned(presentation?.acceptedAs) }) };
+};
 const version = (lang = 'en', q = was) => ({ snapshot: buildClientQuoteSnapshot(q, lang as never), lang });
 
 /** Each line that can be behind: what the admin changed, the fact it is, the columns "Keep" writes. */
@@ -161,16 +168,18 @@ describe('a quote saved over the client’s yes: can they be asked?', () => {
     ['the sets taken off', { numberOfSets: 0 }],
     ['the tax reversed at the same total', { reverseCharge: true }],
     ['a player for another', { musicians: [{ id: 'm', name: 'Ann Lee', instrument: 'Bass', fee: 0 }] }],
-  ])('%s: the question can’t name it, so it is said', async (_what, change) => {
-    expect(await canAskClient({ ...was, ...change } as never, was)).toBe('unlisted');
+    ['when the balance is due', { balanceDueDate: '2027-01-02' }],
+  ])('%s: asked too, by its name', async (_what, change) => {
+    expect(await canAskClient({ ...was, ...change } as never, was)).toBe('ask');
   });
-  it('an option they picked, and then the cancellation, the payment, a hotel or the sets change: never saved in silence', async () => {
-    const options = [{ id: 'o1', name: 'Trio', lineupLabel: 'Trio', grossFee: 2400, discountPercent: 0, vatRate: 0, totalWithVat: 2400, musiciansCount: 3, setsCount: 3, setDuration: 45 }];
-    const picked = { ...was, includeProposalSummary: true, quoteOptions: options, acceptedOptionId: 'o1' };
-    h.links[0].accepted_snapshot = { ...version('en', picked).snapshot, chosenOption: 'o1' } as never;
-    for (const change of [{ cancellationPolicy: 'strict' }, { paymentMethods: ['cash'] }, { accommodationMode: 'client_provided', accommodationRooms: 2 }, { quoteOptions: [{ ...options[0], setsCount: 1 }] }]) {
-      expect(await canAskClient({ ...picked, ...change } as never, picked), JSON.stringify(change)).not.toBe('same');
-    }
+  it('put back to what they accepted: nothing to ask', async () => {
+    const strict = saved(was, { cancellationPolicy: 'strict' });
+    expect(await canAskClient({ ...strict, cancellationPolicy: 'moderate' }, strict)).toBe('same');
+  });
+  it('what a player gets is the band’s own: another player isn’t', async () => {
+    const band = { ...was, musicians: [{ id: 'm', name: 'Ann Lee', instrument: 'Bass', fee: 100 }] };
+    expect(await canAskClient({ ...band, musicians: [{ ...band.musicians[0], fee: 150 }] }, band)).toBe('same');
+    expect(await canAskClient({ ...band, musicians: [{ ...band.musicians[0], name: 'Ed Cole' }] }, band)).toBe('ask');
   });
   it('a yes recorded by the band, no page at all, a page turned off: no way to ask', async () => {
     const moved = { ...was, venueName: 'Harbor Hall' };
@@ -185,5 +194,115 @@ describe('a quote saved over the client’s yes: can they be asked?', () => {
   it('not read: an error, never "nothing to ask"', async () => {
     h.fail = new Error('offline');
     await expect(canAskClient({ ...was, venueName: 'Harbor Hall' }, was)).rejects.toThrow();
+  });
+});
+
+// Dec 26: with an option picked, or on a column the client's page doesn't have, the message named the notes only,
+// "Keep" left the other change where it was, and the contract carried it under their yes.
+describe('all that is not as they accepted it', () => {
+  const say = (s: string, v: Record<string, unknown> = {}) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]));
+  const options = [{ id: 'o1', name: 'Trio', lineupLabel: 'Trio', grossFee: 2400, discountPercent: 0, vatRate: 0, totalWithVat: 2400, musiciansCount: 3, setsCount: 3, setDuration: 45 }];
+  const picked = { ...was, cancellationPolicy: 'flexible', paymentMethods: ['bank_transfer'], accommodationMode: 'included', includeProposalSummary: true, quoteOptions: options, acceptedOptionId: 'o1' };
+  const chose = (lang = 'en', q = picked) => ({ snapshot: { ...version(lang, q).snapshot, chosenOption: { id: 'o1', label: 'Trio', of: 1 } } as any, lang });
+  const facts = async (q: any, v: any) => (await acceptedDifferences(q, v)).map((d) => d.fact);
+
+  it('an option picked, then the notes and the cancellation: both are asked, both go back, and the documents say theirs', async () => {
+    const now = saved(picked, { clientNotes: 'Load in from the front.', cancellationPolicy: 'strict' });
+    const d = await acceptedDifferences(now, chose());
+    expect(d.map((x) => x.fact)).toEqual(['cancellation', 'notes']);
+    expect(askAboutChange(d, 'en')).toBe('Something changed after you accepted the quote.\nChanged: Cancellation.\nThe notes changed.\nIs that OK for you?');
+    expect(d.map((x) => differenceText(x, say, true))[0]).toBe('Not as the client accepted: Cancellation.');
+    expect(canKeep(now, chose(), d)).toBe(true);
+    await keepAccepted(now, chose(), d);
+    expect(h.update.mock.calls[0][1]).toMatchObject({ client_notes: 'Load in from the back.', cancellation_policy: 'flexible' });
+    expect(h.update.mock.calls[0][1].presentation?.acceptedAs).toBeUndefined();
+    const { patch, apart } = await acceptedView(now, chose());
+    expect(patch).toMatchObject({ cancellationPolicy: 'flexible', clientNotes: 'Load in from the back.' });
+    expect(apart).toEqual([]);
+    expect((await acceptedTerms(now, null, chose())).cancellation).toBe((await acceptedTerms(picked, null, chose())).cancellation);
+  });
+
+  it('also when the change was made by an app that keeps no trace of it, or before their yes', async () => {
+    const now = { ...picked, cancellationPolicy: 'strict' };
+    const d = await acceptedDifferences(now, chose());
+    expect(d.map((x) => x.fact)).toEqual(['cancellation']);
+    expect(canKeep(now, chose(), d)).toBe(true);
+    // How to pay is read, and can't be put back: said, never "the quote says what they accepted".
+    const paid = { ...picked, venueName: 'Harbor Hall', paymentMethods: ['cash'] };
+    const p = await acceptedDifferences(paid, chose());
+    expect(p.map((x) => x.fact)).toEqual(['place', 'payment']);
+    expect(canKeep(paid, chose(), p)).toBe(false);
+    const { apart } = await acceptedView(paid, chose());
+    expect(apart.map((x) => apartText(x, say, 'pdf'))).toEqual(['Not as the client accepted: How to pay.']);
+    const terms = await acceptedTerms(paid, null, chose());
+    expect(apartIn(terms.notes, terms).map((x) => x.fact)).toEqual(['payment']);
+  });
+
+  it('the place and how to pay: named, and both go back', async () => {
+    const now = saved(picked, { venueName: 'Harbor Hall', venueAddress: '5 Water St', paymentMethods: ['cash'] });
+    const d = await acceptedDifferences(now, chose());
+    expect(d.map((x) => x.fact)).toEqual(['place', 'payment']);
+    expect(canKeep(now, chose(), d)).toBe(true);
+    await keepAccepted(now, chose(), d);
+    // Its street too: it is known now.
+    expect(h.update.mock.calls[0][1]).toMatchObject({ venue_name: 'Old Mill', venue_address: '1 Mill Rd', payment_methods: ['bank_transfer'] });
+  });
+
+  it.each([
+    ['the hotel', { accommodationMode: 'client_provided' }, 'hotel', false],
+    ['the sets', { numberOfSets: 1 }, 'sets', true],
+    ['the address', { venueAddress: '9 Mill Rd' }, 'address', true],
+    ['the tax', { reverseCharge: true }, 'tax', false],
+    ['the client', { clientName: 'Nora Patel-Shah' }, 'client', true],
+    ['the guests', { guestCount: 90 }, 'guests', true],
+    ['a player', { musicians: [{ id: 'm', name: 'Ann Lee', instrument: 'Bass', fee: 0 }] }, 'lineup', false],
+    ['what an option has', { quoteOptions: [{ ...options[0], setsCount: 1 }] }, 'included', false],
+    ['the music', { genres: ['Jazz'] }, 'other', true],
+  ])('%s, once saved on an accepted quote: a line of its own', async (_what, change, fact, keeps) => {
+    const now = saved(picked, change);
+    const d = await acceptedDifferences(now, chose());
+    expect(d.map((x) => x.fact)).toEqual([fact]);
+    expect(askAboutChange(d, 'en')).not.toMatch(/none|TBD|undefined/);
+    expect(canKeep(now, chose(), d)).toBe(keeps);
+    if (!keeps) expect((await acceptedView(now, chose())).apart.map((x) => x.fact)).toEqual([fact]);
+    // A later edit of something else keeps it; put back by hand, it goes.
+    const later = saved(now, { internalNotes: 'Bring the spare amp.' });
+    expect(await facts(later, chose())).toEqual([fact]);
+    const back = saved(later, Object.fromEntries(Object.keys(change).map((k) => [k, (picked as any)[k]])));
+    expect(await facts(back, chose())).toEqual([]);
+  });
+
+  it.each(['it', 'es', 'fr', 'de', 'pt'])('in the client’s own words (%s)', async (lang) => {
+    await loadLocale(lang as never);
+    const now = saved(picked, { cancellationPolicy: 'strict', paymentMethods: ['cash'], accommodationMode: 'client_provided', venueAddress: '9 Mill Rd', reverseCharge: true, numberOfSets: 1, genres: ['Jazz'] });
+    const d = await acceptedDifferences(now, chose(lang));
+    expect(d.map((x) => x.fact)).toEqual(['cancellation', 'payment', 'hotel', 'address', 'sets', 'tax', 'other']);
+    expect(askAboutChange(d, lang as never)).not.toMatch(/Changed|Cancellation|How to pay|Address|Tax\b|Other details/);
+  });
+
+  it('the trace belongs to one yes: after another yes it says nothing', async () => {
+    const first = { ...picked, respondedAt: '2026-11-20T15:00:00Z' };
+    const now = saved(first, { venueAddress: '9 Mill Rd' });
+    expect(await facts(now, chose())).toEqual(['address']);
+    expect(await facts({ ...now, respondedAt: '2026-11-28T15:00:00+00:00' }, chose())).toEqual([]);
+    expect(await facts({ ...now, respondedAt: '2026-11-20T15:00:00+00:00' }, chose())).toEqual(['address']);
+  });
+
+  it('put right by hand to what they accepted: not called a change', async () => {
+    // Three sets before their yes, never published: they accepted two.
+    const behind = { ...was, numberOfSets: 3 };
+    expect(await facts(behind, version())).toEqual(['sets']);
+    expect(await facts(saved(behind, { numberOfSets: 2 }), version())).toEqual([]);
+  });
+
+  it('an old summary with no conditions, a quote with none written: calm', async () => {
+    const { conditions: _none, ...old } = version().snapshot;
+    expect(await facts({ ...was, venueName: 'Harbor Hall' }, { snapshot: old, lang: 'en' })).toEqual(['place']);
+    const bare = { ...picked, cancellationPolicy: undefined, paymentMethods: [], accommodationMode: undefined };
+    expect(await facts({ ...bare, cancellationPolicy: 'moderate', paymentMethods: ['bank_transfer'], accommodationMode: 'included' }, chose('en', bare as any))).toEqual([]);
+  });
+
+  it('a quote not accepted keeps no trace', () => {
+    expect(quoteUpdateRecord({ ...was, venueAddress: '9 Mill Rd' }, '', { ...was, status: 'SENT' })).not.toHaveProperty('presentation');
   });
 });

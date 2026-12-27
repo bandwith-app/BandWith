@@ -21,6 +21,7 @@ import { t } from '@/lib/i18n';
 import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
 import { bandCurrencyIfActive } from '@/lib/currency';
 import { tellPriceSaved } from '@/lib/paidAmount';
+import { nextAcceptedAs, termsChanged, type AcceptedAs } from '@/lib/acceptedAs';
 import type { CustomService } from './pricing';
 import { onBandPricingSaved } from './pricingEvents';
 import { LINEUP_BY_HAND, clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markQuoteHoldFailed, quotesOwingLineup } from '@/lib/quoteHoldFailed';
@@ -1008,8 +1009,8 @@ export const duplicateQuote = async (quoteId: string): Promise<{ data: Quote | n
 
     // 12-20 #126: the copy is a new booking. It waits for its own date (no date
     // held for it yet: the band is asked once one is picked, holdQuoteDate) and
-    // never carries the option the original's client chose (245).
-    const { acceptedOptionId: _chosen, ...presentation } = (quoteData.presentation || {}) as Record<string, unknown>;
+    // never carries the option the original's client chose (245), nor what they had accepted.
+    const { acceptedOptionId: _chosen, acceptedAs: _was, ...presentation } = (quoteData.presentation || {}) as Record<string, unknown>;
     const name = String(quoteData.event_name || '').trim();
     const { data, error } = await createQuote(
       {
@@ -1705,6 +1706,8 @@ const PRESENTATION_KEYS = [
   'acceptedOptionId',
   // Block 7: a musician fee typed in the quote (reopened as it was, not guessed).
   'musicianFeesTyped',
+  // 2.0: what the terms changed since the client's yes said then (lib/acceptedAs).
+  'acceptedAs',
 ] as const;
 
 const pickPresentation = (q: Partial<AppQuote>): Record<string, unknown> | null => {
@@ -1860,7 +1863,13 @@ export const appQuoteToDbRecord = (q: Partial<AppQuote>, bandId: string): Partia
  * quote, so the server refuses any edit made on a copy older than a change
  * of client (183; Codex 11-22: notes or fees alone too, not only a contact).
  */
-export const quoteUpdateRecord = (q: Partial<AppQuote>, bandId: string, original: Partial<AppQuote>): Partial<Quote> => {
+export const quoteUpdateRecord = (
+  q: Partial<AppQuote>,
+  bandId: string,
+  original: Partial<AppQuote>,
+  /** The quote goes back to what the client accepted: the trace left after it, never what it says now. */
+  back?: { trace: AcceptedAs | undefined },
+): Partial<Quote> => {
   const strip = (r: Partial<Quote>) => {
     const { band_id: _band, status: _status, sent_at: _sentAt, ...rest } = r;
     return rest as Record<string, unknown>;
@@ -1892,8 +1901,36 @@ export const quoteUpdateRecord = (q: Partial<AppQuote>, bandId: string, original
       if (key in after && JSON.stringify(after[key] ?? null) !== JSON.stringify(before[key] ?? null)) totals[key] = after[key] ?? null;
     }
     if (Object.keys(totals).length > 0) compatTotals.set(out, totals);
+    // 2.0: over the client's yes, what it takes away is kept beside it (lib/acceptedAs).
+    if (String(original.status || '').toUpperCase() === 'ACCEPTED') {
+      const { changed, trace } = back ? { changed: termsOfSave(q, original).changed, trace: back.trace } : termsOfSave(q, original);
+      if (changed.length > 0) {
+        const { acceptedAs: _was, ...rest } = (after.presentation ?? {}) as Record<string, unknown>;
+        const presentation = { ...rest, ...(trace ? { acceptedAs: trace } : {}) };
+        if (_was || trace) out.presentation = Object.keys(presentation).length ? presentation : null;
+      }
+    }
   }
   return out as Partial<Quote>;
+};
+
+/** Who plays what, never what they get: the client is told the first, not the second. */
+const whoPlays = (musicians?: AppQuoteMusician[]) =>
+  appMusiciansToDb(musicians).map((m) => [m.user_id ?? '', String(m.name || '').trim().toLowerCase(), String(m.instrument || '').trim().toLowerCase()].join('|')).sort();
+
+/** The columns of a quote that can be a term of the agreement, for lib/acceptedAs. The totals follow from the others. */
+export const termColumns = (q: Partial<AppQuote>): Record<string, unknown> => {
+  const { band_id: _band, status: _status, sent_at: _sentAt, ...rest } = appQuoteToDbRecord(q, '') as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(rest).filter(([k, v]) => !SERVER_TOTALS.has(k) && !(v === undefined && KEEP_WHEN_UNSET.has(k))));
+};
+
+/** What saving `q` over `original` changes that the client may have seen, and the trace of the accepted terms after it. */
+export const termsOfSave = (q: Partial<AppQuote>, original: Partial<AppQuote>): { changed: string[]; trace: AcceptedAs | undefined } => {
+  const before = termColumns(original);
+  // A flag left unset keeps what the quote has (KEEP_WHEN_UNSET).
+  const after = { ...Object.fromEntries(Object.entries(before).filter(([k]) => KEEP_WHEN_UNSET.has(k))), ...termColumns({ ...original, ...q }) };
+  const lineup = q.musicians && Array.isArray(original.musicians) ? { before: whoPlays(original.musicians), after: whoPlays(q.musicians) } : null;
+  return { changed: termsChanged(before, after, lineup), trace: nextAcceptedAs(original.acceptedAs, original.respondedAt, before, after, lineup) };
 };
 
 /**
@@ -1984,6 +2021,8 @@ export const dbQuoteToAppQuote = (
   services?: readonly Pick<CustomService, 'id' | 'name' | 'description'>[] | null,
 ): AppQuote => ({
   ...((q.presentation as Partial<AppQuote>) || {}),
+  // Said also when there is none: laid over an older copy of the quote, the old trace goes.
+  acceptedAs: (q.presentation as Partial<AppQuote> | null | undefined)?.acceptedAs,
   quoteOptions: Array.isArray(q.options) && q.options.length > 0 ? (q.options as AppQuote['quoteOptions']) : undefined,
   depositAmount: q.deposit_amount != null ? Number(q.deposit_amount) : undefined,
   id: q.id,
