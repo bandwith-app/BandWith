@@ -5,7 +5,7 @@
  * Made-up gig and people (New York).
  */
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeAll, afterAll } from 'vitest';
 import { act, render, cleanup, screen, fireEvent, within } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => {
@@ -79,6 +79,10 @@ globalThis.ResizeObserver = class {
 
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
+
+// These gigs are of late 2026: read in December, whatever day the tests run (in January a date says its year).
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T17:00:00Z') }); });
+afterAll(() => { vi.useRealTimers(); });
 
 const gig = (over: Partial<EventData>): EventData => ({
   id: 1,

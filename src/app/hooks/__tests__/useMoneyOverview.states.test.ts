@@ -3,7 +3,7 @@
  * before's numbers while it loads, and a reload that fails under numbers
  * already on screen says they are a saved copy (with when they were read).
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest';
 import { renderHook, waitFor, act } from '@testing-library/react';
 
 const reads = vi.hoisted(() => ({ rows: vi.fn() }));
@@ -14,6 +14,10 @@ vi.setConfig({ testTimeout: 60_000 });
 import { useMoneyOverview } from '../useMoneyOverview';
 import { parseOverviewRows } from '@/lib/moneyOverview';
 import { MONEY_FLOW_CHANGED } from '@/lib/moneyFlow';
+
+// These gigs are of late 2026: read in December, whatever day the tests run (in January a date says its year).
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T17:00:00Z') }); });
+afterAll(() => { vi.useRealTimers(); });
 
 const rows = parseOverviewRows({
   gigs: [{ id: 'fest', title: 'Summer Fest Opening', event_date: '2026-11-25', status: 'completed', event_type: 'festival', fee: 1500, payment_status: 'paid', paid_on: '2026-11-26' }],
