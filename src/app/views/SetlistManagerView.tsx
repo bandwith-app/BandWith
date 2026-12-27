@@ -341,7 +341,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   }, [songs, pending.songs, pending.refusedSongs]);
   /** Deleted here: a song leaves every setlist at once, in every place's lists, until they are read again without it. */
   const [deletedSongs, setDeletedSongs] = useState<ReadonlySet<string>>(() => new Set());
+  /** The same, setlists too, for an answer that was asked for before it was deleted and comes after. */
+  const deletedNow = useRef<ReadonlySet<string>>(new Set());
+  const withoutDeleted = <T extends { id: string }>(what: 'song' | 'setlist', rows: T[]): T[] => withoutGone(what, rows).filter((r) => !deletedNow.current.has(r.id));
   const deletedHere = (id: string, deleted: boolean) => {
+    deletedNow.current = new Set(deleted ? [...deletedNow.current, id] : [...deletedNow.current].filter((x) => x !== id));
     setDeletedSongs((prev) => (prev.has(id) === deleted ? prev : new Set(deleted ? [...prev, id] : [...prev].filter((x) => x !== id))));
     places?.hide(id, deleted);
   };
@@ -673,13 +677,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (kept && !answered && here()) {
       // Only where there is nothing yet: a list read since is newer than the copy.
       if (!has('songs')) {
-        const rows = withoutGone('song', kept.songs);
+        const rows = withoutDeleted('song', kept.songs);
         copyRows.current.songs = new Set(rows);
         setSongs(rows);
       }
       // A key changed here meanwhile (330) is in it from the start.
       if (!has('setlists')) {
-        const rows = withoutGone('setlist', kept.setlists).map((s) => (s.rows ? { ...s, rows: withMyKeys(s.rows, kept.savedAt) } : s));
+        const rows = withoutDeleted('setlist', kept.setlists).map((s) => (s.rows ? { ...s, rows: withMyKeys(s.rows, kept.savedAt) } : s));
         copyRows.current.setlists = new Set(rows);
         setSetlists(rows);
       }
@@ -698,14 +702,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       const gotSetlists = has('setlists') && !copy.setlists ? null : setlistsRes.data;
       if (gotSongs) {
         const was = copy.songs;
-        setSongs((prev) => overCopy(prev, withoutGone('song', gotSongs), was));
+        setSongs((prev) => overCopy(prev, withoutDeleted('song', gotSongs), was));
         setSongsFor(bandId);
         listOf.current.songs = bandId;
         copy.songs = undefined;
       }
       if (gotSetlists) {
         const was = copy.setlists;
-        setSetlists((prev) => overCopy(prev, withoutGone('setlist', gotSetlists), was));
+        setSetlists((prev) => overCopy(prev, withoutDeleted('setlist', gotSetlists), was));
         listOf.current.setlists = bandId;
         copy.setlists = undefined;
       }
@@ -719,13 +723,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
 
     if (songsRes.data) {
-      setSongs(songsRes.data);
+      setSongs(withoutDeleted('song', songsRes.data));
       setSongsFor(bandId);
       listOf.current.songs = bandId;
       copyRows.current.songs = undefined;
     }
     if (setlistsRes.data) {
-      setSetlists(setlistsRes.data);
+      setSetlists(withoutDeleted('setlist', setlistsRes.data));
       listOf.current.setlists = bandId;
       copyRows.current.setlists = undefined;
     }
@@ -743,6 +747,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   fetchDataRef.current = fetchData;
   // One of them wasn't deleted after all: shown again once the lists are read.
   useDeleteRefused(async () => {
+    deletedNow.current = stillGone(deletedNow.current);
     await fetchData();
     setDeletedSongs(stillGone);
   });
