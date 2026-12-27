@@ -43,10 +43,12 @@ describe('the app’s own screens on Home', () => {
     for (const f of files) expect(statSync(path.join(dir, f)).size, f).toBeLessThan(120_000);
   });
 
-  it('the old film is gone: page, app page, data for search engines, files', () => {
+  it('the old film is gone: its files, and any page but Home and its own that names one', () => {
     for (const rel of Object.values(PAGES)) {
-      expect(finalizePage(englishPage(rel), rel, 'en'), rel).not.toMatch(/#film|videos\/film|one-gig|Watch the film|VideoObject/);
+      const html = finalizePage(englishPage(rel), rel, 'en');
+      expect(html, rel).not.toMatch(/one-gig(-1600|-800)?\.(mp4|jpg)|poster\.webp|0qUmNSsRBAQ|LGzhzEnhfZ4/);
+      if (rel !== 'index.html' && rel !== 'film/index.html') expect(html, rel).not.toMatch(/videos\/film|VideoObject/);
     }
-    expect(existsSync(path.join(SITE_ROOT, 'public/videos/film'))).toBe(false);
+    for (const f of ['one-gig.mp4', 'one-gig-1600.jpg', 'one-gig-800.jpg', 'poster.webp']) expect(existsSync(path.join(SITE_ROOT, 'public/videos/film', f)), f).toBe(false);
   }, 60_000);
 });

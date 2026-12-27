@@ -46,6 +46,7 @@ export const PAGES: Record<string, string> = {
   bringYourBand: 'bring-your-band/index.html',
   sheetMusicApp: 'sheet-music-app/index.html',
   whatsNew: 'whats-new/index.html',
+  film: 'film/index.html',
   transposeASong: 'guides/transpose-a-song/index.html',
 };
 

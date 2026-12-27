@@ -95,7 +95,7 @@ describe('every link to the app’s sign-up names its spot', () => {
 
   it('the src says where the link is', () => {
     const where = (l: (typeof links)[number]) =>
-      l.a.closest('.hero') ? 'site-hero' : l.a.closest('#menu') ? 'site-menu' : l.a.closest('.nav') ? 'site-nav' : l.a.closest('#end') ? 'site-footer' : l.a.closest('#web') ? 'site-get-web' : l.a.closest('#ios') ? 'site-get-ios' : l.a.closest('[data-rp-next]') ? 'site-poll' : l.a.closest('.prplans') ? 'site-pricing' : 'elsewhere';
+      l.a.closest('.hero') ? 'site-hero' : l.a.closest('#menu') ? 'site-menu' : l.a.closest('.nav') ? 'site-nav' : l.a.closest('#end') ? 'site-footer' : l.a.closest('#web') ? 'site-get-web' : l.a.closest('#ios') ? 'site-get-ios' : l.a.closest('[data-rp-next]') ? 'site-poll' : l.a.closest('.prplans') ? 'site-pricing' : l.a.closest('.flg') ? 'site-film' : 'elsewhere';
     for (const l of links) expect(l.src, `${l.rel}: ${text(l.a)}`).toBe(where(l));
   });
 
@@ -103,7 +103,7 @@ describe('every link to the app’s sign-up names its spot', () => {
     for (const rel of FILES) {
       const own = links.filter((l) => l.rel === rel && !l.a.matches('.viaweb')).map((l) => l.src).sort();
       const hero = rel === 'index.html' || rel === 'app/index.html' || /^(features|band-management-app|bring-your-band|compare|free-tools|guides|stage-plot-maker|setlist-maker|sheet-music-app|templates|whats-new)\//.test(rel) ? ['site-hero'] : [];
-      const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : [];
+      const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : rel === 'film/index.html' ? ['site-film'] : [];
       expect(own, rel).toEqual(['site-nav', ...hero, ...extra].sort());
     }
   });

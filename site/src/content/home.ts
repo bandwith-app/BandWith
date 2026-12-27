@@ -12,6 +12,7 @@ import { CHANNELS, MENU, channelUrl } from './features';
 import { DEFINITION, HOME_ANSWERS } from './answers';
 import { PAGES } from './pages';
 import { answerHtml } from './store';
+import { filmFrame } from './film';
 import { PADS, PAD_LIGHT, PLANS_HOME, ROLE, SIX, SRC, SRC_ON, allAbout, patchRows, padShot, planUnit, type Tool } from './homeData';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -82,6 +83,7 @@ const STORIES: Story[] = [
     alt: 'The money of a gig in the app: the client has paid, and three of five players have received their pay' },
 ];
 export const homeNew = () => `<section class="newin" id="new" aria-labelledby="new-h"><div class="in"><p class="endk">New in 2.0</p><h2 id="new-h" data-split>One gig, start to finish.</h2><p class="nv">${whereV2()}</p>` +
+  `${filmFrame('home')}<p class="also"><a href="/film/">The film’s six chapters, and every word of it</a></p>` +
   `<ol class="st20">${STORIES.map((s) => `<li class="st-${s.shot}"><a href="${s.href}"><div class="stx"><b>${esc(s.title)}</b><span>${esc(s.line)}</span>${i('right')}</div><div class="stp"><div class="s20">${shot20(s.shot, s.alt)}</div></div></a>${s.fine ? `<div class="stf"><p>${esc(s.fine)}</p></div>` : ''}</li>`).join('')}</ol>` +
   `<p class="also"><a href="/whats-new/">Everything new in 2.0</a></p><p class="also">Also new: <a href="/sheet-music-app/">Sheet music on the song</a> <a href="/guides/transpose-a-song/">A key for Saturday’s singer</a></p></div></section>`;
 

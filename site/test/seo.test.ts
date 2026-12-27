@@ -13,7 +13,7 @@ import path from 'path';
 import { PAGES, SITE_ROOT, englishPage } from '../tools/pages';
 import { finalizePage, pagePath } from '../tools/i18n';
 import { LANGS, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
-import { HUBS, ROUND_PUBLISHED, V2_PUBLISHED, pageDate, pageSources, INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, APP_SAME_AS, PLANS_START, GUIDES_PUBLISHED, PUBLISHED, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
+import { FILM_PAGE, HUBS, ROUND_PUBLISHED, V2_PUBLISHED, pageDate, pageSources, INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, APP_SAME_AS, PLANS_START, GUIDES_PUBLISHED, PUBLISHED, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
 import { ANSWERS, DEFINITION, HOME_ANSWERS } from '../src/content/answers';
 import { FIGURES, PLAN_ANSWERS } from '../src/content/pricing';
 import { CHANNELS } from '../src/content/features';
@@ -346,9 +346,9 @@ describe('every built page', () => {
     }
   });
 
-  test('nothing in the schema that the pages no longer show: no film anywhere, and the app\'s pictures are the ones on the home', () => {
+  test('nothing in the schema that the pages no longer show: the film only on its own page, and the app\'s pictures are the ones on the home', () => {
     for (const b of BUILT) {
-      expect(JSON.stringify(graph(b.doc)), b.url).not.toMatch(/VideoObject|youtu|\.mp4/);
+      if (b.rel !== FILM_PAGE) expect(JSON.stringify(graph(b.doc)), b.url).not.toMatch(/VideoObject|youtu|\.mp4/);
       const home = BUILT.find((x) => x.rel === 'index.html' && x.lang === b.lang)!;
       const shown = [...home.doc.querySelectorAll('img')].map((i) => SITE_ORIGIN + i.getAttribute('src'));
       for (const app of ofType(graph(b.doc), 'SoftwareApplication') as (Node & { screenshot?: string[] })[]) for (const s of app.screenshot ?? []) expect(shown, `${b.url} ${s}`).toContain(s);

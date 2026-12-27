@@ -21,6 +21,7 @@ import { APP_STORE_URL } from '../../src/lib/storeBanner';
 import { operatingSystems } from '../src/content/store';
 import { PLAY_URL, APP_URL, ACADEMY_HOME } from '../src/content/site';
 import { V2, STORE_NAME, V2_FEATURES, dayIn, featuresEverywhere, inBothStores, v2News, whereV2 } from '../src/content/release';
+import { CHAPTERS, FILM_DAY, FILM_SECONDS, FILM_YOUTUBE, OPENING, filmFile, filmThumb } from '../src/content/film';
 import { FIGURES } from '../src/content/pricing';
 import { APPS } from '../src/content/guides/compareData';
 
@@ -29,6 +30,8 @@ export const INDEXED: string[] = Object.values(PAGES);
 export const NOT_FOUND = '404.html';
 /** "What's new in BandWith 2.0": the release's own page. */
 export const WHATS_NEW = 'whats-new/index.html';
+/** The three-minute film's own page. */
+export const FILM_PAGE = 'film/index.html';
 /** The public page of a gig shared from the app, served for every /g/<code>: one file, never indexed, no language copies. */
 export const GIG_PAGE = 'g/index.html';
 /** The site's sitemap, one file at two addresses. Search Console kept saying "Couldn't fetch" for the
@@ -268,6 +271,18 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
       itemListElement: list.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: a.name, url: a.url ?? `${SITE_ORIGIN}/` })),
     });
   }
+  // The film's own page: the video is what the page is about, with its chapters and its words.
+  if (enRel === FILM_PAGE) {
+    page.mainEntity = { '@id': `${url}#video` };
+    nodes.push({
+      '@type': 'VideoObject', '@id': `${url}#video`, name: ogTitle, description, inLanguage: lang,
+      thumbnailUrl: [SITE_ORIGIN + filmThumb(lang)], uploadDate: `${FILM_DAY}T12:00:00-05:00`, duration: `PT${Math.floor(FILM_SECONDS / 60)}M${FILM_SECONDS % 60}S`,
+      contentUrl: SITE_ORIGIN + filmFile(lang), ...(FILM_YOUTUBE[lang] ? { sameAs: `https://www.youtube.com/watch?v=${FILM_YOUTUBE[lang]}` } : {}),
+      transcript: [...OPENING, ...CHAPTERS.flatMap((c) => c.says)].map(tr).join(' '),
+      isFamilyFriendly: true, publisher: { '@id': ORG }, about: { '@id': APP },
+      hasPart: CHAPTERS.map((c, i) => ({ '@type': 'Clip', name: tr(c.name), startOffset: c.at, endOffset: CHAPTERS[i + 1]?.at ?? FILM_SECONDS, url: `${url}?t=${c.at}` })),
+    });
+  }
   if (shown.length) {
     page.mainEntity = shown.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } }));
   }
@@ -301,7 +316,7 @@ const PAGE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entrie
   'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist',
   'templates/index.html': 'Free templates', 'free-tools/index.html': 'Free tools', 'guides/index.html': 'Guides',
   'guides/how-to-start-a-band/index.html': 'How to start a band', 'sheet-music-app/index.html': 'Sheet music app', 'guides/transpose-a-song/index.html': 'How to transpose a song',
-  'compare/onsong/index.html': 'An alternative to OnSong', 'bring-your-band/index.html': 'Bring your band', 'whats-new/index.html': 'What’s new in 2.0',
+  'compare/onsong/index.html': 'An alternative to OnSong', 'bring-your-band/index.html': 'Bring your band', 'whats-new/index.html': 'What’s new in 2.0', [FILM_PAGE]: 'The film',
  };
 
 /** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
@@ -342,6 +357,7 @@ export const HUBS: string[] = ['free-tools/index.html', 'guides/index.html'];
 const PAGE_FILES: Record<string, string[]> = {
   'index.html': ['home', 'homeData', 'homeAcademy', 'answers'], 'app/index.html': ['featurePage', 'features'], 'faq/index.html': ['answers'],
   'pricing/index.html': ['pricing', 'pricingRender'], 'community/index.html': ['community'], 'agencies/index.html': ['agencies'],
+  [FILM_PAGE]: ['film', 'filmPage'],
 };
 
 /** What a page says and shows, as files of site/: its own page and its words. Not the header and the footer: a new menu is not a new page. */
@@ -588,7 +604,7 @@ export function hostingConfig(): { redirects: Redirect[]; rewrites: Rewrite[]; h
       // The link is the key to the page: never in a search index, never sent on as a referrer.
       { source: '/g/(.*)', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }, { key: 'Referrer-Policy', value: 'no-referrer' }] },
       { source: '/assets/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
-      { source: '/(shots|og|fonts|brand|icons)/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
+      { source: '/(shots|og|fonts|brand|icons|videos)/(.*)', headers: [{ key: 'Cache-Control', value: 'public, max-age=604800' }] },
       { source: '/(llms|llms-full).txt', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }, { key: 'Content-Type', value: 'text/plain; charset=utf-8' }] },
     ],
   };

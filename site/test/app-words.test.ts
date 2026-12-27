@@ -6,6 +6,7 @@
  * 2. A button named in a sentence ("tap Add songs") has the app's name.
  * 3. The words the app left behind don't come back, except in titles people search for.
  */
+import { CHAPTERS, OPENING } from '../src/content/film';
 import { describe, expect, test } from 'vitest';
 import APP_IT from '../../src/lib/i18n/locales/it';
 import APP_ES from '../../src/lib/i18n/locales/es';
@@ -61,6 +62,9 @@ const OTHER: Record<string, string> = {
 
 /** A page's title, its line in the results of a search and a big heading keep the word people type: "bolos". */
 const SEARCHED = /\| BandWith$|^BandWith – |^The BandWith App: |^The free band manager app for|^Every gig starts with one date\.$|^One gig, start to finish\.$|^Get the gig,<br>get paid\.$|^Find a gig$|^I play .* and I’m looking for/;
+
+/** What the film says: the page writes the words the voice speaks (content/film.ts). */
+const SPOKEN = new Set([...OPENING, ...CHAPTERS.flatMap((c) => c.says)]);
 
 /** The words the app left behind (oneWord.test.ts), and the site's own. */
 const LEFT_BEHIND: Record<L, { word: RegExp; fine?: RegExp }> = {
@@ -121,7 +125,7 @@ describe.each(LANGS)('the site in %s says the app’s words', (l) => {
 
   test('the words left behind don’t come back', () => {
     const { word, fine } = LEFT_BEHIND[l];
-    const off = site.filter(([k, v]) => word.test(v.replace(/<[^>]+>/g, '')) && !SEARCHED.test(k) && !fine?.test(k)).map(([k, v]) => `${k} → ${v}`);
+    const off = site.filter(([k, v]) => word.test(v.replace(/<[^>]+>/g, '')) && !SEARCHED.test(k) && !SPOKEN.has(k) && !fine?.test(k)).map(([k, v]) => `${k} → ${v}`);
     expect(off).toEqual([]);
   });
 });

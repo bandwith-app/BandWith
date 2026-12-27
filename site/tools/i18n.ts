@@ -28,6 +28,7 @@ import { APP_STORE_URL, appStoreUrlFrom } from '../../src/lib/storeBanner';
 import { playUrlFrom } from '../src/content/site';
 import { STORE_HAS_V2, dayIn, inBothStores, whereV2 } from '../src/content/release';
 import { IOS_LIVE } from '../src/content/store';
+import { fillFilm } from '../src/content/film';
 import { listMailto } from '../src/content/guides/bringYourBand';
 
 export const MIRROR_LANGS = LANGS.filter((l): l is Exclude<Lang, 'en'> => l !== 'en');
@@ -125,6 +126,9 @@ export function finalizePage(html: string, enRel: string, lang: Lang, misses?: M
       if (out !== h) a.setAttribute('href', out);
     });
   }
+
+  // The film: this language's voice when there is one, its own subtitles always (content/film.ts).
+  fillFilm(doc, lang, NATIVE[lang]);
 
   // An email link carries its subject and lines in the address: written again in the page's language.
   if (lang !== 'en') doc.querySelectorAll('a[data-list-mail]').forEach((a) => a.setAttribute('href', listMailto(tr)));

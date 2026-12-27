@@ -2,6 +2,8 @@
 import { frame } from '../core/frame';
 import '../look/home.css';
 import '../look/qa.css';
+import '../look/film.css';
+import { initFilm } from '../ui/film';
 
 /**
  * Home. Every word is already in the page (content/home.ts); look3d/main.ts
@@ -9,4 +11,5 @@ import '../look/qa.css';
  * painted (three.js, GSAP and Lenis load then, in their own files).
  */
 const f = frame();
+initFilm();
 void f.motion(() => import('../look3d/main')).then((m) => m?.start(f));
