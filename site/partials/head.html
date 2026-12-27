@@ -22,7 +22,7 @@
       var ua = navigator.userAgent, tp = navigator.maxTouchPoints || 0, ls = window.localStorage;
       var os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && tp > 1) ? 'ios' : /Android/.test(ua) ? 'android' : null;
       if (!os || /Instagram|FBAN|FBAV|FB_IAB/.test(ua) || /^\/(?:[a-z]{2}\/)?(?:get(?:\/(?:index\.html)?)?$|g\/)/.test(location.pathname)) return;
-      var sw = { android:true, ios:false }, preview = new URLSearchParams(location.search).get('store-banner') === 'preview';
+      var sw = { android:true, ios:true }, preview = new URLSearchParams(location.search).get('store-banner') === 'preview';
       if (!preview) {
         var c = Number(ls.getItem('bw-store-banner-closed')), now = Date.now();
         if (c > 0 && c <= now && now - c < 2592e6) return;

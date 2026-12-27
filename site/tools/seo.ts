@@ -17,6 +17,7 @@ import { PAGES, SITE_ROOT, englishPage } from './pages';
 import { LANGS, NATIVE, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
 import { CHANNELS } from '../src/content/features';
 import { DEFINITION } from '../src/content/answers';
+import { APP_STORE_URL } from '../../src/lib/storeBanner';
 import { operatingSystems } from '../src/content/store';
 import { PLAY_URL, APP_URL, ACADEMY_HOME, shot } from '../src/content/site';
 import { CHAPTERS, FILM_END, FILM_YT } from '../src/content/homeData';
@@ -45,7 +46,7 @@ export const SAME_AS: string[] = [
   'https://www.tiktok.com/@getbandwith',
 ];
 /** The app's own store pages: the same app, somewhere else. */
-export const APP_SAME_AS: string[] = [PLAY_URL];
+export const APP_SAME_AS: string[] = [APP_STORE_URL, PLAY_URL];
 
 /** The day Pro and Bandleader start (the pricing page says it in words). */
 export const PLANS_START = '2027-01-01';
@@ -170,7 +171,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     inLanguage: APP_LANGS,
     isAccessibleForFree: true,
     offers: enRel === 'pricing/index.html' ? [free, ...paidOffers(url)] : free,
-    downloadUrl: [PLAY_URL, APP_URL],
+    downloadUrl: [APP_STORE_URL, PLAY_URL, APP_URL],
     featureList: CHANNELS.map((c) => tr(c.name)),
     sameAs: APP_SAME_AS,
     screenshot: ['gig-workspace-admin', 'calendar-month', 'live-v2-screen'].map((id) => `${SITE_ORIGIN}${shot(id)}`),

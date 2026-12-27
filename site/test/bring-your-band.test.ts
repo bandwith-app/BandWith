@@ -68,9 +68,9 @@ describe('bring your band', () => {
     expect(doc.querySelector('a.nextf')!.getAttribute('href')).toBe('/guides/how-to-start-a-band/');
   });
 
-  it('says what runs on an iPhone in both states of the App Store', () => {
+  it('says what runs on an iPhone: the app from the App Store', () => {
     const doc = page();
-    expect(text(doc.querySelector('#questions [data-ios="soon"]'))).toContain('use the browser for now');
+    expect(text(doc.querySelector('#questions'))).not.toContain('use the browser for now');
     expect(text(doc.querySelector('#questions [data-ios="live"]'))).toContain('App Store');
   });
 
