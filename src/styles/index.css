@@ -1601,6 +1601,8 @@ span.bw-voice-bv[data-voice-cont='true'] {
   outline-offset: 2px;
 }
 /* A page that opened takes the focus itself: no ring around the whole screen. */
+[data-took-place]:focus,
+[data-took-place]:focus-visible,
 [data-bw-page]:focus,
 [data-bw-page]:focus-visible {
   outline: none !important;

@@ -427,7 +427,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     scope: `${bandId} ${selectedTab}`,
   });
   useRestingTouch(!!restingId, () => setViewingId(restingId));
-  const shownId = hubShell ? viewingId ?? restingId : viewingId;
+  const shownId = restingId ?? viewingId;
   const viewingContract = contracts.find((c) => c.id === shownId) ?? null;
   const sendingContract = contracts.find((c) => c.id === sendingId) ?? null;
 

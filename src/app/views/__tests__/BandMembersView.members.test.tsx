@@ -58,7 +58,12 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/invitations')>()),
   inviteToBand: (...a: unknown[]) => invite(...a),
 }));
-vi.mock('@/app/components/band/DeputiesSection', () => ({ DeputiesSection: () => null }));
+const subs = vi.hoisted(() => ({ off: true, list: vi.fn() }));
+vi.mock('@/app/components/band/DeputiesSection', async (orig) => {
+  const real = await orig<typeof import('@/app/components/band/DeputiesSection')>();
+  return { ...real, DeputiesSection: (p: React.ComponentProps<typeof real.DeputiesSection>) => (subs.off ? null : <real.DeputiesSection {...p} />) };
+});
+vi.mock('@/lib/services/deputies', async (orig) => ({ ...(await orig<object>()), listDeputies: (...a: unknown[]) => subs.list(...a) }));
 vi.mock('@/app/components/band/PendingInvitesSection', () => ({ PendingInvitesSection: () => null }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
 
@@ -68,6 +73,11 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+const rail = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return { ...real, useRailLayout: () => (rail.on ? { ...real.useRailLayout(), wide: true, rail: false, twoPane: true, navDock: 'left' as const } : real.useRailLayout()) };
+});
 const shell = vi.hoisted(() => ({ now: null as 'rail' | 'top' | 'book' | null }));
 vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => shell.now }));
 
@@ -327,6 +337,38 @@ describe('two columns: someone is always there beside the list (owner, Dec 27)',
     expect(within(beside()[0]).queryByRole('button', { name: 'Back' })).toBeNull();
     expect(handleBackFromStack()).toBe(false);
     expect(screen.queryByText('Pick someone to see their gigs and pay.')).toBeNull();
+  });
+
+  it('“Marta joined”: her page beside the list, not the reader’s own', async () => {
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByRole('region', { name: 'Leo M.' });
+    act(() => askSpot({ kind: 'member', id: 'u2' }));
+    expect(await screen.findByRole('region', { name: 'Marta Diaz' })).toBeTruthy();
+    const marta = await row('Marta Diaz');
+    expect(marta.getAttribute('aria-current')).toBe('true');
+    await waitFor(() => expect(document.querySelector('[data-spotlight]')?.textContent).toContain('Marta Diaz'), { timeout: 3000 });
+    clearSpot();
+    expect(marta.getAttribute('aria-current')).toBe('true');
+    await waitFor(() => expect(beside()).toHaveLength(1));
+  });
+
+  it('Subs that could not be read say so, with Try again: no skeleton for good beside them', async () => {
+    subs.off = false;
+    rail.on = true;
+    subs.list.mockResolvedValue({ data: [], error: { message: 'Failed to fetch' } });
+    try {
+      const { container } = render(<BandMembersView onClose={() => {}} />);
+      fireEvent.click(await screen.findByRole('tab', { name: /^Subs/ }));
+      const failed = (await screen.findByText('Could not load the subs.')).closest('[role="alert"]') as HTMLElement;
+      // The column is the whole page: nothing is waited for beside it.
+      await waitFor(() => expect(container.querySelector('[data-bw-hub-alone]')).toBeTruthy());
+      subs.list.mockResolvedValue({ data: [{ id: 'd1', name: 'Nora Bell', instrument: 'Bass' }], error: null });
+      fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByTestId('subs-coverage')).toBeTruthy();
+    } finally {
+      subs.off = true;
+      rail.on = false;
+    }
   });
 
   it('another row takes the column; what is typed there asks first, also from the page’s Back', async () => {

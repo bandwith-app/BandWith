@@ -1,7 +1,7 @@
 /** Two columns: what stands beside a list until a row is tapped, and what it must not do. */
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 const front = vi.hoisted(() => ({ detail: null as null | { own?: true } }));
 vi.mock('@/app/nav/useNav', () => ({ useNavOptional: () => ({ top: { detail: front.detail } }) }));
@@ -39,6 +39,14 @@ describe('which row it is', () => {
     rerender({ ...start, ids: [], first: undefined });
     expect(result.current).toBeNull();
   });
+  it('the open one is not in the list any more (another band’s, deleted elsewhere): the first, unless it is kept', () => {
+    const { result, rerender } = pane();
+    rerender({ ...start, open: 'c' });
+    rerender({ ...start, ids: ['a', 'b'], open: 'c' });
+    expect(result.current).toBe('b');
+    rerender({ ...start, ids: ['a', 'b'], open: 'c', keep: true });
+    expect(result.current).toBeNull();
+  });
   it('on one column none; a gig or a chat opened since has the column', () => {
     const { result, rerender } = pane();
     rerender({ ...start, on: false });
@@ -73,6 +81,22 @@ describe('touched, it is the person’s own', () => {
     fireEvent.keyDown(screen.getByLabelText('Fee'), { key: '3' });
     fireEvent.pointerDown(screen.getByLabelText('Fee'));
     expect(touch).toHaveBeenCalledTimes(2);
+  });
+  it('a key on a button that goes as it is touched: the focus stays there, on what took its place', async () => {
+    const Page: React.FC = () => {
+      const [mine, setMine] = React.useState(false);
+      useRestingTouch(!mine, () => setMine(true));
+      return (
+        <div data-bw-beside="">
+          <div data-took-place data-testid="score">{mine ? <p>Page 1</p> : <button>Open the score</button>}</div>
+        </div>
+      );
+    };
+    render(<Page />);
+    screen.getByRole('button', { name: 'Open the score' }).focus();
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Open the score' }), { key: 'Enter' });
+    expect(await screen.findByText('Page 1')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('score')));
   });
   it('already the person’s: nothing listens', () => {
     const touch = vi.fn();

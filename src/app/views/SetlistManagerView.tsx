@@ -1498,10 +1498,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   }, [songSpot, asked?.at, openSongId, viewMode, editingSetlistId, lastRead, songs, selectedBand?.id, t]);
   // Its line (and its Try again) leaves once something else is opened, or with the band.
   useEffect(() => {
-    if (!openSongId && !editingSetlistId) return;
+    // (Not by the setlist that is there by itself: the line is about the one that is gone.)
+    if (!openSongId && (!editingSetlistId || editingSetlistId === setlistByItself)) return;
     retryAsk.current = null;
     setNotice((n) => (n?.gone ? null : n));
-  }, [openSongId, editingSetlistId]);
+  }, [openSongId, editingSetlistId, setlistByItself]);
   useEffect(() => {
     retryAsk.current = null;
   }, [viewMode]);
@@ -2108,19 +2109,37 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const listScope = `${places?.place ?? ''} ${selectedBand?.id ?? ''} ${viewMode}`;
   const listReady = beside && !loading && !inFront;
   const isHere = (x: { id: string }) => songs.some((s) => s.id === x.id);
+  /** Asked for by a notification, or brought back: these lists may not have it yet. */
+  const songAwaited = (!!songSpot && !songSpot.ready) || !!returned || !!cameFor;
+  // The open song isn't in the list just read: another band's, it closes; this one's, it was deleted elsewhere, and that is said.
+  const openSeen = useRef<string | null>(null);
+  const openListed = !!openSongId && songsFor === selectedBand?.id && songs.some((s) => s.id === openSongId);
+  useEffect(() => {
+    const here = `${selectedBand?.id} ${openSongId}`;
+    if (openListed) openSeen.current = here;
+    else if (openSongId && !songAwaited && !loading && lastRead?.songs && lastRead.bandId === selectedBand?.id && songsFor === selectedBand?.id) {
+      setOpenSongId(null);
+      if (openSeen.current === here) sayGone('song');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as the open one or the lists change
+  }, [openSongId, openListed, songAwaited, loading, lastRead, songsFor, selectedBand?.id]);
   const restingSong = useRestingId({
-    on: listReady && viewMode === 'songs' && !editingSetlistId && !setPage && !cameFor,
+    // A song being added has the column (it would stand over what is typed, turned flat again).
+    on: listReady && viewMode === 'songs' && !editingSetlistId && !setPage && !cameFor && !(addOnPage && showAddSong),
     open: openSongId,
+    keep: songAwaited,
     ids: songs.map((s) => s.id),
     first: (toLearn && isHere(toLearn) ? toLearn : all ? places.one.flatMap((r) => versionsOf(r)).find(isHere) : filteredSongs.find(isHere))?.id,
     scope: listScope,
   });
   useRestingTouch(!!restingSong, () => setOpenSongId(restingSong));
-  const shownSongId = openSongId ?? restingSong;
+  const shownSongId = restingSong ?? openSongId;
   const isSetlistHere = (x: { id: string }) => setlists.some((s) => s.id === x.id);
   const restingSetlist = useRestingId({
     on: listReady && viewMode === 'setlists' && !openSongId && !setPage && !cameFor,
     open: editingSetlistId,
+    // (Its own page, with its songs and what is typed in it: a setlist not in the list yet stays.)
+    keep: true,
     ids: setlists.map((s) => s.id),
     // The next gig's, else the first.
     first: (shownSetlists.find((s) => s.id === soonSetlists?.[0] && isSetlistHere(s)) ?? (all ? setlists[0] : filteredSetlists.find(isSetlistHere)))?.id,

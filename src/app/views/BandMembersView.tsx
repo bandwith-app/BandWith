@@ -199,7 +199,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // Part U · U1.5 tablet shell: tab, search and the deputies' count for the tabs.
   const [memberTab, setMemberTab] = useState<MemberTab>('all');
   const [memberFind, setMemberFind] = useState('');
-  const [deputyCount, setDeputyCount] = useState<number | undefined>(undefined);
+  /** null: they could not be read (the list says so, with Try again). */
+  const [deputyCount, setDeputyCount] = useState<number | null | undefined>(undefined);
+  const countDeputies = useCallback((n: number | null) => setDeputyCount((was) => n ?? was ?? null), []);
 
   const alive = useAlive();
   // Dec 20 feedback 212: a read that failed is not an empty band.
@@ -215,6 +217,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       setMembers([]);
       setSavedAt(null);
       setLoadedBand(null);
+      setDeputyCount(undefined);
       loadedNow.current = null;
       knownIds.current = null;
       setJustJoined(new Set());
@@ -302,8 +305,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // "Sam joined": their row, whatever tab or search was left here.
   const memberAsk = useSpotAsk('member');
   useSpotRead('member', !loading && !loadFailed && loadedBand === selectedBand?.id, () => fetchMembers(true), null, selectedBand?.id);
+  /** Two columns: whose page stands there by itself after that, as long as they are in the list. */
+  const [askedMember, setAskedMember] = useState<string | null>(null);
   useEffect(() => {
     if (!memberAsk) return;
+    setAskedMember(memberAsk.id ?? null);
     setMemberTab('band');
     setMemberFind('');
     // Beside the list (landscape, the open Duo) an open person stays; elsewhere they cover it (a fee typed there asks first).
@@ -732,10 +738,10 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // are the admins' list only. Phones keep everything on one page.
   const memberTabs: HubTab[] = [
     ...(isAdmin
-      ? [{ key: 'all', label: t('Everyone'), count: deputyCount === undefined ? undefined : members.length + deputyCount }]
+      ? [{ key: 'all', label: t('Everyone'), count: deputyCount == null ? undefined : members.length + deputyCount }]
       : []),
     { key: 'band', label: t('Band'), count: members.length },
-    ...(isAdmin ? [{ key: 'deputies', label: t('Subs'), count: deputyCount }] : []),
+    ...(isAdmin ? [{ key: 'deputies', label: t('Subs'), count: deputyCount ?? undefined }] : []),
     { key: 'admins', label: t('Admins'), count: stats.admins },
   ];
   const tabKeys = memberTabs.map((x) => x.key);
@@ -755,17 +761,18 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
 
   const [coverageShown, setCoverageShown] = useState(false);
   const showCoverage = beside && activeTab === 'deputies' && coverageShown;
+  const asked = askedMember ? members.find((m) => m.user_id === askedMember && (activeTab !== 'admins' || m.role === 'admin')) : undefined;
   const restingId = useRestingId({
     on: beside && showMemberList,
     open: detailId,
     ids: members.map((m) => m.id),
-    // Their own page: what comes next for them, and their money.
-    first: (visibleMembers.find((m) => m.user_id === authUser?.id) ?? visibleMembers[0])?.id,
-    scope: `${selectedBand?.id} ${activeTab}`,
+    // "Sam joined": Sam's. Else their own page: what comes next for them, and their money.
+    first: (asked ?? visibleMembers.find((m) => m.user_id === authUser?.id) ?? visibleMembers[0])?.id,
+    scope: `${selectedBand?.id} ${activeTab} ${asked?.id ?? ''}`,
   });
   useRestingTouch(!!restingId, () => setDetailId(restingId));
   /** Whose page is on screen. */
-  const shownId = showCoverage ? null : detailId ?? restingId;
+  const shownId = showCoverage ? null : restingId ?? detailId;
 
   const laptop = useLaptopPose();
   const statsRow = (
@@ -933,7 +940,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             bandId={selectedBand.id}
             bandName={selectedBand.name}
             members={members.map((m) => ({ name: m.stage_name || personName(m.profile, t('Unknown')), instrument: memberInstrument(m) }))}
-            onCount={setDeputyCount}
+            onCount={countDeputies}
             coverageBeside={beside && activeTab === 'deputies'}
             onCoverage={setCoverageShown}
           />}

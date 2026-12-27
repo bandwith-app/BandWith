@@ -752,7 +752,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         style={{ overscrollBehavior: 'contain' }}
       >
         {/* With the whole window, in the middle of it: bars get more of it than words, whose lines would be too long to read. */}
-        <div data-slide className={cn('w-full flex flex-col', wholeWindow ? ['mx-auto', read.tab === 'score' ? 'max-w-6xl' : chartHere ? 'max-w-5xl' : 'max-w-3xl'] : 'max-w-3xl')}>
+        <div data-slide data-took-place className={cn('w-full flex flex-col', wholeWindow ? ['mx-auto', read.tab === 'score' ? 'max-w-6xl' : chartHere ? 'max-w-5xl' : 'max-w-3xl'] : 'max-w-3xl')}>
           <div ref={p.parts.set('notes')} className="flex flex-col gap-2 [&:not(:empty)]:pt-2 [&:not(:empty)]:pb-1">
             {p.state && <div data-song-state>{p.state}</div>}
             {p.bandNote && <BandNote text={p.bandNote} own={p.options.notes.onlyMine} />}

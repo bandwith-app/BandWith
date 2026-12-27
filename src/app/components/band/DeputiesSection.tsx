@@ -46,8 +46,8 @@ export const DeputiesSection: React.FC<{
   bandId: string;
   bandName?: string;
   members?: CoverageMember[];
-  /** Told how many deputies the band has once they load (the tablet hub's tab counts). */
-  onCount?: (count: number) => void;
+  /** Told how many deputies the band has once they load (the tablet hub's tab counts), or null: they could not be read. */
+  onCount?: (count: number | null) => void;
   /** Two columns, on their own tab: who covers what stands beside the list. `onCoverage`: whether there is any. */
   coverageBeside?: boolean;
   onCoverage?: (shown: boolean) => void;
@@ -94,6 +94,7 @@ export const DeputiesSection: React.FC<{
       onCount?.(data.length);
       setError(null);
     }
+    if (e) onCount?.(null);
     setLoading(false);
   }, [bandId, onCount]);
   useBackOnline(load, savedAt !== null || notRead);

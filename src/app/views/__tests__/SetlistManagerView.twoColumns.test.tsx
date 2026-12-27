@@ -4,10 +4,11 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+const now = vi.hoisted(() => ({ shell: 'rail' as 'rail' | 'top', band: { id: 'band-1', name: 'Velvet Static', members: [] } }));
 vi.mock('@/lib/BandContext', () => {
-  const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [] }, bands: [{ id: 'band-1', name: 'Velvet Static' }], isAdmin: true });
+  const ctx = () => ({ selectedBand: now.band, bands: [{ id: 'band-1', name: 'Velvet Static' }, { id: 'band-2', name: 'Night Owls' }], isAdmin: true });
   return { useBand: ctx, useOptionalBand: ctx };
 });
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -15,7 +16,7 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), u
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn(), light: vi.fn() } }));
 vi.mock('@/lib/services/personalLayer', async (orig) => ({ ...(await orig<typeof import('@/lib/services/personalLayer')>()), usePersonalLayer: () => ({ notes: [], files: [] }) }));
 vi.mock('@/lib/services/practiceTiming', () => ({ loadPracticeTiming: vi.fn(async () => null) }));
-vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => 'rail' }));
+vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => now.shell }));
 const song = (id: string, title: string, status = 'ready') => ({ id, band_id: 'band-1', title, artist: 'Hudson Line', key: 'G', bpm: 100, duration_seconds: 200, status, genre: null, lyrics: `## Verse\n[G]${title} words` });
 const svc = vi.hoisted(() => ({ getSongs: vi.fn(), getSetlist: vi.fn(), getSetlists: vi.fn() }));
 vi.mock('@/lib/services/songs', () => ({
@@ -33,6 +34,8 @@ globalThis.ResizeObserver = class {
 import { SetlistManagerView } from '../SetlistManagerView';
 import { practiceSession } from '@/lib/practiceSession';
 import { handleBackFromStack } from '@/lib/backStack';
+import { askSpot, clearSpot, spotGoneLine } from '@/lib/spotlight';
+import { SITE_SETLIST_EVENT } from '@/lib/siteSetlist';
 
 vi.setConfig({ testTimeout: 20_000 });
 const songs = [song('s1', 'Superstition'), song('s2', 'Ferry Lights'), song('s3', 'Valerie', 'learning')];
@@ -47,6 +50,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  now.shell = 'rail';
+  now.band = { id: 'band-1', name: 'Velvet Static', members: [] };
   localStorage.clear();
 });
 const beside = () => [...document.querySelectorAll<HTMLElement>('[data-bw-beside]')];
@@ -97,4 +102,74 @@ it('no songs yet: nothing beside the page', async () => {
   render(<SetlistManagerView onClose={() => {}} />);
   await screen.findByText('No songs in library');
   expect(beside()).toHaveLength(0);
+});
+
+it('Add song stays on top with what is typed, turned upright and flat again', async () => {
+  const { rerender } = render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  const turn = (to: 'rail' | 'top') => {
+    now.shell = to;
+    rerender(<SetlistManagerView onClose={() => {}} />);
+  };
+  fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
+  const page = await screen.findByTestId('song-add-page');
+  // Nothing that opened by itself is under it either.
+  await waitFor(() => expect(beside()).toHaveLength(0));
+  const title = page.querySelector('input')!;
+  fireEvent.change(title, { target: { value: 'Pier Lights' } });
+  turn('top');
+  turn('rail');
+  expect(screen.getByTestId('song-add-page')).toBe(page);
+  expect(page.querySelector('input')!.value).toBe('Pier Lights');
+  // Two pages in one place: the later one in the document is the one seen.
+  const pages = [...document.querySelectorAll('.bw-pane-detail')];
+  expect(pages[pages.length - 1]).toBe(page);
+  expect(beside()).toHaveLength(0);
+});
+
+it('the open song is another band’s: the new band’s first is there, not nothing', async () => {
+  const { rerender } = render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  fireEvent.click(screen.getAllByText('Superstition')[0]);
+  await shows('Superstition words');
+  svc.getSongs.mockResolvedValue({ data: [{ ...song('o1', 'Night Train'), band_id: 'band-2' }], error: null });
+  now.band = { id: 'band-2', name: 'Night Owls', members: [] };
+  rerender(<SetlistManagerView onClose={() => {}} />);
+  await shows('Night Train words');
+  expect(marked()).toContain('Night Train');
+  expect(screen.queryByText(spotGoneLine('song'))).toBeNull();
+});
+
+it('the open song is deleted elsewhere: it is said, and another is there', async () => {
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  fireEvent.click(screen.getAllByText('Superstition')[0]);
+  await shows('Superstition words');
+  svc.getSongs.mockResolvedValue({ data: songs.filter((s) => s.id !== 's1'), error: null });
+  window.dispatchEvent(new Event(SITE_SETLIST_EVENT));
+  await shows('Valerie words');
+  expect(await screen.findByText(spotGoneLine('song'))).toBeTruthy();
+  expect(marked()).toContain('Valerie');
+});
+
+it('“it was deleted” stays said while the first setlist opens by itself', async () => {
+  svc.getSetlist.mockImplementation(async (id: string) =>
+    id === 'gone' ? { data: null, error: { code: 'PGRST116' } } : { data: { id, band_id: 'band-1', name: 'Rooftop set', songs: [] }, error: null });
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  act(() => askSpot({ kind: 'setlist', id: 'gone' }, { scope: 'repertoire' }));
+  clearSpot();
+  await waitFor(() => expect(svc.getSetlist).toHaveBeenCalledWith('gone'));
+  await shows('Rooftop set');
+  expect(screen.getByText(spotGoneLine('setlist'))).toBeTruthy();
+});
+
+it('the score opened with Enter: its button goes, the focus stays in the page', async () => {
+  svc.getSongs.mockResolvedValue({ data: [{ ...song('p1', 'Paper Boats'), lyrics: '', chart_url: 'https://example.com/paper-boats.png' }], error: null });
+  render(<SetlistManagerView onClose={() => {}} />);
+  const button = await screen.findByRole('button', { name: 'Open the score' });
+  button.focus();
+  fireEvent.keyDown(button, { key: 'Enter' });
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Open the score' })).toBeNull());
+  await waitFor(() => expect(beside()[0].contains(document.activeElement)).toBe(true));
 });

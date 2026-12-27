@@ -286,7 +286,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   );
   const restingKit = useRestingId({ on: beside && tab === 'kits', open: openKitId, ids: kits.map((k) => k.id), first: kits[0]?.id, scope: bandId });
   useRestingTouch(!!restingKit, () => setOpenKitId(restingKit));
-  const shownKitId = openKitId ?? restingKit;
+  const shownKitId = restingKit ?? openKitId;
   const openKit = kits.find((k) => k.id === shownKitId) ?? null;
   const openSummary = openKit ? kitSummaries.get(openKit.id) : undefined;
   const kitItemIds = (kitId: string) => links.filter((l) => l.kit_id === kitId).sort((a, b) => a.position - b.position).map((l) => l.inventory_id).filter((id) => inventoryById.has(id));
@@ -523,6 +523,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const restingItem = useRestingId({
     on: itemsBeside && !isNew && !loading && !loadError,
     open: openItemId,
+    // (Gone from the list, the effect under this closes it, unless something is typed in it.)
+    keep: true,
     ids: items.map((i) => i.id),
     first: justAdded ?? filteredItems[0]?.id,
     scope: `${bandId} ${justAdded ?? ''}`,
