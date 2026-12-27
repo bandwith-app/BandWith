@@ -178,6 +178,16 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('Options › Connection: Internet is not on when there is no signal, though the live channel hasn’t noticed yet', () => {
+    stage(live({ connected: true }).controls);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Options' }));
+    const dot = () => sheet.getByText('Internet').parentElement!.textContent;
+    expect(dot()).toContain('Internet · On');
+    act(() => reportNetworkStatus(false));
+    expect(dot()).toContain('Internet · Off');
+  });
+
   it('Options › Full screen keeps the live screen (no old Song only layer)', () => {
     stage(live().controls);
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));

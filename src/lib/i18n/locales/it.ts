@@ -9644,6 +9644,8 @@ const dict: Dictionary = {
   "e.g. Lena sings the second verse": "es. Lena canta la seconda strofa",
   "This song has a tempo map: check the new tempo in Song info.": "Questo brano ha una mappa del tempo: controlla il nuovo tempo in Info sul brano.",
   "This song has a recording: check the new tempo in Song info.": "Questo brano ha una registrazione: controlla il nuovo tempo in Info sul brano.",
+  "You can undo for 10 seconds, then its files are deleted for good": "Puoi annullare per 10 secondi, poi i suoi file vengono eliminati per sempre",
+  "Your answer to {title}": "La tua risposta a {title}",
 };
 
 export default dict;

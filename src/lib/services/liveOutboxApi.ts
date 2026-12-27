@@ -7,8 +7,10 @@
  */
 import { supabase } from '../supabase';
 import { diffSetlist } from '../setlistChanges';
+import { overMine } from '../setlistOver';
+import { seenRows } from '../offline/liveOrderKept';
 import { deviceAccount } from '../deviceAccount';
-import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, readLiveOutbox, readRefusedLiveOps, refusedId, removeRefusedLiveOp, type DeletedWhat, type LiveOp, type LiveOutboxApi, type OrderRow, type RefusedLiveOp, type UsedSince } from '../liveOutbox';
+import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, readLiveOutbox, readRefusedLiveOps, refusedId, removeRefusedLiveOp, type DeletedWhat, type LiveOp, type LiveOutboxApi, type OrderRow, type OrderSeen, type RefusedLiveOp, type UsedSince } from '../liveOutbox';
 import { causeOf, isOfflineError } from '../offline/networkErrors';
 import { showAppToast } from '../appToast';
 import { answerDateHold, DATE_HOLDS_CHANGED } from '../dateHolds';
@@ -21,7 +23,7 @@ import { sessionUserId } from '../sessionUser';
 import { saveMarks } from '../songPage/myMarks';
 import { keySettled, waitingKeys, type SetKeyOp } from '../songPage/setKeyOutbox';
 import { saveSetlistKey } from './setlistKeys';
-import { deleteSetlist, deleteSong, replaceSetlistSongs } from './songs';
+import { deleteSetlist, deleteSong, replaceSetlistSongs, type SetlistExpected } from './songs';
 import { deleteKit } from './gearKits';
 import { deleteInventoryItem } from './inventory';
 import { deleteTemplate } from './taskTemplates';
@@ -95,11 +97,12 @@ export const liveOutboxApi: LiveOutboxApi = {
     // changed the setlist meanwhile (songs added, removed, moved), nothing
     // is written and no removed song comes back. Rows keep their ids.
     const inOrder = [...op.rows].sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position);
-    const res = await replaceSetlistSongs(
-      op.setlistId,
+    const res = await overMine(
       // Each entry names its row: the same song twice keeps each row's singers.
-      inOrder.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number })),
-      { expected: { songs: op.before.map((b) => ({ ...(b.id ? { id: b.id } : {}), song_id: b.songId, set_number: b.setNumber ?? 1 })) } },
+      (expected: SetlistExpected) => replaceSetlistSongs(op.setlistId, inOrder.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number })), { expected }),
+      { songs: seenRows(op.before) },
+      op.tried?.map(seenRows),
+      inOrder,
     );
     if (res.error) return { error: res.error };
     const tell = () =>
@@ -253,7 +256,7 @@ export const keyAgain = (item: RefusedLiveOp & SetKeyOp): SetKeyOp => {
  */
 export async function keepOrderOffline(
   error: unknown,
-  order: { setlistId: string; eventId?: string; rows: OrderRow[]; before: { songId: string; setNumber?: number; id?: string }[] },
+  order: { setlistId: string; eventId?: string; rows: OrderRow[]; before: OrderSeen[]; tried?: OrderSeen[][]; sent?: boolean },
   owner?: string | null,
 ): Promise<boolean> {
   if (!error || (!isOfflineError(error) && isDefiniteRefusal(error))) return false;
