@@ -9658,6 +9658,11 @@ const dict: Dictionary = {
   "Accepted. The line times aren’t saved yet: they’re kept on this device and go by themselves.": "Aceita. Os tempos das linhas ainda não foram salvos: ficam neste aparelho e vão sozinhos.",
   "Accepted, but the line times couldn’t be saved. Tap them again in Tempo & track.": "Aceita, mas não foi possível salvar os tempos das linhas. Marque-os de novo em Andamento e base.",
   "{song}: the line times are saved.": "{song}: os tempos das linhas foram salvos.",
+  "No chats match.": "Nenhuma conversa corresponde.",
+  "Couldn’t search all the messages": "Não foi possível buscar em todas as mensagens",
+  "No signal. Only the messages kept on this device are searched. The rest are searched when it’s back.": "Sem sinal. A busca é só nas mensagens salvas neste aparelho. Nas outras, é feita quando ele voltar.",
+  "The new version, to the venue": "A nova versão, para o local",
+  "The new version, to {venue}": "A nova versão, para {venue}",
 };
 
 export default dict;

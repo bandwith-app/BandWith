@@ -194,6 +194,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const [showSearchResults, setShowSearchResults] = useState(false);
   /** The words `searchResults` answers. */
   const [searchedFor, setSearchedFor] = useState('');
+  /** Not every message was searched for them (no signal, or no answer). */
+  const [notAll, setNotAll] = useState(false);
+  const [searchTry, setSearchTry] = useState(0);
 
   // iPhone Duo: the chat search lives in the side rail (Figma "Duo/Rail Search Field").
   const searchInRail = useRailSearch({
@@ -219,20 +222,41 @@ export const ChatView: React.FC<ChatViewProps> = ({
       return;
     }
     
+    let live = true;
     const timer = setTimeout(async () => {
       setIsSearching(true);
-      const { data } = await searchChatsAndMessages(chatSearch, 15);
-      setSearchResults(data || []);
+      const { data, error } = await searchChatsAndMessages(chatSearch, 15);
+      // Other words since: their answer is the one to show.
+      if (!live) return;
+      setSearchResults(data);
+      setNotAll(!!error);
       setSearchedFor(chatSearch);
       setShowSearchResults(true);
       setIsSearching(false);
     }, 300);
     
-    return () => clearTimeout(timer);
-  }, [chatSearch]);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+      setIsSearching(false);
+    };
+  }, [chatSearch, searchTry, loadFailed]);
   
-  /** Nothing in the list nor, once the server has answered, in the messages. */
-  const noMatch = !!chatSearch.trim() && !loadFailed && filteredChats.length === 0 && (chatSearch.length < 2 || (searchedFor === chatSearch && searchResults.length === 0));
+  const answered = chatSearch.length >= 2 && searchedFor === chatSearch;
+  /** Nothing in the list nor, once there is an answer, in the messages. One letter looks at the list alone. */
+  const noMatch = !!chatSearch.trim() && filteredChats.length === 0 && (chatSearch.length < 2 || (answered && searchResults.length === 0));
+  const resultsOpen = showSearchResults && searchResults.length > 0;
+  /** What was not searched, beside what was found: tried again when the signal is back. Not twice where the chats didn't load either. */
+  const messagesNotSearched = answered && notAll && !loadFailed && (
+    <LoadFailed
+      compact
+      message={t('Couldn’t search all the messages')}
+      noSignal={t('No signal. Only the messages kept on this device are searched. The rest are searched when it’s back.')}
+      onRetry={() => setSearchTry((n) => n + 1)}
+      retrying={isSearching}
+      className="my-2"
+    />
+  );
 
   const handleSearchResultClick = (result: SearchResult) => {
     const chatItem: ChatItem = {
@@ -316,7 +340,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       />
 
       {/* ═══ SEARCH + NEW CHAT ═══ (on iPhone Duo only the results remain: the field is in the rail) */}
-      <div className={cn('relative', searchInRail && !(showSearchResults && searchResults.length > 0) && 'hidden')}>
+      <div className={cn('relative', searchInRail && !resultsOpen && 'hidden')}>
         {!searchInRail && <div className="flex items-center gap-3">
           <div className="flex-1 min-w-0 h-[52px] bg-field border border-border rounded-full flex items-center px-4 gap-3">
             {isSearching ? (
@@ -351,7 +375,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
         
         {/* Search Results Dropdown */}
         <AnimatePresence>
-          {showSearchResults && searchResults.length > 0 && (
+          {resultsOpen && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -419,6 +443,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   </div>
                 );
               })}
+              {messagesNotSearched && <div className="px-4">{messagesNotSearched}</div>}
             </motion.div>
           )}
         </AnimatePresence>
@@ -426,9 +451,10 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       {/* ═══ CHAT LIST ═══ */}
       <div className="flex flex-col">
-        <NoMatch when={noMatch}>
-          <EmptyState title={t('No chats or messages match.')}>{t('Try another name or word.')}</EmptyState>
+        <NoMatch read={!loading && !loadFailed} when={noMatch}>
+          <EmptyState title={answered && !notAll ? t('No chats or messages match.') : t('No chats match.')}>{t('Try another name or word.')}</EmptyState>
         </NoMatch>
+        {!resultsOpen && messagesNotSearched}
         {filteredChats.length > 0 ? (
           filteredChats.map((chat, i) => {
             const hasUnread = chat.unread > 0;
@@ -517,7 +543,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
               </SwipeRow>
             );
           })
-        ) : loading && !chatSearch.trim() ? (
+        ) : loading ? (
           <div className="flex items-center justify-center py-16" role="status" aria-label={t('Loading chats')}>
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
           </div>

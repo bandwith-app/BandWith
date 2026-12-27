@@ -1,4 +1,6 @@
-import { dropCopy } from '../offline/keptCopy';
+import { dropCopy, readCopy, readUnanswered } from '../offline/keptCopy';
+import { getCacheKey, getOfflineItem } from '../offline/storage';
+import { deviceAccount } from '../deviceAccount';
 import { chatsGone } from '@/lib/chatsGone';
 import { supabase, getSafeUser } from '../supabase';
 import { CHAT_FILES_BUCKET } from '@/lib/chatFiles';
@@ -1766,19 +1768,60 @@ export interface SearchResult {
   match_text: string;
 }
 
+/** One message as a result. */
+const asResult = (msg: Pick<Message, 'id' | 'chat_id' | 'sender_id' | 'content' | 'created_at'>, chat: ChatWithDetails | undefined, me: string, nameOf: (senderId: string) => string | undefined): SearchResult => ({
+  type: 'message',
+  chat_id: msg.chat_id,
+  chat_name: chat?.name || 'Chat',
+  chat_type: chat?.type as ChatType,
+  message_id: msg.id,
+  message_content: msg.content,
+  message_sender: msg.sender_id === me ? t('You') : !msg.sender_id ? t('Former member') : nameOf(msg.sender_id) || t('Unknown'),
+  message_sender_id: msg.sender_id,
+  message_date: msg.created_at,
+  match_text: msg.content,
+});
+
+const byName = (chats: ChatWithDetails[], query: string): SearchResult[] =>
+  chats
+    .filter((c) => c.name?.toLowerCase().includes(query.toLowerCase()))
+    .map((c) => ({ type: 'chat', chat_id: c.id, chat_name: c.name || 'Chat', chat_type: c.type as ChatType, match_text: c.name || 'Chat' }));
+
+/** With no answer: the chats as last listed here (a removed one isn't), and the messages kept of the ones opened (offline/keptCopy.ts). */
+const searchKept = async (query: string, limit: number): Promise<SearchResult[]> => {
+  const me = deviceAccount();
+  if (!me) return [];
+  const chats = (await getOfflineItem<ChatWithDetails[]>(getCacheKey(me, undefined, 'chats_list')).catch(() => null)) ?? [];
+  const clearedAt = clearedAtByChat(chats, me);
+  const q = query.toLowerCase();
+  const found = await Promise.all(
+    chats.map(async (chat) =>
+      ((await readCopy<Message[]>(`chat:${chat.id}`, null))?.value ?? [])
+        .filter((m) => !m.deleted && m.content?.toLowerCase().includes(q) && visibleAfterClear(m.created_at, clearedAt.get(chat.id)))
+        .map((m) => {
+          const sender = (m as { sender?: { full_name?: string | null; email?: string | null } }).sender;
+          return asResult(m, chat, me, () => (sender ? personName(sender, t('Unknown')) : undefined));
+        }),
+    ),
+  );
+  if (me !== deviceAccount()) return [];
+  const newest = found.flat().sort((a, b) => String(b.message_date).localeCompare(String(a.message_date)));
+  return [...byName(chats, query), ...newest].slice(0, limit);
+};
+
+/**
+ * Chats by name, and what is written in them. `error`: not every message was searched, so nothing may be said
+ * not to be there; `data` is what was found all the same (with no signal, in what this device keeps).
+ */
 export const searchChatsAndMessages = async (
   query: string,
   limit: number = 20
-): Promise<{ data: SearchResult[] | null; error: Error | null }> => {
+): Promise<{ data: SearchResult[]; error: Error | null }> => {
+  if (!query || query.length < 2) return { data: [], error: null };
   try {
-    if (!query || query.length < 2) {
-      return { data: [], error: null };
-    }
+    const { data: { user }, error: notKnown } = await getSafeUser();
+    if (!user) throw notKnown ?? new Error('Not authenticated');
 
-    const { data: { user } } = await getSafeUser();
-    if (!user) throw new Error('Not authenticated');
-
-    const results: SearchResult[] = [];
     const searchPattern = `%${query.toLowerCase()}%`;
 
     // 1. Search in chat names
@@ -1793,30 +1836,27 @@ export const searchChatsAndMessages = async (
     const userChatIds = allowedChats.map(c => c.id);
     const chatMap = new Map(allowedChats.map(c => [c.id, c]));
 
-    const { data: chatNameResults } = await supabase
+    const { data: chatNameResults, error: namesErr } = await supabase
       .from('chats')
       .select('id, name, type')
       .in('id', userChatIds)
       .ilike('name', searchPattern)
       .limit(limit);
+    if (namesErr) throw namesErr;
 
-    if (chatNameResults) {
-      chatNameResults.forEach(chat => {
-        results.push({
-          type: 'chat',
-          chat_id: chat.id,
-          chat_name: chat.name || 'Chat',
-          chat_type: chat.type as ChatType,
-          match_text: chat.name || 'Chat',
-        });
-      });
-    }
+    const results: SearchResult[] = (chatNameResults || []).map((chat) => ({
+      type: 'chat',
+      chat_id: chat.id,
+      chat_name: chat.name || 'Chat',
+      chat_type: chat.type as ChatType,
+      match_text: chat.name || 'Chat',
+    }));
 
     // 2. Search in messages content. Messages from before you deleted a chat
     // (cleared_at) stay deleted for you, as in the chat itself; read a few
     // more so the results still fill up after dropping them.
     const clearedAt = clearedAtByChat(allowedChats, user.id);
-    const { data: messageResults } = await supabase
+    const { data: messageResults, error: messagesErr } = await supabase
       .from('messages')
       .select(`
         id,
@@ -1829,51 +1869,33 @@ export const searchChatsAndMessages = async (
       .ilike('content', searchPattern)
       .order('created_at', { ascending: false })
       .limit(clearedAt.size > 0 ? limit * 3 : limit);
+    if (messagesErr) {
+      console.error('[searchChatsAndMessages] Messages:', messagesErr);
+      if (readUnanswered(messagesErr)) throw messagesErr;
+      return { data: results, error: messagesErr as unknown as Error };
+    }
 
     const visibleMessages = (messageResults || [])
       .filter((msg: { chat_id: string; created_at: string }) => visibleAfterClear(msg.created_at, clearedAt.get(msg.chat_id)))
       .slice(0, limit);
 
-    if (visibleMessages.length > 0) {
-      // Who wrote each message.
-      const senderIds = Array.from(new Set(visibleMessages.map((m: { sender_id?: string | null }) => m.sender_id).filter(Boolean))) as string[];
-      const senders = new Map<string, string>();
-      if (senderIds.length > 0) {
-        const { data: senderProfiles } = await supabase
-          .from('profiles')
-          .select('id, full_name, email')
-          .in('id', senderIds);
-        (senderProfiles || []).forEach((p: { id: string; full_name?: string | null; email?: string | null }) => senders.set(p.id, personName(p, t('Unknown'))));
-      }
-
-      for (const msg of visibleMessages) {
-        const chatInfo = chatMap.get(msg.chat_id);
-
-        results.push({
-          type: 'message',
-          chat_id: msg.chat_id,
-          chat_name: chatInfo?.name || 'Chat',
-          chat_type: chatInfo?.type as ChatType,
-          message_id: msg.id,
-          message_content: msg.content,
-          message_sender: msg.sender_id === user.id ? t('You') : !msg.sender_id ? t('Former member') : senders.get(msg.sender_id) || t('Unknown'),
-          message_sender_id: msg.sender_id,
-          message_date: msg.created_at,
-          match_text: msg.content,
-        });
-      }
+    // Who wrote each message.
+    const senderIds = Array.from(new Set(visibleMessages.map((m: { sender_id?: string | null }) => m.sender_id).filter(Boolean))) as string[];
+    const senders = new Map<string, string>();
+    if (senderIds.length > 0) {
+      const { data: senderProfiles } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', senderIds);
+      (senderProfiles || []).forEach((p: { id: string; full_name?: string | null; email?: string | null }) => senders.set(p.id, personName(p, t('Unknown'))));
     }
+    results.push(...visibleMessages.map((msg) => asResult(msg, chatMap.get(msg.chat_id), user.id, (id) => senders.get(id))));
 
-    // Sort: chats first, then participants, then messages
-    results.sort((a, b) => {
-      const order = { chat: 0, participant: 1, message: 2 };
-      return order[a.type] - order[b.type];
-    });
-
+    // The chats first, then the messages.
     return { data: results.slice(0, limit), error: null };
   } catch (error: any) {
     console.error('[searchChatsAndMessages] Error:', error);
-    return { data: null, error };
+    return { data: readUnanswered(error) ? await searchKept(query, limit).catch(() => []) : [], error };
   }
 };
 

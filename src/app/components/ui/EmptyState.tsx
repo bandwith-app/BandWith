@@ -67,12 +67,17 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ title, children, actions
  * A search with no match: it appears while the person types, so a screen reader says it, the same way on every list. It
  * stands where the list does for as long as the search is there, empty until nothing matches: a reader says only what
  * changes in a place it already knows. Any other empty place is plain text.
- *   <NoMatch when={!!query && shown.length === 0}><EmptyState title="No matches" /></NoMatch>
+ * "No match" is only said of a list that was read: `read` is false while it loads or when it couldn't be read, and then
+ * `unread` stands there instead (LoadFailed, SkeletonRows), if the page doesn't say it already.
+ *   <NoMatch read={!!songs} when={!!query && shown.length === 0}><EmptyState title="No matches" /></NoMatch>
  */
-export const NoMatch: React.FC<{ when: boolean; children: React.ReactNode }> = ({ when, children }) => (
-  <div role="status" data-no-match="" className="empty:sr-only">
-    {when ? children : null}
-  </div>
+export const NoMatch: React.FC<{ read: boolean; when: boolean; unread?: React.ReactNode; children: React.ReactNode }> = ({ read, when, unread, children }) => (
+  <>
+    <div role="status" data-no-match="" className="empty:sr-only">
+      {when && read ? children : null}
+    </div>
+    {when && !read ? unread : null}
+  </>
 );
 
 /**

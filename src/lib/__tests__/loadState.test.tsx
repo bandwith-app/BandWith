@@ -167,3 +167,12 @@ describe('useLoad across deps (review fix)', () => {
     await waitFor(() => expect(screen.getByTestId('out')).toHaveTextContent(/^loading:$/));
   });
 });
+
+it('on one line, the words never go below a readable width: the button goes under them', () => {
+  for (const line of [<LoadFailed compact message="Nicht alle Nachrichten konnten durchsucht werden" onRetry={() => {}} />, <StaleCopyNote savedAt={null} onRetry={() => {}} />]) {
+    const { container } = render(line);
+    expect((container.firstChild as HTMLElement).className).toMatch(/\bflex-wrap\b/);
+    expect(container.querySelector('p')!.closest('[class*="basis-[180px]"]')).toBeTruthy();
+    cleanup();
+  }
+});
