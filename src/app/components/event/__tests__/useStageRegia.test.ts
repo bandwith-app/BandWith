@@ -186,6 +186,20 @@ describe('useStageRegia (stage manager mode)', () => {
   // Codex audit 12-17 (03 #1): the stage manager on standby (an admin leads) kept the Regia's
   // Play: song B's file went to the mixer while the band stayed on song A (the select was only a
   // peek on that phone). Playing moves the band, so it needs the lead: asked first, played once led.
+  it('the lead taken: what waited starts as Live starts a song, and by its row, wherever it is now', async () => {
+    const { result, select, players, rerender } = setup({ leads: false });
+    act(() => result.current.turnOn());
+    const startWith = vi.fn((_i: number) => true);
+    result.current.startWith.current = startWith;
+    await act(async () => void (await result.current.play(1)));
+    expect(result.current.leadAsk).toBe(1);
+    await act(async () => rerender({ leads: true, songs: [SONGS[1], SONGS[0], ...SONGS.slice(2)] }));
+    expect(startWith).toHaveBeenCalledTimes(1);
+    expect(startWith).toHaveBeenCalledWith(0);
+    expect(select).not.toHaveBeenCalled();
+    expect(players[0]?.play ?? vi.fn()).not.toHaveBeenCalled();
+  });
+
   it('on standby, Play asks for the lead first, plays nothing, and plays once this phone leads', async () => {
     const { result, select, players, rerender } = setup({ leads: false });
     act(() => result.current.turnOn());

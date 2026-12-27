@@ -22,6 +22,8 @@ export type TransportState =
   | { kind: 'follow' }
   /** Member, no leader on the channel or linked (offline, say): waiting, Prev / Next move them. */
   | { kind: 'alone' }
+  /** Stage manager at a gig: this song counts or plays, and Stop has its own place beside. */
+  | { kind: 'going'; counting: boolean }
   /** Stage manager: the recording is opening. */
   | { kind: 'loading' }
   /** Stage manager: the song goes on and this device lost its sound (a call, a weak signal): bring it back. */
@@ -85,13 +87,13 @@ export interface RegiaTransportInput {
   counting?: boolean;
 }
 
-/** The same bar for the stage manager (its own screen and Live while this device plays): Live's states, and the player's own three. */
+/** The same bar for the stage manager (its own screen and Live while this device plays): Live's states, and the player's own. Stop is never the main button: it has its place beside it. */
 export function regiaTransport(s: RegiaTransportInput): TransportState {
   if (s.here && s.justBack) return { kind: 'inSync' };
   if (s.here && s.status === 'loading') return { kind: 'loading' };
   if (s.here && s.silenced) return { kind: 'silent', weak: s.comeback === 'weak', going: s.comeback === 'going' };
   if (s.paused) return { kind: 'paused' };
-  if (s.synced) return s.canPause && !s.counting ? { kind: 'pause' } : { kind: 'stop', counting: !!s.counting };
+  if (s.synced) return s.canPause && !s.counting ? { kind: 'pause' } : { kind: 'going', counting: !!s.counting };
   if (s.here && s.status === 'playing') return { kind: 'pause' };
   return { kind: 'play' };
 }

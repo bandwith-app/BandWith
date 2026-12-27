@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -105,6 +105,7 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
 
 const stage = (r: StageRegia, l: StageLiveControls) =>
   render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={l} regia={r} onClose={vi.fn()} />);
+const playingOne = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;
 const layer = () => screen.getByRole('dialog', { name: 'Stage manager' });
 
 describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () => {
@@ -141,23 +142,143 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     expect(r.play).toHaveBeenCalledWith(2);
   });
 
-  it('while the band follows the song on the playhead, the big button stops it for everyone (as Live\'s Stop)', () => {
+  it('while the band follows the song on the playhead, Stop, held, stops it for everyone; the big button only says it plays', () => {
     const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;
     const { controls, playhead } = live(head);
     const r = regia({ status: 'playing', loadedId: 'r1' });
     stage(r, controls);
-    fireEvent.click(within(layer()).getByRole('button', { name: 'Stop the song for everyone' }));
+    expect(layer().querySelector('[data-state="going"]')).toHaveTextContent(/^Playing$/);
+    const stop = within(layer()).getByRole('button', { name: 'Stop · Hold to stop' });
+    // A finger's tap is harmless; a screen reader's is a click with no press behind it.
+    fireEvent.click(stop, { detail: 1 });
+    expect(playhead.set).not.toHaveBeenCalled();
+    fireEvent.click(stop, { detail: 0 });
     expect(playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: false }));
     expect(r.toggle).not.toHaveBeenCalled();
   });
 
-  it('one Stop at a time: the one to hold goes while the big button is Stop, and stays while it says "Loading…"', () => {
+  it('one Stop, always there: off while nothing plays, on while a song plays or loads', () => {
     const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;
+    stage(regia(), live(null).controls);
+    expect(within(layer()).getByRole('button', { name: /^Stop/ })).toBeDisabled();
+    cleanup();
     stage(regia({ status: 'playing', loadedId: 'r1' }), live(head).controls);
-    expect(within(layer()).getAllByRole('button', { name: /^Stop/ })).toHaveLength(1);
+    expect(within(layer()).getByRole('button', { name: /^Stop/ })).toBeEnabled();
     cleanup();
     stage(regia({ status: 'loading', loadedId: 'r1' }), live(head).controls);
-    expect(within(layer()).getByRole('button', { name: /^Stop · / })).toBeTruthy();
+    expect(within(layer()).getByRole('button', { name: /^Stop · / })).toBeEnabled();
+  });
+
+  it('a row\'s own Play: everyone goes there and it is counted in', () => {
+    const { controls, countIn } = live();
+    const r = regia();
+    stage(r, controls);
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Play Low Tide in Red Hook' }));
+    expect(controls.select).toHaveBeenCalledWith(1);
+    expect(countIn.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: 'r2', bpm: 104 }));
+    expect(r.play).not.toHaveBeenCalled();
+  });
+
+  // Read on 75cc9dd90: a pedal that sends Space to the button tapped last ended the song.
+  it('a key ends the song only held down', () => {
+    vi.useFakeTimers();
+    try {
+      const { controls, playhead } = live(playingOne);
+      stage(regia({ status: 'playing', loadedId: 'r1' }), controls);
+      const stop = within(layer()).getByRole('button', { name: 'Stop · Hold to stop' });
+      for (const key of [' ', 'Enter']) {
+        expect(fireEvent.keyDown(stop, { key })).toBe(false);
+        act(() => void vi.advanceTimersByTime(200));
+        expect(fireEvent.keyUp(stop, { key })).toBe(false);
+        act(() => void vi.advanceTimersByTime(2_000));
+      }
+      expect(playhead.set).not.toHaveBeenCalled();
+      fireEvent.keyDown(stop, { key: ' ' });
+      fireEvent.keyDown(stop, { key: ' ', repeat: true });
+      act(() => void vi.advanceTimersByTime(800));
+      expect(playhead.set).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // Some screen readers press as a finger does: a hold can't be the only way.
+  it('Options has a Stop to tap, only while something plays', () => {
+    const { controls, playhead } = live(playingOne);
+    const { unmount } = stage(regia({ status: 'playing', loadedId: 'r1' }), controls);
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Options' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('button', { name: 'Stop the song for everyone' }), { detail: 1 });
+    expect(playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: false }));
+    unmount();
+    stage(regia(), live().controls);
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Options' }));
+    expect(within(screen.getByRole('dialog', { name: 'Options' })).queryByRole('button', { name: /^Stop/ })).toBeNull();
+  });
+
+  // Read on 75cc9dd90: a tap on "Stop the count-in" by who doesn't lead left this device without the song's recording.
+  describe('who plays the audio and doesn\'t lead', () => {
+    const counted = { on: true, songId: 'r1', from: 'leader', seq: 3, bpm: 96, meter: '4/4', bars: 2, startAt: Date.now() + 500, style: 'down' } as unknown as CountInState;
+    it('has no Stop for the count-in', () => {
+      const { controls, countIn, playhead } = live(playingOne, { isLeader: false, followMode: 'following', leaderName: 'Leo', stayHere: vi.fn() } as Partial<StageLiveControls>);
+      stage(regia(), { ...controls, countIn: { ...countIn, state: { ...counted, startAt: Date.now() + 500 } } });
+      expect(within(layer()).queryByRole('button', { name: 'Stop the count-in' })).toBeNull();
+      expect(within(layer()).getByRole('button', { name: /^Stop/ })).toBeDisabled();
+      expect(countIn.set).not.toHaveBeenCalled();
+      expect(playhead.set).not.toHaveBeenCalled();
+    });
+    it('Stop, held, ends the recording here and writes nothing for the band', () => {
+      const { controls, countIn, playhead } = live(playingOne, { isLeader: false, followMode: 'following', leaderName: 'Leo', stayHere: vi.fn() } as Partial<StageLiveControls>);
+      const r = regia({ status: 'playing', loadedId: 'r1' });
+      stage(r, controls);
+      fireEvent.click(within(layer()).getByRole('button', { name: 'Stop · Hold to stop' }), { detail: 0 });
+      expect(r.stop).toHaveBeenCalledOnce();
+      expect(countIn.set).not.toHaveBeenCalled();
+      expect(playhead.set).not.toHaveBeenCalled();
+    });
+  });
+
+  // Read on 75cc9dd90: the prepared song was a place in the list, and the list moves (another admin).
+  describe('a song prepared while another admin changes the setlist', () => {
+    const at = (list: StageSong[], c: StageLiveControls, r: StageRegia) => <StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={list} bandId="b1" live={c} regia={r} onClose={vi.fn()} />;
+    it('moved: it is still the one prepared, and the one Play starts', async () => {
+      const { controls, countIn } = live();
+      const r = regia();
+      const view = render(at(songs, controls, r));
+      fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
+      view.rerender(at([songs[0], songs[2], songs[1]], controls, r));
+      expect(layer().querySelector('[data-regia-title]')).toHaveTextContent('Low Tide in Red Hook');
+      await new Promise((done) => setTimeout(done, 550));
+      fireEvent.click(within(layer()).getByRole('button', { name: /^Play in sync/ }));
+      expect(controls.select).toHaveBeenCalledWith(2);
+      expect(countIn.set).toHaveBeenCalledWith(expect.objectContaining({ songId: 'r2' }));
+    });
+    it('removed: said, and a Play already on its way starts nothing', () => {
+      const { controls, countIn } = live();
+      const r = regia();
+      const view = render(at(songs, controls, r));
+      fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
+      view.rerender(at([songs[0], songs[2]], controls, r));
+      expect(layer().querySelector('[data-regia-title]')).toHaveTextContent('Harbor Lights');
+      expect(within(layer()).getByText('Low Tide in Red Hook was removed from the setlist')).toBeTruthy();
+      fireEvent.click(within(layer()).getByRole('button', { name: /^Play in sync/ }));
+      fireEvent.click(within(layer()).getByRole('button', { name: 'Play Coney Island Nights' }));
+      expect(countIn.set).not.toHaveBeenCalled();
+      expect(r.play).not.toHaveBeenCalled();
+      fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Coney Island Nights' }));
+    });
+  });
+
+  it('the lead taken after "Take the lead?": what waited starts as every Play, counted in for everyone', () => {
+    const { controls, countIn } = live();
+    const startWith = { current: null as ((i: number) => boolean) | null };
+    const view = stage({ ...regia(), startWith } as StageRegia, { ...controls, isLeader: false });
+    expect(startWith.current!(1)).toBe(false);
+    view.rerender(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={controls} regia={{ ...regia(), startWith } as StageRegia} onClose={vi.fn()} />);
+    expect(startWith.current!(1)).toBe(true);
+    expect(controls.select).toHaveBeenCalledWith(1);
+    expect(countIn.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: 'r2', bpm: 104 }));
+    view.unmount();
+    expect(startWith.current).toBeNull();
   });
 
   // The Duo as a laptop, seen Dec 27: Play pushed the words 84 px down.
@@ -179,7 +300,7 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
   });
 
   // A reader, Dec 27: the button said 120, the count ran at 60.
-  it.each([[0, 'the band\'s song'], [1, 'a cued one']])('counts in at the tempo the button says, this gig\'s order without its slow intro (%i, %s)', (at) => {
+  it.each([[0, 'the band\'s song'], [1, 'a cued one']])('counts in at the tempo it says, this gig\'s order without its slow intro (%i, %s)', (at) => {
     const bar = (c: string) => ({ chords: [c] });
     const marked = {
       ...songs[at], bpm: 120, setlistArrangement: { v: 1, order: [{ at: 1, label: 'Verse' }] },
@@ -189,7 +310,9 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs.map((s, i) => (i === at ? marked : s))} bandId="b1" live={controls} regia={regia()} onClose={vi.fn()} />);
     if (at) fireEvent.click(within(layer()).getByRole('button', { name: 'Next song' }));
     const play = within(layer()).getByRole('button', { name: /^Play in sync/ });
-    expect(play.textContent).toContain('120');
+    // Said with the song's facts: the button has one line.
+    expect(play).toHaveTextContent(/^Play in sync$/);
+    expect(layer().querySelector('[data-regia-title]')).toHaveTextContent('Count-in · 120 BPM');
     fireEvent.click(play);
     expect(countIn.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: songs[at].id, bpm: 120 }));
   });
@@ -266,14 +389,19 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
   });
 
   // The count-in strip has no Stop of its own while this one is on screen (StageCountIn).
-  it('in the count-in its Stop is the count\'s, as Live\'s; not while it says "Loading…" and does nothing', () => {
+  it('in the count-in its Stop is the count\'s, as Live\'s; not while it says "Loading…" and does nothing', async () => {
     const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;
     const { controls, countIn } = live(null);
     const { rerender } = stage(regia(), controls);
     fireEvent.click(within(layer()).getByRole('button', { name: 'Play in sync' }));
     const started = countIn.set.mock.calls[0][0];
     rerender(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={{ ...controls, countIn: { ...countIn, state: started, mine: true } }} regia={regia()} onClose={vi.fn()} />);
-    expect(within(layer()).getByRole('button', { name: 'Stop the count-in' })).toHaveAttribute('data-count-stop');
+    const stop = within(layer()).getByRole('button', { name: 'Stop the count-in' });
+    expect(stop).toHaveAttribute('data-count-stop');
+    // Nothing sounds yet: a tap is enough (once the button has been seen: STRAY_MS).
+    await new Promise((r) => setTimeout(r, 550));
+    fireEvent.click(stop);
+    expect(countIn.set).toHaveBeenLastCalledWith(expect.objectContaining({ on: false }));
     cleanup();
     stage(regia({ status: 'loading', loadedId: 'r1' }), live(head).controls);
     expect(within(layer()).getByRole('button', { name: 'Loading…' })).not.toHaveAttribute('data-count-stop');

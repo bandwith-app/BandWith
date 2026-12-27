@@ -314,7 +314,7 @@ const regiaFull = (app: App) =>
 /** The name of the song it shows: Live's own title, wherever it has it. */
 const regiaTitle = (app: App) => regiaFull(app).locator('[data-v2-strip-title], [data-v2-title] h2').filter({ visible: true }).first();
 
-/** Where the setlist's rows are: the rail, or the sheet from the song's name (a phone, a tablet upright), as in Live. */
+/** Where the setlist's rows are: beside the words, or the sheet from the song's name on a phone. */
 async function regiaList(app: App) {
   const full = regiaFull(app);
   if (await full.getByRole('list', { name: app.t('Setlist') }).isVisible()) return full;
@@ -333,17 +333,38 @@ async function regiaOptions(app: App) {
   return sheet;
 }
 
-/** Back to Live, with the stage manager's card (nothing plays: no question). In Laptop pose the full screen is a fold split, not a dialog. */
-async function regiaBackToLive(app: App) {
+/** The song's views: over the words where the setlist is beside them, in Options on a phone. Ends with `name` picked and Options closed. */
+async function regiaView(app: App, name: string) {
+  const over = regiaFull(app).getByRole('tablist', { name: app.t('Song view') });
+  if (await over.isVisible()) {
+    await over.getByRole('tab', { name, exact: true }).click();
+    await expect(over.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true');
+    return;
+  }
+  const options = await regiaOptions(app);
+  const view = options.getByRole('radio', { name, exact: true });
+  await view.click();
+  await expect(view).toHaveAttribute('aria-checked', 'true');
+  await app.page.keyboard.press('Escape');
+  await expect(options).toHaveCount(0);
+}
+
+/** Back to Live, with the stage manager's card. Asked first only while something `plays` (it goes on). In Laptop pose the full screen is a fold split, not a dialog. */
+async function regiaBackToLive(app: App, plays = false) {
   const back = app.page.getByRole('button', { name: app.t('Back to Live'), exact: true }).filter({ visible: true });
+  const ask = app.page.getByRole('dialog', { name: app.t('Back to Live?') });
   await back.first().click();
-  await expect(app.page.getByRole('dialog', { name: app.t('Back to Live?') })).toHaveCount(0);
+  if (plays) await ask.getByRole('button', { name: app.t('Back to Live'), exact: true }).click();
+  await expect(ask).toHaveCount(0);
   await expect(regiaFull(app)).toHaveCount(0);
   await expect(back).toHaveCount(0);
 }
 
-/** The one Play (Stop, Pause) on screen while this device plays the band's audio. */
+/** The one main button on screen while this device plays the band's audio (at a gig, playing: only words). */
 const regiaMain = (app: App) => app.page.locator('.bw-regia-dock [data-state]').filter({ visible: true }).last();
+
+/** Beside it, in the same place whatever plays: Stop, held. */
+const regiaStop = (app: App) => app.page.locator('.bw-regia-dock').filter({ visible: true }).last().getByRole('button', { name: `${app.t('Stop')} · ${app.t('Hold to stop')}`, exact: true });
 
 test.describe('Stage manager mode (Regia): the admin plays, the band follows', () => {
   test.use({ autoOpen: false });
@@ -370,14 +391,21 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     for (const name of [app.t('Back to Live'), app.t('Play in sync'), app.t('Previous song'), app.t('Next song'), app.t('Options')]) {
       await expect(full.getByRole('button', { name, exact: true }).first()).toBeInViewport({ ratio: 1 });
     }
-    // One Play: the rows only cue.
-    await expect(full.getByRole('button', { name: new RegExp(`^${app.t('Play')}`) })).toHaveCount(await full.getByRole('button', { name: app.t('Play a song not in the setlist') }).count() + 1);
+    // Stop is there, off: nothing plays.
+    await expect(regiaStop(app)).toBeInViewport({ ratio: 1 });
+    await expect(regiaStop(app)).toBeDisabled();
     await expect(regiaTitle(app)).toBeInViewport({ ratio: 1 });
-    // Two rows of the setlist to cue from (the list column, or its sheet on a phone).
+    // Two rows of the setlist to cue from (the list column, or its sheet on a phone), each with its own Play.
     const list = await regiaList(app);
     const cues = list.getByRole('button', { name: new RegExp(`^${app.t('Cue {title}', { title: '' })}`) });
     await expect(cues.nth(0)).toBeInViewport({ ratio: 1 });
     await expect(cues.nth(1)).toBeInViewport({ ratio: 1 });
+    const plays = list.getByRole('listitem').getByRole('button', { name: new RegExp(`^${app.t('Play {title}', { title: '' })}`) });
+    for (const i of [0, 1]) {
+      await expect(plays.nth(i)).toBeInViewport({ ratio: 1 });
+      const box = (await plays.nth(i).boundingBox())!;
+      expect(Math.min(box.width, box.height), 'room for the finger').toBeGreaterThanOrEqual(44);
+    }
     // On a phone the rows were in the sheet: Escape closes it (and only it: Back is LIFO).
     const sheet = app.page.getByRole('dialog', { name: app.t('Setlist') });
     if (await sheet.isVisible()) {
@@ -401,7 +429,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     }
   });
 
-  test('@smoke the Regia full screen: the song views whole in Options, titles whole in the setlist, the Duo book split at its hinge', async ({ app }) => {
+  test('@smoke the Regia full screen: the song views whole, in sight but on a phone, titles whole in the setlist, the Duo book split at its hinge', async ({ app }) => {
     test.skip(isLaptop(), 'in Laptop pose the stage manager is on the two halves: the Live v2 cases below');
     const title = SEED.gigToday;
     await app.page.context().route('**/regia-e2e/**', (route) =>
@@ -419,19 +447,17 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await (await liveControl(app, liveDialog(app, 'gig', title), 'Stage manager: play audio here')).click();
     const full = regiaFull(app);
     await expect(full).toBeVisible();
-    // The views where Live has them, whole on every screen: the lyrics with chords, then the chord chart.
-    const options = await regiaOptions(app);
-    const views = options.getByRole('radiogroup', { name: app.t('Song view') });
+    // Whole on every screen: over the words, or first in Options on a phone.
+    const phone = !(await full.getByRole('tablist', { name: app.t('Song view') }).isVisible());
+    const views = phone ? (await regiaOptions(app)).getByRole('radio') : full.getByRole('tablist', { name: app.t('Song view') }).getByRole('tab');
     for (const name of [app.t('Lyrics'), app.t('Lyrics & chords'), app.t('Chord chart')]) {
-      const view = views.getByRole('radio', { name, exact: true });
+      const view = views.and(app.page.getByRole(phone ? 'radio' : 'tab', { name, exact: true }));
       await expect(view).toBeInViewport({ ratio: 1 });
       expect(await view.evaluate((el) => el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1), `${name} is cut`).toBe(true);
     }
-    await views.getByRole('radio', { name: app.t('Chord chart'), exact: true }).click();
-    await expect(views.getByRole('radio', { name: app.t('Chord chart'), exact: true })).toHaveAttribute('aria-checked', 'true');
-    await views.getByRole('radio', { name: app.t('Lyrics & chords'), exact: true }).click();
-    await app.page.keyboard.press('Escape');
-    await expect(options).toHaveCount(0);
+    if (phone) await app.page.keyboard.press('Escape');
+    await regiaView(app, app.t('Chord chart'));
+    await regiaView(app, app.t('Lyrics & chords'));
     await expect(full.locator('[data-regia-song]')).toContainText('Brooklyn');
     await expect(full.getByRole('button', { name: app.t('Play in sync'), exact: true })).toBeInViewport({ ratio: 1 });
     // The Duo as a book: the setlist ends before the hinge, the song starts right after it.
@@ -572,14 +598,15 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     // Live v2 opens on the song: the Regia is turned on from Options.
     await app.page.locator('button[data-v2-options]').filter({ visible: true }).first().click();
     await (await liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Stage manager: play audio here')).click();
-    const speaker = app.t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.');
     // Its full screen first. In Laptop pose the speaker warning sat beside the way back, half off the screen's side.
     if (isLaptop()) {
-      const warning = app.page.getByRole('region', { name: app.t('Controls'), exact: true }).getByRole('alert').filter({ hasText: speaker });
-      await expect(warning).toBeVisible();
+      // Short words there too, the song that can't play first: a tap says both, in full.
+      const deck = app.page.getByRole('region', { name: app.t('Controls'), exact: true });
+      await readWarnings(app, deck);
+      const warning = deck.getByRole('alert').first();
       const r = await warning.evaluate((el) => ({ left: el.getBoundingClientRect().left, right: el.getBoundingClientRect().right, width: window.innerWidth }));
-      expect(r.left, 'speaker warning off the left edge').toBeGreaterThanOrEqual(0);
-      expect(r.right, 'speaker warning off the right edge').toBeLessThanOrEqual(r.width);
+      expect(r.left, 'the warning off the left edge').toBeGreaterThanOrEqual(0);
+      expect(r.right, 'the warning off the right edge').toBeLessThanOrEqual(r.width);
     }
     await regiaBackToLive(app);
     const bar = app.page.getByRole('region', { name: app.t('Stage manager'), exact: true }).filter({ visible: true });
@@ -801,7 +828,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     };
     await check('before Play');
 
-    // The bar's main button (Play, then Stop): the playhead, the follow scroll's clock.
+    // The bar's main button: the playhead, the follow scroll's clock.
     await regiaMain(app).click();
     const song = app.page.locator('[data-line][data-follow-now]');
     for (const line of ['Staten Island fading slow', 'Every horn a little louder', 'Calling everyone I know']) {
@@ -809,7 +836,8 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
       await app.page.waitForTimeout(900);
       await check(`at "${line}"`);
     }
-    await regiaMain(app).click();
+    await regiaStop(app).click({ delay: 1000 });
+    await expect(regiaMain(app)).toHaveAttribute('data-state', 'play');
     await app.page.waitForTimeout(900);
     await check('after Stop');
     expect(missing, 'Stage manager controls scrolled away with the song').toEqual([]);
@@ -984,10 +1012,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await (await liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Stage manager: play audio here')).click();
     const full = regiaFull(app);
     await expect(full).toBeVisible();
-    const options = await regiaOptions(app);
-    await options.getByRole('radio', { name: app.t('Lyrics & chords'), exact: true }).click();
-    await app.page.keyboard.press('Escape');
-    await expect(options).toHaveCount(0);
+    await regiaView(app, app.t('Lyrics & chords'));
     // As short as the Duo's sideways song box (176–416 natively), on every profile: the row sticks everywhere.
     await full.locator('[data-regia-song]').evaluate((el) => ((el as HTMLElement).style.maxHeight = '150px'));
     await app.settle();
@@ -1104,13 +1129,14 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await regiaMain(app).click();
     await expect(liveTransport(page).locator('[data-v2-track]')).toContainText(app.t('Paused'), { timeout: 15_000 });
 
-    // A song with a tempo starts with the band's count: at a gig the big button is then Stop, for everyone.
-    await (await regiaList(app)).getByRole('button', { name: app.t('Cue {title}', { title: 'Valerie' }) }).click();
-    await full.getByRole('button', { name: new RegExp(`^${app.t('Play in sync')}`) }).click();
+    // The row's own Play, on a song with a tempo: the band's count, and everyone goes there. Stop, held, ends it for everyone.
+    await (await regiaList(app)).getByRole('button', { name: app.t('Play {title}', { title: 'Valerie' }), exact: true }).click();
     await expectSong(page, 'Valerie');
     await expect(liveTransport(page).locator('[data-v2-track]')).toContainText(app.t('Track + band'), { timeout: 20_000 });
-    await expect(regiaMain(app)).toHaveAttribute('data-state', 'stop');
-    await regiaMain(app).click();
+    await expect(regiaMain(app)).toHaveAttribute('data-state', 'going');
+    await regiaStop(app).click();
+    await expect(regiaMain(app)).toHaveAttribute('data-state', 'going');
+    await regiaStop(app).click({ delay: 1000 });
     await expect(full.getByRole('button', { name: new RegExp(`^${app.t('Play in sync')}`) })).toBeVisible();
     await expect(liveTransport(page).locator('[data-v2-track]').filter({ hasText: app.t('Track + band') })).toHaveCount(0, { timeout: 15_000 });
 
@@ -1141,7 +1167,9 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await sheet.getByRole('button', { name: /Rehab/ }).click();
     await expect(sheet).toHaveCount(0);
     await expectSong(app.page, 'Rehab');
-    await regiaBackToLive(app);
+    // It plays at once: Back to Live asks first.
+    await expect(regiaStop(app)).toBeEnabled({ timeout: 15_000 });
+    await regiaBackToLive(app, true);
     await openSetlistView(app);
     // Right after the first song: second in the list.
     const rows = stage.getByRole('list', { name: app.t('Setlist') }).first().getByRole('listitem');

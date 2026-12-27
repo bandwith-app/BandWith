@@ -1,7 +1,8 @@
 /**
  * The stage manager's bar (Dec 27, "one system"): Live's own (StageV2Transport), with the player's states in its
- * main button. It is the only Play on screen while this device plays the band's audio, on the stage manager's own
- * screen and in Live beside the card. Play in sync sends everyone; Stop is held.
+ * main button. It is the one main Play while this device plays the band's audio, on the stage manager's own screen
+ * and in Live beside the card. Play in sync sends everyone, in one line, as wide as its words; Stop is held, and has
+ * its place whatever plays.
  */
 import React from 'react';
 import { cn } from '@/app/components/ui/utils';
@@ -24,7 +25,8 @@ export interface RegiaSync {
    * plays on it). False when it can't (no tempo, not the leader): the file plays alone.
    */
   play: (i: number) => boolean;
-  stop: () => void;
+  /** Ends the count or the song for everyone: only who leads has it. */
+  stop?: () => void;
   /** The song the playhead runs on (null: none). */
   songId: string | null;
   counting?: boolean;
@@ -51,27 +53,47 @@ export function regiaHere(regia: StageRegia, song: { id?: string } | undefined, 
   };
 }
 
-/** Something plays: there is a Stop. (Paused, only beside its own song; ended, nothing is left to stop.) */
-export const canStop = (regia: StageRegia, sync: RegiaSync | undefined, cued: boolean) => regia.status === 'playing' || (regia.status === 'paused' && !cued) || !!sync?.songId;
+/** A song of the list counts, plays or is loading: its row has nothing to start. */
+export const regiaBusy = (regia: StageRegia, song: { id?: string }, onAir: boolean, sync?: RegiaSync) => {
+  const at = regiaHere(regia, song, !onAir, sync);
+  return at.synced || (at.loaded && (regia.status === 'playing' || regia.status === 'loading'));
+};
 
-/** Beside the main button, never on it: held, so no song is cut off by a stray tap. */
-export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync; cued?: boolean }> = ({ regia, sync, cued = false }) => {
+/** What the stage manager's buttons answer to: for a moment after it changes, no tap counts (the bar's, and the list's). */
+export const regiaNow = (regia: StageRegia, sync?: RegiaSync) => [!!regia.silenced, regia.status === 'playing', regia.status === 'loading', sync?.songId, !!sync?.paused, !!sync?.counting].join();
+
+/** Play for everyone, from the bar or a row: Live's own (counted in, the playhead starts); else the file alone. */
+export const playForAll = (regia: StageRegia, sync: RegiaSync | undefined, i: number) => {
+  if (!sync?.play(i)) void regia.play(i);
+};
+
+/** Something plays: Stop answers. (Paused, only beside its own song; ended, nothing is left to stop.) */
+export const canStop = (regia: StageRegia, sync: RegiaSync | undefined, cued: boolean) => regia.status === 'playing' || (regia.status === 'paused' && !cued) || (!!sync?.stop && (!!sync.songId || !!sync.counting));
+
+/** Ends what plays: the band's playhead with the recording; for who doesn't lead, only the recording here. */
+export const stopAll = (regia: StageRegia, sync: RegiaSync | undefined) => {
+  const counting = !!sync?.stop && !!sync.counting;
+  if (counting || sync?.songId) sync?.stop?.();
+  if (!counting) void regia.stop();
+};
+
+/** Always in the same place, off when nothing plays: held, so no song is cut off by a stray tap. While it counts nothing sounds yet: a tap is enough. `main`: the one thing to do now. */
+export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync; cued?: boolean; main?: boolean }> = ({ regia, sync, cued = false, main = false }) => {
   const t = useT();
-  if (!canStop(regia, sync, cued)) return null;
+  const counting = !!sync?.stop && !!sync.counting;
   return (
     <HoldButton
-      label={t('Stop')}
-      hint={t('Hold to stop')}
-      onHold={() => {
-        // The band's playhead stops with the audio.
-        if (sync?.songId) sync.stop();
-        void regia.stop();
-      }}
-      className={cn(BAR_SIDE, 'grow basis-auto shrink-0 min-h-12 @max-[560px]:min-w-14 @max-[300px]:min-w-12')}
+      label={counting ? t('Stop the count-in') : t('Stop')}
+      hint={counting ? undefined : t('Hold to stop')}
+      tap={counting}
+      data-count-stop={counting ? '' : undefined}
+      disabled={!canStop(regia, sync, cued)}
+      onHold={() => stopAll(regia, sync)}
+      fillClassName={main ? 'bg-black/20' : undefined}
+      className={cn(BAR_SIDE, main && 'bg-white text-black', 'grow basis-auto shrink-0 min-h-12 @max-[560px]:min-w-14 @max-[300px]:min-w-12')}
     >
       <Square className="w-5 h-5 shrink-0" />
-      <span className="@max-[820px]:hidden [.bw-large-text_&]:hidden" style={MONO}>{t('Hold to stop')}</span>
-      <span className="hidden @max-[820px]:inline @max-[560px]:hidden [.bw-large-text_&]:hidden" style={MONO}>{t('Stop')}</span>
+      <span className="@max-[440px]:hidden [.bw-large-text_&]:hidden" style={MONO}>{t('Stop')}</span>
     </HoldButton>
   );
 };
@@ -83,19 +105,19 @@ export const RegiaTransport: React.FC<{
   index: number;
   cued?: boolean;
   sync?: RegiaSync;
-  /** "Count-in · 100 BPM", as under Live's Play. */
-  countHint?: string;
   canPrev: boolean;
   canNext: boolean;
   onPrev: () => void;
   onNext: () => void;
+  /** Changes when the song looked at changed by itself: no tap already on its way counts. */
+  guard?: string;
   /** Play sent everyone to a song. */
   onSent?: () => void;
   onOptions?: () => void;
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ regia, songs, index, cued = false, sync, countHint, canPrev, canNext, onPrev, onNext, onSent, onOptions, accent, className, style }) => {
+}> = ({ regia, songs, index, cued = false, sync, canPrev, canNext, onPrev, onNext, guard, onSent, onOptions, accent, className, style }) => {
   const t = useT();
   const song = songs[index];
   const at = regiaHere(regia, song, cued, sync);
@@ -112,13 +134,12 @@ export const RegiaTransport: React.FC<{
     counting: !!sync?.counting,
   });
   // (Not the song picked: a row, then Play, as fast as one likes.)
-  const noStray = useNoStrayTaps([justBack, regia.silenced, regia.status === 'playing', regia.status === 'loading', sync?.songId, !!sync?.paused, !!sync?.counting].join());
+  const noStray = useNoStrayTaps([justBack, regiaNow(regia, sync), guard].join());
   if (!song) return null;
   // The track is over: Play goes on with the next song, never the same one again.
   const on = state.kind === 'play' && !cued && at.loaded && regia.status === 'ended' && regia.nextIndex != null && songs[regia.nextIndex] ? regia.nextIndex : index;
   const send = () => {
-    // The same Play as Live (the playhead starts); else the file alone.
-    if (!sync?.play(on)) void regia.play(on);
+    playForAll(regia, sync, on);
     onSent?.();
   };
   const fileAlone = regia.status === 'paused' && at.here;
@@ -126,7 +147,6 @@ export const RegiaTransport: React.FC<{
     if (at.synced && sync?.pause) sync.pause();
     else void regia.pause();
   };
-  const stops = state.kind === 'stop' || state.kind === 'paused';
   const lost = state.kind === 'silent' || state.kind === 'inSync';
   return (
     <div className={cn('bw-regia-dock shrink-0', className)} style={style} onClickCapture={noStray}>
@@ -137,7 +157,7 @@ export const RegiaTransport: React.FC<{
         onPrev={onPrev}
         onNext={onNext}
         onPlay={state.kind === 'silent' || fileAlone ? () => void regia.toggle() : send}
-        onStop={() => sync?.stop()}
+        onStop={() => sync?.stop?.()}
         onPause={at.synced && sync?.pause ? sync.pause : () => void regia.toggle()}
         onResume={() => sync?.paused?.resume()}
         place={sync?.paused?.place || undefined}
@@ -147,10 +167,9 @@ export const RegiaTransport: React.FC<{
           label: fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
           spoken: cued || on !== index ? `${t('Play in sync')} · ${t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title })}` : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
         }}
-        // With Stop beside it there is room for one line, whole.
-        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : fileAlone || canStop(regia, sync, cued) ? undefined : sync && countHint ? countHint : song.audio ? undefined : t('No audio')}
-        hint={song.audio && at.loaded && regia.status === 'playing' ? t('Track + band') : undefined}
-        beside={stops ? undefined : <RegiaStop regia={regia} sync={sync} cued={cued} />}
+        // One line; but for a song that isn't the one on screen (in Live, its track over): then which one.
+        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : undefined}
+        beside={<RegiaStop regia={regia} sync={sync} cued={cued} main={state.kind === 'going'} />}
         prevAs={
           lost && (!at.synced || sync?.pause) ? (
             // The band still plays: Pause stays in reach, in the place of the song before.

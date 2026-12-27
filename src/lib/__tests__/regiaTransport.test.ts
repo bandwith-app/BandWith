@@ -13,10 +13,10 @@ describe('the stage manager’s big button', () => {
     expect(at({ status: 'playing' }).kind).toBe('pause');
   });
 
-  it('the band plays: Stop at a gig, Pause in a rehearsal; its count-in is always stopped', () => {
-    expect(at({ synced: true, status: 'playing' })).toEqual({ kind: 'stop', counting: false });
+  it('the band plays: at a gig what is true (Stop has its own place), Pause in a rehearsal; its count-in too', () => {
+    expect(at({ synced: true, status: 'playing' })).toEqual({ kind: 'going', counting: false });
     expect(at({ synced: true, status: 'playing', canPause: true }).kind).toBe('pause');
-    expect(at({ synced: true, counting: true, canPause: true })).toEqual({ kind: 'stop', counting: true });
+    expect(at({ synced: true, counting: true, canPause: true })).toEqual({ kind: 'going', counting: true });
     expect(at({ paused: true }).kind).toBe('paused');
   });
 
