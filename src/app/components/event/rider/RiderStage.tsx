@@ -54,6 +54,8 @@ interface RiderStageProps {
   eventTitle: string;
   /** "SAT 12 DEC" for the overline. */
   dateLabel?: string;
+  /** Who the rider goes to, by name when the page knows it. */
+  venueName?: string | null;
   /** First names on the lineup (WHO column suggestions). */
   people: string[];
   /** Tablets: the plot can be edited (canvas editing stays on iPad). */
@@ -128,6 +130,7 @@ function useEditorPin(open: boolean, stage: StageData | null, storedRevision?: (
 export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | 'board'; fold?: FoldParts; /** The page's bar at its foot: the rider's next step goes there (null: not drawn yet). Without it, on its card. */ foot?: HTMLElement | null }> = ({
   state,
   isAdmin,
+  venueName,
   eventTitle,
   people,
   canEditPlot,
@@ -393,7 +396,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     ) : step === 'link' ? (
       <BottomAction words={t('Share link')} spoken={t('SHARE LINK WITH THE VENUE')} icon={<Link />} loading={busy === 'link'} onClick={() => run('link', shareLinkNow)} />
     ) : (
-      <BottomAction tells words={t('Send')} about={t('Send the new version')} icon={<Share2 />} loading={busy === 'version'} onClick={() => run('version', sendNewVersionNow)} />
+      <BottomAction tells words={t('Send')} about={venueName ? t('The new version, to {venue}', { venue: venueName }) : t('The new version, to the venue')} icon={<Share2 />} loading={busy === 'version'} onClick={() => run('version', sendNewVersionNow)} />
     )}</InPageAction>
   );
   const changedNote = changed && (

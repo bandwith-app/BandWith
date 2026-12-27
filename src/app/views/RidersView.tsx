@@ -59,6 +59,7 @@ const GigRider: React.FC<{ gig: RiderGig; band: Band; units: StageUnits; isAdmin
       isAdmin={isAdmin}
       eventTitle={gig.title}
       dateLabel={longDay(gig.date)}
+      venueName={gig.venue}
       people={people}
       canEditPlot
       onClose={onClose}

@@ -206,7 +206,7 @@ describe('259: "Venue agreed" holds for the version the venue agreed to', () => 
     await waitFor(() => expect(sendNewVersion).toHaveBeenCalled());
   });
 
-  it('at the page’s foot what is sent stays beside Send, with the phone’s text enlarged too', () => {
+  it.each([['Brooklyn Bowl', 'The new version, to Brooklyn Bowl'], [undefined, 'The new version, to the venue']])('at the page’s foot what is sent, and to whom, stays beside Send, with the phone’s text enlarged too (%s)', (venueName, about) => {
     const agreedBefore: EventRider = { ...rider, answer: { answer: 'ok', version: 3, at: '2026-12-10T15:00:00Z', name: 'Dana W.', role: 'Venue manager', note: null } };
     const Page = () => {
       const [foot, setFoot] = React.useState<HTMLElement | null>(null);
@@ -215,7 +215,7 @@ describe('259: "Venue agreed" holds for the version the venue agreed to', () => 
           <main><AboveButtonSlot /></main>
           <RiderStageContent
             state={stateWith({ ...base, venueAgreed: false }, { rider: agreedBefore, changedAfterAgreed: true, sendNewVersion: vi.fn() } as Partial<EventStageState>)}
-            isAdmin eventTitle="Rooftop Session" people={[]} canEditPlot layout="stack" foot={foot}
+            isAdmin eventTitle="Rooftop Session" venueName={venueName} people={[]} canEditPlot layout="stack" foot={foot}
           />
           <footer ref={setFoot} />
         </AboveButtonHome>
@@ -224,7 +224,7 @@ describe('259: "Venue agreed" holds for the version the venue agreed to', () => 
     document.body.classList.add('bw-large-text');
     try {
       render(<Page />);
-      expect(screen.getByRole('contentinfo')).toHaveTextContent(/^Send the new versionSend$/);
+      expect(screen.getByRole('contentinfo').textContent).toBe(`${about}Send`);
       expect(screen.getByRole('main')).toHaveTextContent('');
     } finally {
       document.body.classList.remove('bw-large-text');
