@@ -106,7 +106,7 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
       ...[...(read('src/content/featurePage.ts') + read('tools/seo.ts') + read('src/content/demos/stage.ts')).matchAll(/['"/]([a-z0-9-]+)(?:@|['"], ['"]duoLaptop)/g)].map((m) => m[1]),
     ];
     expect(shots.filter((s) => OLD.includes(s))).toEqual([]);
-    expect(read('tools/seo.ts')).toContain("'live-v2-screen'");
+    expect(read('tools/seo.ts')).toContain("['home', 'gig', 'live']"); // the 2.0 pictures of the home (12-26)
   });
 
   it('on Songs each step stands over its own capture: the pictures are found by position', () => {

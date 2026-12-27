@@ -10,10 +10,10 @@ import { describe, expect, it as test } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { existsSync, readFileSync, readdirSync } from 'fs';
 import path from 'path';
-import { PAGES, englishPage } from '../tools/pages';
+import { PAGES, SITE_ROOT, englishPage } from '../tools/pages';
 import { finalizePage, pagePath } from '../tools/i18n';
 import { LANGS, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
-import { HUBS, INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, APP_SAME_AS, PLANS_START, GUIDES_PUBLISHED, PUBLISHED, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
+import { HUBS, ROUND_PUBLISHED, V2_PUBLISHED, pageDate, pageSources, INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, APP_SAME_AS, PLANS_START, GUIDES_PUBLISHED, PUBLISHED, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
 import { ANSWERS, DEFINITION, HOME_ANSWERS } from '../src/content/answers';
 import { FIGURES, PLAN_ANSWERS } from '../src/content/pricing';
 import { CHANNELS } from '../src/content/features';
@@ -93,6 +93,22 @@ describe('sitemap.xml', () => {
       const head = [...built.doc.querySelectorAll('link[rel="alternate"][hreflang]')].map((l) => `${l.getAttribute('hreflang')} ${l.getAttribute('href')}`);
       expect(alts.sort(), loc(u)).toEqual(head.sort());
       expect(u.getElementsByTagName('lastmod')[0]?.textContent).toMatch(/^\d{4}-\d{2}-\d{2}/);
+    }
+  });
+
+  test('a page carries the day it last changed: its own sources, never the menu; not before it went online; the schema says the same day', () => {
+    const real = new JSDOM(sitemapXml(), { contentType: 'text/xml' }).window.document;
+    for (const rel of INDEXED) {
+      const src = pageSources(rel);
+      expect(src.length, rel).toBeGreaterThan(rel === 'get/index.html' ? 0 : 1);
+      for (const f of src) expect(existsSync(path.join(SITE_ROOT, f)), f).toBe(true);
+      expect(src.join()).not.toMatch(/partials|i18n/);
+      const day = pageDate(rel), shown = [...real.getElementsByTagName('url')].filter((u) => LANGS.some((l) => loc(u) === `${SITE_ORIGIN}${pathIn(pagePath(rel), l)}`)).map((u) => u.getElementsByTagName('lastmod')[0].textContent);
+      expect(shown, rel).toEqual([day, day, day]);
+      expect(day >= (PUBLISHED[rel] ?? ''), rel).toBe(true);
+      // Written after the last time the site went online: it comes out with 2.0, and says so.
+      expect(day > ROUND_PUBLISHED && day < V2_PUBLISHED, `${rel} ${day}`).toBe(false);
+      for (const b of BUILT.filter((x) => x.rel === rel)) for (const a of ofType(graph(b.doc), 'Article')) expect(a.dateModified, b.url).toBe(day);
     }
   });
 
@@ -324,6 +340,15 @@ describe('every built page', () => {
     }
   });
 
+  test('nothing in the schema that the pages no longer show: no film anywhere, and the app\'s pictures are the ones on the home', () => {
+    for (const b of BUILT) {
+      expect(JSON.stringify(graph(b.doc)), b.url).not.toMatch(/VideoObject|youtu|\.mp4/);
+      const home = BUILT.find((x) => x.rel === 'index.html' && x.lang === b.lang)!;
+      const shown = [...home.doc.querySelectorAll('img')].map((i) => SITE_ORIGIN + i.getAttribute('src'));
+      for (const app of ofType(graph(b.doc), 'SoftwareApplication') as (Node & { screenshot?: string[] })[]) for (const s of app.screenshot ?? []) expect(shown, `${b.url} ${s}`).toContain(s);
+    }
+  });
+
   test('the Get page: no waitlist or counter; the Apple door says "on its way" until the store switch turns it to the App Store', () => {
     for (const b of BUILT.filter((x) => x.rel === 'get/index.html')) {
       expect(b.doc.querySelector('#waitlist, #why, [data-cap-block], form'), b.url).toBeNull();
@@ -415,6 +440,15 @@ describe('llms.txt', () => {
     expect(txt).toContain('(https://app.bandwith.fun/academy/en/)');
     expect(txt).toContain(`${SITE_ORIGIN}/it/`);
     expect(txt).toContain(`${SITE_ORIGIN}/es/`);
+  });
+  test('what is not in the app yet comes last, under a heading that says so', () => {
+    const [before, after] = txt.split("## What's next (not in the app yet)");
+    for (const p of ['/community/', '/agencies/']) {
+      expect(before).not.toContain(`(${SITE_ORIGIN}${p})`);
+      expect(after).toContain(`(${SITE_ORIGIN}${p})`);
+    }
+    expect(after).not.toContain('## ');
+    for (const p of ['/free-tools/', '/guides/', '/app/']) expect(before).toContain(`(${SITE_ORIGIN}${p})`);
   });
   test('the full text holds every page title and every answer', () => {
     const full = llmsFullTxt(INDEXED.map((rel) => ({ rel, html: finalizePage(englishPage(rel), rel, 'en') })));

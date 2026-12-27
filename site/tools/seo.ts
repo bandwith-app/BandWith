@@ -18,7 +18,7 @@ import { LANGS, NATIVE, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs
 import { CHANNELS } from '../src/content/features';
 import { DEFINITION } from '../src/content/answers';
 import { operatingSystems } from '../src/content/store';
-import { PLAY_URL, APP_URL, ACADEMY_HOME, shot } from '../src/content/site';
+import { PLAY_URL, APP_URL, ACADEMY_HOME } from '../src/content/site';
 import { FIGURES } from '../src/content/pricing';
 import { APPS } from '../src/content/guides/compareData';
 
@@ -172,7 +172,8 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     downloadUrl: [PLAY_URL, APP_URL],
     featureList: [...CHANNELS.map((c) => c.name), 'Sheet music from PDFs and photos', 'Private notes and drawings on a song', 'Setlists that open with no signal'].map(tr),
     sameAs: APP_SAME_AS,
-    screenshot: ['gig-workspace-admin', 'calendar-month', 'live-v2-screen'].map((id) => `${SITE_ORIGIN}${shot(id)}`),
+    // The pictures the home shows (public/shots/app: English and Italian).
+    screenshot: ['home', 'gig', 'live'].map((name) => `${SITE_ORIGIN}/shots/app/${name}.${lang === 'it' ? 'it' : 'en'}.webp`),
     publisher: { '@id': ORG },
   };
 
@@ -206,12 +207,12 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
   // The pages that answer a search: who wrote them and when.
   if (GUIDE_FILES[enRel] && !SERVICES[enRel]) {
     // Never changed before it was published: a page is written some days before it goes online.
-    const published = PUBLISHED[enRel] ?? GUIDES_PUBLISHED, touched = gitLastmod(enRel, lang);
+    const published = PUBLISHED[enRel] ?? GUIDES_PUBLISHED;
     if (shown.length) throw new Error(`${enRel}: one main entity per page, the article or the questions`);
     page.mainEntity = { '@id': `${url}#article` };
     nodes.push({
       '@type': 'Article', '@id': `${url}#article`, headline: norm(doc.querySelector('h1')?.textContent),
-      description, inLanguage: lang, image, datePublished: published, dateModified: touched > published ? touched : published,
+      description, inLanguage: lang, image, datePublished: published, dateModified: pageDate(enRel),
       author: { '@id': ORG }, publisher: { '@id': ORG }, mainEntityOfPage: { '@id': `${url}#webpage` },
       ...(enRel === 'compare/index.html' ? { mainEntity: { '@id': `${url}#apps` } } : {}),
       ...(TOOLS[enRel] ? { mainEntity: { '@id': `${url}#tool` } } : {}),
@@ -319,28 +320,40 @@ const GUIDE_FILES: Record<string, string[]> = {
 /** The two lists behind "Free tools" and "Guides" in the menu (content/guides/hubs.ts): a CollectionPage, not an article. */
 export const HUBS: string[] = ['free-tools/index.html', 'guides/index.html'];
 
-/** The last commit that touched a page's sources (YYYY-MM-DD), or today outside git. */
-export function gitLastmod(rel: string, lang: Lang): string {
+/** Where the words of every other page live (content/). */
+const PAGE_FILES: Record<string, string[]> = {
+  'index.html': ['home', 'homeData', 'homeAcademy', 'answers'], 'app/index.html': ['featurePage', 'features'], 'faq/index.html': ['answers'],
+  'pricing/index.html': ['pricing', 'pricingRender'], 'community/index.html': ['community'], 'agencies/index.html': ['agencies'],
+};
+
+/** What a page says and shows, as files of site/: its own page and its words. Not the header and the footer: a new menu is not a new page. */
+export function pageSources(rel: string): string[] {
   const slug = /^features\/([a-z-]+)\//.exec(rel)?.[1];
-  const files = [
-    rel, 'partials', 'src/content/answers.ts', 'src/content/features.ts',
-    ...(slug ? [`src/content/pages/${slug}.ts`] : []),
-    ...(HUBS.includes(rel) ? ['hubs'] : GUIDE_FILES[rel] ?? []).map((f) => `src/content/guides/${f}.ts`),
-    ...(lang === 'en' ? [] : [`src/i18n/dict/${GUIDE_FILES[rel] || HUBS.includes(rel) ? 'guides.' : ''}${lang}.json`]),
-  ];
-  try {
-    const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { cwd: SITE_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
-    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
-  } catch { /* not a git checkout */ }
-  return new Date().toISOString().slice(0, 10);
+  const files = slug ? [`pages/${slug}`, 'answers'] : HUBS.includes(rel) ? ['guides/hubs'] : GUIDE_FILES[rel]?.map((f) => `guides/${f}`) ?? PAGE_FILES[rel] ?? [];
+  return [rel, ...files.map((f) => `src/content/${f}.ts`)];
 }
 
-export function sitemapXml(lastmod: (rel: string, lang: Lang) => string = gitLastmod): string {
-  const urls = INDEXED.flatMap((rel) => LANGS.map((lang) => {
+/**
+ * The day a page last changed for whoever reads it (YYYY-MM-DD), the same in every language: the last commit that touched its
+ * sources, or today outside git. What was written after the site last went online comes out with 2.0, so it carries that day.
+ */
+export function pageDate(rel: string): string {
+  let day = new Date().toISOString().slice(0, 10);
+  try {
+    const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...pageSources(rel)], { cwd: SITE_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) day = out;
+  } catch { /* not a git checkout */ }
+  if (day > ROUND_PUBLISHED && day < V2_PUBLISHED) day = V2_PUBLISHED;
+  const published = PUBLISHED[rel] ?? (GUIDE_FILES[rel] ? GUIDES_PUBLISHED : '');
+  return day > published ? day : published;
+}
+
+export function sitemapXml(lastmod: (rel: string) => string = pageDate): string {
+  const urls = INDEXED.flatMap((rel) => { const day = lastmod(rel); return LANGS.map((lang) => {
     const alts = [...LANGS.map((l) => [l, urlOf(rel, l)]), ['x-default', urlOf(rel, 'en')]]
       .map(([l, href]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${href}"/>`).join('\n');
-    return `  <url>\n    <loc>${urlOf(rel, lang)}</loc>\n    <lastmod>${lastmod(rel, lang)}</lastmod>\n${alts}\n  </url>`;
-  }));
+    return `  <url>\n    <loc>${urlOf(rel, lang)}</loc>\n    <lastmod>${day}</lastmod>\n${alts}\n  </url>`;
+  }); });
   return (
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
@@ -362,13 +375,15 @@ function pageName(rel: string, title: string) {
 }
 
 /** llms.txt (llmstxt.org): what BandWith is and where each topic lives, in Markdown. */
+/** Previews of what is not in the app yet: last, under their own heading. */
+export const NOT_BUILT: string[] = ['community/index.html', 'agencies/index.html'];
 export function llmsTxt(): string {
   const line = (rel: string) => {
     const { title, description } = headOf(rel);
     return `- [${pageName(rel, title)}](${SITE_ORIGIN}${pathOf(rel)}): ${description}`;
   };
   const features = INDEXED.filter((r) => r.startsWith('features/'));
-  const other = INDEXED.filter((r) => !r.startsWith('features/'));
+  const other = INDEXED.filter((r) => !r.startsWith('features/') && !NOT_BUILT.includes(r));
   return [
     '# BandWith',
     '',
@@ -398,6 +413,10 @@ export function llmsTxt(): string {
     '',
     `- [Full text](${SITE_ORIGIN}/llms-full.txt): every page of this site as plain text, with all the questions and answers.`,
     `- [Sitemap](${SITE_ORIGIN}/sitemap.xml)`,
+    '',
+    "## What's next (not in the app yet)",
+    '',
+    ...NOT_BUILT.map(line),
     '',
   ].join('\n');
 }
@@ -473,7 +492,8 @@ export function llmsFullTxt(pages: { rel: string; html: string }[]): string {
     '',
     `Every page of ${SITE_ORIGIN}, in English, as plain text. The same pages exist in Italian (${SITE_ORIGIN}/it/) and Spanish (${SITE_ORIGIN}/es/).`,
   ];
-  for (const { rel, html } of pages) {
+  const last = (p: { rel: string }) => Number(NOT_BUILT.includes(p.rel));
+  for (const { rel, html } of [...pages].sort((a, b) => last(a) - last(b))) {
     const doc = new JSDOM(html).window.document;
     const main = doc.querySelector('main');
     if (!main) continue;
