@@ -4,20 +4,30 @@ import { PillButton } from '@/app/components/bw';
 import type { SongDraft } from '@/lib/songDraft';
 import { useT } from '@/lib/i18n';
 import { chordLabel, keyLabel } from '@/lib/ireal';
-import { applyKeyFix, checkChartKey, checkKey, chordsMissingFromChart, type KeyCheck } from '@/lib/songFormat';
+import { applyKeyFix, checkChartKey, checkKey, chordsMissingFromChart, soundsLike, type KeyCheck } from '@/lib/songFormat';
 import { transposeChart } from '@/lib/transpose';
 import { EditorNote } from './parts';
+import { useSuggesting } from './suggesting';
+
+/** Songs whose key was offered and refused: not asked again on the other page, nor at the next opening. */
+const refused = new Set<string>();
 
 /**
  * Do the chords on the words, the chart and the song's key say the same? If one
  * of them is only in another key, that is said, with the way to move it: a list
- * of chords would hide it. `text`: the words to look at (they wait while written).
+ * of chords would hide it. A song with no key yet is offered the one its chords
+ * say, when they do; it is never set alone. `text`: the words to look at (they wait while written).
  */
 export const ChordsCheck: React.FC<{ draft: SongDraft; text?: string; onChange: (to: Partial<SongDraft>) => void }> = ({ draft, text = draft.lyrics, onChange }) => {
   const t = useT();
   const { chart, key } = draft;
   const words = React.useMemo(() => checkKey(text, key || null, chart?.key), [text, key, chart?.key]);
   const bars = React.useMemo(() => (words ? null : checkChartKey(text, key || null, chart)), [words, text, key, chart]);
+  // An admin's answer to a suggestion has the words and the chart only: no key to set there.
+  const suggest = useSuggesting();
+  const [, again] = React.useReducer((n: number) => n + 1, 0);
+  const keyless = !key && !chart?.key && (!suggest || !!suggest.details);
+  const like = React.useMemo(() => (keyless ? soundsLike(text) : null), [keyless, text]);
   const missing = React.useMemo(() => (words || bars ? [] : chordsMissingFromChart(text, chart)), [words, bars, text, chart]);
   const note = (fix: KeyCheck, said: string, move: () => void) => (
     <EditorNote
@@ -36,6 +46,25 @@ export const ChordsCheck: React.FC<{ draft: SongDraft; text?: string; onChange: 
     return note(words, t('The chords on the words sound in {found}, the song is in {expected}.', vars), () => onChange({ lyrics: applyKeyFix(draft.lyrics, words) }));
   }
   if (bars && chart) return note(bars, t('The chart is in {found}, the song is in {expected}.', { found: bars.found, expected: key || bars.expected }), () => onChange({ chart: transposeChart(chart, bars.semitones) }));
+  const asked = `${draft.title}|${like}`;
+  const offer = like && !refused.has(asked) && (
+    <EditorNote
+      icon={<Music2 aria-hidden />}
+      action={
+        <span className="flex flex-wrap gap-2">
+          <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => onChange({ key: like })}>
+            {t('Use it', { context: 'key' })}
+          </PillButton>
+          <PillButton size="sm" variant="ghost" fullWidth={false} onClick={() => (refused.add(asked), again())}>
+            {t('Not now')}
+          </PillButton>
+        </span>
+      }
+    >
+      {t('Sounds like {key}. Use it as the key?', { key: keyLabel(like) ?? like })}
+    </EditorNote>
+  );
+  if (offer) return offer;
   if (!missing.length) return null;
   return <EditorNote icon={<AlertTriangle aria-hidden />}>{t('On the words but not in the chart: {chords}', { chords: missing.map(chordLabel).join(', ') })}</EditorNote>;
 };

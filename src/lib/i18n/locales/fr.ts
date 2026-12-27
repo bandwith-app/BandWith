@@ -9644,6 +9644,8 @@ const dict: Dictionary = {
   "Added to {setlist}": "Ajouté à {setlist}",
   "{song} is already in {setlist}": "{song} est déjà dans {setlist}",
   "Couldn’t add it to {setlist}. Try again.": "Impossible de l’ajouter à {setlist}. Réessaie.",
+  "Sounds like {key}. Use it as the key?": "On dirait {key}. L’utiliser comme tonalité ?",
+  "Use it|key": "L’utiliser",
   "Gig setlists": "Setlists de concerts",
 };
 

@@ -378,6 +378,31 @@ const keyName = (pc: number, minor: boolean) => {
 };
 
 /**
+ * The key a song with none can be offered: only when its chords say one and no
+ * other. Almost all are that key's own, it starts or ends on its home chord,
+ * and where two keys share the chords (C G Am Em) it does both. Null: not
+ * clear, and nothing is said.
+ */
+export function soundsLike(lyrics: string | null | undefined): string | null {
+  // Every time one is played: which comes first and which closes the song says the most.
+  const all = [...(lyrics || '').matchAll(BRACKET)].map((m) => m[1]).filter((c) => c !== 'N.C.' && isChordToken(c)).map(triad).filter(Boolean) as { pc: number; q: 'M' | 'm' | 'd' }[];
+  if (new Set(all.map((x) => `${x.pc}${x.q}`)).size < 3) return null;
+  const ends = [all[0], all[all.length - 1]];
+  const found: { pc: number; minor: boolean; own: number; ends: number }[] = [];
+  for (let tonic = 0; tonic < 12; tonic++)
+    for (const minor of [false, true]) {
+      const pc = minor ? (tonic + 9) % 12 : tonic;
+      const home = ends.filter((c) => c.pc === pc && c.q === (minor ? 'm' : 'M')).length;
+      // A minor key's own fifth is often major (E7 in Am).
+      const own = all.filter((c) => MAJOR_QUALITY[MAJOR_STEPS.indexOf((c.pc - tonic + 12) % 12)] === c.q || (minor && c.q === 'M' && c.pc === (pc + 7) % 12)).length / all.length;
+      if (own >= 0.85) found.push({ pc, minor, own, ends: home });
+    }
+  const homes = found.filter((k) => k.ends > 0);
+  const sure = homes.length === 1 && new Set(found.map(majorTonic)).size === 1 ? homes : homes.filter((k) => k.ends === 2);
+  return sure.length === 1 ? keyName(sure[0].pc, sure[0].minor) : null;
+}
+
+/**
  * Do the inline chords agree with the song's key (or, without one, the
  * chart's)? Null when they do, or when it can't be told.
  */
