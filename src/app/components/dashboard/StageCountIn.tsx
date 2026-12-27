@@ -22,6 +22,7 @@ import { getCountInStyle, setCountInStyle } from '@/lib/services/countInStyle';
 import { useFlag } from '@/lib/appFlags';
 import type { StageClickControls } from './StageClick';
 import { hideCut, setCountInAhead, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from './countInRoom';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { watchSize } from '@/lib/watchSize';
 import { stopMusicForGood } from '@/lib/musicPlace';
 
@@ -727,10 +728,13 @@ export const CountInSheet: React.FC<{
   force?: { reason: string; start: () => void } | null;
   /** Admins: the band's direction (`failed`: the last change wasn't saved). */
   style?: { value: CountInStyle; set: (s: CountInStyle) => void; failed?: boolean } | null;
-}> = ({ open, onClose, force, style }) => {
+  /** How the band counts, for whoever can't change it. */
+  counts?: CountInStyle;
+}> = ({ open, onClose, force, style, counts = style?.value ?? 'down' }) => {
   const t = useT();
   const output = useAudioOutput();
   const prefs = useCountInPrefs();
+  const laptop = useLaptopPose();
   // Switched off (app_flags count_in) while open: the sheet goes with its button.
   const shown = useFlag('count_in') && open;
   useSystemBack(shown, onClose);
@@ -742,13 +746,23 @@ export const CountInSheet: React.FC<{
       aria-modal="true"
       aria-label={t('Count-in')}
     >
-      {/* Laptop pose (bw-fold-form): the title on the Display, the options scroll on the Deck, none on the fold. */}
+      {/* Laptop pose (bw-fold-form): the title and the count as the band sees it on the Display, the options on the Deck, none on the fold. */}
       <div className="bw-fold-form flex flex-col flex-1 min-h-0 w-full max-w-[560px] mx-auto px-4 gap-4 overflow-y-auto overscroll-contain">
-        <div className="flex items-center justify-between gap-3 shrink-0 bg-black">
-          <h2 className="bw-h2 normal-case text-white">{t('Count-in')}</h2>
-          <button type="button" onClick={onClose} aria-label={t('Close')} className="w-11 h-11 flex items-center justify-center rounded-full border border-white shrink-0">
-            <X className="w-5 h-5" />
-          </button>
+        <div className={cn('shrink-0 bg-black', laptop && 'flex flex-col')}>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="bw-h2 normal-case text-white">{t('Count-in')}</h2>
+            <button type="button" onClick={onClose} aria-label={t('Close')} className="w-11 h-11 flex items-center justify-center rounded-full border border-white shrink-0">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          {laptop && (
+            <div data-countin-preview className="flex-1 min-h-0 flex flex-col items-center justify-center gap-4" style={{ paddingBottom: 'calc(var(--bw-deck-top) - var(--bw-display-h))' }}>
+              <p className="bw-num font-semibold leading-none whitespace-nowrap" style={{ fontSize: 'calc(var(--bw-display-h) * 0.3)', wordSpacing: '-0.3em' }}>
+                {counts === 'up' ? '1 2 3 4' : '4 3 2 1'}
+              </p>
+              <p className="bw-label text-white/60">{t('How the band counts')}</p>
+            </div>
+          )}
         </div>
         {force && (
           <section className="flex flex-col gap-2">

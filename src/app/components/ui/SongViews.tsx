@@ -350,7 +350,7 @@ const SongBodyDrawn: React.FC<SongBodyProps & { drawn: boolean }> = ({ drawn, so
   const signs = useRepeatSigns();
   // Without repeat signs: every bar, in the order it is played, each with the name of the bar it is written in.
   const full = React.useMemo(() => (!signs && song.chart && hasRoad(song.chart) ? writtenOut(song.chart) : null), [signs, song.chart]);
-  if (!shown) return <p className={cn('bw-body-lg', muted)}>{t('No lyrics for this song yet.')}</p>;
+  if (!shown) return <p className={cn('bw-body-lg', muted)}>{t('No lyrics or chart yet')}</p>;
   if (shown === 'score' && song.digital)
     return (
       <>
