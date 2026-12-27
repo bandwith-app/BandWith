@@ -68,6 +68,7 @@ import { WhoIsFreeSheet } from '@/app/components/calendar/WhoIsFreeSheet';
 import type { GridEvent } from '@/lib/whoIsFree';
 import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 import { isCancelledGig } from '@/lib/eventStatus';
+import { placesIn } from '@/lib/readiness';
 
 interface EventsViewProps {
   loading?: boolean;
@@ -1334,7 +1335,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             ) : null}
             {later.length > 0 && <Fact>{t('then {dates}', { dates: later.join(', ') })}</Fact>}
             {live && total > 0 && (badge === 'REHEARSAL' || badge === 'GIG') && event.band_id && (
-              <Fact data-testid="date-going">{t('{done} of {total} in', { done: event.goingCount ?? 0, total })}</Fact>
+              <Fact data-testid="date-going">{placesIn(t, { done: event.goingCount ?? 0, total })}</Fact>
             )}
             {event._isPendingSync && (
               <Fact>

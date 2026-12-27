@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { setLocalePref as setLocale } from '@/lib/i18n';
 import { PaidBadge, SectionTitle, StatusWord } from '../parts';
 import { FeePayoutsContent } from '../FeePayoutsContent';
 import { RsvpChoiceCard } from '../RsvpChoiceCard';
@@ -19,6 +20,13 @@ describe('the calm sections of the gig and rehearsal pages', () => {
       expect(said.className, word).not.toMatch(PILL);
       expect(said.querySelector('[data-status]')!.getAttribute('data-status'), word).toBe(tone);
     }
+  });
+  it('a fee not paid yet is to pay for the admin, to receive for the musician', async () => {
+    await setLocale('it');
+    render(<><PaidBadge paid={false} toPay /><PaidBadge paid={false} /></>);
+    expect(screen.getByText('DA PAGARE')).toBeTruthy();
+    expect(screen.getByText('DA RICEVERE')).toBeTruthy();
+    await setLocale('en');
   });
   it('the dot is not read out: the word says it', () => {
     render(<StatusWord tone="wait">TO DO</StatusWord>);

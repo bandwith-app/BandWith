@@ -924,7 +924,7 @@ const business: AreaText = {
     },
     {
       id: "payouts-due",
-      title: "Pagamentos pendentes e como marcar músicos como pagos",
+      title: "Pagamentos a fazer e como marcar músicos como pagos",
       summary: "Veja a quem a banda ainda deve depois de um show e marque como pago.",
       roles: ["admin", "member", "deputy"],
       kind: "task",
@@ -936,13 +936,13 @@ const business: AreaText = {
           type: "steps",
           title: "Pagar um músico ou todos (admins)",
           items: [
-            "Na tela Início, em Sua vez, toque em **Pagamentos pendentes** (ou no botão **Marcar como enviado**). Você também pode abrir o show e tocar em **DINHEIRO**.",
-            "O painel **Dinheiro** mostra o **Cachê da banda**, se **O cliente** pagou, **PAGAMENTOS PENDENTES · {count}** com o valor e cada músico com o cachê. Se o cliente ainda não pagou, resolva isso primeiro, com **SALDO FINAL** ou **Marcar como pago**: até lá, os músicos não têm botão.",
+            "Na tela Início, em Sua vez, toque em **Pagamentos a fazer** (ou no botão **Marcar como enviado**). Você também pode abrir o show e tocar em **DINHEIRO**.",
+            "O painel **Dinheiro** mostra o **Cachê da banda**, se **O cliente** pagou, **PAGAMENTOS A FAZER · {count}** com o valor e cada músico com o cachê. Se o cliente ainda não pagou, resolva isso primeiro, com **SALDO FINAL** ou **Marcar como pago**: até lá, os músicos não têm botão.",
             "Toque em **Marcar como enviado** ao lado de um músico: um painel pergunta como e quando ([[how-a-musician-was-paid]]). A linha passa a mostrar “Enviado” com a forma e o dia, e **Ainda não recebido**. Ela vira “Recebido” quando o músico toca em **Recebido**. Depois de 30 dias sem resposta, você mesmo pode encerrar com **Fechar**.",
             "Ou toque em **Marcar todos como enviados**, abaixo da lista. Isso registra o pagamento dos músicos que têm algo a receber: os que confirmaram, têm um cachê acima de zero e ainda não foram pagos. Quem não confirmou fica como está.",
           ],
         },
-        { type: "shot", id: "payouts-fee-sheet", caption: "O painel Dinheiro: o cachê da banda, se o cliente pagou, os pagamentos pendentes e um botão para cada músico que ainda tem a receber." },
+        { type: "shot", id: "payouts-fee-sheet", caption: "O painel Dinheiro: o cachê da banda, se o cliente pagou, os pagamentos a fazer e um botão para cada músico que ainda falta pagar." },
         { type: "p", text: "**Dinheiro** tem a mesma lista, em **Você deve aos músicos**, com **Marcar como enviado** para cada show: mostra quem recebe quanto, pergunta como e quando, e **Confirmar e avisar** registra. A mensagem seguinte tem **Desfazer**. Um músico já pago sai da lista na hora; no Início, **1 pagamento ainda não recebido** fica em Sua vez até ele confirmar. Veja [[analytics]]." },
         {
           type: "roles",
@@ -1245,7 +1245,7 @@ const business: AreaText = {
     {
       id: "member-stats",
       title: "Estatísticas por membro",
-      summary: "O ano de cada músico: shows tocados e a seguir, ensaios, recusas, respostas pendentes, cachês ganhos e ainda a receber.",
+      summary: "O ano de cada músico: shows tocados e a seguir, ensaios, recusas, respostas pendentes, cachês ganhos e ainda a pagar.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["estatísticas por membro", "presença", "shows tocados", "ganho", "a receber", "antigo membro"],
@@ -1260,7 +1260,7 @@ const business: AreaText = {
             "A seguir: os mesmos, ainda por acontecer.",
             "Ensaios: ensaios passados que ele confirmou, não cancelados.",
             "Recusados: todos os eventos a que ele disse não. Por responder: próximos eventos que ele ainda não respondeu.",
-            "Ainda a receber: os cachês do ano menos o que foi enviado ou recebido.",
+            "Ainda a pagar: os cachês do ano menos o que foi enviado ou recebido.",
           ],
         },
         { type: "p", text: "Você aparece primeiro, depois os membros ativos por número de shows. Quem saiu da banda aparece por último com **Antigo membro**." },

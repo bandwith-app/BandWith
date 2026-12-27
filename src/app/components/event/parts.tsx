@@ -223,7 +223,8 @@ export const StatusWord: React.FC<{ tone: StatusTone; className?: string; childr
   </span>
 );
 
-export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; closed?: boolean; ahead?: boolean }> = ({ paid, sent, closed, ahead }) => {
+/** `toPay`: in the admins' list, where the money still goes out; without it, to the musician it comes to. */
+export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; closed?: boolean; ahead?: boolean; toPay?: boolean }> = ({ paid, sent, closed, ahead, toPay }) => {
   const t = useT();
   if (sent && !paid) return <StatusWord tone="wait">{t('SENT', { context: 'payout' })}</StatusWord>;
   // Closed by an admin: nobody said it arrived.
@@ -231,7 +232,7 @@ export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; closed?: boole
   if (paid) return <StatusWord tone="yes">{t('RECEIVED', { context: 'payout' })}</StatusWord>;
   // Nothing to do about it yet: words, not a pill like a button's.
   if (ahead) return <span className="bw-label-xs text-muted-foreground">{t('COMING UP', { context: 'payout' })}</span>;
-  return <StatusWord tone="wait">{t('OWED', { context: 'payout' })}</StatusWord>;
+  return <StatusWord tone="wait">{toPay ? t('OWED', { context: 'toPay' }) : t('OWED', { context: 'payout' })}</StatusWord>;
 };
 
 export const initialsOf = (name: string): string =>
