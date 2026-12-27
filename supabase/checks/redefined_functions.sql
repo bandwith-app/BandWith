@@ -41,7 +41,8 @@
 -- 170 → 339, 178 → 339, 198 → 339, 223 → 339, 235 → 339,
 -- 188 → 340, 330 → 340,
 -- 086 → 341, 088 → 341, 182 → 341, 195 → 341, 253 → 341, 259 → 341, 288 → 341, 290 → 341, 292 → 341, 298 → 341, 323 → 341,
--- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342.
+-- 185 → 342, 187 → 342, 264 → 342, 266 → 342, 292 → 342, 338 → 342, 293 → 342, 339 → 342, 341 → 342,
+-- 187 → 344, 209 → 344, 297 → 344.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -61,7 +62,7 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
-  -- 2.0 (323-342): most of these change a line or two in the live bodies, and leave the rest as it was:
+  -- 2.0 (323-344): most of these change a line or two in the live bodies, and leave the rest as it was:
   -- the marker is that line, and the rows further down of the same functions say that the earlier lines stay.
   -- 326 creates the functions of My songs; 333, 334 and 335 change some: 326 or 327 run again alone would
   -- bring their first bodies back. One of these false: run 333, 334, 335, 336 and 337 again, in this order.
@@ -96,6 +97,10 @@ FROM (VALUES
   ('bw_sub_email_withdrawn', '342', '292', 'public.bw_event_notice_day('),
   ('bw_quote_balance_publish_checked', '342', '264', 'v_dep := least(v_dep, (SELECT round(e.kept_amount, 2)'),
   ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
+  -- 344: the gig was called off, on the pages outside the app. One of these false: run 344 again.
+  ('bw_quote_link_view', '344', '187', '''called_off'', CASE WHEN v_gig_status IN (''cancelled'', ''canceled'') THEN ('),
+  ('bw_rider_view', '344', '209', '''called_off'', lower(coalesce(e.status::text, '''')) IN (''cancelled'', ''canceled'')'),
+  ('bw_contract_view', '344', '297', '''called_off'', EXISTS (SELECT 1 FROM public.events e WHERE e.id = v_c.event_id'),
   ('bw_trg_band_member_left_spots', '342', '292', '(f.day IS NOT NULL OR f.first IS NULL)'),
   ('bw_trg_event_changed', '341', '178, 290, 323', 'v_day := public.bw_event_notice_day(ev.event_date, ev.is_recurring, ev.recurrence_rule, ev.band_id);'),
   ('bw_trg_server_notification_text', '341', '089, 195', 'public.bw_event_notice_day(coalesce(e.event_date, e.date)::date, e.is_recurring, e.recurrence_rule, e.band_id)'),
