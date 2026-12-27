@@ -4,6 +4,7 @@ import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { useSystemBack } from '@/lib/backStack';
+import { besideList, paneMotion, useRestingId, useRestingTouch } from '@/lib/restingPane';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { Capacitor } from '@capacitor/core';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -109,8 +110,10 @@ import type { StageUnits } from '@/lib/stageUnits';
 import { planLimitHit } from '@/lib/planLimit';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { MetaLine } from '@/app/components/ui/MetaLine';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { ScreenHeader, IconButton, SearchField, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
+import { FilterRow } from '@/app/components/bw/FilterRow';
 import { useT, intlLocale, getLocale, dateName, type Locale } from '@/lib/i18n';
 import { newUuid } from '@/lib/uuid';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
@@ -377,7 +380,57 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   latest.current = contracts;
 
   const today = todayLocal();
-  const viewingContract = contracts.find((c) => c.id === viewingId) ?? null;
+  // Dec 20 feedback 164: a long form keeps a draft on this device (Back, a
+  // reload, the app closed); reopening the same document brings it back.
+  const userId = useOptionalAuth()?.user?.id;
+  const draftKeyFor = (slot: string | null) => formDraftKey('contract', userId, bandId, slot);
+  /** Where a draft from before the document changed waits, until it is opened or discarded. */
+  const olderDraftKeyFor = (slot: string | null) => formDraftKey('contract', userId, bandId, slot, 'older');
+  /** What the gig said when a saved contract was written, kept on this device. */
+  const overOf = (c: Contract) => readOver(userId, bandId, c);
+  /** Without it, only what the document itself says: its date, and the place its text names. */
+  const overOrText = (c: Contract): WrittenOver => overOf(c) ?? { gig: c.event_id, date: c.event_date?.slice(0, 10) ?? '', ...(placeNamed(c.content ?? '') ? { venue: placeNamed(c.content ?? '') } : {}) };
+  /** #170, but a date the band already chose to keep, or wrote over this one of the gig, isn't said again. */
+  const movedTo = (c: Contract): string | null => {
+    const moved = gigMovedTo(c, gigDates);
+    return moved && neverSent(c) && overOf(c)?.date === moved ? null : moved;
+  };
+
+  const q = searchQuery.toLowerCase();
+  // The documents that are done, unfolded by hand.
+  const [doneShown, setDoneShown] = useState(false);
+  const filteredContracts = contracts.filter((contract) => {
+    const matchesSearch =
+      contract.title.toLowerCase().includes(q) ||
+      (contract.event_name ?? '').toLowerCase().includes(q) ||
+      (contract.client_name ?? '').toLowerCase().includes(q);
+    const matchesTab =
+      selectedTab === 'All' ||
+      (selectedTab === 'Contracts' && !isRider(contract)) ||
+      (selectedTab === 'Riders' && isRider(contract));
+    return matchesSearch && matchesTab;
+  });
+
+  /** Whose turn it is with each document: to send or put right, waiting for the client, done (signed, or a rider that went out). */
+  const placeOf = (c: Contract): DocPlace => {
+    const status = effectiveStatus(c, today);
+    if (movedTo(c) || (status !== 'signed' && (status === 'draft' || status === 'expired' || changedAfterSending(c)))) return 'turn';
+    return status === 'signed' || isRider(c) ? 'done' : 'waiting';
+  };
+
+  const hubShell = useHubShell();
+  /** Two columns: a document is always beside the list (restingPane.ts), the first that waits for the band, or for the client. */
+  const beside = hubShell === 'rail';
+  const restingId = useRestingId({
+    on: beside && !loading,
+    open: viewingId,
+    ids: contracts.map((c) => c.id),
+    first: PLACES.flatMap((place) => filteredContracts.filter((c) => placeOf(c) === place))[0]?.id,
+    scope: `${bandId} ${selectedTab}`,
+  });
+  useRestingTouch(!!restingId, () => setViewingId(restingId));
+  const shownId = restingId ?? viewingId;
+  const viewingContract = contracts.find((c) => c.id === shownId) ?? null;
   const sendingContract = contracts.find((c) => c.id === sendingId) ?? null;
 
   /** The gig of the document in front, as it is now. */
@@ -430,21 +483,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     rowId.current = newUuid();
   };
 
-  // Dec 20 feedback 164: a long form keeps a draft on this device (Back, a
-  // reload, the app closed); reopening the same document brings it back.
-  const userId = useOptionalAuth()?.user?.id;
-  const draftKeyFor = (slot: string | null) => formDraftKey('contract', userId, bandId, slot);
-  /** Where a draft from before the document changed waits, until it is opened or discarded. */
-  const olderDraftKeyFor = (slot: string | null) => formDraftKey('contract', userId, bandId, slot, 'older');
-  /** What the gig said when a saved contract was written, kept on this device. */
-  const overOf = (c: Contract) => readOver(userId, bandId, c);
-  /** Without it, only what the document itself says: its date, and the place its text names. */
-  const overOrText = (c: Contract): WrittenOver => overOf(c) ?? { gig: c.event_id, date: c.event_date?.slice(0, 10) ?? '', ...(placeNamed(c.content ?? '') ? { venue: placeNamed(c.content ?? '') } : {}) };
-  /** #170, but a date the band already chose to keep, or wrote over this one of the gig, isn't said again. */
-  const movedTo = (c: Contract): string | null => {
-    const moved = gigMovedTo(c, gigDates);
-    return moved && neverSent(c) && overOf(c)?.date === moved ? null : moved;
-  };
   const otherDateWords = (date: string) => t('The text still says {date}, not the gig’s date. Change it before you send.', { date: formatContractDate(date, intlLocale()) });
   const changesTitle = (over: WrittenOver | null) =>
     over?.client !== undefined && !over.relinked ? t('The gig changed since this text was written.') : t('This contract doesn’t match its gig.');
@@ -1101,28 +1139,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     };
   }, [bandId]);
 
-  const q = searchQuery.toLowerCase();
-  // The documents that are done, unfolded by hand.
-  const [doneShown, setDoneShown] = useState(false);
-  const filteredContracts = contracts.filter((contract) => {
-    const matchesSearch =
-      contract.title.toLowerCase().includes(q) ||
-      (contract.event_name ?? '').toLowerCase().includes(q) ||
-      (contract.client_name ?? '').toLowerCase().includes(q);
-    const matchesTab =
-      selectedTab === 'All' ||
-      (selectedTab === 'Contracts' && !isRider(contract)) ||
-      (selectedTab === 'Riders' && isRider(contract));
-    return matchesSearch && matchesTab;
-  });
-
-  /** Whose turn it is with each document: to send or put right, waiting for the client, done (signed, or a rider that went out). */
-  const placeOf = (c: Contract): DocPlace => {
-    const status = effectiveStatus(c, today);
-    if (movedTo(c) || (status !== 'signed' && (status === 'draft' || status === 'expired' || changedAfterSending(c)))) return 'turn';
-    return status === 'signed' || isRider(c) ? 'done' : 'waiting';
-  };
-
   const getTabCount = (tab: typeof TABS[number]) => {
     if (tab === 'All') return contracts.length;
     return contracts.filter((c) => (tab === 'Riders' ? isRider(c) : !isRider(c))).length;
@@ -1536,9 +1552,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   useFocusTrap(formRef, showCreateModal && !twoPane, { stays: formStays });
   usePaneFocus(formRef, showCreateModal, twoPane, editingId ?? draftSlot);
   // Part U · U1.5 (c): on a tablet the hub shell, the open document beside the list.
-  const hubShell = useHubShell();
-  useSystemBack(!!hubShell && !!viewingId, () => setViewingId(null));
-  usePaneFocus(docRef, !!hubShell && !!viewingContract, true, viewingId);
+  useSystemBack(!!hubShell && !beside && !!viewingId, () => setViewingId(null));
+  usePaneFocus(docRef, !!hubShell && !beside && !!viewingContract, true, viewingId);
   const showCreateCta = !loading && !loadError;
   /** Nothing to choose between with one kind only. */
   /** A row's ···: the Options sheet, as on a gig (Dec 26). */
@@ -1860,7 +1875,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                 .join(' · ');
               const moved = movedTo(contract);
               const rowBusy = isBusy(contract.id);
-              const open = !!hubShell && viewingId === contract.id;
+              const open = !!hubShell && shownId === contract.id;
               const next = place === 'done' ? null : nextStep(contract, today);
               const step =
                 next === 'send'
@@ -1873,18 +1888,19 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                         ? { label: t('Attach the signed copy'), run: () => pickSignedCopy(contract) }
                         : null;
               return (
-                <li key={contract.id} className={cn('@container relative px-4 py-3', open && 'bg-foreground/[0.06]')}>
+                <li key={contract.id} className={cn('@container relative px-4 py-3', open && 'bw-row-open')}>
                   {/* The next step under the words; beside them where there is room. */}
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] @[560px]:grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 items-start">
                     <button
                       type="button"
                       onClick={() => handleView(contract)}
                       aria-current={open ? 'true' : undefined}
+                      data-hub-row
                       data-large-stack
-                      className="min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-foreground after:absolute after:inset-0 after:content-['']"
+                      className="min-w-0 min-h-11 flex flex-wrap items-start gap-x-3 gap-y-1 text-left rounded-[16px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-foreground after:absolute after:inset-0 after:content-['']"
                     >
                       {/* The title is written first, for who listens: it tells one row from the next. The day and the state are seen before it. */}
-                      <span className="flex-1 min-w-0 flex flex-col gap-1">
+                      <span className="flex-1 basis-32 min-w-0 flex flex-col gap-1">
                         <span role="heading" aria-level={3} className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:anywhere]')}>{contract.title}</span>
                         <span className="order-first"><StatusLine contract={contract} status={status} words={statusWords(contract, today, t)} /></span>
                         <span><MetaLine text={meta} className="bw-label-sm text-muted-foreground" /></span>
@@ -1924,7 +1940,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                     >
                       {rowBusy ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <MoreHorizontal className="w-[18px] h-[18px]" />}
                     </button>
-                  {step && (
+                  {/* Open beside the list, its next step is there, at the foot of its page. */}
+                  {step && !(beside && open) && (
                     <button
                       type="button"
                       onClick={step.run}
@@ -2123,29 +2140,26 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               </fieldset>
             )}
             {(!!editingId || draftSlot === 'other' || draftSlot === 'new') && (linkableEvents.length > 0 || formEventId || eventsFailed) && (
-              <fieldset className="flex flex-col gap-2">
+              <fieldset className="min-w-0 flex flex-col gap-2">
                 <legend className="bw-label-sm text-muted-foreground mb-2">{t('For a band event')}</legend>
                 {eventsFailed && (
                   <LoadFailed compact message={t('Couldn’t load your gigs')} onRetry={() => setEventsAttempt((n) => n + 1)} />
                 )}
                 {(!eventsFailed || formEventId) && (
-                <div className="flex gap-2 overflow-x-auto -mx-4 px-4 py-1 [scrollbar-width:none]">
-                  <Selector size="md" selected={!formEventId} onClick={() => linkEvent(null)} className="shrink-0">
-                    {t('None')}
-                  </Selector>
-                  {formEventId && !linkableEvents.some((e) => e.id === formEventId) && (
-                    <Selector size="md" selected className="shrink-0">
-                      {formEventName || t('Linked event')}
-                    </Selector>
-                  )}
-                  {linkableEvents.map((ev) => (
-                    <Selector key={ev.id} size="md" selected={formEventId === ev.id} onClick={() => linkEvent(ev)} className="shrink-0 max-w-[260px]">
-                      {ev.title}
-                      {/* " · " between the gig and its date: the chip's label is one line of text. */}
-                      {ev.event_date && <span className="opacity-60">{` · ${formatContractDate(ev.event_date, intlLocale())}`}</span>}
-                    </Selector>
-                  ))}
-                </div>
+                <FilterRow
+                  label={t('For a band event')}
+                  choices={[
+                    { key: '', label: t('None') },
+                    // The one it has isn't in the list (over, or not read yet): it is still named.
+                    ...(formEventId && !linkableEvents.some((e) => e.id === formEventId) ? [{ key: formEventId, label: formEventName || t('Linked event'), end: '' }] : []),
+                    ...linkableEvents.map((ev) => ({ key: ev.id, label: ev.title, end: ev.event_date ? formatContractDate(ev.event_date, intlLocale()) : '' })),
+                  ]}
+                  value={formEventId ?? ''}
+                  onPick={(id) => {
+                    const gig = linkableEvents.find((e) => e.id === id);
+                    if (gig || !id) linkEvent(gig ?? null);
+                  }}
+                />
                 )}
                 {!eventsFailed && <p className="bw-body-sm text-muted-foreground">{t('Fills in the event, date and client from the gig.')}</p>}
               </fieldset>
@@ -2497,28 +2511,30 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         {viewingContract && (
           <motion.div
             key={viewingContract.id}
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+            {...paneMotion(beside)}
+            {...besideList(beside)}
             className="bw-pane-detail bw-doc-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden outline-none"
             style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
             ref={docRef}
             tabIndex={-1}
-            role="dialog"
+            role={beside ? 'region' : 'dialog'}
             aria-label={viewingContract.title}
             data-testid="doc-detail"
           >
-            <ScreenHeader
-              pane
-              onBack={() => setViewingId(null)}
-              overline={statusLabel(effectiveStatus(viewingContract, today), viewingContract)}
-              title={viewingContract.title}
-              titleSize="h1"
-            />
-            <div className="flex-1 px-4 pt-2 pb-4 w-full">{docInfo(viewingContract, true)}</div>
+            {beside ? (
+              <PaneHead title={viewingContract.title} facts={statusLabel(effectiveStatus(viewingContract, today), viewingContract)} />
+            ) : (
+              <ScreenHeader
+                pane
+                onBack={() => setViewingId(null)}
+                overline={statusLabel(effectiveStatus(viewingContract, today), viewingContract)}
+                title={viewingContract.title}
+                titleSize="h1"
+              />
+            )}
+            <div className="bw-pane-col flex-1 px-4 pt-2 pb-4 w-full">{docInfo(viewingContract, true)}</div>
             {nextStep(viewingContract, today) && (
-              <div ref={pageBar} className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+              <div ref={pageBar} className="bw-sticky-cta bw-pane-col sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 {docActions(viewingContract, true, 'next')}
               </div>
             )}
@@ -2541,16 +2557,32 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           search={contracts.length > 0 ? { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search') } : undefined}
           tabs={bothKinds ? TABS.map((x) => ({ key: x, label: tabLabel(x), count: getTabCount(x) })) : undefined}
           tab={selectedTab}
-          onTab={(k) => setSelectedTab(k as (typeof TABS)[number])}
+          closeDetailOnTab={false}
+          onTab={(k) =>
+            leaveForm(() => {
+              setViewingId(null);
+              setSelectedTab(k as (typeof TABS)[number]);
+            })
+          }
           primary={
             showCreateCta ? (
-              <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openCreate}>
-                {selectedTab === 'Riders' ? t('New rider') : t('New contract')}
-              </PillButton>
+              (variant) => (
+                <PillButton size="main" variant={variant} icon={<Plus className="w-[18px] h-[18px]" />} onClick={openCreate}>
+                  {selectedTab === 'Riders' ? t('New rider') : t('New contract')}
+                </PillButton>
+              )
             ) : undefined
           }
-          detailOpen={!!viewingContract}
-          onCloseDetail={() => setViewingId(null)}
+          waiting={loading}
+          // Also a document being made or edited: upright, the list behind it is dimmed too, and a tap there
+          // leaves it as its Back does (something written asks first).
+          detailOpen={!!viewingContract || pickerOpen || preparing || showCreateModal}
+          onCloseDetail={() =>
+            leaveForm(() => {
+              setPicking(null);
+              setViewingId(null);
+            })
+          }
           emptyDetail={t('Pick a document to see it, send it or mark it signed.')}
         >
           {docList}
@@ -2561,15 +2593,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     );
   }
 
-  /** Tabs (Figma Selector MD with counts). */
   const filters = bothKinds && (
-    <div className="flex flex-wrap gap-2">
-      {TABS.map((tab) => (
-        <Selector key={tab} size="md" selected={selectedTab === tab} onClick={() => setSelectedTab(tab)} count={getTabCount(tab)}>
-          {tabLabel(tab)}
-        </Selector>
-      ))}
-    </div>
+    <FilterRow label={t('Filter by type')} choices={TABS.map((key) => ({ key, label: tabLabel(key), count: getTabCount(key) }))} value={selectedTab} onPick={setSelectedTab} />
   );
 
   return (

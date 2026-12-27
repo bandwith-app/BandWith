@@ -166,44 +166,40 @@ test.describe('navigation model', () => {
   };
   const paneWith = (app: App, text: RegExp) => app.page.locator('.bw-pane-detail').filter({ hasText: text, visible: true });
 
-  test('2: a member open leaves two columns, with "← Band members" back to the list', async ({ app }) => {
+  test('2: a member open or not, two columns that stay put; Back leaves Members', async ({ app }) => {
     await openHubPage(app, 'Members');
     test.skip((await shell(app)) !== 'rail', 'the rail layout only (tablet sideways, computer)');
-    await expect(app.page.locator('.bw-hub-rail')).toBeVisible();
+    const column = await app.page.locator('.bw-hub-column').boundingBox();
+    // Somebody is there already: the first of the list.
+    await expect(app.page.locator('.bw-member-detail').filter({ visible: true })).toHaveCount(1);
     await visible(app, /Marta C/).click();
     await app.settle();
     await expect(paneWith(app, /Marta C/)).toHaveCount(1);
-    await expect(app.page.locator('.bw-hub-rail')).toHaveCount(0);
-    const back = app.page.getByTestId('section-back');
-    await expect(back).toHaveText(app.t('Members'));
+    expect(await app.page.locator('.bw-hub-column').boundingBox()).toEqual(column);
     // The detail starts where the list ends: list | detail, nothing else.
     const list = await app.page.locator('.bw-hub-list').boundingBox();
     const detail = await paneWith(app, /Marta C/).first().boundingBox();
     expect(Math.abs(detail!.x - (list!.x + list!.width))).toBeLessThan(4);
-    await back.click();
-    await app.settle();
-    await expect(paneWith(app, /Marta C/)).toHaveCount(0);
-    await expect(app.page.locator('.bw-hub-rail')).toBeVisible();
+    await systemBack(app);
+    await expect(app.page.locator('.bw-hub-shell')).toHaveCount(0);
   });
 
-  test('2/1: Gear with an item open keeps search, filters and Add over the list', async ({ app }) => {
+  test('2/1: Gear with an item open keeps search, filters and Add with the list', async ({ app }) => {
     await openHubPage(app, 'Gear');
     test.skip((await shell(app)) !== 'rail', 'the rail layout only (tablet sideways, computer)');
     await visible(app, /XR18 mixer/).click();
     await app.settle();
-    const list = app.page.locator('.bw-hub-list');
-    await expect(app.page.locator('.bw-hub-rail')).toHaveCount(0);
+    const list = app.page.locator('.bw-hub-column');
     await expect(list.getByRole('button', { name: app.t('Add gear'), exact: true })).toBeVisible();
     await expect(list.getByRole('textbox', { name: app.t('Search equipment') }).or(list.getByRole('searchbox', { name: app.t('Search equipment') }))).toBeVisible();
     // At their full height above a long list, not squeezed by it.
     const chips = list.getByRole('group', { name: app.t('Category') });
     expect((await chips.boundingBox())!.height).toBeGreaterThanOrEqual(40);
-    expect((await app.page.getByTestId('section-back').boundingBox())!.height).toBeGreaterThanOrEqual(40);
     await chips.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Microphones'))}`, 'i') }).click();
     await expect(list.getByText('Shure SM58')).toBeVisible();
     await expect(list.getByText('XR18 mixer')).toHaveCount(0);
     // The item stays open beside the filtered list.
-    await expect(app.page.getByRole('dialog', { name: /XR18 mixer/ }).filter({ visible: true })).toBeVisible();
+    await expect(app.page.getByRole('region', { name: /XR18 mixer/ }).filter({ visible: true })).toBeVisible();
   });
 
   test('14: another tab closes the person open beside the list @duo-book', async ({ app }) => {
@@ -228,9 +224,6 @@ test.describe('navigation model', () => {
     // It opens for reading (12-20 case 51): Play setlist is its button (Practice setlist before 2.0).
     const setlist = app.page.getByRole('button', { name: app.t('Play setlist'), exact: true }).filter({ visible: true });
     await expect(setlist).toHaveCount(1);
-    // Sideways the rail (with its tabs) folds while the setlist is open.
-    const back = app.page.getByTestId('section-back');
-    if (await back.isVisible()) await back.click();
     await tab('Songs').click();
     await app.settle();
     await expect(setlist).toHaveCount(0);
@@ -445,10 +438,9 @@ test.describe('navigation model', () => {
     await expect(suggestion).toBeVisible();
     await expect(suggestion).toContainText('Paper Boats');
     await expect.poll(() => middleIsClear(suggestion)).toBe(true);
-    // Never three columns (2): where the hub keeps its filter rail, the rail
-    // folds while the suggestion is open beside the songs.
+    // Two columns (2): the suggestion is open beside the songs.
     if (test.info().project.name === 'ipad-landscape') {
-      await expect(app.page.locator('.bw-hub-shell[data-bw-hub-folded]')).toHaveCount(1);
+      await expect(app.page.locator('.bw-hub-shell .bw-hub-column')).toHaveCount(1);
       expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}`));
     }
     await shot(app.page, '18-inbox-page');

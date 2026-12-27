@@ -729,7 +729,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links die Suche, die Tabs **Alle**, **Verträge** und **Rider** mit ihren Zählern, die drei Summen und unten **Neuer Vertrag**. Das Dokument, das du antippst, öffnet sich neben der Liste, und seine Zeile ist hervorgehoben und trägt ein Häkchen. Im Hochformat stehen die Tabs oben, die Summen über der Liste, und das Dokument schiebt sich von rechts über die Liste." },
+            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links die Suche, die Tabs **Alle**, **Verträge** und **Rider** mit ihren Zählern, die drei Summen und unten **Neuer Vertrag**. Neben der Liste ist immer ein Dokument offen, zuerst das, das auf dich wartet, und seine Zeile ist hervorgehoben und trägt ein Häkchen. Im Hochformat stehen die Tabs oben, die Summen über der Liste, und das Dokument schiebt sich von rechts über die Liste." },
             { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und **Neuer Vertrag** daneben. Das Dokument, das du antippst, öffnet sich auf der rechten Seite." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung sitzen die drei Summen in der oberen Hälfte." },
           ],

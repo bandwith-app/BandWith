@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Search, 
   User, 
+  Check,
   ChevronRight,
   Music,
   Music2, 
@@ -485,7 +486,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   'relative px-2 py-3.5 cursor-pointer active:scale-[0.99] transition-transform flex items-center gap-3',
                   !(onDeleteChat && chat.uuid) && ROW_ROOM,
                   selected
-                    ? 'rounded-[16px] bg-foreground/[0.08]'
+                    ? 'rounded-[16px] text-foreground bw-row-open'
                     : i < filteredChats.length - 1 && "after:absolute after:inset-x-2 after:bottom-0 after:h-px after:bg-border after:content-['']",
                 )}
               >
@@ -524,7 +525,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                     </Facts>
                   )}
                 </div>
-                <ChevronRight className="w-5 h-5 shrink-0 text-foreground" aria-hidden />
+                {selected ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0 text-foreground" aria-hidden />}
               </motion.div>
             );
             // A band chat not opened yet (B-1) has nothing to remove.

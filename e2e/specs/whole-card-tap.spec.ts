@@ -86,7 +86,7 @@ test.describe('whole-card tap, Band members', () => {
     // The … opens its Options, not the person.
     await row.getByRole('button', { name: /Marta C\./ }).last().click();
     await app.settle();
-    await expect(app.page.locator('.bw-member-detail').filter({ visible: true })).toHaveCount(0);
+    await expect(app.page.locator('.bw-member-detail').filter({ hasText: 'Marta C.', visible: true })).toHaveCount(0);
     const options = app.page.getByRole('dialog', { name: app.t('Options') }).filter({ visible: true });
     await options.getByRole('button', { name: app.t('Close'), exact: true }).click();
     await expect(options).toHaveCount(0);

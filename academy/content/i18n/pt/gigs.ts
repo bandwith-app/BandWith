@@ -369,7 +369,7 @@ const gigs: AreaText = {
             "Toque em **Criar show**, ou em **Salvar rascunho** para terminar depois.",
           ],
         },
-        { type: "p", text: "**Criar show** só precisa de uma data. Na horizontal, as linhas, o que você adiciona e a prévia são três colunas; na vertical, a prévia fica ao lado das linhas." },
+        { type: "p", text: "**Criar show** só precisa de uma data. A prévia fica à vista ao lado das linhas, com **Criar show** embaixo." },
         { type: "note", tone: "tip", text: "**Rider e palco** permite preparar o mapa de palco e o rider antes de o show existir. Eles são salvos com o show quando você o cria. Veja [[rider-and-stage]]." },
       ],
     },

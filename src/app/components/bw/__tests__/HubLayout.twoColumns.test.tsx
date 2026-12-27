@@ -1,8 +1,8 @@
 /**
  * 12-20 cases 2 and 14, the hub pages (Members, Contracts, Gear,
  * Repertoire) on an iPad held sideways or a computer:
- * - never more than two columns: with a detail open the rail (title,
- *   filters, tabs) folds away and "← Members" over the list closes it;
+ * - two columns, always (owner, Dec 27): the list with its title, tabs and filters, and what is
+ *   open beside it; one page when there is nothing to open;
  * - another tab closes the detail of the tab before.
  */
 import React from 'react';
@@ -22,6 +22,8 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { HubLayout } from '../HubLayout';
+import { PillButton } from '../Form';
+import { registerUnsavedGuard } from '@/lib/unsavedGuard';
 
 afterEach(cleanup);
 
@@ -52,48 +54,104 @@ const Members: React.FC<{ closeDetailOnTab?: boolean }> = ({ closeDetailOnTab })
   );
 };
 
+const Page: React.FC<Partial<React.ComponentProps<typeof HubLayout>>> = (props) => (
+  <HubLayout data-testid="members-hub" title="Gear" onBack={() => {}} primary={(variant) => <PillButton variant={variant}>Add</PillButton>} {...props}>
+    <button type="button" data-hub-row>One</button>
+    <button type="button" data-hub-row>Two</button>
+  </HubLayout>
+);
+const hub = () => screen.getByTestId('members-hub');
+
 describe('hub page on a wide window (rail layout)', () => {
-  it('case 2: a detail open folds the rail away, leaving list and detail, with "← Band members"', () => {
+  it('two columns: a detail open leaves the list with its title, tabs, search and filters, and no other way back', () => {
     render(<Members />);
-    expect(screen.getByTestId('filters')).toBeTruthy();
-    expect(screen.queryByTestId('section-back')).toBeNull();
-
     fireEvent.click(screen.getByText('Marta C.'));
-    expect(screen.queryByTestId('filters')).toBeNull();
-    expect(screen.queryByRole('tablist')).toBeNull();
-    expect(screen.getByTestId('members-hub').hasAttribute('data-bw-hub-folded')).toBe(true);
-    const back = screen.getByTestId('section-back');
-    expect(back.textContent).toContain('Band members');
-    expect(back.getAttribute('aria-label')).toBe('Back to Band members');
-
-    fireEvent.click(back);
-    expect(screen.queryByTestId('detail')).toBeNull();
-    expect(screen.getByTestId('filters')).toBeTruthy();
-    expect(screen.getByTestId('members-hub').hasAttribute('data-bw-hub-folded')).toBe(false);
+    const column = document.querySelector('.bw-hub-column')!;
+    for (const el of [screen.getByRole('heading', { name: 'Band members' }), screen.getByRole('tablist'), screen.getByTestId('filters'), screen.getByText('Marta C.')])
+      expect(column.contains(el)).toBe(true);
+    // The list and the room of what is open: nothing else.
+    expect(screen.getByTestId('members-hub').children).toHaveLength(2);
+    expect(screen.queryByTestId('section-back')).toBeNull();
   });
 
-  it('265: what the page keeps in reach shows over the list only while the rail is folded', () => {
-    const Page: React.FC<{ open: boolean }> = ({ open }) => (
-      <HubLayout
-        title="Gear & kits"
-        onBack={() => {}}
-        extra={<div data-testid="filters">Filters</div>}
-        detailOpen={open}
-        onCloseDetail={() => {}}
-        folded={{ action: <button type="button">Add equipment</button>, tools: <div data-testid="folded-tools">Filters</div> }}
-      >
-        <div data-testid="list" />
-      </HubLayout>
-    );
-    const { rerender } = render(<Page open={false} />);
-    expect(screen.queryByTestId('folded-tools')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Add equipment' })).toBeNull();
+  it('nothing to open: one page, with the action in lime; something open: outlined, the lime one is beside', () => {
+    const { rerender } = render(<Page />);
+    expect(hub().hasAttribute('data-bw-hub-alone')).toBe(true);
+    expect(hub().children).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Add' }).dataset.variant).toBe('primary');
+    rerender(<Page detailOpen />);
+    expect(hub().hasAttribute('data-bw-hub-alone')).toBe(false);
+    expect(screen.getByRole('button', { name: 'Add' }).dataset.variant).toBe('outline');
+  });
 
-    rerender(<Page open />);
-    expect(screen.queryByTestId('filters')).toBeNull();
-    const column = screen.getByTestId('list').parentElement!;
-    expect(column.contains(screen.getByTestId('folded-tools'))).toBe(true);
-    expect(column.contains(screen.getByRole('button', { name: 'Add equipment' }))).toBe(true);
+  it('the list still being read: its shape beside it, never a sentence', () => {
+    render(<Page waiting emptyDetail="Pick someone to see their gigs." />);
+    expect(hub().hasAttribute('data-bw-hub-alone')).toBe(false);
+    expect(screen.queryByText('Pick someone to see their gigs.')).toBeNull();
+    expect(document.querySelector('.bw-hub-detail-slot')!.children.length).toBeGreaterThan(0);
+  });
+
+  it('Down and Up go from row to row, and stop at the ends', () => {
+    render(<Page detailOpen />);
+    const [one, two] = [screen.getByText('One'), screen.getByText('Two')];
+    one.focus();
+    fireEvent.keyDown(one, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(two);
+    fireEvent.keyDown(two, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(two);
+    fireEvent.keyDown(two, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(one);
+  });
+
+  it('Back asks first about what is typed beside the list', () => {
+    const onBack = vi.fn();
+    let leave = () => {};
+    const release = registerUnsavedGuard((proceed) => ((leave = proceed), true));
+    render(<Page detailOpen onBack={onBack} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onBack).not.toHaveBeenCalled();
+    leave();
+    expect(onBack).toHaveBeenCalledOnce();
+    release();
+  });
+
+  it('the head is short, the list is what the page is for: whose it is beside Back, one button for the choice, the totals at the end', () => {
+    const head = {
+      overline: 'Velvet Static',
+      context: '19 songs · 1 h 4 min',
+      lead: <div data-testid="chips">Chips</div>,
+      search: { value: '', onChange: () => {}, placeholder: 'Search songs' },
+    };
+    const { rerender } = render(<Page detailOpen {...head} />);
+    const row = document.querySelector('.bw-hub-top')!;
+    const list = document.querySelector('.bw-hub-list')!;
+    expect(row.textContent).toContain('Velvet Static');
+    expect(screen.getAllByText('Velvet Static')).toHaveLength(1);
+    const total = screen.getByText('19 songs · 1 h 4 min');
+    expect(list.contains(total)).toBe(true);
+    expect(screen.getByText('Two').compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The search is on its own, so it can stay while the title, the tabs and the filters go up with the list.
+    const search = document.querySelector('[data-hub-search]')!;
+    expect(search.parentElement).toBe(document.querySelector('.bw-hub-column'));
+    expect(search.className).toContain('sticky');
+    expect(search.querySelector('input')).toBeTruthy();
+
+    // A choice of whose songs: one button there, in place of the row of chips.
+    rerender(<Page detailOpen {...head} place={<button type="button">Whose songs</button>} />);
+    expect(document.querySelector('.bw-hub-top')!.contains(screen.getByText('Whose songs'))).toBe(true);
+    expect(screen.queryByTestId('chips')).toBeNull();
+  });
+
+  it('upright the head is as it was: the chips, the totals under the title', () => {
+    layout.navDock = 'bottom';
+    try {
+      render(<Page context="19 songs" lead={<div data-testid="chips">Chips</div>} place={<button type="button">Whose songs</button>} />);
+      expect(screen.getByTestId('chips')).toBeTruthy();
+      expect(screen.queryByText('Whose songs')).toBeNull();
+      expect(document.querySelector('.bw-hub-list')!.contains(screen.getByText('19 songs'))).toBe(false);
+    } finally {
+      layout.navDock = 'left';
+    }
   });
 
   it('portrait keeps its slide-over: nothing folds', () => {

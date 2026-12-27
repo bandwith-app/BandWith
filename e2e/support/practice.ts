@@ -188,8 +188,19 @@ export async function leaveSong(app: App) {
   await backToList(app);
   await openSongMenus(app);
   const own = songPage(app).getByRole('button', { name: app.t('Back'), exact: true });
+  // On a tablet on its side and on a computer it stays beside its list (two columns, 12-27): the page's Back is Repertoire's.
+  if (!(await own.isVisible()) && (await app.page.locator('[data-bw-hub-shell="rail"]').filter({ visible: true }).count())) return;
   await ((await own.isVisible()) ? own : back.last()).click();
   await expect(songPage(app)).toHaveCount(0);
+}
+
+/** Out of a song opened from Home: Home again. On two columns the song is part of Repertoire, so its Back is the one. */
+export async function leaveSongForHome(app: App) {
+  await leaveSong(app);
+  const hub = app.page.locator('[data-bw-hub-shell="rail"]').filter({ visible: true });
+  if (!(await hub.count())) return;
+  await hub.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+  await expect(hub).toHaveCount(0);
 }
 
 /** Repertoire → Setlists → one of them: its page. */

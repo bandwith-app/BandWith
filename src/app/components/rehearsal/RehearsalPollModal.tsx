@@ -1295,31 +1295,18 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         accent="var(--accent-gig)"
         accentFg="var(--accent-gig-fg)"
       >
-        {landscape ? (
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] gap-4 items-start">
-            <div className="flex flex-col gap-4 min-w-0">
-              {pollCard}
-              {placeCard}
-            </div>
-            <div className="flex flex-col gap-4 min-w-0">
-              {slotsCard}
-              {deadlineCard}
-            </div>
+        <div className="grid grid-cols-2 gap-6 items-start">
+          <div className="flex flex-col gap-4 min-w-0">
+            {pollCard}
+            {slotsCard}
+            {placeCard}
+            {landscape && deadlineCard}
+          </div>
+          <div className={cn('flex flex-col gap-4 min-w-0', landscape && 'sticky top-0')}>
+            {!landscape && deadlineCard}
             {preview}
           </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 items-start">
-            <div className="flex flex-col gap-4 min-w-0">
-              {pollCard}
-              {slotsCard}
-              {placeCard}
-            </div>
-            <div className="flex flex-col gap-4 min-w-0">
-              {deadlineCard}
-              {preview}
-            </div>
-          </div>
-        )}
+        </div>
         {renderSongPicker()}
       </ComposerShell>
     );

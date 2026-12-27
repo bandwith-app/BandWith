@@ -49,7 +49,7 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Los tres contadores quedan en la mitad de arriba; la lista de personas está en la mitad de abajo." },
-            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva el título, la búsqueda (**Nombre, instrumento…**), las pestañas **Todos**, **Banda**, **Sustitutos** y **Admins** con su número (**Todos** y **Sustitutos** solo para los admins) e **Invitar miembro** al pie. La lista queda al lado y la página de una persona se abre junto a la lista. En vertical las pestañas van arriba y la página de la persona se desliza sobre la lista desde la derecha. La fila de la persona abierta queda resaltada con una marca." },
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva el título, la búsqueda (**Nombre, instrumento…**), las pestañas **Todos**, **Banda**, **Sustitutos** y **Admins** con su número (**Todos** y **Sustitutos** solo para los admins), la lista e **Invitar miembro** al pie. Al lado siempre está abierta la página de una persona. En vertical las pestañas van arriba y la página de la persona se desliza sobre la lista desde la derecha. La fila de la persona abierta queda resaltada con una marca." },
             { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda, **Invitar miembro** al lado y las mismas pestañas. La página de una persona se abre en la página derecha." },
             { devices: ["android"], text: "El gesto Atrás cierra primero la página de una persona y luego Miembros." },
           ],
@@ -686,7 +686,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y, al pie, **Añadir equipo**, o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
+            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo**, o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, siempre está abierto junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
             { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y el botón principal al lado, y luego las pestañas **Próximo concierto**, **Artículos** y **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre en la página derecha." },
           ],
         },

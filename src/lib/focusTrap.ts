@@ -571,7 +571,9 @@ export function trapPage(el: HTMLElement, opener: HTMLElement | null): (closed: 
   while (i > 0 && (el.contains(stack[i - 1].el) || !above(el, stack[i - 1].el))) i--;
   stack.splice(i, 0, layer);
   start();
-  if (topLayer() === layer && !el.contains(document.activeElement)) {
+  // In the page beside it (a song open over its setlist, as the tablet turns): the focus is where it should be.
+  const isBeside = Array.from(document.querySelectorAll<HTMLElement>(BESIDE)).some((p) => !p.contains(el) && p.contains(document.activeElement) && drawnOnTop(p));
+  if (topLayer() === layer && !el.contains(document.activeElement) && !isBeside) {
     if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     el.focus({ preventScroll: true });
   }

@@ -419,7 +419,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   // Gig invitation"): the activity list on the leading page and the selected
   // item, answered, on the trailing page. The first item that has a detail
   // page is shown until you pick another.
-  const { twoPane } = useRailLayout();
+  const { twoPane, wide } = useRailLayout();
   const laptop = useLaptopPose();
   const split = twoPane && !notification;
   // Behind a page opened from it: one pane shows that page only (18).
@@ -1376,8 +1376,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           </div>
         </motion.div>
         <AnimatePresence>
-      {!detailNotif && !behind && (
-        // Nothing picked yet: what is picked opens here, the real page.
+      {!detailNotif && !behind && !wide && (
+        // The open Duo, nothing picked yet: what is picked opens here, the real page. On a tablet or a computer the
+        // list is one page until then (tablet.css): opening one by itself would mark it read.
         <div key="notifications-none" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col bg-background text-foreground">
           <EmptyPane>{t('Tap a notification to open it here.')}</EmptyPane>
         </div>

@@ -679,7 +679,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles (una tablet en horizontal, o un móvil de doble pantalla abierto), un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación {count}/{total}** y quién está en línea, con **Abrir el concierto**." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "En una pantalla grande (1400 px de ancho o más) o en un móvil de doble pantalla abierto, un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación {count}/{total}** y quién está en línea, con **Abrir el concierto**." },
           ],
         },
         { type: "shot", id: "shot-event-chat", caption: "Un chat de evento con la franja del evento. En una tablet, el panel de contexto está al lado." },

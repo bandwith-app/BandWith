@@ -58,7 +58,12 @@ vi.mock('@/lib/services/invitations', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/invitations')>()),
   inviteToBand: (...a: unknown[]) => invite(...a),
 }));
-vi.mock('@/app/components/band/DeputiesSection', () => ({ DeputiesSection: () => null }));
+const subs = vi.hoisted(() => ({ off: true, list: vi.fn() }));
+vi.mock('@/app/components/band/DeputiesSection', async (orig) => {
+  const real = await orig<typeof import('@/app/components/band/DeputiesSection')>();
+  return { ...real, DeputiesSection: (p: React.ComponentProps<typeof real.DeputiesSection>) => (subs.off ? null : <real.DeputiesSection {...p} />) };
+});
+vi.mock('@/lib/services/deputies', async (orig) => ({ ...(await orig<object>()), listDeputies: (...a: unknown[]) => subs.list(...a) }));
 vi.mock('@/app/components/band/PendingInvitesSection', () => ({ PendingInvitesSection: () => null }));
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
 
@@ -68,6 +73,11 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+const rail = vi.hoisted(() => ({ on: false }));
+vi.mock('@/lib/deviceRegions', async (orig) => {
+  const real = await orig<typeof import('@/lib/deviceRegions')>();
+  return { ...real, useRailLayout: () => (rail.on ? { ...real.useRailLayout(), wide: true, rail: false, twoPane: true, navDock: 'left' as const } : real.useRailLayout()) };
+});
 const shell = vi.hoisted(() => ({ now: null as 'rail' | 'top' | 'book' | null }));
 vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => shell.now }));
 
@@ -308,5 +318,90 @@ describe('"Marta joined" opens on her row, lit (owner, Dec 22)', () => {
       clearSpot();
       shell.now = null;
     }
+  });
+});
+
+describe('two columns: someone is always there beside the list (owner, Dec 27)', () => {
+  beforeEach(() => void (shell.now = 'rail'));
+  afterEach(() => void (shell.now = null));
+  const row = (name: string) => screen.findByRole('button', { name: `Open ${name}` });
+  const beside = () => document.querySelectorAll<HTMLElement>('[data-bw-beside]');
+
+  it('the first one by itself: its row says so, the focus stays in the list and Back leaves the page', async () => {
+    render(<BandMembersView onClose={() => {}} />);
+    const first = await row('Leo M.');
+    await screen.findByRole('region', { name: 'Leo M.' });
+    expect(first.getAttribute('aria-current')).toBe('true');
+    expect(beside()).toHaveLength(1);
+    expect(beside()[0].contains(document.activeElement)).toBe(false);
+    expect(within(beside()[0]).queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(handleBackFromStack()).toBe(false);
+    expect(screen.queryByText('Pick someone to see their gigs and pay.')).toBeNull();
+  });
+
+  it('“Marta joined”: her page beside the list, not the reader’s own', async () => {
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByRole('region', { name: 'Leo M.' });
+    act(() => askSpot({ kind: 'member', id: 'u2' }));
+    expect(await screen.findByRole('region', { name: 'Marta Diaz' })).toBeTruthy();
+    const marta = await row('Marta Diaz');
+    expect(marta.getAttribute('aria-current')).toBe('true');
+    await waitFor(() => expect(document.querySelector('[data-spotlight]')?.textContent).toContain('Marta Diaz'), { timeout: 3000 });
+    clearSpot();
+    expect(marta.getAttribute('aria-current')).toBe('true');
+    await waitFor(() => expect(beside()).toHaveLength(1));
+  });
+
+  it('“Marta joined” seen, then Admins and back: my own page again, not hers a second time', async () => {
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByRole('region', { name: 'Leo M.' });
+    act(() => askSpot({ kind: 'member', id: 'u2' }));
+    await screen.findByRole('region', { name: 'Marta Diaz' });
+    clearSpot();
+    fireEvent.click(screen.getByRole('tab', { name: /^Admins/ }));
+    await screen.findByRole('region', { name: 'Leo M.' });
+    fireEvent.click(screen.getByRole('tab', { name: /^Band/ }));
+    await row('Marta Diaz');
+    expect((await row('Leo M.')).getAttribute('aria-current')).toBe('true');
+    expect(screen.queryByRole('region', { name: 'Marta Diaz' })).toBeNull();
+    // Told again, it opens again.
+    act(() => askSpot({ kind: 'member', id: 'u2' }));
+    expect(await screen.findByRole('region', { name: 'Marta Diaz' })).toBeTruthy();
+    clearSpot();
+  });
+
+  it('Subs that could not be read say so, with Try again: no skeleton for good beside them', async () => {
+    subs.off = false;
+    rail.on = true;
+    subs.list.mockResolvedValue({ data: [], error: { message: 'Failed to fetch' } });
+    try {
+      const { container } = render(<BandMembersView onClose={() => {}} />);
+      fireEvent.click(await screen.findByRole('tab', { name: /^Subs/ }));
+      const failed = (await screen.findByText('Could not load the subs.')).closest('[role="alert"]') as HTMLElement;
+      // The column is the whole page: nothing is waited for beside it.
+      await waitFor(() => expect(container.querySelector('[data-bw-hub-alone]')).toBeTruthy());
+      subs.list.mockResolvedValue({ data: [{ id: 'd1', name: 'Nora Bell', instrument: 'Bass' }], error: null });
+      fireEvent.click(within(failed).getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByTestId('subs-coverage')).toBeTruthy();
+    } finally {
+      subs.off = true;
+      rail.on = false;
+    }
+  });
+
+  it('another row takes the column; what is typed there asks first, also from the page’s Back', async () => {
+    const onClose = vi.fn();
+    render(<BandMembersView onClose={onClose} />);
+    fireEvent.click(await row('Marta Diaz'));
+    const marta = await screen.findByRole('region', { name: 'Marta Diaz' });
+    await waitFor(() => expect(beside()).toHaveLength(1));
+    fireEvent.change(within(marta).getByLabelText('Default fee'), { target: { value: '333' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull());
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(await row('Leo M.'));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Discard' }));
+    expect(await screen.findByRole('region', { name: 'Leo M.' })).toBeTruthy();
   });
 });

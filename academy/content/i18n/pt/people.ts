@@ -50,7 +50,7 @@ const people: AreaText = {
           type: 'devices',
           rows: [
             { devices: ['duoLaptop'], text: 'Os três contadores ficam na metade de cima; a lista de pessoas fica na metade de baixo.' },
-            { devices: ['tablet'], text: 'Em paisagem, uma coluna à esquerda traz o título, a busca (**Nome, instrumento…**), as abas **Todos**, **Banda**, **Substitutos** e **Admins** com as suas contagens (**Todos** e **Substitutos** só para admins) e **Convidar membro** no pé. A lista fica ao lado e a página de uma pessoa abre ao lado da lista. Em retrato as abas ficam no topo e a página da pessoa desliza sobre a lista a partir da direita. A linha da pessoa aberta fica destacada, com um visto.' },
+            { devices: ['tablet'], text: 'Em paisagem, uma coluna à esquerda traz o título, a busca (**Nome, instrumento…**), as abas **Todos**, **Banda**, **Substitutos** e **Admins** com as suas contagens (**Todos** e **Substitutos** só para admins), a lista e **Convidar membro** no pé. Ao lado está sempre aberta a página de uma pessoa. Em retrato as abas ficam no topo e a página da pessoa desliza sobre a lista a partir da direita. A linha da pessoa aberta fica destacada, com um visto.' },
             { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca, **Convidar membro** ao lado e as mesmas abas. A página de uma pessoa abre na página da direita.' },
             { devices: ['android'], text: 'O gesto Voltar fecha primeiro a página da pessoa e depois Membros.' },
           ],
@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: '**Próximo show**, **Itens** e **Kits** são abas. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e, no pé, **Adicionar equipamento**, ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
+            { devices: ['tablet'], text: '**Próximo show**, **Itens** e **Kits** são abas. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e um único botão no pé: **Adicionar equipamento**, ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, está sempre aberto ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
             { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca e o botão principal ao lado, depois as abas **Próximo show**, **Itens** e **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre na página da direita.' },
           ],
         },

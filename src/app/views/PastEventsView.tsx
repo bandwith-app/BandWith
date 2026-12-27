@@ -8,7 +8,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { Metric } from '@/app/components/bw';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import type { BandColor } from '@/lib/bandColor';
-import { Selector } from '@/app/components/bw/Form';
+import { FilterRow } from '@/app/components/bw/FilterRow';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
@@ -261,25 +261,23 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
             client's payment for admins, the member's own payout for members;
             hidden when no payment state is known. */}
         {payKinds && (
-          <div className="flex items-center gap-2 shrink-0 overflow-x-auto -mx-4 px-4 [scrollbar-width:none]">
-            {PAY_FILTERS.map((f) => (
-              <Selector
-                key={f}
-                size="md"
-                selected={activePayFilter === f}
-                onClick={() => setPayFilter(f)}
-                count={f === 'Unpaid' && unpaidCount > 0 ? unpaidCount : undefined}
-              >
-                {f === 'All'
+          <FilterRow
+            label={t('Filter by payment')}
+            choices={PAY_FILTERS.map((f) => ({
+              key: f,
+              label:
+                f === 'All'
                   ? t('All')
                   : payKinds === 'client'
                   ? (f === 'Paid' ? t('Client paid') : t('Client unpaid'))
                   : payKinds === 'own'
                   ? (f === 'Paid' ? t('Received') : t('Not received yet'))
-                  : (f === 'Paid' ? t('Paid') : t('Unpaid'))}
-              </Selector>
-            ))}
-          </div>
+                  : (f === 'Paid' ? t('Paid') : t('Unpaid')),
+              count: f === 'Unpaid' && unpaidCount > 0 ? unpaidCount : undefined,
+            }))}
+            value={activePayFilter}
+            onPick={setPayFilter}
+          />
         )}
 
         {/* Event rows grouped by month */}

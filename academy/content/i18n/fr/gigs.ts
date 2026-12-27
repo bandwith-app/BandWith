@@ -369,7 +369,7 @@ const gigs: AreaText = {
             "Touche **Créer le concert**, ou **Enregistrer le brouillon** pour finir plus tard.",
           ],
         },
-        { type: "p", text: "**Créer le concert** n’a besoin que d’une date. En paysage, les lignes, les ajouts et l’aperçu forment trois colonnes ; en portrait, l’aperçu est à côté des lignes." },
+        { type: "p", text: "**Créer le concert** n’a besoin que d’une date. L’aperçu reste visible à côté des lignes, avec **Créer le concert** en dessous." },
         { type: "note", tone: "tip", text: "**Fiche technique & scène** te permet de préparer le plan de scène et la fiche technique avant que le concert existe. Ils sont enregistrés avec le concert quand tu le crées. Voir [[rider-and-stage]]." },
       ],
     },

@@ -29,7 +29,7 @@ const Sheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   useFocusTrap(ref, true);
   return <div ref={ref} role="dialog" aria-label="Sheet" tabIndex={-1}><button onClick={onClose}>Close sheet</button></div>;
 };
-const App: React.FC<{ width?: number; heading?: string }> = ({ width, heading = 'New rehearsal' }) => {
+const App: React.FC<{ width?: number; heading?: string; beside?: boolean }> = ({ width, heading = 'New rehearsal', beside }) => {
   usePageLayers();
   const [page, setPage] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -38,7 +38,7 @@ const App: React.FC<{ width?: number; heading?: string }> = ({ width, heading = 
       <button onClick={() => setPage(true)}>Create</button>
       <button>Another on Home</button>
       {page && (
-        <div className="bw-pane-detail" data-testid="page" {...(width ? { 'data-w': width } : {})}>
+        <div className="bw-pane-detail" data-testid="page" {...(width ? { 'data-w': width } : {})} {...(beside ? { 'data-bw-beside': '' } : {})}>
           {heading && <h1>{heading}</h1>}
           <button onClick={() => setPage(false)}>Back</button>
           <button onClick={() => setSheet(true)}>Hours</button>
@@ -238,5 +238,95 @@ describe('a page in the other half of a full page (tablet, computer: a contract\
     } finally {
       delete doc.elementFromPoint;
     }
+  });
+});
+
+it('the tablet turned: the list drawn again under a song leaves the focus on the song', async () => {
+  const Turned: React.FC = () => {
+    usePageLayers();
+    const [flat, setFlat] = useState(false);
+    return (
+      <>
+        <button onClick={() => setFlat(true)}>Turn</button>
+        <div key={String(flat)} className="bw-hub-shell" data-testid={flat ? 'flat' : 'upright'}><h1>Repertoire</h1><button>Search</button></div>
+        <div className="bw-pane-detail" data-testid="song" data-w={400} tabIndex={-1}><h1>Night train</h1><button>Edit</button></div>
+      </>
+    );
+  };
+  const doc = document as unknown as { elementFromPoint?: () => Element | null };
+  doc.elementFromPoint = () => document.querySelector('[data-testid="song"] button');
+  try {
+    render(<Turned />);
+    await waitFor(() => expect(screen.getByTestId('upright').hasAttribute('data-bw-page')).toBe(true));
+    act(() => screen.getByTestId('song').focus());
+    fireEvent.click(button('Turn'));
+    await waitFor(() => expect(screen.getByTestId('flat').hasAttribute('data-bw-page')).toBe(true));
+    expect(at()).toBe(screen.getByTestId('song'));
+  } finally {
+    delete doc.elementFromPoint;
+  }
+});
+
+it('a row’s page beside its own list leaves the focus on the row (two columns)', async () => {
+  render(<App width={window.innerWidth / 2} beside />);
+  await open();
+  await act(() => new Promise((r) => setTimeout(r, 50)));
+  expect(at()).toBe(button('Create'));
+});
+
+describe('a form over the page beside the list, in the same column', () => {
+  it('that page can’t be reached until the form goes, and the focus is back on what opened it', async () => {
+    const Two: React.FC = () => {
+      usePageLayers();
+      const [form, setForm] = useState(false);
+      return (
+        <>
+          <button>Row</button>
+          <div className="bw-pane-detail" data-testid="doc" data-w="700" data-bw-beside="" style={{ zIndex: 72 }}><h1>Spring gala</h1><button onClick={() => setForm(true)}>Edit</button></div>
+          {form && <div className="bw-pane-detail" data-testid="form" data-w="700" style={{ zIndex: 100 }}><h1>Edit document</h1><button onClick={() => setForm(false)}>Done</button></div>}
+        </>
+      );
+    };
+    render(<Two />);
+    const doc = screen.getByTestId('doc');
+    button('Edit').focus();
+    fireEvent.click(button('Edit'));
+    await waitFor(() => expect(doc.hasAttribute('inert')).toBe(true));
+    expect(at()).toBe(screen.getByTestId('form'));
+    expect(screen.getByTestId('form').hasAttribute('inert')).toBe(false);
+    fireEvent.click(button('Done'));
+    await waitFor(() => expect(doc.hasAttribute('inert')).toBe(false));
+    await waitFor(() => expect(at()).toBe(button('Edit')));
+  });
+  it('put in front again with no new page (a song over its setlist): the other one is the one under', async () => {
+    const Two: React.FC = () => {
+      usePageLayers();
+      return (
+        <>
+          <div className="bw-pane-detail" data-testid="song" data-w="700" style={{ zIndex: 72 }}><h1>Song</h1><button>Play</button></div>
+          <div className="bw-pane-detail" data-testid="set" data-w="700" style={{ zIndex: 80 }}><h1>Setlist</h1><button>Edit</button></div>
+        </>
+      );
+    };
+    render(<Two />);
+    const [song, set] = [screen.getByTestId('song'), screen.getByTestId('set')];
+    await waitFor(() => expect(song.hasAttribute('inert')).toBe(true));
+    song.style.zIndex = '81';
+    await waitFor(() => expect(set.hasAttribute('inert')).toBe(true));
+    expect(song.hasAttribute('inert')).toBe(false);
+  });
+  it('pages in columns of their own are both reached', async () => {
+    const Two: React.FC = () => {
+      usePageLayers();
+      return (
+        <>
+          <div className="bw-hub-shell" data-testid="list" data-w="400"><h1>Members</h1><button>Row</button></div>
+          <div className="bw-pane-detail" data-testid="doc" data-w="700" data-bw-beside=""><h1>Leo</h1><button>Edit</button></div>
+        </>
+      );
+    };
+    render(<Two />);
+    await waitFor(() => expect(screen.getByTestId('doc').hasAttribute('data-bw-page')).toBe(true));
+    expect(document.querySelector('[inert]')).toBeNull();
   });
 });

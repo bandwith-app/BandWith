@@ -203,6 +203,9 @@ const renderMessageContent = (content: string, isMe: boolean, names: string[]) =
   );
 };
 
+/** Wide enough for the gig beside its chat: with the list (420) and the gig (340) the thread keeps some 560 px. Narrower, it was a strip of 360. */
+const roomForGig = () => typeof window !== 'undefined' && window.innerWidth >= 1400 && window.innerWidth > window.innerHeight;
+
 export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose, onGone, onOpenEvent, focusMessage }) => {
   const { user } = useAuth();
   const t = useT();
@@ -299,9 +302,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // place and lineup sit beside the thread (Figma "Duo · Next / Chat – event
   // context", "iPad · 07 / Chat · Landscape"). Elsewhere the pinned strip does it.
   const { twoPane, wide } = useRailLayout();
-  const [landscapeWide, setLandscapeWide] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1100 && window.innerWidth > window.innerHeight);
+  const [landscapeWide, setLandscapeWide] = useState(roomForGig);
   useEffect(() => {
-    const onResize = () => setLandscapeWide(window.innerWidth >= 1100 && window.innerWidth > window.innerHeight);
+    const onResize = () => setLandscapeWide(roomForGig());
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -2170,7 +2173,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
       {/* ── Composer ── */}
       <div
-        className="bg-background flex-shrink-0"
+        className="bw-chat-composer bg-background flex-shrink-0"
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
       >
         {directBlocked && directWith ? (

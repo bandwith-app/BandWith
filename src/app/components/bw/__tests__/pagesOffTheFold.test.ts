@@ -16,6 +16,7 @@ const inside = (src: string) => /bw-fold-form [^"'`\n]*\bflex-1\b[^"'`\n]*\bover
 const ANOTHER_WAY: Record<string, string> = {
   '/src/app/AuthenticatedApp.tsx': 'bw-fold-message: a gig that did not load, all on the Deck',
   '/src/app/components/academy/AcademySheet.tsx': 'FoldSplit: the guide lies on the Deck',
+  '/src/app/components/bw/BesidePane.tsx': 'second page of tablet and computer, never as a laptop',
   '/src/app/components/bw/Sheets.tsx': 'bw-sheet-head: what stays on top fills the Display',
   '/src/app/components/chat/ChatDetailModal.tsx': 'bw-chat-detail: messages on the Display, writing on the Deck',
   '/src/app/components/dashboard/EventDetail.tsx': 'bw-event-detail: the gig on the Display, its page on the Deck',
@@ -56,7 +57,7 @@ describe('Laptop pose: every page keeps off the fold', () => {
     const same = Object.entries(SOURCES).filter(([, src]) => /\bbw-identity-detail\b/.test(src));
     expect(same.map(([f]) => f).sort()).toEqual(['/src/app/components/layout/IdentityHub.tsx', '/src/app/components/profile/EditProfileModal.tsx']);
     for (const [f, src] of same) {
-      expect(src, f).toMatch(/bw-pane-detail bw-identity-detail bw-fold-form/);
+      expect(src, f).toMatch(/bw-pane-detail bw-pane-one bw-identity-detail bw-fold-form/);
       // Fields and the main button on one line from Back down.
       expect(src, f).toContain('flex-1 overflow-y-auto px-4');
     }

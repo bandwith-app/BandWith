@@ -726,7 +726,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva la búsqueda, las pestañas **Todo**, **Contratos** y **Riders** con su número, los tres totales y **Nuevo contrato** al pie. El documento que tocas se abre junto a la lista y su fila queda resaltada con una marca. En vertical las pestañas van arriba, los totales encima de la lista y el documento se desliza sobre la lista desde la derecha." },
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva la búsqueda, las pestañas **Todo**, **Contratos** y **Riders** con su número, los tres totales y **Nuevo contrato** al pie. Junto a la lista siempre hay un documento abierto, primero el que te espera, y su fila queda resaltada con una marca. En vertical las pestañas van arriba, los totales encima de la lista y el documento se desliza sobre la lista desde la derecha." },
             { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y **Nuevo contrato** al lado. El documento que tocas se abre en la página derecha." },
             { devices: ["duoLaptop"], text: "En postura portátil, los tres totales van en la mitad de arriba." },
           ],

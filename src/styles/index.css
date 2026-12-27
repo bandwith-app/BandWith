@@ -112,6 +112,62 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 .bw-pane-placeholder {
   display: none;
 }
+/* Filters over a list (FilterRow.tsx), on one row a finger pushes aside. */
+.bw-chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: -8px -16px;
+  padding: 8px 16px;
+}
+.bw-chip-row > *,
+.bw-filter-row > * {
+  display: flex;
+  flex: 0 0 auto;
+  max-width: 100%;
+}
+.bw-chip-row::-webkit-scrollbar {
+  display: none;
+}
+/* With a mouse or larger text: as many as fit, and More. Only the choice in force gives way, never out of the row. */
+.bw-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.bw-filter-row:not([data-measuring]) > [data-chosen] {
+  flex-shrink: 1;
+  min-width: 0;
+}
+/* (With Reduce Motion everything has a short transition: measured during it, the chosen chip was 0 px wide.) */
+.bw-filter-row > * {
+  transition-property: none !important;
+}
+.bw-filter-row[data-measuring] > * {
+  flex: none;
+  max-width: none;
+}
+/* Names of any length (gigs), so more than one is in sight. */
+:is(.bw-chip-row, .bw-filter-row:not([data-measuring])) > [data-named] {
+  max-width: min(100%, 18.75rem);
+}
+.bw-filter-row[data-measuring] > [data-named] {
+  max-width: 18.75rem;
+}
+/* The row that is open beside its list, on every page: inverse, with a check, and its quieter words,
+   lines and marks with it (it changes the colors they are made of, so a row needs no second look). */
+.bw-row-open {
+  background-color: var(--surface-inverse) !important;
+  color: var(--surface-inverse-fg) !important;
+  --fg: var(--surface-inverse-fg);
+  --card-fg: var(--surface-inverse-fg);
+  --muted-fg: color-mix(in srgb, var(--surface-inverse-fg) 74%, var(--surface-inverse));
+  --explain-fg: var(--muted-fg);
+  --border: color-mix(in srgb, var(--surface-inverse-fg) 25%, transparent);
+}
 [data-bw-two-pane] .bw-pane-placeholder {
   display: flex;
   position: fixed;
@@ -763,7 +819,7 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 :root[data-bw-mini-player][data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-hub > .sticky.bottom-0 {
   padding-bottom: max(var(--content-bottom-clearance), var(--bw-mini-player-clear, 0px)) !important;
 }
-:root[data-bw-mini-player] :is(.bw-pane-hub, .bw-hub-shell).overflow-y-auto:not(:has(.bw-sticky-cta))::after {
+:root[data-bw-mini-player] :is(.bw-pane-hub, .bw-hub-shell, .bw-hub-column).overflow-y-auto:not(:has(.bw-sticky-cta))::after {
   content: '';
   display: block;
   flex-shrink: 0;
@@ -1568,6 +1624,8 @@ span.bw-voice-bv[data-voice-cont='true'] {
   outline-offset: 2px;
 }
 /* A page that opened takes the focus itself: no ring around the whole screen. */
+[data-took-place]:focus,
+[data-took-place]:focus-visible,
 [data-bw-page]:focus,
 [data-bw-page]:focus-visible {
   outline: none !important;

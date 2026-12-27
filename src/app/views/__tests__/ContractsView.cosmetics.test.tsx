@@ -52,7 +52,9 @@ describe('Contracts & docs', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Technical rider' }));
     fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Edit' }));
     const chip = await screen.findByRole('button', { name: /Rooftop Session/ });
-    expect(chip.textContent).toBe('Rooftop Session · Nov 16, 2026');
+    expect(chip.getAttribute('aria-label')).toBe('Rooftop Session · Nov 16, 2026');
+    // In sight: the name, then its date with the separator, apart by the chip's own gap.
+    expect([...chip.querySelectorAll('span')].map((x) => x.textContent)).toEqual(['Rooftop Session', '· Nov 16, 2026']);
   });
 
   it('the list keeps its raised parts in its own stacking context, under the pinned New contract', async () => {

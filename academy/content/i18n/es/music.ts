@@ -60,7 +60,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda tiene la búsqueda, **Canciones** y **Setlists**, los filtros por estado y **Añadir canción**; la canción o la setlist abierta está junto a la lista. En vertical, las canciones son una tabla con **Tono**, **Tempo**, **Estado** y **Duración**, y la canción abierta se desliza por encima." },
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda tiene la búsqueda, **Canciones** y **Setlists**, los filtros por estado y **Añadir canción**; junto a la lista siempre hay una canción o una setlist abierta, primero la canción que estás aprendiendo. En vertical, las canciones son una tabla con **Tono**, **Tempo**, **Estado** y **Duración**, y la canción abierta se desliza por encima." },
             { devices: ["duoBook", "duoLand"], text: "El Repertorio es la página izquierda: la cabecera, la búsqueda con **Añadir canción** al lado, las pestañas, los filtros y la lista. La página derecha muestra la canción o la setlist abierta; hasta que abres una dice «Toca una canción para escucharla, abrir la letra o editarla.»" },
             { devices: ["duoLaptop"], text: "La tarjeta **Repertorio de la banda** pasa a la mitad de arriba (la pantalla), y las listas se quedan en la mitad de abajo." },
           ],
@@ -285,7 +285,7 @@ const music: AreaText = {
           type: "steps",
           title: "Ábrelo y llénalo",
           items: [
-            "En el repertorio, toca **Mis canciones** junto al nombre de la banda, arriba. También está en **Solo tú**, en la página **Banda**.",
+            "En el repertorio, toca **Mis canciones** junto al nombre de la banda, arriba. En una tablet en horizontal y en un ordenador, toca primero el nombre de arriba y luego **Mis canciones**. También está en **Solo tú**, en la página **Banda**.",
             "Toca **Añadir canción** para escribir una nueva: consulta [[add-a-song]].",
             "Para traer canciones de una banda, toca **Traer de una banda** (después está en **Opciones**). Elige la banda, marca las canciones o elige una setlist entera y tráelas. Una canción que ya tienes lo dice y se queda como está.",
             "Desde una canción de una banda, toca **Opciones** y luego **Crear mi versión**.",

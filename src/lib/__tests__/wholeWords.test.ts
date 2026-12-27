@@ -45,6 +45,16 @@ describe('a title at the phone’s larger text', () => {
     expect(12 * (written(h) / 0.9) * SCALE * 0.7).toBeGreaterThan(LINE);
   });
 
+  it('tabs that make their own room keep their size: one word was half the size of the others', () => {
+    const h = title('Superstition');
+    const row = document.createElement('div');
+    row.setAttribute('data-fits-itself', 'true');
+    document.body.append(row);
+    row.append(h);
+    stop = installWholeWords(SCALE);
+    expect(written(h)).toBe(20);
+  });
+
   it('words that fit are left as drawn', () => {
     const h = title('Harbor Lights');
     stop = installWholeWords(SCALE);

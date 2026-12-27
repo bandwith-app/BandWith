@@ -25,7 +25,7 @@ export const SongOwnerRow: React.FC<{ name: string }> = ({ name }) => (
   </div>
 );
 const row = 'w-full min-h-16 flex items-center gap-3 px-4 py-3 rounded-[24px] text-left active:scale-[0.99] transition-transform';
-const look = (on: boolean) => cn(row, on ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground');
+const look = (on: boolean) => cn(row, on ? 'bw-row-open' : 'bg-card text-card-foreground');
 
 const RowEnd: React.FC<{ song: Song; open: boolean }> = ({ song, open }) => (
   <>
@@ -36,7 +36,7 @@ const RowEnd: React.FC<{ song: Song; open: boolean }> = ({ song, open }) => (
 
 /** A song listed under a place that isn't the one on screen: with its band's mark and name, or `where` it stands. */
 export const PlaceSongRow: React.FC<{ song: Song; band?: string; mark?: BandMark; where?: React.ReactNode; open?: boolean; onOpen: () => void }> = ({ song, band, mark, where, open = false, onOpen }) => (
-  <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
+  <button type="button" data-testid="rep-other-row" data-hub-row aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
     <SongWords title={song.title} artist={song.artist} songKey={song.key} on={open} where={where ?? (band && <SongPlace name={band} icon={mark && <BandDot color={mark.color} />} songKey={song.key} />)} />
     <RowEnd song={song} open={open} />
   </button>
@@ -52,7 +52,7 @@ const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => s
       : <SongPlace key={s.id} name={t('Only you')} icon={<Lock className="w-3.5 h-3.5 shrink-0" aria-hidden />} songKey={key} />;
   });
   return (
-    <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
+    <button type="button" data-testid="rep-other-row" data-hub-row aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
       <SongWords title={song.title} artist={song.artist} on={open} where={where} />
       <RowEnd song={song} open={open} />
     </button>
@@ -107,7 +107,7 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
           })}
           {setlists.map((s) => (
             <li key={s.id}>
-              <button type="button" aria-current={s.id === openId ? 'true' : undefined} onClick={() => onOpen({ kind: 'setlist', id: s.id }, s.band_id!)} className={look(s.id === openId)}>
+              <button type="button" data-hub-row aria-current={s.id === openId ? 'true' : undefined} onClick={() => onOpen({ kind: 'setlist', id: s.id }, s.band_id!)} className={look(s.id === openId)}>
                 <span className="w-11 h-11 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0">
                   <ListMusic className="w-5 h-5" aria-hidden />
                 </span>

@@ -369,7 +369,7 @@ const gigs: AreaText = {
             "Tippe auf **Gig erstellen** oder auf **Entwurf speichern**, um später weiterzumachen.",
           ],
         },
-        { type: "p", text: "**Gig erstellen** braucht nur ein Datum. Im Querformat bilden die Zeilen, die Extras und die Vorschau drei Spalten; im Hochformat steht die Vorschau neben den Zeilen." },
+        { type: "p", text: "**Gig erstellen** braucht nur ein Datum. Die Vorschau bleibt neben den Zeilen im Blick, mit **Gig erstellen** darunter." },
         { type: "note", tone: "tip", text: "Mit **Rider & Bühne** bereitest du Bühnenplan und Rider vor, bevor es den Gig gibt. Beides wird mit dem Gig gespeichert, sobald du ihn erstellst. Siehe [[rider-and-stage]]." },
       ],
     },

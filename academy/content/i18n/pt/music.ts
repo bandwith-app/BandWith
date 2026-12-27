@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Na horizontal, uma coluna à esquerda tem a busca, **Músicas** e **Setlists**, os filtros por status e **Adicionar música**; a música ou a setlist aberta fica ao lado da lista. Na vertical, as músicas são uma tabela com **Tom**, **Andamento**, **Status** e **Duração**, e a música aberta desliza por cima." },
+            { devices: ["tablet"], text: "Na horizontal, uma coluna à esquerda tem a busca, **Músicas** e **Setlists**, os filtros por status e **Adicionar música**; uma música ou uma setlist fica sempre aberta ao lado da lista, primeiro a música que você está aprendendo. Na vertical, as músicas são uma tabela com **Tom**, **Andamento**, **Status** e **Duração**, e a música aberta desliza por cima." },
             { devices: ["duoBook", "duoLand"], text: "O Repertório é a página da esquerda: o cabeçalho, a busca com **Adicionar música** ao lado, as abas, os filtros e a lista. A página da direita mostra a música ou a setlist aberta; até você abrir uma, ela diz “Toque em uma música para ouvi-la, abrir a letra ou editá-la.”" },
             { devices: ["duoLaptop"], text: "O cartão **Repertório da banda** vai para a metade de cima (o Display), e as listas ficam na metade de baixo." },
           ],
@@ -290,7 +290,7 @@ const music: AreaText = {
           type: "steps",
           title: "Abrir e preencher",
           items: [
-            "No repertório, toque em **Minhas músicas** ao lado do nome da banda, no alto. Também fica em **Só você**, na página **Banda**.",
+            "No repertório, toque em **Minhas músicas** ao lado do nome da banda, no alto. Em um tablet na horizontal e no computador, toque primeiro no nome no alto e depois em **Minhas músicas**. Também fica em **Só você**, na página **Banda**.",
             "Toque em **Adicionar música** para escrever uma nova: veja [[add-a-song]].",
             "Para trazer músicas de uma banda, toque em **Trazer de uma banda** (depois fica em **Opções**). Escolha a banda, marque as músicas ou uma setlist inteiro e traga. Uma música que você já tem avisa e fica como está.",
             "Em uma música de uma banda, toque em **Opções** e depois em **Criar minha versão**.",

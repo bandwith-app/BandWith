@@ -103,12 +103,14 @@ export const insetPx = (name: string) => {
 export const AnchoredMenu: React.FC<{
   /** The menu's id: the button that opens it says aria-controls={id}. */
   id?: string;
+  /** What its choices are about, read out first. */
+  label?: string;
   /** The button that opened the menu. */
   anchor: HTMLElement | null;
   onClose: () => void;
   className?: string;
   children: React.ReactNode;
-}> = ({ id, anchor, onClose, className, children }) => {
+}> = ({ id, label, anchor, onClose, className, children }) => {
   const ref = React.useRef<HTMLDivElement | null>(null);
   const [place, setPlace] = React.useState<(MenuPlace & { scrolls: boolean }) | null>(null);
   const closeRef = React.useRef(onClose);
@@ -152,6 +154,20 @@ export const AnchoredMenu: React.FC<{
     };
   }, [measure]);
 
+  // Its choice in force, or its first, has the focus as soon as the menu is seen: until then (a frame or two
+  // after it has its place) nothing in it can take it.
+  React.useEffect(() => {
+    let [frame, tries] = [0, 0];
+    const enter = () => {
+      const el = ref.current;
+      if (!el || el.contains(document.activeElement)) return;
+      (el.querySelector<HTMLElement>('[aria-checked="true"]') ?? el.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)'))?.focus({ preventScroll: true });
+      if (!el.contains(document.activeElement) && (tries += 1) < 20) frame = requestAnimationFrame(enter);
+    };
+    enter();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   if (typeof document === 'undefined') return null;
   return createPortal(
     <>
@@ -179,6 +195,7 @@ export const AnchoredMenu: React.FC<{
         exit={{ opacity: 0 }}
         transition={{ duration: 0.12 }}
         role="menu"
+        aria-label={label}
         data-menu-up={place?.up ? '' : undefined}
         className={cn('fixed z-[192]', place?.scrolls && 'overflow-y-auto overscroll-contain', className)}
         style={
@@ -253,3 +270,25 @@ export const RowMenu: React.FC<{
     </>
   );
 };
+
+/** A filter menu's choices, one in force: the arrows, Home and End go through them, Tab leaves. */
+export function MenuChoices({ onTab, children }: { onTab: () => void; children: React.ReactNode }) {
+  const list = React.useRef<HTMLDivElement>(null);
+  const items = () => Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? []);
+  return (
+    <div
+      ref={list}
+      onKeyDown={(e) => {
+        if (e.key === 'Tab') return onTab();
+        const all = items();
+        const now = all.indexOf(document.activeElement as HTMLElement);
+        const to = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: all.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        all[(to + all.length) % all.length]?.focus();
+      }}
+    >
+      {children}
+    </div>
+  );
+}

@@ -729,7 +729,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, les onglets **Tout**, **Contrats** et **Fiches techniques** avec leur compteur, les trois totaux et **Nouveau contrat** en bas. Le document que tu touches s’ouvre à côté de la liste et sa ligne est surlignée, avec une coche. En portrait, les onglets sont en haut, les totaux au-dessus de la liste et le document glisse sur la liste depuis la droite." },
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, les onglets **Tout**, **Contrats** et **Fiches techniques** avec leur compteur, les trois totaux et **Nouveau contrat** en bas. Un document est toujours ouvert à côté de la liste, d’abord celui qui t’attend, et sa ligne est surlignée, avec une coche. En portrait, les onglets sont en haut, les totaux au-dessus de la liste et le document glisse sur la liste depuis la droite." },
             { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et **Nouveau contrat** à côté. Le document que tu touches s’ouvre sur la page de droite." },
             { devices: ["duoLaptop"], text: "En position ordinateur, les trois totaux sont sur la moitié haute." },
           ],

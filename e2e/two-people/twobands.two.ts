@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { escapeRe, openEvent, eventDetail } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
-import { editOpenSong, openRepertoire, openSong, openSongOptions, saveSongSection, songEditor, songPage } from '../support/songs';
+import { editOpenSong, openRepertoire, openSong, openSongOptions, pickPlace, saveSongSection, songEditor, songPage } from '../support/songs';
 import { answerOn, sees, turnRow } from './sees';
 import { BAND, BAND_ID, asToni, diary, notices, onServer, person, sql, type Person } from './people';
 
@@ -33,13 +33,10 @@ async function toBand(p: Person, name: string) {
   await expect(header(p)).toContainText(new RegExp(escapeRe(name), 'i'), { timeout: 20_000 });
   await p.settle();
 }
-/** Repertoire opens on the band the app is on; All, My songs and each band are chips in one row. */
+/** Repertoire opens on the band the app is on; All, My songs and each band are one tap away (pickPlace). */
 const songsOf = async (p: Person, whose: string) => {
   await openRepertoire(p);
-  const half = p.page.getByRole('tablist', { name: p.t('Whose songs') }).filter({ visible: true }).first().getByRole('tab', { name: new RegExp(escapeRe(whose), 'i') });
-  if ((await half.getAttribute('aria-selected')) !== 'true') await half.click();
-  await expect(half).toHaveAttribute('aria-selected', 'true');
-  await p.settle();
+  await pickPlace(p, whose);
 };
 
 test('one person, two bands, two devices', async () => {

@@ -3935,6 +3935,7 @@ const dict: Dictionary = {
   // Calendar band filter
   "All bands": "Todas as bandas",
   "Filter by band": "Filtrar por banda",
+  "Filter by payment": "Filtrar por pagamento",
   "Filter by type": "Filtrar por tipo",
   "{count} gig": "{count} show",
   "{count} gigs": "{count} shows",
@@ -5932,7 +5933,6 @@ const dict: Dictionary = {
   "Title · artist": "Título · artista",
   "Filter": "Filtro",
   "Filter by status": "Filtrar por estado",
-  "Songs · A–Z": "Músicas · A–Z",
   "Tap a song to play it, open its lyrics or edit it.": "Toque em uma música para ouvi-la, abrir a letra ou editá-la.",
   "Pick a setlist to edit it here.": "Escolha uma setlist para editá-la aqui.",
   // Part U · U2.4 the song page
@@ -8450,6 +8450,7 @@ const dict: Dictionary = {
   "Hold a line or a bar to play from there or write a note. Only you see your notes.": "Segure uma linha ou um compasso para tocar dali ou escrever uma nota. Só você vê suas notas.",
   "Open the song": "Abrir a música",
   "Show the chords": "Mostrar os acordes",
+  "More|filters": "Mais",
   "More|song": "Mais",
   "Change|status": "Mudar",
   "Everyone in the band": "Toda a banda",

@@ -378,7 +378,7 @@ const gigs: AreaModule = {
             'Tap **Create gig**, or **Save draft** to finish later.',
           ],
         },
-        { type: 'p', text: '**Create gig** only needs a date. In landscape the rows, what you add and the preview are three columns; in portrait the preview is beside the rows.' },
+        { type: 'p', text: '**Create gig** only needs a date. The preview stays in sight beside the rows, with **Create gig** under it.' },
         { type: 'note', tone: 'tip', text: '**Rider & stage** lets you prepare the stage plot and the rider before the gig exists. They are saved with the gig when you create it. See [[rider-and-stage]].' },
       ],
     },

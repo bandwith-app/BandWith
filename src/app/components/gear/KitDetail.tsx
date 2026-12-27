@@ -6,10 +6,11 @@
  * open, beside the list on tablets.
  */
 import React from 'react';
+import { besideList, paneMotion } from '@/lib/restingPane';
 import { motion } from 'motion/react';
 import { AlertCircle, ArrowUpRight, Calendar, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { DotText, PillButton, ScreenHeader } from '@/app/components/bw';
+import { DotText, PaneHead, PillButton, ScreenHeader } from '@/app/components/bw';
 import type { InventoryItem } from '@/lib/services/inventory';
 import { attentionItems, type GearKit, type KitSummary } from '@/lib/gearKits';
 import { useT } from '@/lib/i18n';
@@ -38,7 +39,8 @@ export const KitDetail: React.FC<{
   kit: GearKit;
   summary: KitSummary;
   canEdit: boolean;
-  onBack: () => void;
+  /** None beside the list on two columns: there is nothing to go back to. */
+  onBack?: () => void;
   onEdit: () => void;
   onUseForGig: () => void;
   onOpenGig?: (eventId: string) => void;
@@ -69,10 +71,8 @@ export const KitDetail: React.FC<{
 
   return (
     <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.28, ease: 'easeOut' }}
+      {...paneMotion(!onBack)}
+      {...besideList(!onBack)}
       ref={pageRef}
       tabIndex={-1}
       className="bw-pane-detail fixed inset-0 z-[100] bg-background text-foreground flex flex-col outline-none"
@@ -81,9 +81,10 @@ export const KitDetail: React.FC<{
       aria-label={kit.name}
     >
       <div className="bw-fold-form flex-1 overflow-y-auto">
+        {!onBack && <PaneHead title={kit.name} facts={t('Gear kit')} />}
         {/* On the Duo in Laptop pose the name and the count hold the Display, the rest scrolls on the Deck: no row across the fold. */}
         <div className="bg-background">
-          <ScreenHeader pane onBack={onBack} backLabel={t('Back to kits')} overline={t('Gear kit')} title={kit.name} titleSize="h1" />
+          {onBack && <ScreenHeader pane onBack={onBack} backLabel={t('Back to kits')} overline={t('Gear kit')} title={kit.name} titleSize="h1" />}
           <div className="px-4 pt-4 max-w-2xl mx-auto w-full">
             <Count items={summary.total} ready={summary.ready} cases={summary.cases} />
           </div>
@@ -135,7 +136,7 @@ export const KitDetail: React.FC<{
       </div>
 
       {canEdit && (
-        <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <div className="bw-pane-col shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="flex flex-wrap gap-3 max-w-2xl mx-auto w-full">
             <PillButton variant="outline" icon={<Pencil className="w-4 h-4" />} onClick={onEdit} className={cn(PILL_WRAPS, 'flex-1 min-w-fit')}>
               {t('Edit')}

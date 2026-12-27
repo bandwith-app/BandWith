@@ -8,6 +8,7 @@ export { BandDot, type BandDotProps } from './BandDot';
 export { BrandMark, BrandLockup, BrandWordmark } from './BrandMark';
 export { PillButton, BackButton, Kicker, PillField, OrDivider, FormError, AuthScreen, Selector } from './Form';
 export { HeaderAction, IconButton, NavBackButton, Tag, ScreenHeader, SearchField, Card, ListRow, BwSheet, type TagStyle, type IconButtonStyle } from './Screen';
+export { PaneHead } from './PaneHead';
 export { ContextLine, SectionBack, type ContextTone } from './Screen';
 export { ActionSheet, OptionsSheet, OptionsButton, FormSheet, ConfirmSheet, FullScreenSheet, useConfirm, type SheetAction } from './Sheets';
 export { BottomAction, type BottomActionProps } from './BottomAction';
