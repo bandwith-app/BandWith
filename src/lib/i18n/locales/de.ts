@@ -9490,6 +9490,8 @@ const dict: Dictionary = {
   "Use that count": "Dieses Einzählen nehmen",
   "All of this goes with the song when you save.": "Das alles geht mit dem Song, wenn du speicherst.",
   "Short change at {time}: {bpm} BPM": "Kurzer Wechsel bei {time}: {bpm} BPM",
+  "That is already the tempo there. A change needs at least {n} BPM more or less.": "Das ist dort schon das Tempo. Ein Wechsel braucht mindestens {n} BPM mehr oder weniger.",
+  "From {time} it already goes at {bpm}. A change needs at least {n} BPM more or less.": "Ab {time} sind es schon {bpm}. Ein Wechsel braucht mindestens {n} BPM mehr oder weniger.",
   "Steady: the same tempo all through.": "Gleichmäßig: durchgehend dasselbe Tempo.",
   "None yet. Find the tempo and the app writes them here.": "Noch keine. Lass das Tempo finden, dann stehen sie hier.",
   "None: the song goes at one tempo.": "Keine: Der Song hat ein einziges Tempo.",

@@ -5,7 +5,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { clockFileText, clockFromClick, clockFromMidi, type ClockFile } from '@/lib/clockFiles';
-import { changesText, minutes, shortChanges, withChange, withLine, withoutLine, withoutShort, type TempoLine } from '@/lib/songClock';
+import { changesText, joins, leastChange, minutes, shortChanges, withChange, withLine, withoutLine, withoutShort, type TempoLine } from '@/lib/songClock';
 import { parseDurationText } from '@/lib/songFields';
 import { listenPlan } from '@/lib/songSound';
 import { MAX_BPM, MIN_BPM } from '@/lib/tempo';
@@ -26,6 +26,24 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
   const [busy, setBusy] = React.useState<string | null>(null);
   const [note, setNote] = React.useState<string | null>(null);
   const set = (segments: typeof time.segments) => clock.setTime({ ...time, segments, source: segments.length ? time.source : 'tap' });
+
+  const edited = (i: number, at: number, value: number) => withLine(time.segments, lines, i, { ...(i && at !== lines[i].at ? { at } : {}), ...(value !== lines[i].bpm ? { bpm: value } : {}) });
+  const added = (at: number, value: number) => withChange(time.segments, lines, bpm ?? value, at, value);
+  /** A tempo the list would join to the one beside it is not a change: said before it is written. */
+  const tooNear = (i: number | null, at: number, value: number): string | undefined => {
+    if (i != null && value === lines[i].bpm) return undefined;
+    const start = i === 0 ? lines[0].at : at;
+    const others = lines.filter((_, k) => k !== i);
+    const before = i === 0 ? undefined : (others.filter((l) => l.at < at).pop() ?? (bpm != null ? { at: 0, bpm } : undefined));
+    const after = others.find((l) => l.at > start);
+    const side = (v: number) => joins(i == null ? added(at, v) : edited(i, at, v), time.bar1 ?? 0, start, v, { before: before?.bpm, after: after?.bpm });
+    const is = side(value);
+    if (!is) return undefined;
+    const n = leastChange((is === 'before' ? before : after)?.bpm ?? value, (v) => side(v) === is);
+    return is === 'after' && after
+      ? t('From {time} it already goes at {bpm}. A change needs at least {n} BPM more or less.', { time: minutes(after.at), bpm: after.bpm, n })
+      : t('That is already the tempo there. A change needs at least {n} BPM more or less.', { n });
+  };
 
   const picker = React.useRef<HTMLInputElement>(null);
   const kind = React.useRef<'click' | 'midi'>('click');
@@ -60,12 +78,12 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
                   at={i ? l.at : null}
                   bpm={l.bpm}
                   limits={[lines[i - 1]?.at ?? -1, lines[i + 1]?.at ?? Infinity]}
+                  tooNear={(at, value) => tooNear(i, at, value)}
                   onCancel={() => setOpen(null)}
                   onDone={(at, value) => {
                     setOpen(null);
-                    const to = { ...(i && at !== l.at ? { at } : {}), ...(value !== l.bpm ? { bpm: value } : {}) };
-                    if (!Object.keys(to).length) return;
-                    const segments = withLine(time.segments, lines, i, to);
+                    if (value === l.bpm && (!i || at === l.at)) return;
+                    const segments = edited(i, at, value);
                     // The song's BPM is the one it starts with.
                     if (!i && value !== l.bpm) clock.use(value, { ...time, segments });
                     else set(segments);
@@ -105,7 +123,7 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
                 onClick={() => {
                   haptic.tap();
                   setOpen(null);
-                  set(withoutShort(time.segments, lines, c));
+                  set(withoutShort(time.segments, lines, c, time.bar1 ?? 0));
                 }}
               />
             </li>
@@ -123,9 +141,10 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
             at={Math.round(sound.at() ?? 0)}
             bpm={null}
             limits={[-1, Infinity]}
+            tooNear={(at, value) => tooNear(null, at, value)}
             onCancel={() => setOpen(null)}
             onDone={(at, value) => {
-              set(withChange(time.segments, lines, bpm ?? value, at, value));
+              set(added(at, value));
               setOpen(null);
             }}
           />
@@ -191,7 +210,7 @@ const LineRow: React.FC<{ line: TempoLine; first: boolean; onEdit: () => void; o
 };
 
 /** When it changes, and to what. */
-const ChangeForm: React.FC<{ at: number | null; bpm: number | null; limits: [number, number]; onDone: (at: number, bpm: number) => void; onCancel: () => void }> = ({ at, bpm, limits, onDone, onCancel }) => {
+const ChangeForm: React.FC<{ at: number | null; bpm: number | null; limits: [number, number]; tooNear: (at: number, bpm: number) => string | undefined; onDone: (at: number, bpm: number) => void; onCancel: () => void }> = ({ at, bpm, limits, tooNear, onDone, onCancel }) => {
   const t = useT();
   const [from, setFrom] = React.useState(at ? minutes(at) : '');
   const [value, setValue] = React.useState(bpm ? String(bpm) : '');
@@ -202,9 +221,10 @@ const ChangeForm: React.FC<{ at: number | null; bpm: number | null; limits: [num
   const n = Number(value);
   const okBpm = n >= MIN_BPM && n <= MAX_BPM;
   const okAt = at == null || (ms != null && ms > Math.max(0, limits[0]) && ms < limits[1]);
+  const near = asked && okAt && okBpm ? tooNear(ms ?? 0, n) : undefined;
   const done = () => {
     setAsked(true);
-    if (okAt && okBpm) onDone(ms ?? 0, n);
+    if (okAt && okBpm && !tooNear(ms ?? 0, n)) onDone(ms ?? 0, n);
   };
   return (
     <form
@@ -217,7 +237,7 @@ const ChangeForm: React.FC<{ at: number | null; bpm: number | null; limits: [num
     >
       <div className="flex flex-wrap gap-3 items-end">
         {at != null && <PillField className="flex-1 min-w-[8rem]" label={t('From minute')} aria-label={t('From minute (minutes:seconds)')} value={from} placeholder="1:32" inputMode="numeric" autoFocus onChange={(e) => setFrom(e.target.value)} error={asked && !okAt ? t('Write a time like 1:32, between the lines around it.') : undefined} />}
-        <PillField className="flex-1 min-w-[6rem]" label="BPM" value={value} placeholder="120" inputMode="numeric" autoFocus={at == null} onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 3))} error={asked && !okBpm ? t('Between {a} and {b}.', { a: MIN_BPM, b: MAX_BPM }) : undefined} />
+        <PillField className="flex-1 min-w-[6rem]" label="BPM" value={value} placeholder="120" inputMode="numeric" autoFocus={at == null} onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 3))} error={asked && !okBpm ? t('Between {a} and {b}.', { a: MIN_BPM, b: MAX_BPM }) : near} />
       </div>
       <span className="flex gap-2">
         <PillButton type="submit" size="md" variant="dark" fullWidth={false}>

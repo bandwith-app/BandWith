@@ -9,7 +9,7 @@ import type { TranslateVars } from '@/lib/i18n';
 import type { ArrangementEntry } from './arrangement';
 import { asLineTiming, type LineTiming } from './lineTiming';
 import type { ClockRow } from './lrc';
-import { audioKey, tempoMapFor, TEMPO_MAX_BPM, TEMPO_MIN_BPM, type TempoMap, type TempoSegment, type TempoSource } from './tempoMap';
+import { audioKey, bpmAt, tempoMapFor, TEMPO_MAX_BPM, TEMPO_MIN_BPM, type TempoMap, type TempoSegment, type TempoSource } from './tempoMap';
 import { bar1For, bar1Marker, type Bar1Marker } from './trackBar1';
 
 export interface RecordingTime {
@@ -112,6 +112,13 @@ function beatIs(segments: readonly TempoSegment[]): number {
   const main = by.find((s) => (left -= s.ms) <= 0)?.bpm ?? 60;
   return 2 ** -Math.floor(Math.log2(main / 45));
 }
+/** Shorter than anything heard: only startsAsSaid writes one. */
+const SPECK_BEATS = 1 / 128;
+/** Also counted half or double since. */
+const isSpeck = (s: TempoSegment, i: number, all: readonly TempoSegment[]) => {
+  const beats = i + 2 < all.length && Number.isInteger(s.at) ? ((all[i + 1].at - s.at) * s.bpm) / 60_000 : 0;
+  return [0.25, 0.5, 1, 2, 4].some((by) => Math.abs(beats / by - SPECK_BEATS) < 0.0004);
+};
 /** Past what a map can say: below 20 (-1), above 400 (1). `at`: at the limits too, where a stop is held (scaledTime). */
 const past = (bpm: number, at = 0) => (bpm < TEMPO_MIN_BPM + at ? -1 : bpm > TEMPO_MAX_BPM - at ? 1 : 0);
 /** Too short to be a tempo of its own. */
@@ -128,17 +135,27 @@ export function tempoLines(segments: readonly TempoSegment[], bar1 = 0): TempoLi
   const beats = (l: { sum: number }) => (l.sum / 60_000) * one;
   const passes = (l: { held: number; sum: number }) => brief(l.held, beats(l)) || past(l.sum / l.held, 0.01) !== 0;
   const settling = (l: (typeof lines)[number], next: { bpm: number }) => beats(l) < SETTLES_BEATS && Math.abs(Math.log(l.bpm / next.bpm)) < 0.1;
-  segments.forEach((s, i) => {
+  segments.forEach((heard, i) => {
     if (end(i) <= bar1 && segments.length > 1 && i < segments.length - 1) return; // only the count-in is before bar 1
+    if (isSpeck(heard, i, segments)) return;
+    let s = heard;
+    let ms = lasts(segments, i);
+    let from = i;
+    // The beat a speck was written in: as it was heard.
+    if (i && isSpeck(segments[i - 1], i - 1, segments)) {
+      const all = ms + s.at - segments[i - 1].at;
+      s = { at: segments[i - 1].at, bpm: (s.bpm * ms + segments[i - 1].bpm * (all - ms)) / all };
+      ms = all;
+      from = i - 1;
+    }
     const last = lines[lines.length - 1];
-    const ms = lasts(segments, i);
     if (last && sameBpm(last.sum / last.held, s.bpm)) {
       last.to = end(i);
       last.count = i - last.from + 1;
       last.own.push(i);
       last.held += ms;
       last.sum += s.bpm * ms;
-    } else lines.push({ at: lines.length ? s.at : Math.max(s.at, 0), to: end(i), bpm: s.bpm, from: i, count: 1, own: [i], held: ms, sum: s.bpm * ms });
+    } else lines.push({ at: lines.length ? s.at : Math.max(s.at, 0), to: end(i), bpm: s.bpm, from, count: i - from + 1, own: [i], held: ms, sum: s.bpm * ms });
   });
   // What doesn't last goes to the line before it (the first one: to the one after), and equal neighbors join.
   const kept: typeof lines = [];
@@ -157,7 +174,14 @@ export function tempoLines(segments: readonly TempoSegment[], bar1 = 0): TempoLi
     } else if (last && (passes(last) || (kept.length === 1 && settling(last, l)))) kept[kept.length - 1] = { ...l, at: last.at, from: last.from, count: l.from + l.count - last.from };
     else kept.push({ ...l });
   }
-  return kept.map(({ held, sum, ...l }) => ({ ...l, bpm: Math.round(sum / held) }));
+  return kept.map(({ held, sum, own, ...l }, k) => {
+    if (k) return { ...l, own, bpm: Math.round(sum / held) };
+    // An opening bit already at the line's tempo is part of it, and so is the count right before it.
+    let first = l.from;
+    while (first > 0 && sameBpm(segments[first - 1].bpm, sum / held)) first--;
+    const opens = segments.flatMap((s, i) => (i >= first && i < own[0] && sameBpm(s.bpm, sum / held) ? [i] : []));
+    return { ...l, own: [...opens, ...own], bpm: Math.round(sum / held) };
+  });
 }
 
 /** A map's segments, and which beat of theirs is at a moment. */
@@ -182,6 +206,45 @@ function counting(segments: readonly TempoSegment[], bar1: number) {
     },
   };
 }
+const tenth = (ms: number) => Math.round(ms * 10) / 10;
+const thousandth = (bpm: number) => Math.round(bpm * 1000) / 1000;
+/**
+ * What the list says first is what is counted in, here and on every phone, which read the tempo at bar 1's very moment:
+ * where the recording opens on another one (a band finding its feet, a breath), the first line's is written there for a
+ * speck of the first beat, and the rest of that beat makes up for it. Every beat stays where it was heard.
+ */
+export function startsAsSaid(time: RecordingTime): RecordingTime {
+  const bar1 = Math.floor(time.bar1 ?? 0);
+  const says = (segments: TempoSegment[]) => tempoLines(segments, time.bar1 ?? 0)[0]?.bpm;
+  const agrees = (segments: TempoSegment[]) => [bar1, Math.ceil(time.bar1 ?? 0)].every((ms) => Math.round(bpmAt(segments, ms) ?? 0) === says(segments));
+  if (!time.segments.length || (agrees(time.segments) && !time.segments.some((s, i, all) => isSpeck(s, i, all) && s.at !== bar1))) return time;
+  // Written before, for a bar 1 that was elsewhere: that beat as it was.
+  const heard: TempoSegment[] = [];
+  for (let i = 0; i < time.segments.length; i++) {
+    const s = time.segments[i];
+    if (!isSpeck(s, i, time.segments)) {
+      if (heard[heard.length - 1]?.bpm !== s.bpm) heard.push(s);
+      continue;
+    }
+    const [rest, then] = time.segments.slice(i + 1, i + 3);
+    const bpm = thousandth(((rest.at - s.at) * s.bpm + (then.at - rest.at) * rest.bpm) / (then.at - s.at));
+    const its = Math.abs(bpm - then.bpm) < 0.01 ? then.bpm : bpm;
+    if (heard[heard.length - 1]?.bpm !== its) heard.push({ at: s.at, bpm: its });
+    i++;
+  }
+  let segments = heard;
+  for (let k = 0; k < 3 && !agrees(segments); k++) {
+    const bpm = says(segments)!;
+    const { beatAt, msAt } = counting(heard, bar1);
+    const from = tenth(bar1 + (SPECK_BEATS * 60_000) / bpm);
+    const to = tenth(msAt(1));
+    const rest = thousandth((beatAt(to) * 60_000 - (from - bar1) * bpm) / (to - from));
+    if (!(to > from) || !(rest > 0) || past(rest)) return { ...time, segments: heard };
+    segments = [...heard.filter((s) => s.at < bar1), { at: bar1, bpm }, { at: from, bpm: rest }, { at: to, bpm: bpmAt(heard, to)! }, ...heard.filter((s) => s.at > to)];
+  }
+  return { ...time, segments };
+}
+
 /** The stretches of a map that, counted `by`, go past what a map can say: from one segment to before another. */
 function stretchesPast(segments: readonly TempoSegment[], by: number) {
   const out: { from: number; to: number; side: number; ms: number; beats: number }[] = [];
@@ -335,7 +398,7 @@ export interface ShortChange {
   from: number;
   count: number;
 }
-/** What the click follows and no line says, from bar 1 on: with the lines, all there is to hear. */
+/** What the click follows and no line says, from bar 1 on, each tempo by itself: with the lines, all there is to hear. */
 export function shortChanges(segments: readonly TempoSegment[], lines: readonly TempoLine[], bar1 = 0): ShortChange[] {
   const said = new Set(lines.flatMap((l) => l.own));
   const out: (ShortChange & { ms: number; sum: number })[] = [];
@@ -343,15 +406,44 @@ export function shortChanges(segments: readonly TempoSegment[], lines: readonly 
     if (said.has(i) || (segments[i + 1]?.at ?? Infinity) <= bar1) return;
     const ms = Math.max(1, lasts(segments, i));
     const last = out[out.length - 1];
-    if (last && last.from + last.count === i) Object.assign(last, { count: last.count + 1, ms: last.ms + ms, sum: last.sum + s.bpm * ms });
+    if (last && last.from + last.count === i && sameBpm(last.sum / last.ms, s.bpm)) Object.assign(last, { count: last.count + 1, ms: last.ms + ms, sum: last.sum + s.bpm * ms });
     else out.push({ at: Math.max(s.at, 0), bpm: s.bpm, from: i, count: 1, ms, sum: s.bpm * ms });
   });
   return out.map(({ ms, sum, ...c }) => ({ ...c, bpm: Math.round(sum / ms) }));
 }
-/** One of them taken away: the line it is in goes on through it. Nothing else moves. */
-export function withoutShort(segments: readonly TempoSegment[], lines: readonly TempoLine[], { from, count }: ShortChange): TempoSegment[] {
+/**
+ * One of them taken away: the line it is in goes on through it, and every beat after it falls where it did. Where the
+ * line's own tempo doesn't end on one, it is a hair faster or slower there, over as many of the line's beats as that
+ * takes to be still its tempo: the ones before it first.
+ */
+export function withoutShort(segments: readonly TempoSegment[], lines: readonly TempoLine[], { from, count }: ShortChange, bar1 = 0): TempoSegment[] {
   const next = segments[from + count];
-  const goesOn = !next || lines.some((l) => l.own.includes(from - 1));
+  if (!next) return segments.slice(0, from);
+  const line = lines.find((l) => from >= l.from && from < l.from + l.count) ?? lines[0];
+  const said = new Set(line.own);
+  const its = segments[line.own.filter((i) => i < from).pop() ?? line.own[0]].bpm;
+  let first = from;
+  while (said.has(first - 1)) first--;
+  let last = from + count;
+  while (said.has(last)) last++;
+  const { beatAt, msAt } = counting(segments, bar1);
+  const starts = Math.max(segments[from].at, bar1);
+  const before = Math.max(0, Math.floor(beatAt(starts) - beatAt(Math.max(segments[first].at, bar1)) + 1e-6));
+  const until = segments[last]?.at ?? Infinity;
+  for (let more = 0; more < 200; more++) {
+    const a = more && before ? tenth(msAt(beatAt(starts) - Math.min(more, before))) : starts;
+    const to = more > before ? tenth(msAt(beatAt(next.at) + more - before)) : next.at;
+    if (to > until || (to > next.at && !said.has(from + count))) break;
+    const beats = beatAt(to) - beatAt(a);
+    const bpm = thousandth(((beats + Math.round((its * (to - a)) / 60_000 - beats)) * 60_000) / (to - a));
+    if (!sameBpm(bpm, its) || past(bpm)) continue;
+    const at = a === starts ? segments[from].at : a;
+    const out = [...segments.filter((s) => s.at < at), { at, bpm }, { at: to, bpm: bpmAt([...segments], to)! }, ...segments.filter((s) => s.at > to)];
+    const mine = out.findIndex((s) => s.at === at);
+    if (tempoLines(out, bar1).some((l) => l.own.includes(mine))) return out.filter((s, i) => !i || s.bpm !== out[i - 1].bpm);
+  }
+  // No room for it in the line: it only goes.
+  const goesOn = said.has(from - 1);
   return [...segments.slice(0, from), ...(goesOn ? [] : [{ ...next, at: segments[from].at }]), ...segments.slice(from + count + (goesOn ? 0 : 1))];
 }
 /** The segments those lines say, without what is hidden in them. */
@@ -371,6 +463,23 @@ export const withoutLine = (segments: readonly TempoSegment[], lines: readonly T
 export function withChange(segments: readonly TempoSegment[], lines: readonly TempoLine[], songBpm: number, at: number, bpm: number): TempoSegment[] {
   const before = segments.length ? saidBy(segments, lines).filter((s) => s.at < at) : at > 0 ? [{ at: 0, bpm: songBpm }] : [];
   return laid(segments, lines, [...before, { at, bpm }, ...saidBy(segments, lines.filter((l) => l.at > at))], at);
+}
+
+/**
+ * A tempo written by hand from `at`, so near the one before it, or after it, that the list and the ear take the two for
+ * one. `beside`: the lines there before and after it, also past a stop.
+ */
+export function joins(segments: readonly TempoSegment[], bar1: number, at: number, bpm: number, beside: { before?: number; after?: number }): 'before' | 'after' | null {
+  const i = segments.findIndex((s) => s.at >= at && s.bpm === bpm);
+  const own = tempoLines(segments, bar1).find((l) => l.own.includes(i))?.own ?? [];
+  const joined = (next: number, line: number | undefined, some: boolean) => own.includes(next) || (some && line != null && sameBpm(line, bpm));
+  return joined(i - 1, beside.before, own[0] < i) ? 'before' : joined(i + 1, beside.after, own[own.length - 1] > i) ? 'after' : null;
+}
+/** How many BPM more or less than `bpm` make a change of its own. `near`: whether that tempo would still be taken for it. */
+export function leastChange(bpm: number, near: (bpm: number) => boolean): number {
+  let n = 1;
+  while (n < 20 && (near(bpm + n) || near(bpm - n))) n++;
+  return n;
 }
 
 /** 83,400 → "1:23". */

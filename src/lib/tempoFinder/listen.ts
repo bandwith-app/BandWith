@@ -122,7 +122,7 @@ const stopped = () => new DOMException('Stopped', 'AbortError');
 function named(found: FoundTempo | null): FoundTempo | null {
   const first = found && tempoLines(found.segments, found.bar1.ms)[0]?.bpm;
   if (!found || !first || first === Math.round(found.bpm)) return found;
-  return { ...found, bpm: first, others: found.others.map((x) => (x * first) / found.bpm) };
+  return { ...found, bpm: first, heard: found.bpm, others: found.others.map((x) => (x * first) / found.bpm) };
 }
 
 /** In a worker; where there is none, in short steps with the screen free in between. Null: no steady beat. */

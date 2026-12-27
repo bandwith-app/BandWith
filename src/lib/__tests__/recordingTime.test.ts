@@ -33,8 +33,8 @@ vi.mock('@/lib/services/songFiles', async (orig) => ({ ...(await orig<object>())
 import { saveSongDraft } from '@/lib/songDraftSave';
 import { changedFields, clockOn, countedWith, draftOf, frontFile, mergeWithTheirs, timesWithFiles, type SongDraft } from '@/lib/songDraft';
 import { keptEditOf } from '@/lib/songEditorDraft';
-import { countedOtherwise, sameBpm, scaledTime, shortChanges, tempoLines, timeKey, timeOf, withChange, withLine, withoutLine, withoutShort, type DraftClock } from '@/lib/songClock';
-import { audioKey, msForBeats, tempoMapFor } from '@/lib/tempoMap';
+import { countedOtherwise, sameBpm, scaledTime, shortChanges, startsAsSaid, tempoLines, timeColumns, timeKey, timeOf, withChange, withLine, withoutLine, withoutShort, type DraftClock } from '@/lib/songClock';
+import { audioKey, bpmAt, firstBarBpm, msForBeats, tempoMapFor } from '@/lib/tempoMap';
 import { tapsPlacedAgain } from '@/lib/lrc';
 import { tappedElsewhere, asLineTiming, lyricsHash } from '@/lib/lineTiming';
 import { msOfTicks } from '@/lib/syncLines';
@@ -98,6 +98,50 @@ describe('changed by hand', () => {
   it('the first change on a song with one BPM keeps it until there', () => {
     expect(withChange([], [], 118, 92_000, 128)).toEqual([{ at: 0, bpm: 118 }, { at: 92_000, bpm: 128 }]);
   });
+  describe('what the list says first is what is counted in', () => {
+    const beats = (segments: { at: number; bpm: number }[], bar1: number) => Array.from({ length: 60 }, (_, n) => msForBeats(segments, bar1, n));
+    /** Songs that open on another tempo than their first line's, and their bar 1. */
+    const opens: [{ at: number; bpm: number }[], number][] = [
+      [[{ at: 300, bpm: 110 }, { at: 2_481.8, bpm: 116 }], 300],
+      [[{ at: 300, bpm: 126 }, { at: 1_728.6, bpm: 116 }], 300.4],
+      [[{ at: 0, bpm: 70 }, { at: 2_571.4, bpm: 120 }], 0],
+      [[{ at: 0, bpm: 30 }, { at: 2_000, bpm: 120 }], 0],
+      [[{ at: 0, bpm: 117.4 }, { at: 30_000, bpm: 118.8 }], 1_022],
+    ];
+    it('on every phone, which read the tempo at bar 1; every beat stays where it was heard', () => {
+      for (const [segments, bar1] of opens) {
+        const time = { segments, source: 'audio' as const, bar1 };
+        const [line] = tempoLines(segments, bar1);
+        const got = startsAsSaid(time);
+        const row = timeColumns(got, 'take.mp3');
+        expect(firstBarBpm({ bpm: line.bpm, tempoMap: row.tempo_map, audio: 'take.mp3', firstDownbeatMs: row.first_downbeat_ms }, { marks: true })).toBe(line.bpm);
+        expect(tempoLines(got.segments, bar1).map((l) => l.bpm)).toEqual(tempoLines(segments, bar1).map((l) => l.bpm));
+        expect(shortChanges(got.segments, tempoLines(got.segments, bar1), bar1)).toHaveLength(shortChanges(segments, tempoLines(segments, bar1), bar1).length);
+        const was = beats(segments, bar1);
+        beats(got.segments, bar1).forEach((ms, n) => expect(Math.abs(ms - was[n]), `${bar1} beat ${n}`).toBeLessThan(1));
+        expect(startsAsSaid(got)).toBe(got);
+      }
+    });
+    it('its first line changed by hand takes the count before bar 1 along', () => {
+      const got = startsAsSaid({ segments: [{ at: 0, bpm: 117.4 }, { at: 30_000, bpm: 118.8 }], source: 'audio', bar1: 1_022 });
+      const slower = withLine(got.segments, tempoLines(got.segments, 1_022), 0, { bpm: 104 });
+      expect(slower.map((s) => s.bpm)).toEqual([104]);
+    });
+    it('bar 1 moved away and back leaves nothing behind', () => {
+      const time = { segments: opens[0][0].map((s) => ({ ...s })), source: 'audio' as const, bar1: 300 };
+      const there = startsAsSaid({ ...startsAsSaid(time), bar1: 845 });
+      expect(Math.round(bpmAt(there.segments, 845)!)).toBe(tempoLines(time.segments, 845)[0].bpm);
+      expect(startsAsSaid({ ...there, bar1: 20_000 }).segments).toEqual(time.segments);
+      expect(startsAsSaid({ ...there, bar1: 300 })).toEqual(startsAsSaid(time));
+    });
+    it('a song that starts as its list says is left alone', () => {
+      for (const segments of [[], [{ at: 0, bpm: 118.2 }], [{ at: 0, bpm: 120 }, { at: 30_000, bpm: 24 }, { at: 35_000, bpm: 120 }]]) {
+        const time = { segments, source: 'click' as const, bar1: 500 };
+        expect(startsAsSaid(time)).toBe(time);
+      }
+    });
+  });
+
   describe('what the list doesn’t say stays', () => {
     /** A beat of the map there: how far the nearest one is (ms). */
     const beatNear = (segments: { at: number; bpm: number }[], ms: number) => {
@@ -157,15 +201,49 @@ describe('changed by hand', () => {
       const moved = withLine(near, tempoLines(near), 1, { at: 87_000 });
       expect(tempoLines(moved).map((l) => l.bpm)).toEqual([120, 140]);
       expect(shortChanges(moved, tempoLines(moved))).toMatchObject([{ at: 87_000, bpm: 90 }]);
-      expect(withoutShort(moved, tempoLines(moved), shortChanges(moved, tempoLines(moved))[0])).toEqual([near[0], near[2]]);
+      const without = withoutShort(moved, tempoLines(moved), shortChanges(moved, tempoLines(moved))[0]);
+      expect(tempoLines(without).map((l) => [l.at, l.bpm])).toEqual([[0, 120], [90_000, 140]]);
+      expect(shortChanges(without, tempoLines(without))).toEqual([]);
     });
     it('the opening too: without it the song starts with its line; the count before bar 1 isn’t one', () => {
       const opens = [{ at: 0, bpm: 126 }, { at: 8_000, bpm: 120 }];
       const [short] = shortChanges(opens, tempoLines(opens));
       expect(short).toMatchObject({ at: 0, bpm: 126 });
-      expect(withoutShort(opens, tempoLines(opens), short)).toEqual([{ at: 0, bpm: 120 }]);
+      const without = withoutShort(opens, tempoLines(opens), short);
+      expect(tempoLines(without).map((l) => [l.at, l.bpm])).toEqual([[0, 120]]);
+      expect(shortChanges(without, tempoLines(without))).toEqual([]);
+      expect(Math.abs(msForBeats(without, 0, 16) - msForBeats(opens, 0, 17))).toBeLessThan(1);
       const count = [{ at: 0, bpm: 60 }, { at: 8_000, bpm: 120 }];
       expect(shortChanges(count, tempoLines(count, 8_000), 8_000)).toEqual([]);
+    });
+    it('taken away, every beat after it stays where it was, wherever it is and however long', () => {
+      for (const [bpm, was, from, ms, bar1] of [[120, 30, 60_000, 3_000, 0], [120, 30, 60_000, 3_200, 700], [97, 41, 33_333, 2_900, 250], [140, 20, 2_000, 5_000, 1_900], [88, 150, 41_000, 3_700, 0], [120, 100, 0, 3_300, 0]]) {
+        const map = [...(from ? [{ at: 0, bpm }] : []), { at: from, bpm: was }, { at: from + ms, bpm }, { at: 100_000, bpm: bpm + 20 }];
+        const lines = tempoLines(map, bar1);
+        const [short, ...more] = shortChanges(map, lines, bar1);
+        expect(more).toEqual([]);
+        const got = withoutShort(map, lines, short, bar1);
+        const name = `${bpm} ${was} ${ms}`;
+        expect(shortChanges(got, tempoLines(got, bar1), bar1), name).toEqual([]);
+        expect(tempoLines(got, bar1).map((l) => [l.at, l.bpm]), name).toEqual([[0, bpm], [100_000, bpm + 20]]);
+        for (let n = 150; n < 400; n += 40) {
+          const at = msForBeats(map, bar1, n);
+          expect(at).toBeGreaterThan(60_000);
+          let near = Infinity;
+          for (let k = n - 40; k < n + 40; k++) near = Math.min(near, Math.abs(msForBeats(got, bar1, k) - at));
+          expect(near, `${name} beat ${n}`).toBeLessThan(2);
+        }
+      }
+    });
+    it('two in a row, at two tempos, are said one by one, and go one by one', () => {
+      const map = [{ at: 0, bpm: 120 }, { at: 30_000, bpm: 90 }, { at: 32_000, bpm: 60 }, { at: 32_800, bpm: 61 }, { at: 34_000, bpm: 120 }];
+      const rows = shortChanges(map, tempoLines(map));
+      expect(rows).toMatchObject([{ at: 30_000, bpm: 90, count: 1 }, { at: 32_000, bpm: 61, count: 2 }]);
+      const one = withoutShort(map, tempoLines(map), rows[1]);
+      expect(shortChanges(one, tempoLines(one))).toMatchObject([{ at: 30_000, bpm: 90 }]);
+      const none = withoutShort(one, tempoLines(one), shortChanges(one, tempoLines(one))[0]);
+      expect(shortChanges(none, tempoLines(none))).toEqual([]);
+      expect(tempoLines(none).map((l) => l.bpm)).toEqual([120]);
     });
     it('a time written by hand inside a stop is taken as written', () => {
       const lines = tempoLines(stop);

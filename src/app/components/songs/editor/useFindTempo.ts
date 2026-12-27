@@ -2,7 +2,7 @@ import React from 'react';
 import { MAX_BPM } from '@/lib/tempo';
 import type { FoundTempo, Known } from '@/lib/tempoFinder/find';
 import { findIn, type NotHeard } from '@/lib/tempoFinder/listen';
-import { sameBpm, sameTime, scaledTime, type RecordingTime } from '@/lib/songClock';
+import { sameBpm, sameTime, scaledTime, startsAsSaid, tempoLines, type RecordingTime } from '@/lib/songClock';
 import { type SongClock } from './useSongClock';
 import type { SongSound } from './useSongSound';
 
@@ -21,7 +21,7 @@ export type Finding =
   /** Written on the song (saved with it). `countIn`: beats counted in the recording. */
   | { is: 'found'; countIn: number; bar1Sure: boolean };
 
-const rounded = (time: RecordingTime): RecordingTime => ({ ...time, bar1: time.bar1 == null ? null : Math.round(time.bar1) });
+const rounded = (time: RecordingTime): RecordingTime => startsAsSaid({ ...time, bar1: time.bar1 == null ? null : Math.round(time.bar1) });
 
 /** "Find the tempo": from the recording to its BPM, bar 1 and changes. What the song has is never replaced without asking. */
 export function useFindTempo(clock: SongClock, sound: SongSound) {
@@ -76,9 +76,14 @@ export function useFindTempo(clock: SongClock, sound: SongSound) {
         time: () =>
           (time ??= (async () => {
             if (bpm === first.bpm) return timeOfFound(first);
-            const again = await findIn(heard, { known: { time: meter.time, bpm } }).catch(() => null);
-            if (again && sameBpm(again.bpm, bpm)) return timeOfFound(again);
-            return rounded({ segments: [{ at: 0, bpm: bpm * notes }], source: 'audio', bar1: first.bar1.ms });
+            // Asked in the finder's own count: `bpm` is the tempo it starts with, maybe not the one most of it goes at.
+            const by = bpm / first.bpm;
+            const its = (first.heard ?? first.bpm) * by;
+            const again = await findIn(heard, { known: { time: meter.time, bpm: its } }).catch(() => null);
+            if (again && sameBpm(again.heard ?? again.bpm, its) && sameBpm(again.bpm, bpm)) return timeOfFound(again);
+            // Not heard that way: the beats there are, counted so.
+            const time = { segments: first.segments, source: 'audio' as const, bar1: first.bar1.ms };
+            return rounded(scaledTime(time, by * notes) ?? { ...time, segments: [{ at: 0, bpm: bpm * notes }] });
           })()),
       };
     };
@@ -99,7 +104,8 @@ export function useFindTempo(clock: SongClock, sound: SongSound) {
   const pick = async (choice: Choice) => {
     const time = await choice.time();
     sound.stop();
-    clock.use(choice.bpm, time);
+    // The song's number and its first line are one.
+    clock.use(tempoLines(time.segments, time.bar1 ?? 0)[0]?.bpm ?? choice.bpm, time);
     setState({ is: 'found', ...heardBar1.current });
   };
 

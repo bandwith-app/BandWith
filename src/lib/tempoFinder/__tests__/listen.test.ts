@@ -101,6 +101,8 @@ describe('finding without a worker', () => {
     const found = (await findIn({ samples: t.x, sampleRate: LISTEN_RATE }))!;
     expect(tempoLines(found.segments, found.bar1.ms).map((l) => l.bpm)).toEqual([104, 107]);
     expect(Math.round(found.bpm)).toBe(104);
+    // What the finder is asked with again: its own count.
+    expect(Math.round(found.heard!)).toBe(107);
   }, 60_000);
 
   it('halves the rate by averaging', () => expect(Array.from(forListening({ samples: Float32Array.of(1, 3, 5, 7), sampleRate: 22050 }).samples)).toEqual([2, 6]));

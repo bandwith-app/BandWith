@@ -23,6 +23,8 @@ export interface Known {
 export interface FoundTempo {
   /** The song's tempo, or the one it starts with when it changes; counted like the app does (the dotted beat in 6/8). */
   bpm: number;
+  /** The tempo most of it goes at, as heard, where `bpm` is its first line's (listen.ts): what the finder is asked with. */
+  heard?: number;
   /** False: it can be counted another way (`others`), the ear decides. */
   sure: boolean;
   /** Other tempos it could be, the likely one first: half, double… */
