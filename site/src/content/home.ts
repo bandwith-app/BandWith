@@ -10,8 +10,8 @@
 import { CHANNELS, MENU, channelUrl } from './features';
 import { DEFINITION, HOME_ANSWERS } from './answers';
 import { PAGES } from './pages';
-import { answerHtml, byIos } from './store';
-import { PADS, PAD_SHOT, PLANS_HOME, ROLE, SIX, SRC, SRC_ON, allAbout, patchRows, planUnit, type Tool } from './homeData';
+import { answerHtml } from './store';
+import { PADS, PAD_LIGHT, PLANS_HOME, ROLE, SIX, SRC, SRC_ON, allAbout, patchRows, padShot, planUnit, type Tool } from './homeData';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** An icon (look3d/app-ui.ts swaps it in: decoration, aria-hidden). */
@@ -35,7 +35,7 @@ export function padsKit() {
   return `<div class="pbox" id="pbox" aria-hidden="true"></div><div class="pads" id="pads" role="group" aria-label="The app">${pads}</div>` +
     `<div class="kd"><h3 id="kh">${esc(first.l)}</h3><p id="kp">${esc(first.d)}</p><a class="btn k" id="ka" href="${channelUrl(CHANNELS.find((c) => c.slug === s0)!)}"><span>${esc(allAbout(n0))}</span>${i('up')}</a><a class="kall" href="/app/">All 11 tools ${i('right')}</a></div>` +
     `<div class="ks"><div class="seg" id="kseg" role="group" aria-label="Screen size"><button type="button" aria-pressed="true">Phone</button><button type="button" aria-pressed="false">Tablet</button><button type="button" aria-pressed="false">Computer</button></div>` +
-    `<div class="kv" id="kv" data-size="0"><div class="dev dmob" style="--top:#313131"><div class="dv"><div class="kw"><div class="sw1"><img src="/shots/${PAD_SHOT[s0]}@phone.webp" alt="${esc(first.n)} in the app" width="780" height="1688" loading="lazy" decoding="async"></div></div></div></div></div></div>`;
+    `<div class="kv" id="kv" data-size="0"><div class="dev dmob" style="--top:${PAD_LIGHT}"><div class="dv"><div class="kw"><div class="sw1"><img src="${padShot(s0, 'phone')}" alt="${esc(first.n)} in the app" width="780" height="1688" loading="lazy" decoding="async"></div></div></div></div></div></div>`;
 }
 
 export function patchRig() {
@@ -64,7 +64,7 @@ const shot20 = (name: string, alt: string) => `<img src="/shots/app/${name}.en.w
 export const homePeek = () => `<section class="peek" id="peek"><div class="in"><div class="s20">${shot20('home', 'The app’s Home on the day of a gig: load-in at 5:00 PM, soundcheck and show times, the address, who is coming, and what waits for you')}</div>` +
   `<div class="pkt"><h2 data-split>Open it on gig day.</h2><p class="lead">When you load in, where to go, who’s coming, what’s still missing. And under it, what waits for you.</p></div></div></section>`;
 
-type Story = { shot: string; alt: string; title: string; line: string; href: string; fine?: [soon: string, live: string] };
+type Story = { shot: string; alt: string; title: string; line: string; href: string; fine?: string };
 /** New in 2.0: the same gig from the yes to the last payment, each step with its screen and the page that explains it. */
 const STORIES: Story[] = [
   { shot: 'quote', title: 'The client says yes from a link.', line: 'No account, no app to install. Your list says whose turn it is: yours or the client’s.', href: '/features/quotes-contracts/',
@@ -75,14 +75,13 @@ const STORIES: Story[] = [
     alt: 'A song in the app with its chords, in My key: A, two semitones up' },
   { shot: 'live', title: 'Every screen on the same line.', line: 'One phone leads, everybody’s follows.', href: '/features/stage/',
     alt: 'Live in the app: the line being sung is lit, the next song is named at the top',
-    fine: ['In the Android app, allow it once and Do Not Disturb turns on with Live. Alarms still ring and, on Android 10 to 14, so do the apps you let through.',
-      // Once the Apple app is in the App Store: it is the one that shows the steps on Apple devices.
-      'Set your phone up once and it goes quiet in Live. The app shows you how. Alarms still ring and, on Android 10 to 14, so do the apps you let through.'] },
+    // True on every device. What each one does about the calls and the other apps is on the Live page, under its questions.
+    fine: 'While Live is on the screen, BandWith’s own notifications wait.' },
   { shot: 'money', title: 'See who’s been paid.', line: 'Mark each player’s pay as sent, and they tap Received. Each one sees only their own.', href: '/features/money/',
     alt: 'The money of a gig in the app: the client has paid, and three of five players have received their pay' },
 ];
 export const homeNew = () => `<section class="newin" id="new" aria-labelledby="new-h"><div class="in"><p class="endk">New in 2.0</p><h2 id="new-h" data-split>One gig, start to finish.</h2>` +
-  `<ol class="st20">${STORIES.map((s) => `<li class="st-${s.shot}"><a href="${s.href}"><div class="stx"><b>${esc(s.title)}</b><span>${esc(s.line)}</span>${i('right')}</div><div class="stp"><div class="s20">${shot20(s.shot, s.alt)}</div></div></a>${s.fine ? `<div class="stf">${byIos(...s.fine)}</div>` : ''}</li>`).join('')}</ol>` +
+  `<ol class="st20">${STORIES.map((s) => `<li class="st-${s.shot}"><a href="${s.href}"><div class="stx"><b>${esc(s.title)}</b><span>${esc(s.line)}</span>${i('right')}</div><div class="stp"><div class="s20">${shot20(s.shot, s.alt)}</div></div></a>${s.fine ? `<div class="stf"><p>${esc(s.fine)}</p></div>` : ''}</li>`).join('')}</ol>` +
   `<p class="also">Also new: <a href="/sheet-music-app/">Sheet music on the song</a> <a href="/guides/transpose-a-song/">A key for Saturday’s singer</a></p></div></section>`;
 
 /**

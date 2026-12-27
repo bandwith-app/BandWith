@@ -248,13 +248,17 @@ describe('finding 10: what the site says about the Apple app follows the ios sto
     // What the app can't silence: Android lets through what the person let through, up to Android 14.
     for (const a of [q.a, q.aLive!]) expect(a).toMatch(/^While Live is on the screen, .*On Android 10 to 14, an app you let through still rings\./);
     const steps = /how to make a Focus|shows you how/;
-    for (const rel of ['index.html', 'features/stage/index.html', 'faq/index.html']) {
+    for (const rel of ['features/stage/index.html', 'faq/index.html']) {
       const html = built(rel), d = new JSDOM(html).window.document;
       const shown = [...d.querySelectorAll('[data-ios]:not([hidden])')].map((e) => e.textContent).join(' ');
       expect(shown, rel).toMatch(STORE_SWITCHES_GUESS.ios ? steps : /In the Android app, allow it once/);
       d.querySelectorAll('[data-ios="live"]').forEach((e) => e.remove());
       expect(d.documentElement.textContent, rel).not.toMatch(STORE_SWITCHES_GUESS.ios ? /^$/ : steps);
     }
+    // The home says one plain sentence, true on every device; what each one does is on the Live page.
+    const live = new JSDOM(built('index.html')).window.document.documentElement.textContent!;
+    expect(live).toContain('While Live is on the screen, BandWith’s own notifications wait.');
+    expect(live).not.toMatch(/Do Not Disturb|nothing interrupts/i);
     const full = llmsFullTxt(['index.html', 'features/stage/index.html', 'faq/index.html'].map((rel) => ({ rel, html: built(rel) })));
     expect(steps.test(full)).toBe(STORE_SWITCHES_GUESS.ios);
   });

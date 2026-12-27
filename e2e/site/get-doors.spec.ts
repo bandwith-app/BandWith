@@ -210,7 +210,7 @@ test.describe('cookie banner on a phone', () => {
       await expect(banner).toHaveClass(/is-in/);
       await page.waitForTimeout(700);
       const box = (await banner.boundingBox())!;
-      expect(box.height, 'banner height').toBeLessThanOrEqual(120);
+      expect(box.height, 'banner height').toBeLessThanOrEqual(76);
       expect(box.x).toBeGreaterThanOrEqual(0);
       expect(box.x + box.width).toBeLessThanOrEqual(PHONE.width);
       const a = (await banner.locator('[data-consent="accept"]').boundingBox())!;
@@ -237,10 +237,10 @@ test.describe('cookie banner on a phone', () => {
     const banner = page.locator('[data-consent-banner]');
     await scrollPastFirstScreen(page); // 12-11: on a computer too the card waits below the first screen
     await expect(banner).toHaveClass(/is-in/);
-    await expect(banner).toContainText('Google Analytics cookies, only if you accept. No ads.');
+    await expect(banner).toContainText('Google Analytics cookies to count visits? No ads.');
     const box = (await banner.boundingBox())!;
-    expect(box.width).toBeLessThanOrEqual(340);
-    expect(box.height).toBeLessThanOrEqual(140);
+    expect(box.width).toBeLessThanOrEqual(440);
+    expect(box.height).toBeLessThanOrEqual(90);
     await context.close();
   });
 

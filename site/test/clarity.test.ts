@@ -73,7 +73,7 @@ describe('the patchbay names its columns and lights what a switch reaches', () =
 describe('the cookie card: small, on every page the same, two gray buttons that weigh the same', () => {
   const css = read('src/styles/lang.css'), card = css.slice(css.indexOf('.cns {'), css.indexOf('@media (prefers-reduced-motion: reduce) { .cns'));
   it('a corner card on a computer, on the home to the right, and the phone’s width on a phone', () => {
-    expect(card).toMatch(/\.cns \{[^}]*width: 330px/);
+    expect(card).toMatch(/\.cns \{[^}]*width: 430px/);
     expect(card).toMatch(/\[data-page="home"\] \.cns, [^{]*\{ left: auto; right: 16px; \}/);
     expect(card).toMatch(/@media \(max-width: 640px\) \{\s*\.cns, \[data-page\] \.cns \{ left: 10px; right: 10px; width: auto;/);
     expect(read('src/look/style.css')).toContain('[data-page="home"] .hero{padding-bottom:calc(18px + var(--cns-room,0px))}');

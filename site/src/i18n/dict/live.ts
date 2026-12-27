@@ -8,9 +8,9 @@ export const LIVE: { it: Dict; es: Dict } = {
   it: {
     // Analytics consent (ui/consent.ts) and its footer link.
     'Cookie consent': 'Consenso ai cookie',
-    'Can we count visits?': 'Possiamo contare le visite?',
-    'Google Analytics cookies, only if you accept. No ads.': 'Cookie di Google Analytics, solo se accetti. Niente pubblicità.',
-    'Privacy policy': 'Informativa privacy',
+    'Google Analytics cookies to count visits?': 'Cookie di Google Analytics per contare le visite?',
+    'No ads.': 'Niente pubblicità.',
+    'Privacy': 'Privacy',
     'Accept': 'Accetta',
     'Reject': 'Rifiuta',
     'Cookie preferences': 'Preferenze cookie',
@@ -18,9 +18,9 @@ export const LIVE: { it: Dict; es: Dict } = {
   es: {
     // Analytics consent (ui/consent.ts) and its footer link.
     'Cookie consent': 'Consentimiento de cookies',
-    'Can we count visits?': '¿Podemos contar las visitas?',
-    'Google Analytics cookies, only if you accept. No ads.': 'Cookies de Google Analytics, solo si aceptas. Sin publicidad.',
-    'Privacy policy': 'Política de privacidad',
+    'Google Analytics cookies to count visits?': '¿Cookies de Google Analytics para contar visitas?',
+    'No ads.': 'Sin anuncios.',
+    'Privacy': 'Privacidad',
     'Accept': 'Aceptar',
     'Reject': 'Rechazar',
     'Cookie preferences': 'Preferencias de cookies',

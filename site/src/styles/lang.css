@@ -69,28 +69,28 @@
 
 /* ── Analytics consent (ui/consent.ts): one small card on every page, two gray buttons of the same size. ── */
 .cns {
-  position: fixed; z-index: 59; left: 16px; bottom: 16px; width: 330px; padding: 14px 16px 16px;
+  position: fixed; z-index: 59; left: 16px; bottom: 16px; width: 430px; padding: 12px 12px 12px 18px;
+  display: flex; align-items: center; gap: 14px;
   border-radius: 24px; background: var(--sheet); color: var(--fg); font-size: 14px; line-height: 1.35;
   border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
   opacity: 0; transform: translateY(16px); transition: opacity .5s var(--ease), transform .6s var(--ease);
 }
 .cns.is-in { opacity: 1; transform: none; }
-.cns__t, .cns__p { display: inline; margin: 0; font: inherit; }
-.cns__t { font-weight: 600; }
-.cns__t::after { content: " "; }
-.cns__p { color: var(--fg-2); }
-.cns__p a { color: var(--fg); }
-.cns__act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-.cns .cns__b { --b: #3d3d3d; --c: #fff; justify-content: center; min-height: 44px; }
+.cns__txt { flex: 1; min-width: 0; margin: 0; color: var(--fg-2); }
+.cns__txt b { font-weight: 600; color: var(--fg); }
+.cns__txt a { color: var(--fg); }
+.cns__act { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cns .cns__b { --b: #3d3d3d; --c: #fff; justify-content: center; min-height: 44px; padding: 0 14px; }
 .cns .cns__b:hover { --b: #4a4a4a; }
 .cns :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 /* On the right where the left has what the visitor came for: the home's words, the Live demo's leading phone,
    the Get page's device picker and first door. */
 [data-page="home"] .cns, [data-page="stage"] .cns, [data-page="get"] .cns { left: auto; right: 16px; }
 @media (max-width: 640px) {
-  .cns, [data-page] .cns { left: 10px; right: 10px; width: auto; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 12px 12px 12px; font-size: 13px; border-radius: 22px; }
-  .cns__act { margin-top: 10px; }
+  .cns, [data-page] .cns { left: 10px; right: 10px; width: auto; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 5px 9px 5px 15px; gap: 10px; font-size: 12.5px; line-height: 16px; border-radius: 26px; }
+  .cns .cns__b { padding: 0 10px; font-size: 12px; }
 }
+@media (max-width: 360px) { .cns, [data-page] .cns { padding: 7px 7px 7px 13px; gap: 8px; font-size: 11.5px; line-height: 14.5px; } .cns .cns__b { padding: 0 8px; } }
 @media (prefers-reduced-motion: reduce) { .cns { transition: opacity .2s; transform: none; } }
 
 .foot__link { padding: 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--fg-2); cursor: pointer; text-align: left; }
