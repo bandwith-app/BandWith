@@ -36,6 +36,16 @@ describe('the pages opened from a link: their style', () => {
     for (const [page, text] of Object.entries({ ...HTML, ...CODE })) expect(text.length, page).toBeGreaterThan(100);
   });
 
+  // Dec 27, Chrome on Android at 200%: while the words were measured the page grew to 351 px, and with it the bar,
+  // whose sum was then left too large for it. Zooming in stays allowed.
+  it('the page is never wider than the phone, and can still be enlarged', () => {
+    for (const [page, text] of Object.entries(HTML)) {
+      const view = text.match(/<meta name="viewport" content="([^"]*)"/)?.[1] ?? '';
+      expect(view, page).toContain('minimum-scale=1');
+      expect(view, page).not.toMatch(/maximum-scale|user-scalable/);
+    }
+  });
+
   it('nothing to read is under 12 px, in the page or in its script', () => {
     const small: string[] = [];
     for (const [page, text] of Object.entries({ ...HTML, ...CODE })) {
@@ -86,6 +96,16 @@ describe('what stays readable on a narrow phone and on paper (Dec 27)', () => {
   it('the last line’s link is the page’s own gray, never the browser’s blue; a poll’s dates stand clear of its button', () => {
     expect(HTML['quote.html']).toMatch(/\.note a \{ color: inherit; \}/);
     expect(HTML['deputy.html']).toMatch(/\.stack \+ \.btn \{ margin-top: 16px; \}/);
+  });
+
+  // Dec 27: browsers print no backgrounds unless asked to, and the white words of the black cards came out pale gray.
+  it('on paper the black cards are black words on white, in all five; the drawing of the stage keeps its marks', () => {
+    for (const [page, text] of Object.entries(HTML)) {
+      const ink = text.slice(text.indexOf('@media print')).match(/\.card\.ink \{ background: #fff; color: #000; --mute: (#[0-9A-F]{6});/i);
+      expect(ink, page).toBeTruthy();
+      expect(contrast(ink![1], '#FFFFFF'), page).toBeGreaterThanOrEqual(7);
+    }
+    expect(HTML['rider.html']).toMatch(/@media print \{[^\n]*\.p, \.pw, \.sp \{ -webkit-print-color-adjust: exact; print-color-adjust: exact; \}/);
   });
 
   it('the rider printed: the line over the contact is seen, on black and on white', () => {

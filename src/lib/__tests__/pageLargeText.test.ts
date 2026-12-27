@@ -28,11 +28,12 @@ describe('the pages a client, a venue or a sub opens from a link', () => {
   });
 
   // Dec 27: "DESCADASTRAR?" stood on two lines at 375 px, broken in the middle.
-  it('at any text size a title keeps its words whole; the rest is only looked at from 130% on', () => {
+  // Dec 27: the balance, 60 px tall, broke inside the number at 375 px: "US$ 3.845," / "37", "3845,37 U" / "S$".
+  it('at any text size a title keeps its words whole, and a sum its number and its currency; the rest is only looked at from 130% on', () => {
     const install = vi.spyOn(whole, 'installWholeWords').mockReturnValue(() => {});
     drawn(20);
     stop = pageLargeText();
-    expect(install).toHaveBeenCalledExactlyOnceWith(1);
+    expect(install).toHaveBeenCalledExactlyOnceWith(1, { also: '.big, .amount, .amt, .totals span, .step b, .actionbar b' });
     stop();
     drawn(40);
     stop = pageLargeText();
@@ -56,12 +57,26 @@ describe('the pages a client, a venue or a sub opens from a link', () => {
   it('a sum is never wider than its card: it goes under its name, and at 200% it is as large as it fits', async () => {
     const quote = (await import(/* @vite-ignore */ FS)).readFileSync('quote.html', 'utf8') as string;
     expect(quote).toMatch(/\.totals \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
-    expect(quote).toMatch(/@media \(max-width: 374px\) \{[^\n]*\.totals \.grand \{ flex-wrap: wrap; row-gap: 0; \}/);
+    expect(quote).toMatch(/^ {2}\.totals \.grand \{[^}]*flex-wrap: wrap/m);
     expect(quote).toMatch(/\.totals div > span:last-child \{[^}]*margin-left: auto/);
     const install = vi.spyOn(whole, 'installWholeWords').mockReturnValue(() => {});
     drawn(40);
     stop = pageLargeText();
-    expect(install).toHaveBeenLastCalledWith(2, { also: expect.stringContaining('.items b, .totals span') });
+    expect(install).toHaveBeenLastCalledWith(2, { also: expect.stringMatching(/^\.big, \.amount, \.amt, \.totals span, \.step b, \.actionbar b, .*\.items b/) });
+    // The price of an item: as wide as its card at the most, and under the name where the name would have no room.
+    expect(quote).toMatch(/\.items li \{[^}]*flex-wrap: wrap/);
+    expect(quote).toMatch(/\.items \.what \{ flex: 1 1 \d+px; \}/);
+    // The bar's sum may not make the bar wider than the page; the sum to copy is a sum too.
+    expect(await css()).toMatch(/\.bw-large-text \.actionbar \.what \{[^}]*min-width: 0;[^}]*max-width: 100%/);
+    expect(PAGES['/src/quote.ts']).toMatch(/copyRow\(dl, 'amount'/);
+    expect(PAGES['/src/quote.ts']).toMatch(/\.\.\.\(\/amount\$\/\.test\(key\) \? \{ class: 'amt' \} : \{\}\)/);
+    // On the narrowest phone a step's state goes under its name: a long sum had 118 px beside "Più avanti".
+    expect(quote).toMatch(/@media \(max-width: 340px\) \{ \.step \{ grid-template-columns: 30px minmax\(0, 1fr\); \}/);
+    // Safari, turned upright: the packages' legend stayed as wide as before in a grid.
+    expect(await css()).toMatch(/\.bw-large-text fieldset\.opts \{\s*display: flex;\s*flex-direction: column;/);
+    // So the price of a package to choose.
+    expect(quote).toMatch(/label\.opt \{ flex-wrap: wrap/);
+    for (const row of ['\\.items', 'label\\.opt']) expect(quote).toMatch(new RegExp(`${row} \\.amt \\{ max-width: 100%; margin-left: auto; \\}`));
   });
 
   it('at the normal text, and up to 120%, the layout is not touched', () => {

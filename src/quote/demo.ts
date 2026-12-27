@@ -104,6 +104,9 @@ export function demoQuoteApi(state: string, brand = '') {
       accepted_name: 'Leo M.',
       accepted_at: ago(60 * 24 * 30),
       balance_at: ago(60),
+      deposit_paid: true,
+      deposit_paid_amount: 1410,
+      deposit_paid_currency: 'USD',
       balance_paid: state === 'balance_paid',
       balance_paid_at: state === 'balance_paid' ? ago(30) : null,
       balance: {

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <title>Quote · BandWith</title>
@@ -73,6 +73,8 @@
   .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   [hidden] { display: none !important; }
   @media (max-width: 374px) { h1 { font-size: 32px; } .card { padding: 24px 18px; } dl { grid-template-columns: 1fr; gap: 2px 0; } dt { padding-top: 0; } dd { margin-bottom: 8px; } }
+  /* On paper: browsers print no backgrounds unless asked to, so a black card is black words on white. */
+  @media print { .card.ink { background: #fff; color: #000; --mute: #333333; --line: rgba(0,0,0,0.3); --bad: #C41414; } }
   /* The system ends. */
   /* 12-20 #127: the quote's conditions (cancellation, how to pay, hotel): long values wrap. */
   dl.cond { margin-top: 12px; }
@@ -107,8 +109,7 @@
   .totals div > span { max-width: 100%; }
   .totals div > span:last-child { margin-left: auto; text-align: right; }
   .totals div { display: flex; justify-content: space-between; gap: 16px; font-size: 17px; line-height: 23px; font-variant-numeric: tabular-nums; }
-  .totals .grand { font-size: 24px; line-height: 30px; font-weight: 700; margin-top: 4px; }
-  @media (max-width: 374px) { .totals .grand { flex-wrap: wrap; row-gap: 0; } }
+  .totals .grand { font-size: 24px; line-height: 30px; font-weight: 700; margin-top: 4px; flex-wrap: wrap; row-gap: 0; }
   .totals s { color: var(--mute); }
   .thread { display: grid; gap: 10px; margin-top: 18px; }
   .msg { max-width: 88%; padding: 12px 16px; border-radius: 20px; font-size: 17px; line-height: 23px; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -180,13 +181,19 @@
   .step small { display: block; margin-top: 2px; font-size: 15px; line-height: 20px; font-weight: 500; color: var(--mute); }
   /* Where each step stands, in words: the one the client is on in black, the others quiet. */
   .step .st { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; font: 500 13px/1 var(--mono); letter-spacing: .02em; text-transform: uppercase; color: var(--mute); }
+  @media (max-width: 340px) { .step { grid-template-columns: 30px minmax(0, 1fr); } .step .n { align-self: start; margin-top: 4px; } .step .st { grid-column: 2; justify-self: start; } }
   .step.now .st { color: #000; font-weight: 700; }
   .step .st svg { display: block; flex: none; }
   .step.now::before { content: ''; position: absolute; left: calc(-1 * var(--pad)); top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--now-bar); }
   .step.done b { color: var(--mute); font-weight: 600; }
-  .items li { align-items: baseline; }
+  /* A price so long that its name would have no room beside it goes under the name. */
+  .items li { align-items: baseline; flex-wrap: wrap; row-gap: 2px; }
   .items .n { flex: none; width: 22px; }
-  .items .what { flex: 1; }
+  .items .what { flex: 1 1 96px; }
+  .items .amt { max-width: 100%; margin-left: auto; }
+  label.opt { flex-wrap: wrap; row-gap: 4px; }
+  label.opt .what { flex: 1 1 96px; }
+  label.opt .amt { max-width: 100%; margin-left: auto; }
   .totals .due { background: var(--hl); color: #000; border-radius: 12px; padding: 6px 10px; margin: 4px -10px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .btn.acc { background: var(--act-bg); color: var(--act-fg); }
   /* The next action in reach (a quote to answer, a balance to pay). Where the sum and its button don't fit side by side

@@ -74,6 +74,14 @@ const words = (v: unknown, key = ''): string[] => {
   return v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => words(x, k)) : [];
 };
 
+/** As 1.1.0's page wrote a sum. */
+const money = (lang: string, n: number) => flat(new Intl.NumberFormat(lang, { style: 'currency', currency: 'USD', maximumFractionDigits: n % 1 ? 2 : 0 }).format(n));
+/** The rows of the sums: each a name and its value. */
+const sums = () => [...document.querySelectorAll('.totals > div')].map((row) => {
+  expect(row.children).toHaveLength(2);
+  return [...row.children].map((x) => flat(x.textContent ?? ''));
+});
+
 describe('a quote sent by 1.1.0', () => {
   const view = (lang: string, quote: Json, over: Json = {}) => {
     const { pay, ...sent } = quote;
@@ -131,6 +139,36 @@ describe('a quote sent by 1.1.0', () => {
     const page = await open('quote', lang, view(lang, full, { ...yes, deposit_paid: true, balance, balance_at: '2026-12-21T15:00:00Z', balance_paid: false }));
     page.has(...words(balance));
     expect(document.querySelector(`a[href="${balance.stripeUrl}"]`)).toBeTruthy();
+    const S = QUOTE_STRINGS[lang];
+    const { total, received, amount } = balance as { total: number; received: { label: string; amount: number }[]; amount: number };
+    expect(received).toHaveLength(2);
+    // The sums, by hand: 5,779.10 − 1,733.73 − 200 = 3,845.37.
+    expect([total, ...received.map((r) => r.amount), amount]).toEqual([5779.1, 1733.73, 200, 3845.37]);
+    const rows = sums();
+    for (const [name, value] of [[S.total, money(lang, total)], ...received.map((r) => [r.label, `−${money(lang, r.amount)}`]), [S.balanceRow, money(lang, amount)]]) {
+      expect(rows.filter(([n]) => n === name), name).toEqual([[name, value]]);
+      expect(rows.filter(([, v]) => v === value), value).toEqual([[name, value]]);
+    }
+    // In this order, at the end: the total, what came in, what is left.
+    expect(rows.slice(-4).map(([n]) => n)).toEqual([S.total, ...received.map((r) => r.label), S.balanceRow]);
+    // And large at the top, as on the row.
+    expect([...document.querySelectorAll('[data-testid="balance-amount"]')].map((x) => flat(x.textContent ?? ''))).toEqual([money(lang, amount)]);
+  });
+
+  it.each(LANGS)('has each sum of the quote on a row of its own, once (%s)', async (lang) => {
+    const q = quotes[lang].full as { subtotal: number; discount: number; net: number; vatLabel: string; vat: number; total: number; deposit: { percent: number; amount: number }; items: { label: string; amount: number }[] };
+    await open('quote', lang, view(lang, q));
+    const S = QUOTE_STRINGS[lang];
+    expect(sums().slice(0, 6)).toEqual([
+      [S.subtotal, money(lang, q.subtotal)],
+      [S.discount, `−${money(lang, q.discount)}`],
+      [S.net, money(lang, q.net)],
+      [q.vatLabel, money(lang, q.vat)],
+      [S.total, money(lang, q.total)],
+      [S.deposit.replace('{percent}', String(q.deposit.percent)), money(lang, q.deposit.amount)],
+    ]);
+    const items = [...document.querySelectorAll('.items > li')].map((li) => [flat(li.querySelector('.what b')?.textContent ?? ''), flat(li.querySelector('.amt')?.textContent ?? '')]);
+    expect(items).toEqual(q.items.map((i) => [i.label, money(lang, i.amount)]));
   });
 });
 
