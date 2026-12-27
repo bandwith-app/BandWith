@@ -4,7 +4,8 @@ import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable 
 import { CSS } from '@dnd-kit/utilities';
 import { IconButton } from '@/app/components/bw/Screen';
 import { ActionSheet, type SheetAction } from '@/app/components/bw/Sheets';
-import { ArrowLeft, ArrowRight, FileMusic, Loader2, Plus, RotateCw, Sun, Trash2 } from '@/app/components/icons';
+import { PillButton } from '@/app/components/bw';
+import { ArrowLeft, ArrowRight, FileMusic, Loader2, Plus, RefreshCw, RotateCw, Sun, Trash2 } from '@/app/components/icons';
 import { PlaceStarts, usePartNames } from '@/app/components/pages/PlaceStarts';
 import { useOnline } from '@/lib/offline/useOnline';
 import { troubleOf, usePageFiles, type FileTrouble } from '@/app/components/pages/usePageFiles';
@@ -74,6 +75,8 @@ export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'l
   const [own, setOwn] = React.useState<{ of: string | File; pages: Page[] } | null>(null);
   const [trouble, setTrouble] = React.useState<FileTrouble | null>(null);
   const [again, setAgain] = React.useState(0);
+  /** Asked for again by hand: the button stays while it opens. */
+  const [retried, setRetried] = React.useState<string | File | null>(null);
   const online = useOnline();
   const asItIs = !!first && !pagesOf(draft) && ready && !paper?.pages;
   React.useEffect(() => {
@@ -267,11 +270,26 @@ export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'l
           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
             <span className="bw-body-lg">{t('Score', { context: 'song' })}</span>
             <span className="bw-body-sm text-muted-foreground">
-              {total ? (total === 1 ? t('1 page') : `${t('{n} pages', { n: total })} · ${t('hold and drag to change the order')}`) : trouble === 'missing' ? (online ? t('Could not open the score. Try again.') : t('Its pages show when you’re online.')) : trouble === 'password' ? t('This PDF has a password. Save a copy without it.') : trouble ? t('Its pages can’t be shown here.') : t('Opening…')}
+              {total ? (total === 1 ? t('1 page') : `${t('{n} pages', { n: total })} · ${t('hold and drag to change the order')}`) : trouble === 'missing' ? (online ? t('Could not open the score.') : t('Its pages show when you’re online.')) : trouble === 'password' ? t('This PDF has a password. Save a copy without it.') : trouble ? t('Its pages can’t be shown here.') : t('Opening…')}
             </span>
           </span>
           <IconButton label={t('Remove the score')} icon={<Trash2 />} variant="ghost" size="sm" onClick={removeAll} />
         </div>
+        {!total && online && (trouble === 'missing' || (!trouble && !!first && retried === first)) && (
+          <PillButton
+            size="md"
+            variant="outline"
+            fullWidth={false}
+            className="self-start ml-4"
+            icon={<RefreshCw className="w-4 h-4" />}
+            onClick={() => {
+              setRetried(first);
+              setAgain((n) => n + 1);
+            }}
+          >
+            {t('Try again')}
+          </PillButton>
+        )}
         {!!total && (
           <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[sideways]} autoScroll={{ threshold: { x: 0.15, y: 0 } }} accessibility={{ announcements, screenReaderInstructions: { draggable: '' } }} onDragStart={() => haptic.tap()} onDragEnd={drop} onDragCancel={() => void (dropped.current = Date.now())}>
             <SortableContext items={pages!.map((p) => p.id)} strategy={horizontalListSortingStrategy}>

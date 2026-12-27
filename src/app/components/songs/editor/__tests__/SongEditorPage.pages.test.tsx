@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 type Row = Record<string, any>;
-const db = vi.hoisted(() => ({ row: {} as Row, writes: [] as Row[], pages: null as Row | null, answer: 'saved' as 'saved' | 'conflict' | 'error', calls: [] as Row[], stored: new Set<string>(), stopAt: 0, uploads: 0 }));
+const db = vi.hoisted(() => ({ row: {} as Row, writes: [] as Row[], pages: null as Row | null, answer: 'saved' as 'saved' | 'conflict' | 'error', calls: [] as Row[], stored: new Set<string>(), stopAt: 0, uploads: 0, noFile: false }));
 vi.mock('@/lib/supabase', () => {
   const from = (table: string) => {
     let fields: Row | null = null;
@@ -34,7 +34,7 @@ vi.mock('@/lib/supabase', () => {
         return { data: { path }, error: db.uploads === db.stopAt ? { message: 'Failed to fetch' } : null };
       },
       remove: async (paths: string[]) => (paths.forEach((p) => db.stored.delete(`${bucket}/${p}`)), { data: [], error: null }),
-      download: async () => ({ data: new Blob(['%PDF-'], { type: 'application/pdf' }), error: null }),
+      download: async () => (db.noFile ? { data: null, error: { message: 'Failed to fetch' } } : { data: new Blob(['%PDF-'], { type: 'application/pdf' }), error: null }),
     }),
   };
   const rpc = async (fn: string, args: Row) => {
@@ -97,7 +97,7 @@ const save = async () => {
 
 beforeEach(() => {
   localStorage.clear();
-  Object.assign(db, { writes: [], pages: null, answer: 'saved', calls: [], stopAt: 0, uploads: 0 });
+  Object.assign(db, { writes: [], pages: null, answer: 'saved', calls: [], stopAt: 0, uploads: 0, noFile: false });
   db.stored.clear();
   resetPages();
   flags.pages = true;
@@ -116,6 +116,20 @@ describe('the pages of a score, in the editor', () => {
     await waitFor(() => expect(pages()).toHaveLength(2));
     expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
     expect(db.calls).toEqual([]);
+  });
+  it('the score that doesn’t open is asked for again with a tap', async () => {
+    db.noFile = true;
+    open({ chart_url: 'sb://song-files/band-1/chart/two.pdf' });
+    const again = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getByText('Could not open the score.')).toBeInTheDocument();
+    fireEvent.click(again);
+    // Still no file: the same button is there, with its focus.
+    await waitFor(() => expect(screen.getByText('Could not open the score.')).toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Try again' })).toBe(again);
+    db.noFile = false;
+    fireEvent.click(again);
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
   it('photos added after the PDF are saved beside the song, whose first file stays the same', async () => {
     open();

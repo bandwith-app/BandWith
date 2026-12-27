@@ -2827,6 +2827,7 @@ const dict: Dictionary = {
   "Could not delete the song": "Impossibile eliminare il brano",
   "Could not update the song": "Impossibile aggiornare il brano",
   "Could not open this song. Check its recording or links.": "Impossibile aprire il brano. Controlla la registrazione o i link.",
+  "Could not open the score.": "Impossibile aprire lo spartito.",
   "Could not open the score. Try again.": "Impossibile aprire lo spartito. Riprova.",
   "All {count} songs are already in your library.": "Tutti i {count} brani sono già nella tua libreria.",
   "Import failed: {error}": "Importazione non riuscita: {error}",

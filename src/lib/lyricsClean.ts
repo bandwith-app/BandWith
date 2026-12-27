@@ -81,6 +81,8 @@ const isSection = (line: string): boolean => /^#{1,6}\s+\S/.test(line) || !!pars
  * that, and nobody sings before "[Verse 1]". `next`: the lines with words after it.
  */
 function isTitleOverSections(line: string, next: string[], title: string, artist: string): boolean {
+  // "Intro" in a song called Intro.
+  if (isSection(line)) return false;
   const t = fold(title);
   const a = fold(artist);
   if (!t || (fold(line) !== t && !(a && fold(line).replace(/^by /, '') === a))) return false;

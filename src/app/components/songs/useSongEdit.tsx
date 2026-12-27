@@ -150,7 +150,8 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
       lengthRead.current = n || null;
       setDraft((d) => (d.durationSeconds !== n && (!d.durationSeconds || d.durationSeconds === was) ? { ...d, durationSeconds: n } : d));
     };
-    if (noRecording && lengthRead.current) put(0);
+    // Another recording, or none: the length of the one before isn't its own, also when this one's can't be read.
+    if (lengthRead.current && (recording || noRecording)) put(0);
     if (!recording || typeof recording.arrayBuffer !== 'function') return;
     let live = true;
     void recording
