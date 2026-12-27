@@ -7162,6 +7162,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             {expandedCard === 'quotes' ? t('Tap a quote to open it here.')
               : showPastEvents ? t('Tap a past event to open it here.')
               // A hub page (members, repertoire…) fills the list side: its details come from there.
+              // (On a tablet or a computer the chat list is one page until one is opened, tablet.css.)
               : activeTab === 'Chat' && !isIdentityOpen && !hubOpen ? t('Tap a chat to read it here.')
               : t('Details open on this side.')}
           </EmptyPane>
@@ -7344,6 +7345,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           }}
           deputyBandCount={deputyBandCount}
           onOpenMyMoney={isSolo ? undefined : () => openMyMoney()}
+          openBeside={myMoney ? 'money' : showPricingModal ? 'pricing' : bandFiles ? 'files' : showEditProfile ? 'profile' : null}
           onOpenMySongs={mySongs ? openMySongs : undefined}
           // Like every other hub page: opened over the hub, so Back returns to it.
           onOpenDeputyGigs={() => runGuarded(() => {

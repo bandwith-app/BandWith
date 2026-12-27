@@ -41,6 +41,18 @@ export interface SegmentedTabsProps<V extends string> {
   className?: string;
 }
 
+/**
+ * A tab out of the row's end isn't seen, and a mouse can't push the row aside: where the words don't fit, they
+ * stand closer, then without their counts. Only then does it scroll.
+ */
+const fitIn = (row: HTMLElement) => {
+  row.removeAttribute('data-tight');
+  for (const step of ['close', 'words']) {
+    if (row.scrollWidth <= row.clientWidth) return;
+    row.setAttribute('data-tight', step);
+  }
+};
+
 export function SegmentedTabs<V extends string>({
   tabs,
   value,
@@ -77,7 +89,10 @@ export function SegmentedTabs<V extends string>({
       else if (right > r.scrollLeft + r.clientWidth) r.scrollLeft = right - r.clientWidth;
     };
     // Also after the row or the word itself changes size (larger text, a longer language).
-    return watchSize([r, el], show);
+    return watchSize([r, el], () => {
+      if (fit) fitIn(r);
+      show();
+    });
   }, [at, fit, tabs.length]);
   const named = tabs.some((x) => x.name);
   // With counts the words differ in length: each has the room it needs ("Items · 16" was cut at 390 px).
@@ -91,7 +106,7 @@ export function SegmentedTabs<V extends string>({
         chips
           ? 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-0.5'
           : 'flex p-1 gap-1 rounded-full bg-foreground/[0.06] border border-border',
-        fit && 'self-start w-fit max-w-full overflow-x-auto scrollbar-hide',
+        fit && 'group/tabs self-start w-fit max-w-full overflow-x-auto scrollbar-hide',
         className,
       )}
     >
@@ -124,6 +139,7 @@ export function SegmentedTabs<V extends string>({
               'min-h-11 inline-flex items-center justify-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap',
               'transition-[background-color,color,transform] active:scale-[var(--press-scale,0.97)]',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
+              fit && 'group-data-[tight]/tabs:px-2.5 group-data-[tight]/tabs:gap-1',
               chips || fit ? 'shrink-0 px-4' : !named ? (counted ? 'flex-auto min-w-0 px-2' : 'flex-1 min-w-0 px-3') : tab.name ? 'flex-auto min-w-0 px-3' : 'flex-auto shrink-0 px-3',
               selected
                 ? 'bg-surface-inverse text-surface-inverse-foreground'
@@ -137,7 +153,7 @@ export function SegmentedTabs<V extends string>({
             <span className={tab.name ? 'whitespace-normal line-clamp-3 [overflow-wrap:anywhere] text-left leading-[1.15]' : 'truncate'}>{tab.label}</span>
             {selected && tab.menu && <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />}
             {tab.count != null && (
-              <span className="opacity-70" aria-hidden={false}>
+              <span className={cn('opacity-70', fit && 'group-data-[tight=words]/tabs:sr-only')} aria-hidden={false}>
                 · {tab.count}
               </span>
             )}

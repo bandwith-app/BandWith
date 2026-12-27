@@ -1,35 +1,32 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
-import { longestWord } from '@/lib/textScale';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { Check } from '@/app/components/icons';
+import { useHubInFront } from '@/lib/restingPane';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { EmptyPane } from './EmptyPane';
 import { SegmentedTabs } from './SegmentedTabs';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
-import { ContextLine, NavBackButton, SearchField, SectionBack, HeadName, useCollapsingHeader, type ContextTone } from './Screen';
+import { ContextLine, NavBackButton, SearchField, HeadName, useCollapsingHeader, type ContextTone } from './Screen';
 
 /**
- * Part U · U1.5 hub shell on a tablet (designs a/17 a/18 a/20 a/21).
+ * Part U · U1.5 hub shell: Members, Repertoire, Gear, Contracts & docs.
  *
- * - Landscape, two panes (`data-bw-hub-shell="rail"`): a rail with the title,
- *   context line, search, vertical tabs with counts, filters, stats and ONE
- *   primary at its foot; the list beside it; the detail beside the list
- *   (a `.bw-pane-detail` the page opens, placed there by tablet.css).
- * - Portrait (`"top"`): the header, tabs across the top, the list full width,
- *   the primary pinned at the bottom; the detail slides over from the right
- *   with the hub dimmed behind it.
+ * - Tablet on its side and computer (`data-bw-hub-shell="rail"`): two columns, always (owner, Dec 27).
+ *   On the left the same page as upright, in the app's own list column (tabletListWidth, so the line
+ *   between the two stands where it does on Home, Calendar, Chat and Band): back, title, tabs, search,
+ *   the list, the one action at its foot. On the right the row that is open, and one is open from the
+ *   start (restingPane.ts): never an empty half, never a third column, and nothing moves when another
+ *   row is tapped. With nothing to open (an empty list) it is one page, with its next step.
+ * - Tablet upright (`"top"`): the same column, as wide as the window; the detail slides over from the
+ *   right with the hub dimmed behind it.
+ * - iPhone Duo book (`"book"`, designs a/19 a/23): the leading page holds the header, search with the
+ *   primary beside it, the tabs and the list; the detail is the trailing page (duo-panes / index.css).
  *
- * - iPhone Duo book (`"book"`, designs a/19 a/23): the leading page holds
- *   the header, search with the primary beside it, the tabs and the list;
- *   the detail is the trailing page (duo-panes / index.css place it).
- *
- * Never more than two columns (12-20 case 2): in landscape, while a detail is
- * open the rail folds away and "← {title}" over the list closes the detail.
- * Another tab closes the detail of the tab before (case 14).
+ * Another tab closes the detail of the tab before (12-20 case 14).
  *
  * Phones, the closed Duo and its laptop pose keep their own layout:
  * `useHubShell()` says whether to use this one.
@@ -38,7 +35,6 @@ import { ContextLine, NavBackButton, SearchField, SectionBack, HeadName, useColl
 export interface HubTab {
   key: string;
   label: string;
-  icon?: React.ReactNode;
   count?: number;
 }
 
@@ -52,34 +48,32 @@ export interface HubLayoutProps {
   backLabel?: string;
   /** Header controls (help, Options). */
   actions?: React.ReactNode;
-  /** Whose the page is, over everything it decides (tabs, search, filters). Not in the rail: it folds away. */
+  /** Whose the page is, over everything it decides (tabs, search, filters). */
   lead?: React.ReactNode;
   search?: { value: string; onChange: (value: string) => void; placeholder: string; /** What it searches, when the placeholder says less. */ label?: string };
   tabs?: HubTab[];
   tab?: string;
   onTab?: (key: string) => void;
-  /** Filters, stats, cards: under the tabs in the rail, above the list in portrait. */
+  /** Filters, stats, cards: above the list. */
   extra?: React.ReactNode;
-  /** The screen's one primary action. */
-  primary?: React.ReactNode;
-  /** A small heading over the list column (landscape). */
-  listLabel?: React.ReactNode;
+  /**
+   * The screen's one action, at the foot of the list. On two columns the next step is on the page
+   * beside, so adding one more is outlined there: one lime button on a page.
+   */
+  primary?: (variant: 'primary' | 'outline') => React.ReactNode;
   /** The list. */
   children: React.ReactNode;
-  /** A detail is open beside the list / over it. */
+  /** A detail is open beside the list / over it. On two columns also the one that opened by itself. */
   detailOpen?: boolean;
+  /** Two columns: the list is still being read, so what opens beside it isn't known yet. */
+  waiting?: boolean;
   onCloseDetail?: () => void;
   /**
    * Another tab closes the open detail first (default). A page whose detail
    * may hold unsaved changes passes false and closes it itself, guarded.
    */
   closeDetailOnTab?: boolean;
-  /**
-   * With the rail folded away (landscape, a detail open): what stays in reach
-   * over the list. `action` sits beside "← {title}", `tools` (search, filters) under it.
-   */
-  folded?: { action?: React.ReactNode; tools?: React.ReactNode };
-  /** Caption of the empty detail column (landscape). */
+  /** Duo book: the sentence on the page beside the list until something is open there. */
   emptyDetail?: React.ReactNode;
   className?: string;
   'data-testid'?: string;
@@ -95,26 +89,16 @@ export function useHubShell(): 'rail' | 'top' | 'book' | null {
   return twoPane && navDock === 'left' ? 'rail' : 'top';
 }
 
-const TabButton: React.FC<{ tab: HubTab; selected: boolean; /** Letters of the longest word of all of them: one size for the column (large-text.css). */ longest: number; onClick: () => void }> = ({ tab, selected, longest, onClick }) => (
-  // Rail tab (a/17): a 52 px row, the selected one inverse with a check.
-  <button
-    type="button"
-    role="tab"
-    aria-selected={selected}
-    onClick={onClick}
-    data-rail-row
-    className={cn(
-      'w-full min-h-[52px] px-4 rounded-[18px] flex items-center gap-3 text-left transition-colors cursor-pointer',
-      'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-      selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-foreground hover:bg-foreground/[0.06]',
-    )}
-  >
-    {tab.icon && <span className="w-5 h-5 shrink-0 flex items-center justify-center [&_svg]:w-5 [&_svg]:h-5" aria-hidden>{tab.icon}</span>}
-    <span data-rail-word style={{ '--longest': longest } as React.CSSProperties} className="flex-1 min-w-0 truncate bw-body-lg">{tab.label}</span>
-    {tab.count !== undefined && <span data-rail-count className="font-mono text-[13px] tabular-nums">{tab.count}</span>}
-    {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-  </button>
-);
+/** Up and Down go from row to row (`data-hub-row`) for a keyboard; Enter opens the row, Tab still goes everywhere. */
+function moveInList(e: React.KeyboardEvent<HTMLElement>) {
+  if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
+  const rows = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[data-hub-row]'));
+  const at = rows.indexOf(e.target as HTMLElement);
+  const to = at < 0 ? undefined : rows[at + (e.key === 'ArrowDown' ? 1 : -1)];
+  if (!to) return;
+  e.preventDefault();
+  to.focus();
+}
 
 export const HubLayout: React.FC<HubLayoutProps> = ({
   title,
@@ -131,12 +115,11 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   onTab,
   extra,
   primary,
-  listLabel,
   children,
   detailOpen = false,
+  waiting = false,
   onCloseDetail,
   closeDetailOnTab = true,
-  folded: whenFolded,
   emptyDetail,
   className,
   'data-testid': testId,
@@ -145,31 +128,24 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const mode = useHubShell() ?? 'top';
   const rail = mode === 'rail';
   const book = mode === 'book';
-  // Landscape with a detail open: list | detail, the rail folded away.
-  const folded = rail && detailOpen;
+  const inFront = useHubInFront();
+  const two = rail && (detailOpen || waiting || inFront);
   const pickTab = (key: string) => {
     if (key !== tab && detailOpen && closeDetailOnTab) onCloseDetail?.();
     onTab?.(key);
   };
 
-  const tabList = tabs && tabs.length > 1 && (rail ? (
-    <div role="tablist" aria-label={title} className="flex flex-col gap-1">
-      {tabs.map((x) => (
-        <TabButton key={x.key} tab={x} longest={longestWord(tabs.map((y) => y.label).join(' '))} selected={x.key === tab} onClick={() => pickTab(x.key)} />
-      ))}
-    </div>
-  ) : (
+  const tabList = tabs && tabs.length > 1 && (
     <SegmentedTabs variant="fit" label={title} value={tab ?? tabs[0].key} onChange={pickTab} tabs={tabs.map((x) => ({ value: x.key, label: x.label, count: x.count }))} />
-  ));
+  );
   const searchField = search && (
     // On the Duo book the search stays on the page beside the primary
     // (a/19, a/23), not in DuoRail.
     <SearchField value={search.value} onChange={search.onChange} placeholder={search.placeholder} label={search.label ?? search.placeholder} shortHint={t('Search')} inline={book} />
   );
-  // The rail is ~210 px on an iPad and the Duo's pages are narrow too: the
-  // title steps down until its longest word fits ("REPERTOIR / E", 11-29).
-  // One column (iPad upright, the Duo's page): the top row stays, and takes the name once the title has gone under it, as on the phone.
-  const { rowRef, titleRef, collapsed } = useCollapsingHeader(!rail);
+  // The title steps down until its longest word fits the column ("REPERTOIR / E", 11-29). The top row
+  // stays, and takes the name once the title has gone under it, as on the phone.
+  const { rowRef, titleRef, collapsed } = useCollapsingHeader(true, mode);
   const titleSize = useWordFit(titleRef, WORD_FIT_STEPS.hub);
   const heading = (
     <div className="flex flex-col gap-2">
@@ -183,7 +159,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const topRow = (
     <div className="flex items-center justify-between gap-3">
       <NavBackButton onClick={onBack} label={backLabel} />
-      {!rail && <HeadName shown={collapsed}>{title}</HeadName>}
+      <HeadName shown={collapsed}>{title}</HeadName>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   );
@@ -214,13 +190,13 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
               // Search with the one primary beside it (a/19 a/23).
               <div data-hub-find className="flex items-center gap-3">
                 {searchField && <div className="flex-1 min-w-0">{searchField}</div>}
-                {primary && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary}</div>}
+                {primary && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary('primary')}</div>}
               </div>
             )}
             {tabList}
             {extra}
           </div>
-          <section aria-label={title} className="bw-hub-list flex-1 flex flex-col gap-3 px-4 pt-4" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)' }}>
+          <section aria-label={title} onKeyDown={moveInList} className="bw-hub-list flex-1 flex flex-col gap-3 px-4 pt-4" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)' }}>
             {children}
           </section>
         </motion.div>
@@ -236,6 +212,27 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     );
   }
 
+  const column = (
+    <>
+      {pinnedRow}
+      <div className="shrink-0 px-4 pt-2 flex flex-col gap-4">
+        {heading}
+        {lead}
+        {tabList}
+        {searchField}
+        {extra}
+      </div>
+      <section aria-label={title} onKeyDown={moveInList} className="bw-hub-list flex-1 flex flex-col gap-3 px-4 pt-4 pb-6">
+        {children}
+      </section>
+      {primary && (
+        <div className="bw-sticky-cta shrink-0 sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          {primary(two ? 'outline' : 'primary')}
+        </div>
+      )}
+    </>
+  );
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -243,98 +240,51 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
       data-bw-hub-shell={mode}
-      data-bw-hub-folded={folded ? '' : undefined}
+      data-bw-hub-alone={rail && !two ? '' : undefined}
       data-testid={testId}
       className={cn(
-        'bw-hub-shell fixed inset-0 z-[70] bg-background text-foreground',
-        rail ? 'flex overflow-hidden' : 'flex flex-col overflow-y-auto overflow-x-hidden',
+        'bw-hub-shell fixed inset-0 z-[70] bg-background text-foreground flex',
+        rail ? 'overflow-hidden' : 'flex-col overflow-y-auto overflow-x-hidden',
         className,
       )}
     >
       {rail ? (
         <>
-          {!folded && (
-          <aside
-            className="bw-hub-rail shrink-0 flex flex-col gap-5 px-5 overflow-y-auto overflow-x-hidden [scrollbar-width:none]"
-            style={{
-              width: 'var(--bw-hub-rail-w)',
-              paddingTop: 'calc(var(--safe-top, 0px) + 12px)',
-              paddingBottom: 'var(--bw-nav-clear)',
-            }}
-          >
-            {topRow}
-            {heading}
-            {searchField}
-            {tabList}
-            {extra}
-            {primary && <div className="mt-auto pt-2">{primary}</div>}
-          </aside>
-          )}
-          <section
-            aria-label={title}
-            className={cn('bw-hub-list shrink-0 flex flex-col gap-3 px-4 overflow-y-auto overflow-x-hidden', !folded && 'border-l border-border')}
-            style={{
-              width: 'var(--bw-hub-list-w)',
-              paddingTop: 'calc(var(--safe-top, 0px) + 20px)',
-              paddingBottom: 'var(--bw-nav-clear)',
-            }}
-          >
-            {folded && onCloseDetail && (
-              <div className="shrink-0 flex items-center justify-between gap-3">
-                <SectionBack label={title} onClick={onCloseDetail} />
-                {whenFolded?.action}
-              </div>
-            )}
-            {/* shrink-0: a long list would squeeze a row that scrolls sideways flat. */}
-            {folded && whenFolded?.tools && <div className="shrink-0 flex flex-col gap-3">{whenFolded.tools}</div>}
-            {listLabel && <div className="bw-label-sm text-muted-foreground px-1">{listLabel}</div>}
-            {children}
-          </section>
-          <div className="bw-hub-detail-slot flex-1 min-w-0 border-l border-border flex" style={{ paddingBottom: 'var(--bw-nav-clear)' }}>
-            {!detailOpen && <EmptyPane>{emptyDetail ?? t('Details open on this side.')}</EmptyPane>}
-          </div>
-        </>
-      ) : (
-        <>
-          {pinnedRow}
-          <div className="px-4 pt-2 flex flex-col gap-4">
-            {heading}
-            {lead}
-            {tabList}
-            {searchField}
-            {extra}
-          </div>
-          <section aria-label={title} className="bw-hub-list flex-1 flex flex-col gap-3 px-4 pt-4 pb-6">
-            {children}
-          </section>
-          {primary && (
-            <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-              {primary}
+          <div className="bw-hub-column shrink-0 flex flex-col overflow-y-auto overflow-x-hidden">{column}</div>
+          {two && (
+            <div className="bw-hub-detail-slot flex-1 min-w-0" aria-hidden>
+              {!detailOpen && !inFront && (
+                <div className="px-4 pt-20">
+                  <SkeletonRows look="cards" />
+                </div>
+              )}
             </div>
           )}
-          {/* The detail slides over from the right; the hub and the tab bar dim
-              behind it (a/18 a/21). On <body>, like the detail: inside this
-              z-70 screen the scrim stayed under the bar (z-103). */}
-          {detailOpen &&
-            createPortal(
-              <button
-                type="button"
-                aria-label={t('Close')}
-                tabIndex={-1}
-                onClick={(e) => {
-                  // Owner 12-18: a tap on the dimmed tab bar or on another
-                  // row of the list goes where it was aimed at once, instead
-                  // of only closing the detail and needing a second tap.
-                  const under = elementUnderScrim(e.currentTarget, e.clientX, e.clientY);
-                  onCloseDetail?.();
-                  under?.click();
-                }}
-                className="bw-hub-scrim fixed inset-0 z-[104] bg-black/50 cursor-default"
-              />,
-              document.body,
-            )}
         </>
+      ) : (
+        column
       )}
+      {/* The detail slides over from the right; the hub and the tab bar dim
+          behind it (a/18 a/21). On <body>, like the detail: inside this
+          z-70 screen the scrim stayed under the bar (z-103). */}
+      {!rail && detailOpen &&
+        createPortal(
+          <button
+            type="button"
+            aria-label={t('Close')}
+            tabIndex={-1}
+            onClick={(e) => {
+              // Owner 12-18: a tap on the dimmed tab bar or on another
+              // row of the list goes where it was aimed at once, instead
+              // of only closing the detail and needing a second tap.
+              const under = elementUnderScrim(e.currentTarget, e.clientX, e.clientY);
+              onCloseDetail?.();
+              under?.click();
+            }}
+            className="bw-hub-scrim fixed inset-0 z-[104] bg-black/50 cursor-default"
+          />,
+          document.body,
+        )}
     </motion.div>
   );
 };

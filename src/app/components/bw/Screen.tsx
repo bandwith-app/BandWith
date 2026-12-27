@@ -283,7 +283,8 @@ export interface ScreenHeaderProps {
  * The collapsing header (U1.3): `collapsed` is true once the big title has
  * gone under the pinned Back/actions row.
  */
-export function useCollapsingHeader(on: boolean) {
+/** `at`: another column than before (a tablet turned): looked at again. */
+export function useCollapsingHeader(on: boolean, at?: string) {
   const rowRef = React.useRef<HTMLDivElement>(null);
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const [collapsed, setCollapsed] = React.useState(false);
@@ -306,7 +307,7 @@ export function useCollapsingHeader(on: boolean) {
     }
     scroller.addEventListener('scroll', check, { passive: true });
     return () => scroller.removeEventListener('scroll', check);
-  }, [on]);
+  }, [on, at]);
   return { rowRef, titleRef, collapsed };
 }
 

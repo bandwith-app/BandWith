@@ -56,7 +56,7 @@ describe('Laptop pose: every page keeps off the fold', () => {
     const same = Object.entries(SOURCES).filter(([, src]) => /\bbw-identity-detail\b/.test(src));
     expect(same.map(([f]) => f).sort()).toEqual(['/src/app/components/layout/IdentityHub.tsx', '/src/app/components/profile/EditProfileModal.tsx']);
     for (const [f, src] of same) {
-      expect(src, f).toMatch(/bw-pane-detail bw-identity-detail bw-fold-form/);
+      expect(src, f).toMatch(/bw-pane-detail bw-pane-one bw-identity-detail bw-fold-form/);
       // Fields and the main button on one line from Back down.
       expect(src, f).toContain('flex-1 overflow-y-auto px-4');
     }

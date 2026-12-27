@@ -12,7 +12,8 @@ import { drawnOnTop, isTextEntry, trapPage, trapsItself } from './focusTrap';
  * - closed, the focus is back on what opened it.
  *
  * A page beside another (tablet, computer, Duo book) covers nothing: it takes the focus and
- * gives it back, and both can be reached. A page that sees to itself (the inbox) is left alone.
+ * gives it back, and both can be reached (the page beside its own list, `data-bw-beside`, leaves the
+ * focus on the row: restingPane.ts). A page that sees to itself (the inbox) is left alone.
  */
 const PAGE = '.bw-pane-hub,.bw-pane-detail,.bw-hub-shell';
 const BARS = '.bw-nav-bar,.bw-mini-player';
@@ -105,7 +106,7 @@ export function watchPages(root: HTMLElement = document.body): () => void {
       else if (!full && held.release) {
         held.release(false);
         held.release = null;
-      } else if (!full && isNew && !isTextEntry(document.activeElement)) {
+      } else if (!full && isNew && !el.hasAttribute('data-bw-beside') && !isTextEntry(document.activeElement)) {
         const at = document.activeElement;
         // Not from a field or a sheet that opened with it.
         if (!at || at === document.body || at === held.opener) {

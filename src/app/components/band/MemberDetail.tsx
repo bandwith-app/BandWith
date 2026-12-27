@@ -26,6 +26,7 @@ import { personFirstName, personName } from '@/lib/personName';
 import { dateName, useT, intlLocale } from '@/lib/i18n';
 import type { BandMember } from '@/lib/services/bands';
 import { clockLabel } from '@/lib/clock';
+import { besideList, paneMotion } from '@/lib/restingPane';
 import { instrumentText } from '@/lib/instruments';
 import { memberInstrument, parseFeeInput } from '@/lib/bandMembership';
 
@@ -56,6 +57,8 @@ export const MemberDetail: React.FC<{
   viewerId?: string;
   viewerIsAdmin: boolean;
   initials: string;
+  /** Beside the list: nothing to go back to. */
+  beside?: boolean;
   onClose: () => void;
   onMessage?: () => void;
   onToggleRole?: () => void;
@@ -80,7 +83,7 @@ export const MemberDetail: React.FC<{
    * feedback 211): shown here, next to the buttons, until the user acts.
    */
   actionError?: { message: string; onRetry?: () => void } | null;
-}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin, adminLimit, onReport, onBlock, onUnblock, actionError }) => {
+}> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, beside = false, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin, adminLimit, onReport, onBlock, onUnblock, actionError }) => {
   const t = useT();
   const isSelf = !!viewerId && member.user_id === viewerId;
   const canSeeMoney = viewerIsAdmin || isSelf;
@@ -230,10 +233,8 @@ export const MemberDetail: React.FC<{
 
   return createPortal(
     <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+      {...paneMotion(beside)}
+      {...besideList(beside)}
       className="bw-pane-detail bw-member-detail bw-fold-form fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       role="dialog"
@@ -242,7 +243,7 @@ export const MemberDetail: React.FC<{
       {/* Who. On the Duo in Laptop pose it holds the Display and the rest scrolls on the Deck: no row across the fold. */}
       <div className="shrink-0 bg-background">
         <div className="w-full max-w-2xl mx-auto">
-          <ScreenHeader pane onBack={() => guard.leave(onClose)} overline={t('Member')} title={null} />
+          <ScreenHeader pane onBack={beside ? undefined : () => guard.leave(onClose)} overline={t('Member')} title={null} />
         </div>
         <div className="px-4 pt-2 w-full max-w-2xl mx-auto">
           <div className="flex items-center gap-4 min-w-0">

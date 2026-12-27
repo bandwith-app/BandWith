@@ -10,6 +10,7 @@ import { FitText } from '@/app/components/bw/FitText';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { BigDate } from '@/app/components/strong/BigDate';
+import { BesidePane } from '@/app/components/bw/BesidePane';
 import { HubRow } from '@/app/components/band/hub/HubGroup';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
@@ -27,6 +28,7 @@ const toTop = (from: HTMLElement | null) => {
 
 /** Gigs to pick from, the soonest first. */
 const GIGS = 4;
+export const comingGearGigs = (gigs: KitGig[]) => gigs.filter((g) => g.date).slice(0, GIGS);
 
 export const NextGigGear: React.FC<{
   bandId: string;
@@ -46,13 +48,18 @@ export const NextGigGear: React.FC<{
   onOpenGig?: (eventId: string) => void;
   /** iPhone Duo as a laptop: the gig's name goes up on the Display, its kit stays under the thumbs. */
   display?: HTMLElement | null;
-}> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig, display }) => {
+  /** Two columns: the gigs are the list, the one picked and what goes with it stand beside it. */
+  beside?: boolean;
+  /** The item open there instead (one of the broken ones): its row is the lit one. */
+  openItemId?: string | null;
+  /** Another gig is picked: what is open over it closes first (`pick` runs when it may). */
+  onPickGig?: (pick: () => void) => void;
+}> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig, display, beside = false, openItemId = null, onPickGig }) => {
   const t = useT();
   const [picked, setPicked] = useState<string | null>(null);
   const head = useRef<HTMLElement>(null);
   const today = todayLocal();
-  const dated = gigs.filter((g) => g.date);
-  const near = dated.slice(0, GIGS);
+  const near = comingGearGigs(gigs);
   const gig = near.find((g) => g.id === picked) ?? near[0] ?? null;
   const day = (g: KitGig) => {
     const n = daysTo(g.date, today);
@@ -72,6 +79,7 @@ export const NextGigGear: React.FC<{
           title={i.name}
           attention
           line={[gearStatusLabel(i.status), i.owner_id ? ownerName(i.owner_id) : t('The band’s'), i.location?.trim()].filter(Boolean).join(' · ')}
+          open={beside && openItemId === i.id}
           onClick={() => onOpenItem(i)}
         />
       ))}
@@ -92,6 +100,22 @@ export const NextGigGear: React.FC<{
       {onOpenGig && <ArrowUpRight className="w-6 h-6 shrink-0 mt-1" aria-hidden />}
     </button>
   );
+  /** The gig on top and what goes to it. */
+  const taken = gig && (
+    <section ref={head} className="flex flex-col gap-4" aria-label={t('For the next gig')} data-testid="next-gig-gear">
+      {display ? createPortal(name, display) : name}
+      {inKit.length > 0 && (
+        <div role="group" aria-label={t('Fix before this gig')} className="flex flex-col gap-3 py-2" data-testid="kit-needs-look">
+          <HomeLabel meta={String(inKit.length)}>{t('Fix before this gig')}</HomeLabel>
+          {rows(inKit)}
+        </div>
+      )}
+      <GigKitSection key={gig.id} eventId={gig.id} bandId={bandId} canEdit={canEdit} onKits={onKits} small />
+      {!hasKit && !canEdit && !failed && (
+        <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No kit for this gig yet. The admins choose what goes.')}</p>
+      )}
+    </section>
+  );
   return (
     <div className="flex flex-col gap-8 pb-4">
       {loading ? (
@@ -103,34 +127,27 @@ export const NextGigGear: React.FC<{
           <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No gigs coming up. When there is one, what to take shows here.')}</p>
         )
       ) : (
-        <section ref={head} className="flex flex-col gap-4" aria-label={t('For the next gig')} data-testid="next-gig-gear">
-          {display ? createPortal(name, display) : name}
-          {inKit.length > 0 && (
-            <div role="group" aria-label={t('Fix before this gig')} className="flex flex-col gap-3 py-2" data-testid="kit-needs-look">
-              <HomeLabel meta={String(inKit.length)}>{t('Fix before this gig')}</HomeLabel>
-              {rows(inKit)}
-            </div>
-          )}
-          <GigKitSection key={gig.id} eventId={gig.id} bandId={bandId} canEdit={canEdit} onKits={onKits} small />
-          {!hasKit && !canEdit && !failed && (
-            <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No kit for this gig yet. The admins choose what goes.')}</p>
-          )}
-        </section>
+        beside ? <BesidePane label={gig.title}>{taken}</BesidePane> : taken
       )}
       {/* One gig at a time is on top; the others are rows to open, as in Riders & stage. */}
-      {!loading && near.length > 1 && (
+      {!loading && (near.length > 1 || (beside && near.length > 0)) && (
         <section aria-label={t('Coming gigs')} className="flex flex-col gap-3">
           <HomeLabel>{t('Coming gigs')}</HomeLabel>
           <ul className="flex flex-col rounded-[24px] overflow-hidden bg-card divide-y divide-border">
-            {near.filter((g) => g !== gig).map((g) => (
+            {near.filter((g) => beside || g !== gig).map((g) => (
               <HubRow
                 key={g.id}
                 icon={<Calendar />}
                 title={g.title}
                 line={day(g)}
+                open={beside && !openItemId && g === gig}
                 onClick={() => {
-                  setPicked(g.id);
-                  toTop(head.current);
+                  const pick = () => {
+                    setPicked(g.id);
+                    toTop(head.current);
+                  };
+                  if (onPickGig) onPickGig(pick);
+                  else pick();
                 }}
               />
             ))}

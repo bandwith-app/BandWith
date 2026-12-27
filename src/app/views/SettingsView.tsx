@@ -499,7 +499,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             type="button"
             onClick={() => setActiveSection(sec.id)}
             aria-current={selected ? 'page' : undefined}
-            className={cn(ROW, PRESSABLE, 'min-h-[72px]', selected && 'bg-foreground/[0.08]')}
+            className={cn(ROW, PRESSABLE, 'min-h-[72px]', selected && 'bw-row-open')}
           >
             <IconTile>
               <Icon />
@@ -509,7 +509,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {sec.value && (
               <span className="bw-label-sm text-muted-foreground shrink-0">{sec.value}</span>
             )}
-            <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
+            {selected ? <Check aria-hidden className="w-5 h-5 shrink-0" /> : <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />}
           </button>
         );
   }
@@ -1011,7 +1011,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         key="settings-detail"
         ref={detailRef}
         {...slideUp}
-        className={cn(layerClass, 'bw-pane-detail')}
+        className={cn(layerClass, 'bw-pane-detail bw-pane-one')}
         style={layerStyle}
       >
         {renderTopBar(getSectionTitle(selectedSection), false)}

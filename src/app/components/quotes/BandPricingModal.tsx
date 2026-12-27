@@ -1107,7 +1107,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-detail fixed inset-0 z-[130] bg-background text-foreground flex flex-col overflow-hidden"
+      className="bw-pane-detail bw-pane-one fixed inset-0 z-[130] bg-background text-foreground flex flex-col overflow-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >
       <AboveButtonHome>

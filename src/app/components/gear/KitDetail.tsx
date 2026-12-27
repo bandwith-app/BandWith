@@ -6,6 +6,7 @@
  * open, beside the list on tablets.
  */
 import React from 'react';
+import { besideList, paneMotion } from '@/lib/restingPane';
 import { motion } from 'motion/react';
 import { AlertCircle, ArrowUpRight, Calendar, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -38,7 +39,8 @@ export const KitDetail: React.FC<{
   kit: GearKit;
   summary: KitSummary;
   canEdit: boolean;
-  onBack: () => void;
+  /** None beside the list on two columns: there is nothing to go back to. */
+  onBack?: () => void;
   onEdit: () => void;
   onUseForGig: () => void;
   onOpenGig?: (eventId: string) => void;
@@ -69,10 +71,8 @@ export const KitDetail: React.FC<{
 
   return (
     <motion.div
-      initial={{ x: '100%' }}
-      animate={{ x: 0 }}
-      exit={{ x: '100%' }}
-      transition={{ type: 'tween', duration: 0.28, ease: 'easeOut' }}
+      {...paneMotion(!onBack)}
+      {...besideList(!onBack)}
       ref={pageRef}
       tabIndex={-1}
       className="bw-pane-detail fixed inset-0 z-[100] bg-background text-foreground flex flex-col outline-none"
@@ -135,7 +135,7 @@ export const KitDetail: React.FC<{
       </div>
 
       {canEdit && (
-        <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <div className="bw-pane-col shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="flex flex-wrap gap-3 max-w-2xl mx-auto w-full">
             <PillButton variant="outline" icon={<Pencil className="w-4 h-4" />} onClick={onEdit} className={cn(PILL_WRAPS, 'flex-1 min-w-fit')}>
               {t('Edit')}

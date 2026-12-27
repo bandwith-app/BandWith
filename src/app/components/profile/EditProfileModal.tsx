@@ -347,7 +347,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="bw-pane-detail bw-identity-detail bw-fold-form fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
+        className="bw-pane-detail bw-pane-one bw-identity-detail bw-fold-form fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
       >
         {/* ═══ HEADER (Figma: Identity / Edit profile — back + H2 title) ═══
             As Band details: on the Duo as a laptop the photo, the name as it is typed and the address are on the upright half,

@@ -73,6 +73,7 @@ import { JoinRequestsSection } from '@/app/components/band/JoinRequestsSection';
 import { INVITE_SHEET_EVENT, takeInviteSheetRequest, DELETE_BAND_SHEET_EVENT, takeDeleteBandSheetRequest } from '@/app/components/notifications/InviteNoticeActions';
 import { dateName, intlLocale, useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
+import { useRestingId, useRestingTouch } from '@/lib/restingPane';
 import { isValidEmail } from '@/lib/services/contracts';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { instrumentText } from '@/lib/instruments';
@@ -160,9 +161,12 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const blockedIds = useBlockedIds(authUser?.id);
   const { unblock } = useBlockActions(authUser?.id);
   const [detailId, setDetailId] = useState<string | null>(null);
+  const hubShell = useHubShell();
+  /** Two columns: somebody's page is always beside the list (restingPane.ts), and Back leaves Members. */
+  const beside = hubShell === 'rail';
   // Android Back and Escape close the member detail first, then Members;
   // a changed instrument or fee there asks first (Dec 20 feedback 213).
-  useSystemBack(!!detailId, () => runGuarded(() => setDetailId(null)));
+  useSystemBack(!!detailId && !beside, () => runGuarded(() => setDetailId(null)));
   // "Ask an admin" on a refused change (219): already in Members, so back to the list, where the admins are.
   const askAdminHere = useCallback(() => {
     runGuarded(() => {
@@ -295,7 +299,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   };
   useBackOnline(() => fetchMembers(true), savedAt !== null || loadFailed);
 
-  const hubShell = useHubShell();
   // "Sam joined": their row, whatever tab or search was left here.
   const memberAsk = useSpotAsk('member');
   useSpotRead('member', !loading && !loadFailed && loadedBand === selectedBand?.id, () => fetchMembers(true), null, selectedBand?.id);
@@ -729,11 +732,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   // are the admins' list only. Phones keep everything on one page.
   const memberTabs: HubTab[] = [
     ...(isAdmin
-      ? [{ key: 'all', label: t('Everyone'), icon: <Users />, count: deputyCount === undefined ? undefined : members.length + deputyCount }]
+      ? [{ key: 'all', label: t('Everyone'), count: deputyCount === undefined ? undefined : members.length + deputyCount }]
       : []),
-    { key: 'band', label: t('Band'), icon: <Music />, count: members.length },
-    ...(isAdmin ? [{ key: 'deputies', label: t('Subs'), icon: <UserCheck />, count: deputyCount }] : []),
-    { key: 'admins', label: t('Admins'), icon: <Crown />, count: stats.admins },
+    { key: 'band', label: t('Band'), count: members.length },
+    ...(isAdmin ? [{ key: 'deputies', label: t('Subs'), count: deputyCount }] : []),
+    { key: 'admins', label: t('Admins'), count: stats.admins },
   ];
   const tabKeys = memberTabs.map((x) => x.key);
   const activeTab: MemberTab = hubShell ? (tabKeys.includes(memberTab) ? memberTab : (tabKeys[0] as MemberTab)) : 'all';
@@ -749,6 +752,20 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       return name.includes(q) || instrumentText(memberInstrument(m)).toLowerCase().includes(q);
     });
   }, [members, activeTab, memberFind, hubShell]);
+
+  const [coverageShown, setCoverageShown] = useState(false);
+  const showCoverage = beside && activeTab === 'deputies' && coverageShown;
+  const restingId = useRestingId({
+    on: beside && showMemberList,
+    open: detailId,
+    ids: members.map((m) => m.id),
+    // Their own page: what comes next for them, and their money.
+    first: (visibleMembers.find((m) => m.user_id === authUser?.id) ?? visibleMembers[0])?.id,
+    scope: `${selectedBand?.id} ${activeTab}`,
+  });
+  useRestingTouch(!!restingId, () => setDetailId(restingId));
+  /** Whose page is on screen. */
+  const shownId = showCoverage ? null : detailId ?? restingId;
 
   const laptop = useLaptopPose();
   const statsRow = (
@@ -783,7 +800,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           <p role="alert" className="bw-body-sm text-destructive">{memberNotice}</p>
         )}
         {/* 211: a failure on a member whose page isn't open stays here, with Try again. */}
-        {memberAlert && memberAlert.memberId !== detailId && (
+        {memberAlert && memberAlert.memberId !== shownId && (
           <ActionError message={memberAlert.message} onRetry={memberAlert.retry} />
         )}
         {loading ? (
@@ -828,14 +845,16 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                       className={cn(
                         'relative flex items-center gap-3 p-4 pr-3 rounded-[24px] border-[1.5px]',
                         // Tablet shell (a/20): the member open beside the list is the selected row (inverse + check).
-                        hubShell && detailId === member.id
-                          ? 'bg-surface-inverse text-surface-inverse-foreground border-transparent'
-                          : cn('bg-card text-card-foreground', detailId === member.id ? 'border-foreground' : 'border-transparent'),
+                        hubShell && shownId === member.id
+                          ? 'bw-row-open border-transparent'
+                          : cn('bg-card text-card-foreground', shownId === member.id ? 'border-foreground' : 'border-transparent'),
                       )}
                     >
                       <button
                         type="button"
                         data-spot-focus
+                        data-hub-row
+                        aria-current={hubShell && shownId === member.id ? 'true' : undefined}
                         // Another member's row replaces the open page: a changed fee there asks first (213).
                         onClick={() =>
                           runGuarded(() => {
@@ -854,7 +873,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                         <div className="flex items-center gap-2 min-w-0">
                           <span className={cn(ROW_TITLE, 'min-w-0')}>{name}</span>
                         </div>
-                        <span className={cn('flex items-start gap-1.5 min-w-0 bw-label-sm', !(hubShell && detailId === member.id) && 'text-muted-foreground')}>
+                        <span className={'flex items-start gap-1.5 min-w-0 bw-label-sm text-muted-foreground'}>
                           {memberInstrument(member) && (
                             <InstrumentIcon instrumentId={memberInstrument(member)} className="w-3.5 h-3.5 shrink-0 mt-[0.2em]" aria-hidden />
                           )}
@@ -889,7 +908,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                             : []),
                         ]}
                       />}
-                      {hubShell && detailId === member.id ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
+                      {hubShell && shownId === member.id ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
                       </div>
                     </div>
                   </motion.li>
@@ -914,6 +933,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             bandName={selectedBand.name}
             members={members.map((m) => ({ name: m.stage_name || personName(m.profile, t('Unknown')), instrument: memberInstrument(m) }))}
             onCount={setDeputyCount}
+            coverageBeside={beside && activeTab === 'deputies'}
+            onCoverage={setCoverageShown}
           />}
     </>
   );
@@ -922,7 +943,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
       {/* Member detail (Figma "Band / Member detail – stats"): trailing pane on the open Duo, detail column on a tablet. */}
       <AnimatePresence>
         {(() => {
-          const m = detailId ? members.find((x) => x.id === detailId) : undefined;
+          const m = shownId ? members.find((x) => x.id === shownId) : undefined;
           if (!m || !selectedBand?.id) return null;
           const self = !!authUser?.id && m.user_id === authUser.id;
           // createChat lets a member write only to admins.
@@ -953,6 +974,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             <MemberDetail
               key={m.id}
               member={m}
+              beside={beside}
               bandId={selectedBand.id}
               bandName={selectedBand.name}
               viewerId={authUser?.id}
@@ -1392,13 +1414,20 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           search={members.length > 0 ? { value: memberFind, onChange: setMemberFind, placeholder: t('Name, instrument…') } : undefined}
           tabs={memberTabs}
           tab={memberTab}
-          onTab={(k) => setMemberTab(k as MemberTab)}
-          primary={isAdmin && !loading && !(loadFailed && members.length === 0) ? (
-        <PillButton spoken={members.length === 0 ? t('Invite first member') : undefined} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
+          closeDetailOnTab={false}
+          onTab={(k) =>
+            runGuarded(() => {
+              setDetailId(null);
+              setMemberTab(k as MemberTab);
+            })
+          }
+          primary={isAdmin && !loading && !(loadFailed && members.length === 0) ? (variant) => (
+        <PillButton size="main" variant={variant} spoken={members.length === 0 ? t('Invite first member') : undefined} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
           {t('Invite member')}
         </PillButton>
           ) : undefined}
-          detailOpen={!!detailId}
+          detailOpen={showCoverage || !!shownId}
+          waiting={loading || (activeTab === 'deputies' && deputyCount === undefined)}
           onCloseDetail={() => runGuarded(() => setDetailId(null))}
           emptyDetail={t('Pick someone to see their gigs and pay.')}
         >

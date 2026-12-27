@@ -32,6 +32,7 @@ import { must, useLoad } from '@/lib/loadState';
 import { cn } from '@/app/components/ui/utils';
 import { LIST_TITLE, PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { BesidePane } from '@/app/components/bw/BesidePane';
 
 const EMPTY = { name: '', instrument: '', phone: '', email: '', fee: '', notes: '' };
 
@@ -46,7 +47,10 @@ export const DeputiesSection: React.FC<{
   members?: CoverageMember[];
   /** Told how many deputies the band has once they load (the tablet hub's tab counts). */
   onCount?: (count: number) => void;
-}> = ({ bandId, bandName, members = [], onCount }) => {
+  /** Two columns, on their own tab: who covers what stands beside the list. `onCoverage`: whether there is any. */
+  coverageBeside?: boolean;
+  onCoverage?: (shown: boolean) => void;
+}> = ({ bandId, bandName, members = [], onCount, coverageBeside = false, onCoverage }) => {
   const t = useT();
   const [deputies, setDeputies] = React.useState<Deputy[]>([]);
   const [loading, setLoading] = React.useState(true);
@@ -291,6 +295,53 @@ export const DeputiesSection: React.FC<{
 
   const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
+  const hasCoverage = !loading && !unavailable && !(notRead && deputies.length === 0) && coverage.rows.length > 0;
+  React.useEffect(() => onCoverage?.(hasCoverage), [onCoverage, hasCoverage]);
+  const covered = hasCoverage && (
+    <Card className="gap-3">
+      <div className="flex flex-col gap-0.5">
+        <h3 className="bw-label-md">{t('Who covers what')}</h3>
+        <p className="bw-body-sm text-muted-foreground">
+          {gaps === 0
+            ? t('Every instrument in the band has a sub.')
+            : gaps === 1
+              ? t('1 instrument has no sub yet.')
+              : t('{count} instruments have no sub yet.', { count: gaps })}
+        </p>
+      </div>
+      <ul className="flex flex-col divide-y divide-foreground/10" aria-label={t('Who covers what')}>
+        {coverage.rows.map((row) => (
+          <li key={row.key} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+            <span className="w-10 h-10 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0" aria-hidden>
+              <InstrumentIcon instrumentId={row.key.split('+')[0]} className="w-5 h-5" />
+            </span>
+            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+              <span className="bw-label-sm uppercase truncate">{instrumentText(row.label)}</span>
+              <span className="bw-body-sm text-muted-foreground truncate">{row.members.join(', ')}</span>
+              {row.deputies.length > 0 ? (
+                <span className="bw-body-sm truncate">{t('Subs: {names}', { names: row.deputies.map((d) => d.name).join(', ') })}</span>
+              ) : (
+                <span className="flex items-center gap-1.5 bw-label-sm">
+                  <AlertCircle aria-hidden className="w-4 h-4 shrink-0" />
+                  {t('No sub yet')}
+                </span>
+              )}
+            </span>
+            {row.deputies.length === 0 && (
+              <IconButton
+                label={t('Add a sub for {instrument}', { instrument: instrumentText(row.label) })}
+                variant="outline"
+                size="sm"
+                icon={<Plus />}
+                onClick={() => open('new', row.label)}
+              />
+            )}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+
   return (
     <section aria-labelledby="deputies-title" className="@container flex flex-col gap-3 pt-2">
       <div className="flex items-center gap-3">
@@ -302,50 +353,7 @@ export const DeputiesSection: React.FC<{
       </div>
 
       <SavedCopyLine savedAt={savedAt} />
-      {!loading && !unavailable && !(notRead && deputies.length === 0) && coverage.rows.length > 0 && (
-        <Card className="gap-3">
-          <div className="flex flex-col gap-0.5">
-            <h3 className="bw-label-md">{t('Who covers what')}</h3>
-            <p className="bw-body-sm text-muted-foreground">
-              {gaps === 0
-                ? t('Every instrument in the band has a sub.')
-                : gaps === 1
-                  ? t('1 instrument has no sub yet.')
-                  : t('{count} instruments have no sub yet.', { count: gaps })}
-            </p>
-          </div>
-          <ul className="flex flex-col divide-y divide-foreground/10" aria-label={t('Who covers what')}>
-            {coverage.rows.map((row) => (
-              <li key={row.key} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-                <span className="w-10 h-10 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0" aria-hidden>
-                  <InstrumentIcon instrumentId={row.key.split('+')[0]} className="w-5 h-5" />
-                </span>
-                <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                  <span className="bw-label-sm uppercase truncate">{instrumentText(row.label)}</span>
-                  <span className="bw-body-sm text-muted-foreground truncate">{row.members.join(', ')}</span>
-                  {row.deputies.length > 0 ? (
-                    <span className="bw-body-sm truncate">{t('Subs: {names}', { names: row.deputies.map((d) => d.name).join(', ') })}</span>
-                  ) : (
-                    <span className="flex items-center gap-1.5 bw-label-sm">
-                      <AlertCircle aria-hidden className="w-4 h-4 shrink-0" />
-                      {t('No sub yet')}
-                    </span>
-                  )}
-                </span>
-                {row.deputies.length === 0 && (
-                  <IconButton
-                    label={t('Add a sub for {instrument}', { instrument: instrumentText(row.label) })}
-                    variant="outline"
-                    size="sm"
-                    icon={<Plus />}
-                    onClick={() => open('new', row.label)}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {coverageBeside ? covered && <BesidePane label={t('Who covers what')} testId="subs-coverage">{covered}</BesidePane> : covered}
 
       {loading ? (
         <SkeletonRows look="cards" lead="circle" count={2} />
@@ -371,6 +379,7 @@ export const DeputiesSection: React.FC<{
             <li key={d.id}>
               <button
                 type="button"
+                data-hub-row
                 onClick={() => open(d)}
                 className="w-full h-full flex items-center gap-3 p-4 rounded-[24px] bg-card text-card-foreground text-left active:scale-[0.99] transition-transform"
               >
