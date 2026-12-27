@@ -103,12 +103,14 @@ export const insetPx = (name: string) => {
 export const AnchoredMenu: React.FC<{
   /** The menu's id: the button that opens it says aria-controls={id}. */
   id?: string;
+  /** What its choices are about, read out first. */
+  label?: string;
   /** The button that opened the menu. */
   anchor: HTMLElement | null;
   onClose: () => void;
   className?: string;
   children: React.ReactNode;
-}> = ({ id, anchor, onClose, className, children }) => {
+}> = ({ id, label, anchor, onClose, className, children }) => {
   const ref = React.useRef<HTMLDivElement | null>(null);
   const [place, setPlace] = React.useState<(MenuPlace & { scrolls: boolean }) | null>(null);
   const closeRef = React.useRef(onClose);
@@ -193,6 +195,7 @@ export const AnchoredMenu: React.FC<{
         exit={{ opacity: 0 }}
         transition={{ duration: 0.12 }}
         role="menu"
+        aria-label={label}
         data-menu-up={place?.up ? '' : undefined}
         className={cn('fixed z-[192]', place?.scrolls && 'overflow-y-auto overscroll-contain', className)}
         style={
@@ -269,14 +272,12 @@ export const RowMenu: React.FC<{
 };
 
 /** A filter menu's choices, one in force: the arrows, Home and End go through them, Tab leaves. */
-export function MenuChoices({ label, onTab, children }: { label: string; onTab: () => void; children: React.ReactNode }) {
+export function MenuChoices({ onTab, children }: { onTab: () => void; children: React.ReactNode }) {
   const list = React.useRef<HTMLDivElement>(null);
   const items = () => Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? []);
   return (
     <div
       ref={list}
-      role="group"
-      aria-label={label}
       onKeyDown={(e) => {
         if (e.key === 'Tab') return onTab();
         const all = items();

@@ -22,6 +22,9 @@ it('opens on the one in force; the arrows go round, Home and End to the ends', (
   render(<Types />);
   open();
   expect(at().textContent).toBe('ALL');
+  expect(screen.getByRole('menu', { name: 'Filter by type' })).toBeTruthy();
+  // One group of that name: the pill's (the e2e tests find the Calendar by it).
+  expect(screen.getAllByRole('group', { name: 'Filter by type' })).toHaveLength(1);
   const seen = ['ArrowDown', 'ArrowUp', 'ArrowUp', 'Home', 'End'].map((k) => (press(k), at().textContent));
   expect(seen).toEqual(['Gigs', 'ALL', 'Drafts', 'ALL', 'Drafts']);
   fireEvent.click(at());

@@ -2107,7 +2107,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   />
 
                   <FilterRow
-                    label={t('Filter by type')}
+                    label={t('Event type')}
                     choices={tabs.map((tab) => ({ key: tab, label: filterLabel(tab), count: searchTab === tab && q ? all.filter((e) => inTab(e, tab)).length : undefined }))}
                     value={searchTab}
                     onPick={setSearchTab}

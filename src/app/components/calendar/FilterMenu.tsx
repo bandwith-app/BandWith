@@ -55,8 +55,8 @@ export const FilterMenu: React.FC<{
         <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden />
       </button>
       {open && (
-        <AnchoredMenu id={id} anchor={button.current} onClose={close} className="min-w-[200px] max-w-[calc(100vw-32px)] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border">
-          <MenuChoices label={label} onTab={close}>
+        <AnchoredMenu id={id} label={label} anchor={button.current} onClose={close} className="min-w-[200px] max-w-[calc(100vw-32px)] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border">
+          <MenuChoices onTab={close}>
             {choices.map((c) => {
               const on = c.id === now.id;
               return (

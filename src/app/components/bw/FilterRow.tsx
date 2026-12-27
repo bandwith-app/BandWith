@@ -161,8 +161,8 @@ export function FilterRow<K extends string>({
         </button>
       </span>
       {menu && (
-        <AnchoredMenu id={menuId} anchor={moreButton()} onClose={close} className="min-w-[200px] max-w-[calc(100vw-32px)] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border">
-          <MenuChoices label={label} onTab={close}>
+        <AnchoredMenu id={menuId} label={label} anchor={moreButton()} onClose={close} className="min-w-[200px] max-w-[calc(100vw-32px)] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border">
+          <MenuChoices onTab={close}>
             {rest.map((c) => (
               <button
                 key={c.key}
