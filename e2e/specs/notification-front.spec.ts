@@ -92,7 +92,8 @@ const SCREENS: Record<string, Open> = {
   'a chat over that same page': (app, i, d) => over(app, d, { screen: 'chat', chatId: i.otherChat }, vis(app.page.locator('.bw-chat-detail')).last()),
   'the Settings hub': (app) => openHub(app),
   'the Inbox': async (app) => {
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}, \\d`) }).first().click();
+    // Looked at in an earlier round, they leave the bell's number: with nothing new it is only "Notifications".
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}(, \\d|$)`) }).filter({ visible: true }).first().click();
     await app.settle();
   },
   'the Create menu': (app) => app.tab('Create'),

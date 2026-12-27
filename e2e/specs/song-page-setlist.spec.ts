@@ -55,7 +55,7 @@ test('a key only for this setlist: on its page, not on the song', async ({ app }
   await openSet(app);
   const { page } = app;
   const key = page.locator('[data-set-key]').first();
-  const title = ((await key.getAttribute('aria-label')) ?? '').split(', ').pop()!;
+  const title = ((await key.locator('> .sr-only').textContent()) ?? '').split(', ').pop()!;
   await key.click();
   const sheet = page.getByRole('dialog', { name: app.t('Key in this setlist') });
   await sheet.getByRole('button', { name: app.t('Transpose up a semitone') }).click();

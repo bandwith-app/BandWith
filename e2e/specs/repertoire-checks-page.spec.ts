@@ -147,7 +147,7 @@ test('@smoke @desktop a key moved in a setlist shows there, not in the Repertoir
   await openSet();
   const key = page.locator('[data-set-key]').first();
   const row = await key.getAttribute('data-set-key');
-  const title = ((await key.getAttribute('aria-label')) ?? '').split(', ').pop()!;
+  const title = ((await key.locator('> .sr-only').textContent()) ?? '').split(', ').pop()!;
   const inSet = page.locator(`[data-set-key="${row}"]`);
   const sheet = page.getByRole('dialog', { name: app.t('Key in this setlist') });
 

@@ -223,7 +223,7 @@ test.describe('admin edits a gig from its overview', () => {
     await preview.getByRole('button', { name: more }).click();
     const sheet = gigSetlistSheet(app);
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByText('Superstition')).toBeVisible();
+    await expect(sheet.getByText('Superstition', { exact: true })).toBeVisible();
     await expect(sheet.getByRole('button', { name: /^Reorder / })).toHaveCount(0);
     await app.check('whole setlist, read-only');
     await sheet.getByRole('button', { name: app.t('Edit'), exact: true }).click();
