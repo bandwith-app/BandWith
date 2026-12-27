@@ -24,8 +24,9 @@ async function shot(app: App, name: string) {
 }
 
 /** A short silent WAV: the Regia only needs something it can play. */
-function silentWav(seconds = 30): Buffer {
-  const rate = 8000;
+// Long enough for a slow machine (a frame a second while it plays): at the end of the track Turn off is a plain button again.
+function silentWav(seconds = 120): Buffer {
+  const rate = 4000;
   const data = rate * seconds * 2;
   const b = Buffer.alloc(44 + data);
   b.write('RIFF', 0);
