@@ -104,7 +104,7 @@ describe('Your setlist is here', () => {
 
   it('with no band of their own: says why and offers to create one', async () => {
     render(<SiteSetlistSheet {...props} bands={[bands[1]]} currentBandId="b2" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Create a band' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Create band: Create a band' }));
     expect(props.onCreateBand).toHaveBeenCalled();
     expect(svc.applySiteSetlist).not.toHaveBeenCalled();
   });

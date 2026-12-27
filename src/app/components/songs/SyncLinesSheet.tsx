@@ -14,6 +14,7 @@
  * lineOverlap.ts). It never moves where a line starts.
  */
 import React from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet, IconButton } from '@/app/components/bw/Screen';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { FormError, PillButton } from '@/app/components/bw';
@@ -716,7 +717,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
             <FormError>{t('This device couldn’t keep your taps: it may be out of space. Keep this open, tap the other lines and save.')}</FormError>
           )}
           {partial || !toSave ? (
-            <PillButton onClick={() => answer('later')}>{t('Save and finish later')}</PillButton>
+            <BottomAction words={t('Save')} about={t('You finish it later')} spoken={t('Save and finish later')} onClick={() => answer('later')} />
           ) : (
             <PillButton loading={saving} onClick={() => answer('save')}>
               {doneLabel ?? t('Save')}

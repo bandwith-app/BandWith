@@ -2,6 +2,20 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // 2.0: short main buttons, what they are about in the line above (songs and setlists)
+  "Bring": "Importer",
+  "Take": "Prendre",
+  "Make mine": "Créer la mienne",
+  "To this band": "À ce groupe",
+  "Apply": "Appliquer",
+  "The chord chart you have now": "La grille d’accords actuelle",
+  "To 1 band": "Dans 1 groupe",
+  "To {count} bands": "Dans {count} groupes",
+  "A second copy": "Une deuxième copie",
+  "Without the file": "Sans le fichier",
+  "Keep it|song": "Le garder",
+  "You finish it later": "Tu finiras plus tard",
+  "1 change": "1 modification",
   // 2.0: short main buttons, what they are about in the line above (quotes and money)
   "Each musician gets a notification": "Chaque musicien reçoit une notification",
   "Enter amount": "Saisir le montant",

@@ -9,6 +9,15 @@ export interface BottomActionProps extends Omit<PillButtonProps, 'children' | 's
   about?: string | null;
 }
 
+/** The line over a row of buttons: what the main one is about, as BottomAction says it over its own. */
+export const ActionAbout: React.FC<{ id?: string; children: React.ReactNode }> = ({ id, children }) => (
+  <AboveButton>
+    <p data-bottom-about id={id} className="bw-body-md font-medium first-letter:uppercase text-center text-balance [overflow-wrap:anywhere]">
+      {children}
+    </p>
+  </AboveButton>
+);
+
 /**
  * The page's one main action, in the bar at its bottom (2.0): one or two large words; what it is
  * about is said over it, never in the button, whole on its lines. With large text that line goes in the page (AboveButton).
@@ -17,13 +26,7 @@ export const BottomAction: React.FC<BottomActionProps> = ({ words, about, loadin
   const id = React.useId();
   return (
     <div className="w-full flex flex-col gap-2" data-bottom-action>
-      {about && (
-        <AboveButton>
-        <p data-bottom-about id={id} className="bw-body-md font-medium first-letter:uppercase text-center text-balance [overflow-wrap:anywhere]">
-          {about}
-        </p>
-        </AboveButton>
-      )}
+      {about && <ActionAbout id={id}>{about}</ActionAbout>}
       <PillButton
         {...rest}
         size="main"

@@ -1,4 +1,5 @@
 import React from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
@@ -133,11 +134,9 @@ export const VersionsSheet: React.FC<{
   };
   const one = asks.length === 1 ? asks[0] : null;
   const footer = !mine ? (
-    shown.status === 'suggested' ? undefined : <PillButton onClick={() => void make()} loading={busy}>{t('Make my version')}</PillButton>
+    shown.status === 'suggested' ? undefined : <PillButton spoken={t('Make my version')} onClick={() => void make()} loading={busy}>{t('Make mine')}</PillButton>
   ) : asks.length ? (
-    <PillButton onClick={() => onUpdate(asks)}>
-      {one ? (one.admin ? t('Update {band}', { band: one.name }) : t('Suggest to {band}', { band: one.name })) : asks.some((a) => a.admin) ? t('Update the bands') : t('Suggest to the bands')}
-    </PillButton>
+    <BottomAction words={asks.some((a) => a.admin) ? t('Update') : t('Suggest')} about={asks.map((a) => a.name).join(', ')} spoken={one ? (one.admin ? t('Update {band}', { band: one.name }) : t('Suggest to {band}', { band: one.name })) : asks.some((a) => a.admin) ? t('Update the bands') : t('Suggest to the bands')} onClick={() => onUpdate(asks)} />
   ) : undefined;
   return (
     <BwSheet open={open} onClose={() => !busy && onClose()} overline={shown.title} title={t('Versions')} tone="light" zIndex={160} portal footer={footer}>

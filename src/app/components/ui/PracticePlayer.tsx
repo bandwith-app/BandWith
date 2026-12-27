@@ -231,16 +231,14 @@ export const PracticeStartBar: React.FC<{ onStart: () => void; bpm?: number | nu
     <div className="shrink-0 border-t border-border bg-background px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }} data-testid="practice-start">
       <PillButton
         fullWidth
+        spoken={bpm ? `${t('Practice')}: ${t('{bpm} BPM', { bpm })}` : undefined}
         icon={<Play className="w-[18px] h-[18px]" />}
         onClick={() => {
           haptic.tap();
           onStart();
         }}
       >
-        <span className="flex flex-col items-start leading-tight">
-          <span>{t('Practice')}</span>
-          {bpm ? <span className="bw-label-xs opacity-80 font-mono normal-case">{t('{bpm} BPM', { bpm })}</span> : null}
-        </span>
+        {t('Practice')}
       </PillButton>
     </div>
   );

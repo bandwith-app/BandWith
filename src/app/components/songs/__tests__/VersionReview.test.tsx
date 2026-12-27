@@ -58,7 +58,8 @@ describe('a version with another chart', () => {
   });
   it('the band changed its chart meanwhile: both are drawn there too', () => {
     show(version({ chord_chart: chart('G', 'E-') }, { chord_chart: chart('C') }));
-    expect(screen.getByRole('button', { name: 'Choose first: Chord chart' })).toBeTruthy();
+    expect(screen.getByText('Choose first: Chord chart')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Accept' }) as HTMLButtonElement).disabled).toBe(true);
     expect(document.querySelectorAll('[data-bar]')).toHaveLength(4);
   });
 });

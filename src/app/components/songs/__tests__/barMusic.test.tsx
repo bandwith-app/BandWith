@@ -161,7 +161,7 @@ describe('a take from a file', () => {
     const at = mount(PhrasePad, chartOf(bars(1)));
     const xml = toXml([{ t: 0, len: 48, p: 28 }], want, 'Violin');
     fireEvent.change(screen.getByLabelText('Phrase file'), { target: { files: [{ name: 'a.musicxml', arrayBuffer: async () => new TextEncoder().encode(xml).buffer }] } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Put it in the chart' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Add: Put it in the chart' }));
     expect(at.bar().phrase!.key).toBe('C');
     expect(screen.getByText('The phrase is full. Tap a note to change it.')).toBeTruthy();
   });
