@@ -37,7 +37,7 @@ describe('words that are never cut', () => {
     expect(nextUp).toMatch(/const readyFacts = [\s\S]{0,200}t\('\{done\} of \{total\} things ready'/);
     expect(nextUp).toContain("<MetaLine text={readyFacts.join(' · ')} />");
     expect(lineOf(nextUp, '{readyFacts.map(', 2)).not.toMatch(/truncate|line-clamp|nowrap/);
-    expect(lineOf(nextUp, "t('{done} of {total} in'")).not.toContain('truncate');
+    expect(lineOf(nextUp, '{placesIn(t, places)}')).not.toContain('truncate');
   });
   it('large text on Home: the next gig’s name breaks between words, the initials stay in their circle, the poll’s dates take two columns', () => {
     expect(lineOf(nextUp, '<FitText as="h3"')).toMatch(/ wholeWords /);
