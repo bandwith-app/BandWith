@@ -38,7 +38,7 @@ UNION ALL
 SELECT 'a deposit an admin said was less counts as that, for the balance and on the client''s page',
        (SELECT count(*) = 2 FROM pg_proc p
          WHERE p.oid IN (to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)'), to_regprocedure('public.bw_quote_link_view(text)'))
-           AND strpos(p.prosrc, 'round(e.kept_amount, 2)') > 0)
+           AND strpos(p.prosrc, CASE WHEN p.proname = 'bw_quote_link_view' THEN 'WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND v_gig_status NOT IN' ELSE 'v_dep := least(v_dep, (SELECT round(e.kept_amount, 2)' END) > 0)
 UNION ALL
 SELECT 'an invitation is accepted, declined and listed only by who is signed in; a song''s trigger is called by nobody',
        (SELECT count(*) = 4 AND NOT bool_or(has_function_privilege('anon', p.oid, 'EXECUTE'))

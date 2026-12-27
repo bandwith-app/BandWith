@@ -396,8 +396,15 @@ const told = (Q, kind = 'gig_apart') => q(`SELECT user_id, type, title, body, da
   same([await send(0), await page()], ['sent', 0], 'nothing had come in: all of it is asked');
   await gig('kept_amount = 500');
   await gig(`payment_status = 'paid'`);
-  same([await page(), /marked paid meanwhile/.test(await send(500))], [800, true], 'marked paid: the deposit as recorded, and nothing more is asked');
-  await gig(`payment_status = 'partial'`);
+  await gig('paid_amount = 900, kept_amount = 900');
+  same([await page(), /marked paid meanwhile/.test(await send(500))], [800, true], 'marked paid, all of the $900 in: never more than the deposit recorded, and nothing more is asked');
+  // The price $500, "the client paid $500", and then the gig is marked paid with no balance sent.
+  await gig(`payment_status = 'partial', fee = 500`);
+  await gig('kept_amount = 500');
+  await gig(`payment_status = 'paid'`);
+  await gig('paid_amount = 500, kept_amount = 500');
+  same(await page(), 500, 'marked paid at $500: the page still says $500, as Money does');
+  await gig(`payment_status = 'partial', fee = 900`);
   await gig('kept_amount = 500');
   await db.exec(`SET session_replication_role = replica; UPDATE events SET status = 'cancelled' WHERE id = '${G}'; SET session_replication_role = origin`);
   same(await page(), 800, 'called off, what was kept is another thing: the page says what had come in, as before');
@@ -410,6 +417,12 @@ same(schemaDiff(mine, await schemaOf(db)), [], 'run twice: the same');
 const check = async () => q(readFileSync(`${REPO}/supabase/checks/342_client_wants_to_accept.sql`, 'utf8'));
 const rows = await check();
 ok(rows.length === 9 && rows.every((r) => r.ok === true), `its check: every row true (${rows.filter((r) => !r.ok).map((r) => r.what)})`);
+// 338's columns are read in here: its undo waits for this one's.
+const undo338 = undoOf(`${REPO}/supabase/migrations/338_paid_amount.sql`);
+const refused338 = await db.exec(undo338).then(() => 'done', (e) => e.message);
+await db.exec('ROLLBACK');
+ok(/take 342 off first/.test(refused338), `338 taken off with 342 still on: refused (${refused338})`);
+same(schemaDiff(mine, await schemaOf(db)), [], 'and nothing of it is gone');
 await db.exec(undoOf(MIG));
 await db.exec(undoOf(MIG));
 // The undo gives no rights back to a visitor.
