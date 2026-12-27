@@ -96,6 +96,10 @@ describe('what doesn’t fit at the phone’s larger text', () => {
     stop();
     draw('<div data-flex="y"><span class="text-lg font-semibold" data-w="100">Superstition</span><span data-w="60" class="bw-label-xs">Eb</span></div>');
     expect($('div').hasAttribute('data-wrap-row')).toBe(true);
+    // In a row that wraps by itself too, when the word's part may be narrower than the word (a quote's place beside its price).
+    stop();
+    draw('<div data-flex="wrap"><span class="bw-label-md" data-w="80">Greenpointloft</span><span data-w="90">$4,700</span></div>');
+    expect($('div').hasAttribute('data-wrap-row')).toBe(true);
     // The large times too (Home on a tablet, open Duo).
     stop();
     draw('<div data-flex="y"><span id="v" class="bw-value-md" data-w="60">6:30 PM</span><span data-w="200" class="bw-label-sm">Rooftop</span></div>');
@@ -128,6 +132,12 @@ describe('what doesn’t fit at the phone’s larger text', () => {
   it('the columns of a page stay side by side, tiles taller than the screen all together still lose one', () => {
     draw('<div data-flex="y" data-h="700"><section data-w="100" data-h="700"><b class="bw-label-sm">Veranstaltungen</b></section><section data-w="200" data-h="700">Songs</section></div>');
     expect(document.querySelector('[data-wrap-row]')).toBeNull();
+    // On a phone such a part is only squeezed (a poll beside its Vote button).
+    stop();
+    vi.stubGlobal('innerWidth', 320);
+    draw('<div data-flex="y"><span data-w="70" data-h="700"><b class="bw-label-sm">Veranstaltungen</b></span><span data-w="150">Abstimmen</span></div>');
+    expect(document.querySelector('[data-wrap-row]')).not.toBeNull();
+    vi.unstubAllGlobals();
     stop();
     draw('<div data-grid="3" data-w="300" data-h="700"><b class="bw-label-sm">Veranstaltungen</b><b>x</b><b>x</b></div>');
     expect($('div').dataset.columns).toBe('2');
