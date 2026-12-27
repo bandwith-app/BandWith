@@ -34,6 +34,8 @@ export interface InvoicePdfInput {
   venue?: string | null;
   /** Receipt: when the band recorded the money (ISO or YYYY-MM-DD). */
   paidOn?: string | null;
+  /** Receipt: the price and what came in as the gig has them now, when a price or an answer changed them after the balance (receiptMoney). */
+  gig?: { price: number; paid: number; currency: string | null } | null;
   lang?: Locale;
   /** Generation date (tests pass a fixed one). */
   now?: Date;
@@ -62,8 +64,12 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   const number = invoiceNumber(input.kind, inv, lang);
   const sym = currencySymbol(b.currency);
   const money = (v: number) => formatMoneyExact(v, sym, tag);
-  const total = roundCents(Math.max(0, Number(b.total) || 0));
-  const due = roundCents(Math.max(0, Number(b.amount) || 0));
+  const sentTotal = roundCents(Math.max(0, Number(b.total) || 0));
+  // Less than that is on the gig's record: a receipt never says more than came in.
+  const less = receipt && input.gig && (!input.gig.currency || input.gig.currency.toUpperCase() === b.currency.toUpperCase()) && input.gig.paid < sentTotal ? input.gig : null;
+  const total = less ? roundCents(less.price) : sentTotal;
+  const paid = less ? roundCents(less.paid) : sentTotal;
+  const due = receipt ? Math.max(0, roundCents(total - paid)) : roundCents(Math.max(0, Number(b.amount) || 0));
 
   const ops: string[] = [];
   let y = PAGE_H - MARGIN;
@@ -152,7 +158,7 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   };
   row(tr('Agreed total'), money(total));
   if (receipt) {
-    row(tr('Paid'), `-${money(total)}`);
+    row(tr('Paid'), `-${money(paid)}`);
   } else {
     for (const r of Array.isArray(b.received) ? b.received : []) {
       const amount = roundCents(Math.max(0, Number(r?.amount) || 0));
@@ -162,7 +168,7 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   y -= 2;
   rule(0.6);
   y -= 22;
-  row(tr('Balance due'), money(receipt ? 0 : due), true, 14);
+  row(tr('Balance due'), money(due), true, 14);
   y -= 10;
 
   // How to pay (the invoice only): the ways the band picked.

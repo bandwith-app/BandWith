@@ -95,6 +95,18 @@ describe('invoice PDF (plan F5)', () => {
     expect(out).not.toContain('buy.stripe.com');
   });
 
+  it('a receipt after the price or the payment changed says the gig’s own sums, never more than came in', () => {
+    const receipt = (gig: InvoicePdfInput['gig']) => text(buildInvoicePdfBytes({ ...input, kind: 'receipt', paidOn: '2026-12-18', gig }));
+    // The price down to $4,000, and that is what the client paid.
+    const lowered = receipt({ price: 4000, paid: 4000, currency: 'USD' });
+    expect(lowered).toMatch(/\(Agreed total\) Tj[\s\S]*\(\$4,000\.00\) Tj[\s\S]*\(-\$4,000\.00\) Tj[\s\S]*\(\$0\.00\) Tj/);
+    expect(lowered).not.toContain('4,700');
+    // Less than the price came in: the rest is still due.
+    expect(receipt({ price: 4700, paid: 4000, currency: 'USD' })).toMatch(/\(\$4,700\.00\) Tj[\s\S]*\(-\$4,000\.00\) Tj[\s\S]*\(\$700\.00\) Tj/);
+    // More than the balance asked, or a gig in another currency: the balance as it was sent.
+    for (const gig of [{ price: 5000, paid: 5000, currency: 'USD' }, { price: 4000, paid: 4000, currency: 'EUR' }]) expect(receipt(gig)).toMatch(/\(-\$4,700\.00\) Tj[\s\S]*\(\$0\.00\) Tj/);
+  });
+
   it('Italian: "Richiesta di saldo" with the bare number, and it is not a fiscal invoice', () => {
     const it = { ...balance, invoice: { ...balance.invoice, notFiscal: true } };
     const out = text(buildInvoicePdfBytes({ ...input, balance: it, lang: 'it' }));
