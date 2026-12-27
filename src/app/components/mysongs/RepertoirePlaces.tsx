@@ -46,6 +46,8 @@ export interface RepertoirePlace {
   refresh: () => void;
   /** A song or a setlist deleted here: out of every place's lists at once; `false`: it is back (Undo). */
   hide: (id: string, hidden: boolean) => void;
+  /** What was, until the lists are read again without it. */
+  gone: ReadonlySet<string>;
   failed: boolean;
   retry: () => void;
 }
@@ -187,7 +189,7 @@ export const RepertoirePlaces: React.FC<{
   const otherIds = place === 'mine' ? (shown ? [shown.id] : bands.map((b) => b.id)) : place === 'band' && space ? [space.id] : [];
   const others = songsOf(lists, openBand ? otherIds : []);
   const value: RepertoirePlace | null = on
-    ? { place, band: openBand ? shown : undefined, bands, openBand, canAll, mineId: spaceId ?? null, go, open, links, lists, one, readAll, others, hide, nameOf: (id) => bands.find((b) => b.id === id)?.name ?? '', refresh, failed, retry: () => setTries((n) => n + 1) }
+    ? { place, band: openBand ? shown : undefined, bands, openBand, canAll, mineId: spaceId ?? null, go, open, links, lists, one, readAll, others, hide, gone, nameOf: (id) => bands.find((b) => b.id === id)?.name ?? '', refresh, failed, retry: () => setTries((n) => n + 1) }
     : null;
   const scope = place === 'mine' ? space : place === 'all' ? (within && within === spaceId ? space : (bands.find((b) => b.id === within) ?? openBand)) : shown;
   return (

@@ -4,7 +4,7 @@
  * are swipeNav.ts's; this only listens.
  */
 import { useEffect, useRef, type RefObject } from 'react';
-import { classifySwipe, pedalStep, pedalTargetFree, sidewaysRoom, type Step } from '@/lib/swipeNav';
+import { classifySwipe, pedalStep, pedalTargetFree, sheetOverLive, sidewaysRoom, type Step } from '@/lib/swipeNav';
 
 /** A finger that starts on one of these is for it (a chord to tap is part of the song). */
 const CONTROL = 'button:not([data-chord]):not([data-chord] *), a[href], input, select, textarea, [contenteditable="true"], [role="button"]:not([data-chord]), [role="slider"], [role="switch"], [role="tab"]';
@@ -17,7 +17,7 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, enabled: boolean
     if (!enabled || !el) return;
     // Sideways is ours: without this Android takes the finger for its own scrolling (pointercancel) and no swipe ever ends.
     const touch = el.style.touchAction;
-    el.style.touchAction = 'pan-y';
+    el.style.touchAction = 'pan-y pinch-zoom';
     const down = new Map<number, { x: number; y: number; t: number; stays: boolean }>();
     let multi = false;
     const onDown = (e: PointerEvent) => {
@@ -70,7 +70,7 @@ export function usePedals(enabled: boolean, onStep: (step: Step) => void) {
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || !pedalTargetFree(e.target)) return;
       const s = pedalStep(e);
-      if (!s) return;
+      if (!s || sheetOverLive()) return;
       e.preventDefault();
       step.current(s);
     };

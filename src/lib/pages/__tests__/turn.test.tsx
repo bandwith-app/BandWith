@@ -77,4 +77,43 @@ describe('a pedal on the pages', () => {
     fireEvent.keyDown(sheet, { key: 'PageDown' });
     expect([box.scrollTop, step.mock.calls.length]).toEqual([0, 0]);
   });
+
+  // Live's full-screen song lies over Stage mode, which stays mounted with the same pages.
+  const Screens: React.FC<{ step: (d: number) => void; sheet?: boolean }> = ({ step, sheet }) => (
+    <>
+      <div role="dialog" aria-modal="true" data-bw-stage><Pages name="under" /></div>
+      <Pedals step={step} />
+      <div role="dialog" aria-modal="true" data-regia-full><Pages name="seen" /></div>
+      {sheet && <div role="dialog" aria-modal="true" aria-label="Options" />}
+    </>
+  );
+  const Pedals: React.FC<{ step: (d: number) => void }> = ({ step }) => (usePedals(true, step), null);
+  const Pages: React.FC<{ name: string }> = ({ name }) => {
+    const root = React.useRef<HTMLDivElement>(null);
+    usePageTurns(root, true, (el) => el?.closest<HTMLElement>('[data-scroll]') ?? null);
+    return <div data-scroll={name}><div ref={root}><i data-page-box /></div><button type="button">{name}</button></div>;
+  };
+  const both = (sheet = false) => {
+    const step = vi.fn();
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    const { container } = render(<Screens step={step} sheet={sheet} />);
+    const at = () => ['under', 'seen'].map((n) => container.querySelector(`[data-scroll="${n}"]`)!.scrollTop);
+    return { step, at, seen: container.querySelectorAll('button')[1] };
+  };
+  it('two screens with the same pages: only the ones that are seen turn, then the next song', () => {
+    const { step, at, seen } = both();
+    fireEvent.keyDown(document.body, { key: 'PageDown' });
+    expect([at(), step.mock.calls.length]).toEqual([[0, 400], 0]);
+    // A button of that screen was tapped: the focus stays on it.
+    fireEvent.keyDown(seen, { key: 'PageDown' });
+    expect(step).toHaveBeenLastCalledWith(1);
+  });
+  it('under a sheet nothing moves, wherever the focus is', () => {
+    const { step, at } = both(true);
+    fireEvent.keyDown(document.body, { key: 'PageDown' });
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' });
+    expect([at(), step.mock.calls.length]).toEqual([[0, 0], 0]);
+  });
 });

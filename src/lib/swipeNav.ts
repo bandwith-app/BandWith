@@ -114,8 +114,30 @@ export function pedalTargetFree(target: EventTarget | null): boolean {
   if (!el || typeof el.closest !== 'function') return true;
   if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return false;
   const layer = el.closest('[role="dialog"]:not([data-bw-page="added"]), [role="alertdialog"], [aria-modal="true"]:not([data-bw-page="added"])');
-  return !layer || layer.hasAttribute('data-bw-stage');
+  return !layer || layer.matches(LIVE);
 }
+
+/** Live's own screens: Stage mode, the stage manager's full screen, Song only. */
+const LIVE = '[data-bw-stage], [data-regia-full], .bw-song-only';
+const MODAL = '[aria-modal="true"]:not([data-bw-page="added"])';
+/**
+ * The dialogs the person sees, wherever the focus is: a screen still mounted under another one, or a sheet that left,
+ * is none of them.
+ */
+function dialogsSeen(): Element[] {
+  const all = [...document.querySelectorAll(MODAL)].filter((m) => m.getClientRects().length > 0);
+  if (typeof document.elementsFromPoint !== 'function') return all.filter((m) => m.contains(all[all.length - 1]));
+  return all.filter((m) => {
+    const r = m.getBoundingClientRect();
+    // A message over it isn't a dialog: the first dialog there is.
+    const top = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2).map((x) => x.closest(MODAL)).find(Boolean);
+    return !!top && m.contains(top);
+  });
+}
+/** Under a dialog (another screen of Live, a sheet, a question): a pedal isn't for it. */
+export const isUnder = (el: Element): boolean => dialogsSeen().some((m) => !m.contains(el));
+/** A sheet or a question is over Live (not the page Live is in): a pedal changes nothing under it. */
+export const sheetOverLive = (): boolean => dialogsSeen().some((m) => !m.matches(LIVE) && !m.querySelector(LIVE));
 
 /** The scroller (if any) the touch started in that scrolls sideways, and its room each way. */
 export function sidewaysRoom(target: EventTarget | null, stop: Element | null): { left: number; right: number } | null {

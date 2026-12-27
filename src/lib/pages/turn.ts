@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react';
-import { pedalStep, pedalTargetFree } from '@/lib/swipeNav';
+import { isUnder, pedalStep, pedalTargetFree } from '@/lib/swipeNav';
 
 /** At most this much of what is seen goes by at a turn: the last lines are still there, at the top. */
 const TURN = 0.9;
@@ -34,6 +34,8 @@ export function usePageTurns(root: RefObject<HTMLElement | null>, shown: boolean
       // A field, or a sheet on top of the pages: the keys are theirs. The screen the pages are in may be a dialog itself.
       if (on?.closest(OWN_ARROWS) || (!pedalTargetFree(on) && (/^(INPUT|TEXTAREA|SELECT)$/.test(on!.tagName) || (on as HTMLElement).isContentEditable || !on!.closest('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')?.contains(el)))) return;
       if (!el.getClientRects().length || el.querySelector('[data-place][data-follow-now],[data-place][data-count-first]')) return;
+      // Only the pages the person sees: the ones of a screen still open under it, or under a sheet, stay.
+      if (isUnder(el)) return;
       const s = scrollerOf(el);
       if (!s) return;
       const zero = s.getBoundingClientRect().top - s.scrollTop;

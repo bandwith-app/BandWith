@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { classifySwipe, EDGE_PX, lockDirection, pedalStep, pedalTargetFree, sidewaysRoom, startUndo, undoLive, UNDO_MS, type SwipeInput } from './swipeNav';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { classifySwipe, EDGE_PX, isUnder, lockDirection, pedalStep, pedalTargetFree, sheetOverLive, sidewaysRoom, startUndo, undoLive, UNDO_MS, type SwipeInput } from './swipeNav';
 
 const swipe = (over: Partial<SwipeInput>): SwipeInput => ({ x0: 200, y0: 300, x1: 100, y1: 300, ms: 250, width: 400, ...over });
 
@@ -88,6 +88,36 @@ describe('pedals (plan L6)', () => {
     sheet.setAttribute('data-bw-stage', '');
     expect(pedalTargetFree(button)).toBe(true);
     expect(pedalTargetFree(null)).toBe(true);
+  });
+});
+
+describe('what is over Live', () => {
+  const dialog = (html: string) => (document.body.insertAdjacentHTML('beforeend', html), document.body.lastElementChild!);
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+    delete (document as { elementsFromPoint?: unknown }).elementsFromPoint;
+  });
+  it('one of its own screens, or the page it is in, is no sheet; Options, a confirm are, till they are gone', () => {
+    const rects = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    expect(sheetOverLive()).toBe(false);
+    dialog('<div aria-modal="true" data-bw-stage></div>');
+    dialog('<div aria-modal="true" data-regia-full></div>');
+    dialog('<div aria-modal="true" class="bw-song-only"></div>');
+    expect(sheetOverLive()).toBe(false);
+    const sheet = dialog('<div role="alertdialog" aria-modal="true"></div>');
+    expect(sheetOverLive()).toBe(true);
+    // On its way out, or hidden: nobody sees it.
+    rects.mockImplementation(function (this: Element) { return (this === sheet ? [] : [{}]) as unknown as DOMRectList; });
+    expect(sheetOverLive()).toBe(false);
+  });
+  it('a screen covered by another isn’t the one seen; a message over it hides nothing', () => {
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    const under = dialog('<div aria-modal="true" data-bw-stage><i></i></div>');
+    const over = dialog('<div aria-modal="true" data-regia-full><i></i></div>');
+    const toast = dialog('<p>Saved</p>');
+    document.elementsFromPoint = () => [toast, over.firstElementChild!, over, under.firstElementChild!, under];
+    expect([isUnder(under.firstElementChild!), isUnder(over.firstElementChild!)]).toEqual([true, false]);
   });
 });
 
