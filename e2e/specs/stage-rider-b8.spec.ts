@@ -130,7 +130,9 @@ test.describe('Stage and rider (block 8)', () => {
     expect((await weddingStage(app)).venue_agreed).toBe(false);
     await shot(app, '259-changed-after-agreed');
     await stubShare(app);
-    await app.page.getByRole('button', { name: app.t('Send the new version') }).first().click();
+    // In the page's bar: Send, with what and to whom over it. Beside the gig: on the rider's card.
+    const inBar = app.page.locator('[data-bottom-action]').filter({ hasText: app.t('Send') }).getByRole('button', { name: app.t('Send'), exact: true });
+    await inBar.or(app.page.getByRole('button', { name: app.t('Send the new version') })).filter({ visible: true }).first().click();
     await expect(app.page.getByText(app.t('Technical rider · v{version}', { version: 4 })).or(app.page.getByText(app.t('TECHNICAL RIDER · V{version}', { version: 4 }))).first()).toBeVisible();
     await expect(app.page.getByText(app.t('Changed after the venue agreed'))).toHaveCount(0);
   });
