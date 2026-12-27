@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventOption, eventDetail, SEED } from '../support/flows';
+import { openEvent, eventOption, eventDetail, escapeRe, SEED } from '../support/flows';
 import { EVENT_IDS, editSheet, openEditor, openLineupEditor, saveSheet, sectionEdit } from '../support/event';
 
 /**
@@ -298,6 +298,12 @@ test('73: a quote edited while another admin confirmed its gig: the gig keeps it
   const save = app.page.getByRole('button', { name: app.t('Save'), exact: true }).filter({ visible: true }).last();
   await expect(save).toBeVisible();
   await app.settle();
+  // The client accepted this quote: with nothing typed, Save only closes it (2.0). So a new title is typed.
+  const TITLE = 'Hudson Valley Wedding (Parker)';
+  const details = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Kind of event and details'))}`) }).filter({ visible: true }).first();
+  if ((await details.getAttribute('aria-expanded')) !== 'true') await details.click();
+  await app.settle();
+  await app.page.getByLabel(app.t('Event title')).filter({ visible: true }).first().fill(TITLE);
   // Meanwhile another admin confirms the gig and moves it a day later
   // (the demo's own data, changed without a reload).
   await app.page.evaluate(
@@ -314,6 +320,7 @@ test('73: a quote edited while another admin confirmed its gig: the gig keeps it
   await shot(app, '73-quote-edit-confirmed-meanwhile');
 
   const after = (await app.readDb()).events.find((e) => e.id === W)!;
+  expect(after.title).toBe(TITLE);
   expect(after.status).toBe('confirmed');
   expect(after.event_date).toBe(movedTo);
   expect(after.start_time).toBe(before.start_time);
