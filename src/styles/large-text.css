@@ -472,6 +472,14 @@
     flex: 1 1 var(--bw-line) !important;
     max-width: 100%;
   }
+  /* The end of a row that wraps is never wider than the row: its own parts wrap too ("$300 after the gig"). */
+  .bw-large-text :is([data-wrap-row], .flex-wrap) > .shrink-0 {
+    max-width: 100%;
+  }
+  .bw-large-text :is([data-wrap-row], .flex-wrap) > .shrink-0.flex.ml-auto {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
   .bw-large-text [data-row-lead] {
     margin-inline-end: auto;
   }
