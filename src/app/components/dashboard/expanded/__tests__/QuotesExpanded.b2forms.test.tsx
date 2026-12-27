@@ -105,6 +105,18 @@ describe('158 · "Mark as sent" says so, with Undo', () => {
   });
 });
 
+it('"Mark as sent" on a copy that is behind: the client’s yes stays, said, with no "Marked as sent" and no Undo', async () => {
+  mocks.sendQuote.mockResolvedValue({ data: { ...row, status: 'accepted', sent_at: '2026-12-20T17:00:00Z' }, error: null, sent: false });
+  const told = vi.fn();
+  render(<QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[row]} onShowToast={told} focusQuoteId={QUOTE} onFocusConsumed={vi.fn()} />);
+  await act(async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
+  });
+  await waitFor(() => expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('ACCEPTED'));
+  expect(JSON.stringify(told.mock.calls)).toContain('Emma Parker accepted the quote');
+  expect(mocks.toast).not.toHaveBeenCalled();
+});
+
 // Dec 26: the phone's time was written on the open quote; a clock ahead then kept it from following the server.
 it('not marked as sent: the open quote still follows what the server says next', async () => {
   const at = (iso: string, over = {}) => ({ ...row, updated_at: iso, ...over }) as unknown as DbQuote;

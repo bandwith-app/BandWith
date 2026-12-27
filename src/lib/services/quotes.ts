@@ -710,7 +710,13 @@ export const deleteQuote = async (quoteId: string): Promise<{ error: Error | nul
 /** Review (3) M2: a row a status action returns is named like every other quote row read. */
 const namedRow = async (row: Quote | null): Promise<Quote | null> => (row ? (await nameOldCustomLines([row]))[0] : row);
 
-export const sendQuote = async (quoteId: string): Promise<{ data: Quote | null; error: Error | null }> => {
+/**
+ * A draft that went out is Sent; only a draft. The screen's copy may be behind (two devices, a sheet that was not
+ * told, a request that arrives late), so a quote already sent, opened or answered is left alone: it comes back as it
+ * really is, with `sent` false, and the caller shows that.
+ * Only the status: the email to the client goes from the share sheet (QuoteShareModal → send-email edge function).
+ */
+export const sendQuote = async (quoteId: string): Promise<{ data: Quote | null; error: Error | null; sent?: boolean }> => {
   try {
     const { data, error } = await supabase
       .from('quotes')
@@ -719,15 +725,19 @@ export const sendQuote = async (quoteId: string): Promise<{ data: Quote | null; 
         sent_at: new Date().toISOString(),
       })
       .eq('id', quoteId)
+      // No status yet is a draft (dbQuoteToAppQuote).
+      .or('status.is.null,status.eq.draft')
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (data) return { data: await namedRow(data), error: null, sent: true };
 
-    // Only the status: the email to the client goes from the share sheet
-    // (QuoteShareModal → send-email edge function).
-
-    return { data: await namedRow(data), error: null };
+    const now = await getQuote(quoteId);
+    if (now.error) throw now.error;
+    // Still a draft and not written: not this account's to change.
+    if (!now.data || (now.data.status || 'draft') === 'draft') throw new Error('Quote not found or you do not have permission to change it');
+    return { data: now.data, error: null, sent: false };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -803,6 +813,10 @@ const asError = (e: unknown): Error =>
     ? (e as Error)
     : new Error(String((e as { message?: string } | null)?.message || e || 'not updated'));
 
+/** As 294 on a database before it: only an open quote takes the band's record; one answered since is left as it is (BWQ21). */
+const OPEN_FOR_ANSWER: QuoteStatus[] = ['sent', 'viewed', 'negotiating'];
+const answeredMeanwhile = () => Object.assign(new Error('This quote was answered meanwhile'), { code: 'BWQ21' });
+
 /**
  * The quote marked accepted, as before 294 (a database without bw_quote_mark_outcome).
  * 12-20 #142: its date on hold is confirmed through the shared step (168/261)
@@ -821,10 +835,12 @@ export const acceptQuote = async (
         response_type: 'accepted',
       })
       .eq('id', quoteId)
+      .in('status', OPEN_FOR_ANSWER)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data) throw answeredMeanwhile();
 
     const pageError = await recordOutcomeOnClientLink(quoteId, 'accepted');
     // The tentative event created with the quote becomes a confirmed gig
@@ -858,10 +874,12 @@ export const declineQuote = async (
         rejection_reason: reason,
       })
       .eq('id', quoteId)
+      .in('status', OPEN_FOR_ANSWER)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data) throw answeredMeanwhile();
     const pageError = await recordOutcomeOnClientLink(quoteId, 'declined', reason);
 
     return { data: await namedRow(data), error: null, pageError };

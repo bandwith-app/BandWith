@@ -7904,7 +7904,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 kind={sharingKind}
                 autoSendEmail={sharingAutoSend}
                 // Home's drafts come from the dashboard's own read: left alone, a quote just sent stayed there as a draft.
-                onSent={() => {
+                onSent={(id, status) => {
+                  setSharingQuote((q) => (q && String(q.id) === id ? { ...q, status } : q));
                   refetchExpandedQuotes();
                   refetchDashboard?.();
                   // "Quote saved" after it left would be yesterday's news.

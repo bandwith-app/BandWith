@@ -172,7 +172,7 @@ describe('#139: an email that does not go out', () => {
     fireEvent.click(button('Try again'));
     await screen.findAllByText('Email sent to jordan@brooklynevents.example');
     expect(mocks.markSent).toHaveBeenCalledTimes(2);
-    expect(onSent).toHaveBeenCalledWith(quote.id);
+    expect(onSent).toHaveBeenCalledWith(quote.id, 'SENT');
   });
 
   it('"Send it from my mail app": recorded, then the mail app opens with the link', async () => {
@@ -202,8 +202,33 @@ describe('#140: shared but not marked as sent', () => {
     expect(onSent).not.toHaveBeenCalled();
     mocks.sendQuote.mockResolvedValue({ data: { id: quote.id, status: 'sent' }, error: null });
     fireEvent.click(button('Mark as sent'));
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(quote.id));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(quote.id, 'SENT'));
     expect(screen.queryByTestId('quote-not-marked')).toBeNull();
+  });
+});
+
+describe('a copy that is behind: the client answered already', () => {
+  it.each([
+    ['accepted', 'ACCEPTED', 'Jordan Lee accepted the quote'],
+    ['declined', 'DECLINED', 'Jordan Lee declined the quote'],
+  ])('the PDF shared on one %s: the sheet says it, and the screen beneath gets that, not "Sent"', async (status, now, words) => {
+    const onSent = vi.fn();
+    mocks.sendQuote.mockResolvedValue({ data: { id: quote.id, status }, error: null, sent: false });
+    open({ onSent });
+    await ready();
+    fireEvent.click(button('Share PDF document'));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(quote.id, now));
+    expect(screen.getByTestId('quote-email-note').textContent).toBe(words);
+    expect(screen.queryByTestId('quote-not-marked')).toBeNull();
+  });
+
+  it('sent by its link: the screen beneath gets what the client’s page is', async () => {
+    const onSent = vi.fn();
+    mocks.markSent.mockResolvedValue({ data: 'accepted', error: null });
+    open({ onSent });
+    await ready();
+    fireEvent.click(button('WhatsApp'));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(quote.id, 'ACCEPTED'));
   });
 });
 
@@ -280,7 +305,7 @@ describe('review of #138/#139', () => {
     expect(alert.textContent).toContain('jordan@brooklynevents.example may or may not have received it. The quote is marked as sent: check with them, or send it again.');
     expect(alert.textContent).not.toContain('has not received');
     expect(mocks.undo).not.toHaveBeenCalled();
-    expect(onSent).toHaveBeenCalledWith(quote.id);
+    expect(onSent).toHaveBeenCalledWith(quote.id, 'SENT');
 
     // Send it again: the email only (the send stays recorded once), and a
     // refusal now is not taken back (the first one may have gone).
@@ -350,7 +375,7 @@ describe('review of #138/#139', () => {
     fireEvent.click(button('Email'));
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
     view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
-    await waitFor(() => expect(onSent).toHaveBeenCalledWith(quote.id));
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(quote.id, 'SENT'));
   });
 
   it('review 2 L-b: the sheet closes while the email request is in flight and it did not go out: that try’s own record is still taken back', async () => {
