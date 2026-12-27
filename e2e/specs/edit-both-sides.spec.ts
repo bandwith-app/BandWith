@@ -1,8 +1,8 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
-import { openEvent, escapeRe, eventDetail, eventOption, SEED } from '../support/flows';
+import { openEvent, escapeRe, eventOption, SEED } from '../support/flows';
 import { openHubPage } from '../support/hub';
-import { EVENT_IDS, editSheet, saveSheet, sectionEdit } from '../support/event';
+import { EVENT_IDS, editSheet, saveSheet, openEditPageFromSetlist } from '../support/event';
 
 /**
  * Two admins edit the same event (second audit E1). A save writes only what was changed here: what the
@@ -25,10 +25,7 @@ async function openEditPage(app: App) {
     for (const m of db.event_members) if (m.event_id === TECH) m.fee = 250;
   });
   await openEvent(app, SEED.corporateGig);
-  const tab = eventDetail(app).getByRole('tab', { name: new RegExp(`^${app.t('Setlist')}$`, 'i') });
-  await expect(eventDetail(app).getByRole('tablist').or(sectionEdit(app, 'SETLIST')).first()).toBeVisible();
-  if (await tab.count()) await tab.click();
-  await sectionEdit(app, 'SETLIST').click();
+  await openEditPageFromSetlist(app);
   await expect(saveButton(app)).toBeVisible();
   await app.settle();
 }

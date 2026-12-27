@@ -204,9 +204,7 @@ import { GigDayCard } from '@/app/components/event/GigDayCard';
 import { BoardCards } from '@/app/components/event/BoardCards';
 import { AttendanceLine } from '@/app/components/event/AttendanceLine';
 import { RehearsalSongs } from '@/app/components/event/RehearsalSongs';
-import { useGigSetlist } from '@/app/components/event/GigSetlist';
-import { keyLabel } from '@/lib/ireal';
-import { playedKeyOf, setShift } from '@/lib/songPage/setKeys';
+import { rekeyRow, useGigSetlist } from '@/app/components/event/GigSetlist';
 import { SetlistPreviewCard, type PreviewSong } from '@/app/components/event/SetlistPreview';
 import { UnsavedChangesBar, UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useSystemBack } from '@/lib/backStack';
@@ -785,13 +783,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // The setlist as Setlists shows it. A key changed for this night is shown at once.
   // Only that row: an edit waiting for Save keeps its order, its removed and added songs.
   const setlistView = useGigSetlist((rowId, key) => {
-    const rekey = <T extends Record<string, unknown>>(row: T): T => {
-      const s = row as unknown as LiveSong;
-      if (s.id !== rowId) return row;
-      const own = s.ownKey ?? s.key ?? (s.chart ? keyLabel(s.chart.key) : undefined);
-      const moved = !!own && !!key && setShift(key, own) !== 0;
-      return { ...row, key: moved ? playedKeyOf(key, own!) : s.ownKey ?? s.key, ownKey: moved ? own : undefined };
-    };
+    const rekey = <T extends Record<string, unknown>>(row: T): T => rekeyRow(row, rowId, key);
     if (setlistDraft.dirty) setlistDraft.rekey(rekey);
     else setlistDraft.discard();
     setSetlistSongs((songs) => songs.map((s) => rekey(s as unknown as Record<string, unknown>) as unknown as typeof s));

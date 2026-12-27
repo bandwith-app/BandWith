@@ -334,6 +334,8 @@ describe('two columns, a gig opened over the page', () => {
 
 describe('a key only for this setlist', () => {
   const keyButton = () => screen.getByRole('button', { name: /^Key in this setlist: .*Superstition$/ });
+  // The name is the button's own (hidden) words: the drawn key beside them is kept from readers.
+  const spokenName = () => keyButton().querySelector('.sr-only')?.textContent;
   const up = () => fireEvent.click(within(screen.getByRole('dialog', { name: 'Key in this setlist' })).getByRole('button', { name: 'Transpose up a semitone' }));
 
   it('from the list: at once, written once the finger stops, there on its page; back to the song’s own keeps nothing', async () => {
@@ -343,7 +345,7 @@ describe('a key only for this setlist', () => {
     expect(sheet.textContent).toContain('For the whole band, only in Rooftop set. The song stays in G.');
     up();
     up();
-    expect(keyButton().getAttribute('aria-label')).toContain('A, 2 semitones up from G');
+    expect(spokenName()).toContain('A, 2 semitones up from G');
     expect(saveSetlistKey).not.toHaveBeenCalled();
     await waitFor(() => expect(saveSetlistKey).toHaveBeenCalledTimes(1), { timeout: 3000 });
     expect(saveSetlistKey).toHaveBeenCalledWith('ss-1', 'A', [null]);
@@ -375,8 +377,8 @@ describe('a key only for this setlist', () => {
     await openSet();
     fireEvent.click(keyButton());
     up();
-    expect(keyButton().getAttribute('aria-label')).toContain('1 semitone up');
-    await waitFor(() => expect(keyButton().getAttribute('aria-label')).toBe('Key in this setlist: G, Superstition'), { timeout: 3000 });
+    expect(spokenName()).toContain('1 semitone up');
+    await waitFor(() => expect(spokenName()).toBe('Key in this setlist: G, Superstition'), { timeout: 3000 });
   });
 
   const sheet = () => screen.getByRole('dialog', { name: 'Key in this setlist' });
@@ -411,11 +413,11 @@ describe('a key only for this setlist', () => {
     cleanup();
     // The server still says the old one.
     await openSet();
-    expect(keyButton().getAttribute('aria-label')).toContain('A, 2 semitones up from G');
+    expect(spokenName()).toContain('A, 2 semitones up from G');
     expect(waits()).toEqual([['ss-1', null, 'A']]);
     answer({ error: null });
     await waitFor(() => expect(waits()).toEqual([]));
-    expect(keyButton().getAttribute('aria-label')).toContain('A, 2 semitones up from G');
+    expect(spokenName()).toContain('A, 2 semitones up from G');
   });
 
   it('back to the key it had before anything went: nothing is sent', async () => {
@@ -435,7 +437,7 @@ describe('a key only for this setlist', () => {
     fireEvent.click(keyButton());
     up();
     fireEvent.click(within(sheet()).getByRole('button', { name: 'Done' }));
-    await waitFor(() => expect(keyButton().getAttribute('aria-label')).toContain('E, 3 semitones down from G'));
+    await waitFor(() => expect(spokenName()).toContain('E, 3 semitones down from G'));
     expect(readRefusedLiveOps('me')).toMatchObject([{ kind: 'setKey', rowId: 'ss-1', title: 'Superstition', set: 'Rooftop set', key: 'Ab', reason: 'changed', theirs: 'E' }]);
     expect(waits()).toEqual([]);
   });

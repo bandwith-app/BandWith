@@ -108,11 +108,13 @@ export function SetlistSongs<S extends SortableSong>({
             type="button"
             data-set-key={f.rowId}
             aria-haspopup="dialog"
-            aria-label={t('Key in this setlist: {key}, {title}', { key: f.own ? spokenKey(f.own, played(f)!) : t('No key yet'), title: f.title ?? '' })}
             onClick={() => onKey!(item)}
             className="min-w-11 min-h-11 px-1 shrink-0 flex items-center justify-end bw-label-md"
           >
-            {tag}
+            {/* The name is the button's own words, not a label over them: ♭ and ♯ are drawn, and a label can't
+                hold "what is written" (axe label-content-name-mismatch on "E♭m"). */}
+            <span className="sr-only">{t('Key in this setlist: {key}, {title}', { key: f.own ? spokenKey(f.own, played(f)!) : t('No key yet'), title: f.title ?? '' })}</span>
+            <span aria-hidden className="inline-flex">{tag}</span>
           </button>
         ) : (
           <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-md">{tag}</span>

@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventOption, eventDetail, escapeRe, SEED } from '../support/flows';
-import { EVENT_IDS, editSheet, openEditor, openLineupEditor, saveSheet, sectionEdit } from '../support/event';
+import { EVENT_IDS, editSheet, openEditor, openLineupEditor, saveSheet, openEditPageFromSetlist } from '../support/event';
 
 /**
  * Urgent 12-20, cases 70, 71 and 73: a gig's fee, lineup and title edits.
@@ -246,11 +246,7 @@ test('73: the full Edit page keeps a gig with no start or end time without them 
   const before = (await app.readDb()).notifications.length;
 
   await openEvent(app, SEED.corporateGig);
-  // Tablets show the setlist in its own tab, with the same EDIT.
-  const tab = eventDetail(app).getByRole('tab', { name: new RegExp(`^${app.t('Setlist')}$`, 'i') });
-  await expect(eventDetail(app).getByRole('tablist').or(sectionEdit(app, 'SETLIST')).first()).toBeVisible();
-  if (await tab.count()) await tab.click();
-  await sectionEdit(app, 'SETLIST').click();
+  await openEditPageFromSetlist(app);
   const section = app.page.getByRole('button', { name: new RegExp(app.t('Date, time & venue'), 'i') }).filter({ visible: true }).first();
   await expect(section).toBeVisible();
   // The section says the day and the place, not the 7 PM placeholder (nor 8 PM).

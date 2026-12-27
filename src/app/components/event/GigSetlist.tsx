@@ -3,16 +3,19 @@ import { createPortal } from 'react-dom';
 import { Calendar, FileText, Pencil, Play } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { SetKeySheet } from '@/app/components/songs/reading/SetKey';
 import { useSetKeySaver } from '@/app/components/songs/reading/useSetKeySaver';
 import { SetlistSongs, SetlistSummary } from '@/app/components/setlist/SetlistSongs';
 import type { PreviewSong } from '@/app/components/event/SetlistPreview';
 import { canDraw } from '@/lib/songShape';
-import { ownKeyOf, playedKeyOf } from '@/lib/songPage/setKeys';
+import { keyLabel } from '@/lib/ireal';
+import { ownKeyOf, playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { firstKeys } from '@/lib/services/rehearsalSubs';
 import { exportSetlistPdf } from '@/lib/services/exportSetlist';
 import { getSetlist } from '@/lib/services/songs';
 import { supabase } from '@/lib/supabase';
+import { isCancelledStatus } from '@/lib/eventStatus';
 import { keptSetlist, readRepertoire } from '@/lib/offline/repertoire';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { showAppToast } from '@/lib/appToast';
@@ -43,6 +46,18 @@ const seconds = (d?: string) => {
 const ownOf = (s: PreviewSong) => ownKeyOf({ key: s.ownKey ?? s.key, chord_chart: s.chart });
 const inSetOf = (s: PreviewSong) => (s.ownKey ? s.key ?? null : null);
 
+/**
+ * A row with the key the server answered for it. `setKey` (what a Save writes) follows too, on the rows that
+ * send one: right after a Save, or with one queued, it still holds the old key and would put it back.
+ */
+export function rekeyRow<T extends Record<string, unknown>>(row: T, rowId: string, key: string | null): T {
+  const s = row as unknown as { id?: string; key?: string; ownKey?: string; chart?: { key?: string }; setKey?: string | null };
+  if (s.id !== rowId) return row;
+  const own = s.ownKey ?? s.key ?? (s.chart ? keyLabel(s.chart.key as never) : undefined);
+  const moved = !!own && !!key && setShift(key, own) !== 0;
+  return { ...row, key: moved ? playedKeyOf(key, own!) : s.ownKey ?? s.key, ownKey: moved ? own : undefined, ...(s.setKey !== undefined ? { setKey: key } : {}) };
+}
+
 export interface GigSetlistView {
   songs: PreviewSong[];
   setlistId?: string | null;
@@ -66,6 +81,8 @@ export interface GigSetlistView {
 /** Returns what draws one (called where the page knows its songs: no hooks in it). */
 export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) => void) {
   const t = useT();
+  // Laptop pose: the sheet is the lower half, and the big display would fill it.
+  const laptop = useLaptopPose();
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [keyRow, setKeyRow] = useState<PreviewSong | null>(null);
@@ -87,7 +104,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
       // Only what is still to come and not called off.
       const today = localToday();
       const others = gigs.error ? null : ((gigs.data ?? []) as { id: string; event_date?: string | null; status?: string | null; is_recurring?: boolean | null }[])
-        .filter((e) => e.id !== eventId && e.status !== 'cancelled' && (e.is_recurring || !e.event_date || e.event_date >= today)).length;
+        .filter((e) => e.id !== eventId && !isCancelledStatus(e.status) && (e.is_recurring || !e.event_date || e.event_date >= today)).length;
       setKeyPlace({ name: list.data?.name ?? undefined, others });
     } catch {
       // No signal: a key can't be changed then either (the sheet says so).
@@ -141,7 +158,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
 
     const body = (
       <section className="flex flex-col gap-3" aria-label={t('Setlist order ({count} songs)', { count: rows.length })}>
-        <SetlistSummary drawn={drawn} strong={canDraw(drawn) && rows.length > 0} rows={rows.length} total={total} canEdit={!!isAdmin} />
+        <SetlistSummary drawn={drawn} strong={!laptop && canDraw(drawn) && rows.length > 0} rows={rows.length} total={total} canEdit={!!isAdmin} />
         {canKey && !keyChanged && <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>}
         <SetlistSongs<Row>
           sets={sets}
@@ -171,7 +188,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
                 // One row at the foot: where it is narrow (a small phone, larger text), the short word.
                 <>
                   <span className="@max-[22.5rem]:hidden">{t('Play setlist')}</span>
-                  <span className="hidden @max-[22.5rem]:inline" aria-hidden>{t('Play')}</span>
+                  <span className="hidden @max-[22.5rem]:inline" aria-hidden>{t('Play|setlist')}</span>
                 </>
               )}
             </PillButton>

@@ -12,7 +12,9 @@ const h = vi.hoisted(() => ({
   otherGigs: [{ id: 'evt-a' }, { id: 'evt-b' }] as { id: string; event_date?: string; status?: string; is_recurring?: boolean }[] | null,
   noSong: false,
   unlinked: false,
+  laptop: false,
 }));
+vi.mock('@/app/components/duo/FoldSplit', async (original) => ({ ...(await original<typeof import('@/app/components/duo/FoldSplit')>()), useLaptopPose: () => h.laptop }));
 const rows = ['Empire State', 'Hudson Line', 'Queens Express'].map((title, i) => ({
   id: `r${i}`, song_id: `s${i}`, set_number: i < 2 ? 1 : 2, position: i + 1, key: i === 1 ? 'A' : null,
   song: { title, artist: 'NY Band', key: 'G', duration_seconds: 200 },
@@ -79,6 +81,7 @@ beforeEach(() => {
   h.otherGigs = [{ id: 'evt-a' }, { id: 'evt-b' }];
   h.noSong = false;
   h.unlinked = false;
+  h.laptop = false;
   localStorage.clear();
 });
 afterEach(() => {
@@ -209,5 +212,11 @@ describe('the setlist of a gig, as in Setlists', { timeout: 30000 }, () => {
     // The page under Live may empty; Live's own list stays.
     expect(screen.queryAllByText(/Queens Express/).length).toBeGreaterThan(0);
     expect(before).toBeGreaterThan(0);
+  });
+
+  it('Duo Laptop: the sheet is half the screen, so the songs come before the big display', async () => {
+    h.laptop = true;
+    await open(true);
+    expect(screen.getByRole('heading', { name: 'Setlist order (3 songs)' }).parentElement!.className).not.toContain('sr-only');
   });
 });

@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, eventOption, SEED } from '../support/flows';
-import { sectionEdit } from '../support/event';
+import { openEvent, eventOption, SEED } from '../support/flows';
+import { openEditPageFromSetlist } from '../support/event';
 import { setWriteFaults } from '../support/b2';
 
 /**
@@ -32,10 +32,7 @@ async function gigAt1500(app: App, samOff = false) {
 
 async function openEditPage(app: App) {
   await openEvent(app, SEED.corporateGig);
-  const tab = eventDetail(app).getByRole('tab', { name: new RegExp(`^${app.t('Setlist')}$`, 'i') });
-  await expect(eventDetail(app).getByRole('tablist').or(sectionEdit(app, 'SETLIST')).first()).toBeVisible();
-  if (await tab.count()) await tab.click();
-  await sectionEdit(app, 'SETLIST').click();
+  await openEditPageFromSetlist(app);
   await expect(app.page.getByRole('button', { name: app.t('Save changes'), exact: true }).filter({ visible: true }).last()).toBeVisible();
   await app.settle();
 }
