@@ -297,6 +297,11 @@
     min-width: 60px;
   }
 
+  /* What waits on you: beside its button only with room for a name, else the button is under it, for every row alike. */
+  .bw-large-text [data-turn] > :first-child:not(.basis-full) {
+    flex-basis: min(100%, calc(130px * var(--bw-text-scale)));
+  }
+
   /* ── Songs in order: the buttons or the key of a row under its words where these had too little (126 px at 320) ── */
   .bw-large-text [data-sort-row] {
     flex-wrap: wrap;

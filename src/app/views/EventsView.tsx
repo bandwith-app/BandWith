@@ -69,6 +69,7 @@ import type { GridEvent } from '@/lib/whoIsFree';
 import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 import { isCancelledGig } from '@/lib/eventStatus';
 import { placesIn } from '@/lib/readiness';
+import { useLargeText, useTextScale } from '@/lib/textScale';
 
 interface EventsViewProps {
   loading?: boolean;
@@ -462,7 +463,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthOpen = beside || monthKept;
   // A folded Duo on its side: the buttons go on the month's line, and the next date is in view.
   const short = useMediaQuery('(orientation: landscape) and (max-height: 520px)') && !beside;
-  const namesInDays = useWidth(monthPane?.host ?? null) >= NAMES_FROM;
+  // At the phone's larger text a day has room for a name only when it is as much wider; else the dots, and the names in the list.
+  const scale = useTextScale();
+  const namesFrom = useLargeText() ? NAMES_FROM * scale : NAMES_FROM;
+  const namesInDays = useWidth(monthPane?.host ?? null) >= namesFrom;
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedEmptyDate, setSelectedEmptyDate] = useState<string | null>(null);
   // Owner L2 (12-15): a member marks a day they can't make. Today to a year

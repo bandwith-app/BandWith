@@ -89,7 +89,10 @@ const isCut = (el: HTMLElement) =>
 function pastRow(el: HTMLElement): number {
   const row = el.parentElement!.getBoundingClientRect();
   const at = el.getBoundingClientRect();
-  return row.width > 0 && at.right > row.right + 1.5 && !/absolute|fixed/.test(getComputedStyle(el).position) ? Math.ceil(at.width) : 0;
+  if (!(row.width > 0 && at.right > row.right + 1.5)) return 0;
+  // A small button's room for the finger is outside its row on purpose.
+  const s = getComputedStyle(el);
+  return /absolute|fixed/.test(s.position) || at.right + (parseFloat(s.marginRight) || 0) <= row.right + 1.5 ? 0 : Math.ceil(at.width);
 }
 
 type Mark = { row: HTMLElement; item?: HTMLElement; lead?: HTMLElement; end?: HTMLElement };
@@ -101,6 +104,8 @@ function rowAround(el: HTMLElement, from: HTMLElement): Mark | null {
   for (let item = from, p = item.parentElement; p && p !== document.body; item = p, p = p.parentElement) {
     if (p.matches('[role="dialog"], [data-one-row], [data-bw-main-tab], .bw-nav-bar, button[data-variant], button[data-chip], .overflow-x-auto')) return null;
     const s = getComputedStyle(p);
+    // The columns of a tablet's page stand side by side: that is the page, not a row.
+    if (p.offsetHeight > window.innerHeight * 0.7) return null;
     if (/auto|scroll/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) return null;
     // A row that wraps gave the word all it has already.
     if (/flex/.test(s.display) && !s.flexDirection.startsWith('column') && s.flexWrap === 'nowrap') {
