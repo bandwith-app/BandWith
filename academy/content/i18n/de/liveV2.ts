@@ -527,7 +527,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Tippe auf die Taste, wenn jede Zeile beginnt. Eine Akkordzeile ohne Gesang danach, etwa ein Intro oder ein Solo, tippst du, wenn ihre Akkorde beginnen; eine Akkordzeile mit gesungenen Zeilen danach beginnt mit ihnen.",
           "Zu früh getippt? **Rückgängig** nimmt den letzten Tipp zurück. Den Faden verloren? **5 s zurück** spult den Track zurück und entfernt die Zeilen, die danach getippt wurden. **Von vorn** entfernt alle.",
           "Sind alle Zeilen getippt, tippe auf **Fertig**, dann oben im Song auf **Speichern**.",
-          "Brauchst du eine Pause? Schließe es (X, Zurück oder ein Tipp daneben): Die App fragt zum Beispiel „12 Zeilen sichern?“. **Speichern**, unter **Du machst es später fertig**, behält deine Taps auf diesem Gerät, und öffnest du **Text-Timing** wieder, geht es bei der nächsten Zeile weiter. **Weitermachen** bleibt, **Verwerfen** löscht sie.",
+          "Brauchst du eine Pause? Schließe es (X, Zurück oder ein Tipp daneben): Die App fragt zum Beispiel „12 Zeilen speichern?“. **Speichern**, unter **Du machst es später fertig**, behält deine Taps auf diesem Gerät, und öffnest du **Text-Timing** wieder, geht es bei der nächsten Zeile weiter. **Weitermachen** bleibt, **Verwerfen** löscht sie.",
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Text-Timing, während der Track läuft: drei Zeilen getippt, die nächste auf der großen Taste." },

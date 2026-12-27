@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { handedLabels, mainButtons } from '@/test/mainButtons';
+import { handedLabels, mainButtons, spokenPairs } from '@/test/mainButtons';
 import { loadAllDictionaries, TRANSLATED } from '@/test/dictionaries';
 
 /**
@@ -51,5 +51,28 @@ describe('the main buttons are one or two words, in six languages', () => {
   it('every one kept long is still a button', () => {
     const all = new Set(Object.values(SOURCES).flatMap((s) => [...mainButtons(s), ...handedLabels(s)].flatMap((b) => b.labels.map((k) => k.split('|')[0]))));
     expect(Object.keys(KEPT).filter((k) => !all.has(k))).toEqual([]);
+  });
+
+  // "Speichern: Änderungen sichern": two verbs for one action, where English says "Save changes" on "Save".
+  it('what a screen reader hears has the words that are seen, in every language as in English', () => {
+    const small = (w: string) => w.toLocaleLowerCase();
+    // Articles and the like change with the sentence; the order too ("Link mit der Location teilen").
+    const inIt = (seen: string, spoken: string) => {
+      const said = new Set(small(spoken).match(/[\p{L}\p{N}]+/gu));
+      return (small(seen).match(/[\p{L}\p{N}]{3,}/gu) ?? []).every((w) => said.has(w));
+    };
+    const other: string[] = [];
+    for (const [file, source] of Object.entries(SOURCES))
+      for (const { line, seen, spoken } of spokenPairs(source))
+        for (const a of seen)
+          for (const b of spoken) {
+            const [ea, eb] = [a, b].map((k) => k.split('|')[0]);
+            if (!small(eb).includes(small(ea))) continue;
+            for (const l of TRANSLATED) {
+              const [ta, tb] = [words[l][a] ?? words[l][ea], words[l][b] ?? words[l][eb]];
+              if (ta && tb && !inIt(ta, tb)) other.push(`${file}:${line} ${l} "${ta}" / "${tb}"`);
+            }
+          }
+    expect(other).toEqual([]);
   });
 });

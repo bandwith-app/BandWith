@@ -34,7 +34,7 @@ const people: AreaText = {
           items: [
             "Une ligne sous le titre avec la taille du groupe, par exemple « 5 membres · 1 admin ». Un téléphone à double écran plié comme un ordinateur portable affiche à la place trois compteurs : **Total**, **Admins** et **Membres**.",
             "Une ligne par personne : photo ou initiales, nom (le nom de scène s’il y en a un), instrument et rôle (**Admin** ou **Membre**).",
-            "Touche une ligne pour ouvrir la page de la personne : **Message**, son e-mail et, sur la tienne, **Quitter le groupe**. Les admins ont aussi **⋯** (**Actions pour {name}**) sur chaque ligne, qui ouvre **Options** : **E-mail** ; sur leur propre ligne **Quitter le groupe** ; sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**. Voir [[member-detail]].",
+            "Touche une ligne pour ouvrir la page de la personne : **Écrire**, son e-mail et, sur la tienne, **Quitter le groupe**. Les admins ont aussi **⋯** (**Actions pour {name}**) sur chaque ligne, qui ouvre **Options** : **E-mail** ; sur leur propre ligne **Quitter le groupe** ; sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**. Voir [[member-detail]].",
             "Les admins voient aussi le bouton **Inviter un membre** en bas et, sous la liste, la section **Remplaçants**. Voir [[deputies]].",
           ],
         },
@@ -262,14 +262,14 @@ const people: AreaText = {
             "**Concerts cette année** : les concerts joués plus ceux à venir, avec une jauge à points. **Reçu · {year}** : ce qui lui a été payé, et combien reste dû. Sur ta propre page, **Mon argent**, juste en dessous, ouvre tes concerts, tes cachets et ton relevé ([[my-money]]).",
             "**À venir pour {name}** : ses prochains événements dans ce groupe, chacun avec sa réponse (confirmé, en attente, refusé).",
             "**Contacts** : e-mail et téléphone, chacun avec un bouton de copie. Touches-en un pour écrire ou appeler.",
-            "**Message**, en bas, ouvre une discussion directe. Pour les admins, sur les pages des autres : **Dans le groupe** contient l’instrument et le cachet habituel, **Accès** contient **Nommer admin** ou **Rendre membre**, et **Plus** contient **Retirer du groupe**.",
+            "**Écrire**, en bas, ouvre une discussion directe. Pour les admins, sur les pages des autres : **Dans le groupe** contient l’instrument et le cachet habituel, **Accès** contient **Nommer admin** ou **Rendre membre**, et **Plus** contient **Retirer du groupe**.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Voit les compteurs de concerts et de paie de tout le monde, et toutes les actions sauf sur sa propre page." },
-            { role: "member", text: "Ne voit les compteurs de concerts et de paie que sur sa propre page. Sur la page de quelqu’un d’autre : nom, instrument, prochains événements et coordonnées. **Message** n’apparaît que sur la page d’un admin, car les membres ne peuvent ouvrir une discussion privée qu’avec les admins." },
+            { role: "member", text: "Ne voit les compteurs de concerts et de paie que sur sa propre page. Sur la page de quelqu’un d’autre : nom, instrument, prochains événements et coordonnées. **Écrire** n’apparaît que sur la page d’un admin, car les membres ne peuvent ouvrir une discussion privée qu’avec les admins." },
           ],
         },
         { type: "note", tone: "privacy", text: "Un membre ne voit jamais ce qu’un autre membre est payé. Les compteurs viennent d’une fonction serveur qui renvoie tous les membres aux admins, et seulement ta propre ligne à toi." },

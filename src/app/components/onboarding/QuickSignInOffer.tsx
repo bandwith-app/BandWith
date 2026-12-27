@@ -114,7 +114,7 @@ export const QuickSignInOffer: React.FC = () => {
             </p>
             <div className="flex flex-col gap-3">
               <PillButton spoken={replacing ? t('Switch {name}', { name }) : t('Enable {name}', { name })} onClick={() => void enable()} loading={saving}>
-                {replacing ? t('Switch') : t('Turn on')}
+                {replacing ? t('Switch', { context: 'sign in' }) : t('Turn on')}
               </PillButton>
               <PillButton variant="ghost" size="md" onClick={decline}>
                 {t('Not now')}

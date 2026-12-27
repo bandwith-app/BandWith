@@ -34,7 +34,7 @@ const people: AreaText = {
           items: [
             "Eine Zeile unter dem Titel mit der Größe der Band, zum Beispiel „5 Mitglieder · 1 Admin“. Ein wie ein Laptop gefaltetes Dual-Screen-Handy zeigt stattdessen drei Zähler: **Gesamt**, **Admins** und **Mitglieder**.",
             "Eine Zeile pro Person: Foto oder Initialen, Name (der Künstlername, falls einer gesetzt ist), Instrument und Rolle (**Admin** oder **Mitglied**).",
-            "Tippe auf eine Zeile, um die Seite der Person zu öffnen: **Nachricht**, ihre E-Mail und auf deiner eigenen **Band verlassen**. Admins haben in jeder Zeile außerdem **⋯** (**Aktionen für {name}**), das **Optionen** öffnet: **E-Mail**; in der eigenen Zeile **Band verlassen**; in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**. Siehe [[member-detail]].",
+            "Tippe auf eine Zeile, um die Seite der Person zu öffnen: **Schreiben**, ihre E-Mail und auf deiner eigenen **Band verlassen**. Admins haben in jeder Zeile außerdem **⋯** (**Aktionen für {name}**), das **Optionen** öffnet: **E-Mail**; in der eigenen Zeile **Band verlassen**; in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**. Siehe [[member-detail]].",
             "Admins sehen außerdem unten den Button **Mitglied einladen** und unter der Liste den Bereich **Vertretungen**. Siehe [[deputies]].",
           ],
         },
@@ -262,14 +262,14 @@ const people: AreaText = {
             "**Gigs dieses Jahr**: gespielte und kommende Gigs mit einer Punkteanzeige. **Erhalten · {year}**: was die Person bekommen hat und wie viel noch offen ist. Auf deiner eigenen Seite öffnet **Mein Geld** direkt darunter deine Gigs, deine Gagen und deine Abrechnung ([[my-money]]).",
             "**Als Nächstes für {name}**: ihre kommenden Termine in dieser Band, jeweils mit ihrer Antwort (zugesagt, offen, abgesagt).",
             "**Kontakte**: E-Mail und Telefon, jeweils mit Kopier-Button. Tippe auf einen Eintrag, um zu schreiben oder anzurufen.",
-            "**Nachricht** ganz unten öffnet einen Direktchat. Für Admins auf den Seiten der anderen: **In der Band** enthält Instrument und Standardgage, **Zugriff** enthält **Zum Admin machen** oder **Zum Mitglied machen**, und **Mehr** enthält **Aus der Band entfernen**.",
+            "**Schreiben** ganz unten öffnet einen Direktchat. Für Admins auf den Seiten der anderen: **In der Band** enthält Instrument und Standardgage, **Zugriff** enthält **Zum Admin machen** oder **Zum Mitglied machen**, und **Mehr** enthält **Aus der Band entfernen**.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Sieht die Zähler für Gigs und Bezahlung bei allen und jede Aktion, außer auf der eigenen Seite." },
-            { role: "member", text: "Sieht die Zähler für Gigs und Bezahlung nur auf der eigenen Seite. Auf der Seite anderer: Name, Instrument, nächste Termine und Kontakte. **Nachricht** erscheint nur auf der Seite eines Admins, weil Mitglieder Direktchats nur mit Admins starten können." },
+            { role: "member", text: "Sieht die Zähler für Gigs und Bezahlung nur auf der eigenen Seite. Auf der Seite anderer: Name, Instrument, nächste Termine und Kontakte. **Schreiben** erscheint nur auf der Seite eines Admins, weil Mitglieder Direktchats nur mit Admins starten können." },
           ],
         },
         { type: "note", tone: "privacy", text: "Ein Mitglied sieht nie, was ein anderes Mitglied bekommt. Die Zähler kommen von einer Serverfunktion, die Admins alle Mitglieder liefert und dir nur deine eigene Zeile." },

@@ -64,7 +64,7 @@ test.describe('Final balance as admin', () => {
     expect(db.quote_activity.some((a) => a.quote_id === QUOTE_ID && a.kind === 'balance_requested' && a.channel === 'email')).toBe(true);
 
     // Again with nothing changed: a reminder, not a new request.
-    await expect(sheet.getByRole('button', { name: app.t('Send a reminder') })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: app.t('Remind client') })).toBeVisible();
   });
 
   test('the gig fee instead of the quote total, and other payments, change the amount', async ({ app }) => {
@@ -80,7 +80,7 @@ test.describe('Final balance as admin', () => {
     await openBalance(app);
     const sheet = balanceSheet(app);
     await sheet.getByRole('button', { name: app.t('Send by email') }).click();
-    await expect(sheet.getByRole('button', { name: app.t('Send a reminder') })).toBeVisible();
+    await expect(sheet.getByRole('button', { name: app.t('Remind client') })).toBeVisible();
     await sheet.getByRole('button', { name: app.t('Mark as paid') }).click();
     // The client was asked for $3,600 in all, the gig's fee says $3,200: the money is in, how much is asked.
     const gap = sheet.getByTestId('balance-gap');

@@ -1434,7 +1434,7 @@ const gigs: AreaText = {
           title: "Was die Band sieht",
           items: [
             "Alle in der Besetzung bekommen eine einzige Einladung für alle Abende, nur mit der eigenen Gage.",
-            "Sie antworten einmal: **An allen Abenden dabei** oder **Manche Abende kann ich nicht**, um die Abende anzuhaken, die nicht gehen. An diesen Abenden sehen Admins, wie sie eine Vertretung finden, wie bei jedem Gig ([[find-a-deputy]]).",
+            "Sie antworten einmal: **Bin an allen Abenden dabei** oder **Manche Abende kann ich nicht**, um die Abende anzuhaken, die nicht gehen. An diesen Abenden sehen Admins, wie sie eine Vertretung finden, wie bei jedem Gig ([[find-a-deputy]]).",
             "Die Kalenderliste zeigt die Residency als eine einzige Karte: „Residency“, ihre Tage (Fr. und Sa.) mit dem Wiederholungs-Symbol, den nächsten Abend und die zwei danach. Die Startseite zeigt nur ihren nächsten Abend. Ein Abend, der Aufmerksamkeit braucht (jemand fehlt, noch keine Vertretung), erscheint für sich. Jeder Abend trägt im Kalender das Wiederholungs-Symbol.",
           ],
         },
