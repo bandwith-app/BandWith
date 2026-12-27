@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Package, Plus, Trash2, Check, ChevronRight, Music, Mic, Link, Box, Sun, Briefcase, Info, Volume2, Lock } from '@/app/components/icons';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { DetailsRow } from '@/app/components/bw/QuickAdd';
@@ -58,6 +59,8 @@ import { userMessage } from '@/lib/userError';
 interface InventoryViewProps {
   onBack: () => void;
   bandId: string;
+  /** Said beside Back on two columns, as on the band's other pages. */
+  bandName?: string;
   /** Band admin: may create, edit and use kits and all gear (RLS has the last word).
    *  Members add their own personal gear and change only that. */
   canEdit?: boolean;
@@ -100,11 +103,16 @@ const formFromItem = (item: InventoryItem): InventoryInput => ({
   ownerId: item.owner_id ?? null,
 });
 
-export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, canEdit = true, ownerNames, onOpenEvent, detailInFront = false }) => {
+export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, bandName, canEdit = true, ownerNames, onOpenEvent, detailInFront = false }) => {
   const t = useT();
   const myId = useOptionalAuth()?.user?.id ?? null;
   const mayEdit = (item: InventoryItem) => canEditInventoryItem(item, myId, canEdit);
   const ownerName = (id: string) => (id === myId ? t('You') : ownerNames?.[id]?.split(' ')[0] || t('A member'));
+  /** Whose it is (on every one, 2.0), what it is and where. */
+  const itemFacts = (item: InventoryItem) =>
+    [item.owner_id ? t('Personal · {name}', { name: ownerName(item.owner_id) }) : t('The band’s'), gearCategoryLabel(canonicalCategory(item.category)), item.location?.trim()]
+      .filter(Boolean)
+      .join(' · ');
   const { wide, twoPane } = useRailLayout();
   // Part U · U1.5 (c): on a tablet the hub shell (rail or top tabs, Items and
   // Kits as tabs, the kit beside the list). Phones and the Duo keep this page.
@@ -735,7 +743,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             aria-label={formTitle}
             data-testid="gear-item-detail"
           >
-            <ScreenHeader pane onBack={itemsBeside && !isNew ? undefined : requestClose} overline={t('Gear')} title={formTitle} titleSize="h1" />
+            {itemsBeside && !isNew ? (
+              <PaneHead title={formTitle} facts={itemFacts(editing)} />
+            ) : (
+              <ScreenHeader pane onBack={requestClose} overline={t('Gear')} title={formTitle} titleSize="h1" />
+            )}
             <div className="bw-pane-col flex-1 px-4 pt-5 pb-4 w-full">{itemForm(true)}</div>
             <div className="bw-pane-col bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
               {itemActions(true)}
@@ -788,7 +800,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             aria-label={viewing.name}
             data-testid="gear-item-view"
           >
-            <ScreenHeader pane onBack={itemsBeside ? undefined : () => setViewing(null)} overline={t('Gear')} title={viewing.name} titleSize="h1" />
+            {itemsBeside ? (
+              <PaneHead title={viewing.name} facts={itemFacts(viewing)} />
+            ) : (
+              <ScreenHeader pane onBack={() => setViewing(null)} overline={t('Gear')} title={viewing.name} titleSize="h1" />
+            )}
             <div className="bw-pane-col flex-1 px-4 pt-2 pb-4 w-full">{readOnlyBody(viewing)}</div>
           </motion.div>
         )}
@@ -932,12 +948,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               const category = canonicalCategory(item.category);
               const Icon = CATEGORY_ICON[category] ?? Package;
               const editable = mayEdit(item);
-              const meta = [
-                // Whose it is, on every one (2.0).
-                item.owner_id ? t('Personal · {name}', { name: ownerName(item.owner_id) }) : t('The band’s'),
-                gearCategoryLabel(category),
-                item.location,
-              ].filter(Boolean).join(' · ');
+              const meta = itemFacts(item);
               // On a tablet the item open in the detail pane is inverse with a check; the item
               // just added too (case 265), until another is opened.
               const selected =
@@ -1145,7 +1156,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         <HubLayout
           data-testid="gear-hub"
           title={t('Gear')}
-          overline={t('Equipment & assets')}
+          overline={(beside && bandName) || t('Equipment & assets')}
+          context={
+            beside && tab === 'items' && !loading && items.length > 0
+              ? [`${t('Available')} ${statusCounts.available ?? 0}`, `${t('In use')} ${statusCounts.in_use ?? 0}`].join(' · ')
+              : undefined
+          }
           onBack={onBack}
           actions={<AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />}
           search={showKits || showNext ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search'), label: t('Search equipment') }}
@@ -1166,24 +1182,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             })
           }
           extra={
-            showKits || showNext ? undefined : (
-              <>
-                {categoryChips()}
-                {beside && !loading && items.length > 0 && (
-                  <dl className="flex flex-wrap gap-x-5 gap-y-1 px-1" data-testid="gear-stats">
-                    {[
-                      { label: t('Available'), value: statusCounts.available ?? 0 },
-                      { label: t('In use'), value: statusCounts.in_use ?? 0 },
-                    ].map((r) => (
-                      <div key={r.label} className="flex items-baseline gap-1.5 bw-label-sm">
-                        <dt className="text-muted-foreground">{r.label}</dt>
-                        <dd className="tabular-nums">{r.value}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                )}
-              </>
-            )
+            showKits || showNext ? undefined : categoryChips()
           }
           primary={
             gearCta

@@ -6,6 +6,7 @@ import { DotText, PillButton, PillField } from '@/app/components/bw';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { Facts } from '@/app/components/strong/Facts';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { ScreenHeader } from '@/app/components/bw/Screen';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
@@ -231,6 +232,18 @@ export const MemberDetail: React.FC<{
     </button>
   );
 
+  const face = member.profile?.avatar_url ? <img src={member.profile.avatar_url} alt="" className="w-full h-full object-cover" /> : initials;
+  const facts = (
+    <Facts className="bw-label-sm text-muted-foreground">
+      {[instrument && (
+        <span key="instrument" className="inline-flex items-center gap-2">
+          <InstrumentIcon instrumentId={instrument} className="w-4 h-4 shrink-0" aria-hidden />
+          {instrumentText(instrument)}
+        </span>
+      ), <span key="role">{roleLabel}</span>].filter(Boolean)}
+    </Facts>
+  );
+
   return createPortal(
     <motion.div
       {...paneMotion(beside)}
@@ -240,30 +253,31 @@ export const MemberDetail: React.FC<{
       role={beside ? 'region' : 'dialog'}
       aria-label={name}
     >
-      {/* Who. On the Duo in Laptop pose it holds the Display and the rest scrolls on the Deck: no row across the fold. */}
+      {beside ? (
+        <PaneHead
+          title={name}
+          facts={facts}
+          leading={<span className="w-[60px] h-[60px] rounded-full bg-white text-black flex items-center justify-center overflow-hidden bw-h2" aria-hidden>{face}</span>}
+        />
+      ) : (
+      /* Who. On the Duo in Laptop pose it holds the Display and the rest scrolls on the Deck: no row across the fold. */
       <div className="shrink-0 bg-background">
         <div className="w-full max-w-2xl mx-auto">
-          <ScreenHeader pane onBack={beside ? undefined : () => guard.leave(onClose)} overline={t('Member')} title={null} />
+          <ScreenHeader pane onBack={() => guard.leave(onClose)} overline={t('Member')} title={null} />
         </div>
         <div className="px-4 pt-2 w-full max-w-2xl mx-auto">
           <div className="flex items-center gap-4 min-w-0">
             <span className="w-[76px] h-[76px] rounded-full bg-white text-black flex items-center justify-center overflow-hidden shrink-0 bw-h2" aria-hidden>
-              {member.profile?.avatar_url ? <img src={member.profile.avatar_url} alt="" className="w-full h-full object-cover" /> : initials}
+              {face}
             </span>
             <div className="flex flex-col gap-1 min-w-0">
               <h1 className="bw-display-lg uppercase [overflow-wrap:anywhere]">{name}</h1>
-              <Facts className="bw-label-sm text-muted-foreground">
-                {[instrument && (
-                  <span key="instrument" className="inline-flex items-center gap-2">
-                    <InstrumentIcon instrumentId={instrument} className="w-4 h-4 shrink-0" aria-hidden />
-                    {instrumentText(instrument)}
-                  </span>
-                ), <span key="role">{roleLabel}</span>].filter(Boolean)}
-              </Facts>
+              {facts}
             </div>
           </div>
         </div>
       </div>
+      )}
 
       <div className="flex flex-col gap-6 px-4 pt-6 w-full max-w-2xl mx-auto" style={{ paddingBottom: onMessage ? 24 : 'calc(var(--safe-bottom) + 32px)' }}>
         {/* Bio: their own words, for everyone in the band */}

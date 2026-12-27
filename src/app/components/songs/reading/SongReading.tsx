@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, FileMusic, FileText, HelpCircle, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import type { SheetAction } from '@/app/components/bw/Sheets';
@@ -692,28 +693,41 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       </SongShapes>
     </TransposeProvider>
   );
+  const nameFacts = withVersion(line([...facts, ...(song.status !== 'ready' && !(set && mine) ? [p.statusLabel] : [])]), away);
+  const headButtons = !empty && (
+    <>
+      {/* A band's admin edits here, and has the pencil first in Options. */}
+      {isAdmin ? <IconButton label={t('Edit song')} icon={<Pencil />} onClick={() => p.onEdit(null)} /> : canPencil && !pencil.on && <IconButton label={t('My pencil')} icon={<MyPencilIcon />} onClick={takePencil} />}
+      <IconButton label={t('My setup')} icon={<Sliders />} onClick={() => setSheet('setup')} aria-haspopup="dialog" />
+    </>
+  );
+  const moreButton = <IconButton label={t('Options')} icon={<MoreHorizontal />} onClick={() => setSheet('options')} aria-haspopup="dialog" />;
+  /** Beside its list, nothing to go back to: the head of everything open there. */
+  const atRest = pane && twoPane && !wholeWindow && !laptop && !over && !p.onClose;
   const page = (
     <div ref={root} data-testid="song-reading" data-pencil={pencil.on || undefined} data-player-beside={beside || undefined} data-whole-window={wholeWindow || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
+        {atRest ? (
+          <PaneHead title={song.title} facts={nameFacts} nameRef={p.parts.title} factsRef={p.parts.set('details')} actions={<>{headButtons}{moreButton}</>} />
+        ) : (
         <header data-keys={mine || printed ? '' : undefined} className="px-4 pb-1 flex items-center gap-2" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
             {listBeside ? <IconButton label={t('Back to the list')} icon={<ArrowLeft />} onClick={backToList} /> : p.onClose && <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} />}
           </span>
           <div ref={over ? undefined : p.parts.title} data-item data-song-name className="flex-1 min-w-0 flex flex-col gap-0.5">
             {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
-            <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{withVersion(line([...facts, ...(song.status !== 'ready' && !(set && mine) ? [p.statusLabel] : [])]), away)}</span>
+            <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{nameFacts}</span>
           </div>
           {!empty && (
             <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex gap-1.5">
-              {/* A band's admin edits here, and has the pencil first in Options. */}
-              {isAdmin ? <IconButton label={t('Edit song')} icon={<Pencil />} onClick={() => p.onEdit(null)} /> : canPencil && !pencil.on && <IconButton label={t('My pencil')} icon={<MyPencilIcon />} onClick={takePencil} />}
-              <IconButton label={t('My setup')} icon={<Sliders />} onClick={() => setSheet('setup')} aria-haspopup="dialog" />
+              {headButtons}
             </span>
           )}
           <span data-item style={{ ['--i' as string]: 3 }} className="shrink-0 flex -ml-0.5">
-            <IconButton label={t('Options')} icon={<MoreHorizontal />} onClick={() => setSheet('options')} aria-haspopup="dialog" />
+            {moreButton}
           </span>
         </header>
+        )}
         {(!video || !over) && frame}
       </SongMenuBar>
 

@@ -5933,7 +5933,6 @@ const dict: Dictionary = {
   "Title · artist": "Titre · artiste",
   "Filter": "Filtre",
   "Filter by status": "Filtrer par statut",
-  "Songs · A–Z": "Morceaux · A–Z",
   "Tap a song to play it, open its lyrics or edit it.": "Touche un morceau pour l’écouter, ouvrir les paroles ou le modifier.",
   "Pick a setlist to edit it here.": "Choisis une setlist pour la modifier ici.",
   // Part U · U2.4 the song page

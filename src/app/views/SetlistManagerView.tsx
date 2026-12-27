@@ -55,7 +55,7 @@ import { openLinkInApp } from '@/lib/openLink';
 import { closeLyrics, currentLyricsDoc, openLyrics } from '@/lib/lyrics';
 import { firstKeys } from '@/lib/services/rehearsalSubs';
 import { asSongChart } from '@/lib/ireal';
-import { HomeLabel, LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -79,6 +79,7 @@ import { useConfirm } from '@/app/components/bw/Sheets';
 import type { Song, Setlist, SetlistSong, SetlistState } from '@/lib/services/songs';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet, ListRow } from '@/app/components/bw/Screen';
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
 import { SiteSetlistCard } from '@/app/components/setlists/SiteSetlistSheet';
@@ -117,9 +118,9 @@ import { fetchBandPlan } from '@/lib/usePlan';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
 import { withoutSongs } from '@/lib/mySongs/lists';
-import { allSetlists, useRepertoirePlace, type PlaceTarget } from '@/app/components/mysongs/RepertoirePlaces';
+import { allSetlists, useRepertoirePlace, type Place, type PlaceTarget } from '@/app/components/mysongs/RepertoirePlaces';
 import { AllBandsList, PlaceSongRow, SongOwnerRow } from '@/app/components/mysongs/AllBandsList';
-import { PlaceChips, WhereSheet } from '@/app/components/mysongs/BandPicker';
+import { PlaceButton, PlaceChips, WhereSheet } from '@/app/components/mysongs/BandPicker';
 import { mySongsChanged, stateOfLink } from '@/lib/services/mySongs';
 import { asksOf, makeMyVersion, readWhole, UpdateBandsSheet, VersionsSheet, type VersionAsk } from '@/app/components/mysongs/SongVersions';
 import { isOnlyMine } from '@/lib/mySongs/onlyMine';
@@ -2182,15 +2183,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   );
 
   /** All of them, mine or a band's. First on the page: it decides everything under it (HubLayout's `lead`; in landscape over the list). */
-  const whoseSongs = places && places.band !== undefined ? (
-    <PlaceChips
-      places={places}
-      onPick={(to, bandId) => guardEditor(() => {
-        if (to === 'all') places.refresh();
-        places.go(to, { bandId });
-      })}
-    />
-  ) : null;
+  const goPlace = (to: Place, bandId?: string) =>
+    guardEditor(() => {
+      if (to === 'all') places?.refresh();
+      places?.go(to, { bandId });
+    });
+  const whoseSongs = places && places.band !== undefined ? <PlaceChips places={places} onPick={goPlace} /> : null;
   // Members suggest changes; admins review them (108).
   const hasSuggestions = viewMode === 'songs' && !all && !mine && (isAdmin ? pendingSuggestions > 0 : true);
   const toReview = pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions });
@@ -2307,7 +2305,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               title={song.title}
               artist={song.artist}
               where={mine && <SongStateLine links={linksOf(song.id)} song={song} songKey={hubShell === 'top' ? null : song.key} />}
-              {...(hubShell === 'top' ? {} : { songKey: song.key, bpm: mine ? null : song.bpm, state: learning.includes(song) ? null : notReady(song.status) })}
+              {...(hubShell === 'top' ? {} : { songKey: song.key, bpm: mine ? null : song.bpm, state: notReady(song.status) })}
             >
               <RowState state={rowState(song.id)} on={open} />
             </SongWords>
@@ -2397,13 +2395,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 the line under the title. Duo Laptop: on the Display. */}
             {!laptop && !hubShell && repertoireCard && <div className="hidden [[data-bw-wide]_&]:block">{repertoireCard}</div>}
 
-            {/* Two columns: the song itself is beside, on its own display; here it is the first row. */}
-            {beside && learning.length > 0 && (
-              <section className="flex flex-col gap-2" aria-label={t('Learning')} data-testid="learning-rows">
-                <HomeLabel meta={String(learning.length)}>{t('Learning')}</HomeLabel>
-                <ul className="flex flex-col divide-y divide-border">{learning.map(songItem)}</ul>
-              </section>
-            )}
+            {/* Two columns: the song itself is beside, on its own display; here those being learned come first. */}
             {toLearn && !beside && (
               <LearningCard
                 title={toLearn.title}
@@ -2482,10 +2474,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     <span className="w-5" />
                   </div>
                 )}
-                {beside && learning.length > 0 && learning.length < filteredSongs.length && <HomeLabel className="-mb-2">{t('Songs · A–Z')}</HomeLabel>}
                 {elsewhere.length > 0 && <h2 className="bw-label-sm text-muted-foreground">{mine ? t('My songs') : places?.band?.name}</h2>}
                 <ul className="flex flex-col divide-y divide-border" aria-label={t('All songs ({count})', { count: filteredSongs.length })}>
-                  {(beside ? filteredSongs.filter((x) => !learning.includes(x)) : filteredSongs).map(songItem)}
+                  {(beside ? [...learning, ...filteredSongs.filter((x) => !learning.includes(x))] : filteredSongs).map(songItem)}
                 </ul>
                 </>
               )
@@ -3114,9 +3105,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     header holds the Display and the songs scroll on the Deck
                     under it, so no row lies across the fold. */}
                 <motion.div layoutScroll className="bw-fold-form flex-1 overflow-y-auto">
+                  {beside && !editMode ? (
+                    <PaneHead
+                      title={editingSetlistName.trim() || t('Setlist')}
+                      facts={editorLoadFailed ? undefined : [notOpenBand, editorSetMeta(editorItems)].filter(Boolean).join(' · ')}
+                      actions={<OptionsButton disabled={exportingPdf} onClick={() => setSetlistOptionsOpen(true)} />}
+                    />
+                  ) : (
                   <ScreenHeader
-                pane
-                    onBack={beside && !editMode ? undefined : requestCloseSetlistEditor}
+                    pane
+                    onBack={requestCloseSetlistEditor}
                     backLabel={beside ? t('Back') : t('Back to repertoire')}
                     overline={
                       editorLoadFailed
@@ -3146,6 +3144,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       />
                     )}
                   </ScreenHeader>
+                  )}
 
                   {/* Under its name, on a wide pane too: never in the middle with the name at the edge. */}
                   <div className={cn('bw-pane-col px-4 pb-8 flex flex-col gap-6 max-w-2xl w-full', strongSet ? 'pt-3' : 'pt-6')}>
@@ -3449,6 +3448,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           onBack={onClose}
           actions={repActions}
           lead={whoseSongs}
+          place={beside && whoseSongs && places ? <PlaceButton places={places} onPick={goPlace} /> : undefined}
           search={{
             value: searchQuery,
             onChange: setSearchQuery,

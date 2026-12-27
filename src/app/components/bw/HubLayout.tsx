@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { useHubInFront } from '@/lib/restingPane';
+import { watchSize } from '@/lib/watchSize';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { EmptyPane } from './EmptyPane';
 import { SegmentedTabs } from './SegmentedTabs';
@@ -17,9 +18,10 @@ import { ContextLine, NavBackButton, SearchField, HeadName, useCollapsingHeader,
  * Part U · U1.5 hub shell: Members, Repertoire, Gear, Contracts & docs.
  *
  * - Tablet on its side and computer (`data-bw-hub-shell="rail"`): two columns, always (owner, Dec 27).
- *   On the left the same page as upright, in the app's own list column (tabletListWidth, so the line
- *   between the two stands where it does on Home, Calendar, Chat and Band): back, title, tabs, search,
- *   the list, the one action at its foot. On the right the row that is open, and one is open from the
+ *   On the left the app's own list column (tabletListWidth, so the line between the two stands where it
+ *   does on Home, Calendar, Chat and Band). The list is what it is for, so its head is short: whose it is
+ *   in Back's row, the title, the tabs, the search, one row of filters. Title, tabs and filters go up with
+ *   the list, the search stays; the totals are at the list's end, the one action at its foot. On the right the row that is open, and one is open from the
  *   start (restingPane.ts): never an empty half, never a third column, and nothing moves when another
  *   row is tapped. With nothing to open (an empty list) it is one page, with its next step.
  * - Tablet upright (`"top"`): the same column, as wide as the window; the detail slides over from the
@@ -42,6 +44,7 @@ export interface HubTab {
 export interface HubLayoutProps {
   title: string;
   overline?: React.ReactNode;
+  /** The page's totals: under the title; on two columns at the end of the list. */
   context?: React.ReactNode;
   contextTone?: ContextTone;
   onBack: () => void;
@@ -51,6 +54,8 @@ export interface HubLayoutProps {
   actions?: React.ReactNode;
   /** Whose the page is, over everything it decides (tabs, search, filters). */
   lead?: React.ReactNode;
+  /** The same choice as one button in Back's row, on two columns: `lead` there costs a row of the list. */
+  place?: React.ReactNode;
   search?: { value: string; onChange: (value: string) => void; placeholder: string; /** What it searches, when the placeholder says less. */ label?: string };
   tabs?: HubTab[];
   tab?: string;
@@ -90,6 +95,31 @@ export function useHubShell(): 'rail' | 'top' | 'book' | null {
   return twoPane && navDock === 'left' ? 'rail' : 'top';
 }
 
+/**
+ * Two columns: the search stays under Back's row while the rest of the head goes up with the list. Back's row has
+ * the height its words need, so it is measured; what is reached with the keyboard stops under the two, over the
+ * button at the foot. Where they would take more than a third of the page (the largest text) the search goes too.
+ */
+function useSearchUnder(on: boolean, rowRef: React.RefObject<HTMLDivElement | null>, searching: boolean) {
+  const columnRef = React.useRef<HTMLDivElement>(null);
+  const searchRef = React.useRef<HTMLDivElement>(null);
+  const [pinned, setPinned] = React.useState(true);
+  React.useLayoutEffect(() => {
+    const [column, row] = [columnRef.current, rowRef.current];
+    if (!on || !column || !row) return;
+    const check = () => {
+      const [top, search] = [row.offsetHeight, searchRef.current?.offsetHeight ?? 0];
+      const fits = top + search <= Math.max(140, column.clientHeight / 3);
+      setPinned(fits);
+      column.style.setProperty('--bw-hub-row', `${top}px`);
+      column.style.scrollPaddingTop = `${top + (fits ? search : 0) + 8}px`;
+      column.style.scrollPaddingBottom = '96px';
+    };
+    return watchSize([row, column, searchRef.current], check);
+  }, [on, rowRef, searching]);
+  return { columnRef, searchRef, pinned };
+}
+
 /** Up and Down go from row to row (`data-hub-row`) for a keyboard; Enter opens the row, Tab still goes everywhere. */
 function moveInList(e: React.KeyboardEvent<HTMLElement>) {
   if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
@@ -110,6 +140,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   backLabel,
   actions,
   lead,
+  place,
   search,
   tabs,
   tab,
@@ -148,20 +179,31 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   // stays, and takes the name once the title has gone under it, as on the phone.
   const { rowRef, titleRef, collapsed } = useCollapsingHeader(true, mode);
   const titleSize = useWordFit(titleRef, WORD_FIT_STEPS.hub);
+  const { columnRef, searchRef, pinned } = useSearchUnder(rail, rowRef, !!search);
   const heading = (
     <div className="flex flex-col gap-2">
-      {overline && <span className="bw-label-sm text-muted-foreground">{overline}</span>}
+      {!rail && overline && <span className="bw-label-sm text-muted-foreground">{overline}</span>}
       <h1 ref={titleRef} className="bw-display break-words" style={titleSize ? { fontSize: titleSize } : undefined}>
         {title}
       </h1>
-      {context && <ContextLine tone={contextTone}>{context}</ContextLine>}
+      {!rail && context && <ContextLine tone={contextTone}>{context}</ContextLine>}
     </div>
   );
   const topRow = (
     <div className="flex items-center justify-between gap-3">
       {/* On two columns what stands beside may hold something typed: it asks first, as from the bar. */}
       <NavBackButton onClick={() => runGuarded(onBack)} label={backLabel} />
-      <HeadName shown={collapsed}>{title}</HeadName>
+      {rail ? (
+        // Whose it is; the page's name once the big one has gone under this row.
+        <div className="flex-1 min-w-0 grid items-center [&>*]:[grid-area:1/1]">
+          <HeadName shown={collapsed}>{title}</HeadName>
+          <div data-hub-whose className={cn('min-w-0 flex', collapsed && 'invisible')}>
+            {place ?? (overline && <span className="bw-label-sm text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{overline}</span>)}
+          </div>
+        </div>
+      ) : (
+        <HeadName shown={collapsed}>{title}</HeadName>
+      )}
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   );
@@ -217,19 +259,39 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const column = (
     <>
       {pinnedRow}
-      {/* On two columns a little closer: the list is what the column is for. */}
-      <div className={cn('shrink-0 px-4 pt-2 flex flex-col', two ? 'gap-3' : 'gap-4')}>
-        {heading}
-        {lead}
-        {tabList}
-        {searchField}
-        {extra}
-      </div>
-      <section aria-label={title} onKeyDown={moveInList} className={cn('bw-hub-list flex-1 flex flex-col gap-3 px-4 pb-6', two ? 'pt-3' : 'pt-4')}>
+      {rail ? (
+        <>
+          <div className="shrink-0 px-4 pt-1 flex flex-col gap-3">
+            {heading}
+            {!place && lead}
+            {tabList}
+          </div>
+          {searchField && (
+            <div ref={searchRef} data-hub-search className={cn('shrink-0 px-4 pt-3 bg-background', pinned && 'sticky z-[19] pb-1 -mb-1')} style={pinned ? { top: 'calc(var(--bw-hub-row, 64px) - 8px)' } : undefined}>
+              {searchField}
+            </div>
+          )}
+          {extra && <div className="shrink-0 px-4 pt-3 flex flex-col gap-3 empty:hidden">{extra}</div>}
+        </>
+      ) : (
+        <div className="shrink-0 px-4 pt-2 flex flex-col gap-4">
+          {heading}
+          {lead}
+          {tabList}
+          {searchField}
+          {extra}
+        </div>
+      )}
+      <section aria-label={title} onKeyDown={moveInList} className={cn('bw-hub-list flex-1 flex flex-col gap-3 px-4 pb-6', rail ? 'pt-3' : 'pt-4')}>
         {children}
+        {rail && context && (
+          <div data-testid="hub-total" className="pt-2">
+            <ContextLine tone={contextTone}>{context}</ContextLine>
+          </div>
+        )}
       </section>
       {primary && (
-        <div className="bw-sticky-cta shrink-0 sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <div className="bw-sticky-cta shrink-0 sticky bottom-0 z-[19] px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           {primary(two ? 'outline' : 'primary')}
         </div>
       )}
@@ -253,7 +315,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
     >
       {rail ? (
         <>
-          <div className="bw-hub-column shrink-0 flex flex-col overflow-y-auto overflow-x-hidden">{column}</div>
+          <div ref={columnRef} className="bw-hub-column shrink-0 flex flex-col overflow-y-auto overflow-x-hidden">{column}</div>
           {two && (
             <div className="bw-hub-detail-slot flex-1 min-w-0" aria-hidden>
               {!detailOpen && !inFront && (

@@ -62,6 +62,16 @@ it('the song being learned first; it doesn’t play, take the focus or add a ste
   expect(handleBackFromStack()).toBe(false);
 });
 
+it('one list: those being learned come first and say so, with no heading that costs a row', async () => {
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  const rows = [...document.querySelectorAll<HTMLElement>('.bw-hub-list [data-hub-row]')];
+  expect(rows.map((r) => r.textContent!.match(/Valerie|Ferry Lights|Superstition/)![0])).toEqual(['Valerie', 'Superstition', 'Ferry Lights']);
+  expect(rows[0].textContent).toContain('Learning');
+  expect(new Set(rows.map((r) => r.closest('ul'))).size).toBe(1);
+  expect(document.querySelectorAll('.bw-hub-list h2, .bw-hub-list h3')).toHaveLength(0);
+});
+
 it('another song takes its place, and Back still leaves the page', async () => {
   render(<SetlistManagerView onClose={() => {}} />);
   await shows('Valerie words');

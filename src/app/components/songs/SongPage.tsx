@@ -24,6 +24,7 @@ import {
   Users,
   Youtube,
 } from '@/app/components/icons';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { useCopyToBands } from './CopyToBandsSheet';
@@ -976,7 +977,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           Display and stays, and the song scrolls on the Deck under it, so no
           line rests across the fold (index.css). */}
       <div ref={headRef} className="bw-song-head shrink-0">
-        <ScreenHeader pane={pane} onBack={beside ? undefined : onClose} backLabel={t('Back')} overline={overline} title={current.title} titleSize="h1" />
+        {beside ? (
+          <PaneHead title={current.title} facts={overline} />
+        ) : (
+          <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} overline={overline} title={current.title} titleSize="h1" />
+        )}
         <div className="bw-song-head-tabs px-4 pt-3 flex flex-col gap-3 w-full">
           <ul
             ref={(el) => {

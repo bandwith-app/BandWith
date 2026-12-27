@@ -10,6 +10,8 @@ import { FitText } from '@/app/components/bw/FitText';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { BigDate } from '@/app/components/strong/BigDate';
+import { PaneHead } from '@/app/components/bw/PaneHead';
+import { IconButton } from '@/app/components/bw/Screen';
 import { BesidePane } from '@/app/components/bw/BesidePane';
 import { HubRow } from '@/app/components/band/hub/HubGroup';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
@@ -100,10 +102,18 @@ export const NextGigGear: React.FC<{
       {onOpenGig && <ArrowUpRight className="w-6 h-6 shrink-0 mt-1" aria-hidden />}
     </button>
   );
+  const besideHead = gig && (
+    <PaneHead
+      title={gig.title}
+      facts={day(gig)}
+      leading={<BigDate date={gig.date} size={56} plain />}
+      actions={onOpenGig && <IconButton label={t('Open gig')} icon={<ArrowUpRight />} onClick={() => onOpenGig(gig.id)} />}
+    />
+  );
   /** The gig on top and what goes to it. */
   const taken = gig && (
     <section ref={head} className="flex flex-col gap-4" aria-label={t('For the next gig')} data-testid="next-gig-gear">
-      {display ? createPortal(name, display) : name}
+      {beside ? null : display ? createPortal(name, display) : name}
       {inKit.length > 0 && (
         <div role="group" aria-label={t('Fix before this gig')} className="flex flex-col gap-3 py-2" data-testid="kit-needs-look">
           <HomeLabel meta={String(inKit.length)}>{t('Fix before this gig')}</HomeLabel>
@@ -127,7 +137,7 @@ export const NextGigGear: React.FC<{
           <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No gigs coming up. When there is one, what to take shows here.')}</p>
         )
       ) : (
-        beside ? <BesidePane label={gig.title}>{taken}</BesidePane> : taken
+        beside ? <BesidePane label={gig.title} head={besideHead}>{taken}</BesidePane> : taken
       )}
       {/* One gig at a time is on top; the others are rows to open, as in Riders & stage. */}
       {!loading && (near.length > 1 || (beside && near.length > 0)) && (

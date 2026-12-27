@@ -285,9 +285,10 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
 [data-bw-beside] .bw-setlist-bar > * {
   max-width: none;
 }
-/* No Back over it, so the name starts where the list's does. */
-[data-bw-beside]:not(.bw-song-page) header:not(:has(.bw-head-row)) {
-  padding-top: calc(var(--safe-top, 0px) + 24px) !important;
+/* Its head (bw/PaneHead.tsx) goes from edge to edge, so what scrolls under it is covered; its words start with the page's. */
+[data-bw-beside]:not(.bw-song-page) [data-pane-head] {
+  max-width: none;
+  padding-inline: max(16px, calc((100% - 728px) / 2));
 }
 .bw-song-page[data-bw-beside]:not(.bw-song-full) :is([data-menu] > .px-4, [data-song-body], [data-song-dock]) {
   padding-inline: max(16px, calc((100vw - var(--bw-pane-trailing-x) - 728px) / 2)) !important;

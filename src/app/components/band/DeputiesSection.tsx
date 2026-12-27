@@ -32,6 +32,7 @@ import { must, useLoad } from '@/lib/loadState';
 import { cn } from '@/app/components/ui/utils';
 import { LIST_TITLE, PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { BesidePane } from '@/app/components/bw/BesidePane';
 
 const EMPTY = { name: '', instrument: '', phone: '', email: '', fee: '', notes: '' };
@@ -297,18 +298,20 @@ export const DeputiesSection: React.FC<{
 
   const hasCoverage = !loading && !unavailable && !(notRead && deputies.length === 0) && coverage.rows.length > 0;
   React.useEffect(() => onCoverage?.(hasCoverage), [onCoverage, hasCoverage]);
+  const gapsLine =
+    gaps === 0
+      ? t('Every instrument in the band has a sub.')
+      : gaps === 1
+        ? t('1 instrument has no sub yet.')
+        : t('{count} instruments have no sub yet.', { count: gaps });
   const covered = hasCoverage && (
     <Card className="gap-3">
-      <div className="flex flex-col gap-0.5">
-        <h3 className="bw-label-md">{t('Who covers what')}</h3>
-        <p className="bw-body-sm text-muted-foreground">
-          {gaps === 0
-            ? t('Every instrument in the band has a sub.')
-            : gaps === 1
-              ? t('1 instrument has no sub yet.')
-              : t('{count} instruments have no sub yet.', { count: gaps })}
-        </p>
-      </div>
+      {!coverageBeside && (
+        <div className="flex flex-col gap-0.5">
+          <h3 className="bw-label-md">{t('Who covers what')}</h3>
+          <p className="bw-body-sm text-muted-foreground">{gapsLine}</p>
+        </div>
+      )}
       <ul className="flex flex-col divide-y divide-foreground/10" aria-label={t('Who covers what')}>
         {coverage.rows.map((row) => (
           <li key={row.key} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
@@ -353,7 +356,7 @@ export const DeputiesSection: React.FC<{
       </div>
 
       <SavedCopyLine savedAt={savedAt} />
-      {coverageBeside ? covered && <BesidePane label={t('Who covers what')} testId="subs-coverage">{covered}</BesidePane> : covered}
+      {coverageBeside ? covered && <BesidePane label={t('Who covers what')} head={<PaneHead title={t('Who covers what')} facts={gapsLine} />} testId="subs-coverage">{covered}</BesidePane> : covered}
 
       {loading ? (
         <SkeletonRows look="cards" lead="circle" count={2} />

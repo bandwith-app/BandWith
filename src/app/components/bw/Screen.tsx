@@ -333,7 +333,7 @@ export const HeadName: React.FC<{ shown: boolean; children: React.ReactNode }> =
  * A pinned header that takes more than half the screen (a phone on its side with larger text) would
  * leave the page no room: then it scrolls away with the page.
  */
-function useRoomToPin(on: boolean) {
+export function useRoomToPin(on: boolean) {
   const headerRef = React.useRef<HTMLElement>(null);
   const [room, setRoom] = React.useState(true);
   React.useLayoutEffect(() => {

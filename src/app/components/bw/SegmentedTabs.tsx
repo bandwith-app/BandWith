@@ -102,6 +102,7 @@ export function SegmentedTabs<V extends string>({
       ref={row}
       role="tablist"
       aria-label={label}
+      data-fits-itself={fit || undefined}
       className={cn(
         chips
           ? 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-0.5'
@@ -150,7 +151,7 @@ export function SegmentedTabs<V extends string>({
             )}
           >
             {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-            <span className={tab.name ? 'whitespace-normal line-clamp-3 [overflow-wrap:anywhere] text-left leading-[1.15]' : 'truncate'}>{tab.label}</span>
+            <span className={tab.name ? 'whitespace-normal line-clamp-3 [overflow-wrap:anywhere] text-left leading-[1.15]' : fit ? undefined : 'truncate'}>{tab.label}</span>
             {selected && tab.menu && <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />}
             {tab.count != null && (
               <span className={cn('opacity-70', fit && 'group-data-[tight=words]/tabs:sr-only group-data-[tight=wrap]/tabs:sr-only')} aria-hidden={false}>

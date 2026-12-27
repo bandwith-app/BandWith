@@ -7505,6 +7505,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               key="inventory"
               onBack={() => setShowInventory(false)}
               bandId={realBand.id}
+              bandName={realBand.name}
               canEdit={isAdminOfBand(realBand.id)}
               ownerNames={Object.fromEntries((realBand.members || []).map((m) => [m.user_id, m.stage_name || m.profile?.full_name || '']))}
               // The gig in front of Gear, which closing it shows again, on the same kit (10).

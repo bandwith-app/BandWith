@@ -109,6 +109,7 @@ import type { StageUnits } from '@/lib/stageUnits';
 import { planLimitHit } from '@/lib/planLimit';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { MetaLine } from '@/app/components/ui/MetaLine';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { useT, intlLocale, getLocale, dateName, type Locale } from '@/lib/i18n';
@@ -2542,13 +2543,17 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             aria-label={viewingContract.title}
             data-testid="doc-detail"
           >
-            <ScreenHeader
-              pane
-              onBack={beside ? undefined : () => setViewingId(null)}
-              overline={statusLabel(effectiveStatus(viewingContract, today), viewingContract)}
-              title={viewingContract.title}
-              titleSize="h1"
-            />
+            {beside ? (
+              <PaneHead title={viewingContract.title} facts={statusLabel(effectiveStatus(viewingContract, today), viewingContract)} />
+            ) : (
+              <ScreenHeader
+                pane
+                onBack={() => setViewingId(null)}
+                overline={statusLabel(effectiveStatus(viewingContract, today), viewingContract)}
+                title={viewingContract.title}
+                titleSize="h1"
+              />
+            )}
             <div className="bw-pane-col flex-1 px-4 pt-2 pb-4 w-full">{docInfo(viewingContract, true)}</div>
             {nextStep(viewingContract, today) && (
               <div ref={pageBar} className="bw-pane-col bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>

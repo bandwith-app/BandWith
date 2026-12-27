@@ -10,7 +10,7 @@ import { besideList, paneMotion } from '@/lib/restingPane';
 import { motion } from 'motion/react';
 import { AlertCircle, ArrowUpRight, Calendar, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { DotText, PillButton, ScreenHeader } from '@/app/components/bw';
+import { DotText, PaneHead, PillButton, ScreenHeader } from '@/app/components/bw';
 import type { InventoryItem } from '@/lib/services/inventory';
 import { attentionItems, type GearKit, type KitSummary } from '@/lib/gearKits';
 import { useT } from '@/lib/i18n';
@@ -81,9 +81,10 @@ export const KitDetail: React.FC<{
       aria-label={kit.name}
     >
       <div className="bw-fold-form flex-1 overflow-y-auto">
+        {!onBack && <PaneHead title={kit.name} facts={t('Kit · from inventory')} />}
         {/* On the Duo in Laptop pose the name and the count hold the Display, the rest scrolls on the Deck: no row across the fold. */}
         <div className="bg-background">
-          <ScreenHeader pane onBack={onBack} backLabel={t('Back to kits')} overline={t('Kit · from inventory')} title={kit.name} />
+          {onBack && <ScreenHeader pane onBack={onBack} backLabel={t('Back to kits')} overline={t('Kit · from inventory')} title={kit.name} />}
           <div className="px-4 pt-4 max-w-2xl mx-auto w-full">
             <Count items={summary.total} ready={summary.ready} cases={summary.cases} />
           </div>

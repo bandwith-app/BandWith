@@ -27,6 +27,25 @@ describe('a page with a list and what is open beside it', () => {
   });
 });
 
+/** What is open there has one head (PaneHead): the same height, the same size of name, nothing to go back to. */
+const OPEN_BESIDE = [
+  'components/band/DeputiesSection',
+  'components/band/MemberDetail',
+  'components/gear/KitDetail',
+  'components/gear/NextGigGear',
+  'components/songs/SongPage',
+  'components/songs/reading/SongReading',
+  'views/ContractsView',
+  'views/InventoryView',
+  'views/SetlistManagerView',
+].map((f) => `/src/app/${f}.tsx`);
+it('a song, a setlist, a person, gear and a contract open under the same head', () => {
+  expect(using(/<PaneHead\b/)).toEqual(OPEN_BESIDE);
+  // A page's own header without its Back is that head made by hand.
+  for (const f of Object.keys(code)) expect(code[f], f).not.toMatch(/<ScreenHeader[^>]*onBack=\{[^}]*[bB]eside[^}]*\? undefined/);
+  expect(code['/src/app/components/bw/PaneHead.tsx'].match(/<h1[^>]*className="([^"]*)"/)![1]).toMatch(/\bbw-h1\b/);
+});
+
 /** "Tap a song…" on an empty page is for the open Duo, whose second page is there anyway. */
 const SENTENCE: Record<string, string> = {
   '/src/app/components/bw/HubLayout.tsx': 'the open Duo, held like a book',

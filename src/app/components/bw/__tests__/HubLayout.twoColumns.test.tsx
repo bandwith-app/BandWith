@@ -115,6 +115,45 @@ describe('hub page on a wide window (rail layout)', () => {
     release();
   });
 
+  it('the head is short, the list is what the page is for: whose it is beside Back, one button for the choice, the totals at the end', () => {
+    const head = {
+      overline: 'Velvet Static',
+      context: '19 songs · 1 h 4 min',
+      lead: <div data-testid="chips">Chips</div>,
+      search: { value: '', onChange: () => {}, placeholder: 'Search songs' },
+    };
+    const { rerender } = render(<Page detailOpen {...head} />);
+    const row = document.querySelector('.bw-hub-top')!;
+    const list = document.querySelector('.bw-hub-list')!;
+    expect(row.textContent).toContain('Velvet Static');
+    expect(screen.getAllByText('Velvet Static')).toHaveLength(1);
+    const total = screen.getByText('19 songs · 1 h 4 min');
+    expect(list.contains(total)).toBe(true);
+    expect(screen.getByText('Two').compareDocumentPosition(total) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The search is on its own, so it can stay while the title, the tabs and the filters go up with the list.
+    const search = document.querySelector('[data-hub-search]')!;
+    expect(search.parentElement).toBe(document.querySelector('.bw-hub-column'));
+    expect(search.className).toContain('sticky');
+    expect(search.querySelector('input')).toBeTruthy();
+
+    // A choice of whose songs: one button there, in place of the row of chips.
+    rerender(<Page detailOpen {...head} place={<button type="button">Whose songs</button>} />);
+    expect(document.querySelector('.bw-hub-top')!.contains(screen.getByText('Whose songs'))).toBe(true);
+    expect(screen.queryByTestId('chips')).toBeNull();
+  });
+
+  it('upright the head is as it was: the chips, the totals under the title', () => {
+    layout.navDock = 'bottom';
+    try {
+      render(<Page context="19 songs" lead={<div data-testid="chips">Chips</div>} place={<button type="button">Whose songs</button>} />);
+      expect(screen.getByTestId('chips')).toBeTruthy();
+      expect(screen.queryByText('Whose songs')).toBeNull();
+      expect(document.querySelector('.bw-hub-list')!.contains(screen.getByText('19 songs'))).toBe(false);
+    } finally {
+      layout.navDock = 'left';
+    }
+  });
+
   it('portrait keeps its slide-over: nothing folds', () => {
     layout.navDock = 'bottom';
     try {

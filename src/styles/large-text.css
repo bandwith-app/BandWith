@@ -392,6 +392,17 @@
     order: 1;
     flex-basis: 100%;
   }
+  /* The head of what is open beside a list: its buttons on a row, its name and facts whole under them. */
+  .bw-large-text [data-pane-head]:has(> [data-pane-actions]) {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-pane-head] > [data-pane-actions] {
+    margin-inline-start: auto;
+  }
+  .bw-large-text [data-pane-head]:has(> [data-pane-actions]) > [data-pane-name] {
+    order: 1;
+    flex-basis: 100%;
+  }
   .bw-large-text [data-song-facts] {
     max-height: none;
   }
