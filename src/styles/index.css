@@ -610,7 +610,9 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   overflow-y: auto !important;
   overscroll-behavior: contain;
 }
-:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-fold-form.flex-col:has(> .flex-1.overflow-y-auto) > * {
+/* The condition on the part itself: after ":has(...)" a "> *" makes every change in the page a new look at all of it. */
+:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-fold-form.flex-col > :has(~ .flex-1.overflow-y-auto),
+:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-fold-form.flex-col > .flex-1.overflow-y-auto ~ * {
   flex-shrink: 0 !important;
 }
 :root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-fold-form.flex-col > .flex-1.overflow-y-auto {
@@ -696,10 +698,10 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-expanded-page .bw-expanded-bar:has(> [data-bw-display]) {
   padding-inline: 1rem;
 }
-:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-expanded-page .bw-expanded-bar:has(> [data-bw-display]) > :first-child {
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-expanded-page .bw-expanded-bar > :first-child:has(~ [data-bw-display]) {
   padding-inline-end: max(0px, calc(var(--bw-status-clear-x, 0px) - 1rem));
 }
-:root[data-bw-rail-host][data-bw-posture="tabletop"][data-bw-status-edge="left"] .bw-expanded-page .bw-expanded-bar:has(> [data-bw-display]) > :first-child {
+:root[data-bw-rail-host][data-bw-posture="tabletop"][data-bw-status-edge="left"] .bw-expanded-page .bw-expanded-bar > :first-child:has(~ [data-bw-display]) {
   padding-inline: max(0px, calc(var(--bw-status-clear-left, 0px) - 1rem)) 0;
 }
 /* Read from a distance: the title is what the upright half says. */
@@ -1291,7 +1293,8 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
     overflow-y: auto !important;
     overscroll-behavior: contain;
   }
-  html[data-keyboard="open"] .bw-pane-detail.flex-col:has(> .flex-1.overflow-y-auto) > * {
+  html[data-keyboard="open"] .bw-pane-detail.flex-col > :has(~ .flex-1.overflow-y-auto),
+  html[data-keyboard="open"] .bw-pane-detail.flex-col > .flex-1.overflow-y-auto ~ * {
     flex-shrink: 0 !important;
   }
   html[data-keyboard="open"] .bw-pane-detail.flex-col > .flex-1.overflow-y-auto {

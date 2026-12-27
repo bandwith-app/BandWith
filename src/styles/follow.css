@@ -143,23 +143,23 @@
    beside them, on the left, and everything else in the reader sits to its right (case 49).
    The video's column is at most 42% of the screen: the words keep their room on the Duo closed. */
 @media (orientation: landscape) and (max-height: 520px) {
-  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) > :not(.bw-practice-embed),
-  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) .bw-reader-controls > :not(.bw-practice-embed) {
-    margin-left: min(388px, 42vw);
+  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) {
+    /* A border and not a padding: on a phone on its side the padding is the notch's. */
+    border-left: min(388px, 42vw) solid transparent;
   }
   .bw-fold-reader .bw-practice-embed[data-youtube] {
     position: absolute;
-    left: 0;
+    left: calc(-1 * min(388px, 42vw));
     top: calc(var(--safe-top) + 8px);
     width: min(388px, 42vw);
   }
 }
 /* Narrower still (the Duo closed sideways): the buttons would leave the title no room, so it has its own line. */
 @media (orientation: landscape) and (max-height: 520px) and (max-width: 740px) {
-  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) [data-testid='reader-header'] {
+  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) .bw-reader-head {
     flex-wrap: wrap;
   }
-  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) [data-testid='reader-header'] > button:first-child {
+  .bw-fold-reader:has(.bw-practice-embed[data-youtube]) .bw-reader-title {
     flex-basis: 100%;
   }
 }
