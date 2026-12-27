@@ -8,7 +8,7 @@ import { openHubPage } from '../support/hub';
  * typed waits above it as a draft. In German too, the longest texts.
  */
 type Row = Record<string, unknown>;
-const TITLE = 'Year-end gala agreement';
+const TITLE = 'Spring gala agreement';
 
 const editElsewhere = (app: App) =>
   app.page.evaluate((title) => {

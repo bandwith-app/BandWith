@@ -42,7 +42,7 @@ flowchart LR
   s31["BandWith Academy<br/><small>Quotes › BandWith Academy</small>"]
   s32["New quote<br/><small>Quotes › New quote</small>"]
   s33["Client A — Wedding<br/><small>Quotes › Client A — Wedding</small>"]
-  s34["Year-end gala<br/><small>Quotes › Year-end gala</small>"]
+  s34["Spring gala<br/><small>Quotes › Spring gala</small>"]
   s35["40th birthday party<br/><small>Quotes › 40th birthday par…</small>"]
   s36["BandWith Academy<br/><small>Vocal lesson › BandWith Academy</small>"]
   s37["Logistics & notes<br/><small>Vocal lesson › Logistics & notes</small>"]

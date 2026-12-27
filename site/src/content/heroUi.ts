@@ -90,10 +90,10 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   'quotes-contracts': {
     from: 'quote-client-confirmation',
-    alt: 'A quote on a phone: the Northwind year-end gala, Discussing, the client asking to add a DJ set after the band, Reply, and What happened: opened by the client on Nov 14, sent on Nov 13',
+    alt: 'A quote on a phone: the Northwind spring gala, Discussing, the client asking to add a DJ set after the band, Reply, and What happened: opened by the client on Nov 14, sent on Nov 13',
     screen:
       `<div class="hs-head">${mark(3, 'r')}<p class="hs-tags"><span class="hs-tag hs-tag--quote">Quote</span><span class="hs-tag hs-tag--quote">Discussing</span></p>` +
-        `<p class="hs-t">Year-end gala</p><p class="hs-m hs-dim" data-i18n-skip>Northwind Conferences · $4,700</p></div>` +
+        `<p class="hs-t">Spring gala</p><p class="hs-m hs-dim" data-i18n-skip>Northwind Conferences · $4,700</p></div>` +
       `<div class="hs-card hs-convo"><p class="hs-m hs-dim">Conversation</p>` +
         `<div class="hs-bubble">${mark(2)}<p>Could you add a DJ set after the band? We would like music until 1 AM.</p><p class="hs-m hs-dim">${keep('Northwind Conferences')} · Nov 16, 5:00 PM</p></div>` +
         `<span class="hs-btn hs-btn--lime hs-btn--wide">${ico('message-circle')}Reply</span>` +

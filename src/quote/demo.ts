@@ -3,6 +3,7 @@
 // `&brand=0E5E6F`: the band's own colour). Production
 // builds drop it (quote.ts imports it behind import.meta.env.DEV).
 import type { QuoteLinkView } from './types';
+import { springGalaDay } from '../lib/demo/springGala';
 
 const day = (offset: number) => {
   const d = new Date();
@@ -29,9 +30,9 @@ export function demoQuoteApi(state: string, brand = '') {
     quote: {
       v: 1,
       ref: 'Q-2026-0013',
-      title: 'Year-end gala',
+      title: 'Spring gala',
       eventType: 'Corporate Event',
-      date: day(52),
+      date: springGalaDay(),
       start: '20:30',
       end: '23:30',
       venue: 'Liberty Hall',
@@ -109,7 +110,7 @@ export function demoQuoteApi(state: string, brand = '') {
         received: [{ label: 'Deposit received', amount: 1410 }],
         amount: 3290,
         amountLabel: '$3,290.00',
-        dueDate: day(52),
+        dueDate: springGalaDay(),
         reference: 'Q-2026-0013 · Balance',
         bank: [
           { label: 'Beneficiary', value: 'The Night Shift LLC' },
