@@ -56,7 +56,7 @@ export const ROUND_PUBLISHED = '2026-12-24';
 /** The day 2.0 and its site go online: write the real one that evening if it isn't this. */
 export const V2_PUBLISHED = '2027-01-01';
 export const PUBLISHED: Record<string, string> = {
-  'sheet-music-app/index.html': V2_PUBLISHED, 'guides/transpose-a-song/index.html': V2_PUBLISHED,
+  'free-tools/index.html': V2_PUBLISHED, 'guides/index.html': V2_PUBLISHED, 'sheet-music-app/index.html': V2_PUBLISHED, 'guides/transpose-a-song/index.html': V2_PUBLISHED,
   'stage-plot-maker/index.html': '2026-12-24',
   ...Object.fromEntries(['setlist-maker', 'templates', 'templates/tech-rider', 'templates/band-contract', 'templates/band-invoice', 'guides/how-to-start-a-band', 'compare/onsong', 'bring-your-band'].map((p) => [`${p}/index.html`, ROUND_PUBLISHED])),
 };
@@ -186,7 +186,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
   }).filter((x) => x.q && x.a);
 
   const page: Record<string, unknown> = {
-    '@type': shown.length ? ['WebPage', 'FAQPage'] : 'WebPage', '@id': `${url}#webpage`, url, name: title,
+    '@type': shown.length ? ['WebPage', 'FAQPage'] : HUBS.includes(enRel) ? 'CollectionPage' : 'WebPage', '@id': `${url}#webpage`, url, name: title,
     description, inLanguage: lang, isPartOf: { '@id': WEBSITE }, about: { '@id': APP },
     primaryImageOfPage: { '@type': 'ImageObject', url: image, width: 1200, height: 630 },
   };
@@ -232,6 +232,15 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
       operatingSystem: 'Any', browserRequirements: 'Requires JavaScript', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' }, publisher: { '@id': ORG },
     });
   }
+  // The lists behind "Free tools" and "Guides": the pages they lead to, in their order.
+  if (HUBS.includes(enRel)) {
+    const items = [...doc.querySelectorAll('[data-hub] a')];
+    page.mainEntity = { '@id': `${url}#list` };
+    nodes.push({
+      '@type': 'ItemList', '@id': `${url}#list`, numberOfItems: items.length,
+      itemListElement: items.map((a, i) => ({ '@type': 'ListItem', position: i + 1, name: norm(a.querySelector('b')?.textContent), url: SITE_ORIGIN + a.getAttribute('href') })),
+    });
+  }
   // The comparison: the apps in the order of its table. Names and official sites only, no scores.
   if (enRel === 'compare/index.html') {
     const list = APPS;
@@ -271,7 +280,7 @@ const PAGE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entrie
   // The pages that answer a search (content/guides/).
   'band-management-app/index.html': 'Band management app', 'compare/index.html': 'Compare apps', 'compare/bandhelper/index.html': 'BandWith vs BandHelper',
   'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist',
-  'templates/index.html': 'Free templates',
+  'templates/index.html': 'Free templates', 'free-tools/index.html': 'Free tools', 'guides/index.html': 'Guides',
   'guides/how-to-start-a-band/index.html': 'How to start a band', 'sheet-music-app/index.html': 'Sheet music app', 'guides/transpose-a-song/index.html': 'How to transpose a song',
   'compare/onsong/index.html': 'An alternative to OnSong', 'bring-your-band/index.html': 'Bring your band',
  };
@@ -307,14 +316,17 @@ const GUIDE_FILES: Record<string, string[]> = {
   'sheet-music-app/index.html': ['sheetMusicApp'], 'guides/transpose-a-song/index.html': ['transposeASong'],
 };
 
+/** The two lists behind "Free tools" and "Guides" in the menu (content/guides/hubs.ts): a CollectionPage, not an article. */
+export const HUBS: string[] = ['free-tools/index.html', 'guides/index.html'];
+
 /** The last commit that touched a page's sources (YYYY-MM-DD), or today outside git. */
 export function gitLastmod(rel: string, lang: Lang): string {
   const slug = /^features\/([a-z-]+)\//.exec(rel)?.[1];
   const files = [
     rel, 'partials', 'src/content/answers.ts', 'src/content/features.ts',
     ...(slug ? [`src/content/pages/${slug}.ts`] : []),
-    ...(GUIDE_FILES[rel] ?? []).map((f) => `src/content/guides/${f}.ts`),
-    ...(lang === 'en' ? [] : [`src/i18n/dict/${GUIDE_FILES[rel] ? 'guides.' : ''}${lang}.json`]),
+    ...(HUBS.includes(rel) ? ['hubs'] : GUIDE_FILES[rel] ?? []).map((f) => `src/content/guides/${f}.ts`),
+    ...(lang === 'en' ? [] : [`src/i18n/dict/${GUIDE_FILES[rel] || HUBS.includes(rel) ? 'guides.' : ''}${lang}.json`]),
   ];
   try {
     const out = execFileSync('git', ['log', '-1', '--format=%cs', '--', ...files], { cwd: SITE_ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();

@@ -42,3 +42,5 @@ html:not(.js) .six .thread,html:not(.js) .six .when{opacity:1;visibility:visible
 .enda{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:0;font-weight:700}.enda span{font-weight:400;color:#9a9996;font-size:15px}
 /* 12-11: room under the footer while the cookie card is open (ui/consent.ts sets it), so its last row is not under the card */
 body{padding-bottom:var(--cns-room,0px)}
+/* the sheet on a short screen (the Duo half open, a phone on its side): two columns, so every link is in view */
+@media(max-width:1080px) and (max-height:520px){.nav nav#menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;padding-block:8px 12px}.nav nav#menu>a:not(.viaweb){font-size:clamp(22px,3.400vw,30px);padding:9px 0}.nav nav nav.lsw{margin:4px 0 0;align-self:center}}

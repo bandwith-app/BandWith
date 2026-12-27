@@ -27,6 +27,7 @@ import { transposeASong } from './guides/transposeASong';
 import { setlistMaker } from './guides/setlistMaker';
 import { stagePlotMaker } from './guides/stagePlotMaker';
 import { templates } from './guides/templates';
+import { freeTools, guidesHub } from './guides/hubs';
 import { techRider } from './guides/techRider';
 import { bandContract } from './guides/bandContract';
 import { bandInvoice } from './guides/bandInvoice';
@@ -264,7 +265,7 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'sheet-music-app': () => sheetMusicApp(),
   'transpose-a-song': transposeASong,
   'stage-plot-maker': stagePlotMaker,
-  templates, 'tech-rider': techRider, 'band-contract': bandContract, 'band-invoice': bandInvoice, 'start-a-band': startABand, 'compare-onsong': compareOnsong, 'bring-your-band': bringYourBand,
+  'free-tools': freeTools, 'guides-hub': guidesHub, templates, 'tech-rider': techRider, 'band-contract': bandContract, 'band-invoice': bandInvoice, 'start-a-band': startABand, 'compare-onsong': compareOnsong, 'bring-your-band': bringYourBand,
   'setlist-maker': setlistMaker,
   'own-link': ownLink,
 };

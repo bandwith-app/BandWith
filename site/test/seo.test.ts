@@ -13,7 +13,7 @@ import path from 'path';
 import { PAGES, englishPage } from '../tools/pages';
 import { finalizePage, pagePath } from '../tools/i18n';
 import { LANGS, SITE_ORIGIN, pathIn, type Lang } from '../src/i18n/langs';
-import { INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, APP_SAME_AS, PLANS_START, GUIDES_PUBLISHED, PUBLISHED, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
+import { HUBS, INDEXED, NOT_FOUND, FAQ_SCHEMA, OFFER_AVAILABILITY, SAME_AS, APP_SAME_AS, PLANS_START, GUIDES_PUBLISHED, PUBLISHED, SITEMAPS, robotsTxt, seoFiles, sitemapXml, llmsTxt, llmsFullTxt, hostingConfig, AI_CRAWLERS } from '../tools/seo';
 import { ANSWERS, DEFINITION, HOME_ANSWERS } from '../src/content/answers';
 import { FIGURES, PLAN_ANSWERS } from '../src/content/pricing';
 import { CHANNELS } from '../src/content/features';
@@ -213,7 +213,7 @@ describe('every built page', () => {
 
       test('Guide links are the Academy’s static pages in this language, to articles that exist', () => {
         const hrefs = [...b.doc.querySelectorAll('a[href*="app.bandwith.fun/academy"]')].map((a) => a.getAttribute('href')!);
-        expect(hrefs.length).toBeGreaterThanOrEqual(2); // the menu (the same list on every screen) and the footer at least
+        expect(hrefs.length).toBeGreaterThanOrEqual(1); // the footer's (12-26: off the menu)
         const re = new RegExp(`^https://app\\.bandwith\\.fun/academy/${b.lang}/(?:a/([a-z0-9-]+)/)?$`);
         for (const h of hrefs) {
           const m = re.exec(h);
@@ -288,7 +288,7 @@ describe('every built page', () => {
   });
 
   test('the pages that answer a search say who wrote them and when; the comparison lists the apps of its table', () => {
-    const guides = BUILT.filter((x) => /^(band-management-app|compare|guides|stage-plot-maker|setlist-maker|templates|sheet-music-app)\//.test(x.rel));
+    const guides = BUILT.filter((x) => !HUBS.includes(x.rel) && /^(band-management-app|compare|guides|stage-plot-maker|setlist-maker|templates|sheet-music-app)\//.test(x.rel));
     expect(guides).toHaveLength(15 * LANGS.length);
     for (const b of guides) {
       const g = graph(b.doc);
@@ -310,6 +310,18 @@ describe('every built page', () => {
       for (const x of lists[0].itemListElement) expect(x.url).toMatch(/^https:\/\//);
     }
     for (const b of BUILT.filter((x) => !guides.includes(x))) expect(ofType(graph(b.doc), 'Article'), b.url).toHaveLength(0);
+  });
+
+  test('Free tools and Guides: a list of the pages they lead to, in their order, each a page of the site in that language', () => {
+    const hubs = BUILT.filter((x) => HUBS.includes(x.rel));
+    expect(hubs).toHaveLength(2 * LANGS.length);
+    for (const b of hubs) {
+      const g = graph(b.doc), [list] = ofType(g, 'ItemList') as (Node & { itemListElement: { name: string; url: string }[] })[];
+      expect(ofType(g, 'CollectionPage')[0].mainEntity).toEqual({ '@id': list['@id'] });
+      const shown = [...b.doc.querySelectorAll('[data-hub] a')];
+      expect(list.itemListElement.map((x) => x.name)).toEqual(shown.map((a) => a.querySelector('b')!.textContent));
+      for (const x of list.itemListElement) expect(BUILT.map((y) => y.url), x.url).toContain(x.url.replace(/#.*/, ''));
+    }
   });
 
   test('the Get page: no waitlist or counter; the Apple door says "on its way" until the store switch turns it to the App Store', () => {
