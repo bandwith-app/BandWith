@@ -185,23 +185,27 @@
   .items .what { flex: 1; }
   .totals .due { background: var(--hl); color: #000; border-radius: 12px; padding: 6px 10px; margin: 4px -10px 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .btn.acc { background: var(--act-bg); color: var(--act-fg); }
-  /* The next action in reach (a quote to answer, a balance to pay). */
+  /* The next action in reach (a quote to answer, a balance to pay). Where the sum and its button don't fit side by side
+     (a long due date, a narrow phone), the button is on its own line, as wide as the bar. 36 px: the button's curve and the room around it. */
   .actionbar {
     position: fixed; z-index: 10; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
-    width: min(520px, calc(100% - 20px)); display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 8px 8px 8px 24px; border-radius: 999px; border: 2px solid var(--bone); background: var(--tq-bg); color: var(--tq-fg); transition: opacity .2s ease, transform .2s ease;
+    width: min(520px, calc(100% - 20px)); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
+    padding: 8px; border-radius: 36px; border: 2px solid var(--bone); background: var(--tq-bg); color: var(--tq-fg); transition: opacity .2s ease, transform .2s ease;
   }
   /* Away is gone for the keyboard and screen readers too, not only for the eye. */
   .actionbar[data-away] { opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, 16px); transition: opacity .2s ease, transform .2s ease, visibility 0s .2s; }
-  .actionbar .what { min-width: 0; }
+  .actionbar .what { flex: 999 1 auto; min-width: min-content; padding: 2px 0 2px 16px; }
+  /* "Balance due by June 5" may take two lines beside the button. */
+  .actionbar .what.long { flex-basis: 144px; }
   .actionbar .kicker { display: block; opacity: .8; }
-  .actionbar b { display: block; margin-top: 2px; font-size: 21px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .actionbar b { display: block; margin-top: 2px; font-size: 21px; line-height: 1.1; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .actionbar .go {
-    flex: none; min-height: 52px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    flex: 1 0 auto; max-width: 100%; min-height: 52px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     background: var(--bar-btn-bg); color: var(--bar-btn-fg); font: 600 18px/1.1 var(--sans); letter-spacing: -0.01em; text-transform: uppercase;
   }
   .actionbar .go:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
-  body.has-bar { padding-bottom: max(112px, calc(env(safe-area-inset-bottom) + 96px)); }
+  /* The end of the page stays clear of the bar, as tall as it is (--bar: src/quote.ts). */
+  body.has-bar { padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + var(--bar, 72px) + 26px); }
   h2[tabindex="-1"]:focus { outline: none; }
   @media (prefers-reduced-motion: reduce) { .actionbar, .actionbar[data-away] { transition: none; } }
   /* Desktop: the quote on the left, the answer (or how to pay) beside it. */

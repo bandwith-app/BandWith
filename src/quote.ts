@@ -472,7 +472,7 @@ function actionBar(label: string, amount: string, action: string, icon: GlyphNam
   return h(
     'div',
     { class: 'actionbar no-print', 'data-testid': 'action-bar' },
-    h('div', { class: 'what' }, h('span', { class: 'kicker' }, label), h('b', {}, amount)),
+    h('div', { class: label.includes(' ') ? 'what long' : 'what' }, h('span', { class: 'kicker' }, label), h('b', {}, amount)),
     h('button', { class: 'go', type: 'button', onclick: go }, ico(icon), action),
   );
 }
@@ -494,6 +494,17 @@ function watchBar(bar: HTMLElement, target: HTMLElement | null) {
     // A nicety only: the bar simply stays.
     barWatch = null;
   }
+}
+
+let barSize: ResizeObserver | null = null;
+/** The page keeps as much room under it as the bar is tall: with a long due date, or larger text, the bar has two rows. */
+function keepClearOf(bar: HTMLElement) {
+  barSize?.disconnect();
+  const room = () => document.body.style.setProperty('--bar', `${bar.offsetHeight}px`);
+  room();
+  if (typeof ResizeObserver === 'undefined') return;
+  barSize = new ResizeObserver(room);
+  barSize.observe(bar);
 }
 
 function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
@@ -1101,6 +1112,7 @@ function render() {
   if (bar) {
     app.append(bar);
     document.body.classList.add('has-bar');
+    keepClearOf(bar);
     watchBar(bar, barTarget);
   }
 }

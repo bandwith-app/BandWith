@@ -6,6 +6,8 @@
 // does not.
 
 import { asStageData, channelLabel, channelNumbers, mixBadge, mixBadgeSide, type PlotItem, type StageData, type StagePlot } from './lib/stagePlot';
+import { placePlotText, type PlotMarkBox, type PlotTextPlaces, type Rect } from './lib/plotText';
+import { crowdedNumbers } from './rider/crowded';
 import { stageSizeIn, unitsFromLocale, type StageUnits } from './lib/stageUnits';
 import { detailOf, inputListCsv } from './lib/inputDetails';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from './lib/showSchedule';
@@ -199,6 +201,80 @@ function headerCard(v: View, st: StageData) {
   );
 }
 
+/** Puts the words of each plot on the page where there is room (again: another width, another font, paper). */
+let plots: ((paperWidth?: number) => void)[] = [];
+// Paper is wider than the phone it is printed from: the letter's width, less its margins and the card's own room.
+window.addEventListener('beforeprint', () => plots.forEach((place) => place(670)));
+window.addEventListener('afterprint', () => plots.forEach((place) => place()));
+
+const RULER = '0000000000';
+/** As in the app's plot: a channel or a mix takes a free corner of its mark; the names of a kind that don't all fit are read under it. */
+function placeWords(box: HTMLElement, under: HTMLElement, marks: Map<HTMLElement, { it: PlotItem; badge?: HTMLElement | null; caption?: HTMLElement | null; name: string }>, ratio: number) {
+  const capRuler = h('span', { class: 'cap ruler', 'aria-hidden': 'true' }, RULER);
+  const badgeRuler = h('span', { class: 'chs ruler', 'aria-hidden': 'true' }, RULER);
+  box.append(capRuler, badgeRuler);
+  const place = (paperWidth?: number) => {
+    const stage = paperWidth ? { width: paperWidth, height: paperWidth / ratio } : { width: box.clientWidth, height: box.clientHeight };
+    if (!stage.width || !capRuler.offsetWidth) return;
+    const at = new Map<HTMLElement, Rect>();
+    const drawn: PlotMarkBox[] = [];
+    for (const [el, m] of marks) {
+      let rect: Rect;
+      if (m.it.kind === 'riser') {
+        const share = (v: string) => parseFloat(v) / 100;
+        rect = { left: share(el.style.left) * stage.width, top: share(el.style.top) * stage.height, width: share(el.style.width) * stage.width, height: share(el.style.height) * stage.height };
+      } else {
+        // On paper the circles are the wide page's.
+        const [width, height] = paperWidth && m.it.kind === 'player' ? [40, 40] : [el.offsetWidth, el.offsetHeight];
+        rect = { left: m.it.x * stage.width - width / 2, top: m.it.y * stage.height - height / 2, width, height };
+      }
+      at.set(el, rect);
+      drawn.push({
+        id: m.it.id,
+        kind: m.it.kind,
+        box: rect,
+        badge: m.badge?.textContent || undefined,
+        side: m.it.kind === 'wedge' || m.it.kind === 'iem' ? mixBadgeSide(m.it) : undefined,
+        caption: m.caption?.textContent || undefined,
+      });
+    }
+    const words: PlotTextPlaces = placePlotText(
+      drawn,
+      stage,
+      { width: capRuler.offsetWidth / RULER.length, height: capRuler.offsetHeight },
+      // Its own padding and border are counted apart.
+      { width: (badgeRuler.offsetWidth - 10) / RULER.length, height: badgeRuler.offsetHeight - 2 },
+    );
+    const crowded = crowdedNumbers(drawn, words.badges);
+    const left: string[] = [];
+    for (const [el, m] of marks) {
+      const from = at.get(el)!;
+      const edge = parseFloat(getComputedStyle(el).borderLeftWidth) || 0;
+      const put = (word: HTMLElement | null | undefined, r: Rect | null | undefined) => {
+        if (!word) return;
+        word.hidden = r === null;
+        if (r) word.style.cssText = `left:${r.left - from.left - edge}px;top:${r.top - from.top - edge}px;right:auto;bottom:auto;margin:0;transform:none`;
+      };
+      const away = crowded.has(m.it.id);
+      put(m.badge, away ? null : words.badges[m.it.id]);
+      put(m.caption, words.captions[m.it.id]);
+      const unread = words.captions[m.it.id] === null;
+      if (unread || away) left.push([m.name, unread && m.caption?.textContent, away && m.badge?.textContent].filter(Boolean).join(' '));
+    }
+    box.classList.add('placed');
+    under.hidden = !left.length;
+    under.replaceChildren(...[...new Set(left)].map((x) => h('span', {}, x)));
+  };
+  plots.push(place);
+  if (typeof ResizeObserver === 'undefined') {
+    requestAnimationFrame(() => place());
+    return;
+  }
+  const watch = new ResizeObserver(() => place());
+  watch.observe(box);
+  watch.observe(capRuler);
+}
+
 function plotEl(plot: StagePlot, st: StageData) {
   const ratio = plot.widthM && plot.depthM ? Math.min(2.1, Math.max(1.3, plot.widthM / plot.depthM)) : 1.6;
   const box = h('div', { class: 'stage', role: 'img', 'aria-label': `${S.stagePlot}: ${plot.name}`, style: `aspect-ratio:${ratio}` });
@@ -214,43 +290,40 @@ function plotEl(plot: StagePlot, st: StageData) {
   };
   // Risers first: they sit under the musicians on them (plan R5, as in the app and the PDF).
   const items = [...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));
+  const marks: Parameters<typeof placeWords>[2] = new Map();
+  /** A mark with its number and its words, each kept to be given a place. */
+  const mark = (it: PlotItem, name: string, attrs: Record<string, string>, inside: Child, badge: HTMLElement | null, words = '') => {
+    const caption = words ? h('span', { class: 'cap' }, words) : null;
+    const el = h('div', { ...attrs, style: `left:${it.x * 100}%;top:${it.y * 100}%` }, inside, badge, caption);
+    marks.set(el, { it, name, badge, caption });
+    return el;
+  };
   for (const it of items) {
-    const pos = `left:${it.x * 100}%;top:${it.y * 100}%`;
     if (it.kind === 'riser') {
       // To scale when both sizes are known, never past the stage's edges.
       const w = plot.widthM && it.widthM ? Math.min(1, it.widthM / plot.widthM) : 0.3;
       const d = plot.depthM && it.depthM ? Math.min(1, it.depthM / plot.depthM) : 0.3;
       const left = Math.min(1 - w, Math.max(0, it.x - w / 2));
       const top = Math.min(1 - d, Math.max(0, it.y - d / 2));
-      box.append(
-        h(
-          'div',
-          { class: 'riser', style: `left:${left * 100}%;top:${top * 100}%;width:${w * 100}%;height:${d * 100}%` },
-          h('span', {}, riserText(it, units, tr)),
-        ),
-      );
+      const caption = h('span', {}, riserText(it, units, tr));
+      const el = h('div', { class: 'riser', style: `left:${left * 100}%;top:${top * 100}%;width:${w * 100}%;height:${d * 100}%` }, caption);
+      marks.set(el, { it, name: '', caption });
+      box.append(el);
     } else if (it.kind === 'player') {
-      box.append(
-        h('div', { class: 'mark', style: pos }, h('div', { class: `p${it.lead ? ' lead' : ''}` }, it.code ?? ''), chs(it), it.label ? h('span', { class: 'cap' }, it.label) : null),
-      );
+      box.append(mark(it, it.code ?? '', { class: 'mark' }, h('div', { class: `p${it.lead ? ' lead' : ''}` }, it.code ?? ''), chs(it), it.label));
     } else if (it.kind === 'power') {
-      box.append(h('div', { class: 'mark pw', style: pos, title: S.powerDrop }, icon(BOLT, 11, '#fff'), h('span', { class: 'cap' }, powerText(it))));
+      box.append(mark(it, S.powerDrop, { class: 'mark pw', title: S.powerDrop }, icon(BOLT, 11, '#fff'), null, powerText(it)));
     } else if (it.kind === 'stand') {
-      box.append(h('div', { class: 'mark stand', style: pos, title: S.micStand }, icon(STAND, 16, 'none'), it.label ? h('span', { class: 'cap' }, it.label) : null));
+      box.append(mark(it, S.micStand, { class: 'mark stand', title: S.micStand }, icon(STAND, 16, 'none'), null, it.label));
     } else if (it.kind === 'iem') {
-      box.append(h('div', { class: 'mark iem', style: pos, title: S.iemPack }, 'IEM', mix(it), it.label ? h('span', { class: 'cap' }, it.label) : null));
+      box.append(mark(it, 'IEM', { class: 'mark iem', title: S.iemPack }, 'IEM', mix(it), it.label));
     } else {
-      box.append(
-        h(
-          'div',
-          { class: `mark ${it.kind === 'wedge' ? 'w' : it.kind === 'speaker' ? 'sp' : 'di'}`, style: pos, 'aria-hidden': it.kind === 'di' ? 'false' : 'true' },
-          it.kind === 'di' ? 'DI' : '',
-          it.kind === 'di' ? chs(it) : null,
-          it.kind === 'wedge' ? mix(it) : null,
-        ),
-      );
+      const di = it.kind === 'di';
+      box.append(mark(it, di ? 'DI' : '', { class: `mark ${it.kind === 'wedge' ? 'w' : it.kind === 'speaker' ? 'sp' : 'di'}`, 'aria-hidden': di ? 'false' : 'true' }, di ? 'DI' : '', di ? chs(it) : it.kind === 'wedge' ? mix(it) : null));
     }
   }
+  const under = h('p', { class: 'under', hidden: '' });
+  placeWords(box, under, marks, ratio);
   // The reader's convention: feet for a US venue, meters elsewhere.
   const size = stageSizeIn(plot, units);
   const monitors = monitorsLine(plot.items, tr);
@@ -269,11 +342,13 @@ function plotEl(plot: StagePlot, st: StageData) {
       h('span', {}, [S.audience, size ? fill(S.stage, { size }) : ''].filter(Boolean).join(' · ')),
       h('abbr', { title: S.stageLeft }, S.sl),
     ),
+    under,
     summary.length ? h('dl', { class: 'sum' }, ...summary.flatMap(([k, x]) => [h('dt', {}, k), h('dd', {}, x)])) : null,
   );
 }
 
 function stageCards(st: StageData): HTMLElement[] {
+  plots = [];
   const out: HTMLElement[] = [];
   if (st.plots.length) {
     out.push(h('section', { class: 'card' }, h('h2', {}, S.stagePlot), ...st.plots.map((p) => plotEl(p, st))));

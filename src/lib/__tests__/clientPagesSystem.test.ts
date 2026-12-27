@@ -65,6 +65,24 @@ describe('the pages opened from a link: their style', () => {
   });
 });
 
+describe('what stays readable on a narrow phone and on paper (Dec 27)', () => {
+  it('the quote’s bar: its button goes on a line of its own when it does not fit, and the page ends clear of the bar', () => {
+    const rule = (name: string) => HTML['quote.html'].match(new RegExp(`^ {2}${name} \\{[^}]*\\}`, 'm'))?.[0] ?? '';
+    expect(rule('\\.actionbar')).toContain('flex-wrap: wrap');
+    // Two rows in a full pill would be a capsule as round as it is tall.
+    expect(rule('\\.actionbar')).not.toContain('border-radius: 999px');
+    expect(rule('\\.actionbar \\.go')).toContain('flex: 1 0 auto');
+    expect(rule('\\.actionbar b')).toContain('white-space: nowrap');
+    expect(rule('body\\.has-bar')).toContain('var(--bar');
+  });
+
+  it('the rider printed: the line over the contact is seen, on black and on white', () => {
+    const print = HTML['rider.html'].slice(HTML['rider.html'].lastIndexOf('@media print'));
+    const line = print.match(/\.contact \{ border-top-color: (#[0-9A-F]{6});/i)?.[1] ?? '';
+    for (const on of ['#050505', '#FFFFFF']) expect(contrast(line, on), on).toBeGreaterThanOrEqual(3);
+  });
+});
+
 const PAGES: [string, string, () => Promise<unknown>][] = [
   ...['', 'options', 'accepted', 'deposit_paid', 'balance', 'balance_paid', 'declined', 'expired'].map((s): [string, string, () => Promise<unknown>] => ['quote', s, () => import('../../quote')]),
   ...['', 'ok', 'changes', 'closed'].map((s): [string, string, () => Promise<unknown>] => ['rider', s, () => import('../../rider')]),

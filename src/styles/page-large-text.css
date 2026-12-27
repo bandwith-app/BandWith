@@ -126,11 +126,3 @@
 .bw-large-text td:empty {
   display: none;
 }
-
-/* The riser's size stays inside the stage plot, on two lines when it needs them. */
-.bw-large-text .riser span {
-  width: max-content;
-  max-width: 200px;
-  white-space: normal;
-  text-align: center;
-}
