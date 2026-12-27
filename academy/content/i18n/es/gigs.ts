@@ -701,7 +701,7 @@ const gigs: AreaText = {
       keywords: ["rider", "rider técnico", "plano de escenario", "lista de canales", "canales", "backline", "enlace para el local", "quién trae qué"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué. Los riders de todos los conciertos que vienen están en la página **Banda**, en **Riders y escenario**: ahí los admins tienen el próximo pendiente en el botón de abajo." },
+        { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué. Los riders de todos los conciertos que vienen están en la página **Banda**, en **Riders y escenario**: ahí el botón de abajo lleva a los admins al próximo pendiente, con su nombre encima: **Preparar**, **Compartir enlace** o **Ver la respuesta**." },
         { type: "p", text: "Un concierto nuevo parte del rider de tu banda, cuando la banda tiene uno ([[band-rider]]); un concierto en solitario parte del equipo de su músico. Para saber quién oye qué en el escenario, consulta [[monitor-mixes]]." },
         {
           type: "steps",
@@ -734,7 +734,7 @@ const gigs: AreaText = {
             "El local abre el enlace en un navegador, sin cuenta.",
             "Muestra el rider, los horarios y el lugar del concierto, el plano de escenario, la lista de canales (con el pie, los 48V y las notas de cada canal) y quién trae qué, en el idioma del local cuando está disponible. Las medidas y la corriente van en las unidades del escenario de la banda.",
             "También tiene a quién llamar el día del show, las horas de apertura de puertas y la hora límite, y botones para descargar el PDF y el CSV ([[venue-rider-page]]).",
-            "El local puede responder ahí mismo, **Todo bien** o **Hay que cambiar algo**, y tú lo ves en el concierto ([[venue-answers-the-rider]]). El acuerdo vale para la versión que vio el local: si luego cambias el plano, los canales o quién lleva qué, el concierto muestra **Cambiado después de que el local aceptara**; toca **Enviar la nueva versión**.",
+            "El local puede responder ahí mismo, **Todo bien** o **Hay que cambiar algo**, y tú lo ves en el concierto ([[venue-answers-the-rider]]). El acuerdo vale para la versión que vio el local: si luego cambias el plano, los canales o quién lleva qué, el concierto muestra **Cambiado después de que el local aceptara**; toca **Enviar** abajo, bajo «La nueva versión, a» y el nombre del local (en una tableta, **Enviar la nueva versión** en el aviso).",
             "Nunca muestra el cliente ni ningún caché.",
           ],
         },
@@ -1155,7 +1155,7 @@ const gigs: AreaText = {
           title: "Qué ves en el concierto",
           items: [
             "Los admins reciben una notificación, y un aviso push si los tienen activados, en cuanto el local responde.",
-            "La tarjeta del rider muestra **TODO BIEN** o **HAY QUE CAMBIAR ALGO**. Debajo, una línea como Aprobado por Jane D., jefa de producción, 1 dic, con la nota del local. Si el escenario cambia después de que el local aceptara, la tarjeta dice **SIN CONFIRMAR** y ofrece **Enviar la nueva versión**.",
+            "La tarjeta del rider muestra **TODO BIEN** o **HAY QUE CAMBIAR ALGO**. Debajo, una línea como Aprobado por Jane D., jefa de producción, 1 dic, con la nota del local. Si el escenario cambia después de que el local aceptara, la tarjeta dice **SIN CONFIRMAR**, y **Enviar**, abajo (en una tableta, **Enviar la nueva versión**), manda al local el rider actualizado.",
             "Un rider que has enviado, sin respuesta a su versión actual, dice **A la espera del local**.",
             "La preparación del show dice **Rider v{version} · el local dice que está bien** o **Rider v{version} · el local pide cambios** ([[show-readiness]]). Tras un cambio en un escenario que el local había aceptado, dice **Rider v{version} · cambiado después de que el local lo aprobara** hasta que el local vuelva a responder.",
           ],
@@ -1533,7 +1533,7 @@ const gigs: AreaText = {
       keywords: ["privacidad", "permisos", "quién ve", "cachés privados", "vista del miembro", "roles"],
       related: ["gig-workspace", "fee-and-payouts-on-a-gig", "deputies-on-a-gig", "personal-gigs"],
       body: [
-        { type: "p", text: "Los miembros y los sustitutos solo ven su propio caché y la logística. Las reglas las aplica el servidor, no solo se ocultan en la app: el móvil de un miembro nunca recibe el caché de la banda, el cliente ni los cachés de los demás. Cuando cambia tu rol en una banda, el móvil borra lo que guardaba de esa banda para usarlo sin conexión y lo vuelve a cargar para tu nuevo rol: como admin ves el cliente; como miembro, nunca." },
+        { type: "p", text: "Los miembros y los sustitutos solo ven su propio caché y la logística. Las reglas las aplica el servidor, no solo se ocultan en la app: el móvil de un miembro nunca recibe el caché de la banda, el cliente ni los cachés de los demás. Cuando cambia tu rol en una banda, el móvil elimina lo que guardaba de esa banda para usarlo sin conexión y lo vuelve a cargar para tu nuevo rol: como admin ves el cliente; como miembro, nunca." },
         { type: "shot", id: "gig-workspace-member", caption: "El mismo concierto tal como lo ve un miembro: Tu caché, sin cliente y sin el dinero de la banda." },
         {
           type: "table",

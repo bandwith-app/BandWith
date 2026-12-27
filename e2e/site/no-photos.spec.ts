@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
  * rhythm is the brand's own mark in 3D (the pads, canvas#gl) and flat fields.
  * The markup is checked in site/test/no-photos.test.ts; here, what needs a
  * browser: from top to bottom nothing asks the network for a photo (every image
- * is a capture of the app, the brand, an install video's poster or an icon);
+ * is a capture of the app, the brand, an install video's poster, an icon or a store's badge);
  * a feature page's first screen is its words and the pads, never a picture;
  * the Live demo is drawn, not loaded. The headline whole at seven sizes:
  * hero.spec.ts; overflow at every size: every-screen.spec.ts.
@@ -17,8 +17,8 @@ const quiet = async (page: Page) => {
   });
 };
 const SLUGS = ['calendar-gigs', 'quotes-contracts', 'money', 'rehearsals-polls', 'chat', 'songs', 'stage', 'stage-plot-rider', 'people', 'privacy', 'devices'];
-/** Where the site's own images live: captures of the app, the brand, the videos' posters, icons. */
-const OWN = /^\/(shots|brand|videos|icons)\/|^\/(favicon|apple-touch-icon)/;
+/** Where the site's own images live: captures of the app, the brand, the videos' posters, icons, the stores' official badges. */
+const OWN = /^\/(shots|brand|videos|icons|badges)\/|^\/(favicon|apple-touch-icon)/;
 
 test.describe('no photos', () => {
   test.beforeEach(async ({ page }) => { await quiet(page); await page.emulateMedia({ reducedMotion: 'reduce' }); });

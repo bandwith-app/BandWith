@@ -993,8 +993,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       style={layerStyle}
     >
       {/* iPhone Duo as a laptop: the band's plan rests on the Display, the rows are on the Deck. */}
-      {/* The page itself has the large title of every page (2.0); what is inside it the small one beside Back. */}
-      {!laptop && (twoPane ? leadingSection : activeSection) === null ? (
+      {/* The page itself has the large title of every page (2.0); what is inside it the small one beside Back, and so
+          when it lies over another page and Back says which ("Back to the quote"). */}
+      {!laptop && !backLabel && (twoPane ? leadingSection : activeSection) === null ? (
         <ScreenHeader sticky collapseTitle={getSectionTitle(null)} onBack={handleBack} title={getSectionTitle(null)} className="max-w-[608px] mx-auto w-full" />
       ) : (
         renderTopBar(twoPane ? getSectionTitle(leadingSection) : getSectionTitle(), true, laptop && !activeSection ? bandGroup : undefined)

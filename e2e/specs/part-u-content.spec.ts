@@ -61,11 +61,8 @@ test('@smoke Gear: the category filters are one row that scrolls sideways', asyn
   await openHubPage(app, 'Gear & inventory');
   const group = app.page.getByRole('group', { name: app.t('Category') }).filter({ visible: true }).first();
   await expect(group).toBeVisible();
-  // With a mouse, which can't push the row aside, the chips wrap.
-  if (await app.page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches) && (await app.page.locator('[data-bw-hub-shell="rail"]').count())) {
-    await expect(group).toHaveCSS('flex-wrap', 'wrap');
-    return;
-  }
+  // (With a mouse, which can't push the row aside: as many as fit, and More. two-columns.spec.ts.)
+  test.skip(await app.page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches), 'a finger only');
   const tops = await group.locator('button').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
   expect(tops).toHaveLength(1);
   await expect(group).toHaveCSS('overflow-x', 'auto');

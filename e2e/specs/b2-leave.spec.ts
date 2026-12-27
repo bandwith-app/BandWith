@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures';
 import { discardChanges, expectQuestion, keepEditing, shot } from '../support/b2';
 import { openCreate, escapeRe, isWide, leaveForm, systemBack, openRow } from '../support/flows';
-import { openChatTab, openHub, openHubPage } from '../support/hub';
+import { besideList, openChatTab, openHub, openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
 import { pressItself } from '../support/tabs';
 import { itemForm, openDetails } from '../support/gear';
@@ -197,7 +197,9 @@ test.describe('leaving a form asks', () => {
     await expect(fee).toHaveValue('333');
     await systemBack(app);
     await discardChanges(app, await expectQuestion(app, 'Save your changes?', 'Save'));
-    await expect(fee).toHaveCount(0);
+    // Beside the list the page stays, as it was saved; elsewhere it closes.
+    if (await besideList(app)) await expect(fee).toHaveValue('250');
+    else await expect(fee).toHaveCount(0);
   });
 
   test('@smoke 226: half-typed chat text survives another chat, and "Draft:" shows on its row', async ({ app }) => {

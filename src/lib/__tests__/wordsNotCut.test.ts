@@ -130,12 +130,13 @@ describe('words that are never cut', () => {
     expect(app.length).toBeGreaterThan(300);
     expect(app.filter((f) => /\b(group|peer)-has-/.test(readFileSync(`src/app/${f}`, 'utf8')))).toEqual([]);
   });
-  it('the ways to read a song share the row of Options, in Live and for the stage manager: a longer name takes two lines, never cut', async () => {
+  it('the ways to read a song are whole, in Live and for the stage manager: a longer name takes two lines, never cut', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
     const read = (f: string) => readFileSync(`src/app/components/dashboard/${f}.tsx`, 'utf8');
-    // One place for them: the stage manager's screen has no tabs of its own.
+    // The stage manager's screen has the same Options, and where there is room the views as chips over the words: on a
+    // second row when they are long, never cut.
     expect(read('StageRegiaFull')).toContain('<StageV2Options');
-    expect(read('StageRegiaFull')).not.toMatch(/SegmentedTabs|Song view/);
+    expect(read('StageRegiaFull')).toMatch(/<SegmentedTabs\s+variant="chips"\s+className="[^"]*flex-wrap/);
     const group = read('StageV2').match(/data-v2-views[\s\S]*?<\/div>/)![0];
     // Equal, and never narrower than its longest word: "AKKORDCHART" ran 9 px out of its button at 320 and 360 px.
     expect(group).toContain('flex-1 basis-0 min-w-min');

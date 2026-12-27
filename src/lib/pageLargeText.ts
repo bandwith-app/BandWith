@@ -4,7 +4,7 @@ import '@/styles/page-large-text.css';
 const PROBE_PX = 20;
 const LARGE = 1.25;
 /** Beside the titles: the sums, the buttons and the small names. */
-const ALSO = '.big, .amount, .mark, .btn, .go, .kicker, dt, .step b, .doc';
+const ALSO = '.big, .amount, .mark, .btn, .go, .kicker, dt, .step b, .items b, .totals span, .doc';
 
 /**
  * The pages opened from a link (quote, contract, rider, a sub's answer) at the phone's larger text: the same

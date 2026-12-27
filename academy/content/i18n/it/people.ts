@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Prossimo gig**, **Oggetti** e **Kit** sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: **Aggiungi attrezzatura**, oppure **Nuovo kit** in **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, è sempre aperto accanto all’elenco; in verticale scorre sopra l’elenco da destra." },
+            { devices: ["tablet"], text: "**Prossimo gig**, **Oggetti** e **Kit** sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: **Aggiungi attrezzatura**, oppure **Nuovo kit** in **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, è sempre aperto accanto all’elenco; in verticale scorre sopra l’elenco da destra. In **Prossimo gig**, in orizzontale, lì si apre il gig con il suo kit." },
             { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede **Prossimo gig**, **Oggetti** e **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra." },
           ],
         },

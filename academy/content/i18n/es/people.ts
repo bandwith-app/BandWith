@@ -181,7 +181,7 @@ const people: AreaText = {
             "Toca **Hacer admin** para darle derechos de admin, o **Hacer miembro** para quitárselos.",
           ],
         },
-        { type: "p", text: "El cambio se guarda al momento; no hay confirmación. La persona recibe una notificación («Ahora eres admin» o «Ahora eres miembro», con lo que puede ver) y su lista de bandas se recarga. Luego su teléfono borra los datos de la banda guardados para usar sin conexión y los vuelve a cargar para el nuevo rol: un nuevo admin ve al cliente y los precios, un antiguo admin ya no los guarda en el teléfono." },
+        { type: "p", text: "El cambio se guarda al momento; no hay confirmación. La persona recibe una notificación («Ahora eres admin» o «Ahora eres miembro», con lo que puede ver) y su lista de bandas se recarga. Luego su teléfono elimina los datos de la banda guardados para usar sin conexión y los vuelve a cargar para el nuevo rol: un nuevo admin ve al cliente y los precios, un antiguo admin ya no los guarda en el teléfono." },
         { type: "note", tone: "warning", text: "No puedes convertir en miembro al último admin. Primero haz admin a otra persona." },
         { type: "p", text: "Para pasar la banda en un solo paso, abre la página del miembro, toca **Hacer admin y dejar el rol** y confirma: esa persona pasa a ser admin y tú, miembro. Funciona con todos los planes, Free incluido, donde una banda tiene sitio para un solo admin." },
         { type: "note", tone: "tip", text: "No puedes cambiar tu propio rol: tu página y el menú **⋯** de tu propia fila no muestran botones de rol. Pide a otro admin que te haga miembro." },
@@ -686,7 +686,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo**, o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, siempre está abierto junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
+            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo**, o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, siempre está abierto junto a la lista; en vertical se desliza sobre la lista desde la derecha. En **Próximo concierto**, en horizontal, ahí se abre el concierto con su kit." },
             { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y el botón principal al lado, y luego las pestañas **Próximo concierto**, **Artículos** y **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre en la página derecha." },
           ],
         },

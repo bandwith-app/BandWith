@@ -387,7 +387,7 @@ const gigs: AreaText = {
           title: "Enregistrer un brouillon",
           items: [
             "Ferme un nouveau concert avec la croix ou Retour après avoir écrit quelque chose.",
-            "Dans **Enregistrer ce concert comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** efface ce que tu as saisi, :x: (**Continuer à modifier**) te ramène au concert.",
+            "Dans **Enregistrer ce concert comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** supprime ce que tu as saisi, :x: (**Continuer à modifier**) te ramène au concert.",
           ],
         },
         {
@@ -706,7 +706,7 @@ const gigs: AreaText = {
       keywords: ["rider", "fiche technique", "plan de scène", "patch", "voies", "backline", "lien pour la salle", "qui apporte quoi"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi. Les fiches de tous les concerts à venir sont sur la page **Groupe**, sous **Fiches techniques et scène** : les admins y trouvent la prochaine à traiter sur le bouton du bas." },
+        { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi. Les fiches de tous les concerts à venir sont sur la page **Groupe**, sous **Fiches techniques et scène** : le bouton du bas y mène les admins à la prochaine à traiter, dont le nom est au-dessus : **Préparer**, **Partager le lien** ou **Voir la réponse**." },
         { type: "p", text: "Un nouveau concert part de la fiche technique du groupe, quand le groupe en a une ([[band-rider]]) ; un concert en solo part plutôt du matériel de son musicien. Pour savoir qui entend quoi sur scène, voir [[monitor-mixes]]." },
         {
           type: "steps",
@@ -739,7 +739,7 @@ const gigs: AreaText = {
             "La salle ouvre le lien dans un navigateur, sans compte.",
             "La page montre la fiche technique, les horaires et la salle du concert, le plan de scène, le patch (avec le pied, le 48V et les notes de chaque voie) et qui apporte quoi, dans la langue de la salle quand elle est disponible. Les dimensions et l’alimentation électrique sont dans les unités de scène du groupe.",
             "Elle indique aussi qui appeler le jour J, les heures d’ouverture des portes et de couvre-feu, et des boutons pour télécharger le PDF et le CSV ([[venue-rider-page]]).",
-            "La salle peut répondre sur place, **C’est bon** ou **À modifier**, et tu le vois dans le concert ([[venue-answers-the-rider]]). La validation vaut pour la version que la salle a vue : si tu changes ensuite le plan, les voies ou qui apporte quoi, le concert affiche **Modifié après la validation de la salle** ; touche **Envoyer la nouvelle version**.",
+            "La salle peut répondre sur place, **C’est bon** ou **À modifier**, et tu le vois dans le concert ([[venue-answers-the-rider]]). La validation vaut pour la version que la salle a vue : si tu changes ensuite le plan, les voies ou qui apporte quoi, le concert affiche **Modifié après la validation de la salle** ; touche **Envoyer** en bas, sous « La nouvelle version, à » et le nom de la salle (sur une tablette, **Envoyer la nouvelle version** dans l’avis).",
             "Elle ne montre jamais le client ni aucun cachet.",
           ],
         },
@@ -1160,7 +1160,7 @@ const gigs: AreaText = {
           title: "Ce que tu vois dans le concert",
           items: [
             "Les admins reçoivent une notification, et un push quand les push sont activés, dès que la salle répond.",
-            "La carte de la fiche affiche **C’EST BON** ou **À MODIFIER**. En dessous, une ligne comme Approuvé par Jane D., régisseuse, 1 déc., avec la note de la salle. Si la scène change après la validation de la salle, la carte affiche **NON CONFIRMÉ** et propose **Envoyer la nouvelle version**.",
+            "La carte de la fiche affiche **C’EST BON** ou **À MODIFIER**. En dessous, une ligne comme Approuvé par Jane D., régisseuse, 1 déc., avec la note de la salle. Si la scène change après la validation de la salle, la carte affiche **NON CONFIRMÉ**, et **Envoyer**, en bas (sur une tablette, **Envoyer la nouvelle version**), envoie à la salle la fiche à jour.",
             "Une fiche envoyée, sans réponse sur sa version actuelle, indique **En attente de la salle**.",
             "La préparation du show affiche **Fiche technique v{version} · validée par la salle** ou **Fiche technique v{version} · la salle demande des modifications** ([[show-readiness]]). Après un changement sur une scène que la salle avait validée, elle affiche **Fiche technique v{version} · modifiée après l’accord de la salle** jusqu’à la prochaine réponse de la salle.",
           ],
@@ -1541,7 +1541,7 @@ const gigs: AreaText = {
       keywords: ["confidentialité", "autorisations", "qui voit", "cachets privés", "vue membre", "rôles"],
       related: ["gig-workspace", "fee-and-payouts-on-a-gig", "deputies-on-a-gig", "personal-gigs"],
       body: [
-        { type: "p", text: "Les membres et les remplaçants ne voient que leur propre cachet et la logistique. Les règles sont appliquées par le serveur, pas seulement masquées dans l’app : le téléphone d’un membre ne reçoit jamais le cachet du groupe, le client ni les cachets des autres. Quand ton rôle dans un groupe change, le téléphone efface ce qu’il gardait de ce groupe pour le mode hors ligne et le recharge pour ton nouveau rôle : en admin, tu vois le client ; en membre, jamais." },
+        { type: "p", text: "Les membres et les remplaçants ne voient que leur propre cachet et la logistique. Les règles sont appliquées par le serveur, pas seulement masquées dans l’app : le téléphone d’un membre ne reçoit jamais le cachet du groupe, le client ni les cachets des autres. Quand ton rôle dans un groupe change, le téléphone supprime ce qu’il gardait de ce groupe pour le mode hors ligne et le recharge pour ton nouveau rôle : en admin, tu vois le client ; en membre, jamais." },
         { type: "shot", id: "gig-workspace-member", caption: "Le même concert vu par un membre : Ton cachet, pas de client, pas d’argent du groupe." },
         {
           type: "table",

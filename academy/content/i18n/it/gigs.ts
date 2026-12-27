@@ -706,7 +706,7 @@ const gigs: AreaText = {
       keywords: ["rider", "rider tecnico", "pianta del palco", "stage plot", "input list", "canali", "backline", "link per il locale", "chi porta cosa"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa. I rider di tutti i gig in arrivo sono nella pagina **Band**, in **Rider e palco**: lì gli admin trovano il prossimo da sistemare nel pulsante in basso." },
+        { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa. I rider di tutti i gig in arrivo sono nella pagina **Band**, in **Rider e palco**: lì il pulsante in basso porta gli admin al prossimo da sistemare, con il suo nome sopra: **Prepara**, **Condividi link** o **Vedi la risposta**." },
         { type: "p", text: "Un nuovo gig parte dal rider della band, quando la band ne ha uno ([[band-rider]]); un gig in solo parte invece dall’attrezzatura del suo musicista. Per chi sente cosa sul palco, vedi [[monitor-mixes]]." },
         {
           type: "steps",
@@ -739,7 +739,7 @@ const gigs: AreaText = {
             "Il locale apre il link in un browser, senza account.",
             "Mostra il rider, gli orari e il locale del gig, la pianta del palco, la input list (con l’asta, la 48V e le note di ogni canale) e chi porta cosa, nella lingua del locale quando è disponibile. Misure e corrente sono nelle unità del palco della band.",
             "Ha anche chi chiamare il giorno dello show, gli orari di apertura porte e di fine tassativa, e i pulsanti per scaricare il PDF e il CSV ([[venue-rider-page]]).",
-            "Il locale può rispondere direttamente lì, **Va bene** o **Servono modifiche**, e tu lo vedi sul gig ([[venue-answers-the-rider]]). La conferma vale per la versione che il locale ha visto: se poi cambi la pianta, i canali o chi porta cosa, il gig mostra **Cambiato dopo la conferma del locale**; tocca **Invia la nuova versione**.",
+            "Il locale può rispondere direttamente lì, **Va bene** o **Servono modifiche**, e tu lo vedi sul gig ([[venue-answers-the-rider]]). La conferma vale per la versione che il locale ha visto: se poi cambi la pianta, i canali o chi porta cosa, il gig mostra **Cambiato dopo la conferma del locale**; tocca **Invia** in basso, sotto “La nuova versione, a” e il nome del locale (su un tablet, **Invia la nuova versione** nell’avviso).",
             "Non mostra mai il cliente né alcun compenso.",
           ],
         },
@@ -1160,7 +1160,7 @@ const gigs: AreaText = {
           title: "Cosa vedi sul gig",
           items: [
             "Gli admin ricevono una notifica, e una push se le push sono attive, appena il locale risponde.",
-            "La scheda del rider mostra **VA BENE** o **SERVONO MODIFICHE**. Sotto, una riga come Approvato da Jane D., direttrice di produzione, 1 dic, con la nota del locale. Se lo stage cambia dopo la conferma del locale, la scheda dice **NON CONFERMATO** e propone **Invia la nuova versione**.",
+            "La scheda del rider mostra **VA BENE** o **SERVONO MODIFICHE**. Sotto, una riga come Approvato da Jane D., direttrice di produzione, 1 dic, con la nota del locale. Se lo stage cambia dopo la conferma del locale, la scheda dice **NON CONFERMATO**, e **Invia** in basso (su un tablet, **Invia la nuova versione**) manda al locale il rider aggiornato.",
             "Un rider inviato, senza risposta sulla versione attuale, dice **In attesa del locale**.",
             "La preparazione dello show dice **Rider v{version} · per il locale va bene** oppure **Rider v{version} · il locale chiede modifiche** ([[show-readiness]]). Dopo una modifica a uno stage che il locale aveva confermato, dice **Rider v{version} · cambiato dopo la conferma del locale** finché il locale non risponde di nuovo.",
           ],

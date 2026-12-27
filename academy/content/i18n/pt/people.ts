@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: '**Próximo show**, **Itens** e **Kits** são abas. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e um único botão no pé: **Adicionar equipamento**, ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, está sempre aberto ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
+            { devices: ['tablet'], text: '**Próximo show**, **Itens** e **Kits** são abas. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e um único botão no pé: **Adicionar equipamento**, ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, está sempre aberto ao lado da lista; em retrato desliza sobre a lista a partir da direita. Em **Próximo show**, em paisagem, ali abre o show com o seu kit.' },
             { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca e o botão principal ao lado, depois as abas **Próximo show**, **Itens** e **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre na página da direita.' },
           ],
         },

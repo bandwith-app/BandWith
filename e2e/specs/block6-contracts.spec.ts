@@ -1,5 +1,5 @@
 import { test, expect, DB_KEY, type App } from '../fixtures';
-import { openHubPage } from '../support/hub';
+import { besideList, openHubPage } from '../support/hub';
 
 /**
  * 12-20 feedback, block 6 (Contracts & docs), on every device:
@@ -40,8 +40,8 @@ test('Contracts: send screen, signed copy, gig moved', async ({ app }) => {
   await app.page.keyboard.press('Escape');
   await app.settle();
 
-  // #166 and #170 on the wedding: signed, and its gig moved since.
-  await app.page.keyboard.press('Escape');
+  // #166 and #170 on the wedding: signed, and its gig moved since. (Beside the list, its row is there already.)
+  if (!(await besideList(app))) await app.page.keyboard.press('Escape');
   await app.settle();
   await doc(app, 'Wedding performance agreement').click();
   await app.settle();

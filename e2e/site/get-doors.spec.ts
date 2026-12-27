@@ -156,7 +156,7 @@ test.describe('Get page on a phone: the action is on the first screen', () => {
     test(`/${lang}get/ on an iPhone: the Apple door's button shows without scrolling, no cookie card over it`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, consent: null, motion: true });
       await page.goto(`/${lang}get/`);
-      await firstScreen(page, 'ios');
+      await firstScreen(page, 'ios-store');
       await context.close();
     });
   }

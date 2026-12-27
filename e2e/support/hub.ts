@@ -69,6 +69,23 @@ export async function goBack(app: App) {
   await app.settle();
 }
 
+/** Two columns (a tablet on its side, a computer): what is open stands beside its list, so Back and Escape leave the page, not it. */
+export const besideList = async (app: App) => (await app.page.locator('[data-bw-hub-shell="rail"]').filter({ visible: true }).count()) > 0;
+
+/** A filter over a hub's list: on its row, or (a mouse, which can't push the row) behind More. */
+export async function pickFilter(app: App, group: string, label: string) {
+  // (The page beside the list may have a group of the same name: an item's Category.)
+  const row = app.page.locator('.bw-hub-shell, .bw-pane-hub').getByRole('group', { name: app.t(group), exact: true }).filter({ visible: true }).first();
+  const name = new RegExp(`^${escapeRe(app.t(label))}(\\s+\\d+)?$`, 'i');
+  const onRow = row.getByRole('button', { name }).filter({ visible: true });
+  if (await onRow.count()) await onRow.click();
+  else {
+    await row.getByRole('button', { name: `${app.t('More', { context: 'filters' })}: ${app.t(group)}` }).click();
+    await app.page.getByRole('menuitemradio', { name }).click();
+  }
+  await expect(row.locator('[aria-pressed="true"]')).toHaveAccessibleName(name);
+}
+
 /** A filter/category chip by its label, whatever its count or letter case. */
 export const chip = (app: App, label: string): Locator =>
   app.page.getByRole('button', { name: new RegExp(`^${escapeRe(label)}(\\s+\\d+)?$`, 'i') });

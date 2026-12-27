@@ -52,6 +52,18 @@ describe('the pages a client, a venue or a sub opens from a link', () => {
     expect(PAGES['/src/rider.ts']).toMatch(/class: 'stage', 'data-drawn': ''/);
   });
 
+  // Dec 27: a quote sent by 1.1.0, at 320 px: "Saldo pendiente 3845,37 US$" was wider than the page, and at 200% every sum.
+  it('a sum is never wider than its card: it goes under its name, and at 200% it is as large as it fits', async () => {
+    const quote = (await import(/* @vite-ignore */ FS)).readFileSync('quote.html', 'utf8') as string;
+    expect(quote).toMatch(/\.totals \{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+    expect(quote).toMatch(/@media \(max-width: 374px\) \{[^\n]*\.totals \.grand \{ flex-wrap: wrap; row-gap: 0; \}/);
+    expect(quote).toMatch(/\.totals div > span:last-child \{[^}]*margin-left: auto/);
+    const install = vi.spyOn(whole, 'installWholeWords').mockReturnValue(() => {});
+    drawn(40);
+    stop = pageLargeText();
+    expect(install).toHaveBeenLastCalledWith(2, { also: expect.stringContaining('.items b, .totals span') });
+  });
+
   it('at the normal text, and up to 120%, the layout is not touched', () => {
     drawn(24);
     stop = pageLargeText();
