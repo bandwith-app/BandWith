@@ -178,6 +178,93 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     expect(words().querySelector('[data-count-room]')).toBeTruthy();
   });
 
+  // A reader, Dec 27: the button said 120, the count ran at 60.
+  it.each([[0, 'the band\'s song'], [1, 'a cued one']])('counts in at the tempo the button says, this gig\'s order without its slow intro (%i, %s)', (at) => {
+    const bar = (c: string) => ({ chords: [c] });
+    const marked = {
+      ...songs[at], bpm: 120, setlistArrangement: { v: 1, order: [{ at: 1, label: 'Verse' }] },
+      chart: { v: 1, source: 'ireal', title: 'Ferry Lights', time: '4/4', sections: [{ label: 'Intro = 60', bars: [bar('G'), bar('G')] }, { label: 'Verse', bars: [bar('C'), bar('D')] }] },
+    } as unknown as StageSong;
+    const { controls, countIn } = live();
+    render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs.map((s, i) => (i === at ? marked : s))} bandId="b1" live={controls} regia={regia()} onClose={vi.fn()} />);
+    if (at) fireEvent.click(within(layer()).getByRole('button', { name: 'Next song' }));
+    const play = within(layer()).getByRole('button', { name: /^Play in sync/ });
+    expect(play.textContent).toContain('120');
+    fireEvent.click(play);
+    expect(countIn.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: songs[at].id, bpm: 120 }));
+  });
+
+  // Paused on A with the band gone on to B, the screen said A and Play, and B started.
+  describe('what Play names is what Play starts', () => {
+    const statuses = ['idle', 'ready', 'paused', 'ended', 'error'] as const;
+    const cases = statuses.flatMap((status) => [null, 'r1', 'r2'].flatMap((loadedId) => [0, 1, 2].flatMap((index) => [false, true].flatMap((cue) => [true, false].flatMap((leads) => [true, false].map((full) => ({ status, loadedId, index, cue, leads, full })))))))
+      .filter((c) => !(c.cue && !c.full) && !(c.status === 'idle' && c.loadedId) && !(['paused', 'ended'].includes(c.status) && !c.loadedId));
+    it.each(cases)('$status, loaded $loadedId, the band on $index, cued $cue, leads $leads, its own screen $full', ({ status, loadedId, index, cue, leads, full }) => {
+      localStorage.setItem('bw-regia-full-v1', full ? '1' : '0');
+      localStorage.setItem('bw-song-opens', '1');
+      const { controls, countIn } = live(null, { index, isLeader: leads });
+      const started: (string | undefined)[] = [];
+      const r = regia({
+        status, loadedId, nextIndex: index < 2 ? index + 1 : null,
+        play: vi.fn(async (i: number) => void started.push(songs[i].id)),
+        // As useStageRegia's: the song loaded only while it is the band's.
+        toggle: vi.fn(async () => void started.push(songs[index].id)),
+      } as Partial<StageRegia>);
+      countIn.set.mockImplementation((c: CountInState) => void started.push(c.songId ?? undefined));
+      render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={controls} regia={r} songOpen onSongOpenChange={vi.fn()} onClose={vi.fn()} />);
+      const root = document.querySelector<HTMLElement>(full ? '[data-regia-full]' : '[data-bw-stage]')!;
+      if (cue) {
+        const next = within(root).getByRole('button', { name: 'Next song' });
+        if ((next as HTMLButtonElement).disabled) return;
+        fireEvent.click(next);
+      }
+      const play = root.querySelector<HTMLElement>('[data-v2-transport] [data-state="play"]')!;
+      const jump = / · \d+ · (.+)$/.exec(play.getAttribute('aria-label')!.replace(/Everyone jumps to /, ''))?.[1];
+      const title = jump ?? root.querySelector('[data-v2-strip-title], [data-v2-title-row] h2')!.textContent!;
+      const named = songs.find((s) => title.includes(s.title))!;
+      fireEvent.click(play);
+      expect(started).toEqual([named.id]);
+    });
+  });
+
+  // A device that plays the band's audio while someone else leads (Dec 27).
+  describe('another one leads: Following, or on my own', () => {
+    const follower = (over: Partial<StageLiveControls> = {}) => live(null, { isLeader: false, followMode: 'following', leaderName: 'Leo', stayHere: vi.fn(), ...over } as Partial<StageLiveControls>).controls;
+    it.each([[true, 'its own screen'], [false, 'Live']])('the switch is in Options (%s, %s)', (full) => {
+      localStorage.setItem('bw-regia-full-v1', full ? '1' : '0');
+      localStorage.setItem('bw-song-opens', '1');
+      const controls = follower();
+      render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={controls} regia={regia()} songOpen onSongOpenChange={vi.fn()} onClose={vi.fn()} />);
+      const root = document.querySelector<HTMLElement>(full ? '[data-regia-full]' : '[data-bw-stage]')!;
+      expect(root.querySelector('[data-state="play"]')).toBeTruthy();
+      fireEvent.click(within(root).getByRole('button', { name: 'Options' }));
+      const row = within(screen.getByRole('dialog', { name: 'Options' })).getByRole('switch', { name: 'Following the leader. Tap to stay on your own' });
+      expect(row).toBeChecked();
+      expect(row).toHaveTextContent('Leo leads');
+      fireEvent.click(row);
+      // (`stayHere` is for someone looking around: from Following it did nothing, in Live too.)
+      expect(controls.setFollowing).toHaveBeenCalledWith(false);
+    });
+    it('a member in Live taps Following in the bar: on their own', () => {
+      const controls = follower({ canEdit: false } as Partial<StageLiveControls>);
+      render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={controls} songOpen onSongOpenChange={vi.fn()} onClose={vi.fn()} />);
+      fireEvent.click(document.querySelector('[data-v2-transport] [data-state="following"]')!);
+      expect(controls.setFollowing).toHaveBeenCalledWith(false);
+    });
+    it('on my own, its bar is Live\'s: Follow, and Stop beside it while something plays', () => {
+      const controls = follower({ followMode: 'own', following: false } as Partial<StageLiveControls>);
+      stage(regia({ status: 'playing', loadedId: 'r1' }), controls);
+      expect(within(layer()).getByRole('button', { name: 'Stop · Hold to stop' })).toBeTruthy();
+      fireEvent.click(within(layer()).getByRole('switch', { name: 'Follow the leader again' }));
+      expect(controls.setFollowing).toHaveBeenCalledWith(true);
+    });
+    it('the leader has no such switch', () => {
+      stage(regia(), live().controls);
+      fireEvent.click(within(layer()).getByRole('button', { name: 'Options' }));
+      expect(within(screen.getByRole('dialog', { name: 'Options' })).queryByRole('switch', { name: /the leader/ })).toBeNull();
+    });
+  });
+
   // The count-in strip has no Stop of its own while this one is on screen (StageCountIn).
   it('in the count-in its Stop is the count\'s, as Live\'s; not while it says "Loading…" and does nothing', () => {
     const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;

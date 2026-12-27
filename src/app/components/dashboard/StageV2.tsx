@@ -128,7 +128,8 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
         <>
           {/* As wide as the longest of its words, so nothing wraps when they change; what is said stands at the right edge (`start`: at the left). */}
           <span className={cn('items-center gap-1.5 [grid-area:1/1]', start ? 'flex w-0 min-w-full' : 'inline-flex min-w-0 max-w-full justify-self-end')}>{words}</span>
-          <span aria-hidden data-room={room} className="invisible h-0 overflow-hidden whitespace-nowrap pl-3.5 [grid-area:1/1] after:content-[attr(data-room)]" />
+          {/* `start`: as tall too, where even that wraps (200% text), so Play adds no line. */}
+          <span aria-hidden data-room={room} className={cn('invisible pl-3.5 [grid-area:1/1] after:content-[attr(data-room)]', start ? 'text-balance' : 'h-0 overflow-hidden whitespace-nowrap')} />
         </>
       ) : (
         words
@@ -463,9 +464,9 @@ export const StageV2Transport: React.FC<{
   );
 };
 
-/** The main button, and what stands beside it in the same place: the bar's columns stay where they are. */
+/** The main button, and what stands beside it in the same place: the bar's columns stay where they are. Where its longest word doesn't fit beside it ("SYNCHRON" on a small phone at 200% text), that goes over it. */
 const MainCell: React.FC<{ beside?: React.ReactNode; children: React.ReactNode }> = ({ beside, children }) =>
-  beside ? <div className="min-w-0 flex items-stretch gap-2 [&>*:first-child]:flex-1">{children}{beside}</div> : <>{children}</>;
+  beside ? <div className="min-w-0 flex flex-wrap-reverse items-stretch gap-2 [&>*:first-child]:flex-[999_1_0%] [&>*:first-child]:min-w-min [&>*:first-child]:max-w-full">{children}{beside}</div> : <>{children}</>;
 
 /** The switch look on Following / Follow (a picture: the button itself is the switch). */
 export const Toggle: React.FC<{ on: boolean; accent: string; className?: string }> = ({ on, accent, className }) => (
@@ -500,7 +501,8 @@ const StateButton: React.FC<{
   // above says it already). `subWhole`: Resume, and where it goes on from, never cut.
   const words = (main: string, sub?: React.ReactNode, color?: string, wrap = false, subWhole = false) => (
     <span className="flex flex-col min-w-0">
-      <span className={cn('bw-button-sm', wrap || subWhole ? 'whitespace-normal' : 'truncate')} style={{ ...MONO, color }}>
+      {/* `data-play-words`: "Play in sync", whole at the largest text (large-text.css). */}
+      <span data-play-words={wrap && state.kind === 'play' ? '' : undefined} className={cn('bw-button-sm', wrap || subWhole ? 'whitespace-normal' : 'truncate')} style={{ ...MONO, color }}>
         {main}
       </span>
       {sub && (
@@ -716,6 +718,14 @@ export const OptionsWords: React.FC<{ name: string; says?: React.ReactNode }> = 
   </span>
 );
 
+/** A row of Options that is all switch, for a tap in the dark. */
+export const OptionsSwitch: React.FC<{ on: boolean; onChange: () => void; name: string; says?: React.ReactNode; label?: string; accent: string }> = ({ on, onChange, name, says, label, accent }) => (
+  <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={onChange} className={OPTIONS_ROW}>
+    <OptionsWords name={name} says={says} />
+    <Toggle on={on} accent={accent} />
+  </button>
+);
+
 export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
   const t = useT();
   const [anticipation, setAnticipation] = useChordAnticipation();
@@ -794,15 +804,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
                 </button>
               </span>
             </div>
-            <button type="button" role="switch" aria-checked={darkPages} onClick={() => keepDarkPages(!darkPages)} className={row}>
-              <span className="flex flex-col">
-                <span className="bw-body">{t('Dark pages')}</span>
-                <span className="bw-label-xs text-white/60" style={MONO}>
-                  {t('White on black, for the stage')}
-                </span>
-              </span>
-              <Toggle on={darkPages} accent={p.accent} />
-            </button>
+            <OptionsSwitch on={darkPages} onChange={() => keepDarkPages(!darkPages)} name={t('Dark pages')} says={t('White on black, for the stage')} accent={p.accent} />
           </>
         ) : (
         <div data-step-row className={row}>
@@ -854,15 +856,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
         )}
         {p.follow.v2 && p.follow.canFollow && (
           <>
-            <button type="button" role="switch" aria-checked={p.follow.on} onClick={() => p.follow.setOn(!p.follow.on)} className={row}>
-              <span className="flex flex-col">
-                <span className="bw-body">{t('Moving highlight')}</span>
-                <span className="bw-label-xs text-white/60" style={MONO}>
-                  {t('Lights up the chord to play now')}
-                </span>
-              </span>
-              <Toggle on={p.follow.on} accent={p.accent} />
-            </button>
+            <OptionsSwitch on={p.follow.on} onChange={() => p.follow.setOn(!p.follow.on)} name={t('Moving highlight')} says={t('Lights up the chord to play now')} accent={p.accent} />
             <div data-step-row className={row}>
               <span className="bw-body">{t('Show the next chord')}</span>
               <span role="radiogroup" aria-label={t('Show the next chord')} className="flex gap-1 p-1 rounded-full bg-white/5">
@@ -887,15 +881,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
                 ))}
               </span>
             </div>
-            <button type="button" role="switch" aria-checked={simple} onClick={() => setSimple(!simple)} className={row}>
-              <span className="flex flex-col">
-                <span className="bw-body">{t('Simplified chords')}</span>
-                <span className="bw-label-xs text-white/60" style={MONO}>
-                  {t('Hides passing chords, a beat or shorter')}
-                </span>
-              </span>
-              <Toggle on={simple} accent={p.accent} />
-            </button>
+            <OptionsSwitch on={simple} onChange={() => setSimple(!simple)} name={t('Simplified chords')} says={t('Hides passing chords, a beat or shorter')} accent={p.accent} />
           </>
         )}
         <div data-step-row className={row}>
@@ -932,10 +918,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
           </div>
         )}
         {p.full && (
-          <button type="button" role="switch" aria-checked={p.full.on} onClick={p.full.toggle} className={row}>
-            <span className="bw-body">{t('Full screen')}</span>
-            <Toggle on={p.full.on} accent={p.accent} />
-          </button>
+          <OptionsSwitch on={p.full.on} onChange={p.full.toggle} name={t('Full screen')} accent={p.accent} />
         )}
         {sideways && <div className="pt-3">{exit}</div>}
       </div>

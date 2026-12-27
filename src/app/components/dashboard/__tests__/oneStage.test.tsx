@@ -1,9 +1,12 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { cleanup, render, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
+
+const size = vi.hoisted(() => ({ scale: 1 }));
+vi.mock('@/lib/textScale', async (real) => ({ ...(await real<object>()), useTextScale: () => size.scale }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
@@ -40,6 +43,7 @@ const was = [window.innerWidth, window.innerHeight];
 beforeEach(() => localStorage.clear());
 afterEach(() => {
   cleanup();
+  size.scale = 1;
   Object.assign(window, { innerWidth: was[0], innerHeight: was[1] });
 });
 
@@ -58,7 +62,7 @@ const show = (manager: boolean) => {
       row.querySelector('[data-row-length]')?.remove();
       return drawn(row);
     }),
-    title: drawn(root.querySelector('[data-v2-strip-title], [data-v2-title-row] [data-v2-number-title]')),
+    title: drawn(root.querySelector('[data-v2-strip-title], [data-v2-title-row] h2')),
     bar: [...root.querySelector('[data-v2-transport]')!.querySelectorAll('button')].map((b) => [b.getAttribute('data-state') ?? b.getAttribute('aria-label'), b.className]),
     options: within(root).getAllByRole('button', { name: 'Options' }).map((b) => b.className),
   };
@@ -82,8 +86,80 @@ describe('Live and the stage manager’s screen are one stage', () => {
     expect(manager.rows).toEqual(band.rows);
     expect(band.bar.map(([name]) => name)).toContain('play');
     expect(manager.bar).toEqual(band.bar);
+    expect(band.title).not.toEqual([]);
     expect(manager.title).toEqual(band.title);
     expect(manager.options).toEqual(band.options);
+  });
+
+  // My notes, Arrangement and Full screen were missing (Dec 27).
+  it.each([[true], [false]])('the same Options, all of them, under the stage manager’s own rows (a browser’s full screen there: %s)', (browser) => {
+    const el = document.documentElement as unknown as { requestFullscreen?: () => Promise<void> };
+    if (browser) el.requestFullscreen = async () => {};
+    try {
+      Object.assign(window, { innerWidth: 1180, innerHeight: 820 });
+      const parts = songs.map((s) => ({ ...s, lyrics: '[Verse]\n[A]Lights on the [D]harbor\n\n[Chorus]\n[E]Hold the [A]line' }));
+      const rows = (manager: boolean) => {
+        localStorage.setItem('bw-regia-full-v1', manager ? '1' : '0');
+        localStorage.setItem('bw-song-opens', '1');
+        render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={parts} bandId="b1" live={live} regia={manager ? regia : undefined} songOpen onSongOpenChange={vi.fn()} onClose={vi.fn()} />);
+        const root = document.querySelector<HTMLElement>(manager ? '[data-regia-full]' : '[data-bw-stage]')!;
+        fireEvent.click(within(root).getByRole('button', { name: 'Options' }));
+        const sheet = document.querySelector<HTMLElement>('[data-v2-options-sheet]')!;
+        const own = sheet.querySelector('[data-v2-options-regia]');
+        own?.remove();
+        const found = [...sheet.querySelectorAll('.bw-body, [role="radio"], button')].map((e) => e.getAttribute('aria-label') ?? e.textContent);
+        cleanup();
+        return found;
+      };
+      const band = rows(false);
+      expect(band).toEqual(expect.arrayContaining(['My notes', 'Arrangement', 'Full screen', 'Text size', 'My key']));
+      // The one row that isn't there: Full screen where no browser can give it (the apps, an iPhone's Safari). In the
+      // apps the stage manager's screen is always the whole one (useStageFullScreen), so the switch would do nothing.
+      const full = (s: string | null) => !browser && !!s?.startsWith('Full screen');
+      expect(rows(true)).toEqual(band.filter((s) => !full(s)));
+    } finally {
+      delete el.requestFullscreen;
+    }
+  });
+
+  it('Arrangement and My notes are of the song looked at, a cued one too', () => {
+    Object.assign(window, { innerWidth: 1180, innerHeight: 820 });
+    localStorage.setItem('bw-regia-full-v1', '1');
+    const parts = songs.map((s) => ({ ...s, lyrics: '[Verse]\n[A]Lights on the [D]harbor\n\n[Chorus]\n[E]Hold the [A]line' }));
+    render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={parts} bandId="b1" live={live} regia={regia} onClose={vi.fn()} />);
+    const root = document.querySelector<HTMLElement>('[data-regia-full]')!;
+    fireEvent.click(within(root).getByRole('button', { name: 'Next song' }));
+    fireEvent.click(within(root).getByRole('button', { name: 'Options' }));
+    fireEvent.click(within(document.querySelector<HTMLElement>('[data-v2-options-sheet]')!).getByRole('button', { name: /^Arrangement/ }));
+    const sheet = screen.getByRole('dialog', { name: /^Arrangement/ });
+    expect(sheet).toHaveTextContent('Coney Island Nights');
+    expect(sheet).toHaveTextContent('Chorus');
+  });
+
+  // Seen at 320 in German at 200%: the sentence over the bar pushed Play and Stop off the screen.
+  it.each([
+    ['a small phone at 200%', 320, 568, 2, true],
+    ['a small phone', 320, 568, 1, false],
+    ['a phone at 200%', 393, 852, 2, false],
+    ['a phone on its side at 200%', 667, 375, 2, true],
+    ['an iPad upright at 200%', 820, 1180, 2, false],
+  ])('%s, a song cued while another plays: the bar stays on the screen', (_, innerWidth, innerHeight, scale, short) => {
+    Object.assign(window, { innerWidth, innerHeight });
+    size.scale = scale;
+    localStorage.setItem('bw-regia-full-v1', '1');
+    render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={live} regia={{ ...regia, status: 'playing', loadedId: 'r2', outputWarning: 'speaker' } as StageRegia} onClose={vi.fn()} />);
+    const root = document.querySelector<HTMLElement>('[data-regia-full]')!;
+    fireEvent.click(within(root).getByRole('button', { name: 'Next song' }));
+    // Said all the same, whole: over the name where there is no room beside the bar.
+    expect(!root.querySelector('[data-regia-cue]')).toBe(short);
+    expect(root).toHaveTextContent('The band is playing Low Tide in Red Hook');
+    // The warning is in what scrolls, there; the bar never shrinks and never scrolls.
+    expect(!!within(root).getByRole('alert').closest('[data-regia-song]')).toBe(short);
+    for (let e = root.querySelector('[data-v2-transport]')!.parentElement!; e !== root; e = e.parentElement!) expect(e.className).not.toContain('overflow-y-auto');
+    expect(root.querySelector('.bw-regia-dock')!.className).toContain('shrink-0');
+    // "SYNCHRON ABSPIELEN" beside Stop: whole, or Stop goes over it.
+    expect(within(root).getByRole('button', { name: /^Stop/ }).parentElement!.className).toMatch(/flex-wrap-reverse.*min-w-min/);
+    expect(root.querySelector('[data-play-words]')).toHaveTextContent('Play in sync');
   });
 
   // The Duo as a laptop and as a book, seen Dec 27: "SUPERSTITIO / N" beside a wide button.

@@ -138,6 +138,13 @@ const fullscreenElement = () => {
   return d.fullscreenElement ?? d.webkitFullscreenElement ?? null;
 };
 
+/** Whether there is a browser's full screen to ask for (never in the apps, nor on an iPhone's Safari). */
+export const canBrowserFullScreen = (): boolean => {
+  if (typeof document === 'undefined' || Capacitor.isNativePlatform()) return false;
+  const el = document.documentElement as FsElement;
+  return typeof el.requestFullscreen === 'function' || typeof el.webkitRequestFullscreen === 'function';
+};
+
 /**
  * The browser's own full screen (web build, iPad Safari, desktop): hides its
  * toolbars too. Needs a tap, so it is asked from the Full screen button.

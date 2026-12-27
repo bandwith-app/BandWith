@@ -66,7 +66,7 @@ export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync; cued?: b
         if (sync?.songId) sync.stop();
         void regia.stop();
       }}
-      className={cn(BAR_SIDE, 'shrink-0 @max-[560px]:w-14 @max-[300px]:w-12')}
+      className={cn(BAR_SIDE, 'grow basis-auto shrink-0 min-h-12 @max-[560px]:min-w-14 @max-[300px]:min-w-12')}
     >
       <Square className="w-5 h-5 shrink-0" />
       <span className="@max-[820px]:hidden [.bw-large-text_&]:hidden" style={MONO}>{t('Hold to stop')}</span>

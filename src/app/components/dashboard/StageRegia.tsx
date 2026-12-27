@@ -16,7 +16,7 @@ import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { QuietLiveRow, useQuietReminder, useQuietSays } from './QuietLive';
 import { intoMixer } from '@/lib/quietLive';
-import { OPTIONS_ROW, OptionsWords } from './StageV2';
+import { OPTIONS_ROW, OptionsSwitch, OptionsWords } from './StageV2';
 
 /**
  * Stage manager mode ("Regia") in Stage mode. The Regia's bar (an admin's
@@ -376,6 +376,27 @@ export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen?: () 
       {onPlayNow && go(t('Play without the count-in'), t('The recording starts at once, for everyone'), onPlayNow)}
       {onAddSong && go(t('Play a song not in the setlist'), null, onAddSong)}
     </>
+  );
+};
+
+/**
+ * Who plays the band's audio and doesn't lead it: the switch that in Live is the bar's main button, which here is
+ * Play. In Options, on both screens; on their own, the bar says Follow, as for anyone.
+ */
+export const RegiaFollowRow: React.FC<{ on: boolean; leaderName?: string | null; onChange: (on: boolean) => void; accent: string }> = ({ on, leaderName, onChange, accent }) => {
+  const t = useT();
+  return (
+    <OptionsSwitch
+      on={on}
+      onChange={() => {
+        haptic.tap();
+        onChange(!on);
+      }}
+      label={on ? t('Following the leader. Tap to stay on your own') : t('Follow the leader again')}
+      name={on ? t('Following') : t('Follow')}
+      says={on ? (leaderName ? t('{name} leads', { name: leaderName }) : t('The leader leads')) : t('Back to the band')}
+      accent={accent}
+    />
   );
 };
 

@@ -38,7 +38,7 @@ const NOW: Record<Kind, Record<string, number>> = {
     'components/dashboard/StageCountIn.tsx': 1,
     'components/dashboard/StageFollow.tsx': 1,
     'components/dashboard/StageOptions.tsx': 2,
-    'components/dashboard/StageV2.tsx': 6,
+    'components/dashboard/StageV2.tsx': 3,
     'components/event/FeePayoutsContent.tsx': 1,
     'components/event/rider/InputListEditor.tsx': 1,
     'components/ui/PracticeFollow.tsx': 1,
