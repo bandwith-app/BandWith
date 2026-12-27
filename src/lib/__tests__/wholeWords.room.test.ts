@@ -92,6 +92,10 @@ describe('what doesn’t fit at the phone’s larger text', () => {
     draw('<div data-flex="y"><span id="t" class="bw-label-sm" data-w="60">6:30 PM</span><span data-w="200" class="bw-label-sm">Rooftop</span></div>');
     expect(whole('#t')).toBe(true);
     expect($('#t').hasAttribute('data-whole')).toBe(false);
+    // The large times too (Home on a tablet, open Duo).
+    stop();
+    draw('<div data-flex="y"><span id="v" class="bw-value-md" data-w="60">6:30 PM</span><span data-w="200" class="bw-label-sm">Rooftop</span></div>');
+    expect($('div').hasAttribute('data-wrap-row')).toBe(true);
   });
 
   it('a label a letter too long is a little smaller, so its row stays like the rows around it', () => {

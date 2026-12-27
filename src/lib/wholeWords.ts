@@ -17,7 +17,7 @@ import { onFontsChanged } from '@/lib/fontsChanged';
 const TITLES = 'h1, h2, h3, .bw-whole-words, .bw-row-title, .bw-display:not([data-big-words]), .bw-display-lg, .bw-display-xl';
 /** Names, values and labels: the rest of what is read at a glance. */
 const ON_A_LINE = '.truncate, .whitespace-nowrap, [class*="line-clamp-"]';
-const VALUES = `${ON_A_LINE}, [class*="bw-label"], [class*="bw-body"], .font-bold, .bw-num, .bw-h1, .bw-h2, .bw-h3, [data-fit-tier], input, select`;
+const VALUES = `${ON_A_LINE}, [class*="bw-label"], [class*="bw-body"], [class*="bw-value"], .font-bold, .bw-num, .bw-h1, .bw-h2, .bw-h3, [data-fit-tier], input, select`;
 /** Sizes of their own, or not words. */
 const NOT_OURS = '[data-preview], [data-drawn], [data-drawn] *, .invisible *, [data-held-size], [data-nav-label], [data-big-words], [data-field-hint], [data-month-days] *, [role="spinbutton"] *, .sr-only, svg *, input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"])';
 /** Never smaller than this, as seen (px): a word that still doesn't fit wraps. */

@@ -15,6 +15,7 @@ import live from '@/app/components/dashboard/StageV2.tsx?raw';
 import thread from '@/app/components/chat/ChatDetailModal.tsx?raw';
 import chats from '@/app/views/ChatView.tsx?raw';
 import dateRow from '@/app/components/calendar/DateRow.tsx?raw';
+import desk from '@/app/components/duo/modes/BandDeskMode.tsx?raw';
 import rows from '@/app/components/ui/SortableSongList.tsx?raw';
 import plot from '@/app/components/event/rider/StagePlotView.tsx?raw';
 
@@ -126,6 +127,9 @@ describe('words that are never cut', () => {
     // A setlist's row: its buttons under the song.
     expect(rows).toContain('data-sort-row');
     expect(css).toMatch(/\[data-sort-row\] > :first-child \{\s*--words: calc\(150px \* var\(--bw-text-scale\)\);\s*flex: 1 1 min\(100%, /);
+    // Open Duo's Home: the times by their length, on one line ("6:30 / PM"), so who is in stays above the fold.
+    expect(desk).toContain('data-desk-times');
+    expect(css).toMatch(/\[data-desk-times\] > \* \{\s*flex: 1 0 auto;/);
     // A row's day beside its title, never under it.
     expect(dateRow).toContain('data-date-col');
     expect(turn).toContain('data-date-col');

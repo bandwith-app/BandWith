@@ -71,6 +71,16 @@
     position: static;
   }
 
+  /* ── The half of an open Duo that is as tall as it is: the times share its width by their length, on one line ── */
+  .bw-large-text [data-desk-times] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .bw-large-text [data-desk-times] > * {
+    flex: 1 0 auto;
+  }
+
   /* ── Calendar: Answer goes under a date's words, which beside it had no room (the band's name was cut) ── */
   .bw-large-text [data-asks] {
     flex-wrap: wrap;
