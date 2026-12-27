@@ -62,7 +62,7 @@ export const page: ChannelPage = {
       {
         title: 'One-screen composers',
         tag: 'Tablet',
-        body: 'A new gig, rehearsal or quote is one screen: the form, the extras and a live preview, side by side.',
+        body: 'A new gig, rehearsal or quote is one screen, and the live preview stays in sight beside it. For a gig, a date is enough: Create gig is under the preview.',
         ui: { shot: 'ipad-gig-composer', device: 'tablet', region: [0.03, 0.6, 0, 0.5], alt: 'A new gig on a tablet: the event, the date and time, the venue and the lineup on one screen' },
       },
     ],

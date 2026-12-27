@@ -3,12 +3,12 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'songs',
   title: 'Songs & setlists',
-  seoTitle: 'Setlist & Song Library App for Bands | BandWith',
-  description: 'The band’s songs with lyrics, chords, charts and sheet music. Keep your own version of any song, write on it, and play it in another key on one setlist.',
+  seoTitle: 'Setlist App for Bands: Songs, Keys & Set Times | BandWith',
+  description: 'A setlist app for bands: songs with their keys and lyrics, the length of each set, your own version of any song, and setlists that open with no signal.',
   ogTitle: 'Songs & setlists · Ready to play.',
   hero: {
-    heading: { lines: ['The band’s songs.', 'Ready to play.'], em: 'play.' },
-    lead: 'Keys, tempos, lyrics with chords, charts and sheet music, in one Repertoire every member can read. Keep your own version of any song in My songs. Everyone reads it their way, in the key they need.',
+    heading: { lines: ['The band’s setlists.', 'Ready to play.'], em: 'play.' },
+    lead: 'A setlist app for the whole band: keys, tempos, lyrics with chords and sheet music, in one Repertoire every member can read. Keep your own version of any song in My songs, in the key you need.',
     chips: [
       { icon: 'music', label: 'Lyrics, charts, scores' },
       { icon: 'users', label: 'The band’s and yours' },

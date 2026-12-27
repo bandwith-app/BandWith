@@ -17,10 +17,11 @@ import { SCORES_LIVE } from './site';
 /** `aLive`: the answer once the Apple app is in the App Store; until then `a` is shown (content/store.ts). */
 export type QA = { q: string; a: string; aLive?: string };
 
+/** The stores' first line (store/texts/release, description.txt): the same sentence there, here, in llms.txt and in the schema. */
+export const ONE_LINE = 'BandWith is the band manager app for working bands.';
 export const DEFINITION =
-  'BandWith is a band-management app for working bands, their musicians and the subs who cover for them. ' +
-  'It keeps gigs, rehearsals, quotes, contracts, setlists, fees and chat in one shared place, shows each person only their part, ' +
-  'and runs the show itself with Live. It works on phones, tablets, computers and the web.';
+  `${ONE_LINE} Gigs, rehearsals, setlists, quotes and fees live in one place, so nobody digs through chats for the load-in time. ` +
+  'Each person sees only their part, and Live runs the show itself. It works on phones, tablets, computers and the web.';
 
 export const HOME_ANSWERS: QA[] = [
   {
@@ -56,6 +57,10 @@ export const HOME_ANSWERS: QA[] = [
 export const ANSWERS: Record<string, QA[]> = {
   'calendar-gigs': [
     {
+      q: 'What is a good gig management app for a band?',
+      a: 'BandWith keeps every gig on one page: the times, the venue, the lineup, the setlist, the gear and the pay, on a calendar the whole band shares. An admin books it once and each musician gets their own call time and fee. The Free plan includes it, on phones, tablets and computers.',
+    },
+    {
       q: 'How do I book a gig for the whole band?',
       a: 'In BandWith, tap Create, then New gig. It’s one page: pick the day, then the times, the place and who plays, with each musician’s fee. Only the day is needed now; the rest can wait. Tap Create gig and every musician gets an invitation with the date, the call times and their own fee.',
     },
@@ -69,6 +74,10 @@ export const ANSWERS: Record<string, QA[]> = {
     },
   ],
   'quotes-contracts': [
+    {
+      q: 'Is there an app for band quotes, contracts and invoices?',
+      a: 'Yes. In BandWith a band prices a show on one page and sends the client a private link. The client accepts it in the browser, with no account. The contract starts from the same quote, and the final balance goes out as a numbered invoice. BandWith keeps track; it doesn’t move the money.',
+    },
     {
       q: 'How do I send a quote for a gig?',
       a: 'In BandWith, tap Create, then New quote. One page takes the client, the date and times, the place and the lineup from your pricing sheet. Look over the PDF, page by page, and send a personal link by email, WhatsApp or text message.',
@@ -118,6 +127,10 @@ export const ANSWERS: Record<string, QA[]> = {
   ],
   'rehearsals-polls': [
     {
+      q: 'What app can a band use to schedule rehearsals?',
+      a: 'BandWith has rehearsal polls. Offer a few dates, everyone taps the ones they can make, and an admin locks in the best. The rehearsal lands on the whole band’s calendar with the room, each person’s share of the cost and the songs to work on. It’s in the Free plan, on phones, tablets and computers.',
+    },
+    {
       q: 'How do I schedule a band rehearsal everyone can make?',
       a: 'In BandWith, send an availability poll with a few dates and a vote-by time. Everyone taps the dates they can make, votes update live, and an admin locks in the top pick: the rehearsal is created and the poll closes.',
     },
@@ -145,6 +158,10 @@ export const ANSWERS: Record<string, QA[]> = {
     },
   ],
   songs: [
+    {
+      q: 'Is there a setlist app that works offline?',
+      a: 'Yes. BandWith keeps the setlists, lyrics and chords you’ve opened on your device, so they still open with no signal. In the phone and tablet apps, say yes once and the setlists of your next 7 days download by themselves. What you change offline waits, and is sent when you’re back online.',
+    },
     {
       q: 'How do I build a setlist for a gig?',
       a: 'In BandWith, open Setlists in the Repertoire, name a new one and tap Add songs. Filter by genre, tap songs in, drag them into order and save. Load the setlist into a gig and the gig gets its own copy, which admins can change on the night.',
@@ -184,6 +201,10 @@ export const ANSWERS: Record<string, QA[]> = {
   ],
   stage: [
     {
+      q: 'Is there an app that shows lyrics and chords to the whole band on stage?',
+      a: 'Yes. In BandWith, Live opens the same song on every phone and tablet in the band, with its lyrics, chords, chart or score. The leader taps Play, everyone is counted in and the screens follow line by line. With no internet, the phone and tablet apps stay together over Bluetooth.',
+    },
+    {
       q: 'What is Live in BandWith?',
       a: 'Live is the BandWith gig-day screen: it opens on the song, with its lyrics, chords, chart or score, on every phone in the band. The leader moves to the next song or taps Play, and every phone follows.',
     },
@@ -192,12 +213,16 @@ export const ANSWERS: Record<string, QA[]> = {
       a: 'Yes. Say yes once and the BandWith phone apps keep the setlists of your next 7 days on the phone, with lyrics, chords and your notes. With no signal, the leader’s phone keeps the band on the same song, the same count-in and the same beat light over Bluetooth, with no pairing. The web app has no Bluetooth and no automatic download: a browser keeps a gig you opened readable, and the band’s sync needs the internet.',
     },
     {
+      q: 'What does the stage manager screen do?',
+      a: 'The stage manager is the one device, an admin’s or a named member’s, that plays the songs’ audio into the mixer. In BandWith it shows the setlist, the song that’s playing and the next one, with Prev, Play, Stop and Next. Open another song to check it while the band plays: the band’s phones stay where they are.',
+    },
+    {
       q: 'Does Live have a metronome?',
       a: 'It has one you see, not one you hear. The beat light in BandWith Live is a glow around the edge of every phone on the beat, brighter on one, as a tempo reference. It isn’t meant for in-ear monitors. It lives in Options, for rehearsals. To start a song there is the count-in, which can add a click sound in headphones.',
     },
     {
       q: 'How does the band count in a song?',
-      a: 'In BandWith Live the leader taps Play and every phone shows the same countdown, with the song readable under it, one or two bars in the song’s meter, then GO. Stop ends it on every phone; in a rehearsal, Pause keeps the place. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online before; in a browser it needs the internet.',
+      a: 'In BandWith Live the leader taps Play and every phone shows the same countdown, then GO. Stop ends it on every phone: held while the song plays, a tap during the count-in. In a rehearsal, Pause keeps the place. Each player can add vibration or a click in headphones. With no internet it reaches the phone and tablet apps over Bluetooth, if the gig was opened once online; in a browser it needs the internet.',
     },
     {
       q: 'How do I stop calls and notifications during a gig?',
@@ -212,12 +237,16 @@ export const ANSWERS: Record<string, QA[]> = {
   ],
   'stage-plot-rider': [
     {
+      q: 'Is there a stage plot app for bands?',
+      a: 'Yes. In BandWith every gig has a stage plot you draw with a finger, and the input list fills itself in from it. The plot, the rider and who brings what go to the venue as one link that opens with no account. To make just one plot, our free stage plot maker works in the browser.',
+    },
+    {
       q: 'How do I make a stage plot on my phone?',
       a: 'In BandWith, open the gig, then Rider & stage, and tap Edit under Stage plot. Add the musicians and the gear, hold an item and drag it into place. The input list fills itself in from the plot, in desk order.',
     },
     {
       q: 'How do I send our rider to the venue?',
-      a: 'Tap Share link, or Share rider PDF for a file. The venue opens the rider in a browser with no account: the gig’s times, the stage plot, the input list and who brings what, never the client or any fee.',
+      a: 'Open the gig’s Rider & stage and tap Share link, or Share rider PDF for a file. The venue opens the rider in a browser with no account: the gig’s times, the stage plot, the input list and who brings what, never the client or any fee. It can answer right there: Looks good or Needs changes.',
     },
     {
       q: 'What if the rider changes after we sent it?',
@@ -268,7 +297,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Does BandWith work on tablets and dual-screen phones?',
-      a: 'Yes. On a tablet BandWith shows two panes side by side. On a dual-screen phone it fits every posture: closed, open like a book, and half folded like a laptop.',
+      a: 'Yes. On a tablet, as on a computer, BandWith shows two panes: the list on the left, what you open on the right. On a dual-screen phone it fits every posture: closed, open like a book, and half folded like a laptop.',
     },
     {
       q: 'What can the phone apps do that the web can’t?',

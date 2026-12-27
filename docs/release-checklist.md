@@ -188,7 +188,7 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
 
 ### Step 6 · The same day
 
-1. **Product site** (only if `site/` changed). The Academy is already out with the web app. Until the day 2.0 comes out (`V2_PUBLISHED` in `site/tools/seo.ts`) the script refuses: if 2.0 comes out on another day, change that date and commit it.
+1. **Product site** (only if `site/` changed). The Academy is already out with the web app. Until the day 2.0 comes out (`V2.day` in `site/src/content/release.ts`) the script refuses: if 2.0 comes out on another day, change that date and commit it.
    ```sh
    scripts/deploy-site.sh --prod
    scripts/indexnow.sh

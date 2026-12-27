@@ -29,11 +29,16 @@ import deTexts from '../content/i18n/de';
 import ptTexts from '../content/i18n/pt';
 import { blocks, chip, clip, esc, inline, plain, shotDevice, shotFile, t, type Ctx } from './render';
 import { crawlFiles } from './crawl';
+import { appStoreUrlFrom, PLAY_STORE_URL } from '../../src/lib/storeBanner';
 
 export { AI_CRAWLERS, robotsAllows } from './crawl';
 
 export const ACADEMY_ORIGIN = 'https://app.bandwith.fun';
 const SITE_ORIGIN = 'https://bandwith.fun';
+/** Safari's own banner on an Apple phone or tablet: these pages have no script of ours that could draw one. They never ship inside the apps (scripts/native-web-strip.mjs). */
+const APPLE_APP_ID = '6833975020';
+/** Google Play, told that the guide sent the reader (install referrer). */
+const playFrom = (lang: string) => `${PLAY_STORE_URL}&referrer=${encodeURIComponent(`utm_source=bandwith_web&utm_medium=academy&utm_content=${lang}`)}`;
 /** A page of bandwith.fun in the reader's language when the site has it (English, Italian, Spanish), else in English. */
 const siteHref = (lang: string, page: string) => `${SITE_ORIGIN}${lang === 'it' || lang === 'es' ? `/${lang}` : ''}/${page}`;
 
@@ -312,6 +317,7 @@ function shell(s: Shell): string {
 <meta name="description" content="${esc(s.description)}">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="${url}">
+<meta name="apple-itunes-app" content="app-id=${APPLE_APP_ID}">
 ${alternates}
 ${og}
 ${twitter}
@@ -332,7 +338,7 @@ ${withSearch(s.main, `<a class="gopen" href="${interactive}">${SEARCH}<span>${es
 <footer class="foot">
 <span>BandWith Academy</span>
 <span>${esc(t(c, 'Language'))}: ${langLinks}</span>
-<span><a href="${pathOf(lang, 'glossary')}">${esc(t(c, 'Glossary'))}</a> · <a href="${pathOf(lang, 'faq')}">${esc(t(c, 'FAQ'))}</a> · <a href="/">${esc(t(c, 'Open BandWith'))}</a></span>
+<span><a href="${pathOf(lang, 'glossary')}">${esc(t(c, 'Glossary'))}</a> · <a href="${pathOf(lang, 'faq')}">${esc(t(c, 'FAQ'))}</a> · <a href="/">${esc(t(c, 'Open BandWith'))}</a> · <a href="${esc(appStoreUrlFrom('academy'))}">App Store</a> · <a href="${esc(playFrom(lang))}">Google Play</a></span>
 </footer>
 <script>(function(){var b=document.getElementById('sn-burger'),n=document.getElementById('sn');b.onclick=function(){var o=!n.classList.contains('open');n.classList.toggle('open',o);b.setAttribute('aria-expanded',String(o))}})()</script>
 </body>

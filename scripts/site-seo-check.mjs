@@ -7,8 +7,8 @@
  *   node scripts/site-seo-check.mjs http://127.0.0.1:5181   (pnpm preview:site)
  *   node scripts/site-seo-check.mjs --json …               one JSON object per URL
  *
- * For home, the app page, pricing, the FAQ, /get/, Rehearsals, Songs and Live in
- * English, Italian and Spanish (24 URLs) it checks: HTTP status, final URL (no redirect), canonical,
+ * For home, the app page, pricing, the FAQ, /get/, What's new, Band management app, Rehearsals, Songs, Live, Calendar and Quotes in
+ * English, Italian and Spanish (36 URLs) it checks: HTTP status, final URL (no redirect), canonical,
  * the hreflang set (en, it, es, x-default, pointing at each other), <title>,
  * exactly one <h1>, no noindex (meta robots or X-Robots-Tag) and the URL in
  * sitemap.xml. Canonical, hreflang and sitemap always name https://bandwith.fun,
@@ -22,7 +22,7 @@
  */
 const ORIGIN = 'https://bandwith.fun';
 const LANGS = ['en', 'it', 'es'];
-const PATHS = ['/', '/app/', '/pricing/', '/faq/', '/get/', '/features/rehearsals-polls/', '/features/songs/', '/features/stage/'];
+const PATHS = ['/', '/app/', '/pricing/', '/faq/', '/get/', '/whats-new/', '/band-management-app/', '/features/rehearsals-polls/', '/features/songs/', '/features/stage/', '/features/calendar-gigs/', '/features/quotes-contracts/'];
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');

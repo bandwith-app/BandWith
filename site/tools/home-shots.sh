@@ -35,7 +35,7 @@ if want app; then
 fi
 
 if want pads || want calendar; then
-  VITE_DEMO_MODE=true VITE_SUPABASE_URL="http://localhost:$PORT" VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_demo \
+  CHOKIDAR_USEPOLLING=0 VITE_DEMO_MODE=true VITE_SUPABASE_URL="http://localhost:$PORT" VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_demo \
     node node_modules/vite/bin/vite.js --port "$PORT" --strictPort > "$TMP/vite.log" 2>&1 &
   SERVER=$!
   for _ in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$PORT/" && break; sleep 1; done

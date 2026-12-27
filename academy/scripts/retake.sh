@@ -44,10 +44,10 @@ esac
 if [ -n "$IDS" ]; then
   LOG=$(mktemp)
   # The venue's page reads its rider from this address; the capture answers from the demo data.
-  VITE_DEMO_MODE=true VITE_SUPABASE_URL="http://localhost:$PORT" VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_demo \
+  CHOKIDAR_USEPOLLING=0 VITE_DEMO_MODE=true VITE_SUPABASE_URL="http://localhost:$PORT" VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_demo \
     node node_modules/vite/bin/vite.js --port "$PORT" --strictPort > "$LOG" 2>&1 &
   SERVER=$!
-  trap 'kill $SERVER 2>/dev/null || true' EXIT
+  trap 'kill $SERVER 2>/dev/null; wait $SERVER 2>/dev/null || true' EXIT  # gone before a next round asks for the port
   for _ in $(seq 1 60); do curl -s -o /dev/null "http://localhost:$PORT/" && break; sleep 1; done
   kill -0 $SERVER 2>/dev/null || { cat "$LOG"; exit 1; }
   # The first load compiles the app: it must not eat the first picture's time.

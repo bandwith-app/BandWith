@@ -3,12 +3,12 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'calendar-gigs',
   title: 'Calendar & gigs',
-  seoTitle: 'Band Calendar & Gig Booking App | BandWith',
-  description: 'One calendar for the band’s gigs, rehearsals and quotes. Book a gig on one page: every musician gets the date, the call times and their own fee.',
+  seoTitle: 'Gig Management App & Gig Calendar for Bands | BandWith',
+  description: 'A gig management app with one gig calendar for the band. Book a gig on one page: every musician gets the date, the call times and their own fee.',
   ogTitle: 'Calendar & gigs · Every date, every call time.',
   hero: {
-    heading: { lines: ['Every date.', 'Every call time.'], em: 'time.' },
-    lead: 'Gigs, rehearsals and quotes share one calendar. Book a gig on one page and the lineup gets the date, the venue, the call times and their own fee. Then the gig’s page keeps track of what’s still to do.',
+    heading: { lines: ['Every gig.', 'Every call time.'], em: 'time.' },
+    lead: 'Gig management on one calendar: gigs, rehearsals and quotes. Book a gig on one page and the lineup gets the date, the venue, the call times and their own fee. Then the gig’s page keeps track of what’s still to do.',
     chips: [
       { icon: 'calendar', label: 'Week and month' },
       { icon: 'users', label: 'Lineup & fees' },

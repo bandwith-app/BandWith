@@ -37,9 +37,9 @@ describe('home hero', () => {
   });
 
   it('says what it is, for whom, and that it is free', () => {
-    expect(text(hero.querySelector('#say b'))).toBe('The free app for gigging bands.');
+    expect(text(hero.querySelector('#say b'))).toBe('The free band manager app.');
     expect(text(hero.querySelector('#say'))).toBe(
-      'The free app for gigging bands. Book gigs, send quotes, plan rehearsals, share the setlist and pay the players, in one place for the bandleader and every musician.',
+      'The free band manager app. Book gigs, send quotes, plan rehearsals, share the setlist and pay the players, in one place for the bandleader and every musician.',
     );
   });
 
@@ -74,7 +74,7 @@ describe('home hero', () => {
     it(`/${lang}/: the same links, the site ones in ${lang}`, () => {
       const h = page('index.html', lang).querySelector('.hero')!;
       expect(h.querySelector('[data-web-cta]')!.getAttribute('href')).toBe(signupUrl('site-hero'));
-      expect(text(h.querySelector('#say b'))).not.toBe('The free app for gigging bands.');
+      expect(text(h.querySelector('#say b'))).not.toBe('The free band manager app.');
     });
   }
 });
@@ -102,7 +102,7 @@ describe('every link to the app’s sign-up names its spot', () => {
   it('every page has the header one; the pages with a big hero their hero one; the home its last screen, the Get page its web door, Rehearsals the poll’s next step', () => {
     for (const rel of FILES) {
       const own = links.filter((l) => l.rel === rel && !l.a.matches('.viaweb')).map((l) => l.src).sort();
-      const hero = rel === 'index.html' || rel === 'app/index.html' || /^(features|band-management-app|bring-your-band|compare|free-tools|guides|stage-plot-maker|setlist-maker|sheet-music-app|templates)\//.test(rel) ? ['site-hero'] : [];
+      const hero = rel === 'index.html' || rel === 'app/index.html' || /^(features|band-management-app|bring-your-band|compare|free-tools|guides|stage-plot-maker|setlist-maker|sheet-music-app|templates|whats-new)\//.test(rel) ? ['site-hero'] : [];
       const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : [];
       expect(own, rel).toEqual(['site-nav', ...hero, ...extra].sort());
     }

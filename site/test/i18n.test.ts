@@ -233,7 +233,7 @@ describe('built pages in Italian and Spanish', () => {
     const html = finalizePage(englishPage('index.html'), 'index.html', 'en');
     const doc = new JSDOM(html).window.document;
     expect(doc.documentElement.lang).toBe('en');
-    expect(doc.title).toBe('BandWith – Band Management App for Gigs, Rehearsals & Setlists');
+    expect(doc.title).toBe('BandWith – Band Manager App for Gigs, Rehearsals & Setlists');
     expect(doc.querySelector('footer [data-lang-switch] [aria-current="page"]')?.textContent).toBe('EN');
     expect(doc.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://bandwith.fun/');
   });

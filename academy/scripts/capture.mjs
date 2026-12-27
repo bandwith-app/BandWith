@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Captures Academy screenshots from the web demo with headless Chrome, over the
- * DevTools protocol (no puppeteer: Node's built-in WebSocket is enough).
+ * Captures Academy screenshots from the web demo with Playwright's own Chromium, headless, over the
+ * DevTools protocol (Node's built-in WebSocket is enough).
  *
  *   VITE_DEMO_MODE=true npx vite --port 5185 --strictPort   # in another shell
  *   node academy/scripts/capture.mjs <shot-id>[,<shot-id>…] [--devices phone,tablet,web] [--base http://localhost:5185] [--out <folder>] [--lang de] [--theme light]
@@ -31,6 +31,7 @@
  * Google Play listing: --devices playPhone,playTablet7,playTablet10 --out <folder> writes PNGs at Play's sizes
  * (1080×1920, 1920×1200, 2560×1600) with the same recipes (the tablets take the wide ones).
  */
+import { chromium } from '@playwright/test';
 import { spawn, execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -40,7 +41,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SHOTS = path.resolve(HERE, '../public/shots');
 const OUT = path.resolve(HERE, '../../docs/handbook/out');
-const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+/** Playwright's own browser (npx playwright install chromium), never Google Chrome.app: a hidden copy of that one keeps the person at the Mac from opening theirs. */
+const CHROME = process.env.CHROME || chromium.executablePath();
 
 const DEVICES = {
   phone: { width: 390, height: 844, mobile: true, webp: 780 },
@@ -193,6 +195,8 @@ const SEEDS = {
     db.event_hold_answers = [['Marta', 'free'], ['Sam', 'free'], ['Lena', 'busy']]
       .map(([name, answer]) => ({ event_id: ev.id, user_id: who(name), answer, answered_at: at }));
   }`),
+  // Jazz Club Night booked: Find a sub waits for that.
+  confirmed: dbSeed(`(db) => { db.events.find((e) => e.title === 'Jazz Club Night').status = 'confirmed'; }`),
   // The calendar without the open rehearsal poll.
   nopoll: dbSeed(`(db) => { for (const t of ['rehearsal_polls', 'rehearsal_poll_options', 'rehearsal_poll_votes', 'rehearsal_poll_sub_answers', 'rehearsal_poll_unavailable']) db[t] = []; }`),
   // Someone on BandWith who isn't in the band yet, for Invite member's search.
@@ -259,9 +263,16 @@ const STAGE = ['click:Live', 'wait:1500'];
 const STAGE_WIDE = STAGE;
 /** A song's page: its row in Repertoire (Part U · U2.4; the rows of Home behind don't count). */
 const SONG = (title) => `js:(() => { const r = [...document.querySelectorAll('[data-testid=rep-song-row]')].filter((e) => e.getBoundingClientRect().width > 0 && e.innerText.toLowerCase().includes(${JSON.stringify(title.toLowerCase())}))[0]; r.scrollIntoView({ block: 'center' }); r.click(); return true; })()`;
+/**
+ * Opens a band tool on a phone (Members, Repertoire, Analytics, …): its own tap on the last one on the page, because the row can lie
+ * under the tab bar, and Home stays behind the Band page with the same words.
+ */
+const TOOL = (name) => `js:(() => { const e = [...document.querySelectorAll('button,a,[role=button]')].filter((x) => new RegExp('^${name}\\\\b').test((x.getAttribute('aria-label') || x.innerText || '').trim()) && x.getBoundingClientRect().width > 0).pop(); e.scrollIntoView({ block: 'center' }); e.click(); return true; })()`;
+/** Suggestions from members: the lyrics correction for Paper Boats (its row names the artist too, and there is a second one for the song). */
+const PAPER_BOATS_LYRICS = `js:(() => { const e = [...document.querySelectorAll('button')].filter((x) => /^Paper Boats[^]*lyrics correction/i.test(x.innerText.trim()) && x.getBoundingClientRect().width > 0).pop(); if (!e) throw new Error('no lyrics correction for Paper Boats'); e.click(); return true; })()`;
 /** A song's editor: the song's page, its menu (a tap; always there on a big screen), Edit song, then one of its three parts (Details, Lyrics & chords, Chart). */
 const SONG_MENU = `js:(() => { [...document.querySelectorAll('[data-way-in][aria-expanded=false]')].find((e) => e.getBoundingClientRect().width > 0)?.click(); return true; })()`;
-const SONG_EDITOR = (title, part) => ['click:Repertoire', 'wait:800', SONG(title), 'wait:1200', SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Edit song',
+const SONG_EDITOR = (title, part) => [TOOL('Repertoire'), 'wait:1500', SONG(title), 'wait:1200', SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Edit song',
   `until:!!document.querySelector('[data-testid="song-editor"]')`, 'wait:600', `clickin:[role=tablist][aria-label="Editor"]|${part}`, 'wait:800'];
 /** What a song's Options keep under More (Play from a point, Ready for Live, Open in Ultimate Guitar). */
 const SONG_MORE = [SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Options', 'wait:800', `js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); [...d.querySelectorAll('button')].find((b) => /^more\\b/i.test(b.innerText.trim())).click(); return true; })()`, 'wait:600'];
@@ -334,11 +345,6 @@ const GIG_CONTRACT = ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wa
 const NO_CLIPBOARD = "js:(Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true }), true)";
 /** The open sheet back at its top. */
 const SHEET_TOP = "js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); for (const e of [d, ...d.querySelectorAll('*')]) if (e.scrollTop) e.scrollTop = 0; return true })()";
-/**
- * Opens a band tool on a phone (Members, Repertoire, Analytics, …): its own tap on the last one on the page, because the row can lie
- * under the tab bar, and Home stays behind the Band page with the same words.
- */
-const TOOL = (name) => `js:(() => { const e = [...document.querySelectorAll('button,a,[role=button]')].filter((x) => new RegExp('^${name}\\\\b').test((x.getAttribute('aria-label') || x.innerText || '').trim()) && x.getBoundingClientRect().width > 0).pop(); e.scrollIntoView({ block: 'center' }); e.click(); return true; })()`;
 const RECIPES = {
   'gig-workspace-admin': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'],
   // Plan R2: the wedding's input list (stands, 48V, notes), CSV and EDIT LIST in its bar.
@@ -376,7 +382,7 @@ const RECIPES = {
   'money-overview': [TOOL('Analytics'), 'wait:2500'],
   'money-overview@wide': ['click:Analytics', 'wait:2500'],
   // Plan F7: the exports sheet, with the year-end totals and W-9 on file.
-  'exports-year-end': ['click:Analytics', 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
+  'exports-year-end': [TOOL('Analytics'), 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
   // Plan F2: 120 miles at the IRS rate in the Add expense sheet.
   'gig-expense-mileage': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Add expense', 'wait:1000',
     MILES_120, 'wait:600'],
@@ -384,22 +390,22 @@ const RECIPES = {
   // A member's page: their fee is one of its tiles.
   'gig-workspace-member': ['member', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'],
   // The song's page is the reader: Harbor Lights, its words and nothing else.
-  'music-reader': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500'],
+  'music-reader': [TOOL('Repertoire'), 'wait:1500', SONG('Harbor Lights'), 'wait:1500'],
   // Weekly rehearsal (tomorrow) with songs, in Live mode on the current song.
   // Tomorrow's Weekly rehearsal from Upcoming (a tap on tomorrow's day cell misses it on the last day of a month).
   'music-rehearsal-live': ['seed:v2', 'seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500'],
   'music-song-only': ['seed:v2', 'seed:live', ...STAGE],
   // The lyrics correction on Paper Boats, with Changes selected.
   // Scrolled to the review buttons (phone and foldable).
-  'music-suggestions': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200', 'top:Changes|16', 'wait:400'],
-    'music-suggestions@wide': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
-  'music-suggestions@duoBook': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200', 'top:Changes|16', 'wait:400'],
+  'music-suggestions': [TOOL('Repertoire'), 'wait:1500', 'click:Suggestions from members', 'wait:1200', PAPER_BOATS_LYRICS, 'wait:1200', 'top:Changes|16', 'wait:400'],
+    'music-suggestions@wide': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', PAPER_BOATS_LYRICS, 'wait:1200'],
+  'music-suggestions@duoBook': [TOOL('Repertoire'), 'wait:1500', 'click:Suggestions from members', 'wait:1200', PAPER_BOATS_LYRICS, 'wait:1200', 'top:Changes|16', 'wait:400'],
   'music-stage': ['seed:v2', 'seed:ferry', ...STAGE, LIVE_SETLIST, 'wait:1000'],
   'people-band-members': [TOOL('Members'), 'wait:2000'],
   'people-band-members@wide': ['click:Members', 'wait:1000'],
-  // Jazz Club Night: Lena P. declined, so the availability sheet offers Find a sub.
-  'people-find-deputy': ['click:Calendar', 'wait:800', 'click:Jazz Club Night', 'wait:1500', 'click:Open availability details', 'wait:1200', 'click:Find a sub', 'wait:1500'],
-  'people-invite': ['seed:invitee', 'click:Members', 'wait:1000', 'click:Invite member', 'wait:800',
+  // Jazz Club Night, confirmed (a sub is asked once the gig is): Lena P. declined, so the lineup's sheet offers Find a sub.
+  'people-find-deputy': ['seed:confirmed', 'click:Calendar', 'wait:800', 'click:Jazz Club Night', 'wait:1500', 'click:Open lineup details', 'wait:1200', 'click:Find a sub', 'wait:1500'],
+  'people-invite': ['seed:invitee', TOOL('Members'), 'wait:1500', 'click:Invite member', 'wait:800',
     "js:(() => { const i = document.querySelector('[role=dialog] input'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'mar'), i.dispatchEvent(new Event('input', { bubbles: true })), i.focus() })()", 'wait:1200'],
   // ── Live release: voice parts, the count-in, Follow the tempo, offline, date on hold ──
   // A member who sings the backing vocals, My part on (the default; the first-time hint closed).
@@ -427,7 +433,7 @@ const RECIPES = {
   'stage-offline-banner': offlineNotes(['click:Open Live', 'wait:1500']),
   // Jazz Club Night is still a quote: the member's question on Home, answered; the admin's Who's free on the quote's event.
   // The question sits in Home's Your turn and is answered there: "You said you're free", with Undo and Add a note.
-  'quote-hold-card': ['seed:hold', 'seed:live', 'seed:usd', 'member', "click:I'm free: Jazz Club Night", 'wait:1000'],
+  'quote-hold-card': ['seed:hold', 'seed:live', 'seed:usd', 'member', "click:I'm free: Possible gig", 'wait:1000'],
   'quote-hold-answers': ['seed:hold', 'seed:live', 'seed:usd', 'push:event|Jazz Club Night', CENTER('[data-testid=date-hold-answers]')],
   // ── The basics, gigs, people, money and chat screens (Part U, 11-29) ──
   'basics-welcome': ["js:(localStorage.removeItem('bw-demo-session'), location.reload(), true)", 'wait:3500'],
@@ -452,7 +458,7 @@ const RECIPES = {
   'basics-tablet-home': ['click:Calendar', 'wait:1000', 'click:Rooftop Session', 'wait:1500'],
   // With no open poll above it, the month and the first cards (or the day's agenda) fit the screen.
   'calendar-month': ['seed:nopoll', 'click:Calendar', 'wait:1200'],
-  'analytics': ['click:Analytics', 'wait:1500'],
+  'analytics': [TOOL('Analytics'), 'wait:1500'],
   'contracts-list': ['click:Contracts', 'wait:1200'],
   // The gig's checks › No contract yet: the new contract, filled in for the gig. It opens at its top.
   'contracts-new-for-gig': GIG_CONTRACT,
@@ -464,7 +470,7 @@ const RECIPES = {
   'ipad-gig-composer': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'click:Club', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Full band', 'wait:800', SCROLL_TOP],
   // The open foldable has the one page beside the live preview.
   'ipad-gig-composer@duoBook': NEW_GIG,
-  'music-repertoire': ['click:Repertoire', 'wait:1200'],
+  'music-repertoire': [TOOL('Repertoire'), 'wait:1500'],
   // Rooftop set's two sets as blocks, each with its own Add songs (12-11, simpler sets).
   'music-setlist-editor': [TOOL('Repertoire'), 'wait:1500', 'click:Setlists', 'wait:1200', 'click:Rooftop set', 'wait:1800', 'click:Edit', 'wait:1200', 'top:Add songs to Set 1|22', 'wait:800'],
   'music-setlist-editor@wide': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Edit', 'wait:1000', 'scroll:Add songs to Set 1', 'wait:800'],
@@ -496,7 +502,7 @@ const RECIPES = {
   'live-v2-screen': ['seed:v2', 'seed:ferry', ...STAGE],
   // Ferry Lights played by the leader: the second line of the verse sung, G lit in the chord row.
   'live-v2-chords-lit': ['seed:v2', 'seed:ferry', ...STAGE, 'click:Play', `until:/Staten/.test(document.querySelector('[data-line][data-follow-now]')?.innerText || '')`, 'wait:900', 'now'],
-  'live-v2-ready-song': ['seed:v2', 'seed:ferry', 'click:Repertoire', 'wait:800', SONG('Paper Boats'), 'wait:1200', ...SONG_MORE, 'click:Ready for Live', 'wait:1000'],
+  'live-v2-ready-song': ['seed:v2', 'seed:ferry', TOOL('Repertoire'), 'wait:1500', SONG('Paper Boats'), 'wait:1200', ...SONG_MORE, 'click:Ready for Live', 'wait:1000'],
   'live-v2-ready-song@wide': ['seed:v2', 'seed:ferry', 'click:Repertoire', 'wait:800', SONG('Paper Boats'), 'wait:1200', LIST_TOP, ...SONG_MORE, 'click:Ready for Live', 'wait:1000'],
   'live-v2-ready-setlist': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
   'live-v2-ready-setlist@wide': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'click:Setlist', 'wait:1200', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
@@ -544,6 +550,10 @@ async function launch() {
   const dir = mkdtempSync(path.join(tmpdir(), 'bw-capture-'));
   const proc = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`,
     '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  // Stopped half way (Ctrl+C, a time limit), it leaves no browser behind.
+  const gone = () => proc.kill();
+  process.once('exit', gone);
+  proc.once('exit', () => process.off('exit', gone));
   const wsUrl = await new Promise((resolve, reject) => {
     let buf = '';
     proc.stderr.on('data', (d) => {
@@ -893,6 +903,7 @@ if (published) {
   jobs = all.filter(([shotId, device]) => DEVICES[device] && recipeOf(shotId, device)).filter((_, i) => i % shard[1] === shard[0] - 1);
   console.log(`${jobs.length} pictures`);
 }
+for (const [signal, code] of [['SIGINT', 130], ['SIGTERM', 143]]) process.once(signal, () => process.exit(code));
 let browser = await launch();
 try {
   for (const [shotId, device] of jobs) {

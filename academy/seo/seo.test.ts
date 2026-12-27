@@ -16,6 +16,7 @@ import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { SOURCE } from '../content/source';
 import { LANGS } from '../src/langs';
+import { PLAY_STORE_URL, appStoreUrlFrom } from '../../src/lib/storeBanner';
 import {
   AI_CRAWLERS,
   ACADEMY_ORIGIN,
@@ -167,6 +168,18 @@ describe('static Academy pages', () => {
 
   it('link to the interactive guide at the same place', () => {
     expect(info(byPath.get('/academy/it/a/create-a-gig/')!).hrefs).toContain('/academy/?lang=it#/a/create-a-gig');
+  });
+});
+
+describe('the stores', () => {
+  it('every page offers Safari’s own App Store banner and links both stores; Google Play hears that the guide sent the reader', () => {
+    for (const p of pages) {
+      expect(p.html, p.path).toContain('<meta name="apple-itunes-app" content="app-id=6833975020">');
+      const play = PLAY_STORE_URL + '&referrer=' + encodeURIComponent(`utm_source=bandwith_web&utm_medium=academy&utm_content=${p.path.split('/')[2]}`);
+      const foot = p.html.slice(p.html.indexOf('<footer')).replace(/&amp;/g, '&');
+      expect(foot, p.path).toContain(`href="${appStoreUrlFrom('academy')}"`);
+      expect(foot, p.path).toContain(`href="${play}"`);
+    }
   });
 });
 

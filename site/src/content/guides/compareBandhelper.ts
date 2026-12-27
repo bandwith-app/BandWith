@@ -36,6 +36,7 @@ const STEPS: [string, string][] = [
 ];
 
 const QA: [string, string][] = [
+  ['What is a good alternative to BandHelper?', 'It depends on why you’re leaving. If the setup takes too long, or you need dates, clients and pay next to the songs, BandWith does that and has a Free plan that doesn’t expire. If you run MIDI, lights or a click from the app, stay with BandHelper: BandWith does none of those.'],
   ['Is there a free alternative to BandHelper?', 'Yes. BandWith has a Free plan that doesn’t expire. BandRoadie, BandMGT and Bandloop have one too. They’re all in <a href="/compare/">our comparison of ten band apps</a>.'],
   ['Is BandHelper cheaper than BandWith?', `On paid plans, yes. For a band of five, BandHelper Pro is $8 a month and BandWith Pro is ${F.pro.month}. BandWith’s Free plan is $0, and many bands won’t need more.`],
   ['Can I use both?', 'Yes, and it can make sense: BandHelper to run the stage, BandWith for dates, clients and pay. You’d keep the songs in one of the two, so nobody reads an old version.'],

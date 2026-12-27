@@ -8,7 +8,7 @@ export const page: ChannelPage = {
   ogTitle: 'Rehearsals & polls · Find the date in one round.',
   hero: {
     heading: { lines: ['Find the right day', 'for band rehearsal.'], em: 'rehearsal.' },
-    lead: 'Offer three dates and see when everyone can make it. Each member taps the days that work, an admin locks in the winner, and the rehearsal lands in the calendar with the room, the cost and the songs to work on.',
+    lead: 'Rehearsal scheduling without the group chat: offer three dates and see when everyone can make it. An admin locks in the winner, and the rehearsal lands in the calendar with the room, the cost and the songs to work on.',
     chips: [
       { icon: 'calendar', label: 'A poll or a date' },
       { icon: 'users', label: 'Who votes' },

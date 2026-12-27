@@ -107,7 +107,7 @@ test.describe('home hero: one main door, the one that fits the device', () => {
       await ready(page);
       const hero = page.locator('.hero');
       await expect(hero.locator('h1')).toHaveText(/^Band with\s+a plan$/);
-      await expect(hero.locator('#say b')).toHaveText('The free app for gigging bands.');
+      await expect(hero.locator('#say b')).toHaveText('The free band manager app.');
       // One main button: the store on Android, the web sign-up elsewhere, from the hero.
       const main = hero.locator('.cta .btn.big:visible');
       await expect(main).toHaveCount(1);
@@ -138,8 +138,8 @@ test.describe('home hero: one main door, the one that fits the device', () => {
   }
 
   for (const [lang, w] of [
-    ['it', { what: 'L’app gratuita per le band che suonano dal vivo.', go: 'Inizia gratis', pads: 'Suona i pad' }],
-    ['es', { what: 'La app gratis para bandas que tocan en directo.', go: 'Empieza gratis', pads: 'Toca los pads' }],
+    ['it', { what: 'L’app gratis di gestione band.', go: 'Inizia gratis', pads: 'Suona i pad' }],
+    ['es', { what: 'La app gratis de gestión de bandas.', go: 'Empieza gratis', pads: 'Toca los pads' }],
   ] as const) {
     test(`/${lang}/ on a phone: the same hero in ${lang}, its links in the page’s language`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, lang });

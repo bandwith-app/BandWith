@@ -11,7 +11,7 @@
  *   step). The Apple switch comes from the server (ui/storeBanner.ts): its answer has the last word.
  * - A store link has no `src`: data-spot keeps the button's spot for platform_click (core/track.ts).
  */
-import { APP_STORE_URL, STORE_SWITCHES_CACHE_KEY, STORE_SWITCHES_GUESS, parseStoreSwitches, previewSwitches, storeOsOf } from '../../../src/lib/storeBanner';
+import { appStoreUrlFrom, STORE_SWITCHES_CACHE_KEY, STORE_SWITCHES_GUESS, parseStoreSwitches, previewSwitches, storeOsOf } from '../../../src/lib/storeBanner';
 import { playUrlFrom, signupUrl, type SignupSpot } from '../content/site';
 import { fetchSwitches } from '../ui/storeBanner';
 import type { Door } from './device';
@@ -30,7 +30,7 @@ export function startDoorOf(ua: string, maxTouchPoints: number, ios: boolean): D
 /** The address of a sign-up button at this door. */
 export function startHref(spot: SignupSpot, door: Door): string {
   if (door === 'android') return playUrlFrom('start_button', spot);
-  return door === 'ios' ? APP_STORE_URL : signupUrl(spot);
+  return door === 'ios' ? appStoreUrlFrom(spot) : signupUrl(spot);
 }
 
 /** The door this page view goes by: the root says it (partials/head.html, then the server's answer). */

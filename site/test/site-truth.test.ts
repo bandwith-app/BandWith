@@ -93,6 +93,11 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
     expect(stage).toMatch(/after 8 seconds the screen goes back to the band by itself/);
     expect(stage).toMatch(/In Options, for rehearsals/);
     expect(stage).toMatch(/Prev, Play or Following, Next/);
+    // Stop has its own place, for who leads, and is held (Dec 27): no "three buttons" any more, and Play is never Stop.
+    for (const s of [stage, stageDemo, answers, read('src/content/heroUi.ts')]) expect(s).not.toMatch(/three (big )?buttons|Play or Stop/);
+    expect(stage).toMatch(/Hold Stop to end it for the whole band/);
+    expect(stageDemo).toMatch(/data-act="stop"/);
+    for (const lang of ['it', 'es'] as const) expect(DICT[lang]['Hold to stop']).toBe(APP[lang]['Hold to stop']);
     for (const l of ['Live', 'The band follows your screen', 'Moving highlight', 'Up next', 'Back now']) expect(inApp(l), l).toBe(true);
     // The Academy articles of the new Live are the ones linked.
     expect(PAGES.stage.learn.map((l) => l.id)).toEqual(expect.arrayContaining(['live-v2-screen', 'live-v2-lead-a-song', 'live-v2-follow-the-leader', 'live-v2-options']));
@@ -202,7 +207,7 @@ describe('finding 10: what the site says about the Apple app follows the ios sto
     for (const rel of ['index.html', 'get/index.html', 'features/devices/index.html']) {
       const html = built(rel);
       const graph = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1])['@graph'] as { '@type': string | string[]; operatingSystem?: string }[];
-      const app = graph.find((n) => n['@type'] === 'SoftwareApplication')!;
+      const app = graph.find((n) => [n['@type']].flat().includes('SoftwareApplication'))!;
       expect(app.operatingSystem, rel).toBe(operatingSystems(STORE_SWITCHES_GUESS.ios));
       expect(/iOS|iPadOS/.test(app.operatingSystem!), rel).toBe(STORE_SWITCHES_GUESS.ios);
     }
@@ -332,7 +337,7 @@ describe('findings 11 to 19 and 21 to 30: the small claims', () => {
     expect(inApp('Accepted') && inApp("You're booked")).toBe(true);
     for (const l of ['AUDIENCE', 'CREATE RIDER']) expect(inApp(l), l).toBe(true);
     expect(read('src/content/heroUi.ts')).not.toMatch(/Front of stage/);
-    expect(JSON.stringify(PAGES['stage-plot-rider'])).toMatch(/Tap CREATE RIDER, then Share link, or SHARE RIDER PDF for a file/);
+    expect(JSON.stringify(PAGES['stage-plot-rider'])).toMatch(/the button at the bottom is CREATE RIDER first, then Share link\. Share rider PDF sends a file instead/);
     // On the button since Dec 26; the long name is only what a screen reader says.
     for (const l of ['Share link', 'SHARE RIDER PDF', 'Directions']) expect(inApp(l), l).toBe(true);
     for (const f of ['src/ui/demos/people.ts', 'src/ui/demos/stage-plot-rider.ts', 'src/content/heroUi.ts']) expect(read(f), f).not.toMatch(/Open in Maps|Share link with the venue/);

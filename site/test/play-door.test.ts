@@ -59,7 +59,7 @@ describe('the Android door is Google Play', () => {
       const to = (url: string) => doc.querySelectorAll(`a[href^="${url}"]`).length;
       expect(to(APP_STORE_URL), `${lang} ${rel}`).toBe(to(PLAY_URL));
       if (rel === 'get/index.html') {
-        expect(to(APP_STORE_URL)).toBe(1);
+        expect(to(APP_STORE_URL)).toBe(2); // the door, and the footer's line
         const [ios, android] = ['ios-store', 'android'].map((d) => doc.querySelector(`a[data-door="${d}"]`)!);
         expect(ios.className).toBe(android.className);
         expect(platformOf(ios.getAttribute('href')!)?.platform).toBe('ios');

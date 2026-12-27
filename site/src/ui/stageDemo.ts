@@ -14,7 +14,9 @@ import {
  * The screens are the new Live's (StageV2.tsx, the Academy's live-v2-screen):
  * a strip on top with the song's place in the setlist, its title and what
  * comes next (a tap opens the setlist), the round Options button, the song in
- * the middle and three buttons at the bottom: Prev, Play or Stop, Next. On a
+ * the middle and the buttons at the bottom: Prev, Play, Stop, Next. Stop has its
+ * own place and is off when nothing plays: held, it ends the song for everyone;
+ * during the count-in a tap is enough (Dec 27). On a
  * member's phone the middle button is Following, Back now while they look at
  * another song (the screen goes back by itself after 8 seconds) or Follow.
  * The song itself is drawn as lines, not written: the line being sung is
@@ -38,9 +40,13 @@ const LINE_COUNT = SONG_LINES.flat().length;
 const LINE_BEATS = 2;
 /** What the leader's phone shows between the strip and the buttons. */
 type View = 'song' | 'list' | 'opts';
-type Ui = { view: View; step: number; line: number };
+type Ui = { view: View; step: number; line: number; /** When Stop went down (ms since the page opened), or 0. */ held: number };
+/** How long Stop is held to end the song, as in the app (StageRegiaTransport.tsx). */
+const HOLD_MS = 700;
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+/** A key as the app writes it: E♭m, not Ebm. */
+const keyText = (k: string) => k.replace(/^([A-G])b/, '$1♭');
 const n2 = (i: number) => String(i + 1).padStart(2, '0');
 /** A song's place in the setlist, as the strip writes it: 01/07. */
 export const place = (i: number) => `${n2(i)}/${String(SETLIST.length).padStart(2, '0')}`;
@@ -64,7 +70,7 @@ function listHtml(s: StageState) {
     const struck = s.struck.includes(i);
     return `<li class="sdl__row${cur ? ' is-cur' : ''}${struck ? ' is-struck' : ''}">` +
       `<button type="button" class="sdl__go" data-k="go-${i}" data-act="go" data-i="${i}" aria-label="Go to ${esc(x.title)}"${cur ? ' aria-current="true"' : ''}>` +
-      `<b>${n2(i)}</b><span class="sdl__t">${esc(x.title)}</span><em>${x.key}</em><i>${x.dur}</i></button>` +
+      `<b>${n2(i)}</b><span class="sdl__t">${esc(x.title)}</span><em>${keyText(x.key)}</em><i>${x.dur}</i></button>` +
       (cur ? '<span class="sdl__x" aria-hidden="true"></span>' :
         `<button type="button" class="sdl__x" data-k="x-${i}" data-act="strike" data-i="${i}" aria-label="${struck ? 'Bring back' : 'Skip'} ${esc(x.title)}${struck ? '' : ' tonight'}">${struck ? 'Bring back' : 'Skip'}</button>`) +
       `</li>`;
@@ -86,17 +92,18 @@ function leaderHtml(s: StageState, ui: Ui) {
   const song = SETLIST[s.leaderSong];
   const busy = s.count || s.playing;
   return `<div class="sdp__screen">` +
+    `<p class="sds__tag"><span class="sdp__st" data-tone="${st.tone}">${st.label}</span></p>` +
     `<div class="sds"><button type="button" class="sds__go" data-k="list" data-act="list" aria-expanded="${ui.view === 'list'}">` +
-    `<span class="sds__t"><b>${place(s.leaderSong)}</b><span>${esc(song.title)}</span></span><span class="sds__n">${nextLine(s, s.leaderSong)}</span></button>` +
+    `<span class="sds__t"><b>${place(s.leaderSong)}</b><span>${esc(song.title)}</span></span><span class="sds__m"><i data-i18n-skip>${keyText(song.key)} ·</i><span>Count-in · ${song.bpm} BPM</span></span><span class="sds__n">${nextLine(s, s.leaderSong)}</span></button>` +
     `<button type="button" class="sds__opt${ui.view === 'opts' ? ' is-on' : ''}" data-k="opts" data-act="opts" aria-expanded="${ui.view === 'opts'}" aria-label="Options">${ico('sliders')}</button></div>` +
     sectionBar(s.playing ? ui.line : -1) +
-    `<p class="sds__tag"><span class="sdp__st" data-tone="${st.tone}">${st.label}</span></p>` +
     `<div class="sdp__body">${ui.view === 'list' ? listHtml(s) : ui.view === 'opts' ? optionsHtml(s) : songHtml(s.playing ? ui.line : s.count ? 0 : -1)}</div>` +
     `<div class="sdp__bar sdp__bar--v2">` +
-    `<button type="button" class="sdp__b" data-k="prev" data-act="prev">Prev</button>` +
-    `<button type="button" class="sdp__b sdp__play${busy ? ' is-stop' : ''}" data-k="play" data-act="play" aria-pressed="${busy}">` +
-    (busy ? `<b>Stop</b>${s.count ? '<span>Count-in</span>' : ''}` : `<b data-i18n-skip>Play</b><span>Count-in · ${song.bpm} BPM</span>`) + `</button>` +
-    `<button type="button" class="sdp__b sdp__b--next" data-k="next" data-act="next">Next</button>` +
+    `<button type="button" class="sdp__b" data-k="prev" data-act="prev" aria-label="Prev"${s.leaderSong ? '' : ' disabled'}>${ico('chevron-left')}</button>` +
+    (busy ? `<span class="sdp__going" role="status">${s.count ? 'Count-in' : 'Playing'}</span>`
+      : `<button type="button" class="sdp__b sdp__play" data-k="play" data-act="play">${ico('play')}<b data-i18n-skip>Play</b></button>`) +
+    `<button type="button" class="sdp__b sdp__stop${ui.held ? ' is-held' : ''}"${ui.held ? ` style="--held:${Math.round(ui.held - performance.now())}ms"` : ''} data-k="stop" data-act="stop" aria-label="${s.playing ? 'Hold to stop' : 'Stop'}"${busy ? '' : ' disabled'}><i></i></button>` +
+    `<button type="button" class="sdp__b" data-k="next" data-act="next" aria-label="Next"${nextOf(s, s.leaderSong) < 0 ? ' disabled' : ''}>${ico('chevron-right')}</button>` +
     `</div></div>` + (s.count ? countHtml(ui.step) : '');
 }
 
@@ -117,7 +124,7 @@ function memberHtml(s: StageState, m: Member, ui: Ui, secondsLeft: number) {
       : `<span class="sdm__follow is-none" aria-hidden="true"></span>`) +
     `<p class="sdm__n">${place(m.song)}</p>` +
     `<p class="sdm__title">${esc(song.title)}</p>` +
-    `<p class="sdm__meta"><b>${song.key}</b><span>${song.bpm} BPM</span><span>${song.dur}</span></p>` +
+    `<p class="sdm__meta"><b>${keyText(song.key)}</b><span>${song.bpm} BPM</span><span>${song.dur}</span></p>` +
     `<div class="sds__bar sds__bar--sm" aria-hidden="true">${Array.from({ length: LINE_COUNT }, (_, i) => `<i${playing && i <= ui.line ? ' class="is-on"' : ''}></i>`).join('')}</div>` +
     `<p class="sdm__next">${nextLine(s, m.song)}</p>` +
     `<div class="sdp__bar sdp__bar--sm">` +
@@ -141,7 +148,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
   let s = initialState();
   let minute = 0;
   let touched = false;
-  const ui: Ui = { view: 'song', step: 0, line: 0 };
+  const ui: Ui = { view: 'song', step: 0, line: 0, held: 0 };
   let countTimer = 0;
   let lineTimer = 0;
   /** When each member's look at another song ends (ms since the page opened). */
@@ -186,7 +193,11 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     if (wifi) { wifi.setAttribute('aria-checked', String(s.online)); wifi.classList.toggle('is-off', !s.online); }
     if (note) note.textContent = s.online ? '' : 'No internet: the phone apps keep following, with the beat light and the count-in, over Bluetooth. The web app has no Bluetooth: it catches up when the internet is back.';
     root.classList.toggle('is-click', clickOn(s));
-    if (focusKey) root.querySelector<HTMLElement>(`[data-k="${focusKey}"]:not([disabled])`)?.focus({ preventScroll: true });
+    // Play and Stop take each other's place under the fingers of who uses a keyboard.
+    if (focusKey) {
+      const at = (k: string) => root.querySelector<HTMLElement>(`[data-k="${k}"]:not([disabled])`);
+      (at(focusKey) ?? (focusKey === 'play' ? at('stop') : focusKey === 'stop' ? at('play') : null))?.focus({ preventScroll: true });
+    }
     restartBeat();
   };
 
@@ -274,6 +285,37 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     if (s.count || s.playing) { stopCount(); stopLines(); s = stop(s); render(); }
   });
 
+  // Stop, held: the song ends for everyone. A short tap changes nothing, and says so; in the count-in a tap is enough.
+  let holdTimer = 0;
+  let startedAt = 0;
+  const endHold = () => { window.clearTimeout(holdTimer); holdTimer = 0; ui.held = 0; leader.querySelector('.sdp__stop')?.classList.remove('is-held'); };
+  const stopForAll = () => {
+    endHold();
+    if (!s.count && !s.playing) return;
+    s = stop(s);
+    stopCount();
+    stopLines();
+    say('Stop · for the whole band');
+    render();
+  };
+  const onStop = (e: Event) => { const b = (e.target as HTMLElement).closest?.<HTMLButtonElement>('[data-act="stop"]'); return b && !b.disabled ? b : null; };
+  root.addEventListener('pointerdown', (e) => {
+    const b = onStop(e);
+    if (!b || e.button) return;
+    touched = true;
+    ui.held = performance.now();
+    b.style.setProperty('--held', '0ms');
+    b.classList.add('is-held');
+    holdTimer = window.setTimeout(stopForAll, HOLD_MS);
+  });
+  window.addEventListener('pointerup', () => {
+    if (!holdTimer) return;
+    if (s.count) stopForAll();
+    else { endHold(); say('Hold Stop to end the song for everyone'); }
+  });
+  window.addEventListener('pointercancel', () => { if (holdTimer) endHold(); });
+  root.addEventListener('contextmenu', (e) => { if (onStop(e)) e.preventDefault(); });
+
   const syncLine = () => `${inSync(s)} of ${s.members.length} phones on it`;
 
   root.addEventListener('click', (e) => {
@@ -284,6 +326,8 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     const i = Number(b.dataset.i);
     const id = b.dataset.m ?? '';
     const act = b.dataset.act;
+    // From a keyboard or a screen reader one press stops (in the app: Options, "Stop the song for everyone"); not the tail of the press on Play.
+    if (act === 'stop') { if (e.detail === 0 && performance.now() - startedAt > HOLD_MS) stopForAll(); return; }
     // The strip and Options change only what the leader's phone shows.
     if (act === 'list' || act === 'opts') { ui.view = ui.view === act ? 'song' : act; render(); return; }
     const before = s;
@@ -303,7 +347,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     // The count-in and the song run on their own clocks: started by Play, ended by Stop or by another song.
     // (Losing or finding the Wi‑Fi doesn't end them: the next render shows them where they now reach.)
     // On the setlist when it starts: the song opens, like the app, to be read under the count.
-    if (s.count && !before.count) { if (ui.view === 'list') ui.view = 'song'; startCount(); }
+    if (s.count && !before.count) { startedAt = performance.now(); if (ui.view === 'list') ui.view = 'song'; startCount(); }
     else if (!s.count && before.count) stopCount();
     if (!s.playing && before.playing) stopLines();
     if (act === 'go' || act === 'prev' || act === 'next') {
@@ -316,7 +360,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
     else if (act === 'strike') say(s.struck.includes(i) ? `${esc(SETLIST[i].title)} skipped tonight, for everyone` : `${esc(SETLIST[i].title)} is back in the set`);
     else if (act === 'click') say(!s.click ? 'Beat light off' : s.online ? `Beat light on · ${SETLIST[s.leaderSong].bpm} BPM on every phone` : `Beat light on · ${SETLIST[s.leaderSong].bpm} BPM over Bluetooth · the web app misses it`);
     else if (act === 'play') {
-      say(!s.count ? 'Stop · for the whole band' : s.online ? 'Play · 4 3 2 1 on every phone, then the song' : 'Play · 4 3 2 1 over Bluetooth · the web app misses it');
+      say(s.online ? 'Play · 4 3 2 1 on every phone, then the song' : 'Play · 4 3 2 1 over Bluetooth · the web app misses it');
       if (s.count) demoComplete(root);
     }
     else if (act === 'follow') { endPeek(id); say(`${name(id)} follows the leader again`); }

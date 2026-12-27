@@ -147,10 +147,10 @@
 .hs-songs b { overflow: hidden; font-family: var(--font-display); font-weight: 700; font-size: 1.4em; letter-spacing: -0.025em; text-overflow: ellipsis; white-space: nowrap; }
 .hs-songs li > .hs-m:last-child { color: #9a9996; }
 .hs-songs .is-on > * { color: var(--lime) !important; }
-.hs-bar--live { grid-template-columns: 1fr .9fr 1.2fr; }
-.hs-btn--click { flex-direction: column; gap: 0; border-color: transparent; background: #1c1c1c; line-height: 1; }
-.hs-btn--click b { font-family: var(--font-mono); font-size: 1.1em; }
-.hs-btn--click .hs-m { font-size: .8em; }
+.hs-bar--live { grid-template-columns: 1fr 2.6fr 1fr 1fr; }
+.hs-bar--live .hs-btn { padding: 0; }
+.hs-bar--live .hs-btn--dim i { width: 1.05em; height: 1.05em; border: .16em solid currentColor; border-radius: .28em; }
+.hs-btn--ink { border-color: transparent; background: #242424; }
 
 /* Rider & stage */
 .hs-plot { position: relative; height: 11em; border-radius: 1.1em; background: #2a2a2a; }

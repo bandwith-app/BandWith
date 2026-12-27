@@ -3,8 +3,8 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'quotes-contracts',
   title: 'Quotes & contracts',
-  seoTitle: 'Gig Quotes & Contracts for Bands | BandWith',
-  description: 'Price a show on one page and send it by WhatsApp, text or email. The client accepts on a personal page, with no account, and the quote becomes the gig.',
+  seoTitle: 'Band Quotes, Contracts & Invoices for Gigs | BandWith',
+  description: 'Quotes, contracts and invoices for bands. Price a show on one page and send a link: the client accepts with no account, and the quote becomes the gig.',
   ogTitle: 'Quotes & contracts · Quotes the client confirms with a tap.',
   hero: {
     heading: { lines: ['Send the quote.', 'Get a yes.'], em: 'yes.' },
@@ -20,7 +20,7 @@ export const page: ChannelPage = {
     heading: { lines: ['From a price', 'to a booked date.'] },
     steps: [
       { title: 'Price it', body: 'Tap Create, then New quote. The client, the date, the place and the lineup from your pricing sheet are on one page, and the total updates as you type. Discount, deposit, travel and terms wait below, only if you need them.', shot: 'quote-wizard-review', region: [0.44, 0.83], badge: 'Priced on one page' },
-      { title: 'Send it your way', body: 'Look at every page of the PDF first, as the client will get it. Pick the client language, then email, WhatsApp or text message, or copy the link. Each one carries a personal link with the total and your name.', shot: 'quote-share', region: [0.17, 0.66], badge: 'Sent' },
+      { title: 'Send it your way', body: 'Look at every page of the PDF first, as the client will get it. Pick the client language and tap Send, at the bottom: the client gets an email with a personal link and the PDF. WhatsApp, Text message and Copy message & link are under Other ways.', shot: 'quote-share', region: [0.17, 0.66], badge: 'Sent' },
       { title: 'The client answers', body: 'On their page they accept with their name, decline, or write to you. The quote says where it stands: Sent, Viewed, Discussing, then Accepted or Declined. You reply from the quote.', shot: 'quote-client-confirmation', region: [0.1, 0.6], badge: 'Discussing' },
       { title: 'Book it, sign it', body: 'On the accepted quote, tap Create gig and the date lands on the lineup’s calendars, each musician with their own fee. Prepare contract fills in the gig, client and date. Mark as signed when the copy comes back.', shot: 'contracts-list', region: [0.28, 0.6], badge: 'Signed' },
     ],

@@ -23,7 +23,10 @@ import { makeTranslator, translateTree, type Translator } from '../src/i18n/tran
 import { SAME } from '../src/i18n/same';
 import { it } from '../src/i18n/dict/it';
 import { es } from '../src/i18n/dict/es';
-import { applySeo, UNLISTED } from './seo';
+import { applySeo, cardKey, UNLISTED } from './seo';
+import { APP_STORE_URL, appStoreUrlFrom } from '../../src/lib/storeBanner';
+import { playUrlFrom } from '../src/content/site';
+import { dayIn } from '../src/content/release';
 import { IOS_LIVE } from '../src/content/store';
 import { listMailto } from '../src/content/guides/bringYourBand';
 
@@ -122,6 +125,12 @@ export function finalizePage(html: string, enRel: string, lang: Lang, misses?: M
     const say = (x: string) => { const o = t.text(x); if (o == null && !t.skip(x) && misses) (misses.get(x) ?? misses.set(x, new Set()).get(x)!).add(`/${lang}${enPath}`); return o ?? x; };
     doc.querySelectorAll<HTMLElement>('[data-sl]').forEach((el) => { el.outerHTML = setlistHtml(fromTemplate('original', say), say); });
   }
+
+  // The day of the release, as this language writes it (content/release.ts).
+  doc.querySelectorAll<HTMLTimeElement>('time[data-day]').forEach((el) => { el.textContent = dayIn(el.getAttribute('datetime')!, lang); });
+  // A store link says which page sent the visitor: Google Play's install referrer, the App Store's campaign once there is a token.
+  doc.querySelectorAll('[data-stores] a[href*="play.google.com"]').forEach((a) => a.setAttribute('href', playUrlFrom('footer', `${cardKey(enRel)}-${lang}`)));
+  doc.querySelectorAll(`a[href="${APP_STORE_URL}"]`).forEach((a) => a.setAttribute('href', appStoreUrlFrom(`site-${cardKey(enRel)}`)));
 
   const head = doc.head;
   head.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang], meta[property="og:locale"], meta[property="og:locale:alternate"], meta[property="og:url"]').forEach((n) => n.remove());
