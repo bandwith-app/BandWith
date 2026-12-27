@@ -813,6 +813,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     </PillButton>
   );
   const addGear = !hubShell && !loading && !loadError && <PageAction>{addGearButton()}</PageAction>;
+  /** An empty list has nothing to search or sort, as on the phone. */
+  const sorts = !showKits && !showNext && (loading || !!loadError || items.length > 0);
   const noMatch = filteredItems.length === 0 && items.length > 0 && !!searchQuery.trim();
   const gearBody = (
     <>
@@ -1143,7 +1145,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
           }
           onBack={onBack}
           actions={<AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />}
-          search={showKits || showNext ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search'), label: t('Search equipment') }}
+          search={!sorts ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search'), label: t('Search equipment') }}
           tabs={[
             { key: 'next', label: t('Next gig') },
             { key: 'items', label: t('Items'), count: tabCount.items },
@@ -1161,7 +1163,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
             })
           }
           extra={
-            showKits || showNext ? undefined : categoryChips()
+            sorts ? categoryChips() : undefined
           }
           primary={
             gearCta

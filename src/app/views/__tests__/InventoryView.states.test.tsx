@@ -339,4 +339,20 @@ describe('two columns: an item is always there beside the list (owner, Dec 27)',
     await screen.findByText('What do you take to a gig?');
     expect(document.querySelector('[data-bw-beside]')).toBeNull();
   });
+  it('Add gear is outlined beside an open item, and the one main button when there is nothing', async () => {
+    shell.hub = 'rail';
+    rail.on = true;
+    renderGear();
+    await screen.findByRole('region', { name: /PA speakers/ });
+    const add = () => screen.getByRole('button', { name: 'Add gear' }).getAttribute('data-variant');
+    expect(add()).toBe('outline');
+    cleanup();
+    svc.list.mockResolvedValue({ data: [], error: null });
+    renderGear();
+    await screen.findByText('What do you take to a gig?');
+    expect(add()).toBe('primary');
+    // Nothing to search or sort, as on the phone.
+    expect(screen.queryByPlaceholderText('Search')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Category' })).toBeNull();
+  });
 });

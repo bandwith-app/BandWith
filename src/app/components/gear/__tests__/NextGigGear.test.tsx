@@ -1,16 +1,17 @@
 /** Gear › Next gig (2.0): what of the gig's kit is broken comes before the kit, the rest after. */
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, within } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
-vi.mock('@/app/components/event/GigKitSection', () => ({ GigKitSection: () => <p>the kit</p> }));
+vi.mock('@/app/components/event/GigKitSection', () => ({ GigKitSection: ({ foot }: { foot?: HTMLElement | null }) => <p>the kit{foot && createPortal(<button>Pick a kit</button>, foot)}</p> }));
 
 import { NextGigGear } from '../NextGigGear';
 import type { InventoryItem } from '@/lib/services/inventory';
 
 const item = (id: string, name: string) => ({ id, name, status: 'maintenance', owner_id: null, location: null }) as unknown as InventoryItem;
-const show = (linked: string[], display?: HTMLElement) =>
+const show = (linked: string[], display?: HTMLElement, over: { beside?: boolean; foot?: HTMLElement } = {}) =>
   render(
     <NextGigGear
       bandId="b1"
@@ -26,7 +27,8 @@ const show = (linked: string[], display?: HTMLElement) =>
       ownerName={() => ''}
       onOpenItem={() => {}}
       display={display}
-      foot={null}
+      foot={over.foot ?? null}
+      beside={over.beside}
     />,
   );
 afterEach(cleanup);
@@ -51,5 +53,15 @@ describe('Next gig', () => {
     expect(within(display).getByText('Winter Gala')).toBeTruthy();
     expect(screen.getAllByText('Winter Gala')).toHaveLength(1);
     display.remove();
+  });
+  it('two columns: the kit’s button is at the foot of the gig beside the list, not of the list', () => {
+    const list = document.body.appendChild(document.createElement('div'));
+    show([], undefined, { beside: true, foot: list });
+    const pick = screen.getByRole('button', { name: 'Pick a kit' });
+    expect(pick.closest('[data-page-action]')!.closest('[data-bw-beside]')?.getAttribute('aria-label')).toBe('Winter Gala');
+    cleanup();
+    show([], undefined, { foot: list });
+    expect(list).toContainElement(screen.getByRole('button', { name: 'Pick a kit' }));
+    list.remove();
   });
 });
