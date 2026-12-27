@@ -184,7 +184,7 @@ const saysWhose = (value: unknown, depth = 0): boolean =>
   !!value && typeof value === 'object' && depth <= 8 && ((!Array.isArray(value) && !!bandOf(value as Record<string, unknown>)) || Object.values(value).some((v) => saysWhose(v, depth + 1)));
 
 /** What belongs to no band here: who I am, my place, the bands' own lists (just read), these lists. */
-const NOT_ROWS = /^(user_profile|selected_band_id|my_space|cache_roles|bands_context|bands_list|saved_audio_bands|left_bands|replaced_audio|audio_bands_noted|chat_can_text:.*|kept:sub-gigs)$/;
+const NOT_ROWS = /^(user_profile|selected_band_id|my_space|cache_roles|bands_context|bands_list|saved_audio_bands|left_bands|replaced_audio|audio_bands_noted|chat_can_text:.*|kept:sub-gigs|kept:blocked)$/;
 
 /** The copies that aren't kept by band: the left one's rows go from them. False: it had to stop. */
 async function clearShared(userId: string, goes: ReadonlySet<string>, still: () => Promise<boolean>): Promise<boolean> {
@@ -193,12 +193,16 @@ async function clearShared(userId: string, goes: ReadonlySet<string>, still: () 
   const ids = new Set<string>();
   for (const k of all.filter((x) => scopeOf(x).some((b) => goes.has(b)))) without(await getOfflineItemStrict<unknown>(k), goes, ids);
   const members = `${prefix}event_members_map`;
+  // A chat's messages don't say whose they are: the list of chats does. Only what it gives to another band stays.
+  const chats = (await getOfflineItemStrict<{ id: string; band_id?: string | null }[]>(`${prefix}chats_list`)) ?? [];
+  const elsewhere = new Set(chats.filter((c) => c.band_id && !goes.has(c.band_id)).map((c) => `${prefix}kept:chat:${c.id}`));
   const shared = SHARED.map((scope) => getCacheKey(userId, scope, ''));
   for (const k of all.filter((x) => x !== members && shared.some((p) => x.startsWith(p) && !NOT_ROWS.test(x.slice(p.length))))) {
+    if (elsewhere.has(k)) continue;
     const value = await getOfflineItemStrict<unknown>(k);
     const rest = without(value, goes, ids);
     // What a page kept without saying whose band it is may be the left one's: it goes whole, and the next read keeps it again.
-    const goesToo = rest === undefined || (k.startsWith(`${prefix}kept:`) && ((rest as { v?: unknown }).v === undefined || !saysWhose(value)));
+    const goesToo = rest === undefined || k.startsWith(`${prefix}kept:chat:`) || (k.startsWith(`${prefix}kept:`) && ((rest as { v?: unknown }).v === undefined || !saysWhose(value)));
     if (!goesToo && JSON.stringify(rest) === JSON.stringify(value)) continue;
     if (!(await still())) return false;
     if (goesToo) await removeOfflineItem(k);
