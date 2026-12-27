@@ -115,3 +115,29 @@ test.describe('German: the longest name in the bottom bar', () => {
     await shot(app, 'german-200');
   });
 });
+
+/** A browser's own larger text is another thing: the spaces grow, the words stay. On a narrow phone the words were cut in two ("Hudso / n Valley"). */
+test.describe('German, on a phone 320 wide', () => {
+  test.use({ lang: 'de' });
+  for (const root of [16, 20]) {
+    test(`a browser's text at ${root / 0.16}%: the names of the dates are whole`, async ({ app }) => {
+      test.skip(isDuo(), 'the Duo has its own width');
+      await app.page.setViewportSize({ width: 320, height: 700 });
+      await app.page.addStyleTag({ content: `:root{font-size:${root}px}` });
+      await app.settle();
+      expect.soft(await brokenWords(comingUp(app)), 'Coming up').toEqual([]);
+    });
+  }
+});
+
+test('two columns: Your turn and Next up start level', async ({ app }) => {
+  await app.editDb((db) => {
+    // No gig today: Your turn comes first.
+    for (const e of db.events) if (e.title === 'Rooftop Session') e.event_date = '2027-01-22';
+  });
+  await app.settle();
+  test.skip(!(await app.page.locator('[data-home-columns="2"]').count()), 'one column');
+  const cards = await app.page.locator('[data-home-columns="2"]').evaluate((el) =>
+    [...el.children].filter((c) => c.tagName === 'DIV').map((c) => c.querySelector('h2')!.parentElement!.nextElementSibling!.getBoundingClientRect().top));
+  expect(Math.abs(cards[0] - cards[1])).toBeLessThan(1);
+});

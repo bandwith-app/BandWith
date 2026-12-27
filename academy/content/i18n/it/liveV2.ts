@@ -296,7 +296,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Ogni passo sposta tutta la band. Dopo uno scorrimento, **Band spostata su … · Annulla** resta per 3 secondi: toccalo per riportare la band al brano di prima. Mentre la band suona un brano, o il brano è in pausa, il pedale passa invece da una sezione all’altra (vedi [[live-v2-lead-a-song]]).",
+            text: "Ogni passo sposta tutta la band. Dopo uno scorrimento, **Band spostata su … · Annulla** resta per 3 secondi: toccalo per riportare la band al brano di prima. Mentre un brano suona, il tuo scorrimento non cambia brano: usa **Indietro**, **Avanti** o la scaletta. Se non suona niente, o in pausa, lo cambia. Mentre la band suona un brano, o il brano è in pausa, il pedale passa invece da una sezione all’altra (vedi [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Un passo è un’occhiata a un altro brano: il tuo schermo torna da solo al brano del leader (vedi [[live-v2-follow-the-leader]])." },
         ],

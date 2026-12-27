@@ -1144,7 +1144,7 @@ const music: AreaText = {
             "Quando você toca em **Reproduzir** na página da música, a parte tocada acende e a página vai até ela.",
             "Com dois dedos você aumenta as páginas.",
             "“Estas páginas ficam paradas enquanto toca.” quer dizer que ninguém mostrou onde as partes começam: os admins têm ao lado **Mostrar onde cada parte começa**.",
-            "As páginas que ficam paradas rolam com o dedo. Um pedal ou um teclado (← →, Page Up, Page Down) também vira as páginas; depois da última, o Live vai para a próxima música.",
+            "As páginas que ficam paradas rolam com o dedo. Um pedal ou um teclado (setas, Page Up, Page Down) também vira as páginas; depois da última, o Live vai para a próxima música.",
             "Em um PDF, **Abrir PDF** abre o arquivo fora da página.",
           ],
         },
@@ -1764,7 +1764,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abra o Live no show. Ele abre na primeira música, ou naquela em que você estava se fechou o Live esta noite: **Começar do início** leva a banda de volta à primeira. O seu botão do meio, embaixo, diz **Play**.",
-            "Toque em **Próximo** ou **Anterior**, ou deslize a música para o lado, para levar a banda à música seguinte ou à anterior. Depois de um deslize, **Banda movida para … · Desfazer** aparece por 3 segundos.",
+            "Toque em **Próximo** ou **Anterior**, ou deslize a música para o lado, para levar a banda à música seguinte ou à anterior. Depois de um deslize, **Banda movida para … · Desfazer** aparece por 3 segundos. Enquanto uma música toca, um deslize não move a banda.",
             "Toque em **Play** para começar a música: todos os celulares fazem a contagem e depois seguem a música a partir do compasso 1. O botão vira **Parar** (veja [[count-in]] e [[follow-the-tempo]]).",
             "No ensaio o botão vira **Pausar**. Ele para a música para todos, o áudio da cabine também, e deixa a linha acesa: os membros leem **Em pausa**. **Retomar** faz a contagem para a banda e continua do início desse compasso, escrito embaixo do botão (“Refrão · Compasso 2”); **Do início** recomeça do compasso 1. Para retomar de outro ponto, segure essa linha e toque em **Sim, daqui**. Uma seção em **Repetir** continua se repetindo depois de **Retomar**. Outra música, ou fechar o Live, esquece a pausa. No show só existe **Parar**.",
             "Para pular para qualquer música, toque na faixa no alto para abrir a setlist e toque na música (**Ir para …**).",

@@ -17,7 +17,8 @@ let lastFired = 0;
 
 function fire() {
   const now = Date.now();
-  if (now - lastFired < 1000) return;
+  // The size of the gap: a clock set back by hand must not mute every return until it catches up.
+  if (Math.abs(now - lastFired) < 1000) return;
   lastFired = now;
   callbacks.forEach((cb) => {
     try {
