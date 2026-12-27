@@ -78,7 +78,7 @@ const together: AreaText = {
           type: "steps",
           title: "Morceaux",
           items: [
-            "Ouvre **À travailler**, touche **Ajouter morceaux** et choisis-les dans ton répertoire.",
+            "Ouvre **À travailler**, touche **Ajouter des morceaux** et choisis-les dans ton répertoire.",
             "Ou touche **Modèle de setlist** pour partir de l’une des setlists enregistrées du groupe. Dans l’éditeur de setlist, tu peux chercher dans la bibliothèque, ajouter un morceau à la main (**Nouveau morceau** ouvre la même fiche que **Ajouter le morceau** : **Titre du morceau \\***, **Artiste original**, tonalité, BPM et durée), puis toucher **OK**. Pour une nouvelle setlist, le **Nom de la setlist** est vide au départ, avec « Nouvelle setlist » en gris : touche :check: à droite du champ pour l’utiliser, ou saisis le tien.",
             "Pour retirer un morceau, touche le X à côté sous **Morceaux choisis**.",
           ],

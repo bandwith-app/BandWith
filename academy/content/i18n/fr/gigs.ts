@@ -233,7 +233,7 @@ const gigs: AreaText = {
           items: [
             "**Client**, et **Type de concert** avec **Cadre**, **Invités estimés** et **Durée de la prestation**.",
             "**Arrivée et balance** : quand le groupe doit être sur place ([[gig-times-and-venue]]).",
-            "**Setlist** : **Partir d'une setlist enregistrée**, ou **Ajouter morceaux** depuis ton répertoire ([[build-a-setlist]]).",
+            "**Setlist** : **Partir d'une setlist enregistrée**, ou **Ajouter des morceaux** depuis ton répertoire ([[build-a-setlist]]).",
             "**Tâches et notes du groupe** : qui fait quoi, et les indications pour le groupe ([[event-tasks]]).",
             "**Ce qu’il faut pour ce concert** : désactive **Fiche technique & scène** ou **Contrat** si ce concert s’en passe. Le suivant commencera pareil.",
             "**Se répète chaque semaine** : la même salle chaque semaine, toutes les soirées d’un coup ([[gig-residency]]).",
@@ -670,7 +670,7 @@ const gigs: AreaText = {
           items: [
             "Ouvre un concert du groupe à venir et fais défiler jusqu’à **SETLIST**. La section est un aperçu en lecture seule : le nombre de morceaux et les premiers morceaux.",
             "Touche **MODIFIER** à côté de **SETLIST**. La setlist s’ouvre dans une feuille. Fais un appui long sur un morceau et fais-le glisser à sa nouvelle place ; touche le X d’un morceau pour le retirer.",
-            "Touche **Ajouter morceaux** pour choisir dans la bibliothèque. Avec plusieurs sets, chaque set a son propre **Ajouter des morceaux au Set …**.",
+            "Touche **Ajouter des morceaux** pour choisir dans la bibliothèque. Avec plusieurs sets, chaque set a son propre **Ajouter des morceaux au Set …**.",
             "Une barre affiche **Modifications non enregistrées**. Touche **Enregistrer**, ou **Annuler** pour revenir en arrière.",
           ],
         },
@@ -689,7 +689,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé ; une setlist sans morceaux le dit). Sur une tablette, l’onglet **SETLIST** est l’éditeur lui-même. Si la setlist est enregistrée mais que le concert ne l’affiche pas encore, l’éditeur indique « Enregistrée, mais pas encore liée au concert » avec **Réessayer**, qui lie cette même setlist." },
+            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter des morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé ; une setlist sans morceaux le dit). Sur une tablette, l’onglet **SETLIST** est l’éditeur lui-même. Si la setlist est enregistrée mais que le concert ne l’affiche pas encore, l’éditeur indique « Enregistrée, mais pas encore liée au concert » avec **Réessayer**, qui lie cette même setlist." },
             { role: "member", text: "Voit l’aperçu et toute la setlist, en lecture seule. Sans setlist : **L’admin du groupe n’a pas encore ajouté de setlist.**" },
           ],
         },

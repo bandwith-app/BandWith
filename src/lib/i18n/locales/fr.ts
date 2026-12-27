@@ -1192,7 +1192,7 @@ const dict: Dictionary = {
   "No songs in this set.": "Aucun morceau dans ce set.",
   "From library": "Bibliothèque",
   "No sets added yet. Load a saved template or add songs from your catalog.": "Aucun set pour l’instant. Charge un modèle enregistré ou ajoute des morceaux de ton catalogue.",
-  "Add songs": "Ajouter morceaux",
+  "Add songs": "Ajouter des morceaux",
   "Logistics, guests & setting": "Logistique, invités et cadre",
   "Estimated guests": "Invités estimés",
   "Performance duration": "Durée de la prestation",
