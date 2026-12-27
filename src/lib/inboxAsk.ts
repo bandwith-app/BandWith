@@ -5,7 +5,7 @@
  * question that is over never shows a button that does nothing.
  */
 import { answeredAlready, type AnswerSeen } from '@/lib/inboxAnswerSeen';
-import { needsYourAnswer } from '@/lib/inboxClear';
+import { canAsk, needsYourAnswer } from '@/lib/inboxClear';
 import { isResidencyInvite } from '@/lib/inviteWhen';
 import { isPollVotingClosed, type RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { pollStillAsks } from '@/lib/pollAsks';
@@ -63,6 +63,8 @@ export const eventIdOf = (n: Pick<AskNotice, 'data'>): string | null => (n.data?
 const pastDay = (date: unknown, today: string): boolean => typeof date === 'string' && date.length >= 10 && date.slice(0, 10) < today;
 
 export function rowState(n: AskNotice, f: AskFacts): RowState {
+  // The one list of what can ask: the server is asked for these rows by it too.
+  if (!canAsk(n)) return { kind: 'news' };
   const pollId = pollIdOf(n);
   if (pollId) {
     if (f.voting && f.poll) return { kind: 'poll', pollId, poll: f.poll };

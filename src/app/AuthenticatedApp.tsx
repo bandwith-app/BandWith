@@ -40,7 +40,7 @@ import { useBand } from "@/lib/BandContext";
 import { useScrollDirection } from "@/app/hooks/useScrollDirection";
 import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
-import { asksAnswer, isNew, lookedAs, needsYourAnswer, seenAs, type Seen } from "@/lib/inboxClear";
+import { asksAnswer, heldAt, isNew, lookedAs, needsYourAnswer, seenAs, type Seen } from "@/lib/inboxClear";
 import { adminNamesToTell, answerDoneToast, answerNoticeInput, forgetUntoldFor, resendUntold, sendAnswerNotice, untoldAnswers, type AnswerNoticeOutcome } from "@/lib/answerNotice";
 import { useSaveToast, type SaveToast } from "@/app/hooks/useSaveToast";
 import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardDrafts";
@@ -3113,7 +3113,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     setRealNotifications((list) => (list || []).map(seen));
     setSelectedNotifications((list) => (list.some((n) => seen(n) !== n) ? list.map(seen) : list));
     setSelectedNotification((n) => (n ? seen(n) : n));
-    const rows = unique.map((id) => { const n = known.get(id); return n ? { id, asks: asksAnswer(n), how: howOf(n) } : { id }; });
+    const rows = unique.map((id) => { const n = known.get(id); return n ? { id, asks: asksAnswer(n), how: howOf(n), held: heldAt(n) } : { id }; });
     // Noted before anything is waited for: a list on its way, or the app closed now, loses nothing.
     if (user?.id && isDeviceAccount(user.id)) noteSeen(user.id, rows, how, at);
     markSeen(rows, how).then(() => refetchNotifications?.());
