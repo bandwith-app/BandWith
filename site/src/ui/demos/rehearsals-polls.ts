@@ -50,6 +50,8 @@ export function tally(sara: number[], saraNone: boolean, arrived: string[]) {
   return { rows, top, voted, answered: voted + (saraNone ? 1 : 0) };
 }
 
+/** The place is typed by the visitor: its signs are written as text wherever it shows. */
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const fresh = () => ({
   stage: 'push' as 'push' | 'vote' | 'leo' | 'done',
@@ -123,7 +125,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
       const top = t.top.includes(i);
       const who = t.rows[i].map((v) => `<i class="${v.you && !admin ? 'you' : ''}" title="${v.name}">${v.you && !admin ? 'You' : v.ini}</i>`).join('');
       const fix = admin && s.locking === i && s.locked < 0
-        ? `<div class="rpo__fix${freshOnce.has('fix') ? ' is-fresh' : ''}"><label class="rfield"><span>Rehearsal location</span><span class="rfield__in">${ico('map-pin')}<input type="text" data-k="place" data-place value="${s.place.replace(/"/g, '&quot;')}" placeholder="Location / practice studio" /></span></label>` +
+        ? `<div class="rpo__fix${freshOnce.has('fix') ? ' is-fresh' : ''}"><label class="rfield"><span>Rehearsal location</span><span class="rfield__in">${ico('map-pin')}<input type="text" data-k="place" data-place value="${esc(s.place)}" placeholder="Location / practice studio" /></span></label>` +
           `<button type="button" class="rbtn rbtn--lime" data-act="confirm" data-k="confirm">${ico('check')}Confirm rehearsal</button></div>`
         : '';
       return `<li class="rpo${top ? ' is-top' : ''}" data-opt="${i}"><div class="rpo__row"><span class="rpo__tx"><span class="rpo__d">${x.app}${top ? '<em class="rtag rtag--lime">Top pick</em>' : ''}</span>` +
@@ -146,7 +148,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
     // Who voted for the date is on the rehearsal as going; the others answer on Home.
     const going = admin || s.sara.includes(s.locked);
     return `<article class="rpc rpc--ok${freshOnce.has('ok') ? ' is-fresh' : ''}"><p class="rpc__k"><span><i class="rpc__dot rpc__dot--blue"></i>Rehearsal · Confirmed</span>${going ? '<em class="rtag rtag--lime">Going</em>' : ''}</p>` +
-      `<h3 class="rpc__t">${TITLE}</h3><p class="rpc__when">${ico('calendar')}${x.app} · 7:00 – 10:00 PM</p><p class="rpc__when">${ico('map-pin')}${s.place || 'Band Practice Space'}</p>` +
+      `<h3 class="rpc__t">${TITLE}</h3><p class="rpc__when">${ico('calendar')}${x.app} · 7:00 – 10:00 PM</p><p class="rpc__when">${ico('map-pin')}${esc(s.place) || 'Band Practice Space'}</p>` +
       `<p class="rpc__s">${admin ? 'Created from the poll: the room cost and the songs came along. The poll is closed.' : going ? 'You voted for this date, so you’re already marked as going.' : 'You didn’t vote for this date: Home asks you, I’m in or I can’t.'}</p></article>`;
   }
   /** The poll in the calendar, as the app's PollRow: what it is, its name, the next step on the button. */
@@ -312,10 +314,10 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
         const x = SLOTS[s.locked];
         const where = s.place.trim() || 'Band Practice Space';
         s.place = where;
-        s.notes = [{ t: 'Rehearsal Confirmed!', b: `Rehearsal locked in for ${x.long} at 7:00 PM (${where}).`, ico: 'calendar' }, ...s.notes];
+        s.notes = [{ t: 'Rehearsal Confirmed!', b: `Rehearsal locked in for ${x.long} at 7:00 PM (${esc(where)}).`, ico: 'calendar' }, ...s.notes];
         s.unread = 1;
         freshOnce.add('ok');
-        say(`Rehearsal confirmed · ${x.long}, 7:00 PM · ${where} · the poll closes`);
+        say(`Rehearsal confirmed · ${x.long}, 7:00 PM · ${esc(where)} · the poll closes`);
         render();
         if (next) next.hidden = false;
         if (root) demoComplete(root);
