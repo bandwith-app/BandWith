@@ -100,9 +100,11 @@ vi.mock('@/lib/services/acceptedVersion', () => ({ acceptedView: async () => ({ 
 vi.setConfig({ testTimeout: 120_000 });
 
 import { clientPayments, moneyOverview, parseOverviewRows } from '@/lib/moneyOverview';
+import { pageListeners } from '@/test/pageListeners';
+import { supabase } from '@/lib/supabase';
 import { setActiveCurrency } from '@/lib/currency';
 import { cameInOf, paidGigOf, tellPriceSaved } from '@/lib/paidAmount';
-import { owedCount, keepSaid, setGigPaid, setRestPaid, setKept, setSaidPaid, settleOwed } from '@/lib/services/gigPayment';
+import { GIG_PAID_CHANGED, owedCount, keepSaid, setGigPaid, setRestPaid, setKept, setSaidPaid, settleOwed } from '@/lib/services/gigPayment';
 import { changeGigStatus } from '@/lib/services/gigStatus';
 import { markQuoteBalancePaid } from '@/lib/services/quoteLinks';
 import { newFeeSave, sendFeeSave } from '@/lib/services/eventFees';
@@ -141,10 +143,13 @@ const clientReads = async (): Promise<number | null> => {
   Element.prototype.scrollIntoView = () => undefined;
   vi.stubGlobal('fetch', async (url: string) => ({ ok: true, status: 200, json: async () => (String(url).includes('pdf_keys') ? {} : view) }));
   const every = vi.spyOn(window, 'setInterval').mockReturnValue(0 as never);
+  const close = pageListeners();
   vi.resetModules();
   await import('@/quote');
   await waitFor(() => expect(app.querySelector('[data-step="accept"]')).toBeTruthy());
   const step = app.querySelector('[data-step="deposit"]')?.textContent;
+  // Closed: nothing of it is left to answer when the app comes back to the front.
+  close();
   every.mockRestore();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -509,6 +514,55 @@ describe('the receipt says what the client paid', () => {
     // Only $800 of it, says the admin: that is the price.
     await answer(800);
     expect(await receipt(1000)).toEqual({ 'Agreed total': 800, Paid: 800, 'Balance due': 0 });
+  });
+
+  it('marked by 1.1.0, which records the price: never a receipt for less than the client paid, it is asked once', async () => {
+    for (const [said, now] of [[1000, 1000], [800, 800]] as const) {
+      db.row = { ...db.row, payment_status: 'partial', paid_amount: null, kept_amount: null, internal_notes: null };
+      await deposit(300, 800);
+      db.row = { ...trigger(db.row, { payment_status: 'paid' }), updated_at: `v${++db.notes}` };
+      db.link = { ...db.link, balance_paid_at: '2027-02-01T15:00:00Z' };
+      expect(db.row.paid_amount).toBe(800);
+      expect(await receipt(1000)).toBe('Say how much the client paid first: the receipt says it too.');
+      const ui = await openSheet(1000);
+      expect(within(ui.dialog).getByTestId('balance-gap').textContent).toContain('$1,000 was marked as paid, the price is now $800.');
+      fireEvent.click(within(ui.dialog).getByRole('button', { name: 'Say how much was paid' }));
+      const ask = await screen.findByRole('dialog', { name: 'How much did the client pay?' });
+      fireEvent.click(within(ask).getByRole('radio', { name: said === 800 ? /Its price now/ : /What was marked as paid/ }));
+      fireEvent.click(within(ask).getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(db.row.paid_amount).toBe(said));
+      ui.unmount();
+      expect(await receipt(1000)).toEqual({ 'Agreed total': now, Paid: now, 'Balance due': 0 });
+      const again = await openSheet(1000);
+      if (said === 800) expect(within(again.dialog).queryByTestId('balance-gap')).toBeNull();
+      expect(asks()).toBeNull();
+      again.unmount();
+    }
+  });
+
+  it('no balance was sent, and the money came another way: the gig’s own price, also when it was lowered', async () => {
+    db.deposit = 0;
+    db.row = { ...db.row, fee: 800, deposit_paid: false, deposit_amount: null };
+    db.link = { ...db.link, balance_sent: null, balance_sent_at: null };
+    (await receive(1000)).unmount();
+    expect(db.row.paid_amount).toBe(800);
+  });
+
+  it('a reason for the price, saved from a screen opened before: what was said of the money stays', async () => {
+    await price(500);
+    await answer(500);
+    const { noteStillToCollect } = await import('@/lib/services/gigPayment');
+    const told = vi.fn();
+    window.addEventListener(GIG_PAID_CHANGED, told);
+    await noteStillToCollect('g1', 600);
+    window.removeEventListener(GIG_PAID_CHANGED, told);
+    expect(told).toHaveBeenCalledTimes(1);
+    const lines = db.row.internal_notes as string;
+    const sent = vi.spyOn(supabase, 'rpc');
+    expect((await sendFeeSave('g1', newFeeSave({ members: [] }), { fee: 700, internal_notes: 'Fee vs quote: Cash discount' })).kind).toBe('saved');
+    const saved = (sent.mock.calls.find(([fn]) => fn === 'bw_save_event_fees')![1] as { p_save: Row }).p_save;
+    sent.mockRestore();
+    expect(saved.internal_notes).toBe(`${lines}\nFee vs quote: Cash discount`);
   });
 
   it('a gig with no price, or one on record as nothing: the balance’s own figures', async () => {

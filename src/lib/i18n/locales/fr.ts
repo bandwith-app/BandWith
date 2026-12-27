@@ -9333,6 +9333,7 @@ const dict: Dictionary = {
   "The client accepted {client}. This contract says {quote}.": "Le client a accepté {client}. Ce contrat indique {quote}.",
   "Keep what the client accepted": "Garder ce que le client a accepté",
   "Ask the client about the change": "Demander au client pour le changement",
+  "The client’s page can’t show this change, so you can’t ask them there. If the change matters to them, tell them yourself.": "La page du client ne peut pas montrer ce changement, tu ne peux donc pas lui demander là. Si le changement le concerne, dis-le-lui toi-même.",
   "The client didn’t accept on their page, so you can’t ask them there. If the change matters to them, tell them yourself.": "Le client n’a pas accepté sur sa page, tu ne peux donc pas lui demander là. Si le changement le concerne, dis-le-lui toi-même.",
   "The client’s link is turned off, so you can’t ask them there. If the change matters to them, tell them yourself.": "Le lien du client est désactivé, tu ne peux donc pas lui demander là. Si le changement le concerne, dis-le-lui toi-même.",
   "Save anyway": "Enregistrer quand même",
