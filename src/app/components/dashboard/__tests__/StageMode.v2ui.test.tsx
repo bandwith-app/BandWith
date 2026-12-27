@@ -262,13 +262,17 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
   });
 
   it('offline shows on the live screen: Offline, via Bluetooth, or the saved pack\'s time', () => {
-    stage(live({ connected: false }).controls);
+    stage(live({ connected: false, isLeader: true }).controls);
+    expect(document.querySelector('[data-v2-strip] [data-v2-offline]')).toHaveTextContent(/^Offline$/);
+    cleanup();
+    // On my own: nobody to follow, so nothing is lost.
+    stage(live({ connected: false, followMode: 'own', following: false }).controls);
     expect(document.querySelector('[data-v2-strip] [data-v2-offline]')).toHaveTextContent(/^Offline$/);
     cleanup();
     stage(live({ connected: false, bluetooth: 'connected' }).controls);
     expect(document.querySelector('[data-v2-offline]')).toHaveTextContent('Offline · band via Bluetooth');
     cleanup();
-    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false, bluetooth: 'connected' }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
     expect(document.querySelector('[data-v2-offline]')?.textContent).toMatch(/^Offline · content from /);
     cleanup();
     // Wide: in the title row.
@@ -306,6 +310,58 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(document.querySelector('[data-ble-notice-place]')).toBeNull();
   });
 
+  it('a member with no signal and no Bluetooth link: said at once in the line of who leads, on the same song', () => {
+    const view = (over: Partial<StageLiveControls>) => (
+      <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ leaderName: 'Marcus', bluetooth: 'searching', fixBluetooth: vi.fn(), ...over }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />
+    );
+    const status = () => document.querySelector('[data-v2-status]')!.textContent;
+    const { rerender } = render(view({}));
+    // (The pack's time stays the word for who still follows.)
+    act(() => reportNetworkStatus(false));
+    expect(status()).toBe('Offline · not following');
+    rerender(view({ bluetooth: 'outdated' }));
+    expect(status()).toBe('Offline · not following');
+    rerender(view({ bluetooth: 'bt-off' }));
+    expect(status()).toBe('Offline · not following');
+    expect(screen.queryByTestId('stage-ble-notice')).toBeNull();
+    // Why, and what to do, is one tap away, whole.
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    expect(within(screen.getByRole('dialog', { name: 'Options' })).getByTestId('stage-ble-notice')).toHaveTextContent('Bluetooth is off');
+    // Linked, in any of its states: the band is followed.
+    rerender(view({ bluetooth: 'connected' }));
+    expect(status()).not.toMatch(/not following/);
+    rerender(view({ bluetooth: 'old-leader' }));
+    expect(status()).not.toMatch(/not following/);
+    // The leader leads: never "not following".
+    rerender(view({ isLeader: true, bluetooth: 'searching' }));
+    expect(status()).not.toMatch(/not following/);
+  });
+
+  it('a longer Bluetooth sentence, or one with a button, waits for the next song; the button\'s line keeps its height', () => {
+    const view = (over: Partial<StageLiveControls>) => (
+      <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false, bluetooth: 'searching', fixBluetooth: vi.fn(), ...over }).controls} onClose={onClose} />
+    );
+    const line = () => screen.queryByTestId('stage-ble-notice');
+    const place = () => document.querySelector('[data-ble-notice-place]');
+    const { rerender } = render(view({}));
+    expect(line()).toHaveTextContent('Not connected: ask the leader to open Live');
+    rerender(view({ bluetooth: 'outdated' }));
+    expect(line()).toBeNull();
+    expect(place()).toHaveClass('invisible');
+    rerender(view({ bluetooth: 'outdated', index: 1 }));
+    expect(line()).toHaveTextContent('This device and the leader have different setlists');
+    // Its place stays as tall as it was.
+    rerender(view({ bluetooth: 'connected', index: 1 }));
+    expect(line()).toHaveTextContent("Connected to the leader's phone");
+    expect(place()).toHaveTextContent('This device and the leader have different setlists');
+    // One with a button: the place holds the button's height too.
+    rerender(view({ bluetooth: 'denied', index: 0 }));
+    expect(within(line()!).getByRole('button', { name: 'Allow' })).toBeTruthy();
+    rerender(view({ bluetooth: 'connected', index: 0 }));
+    expect(place()!.querySelector('.min-h-11')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
+  });
+
   it('Bluetooth not allowed: asked at once, while Live opens on the first song', () => {
     const view = (bluetooth: StageLiveControls['bluetooth']) => (
       <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ bluetooth, fixBluetooth: vi.fn() }).controls} onClose={onClose} />
@@ -318,7 +374,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
 
   it('beside a wide title, whatever is said about the signal wraps in the room it always has', () => {
     size(1194, 834);
-    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false, bluetooth: 'connected' }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
     const status = document.querySelector('[data-v2-title-row] [data-v2-status]')!;
     const words = within(status as HTMLElement).getByText(/^Offline · content from /);
     // Its words never decide the width (the e2e test measures it); they are never cut.
@@ -330,7 +386,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
   it('no signal when Live opens: the app\'s bar says where the songs come from, Live only that it is offline', () => {
     const offline = () => document.querySelector('[data-v2-offline]')?.textContent;
     reportNetworkStatus(false);
-    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false, isLeader: true }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
     expect(offline()).toBe('Offline');
     cleanup();
     // The leader, before the live channel noticed: not "Leading".

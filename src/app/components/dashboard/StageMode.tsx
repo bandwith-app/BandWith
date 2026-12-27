@@ -64,7 +64,7 @@ import { countInAgain } from './countInRoom';
 import { useKeepAwake } from '@/lib/posture';
 import type { StageSaveState } from '@/app/components/event/useStageLive';
 import type { StageBleStatus } from '@/app/components/event/useStageBle';
-import { followLabel } from '@/lib/stageBleNotice';
+import { bleLinked, followLabel } from '@/lib/stageBleNotice';
 import { StagePeekPill } from './StagePeek';
 import { StageBleNoticeLine } from '@/app/components/event/StageBleNoticeLine';
 import type { LiveKind } from '@/lib/liveMode';
@@ -855,15 +855,19 @@ export const StageMode: React.FC<StageModeProps> = ({
     ((!!regia?.on && regia.status === 'playing' && regia.loadedId === currentSong.id) || (!!regia?.nowPlaying?.state.playing && regia.nowPlaying.state.songId === currentSong.id));
   // Live v2: the old header (with its Offline tag) is gone; the strip / title row say it. Where the songs
   // come from only while the app's bar isn't up (it says it, C-13); never "Leading" with no signal.
+  // First of all, that the leader's moves don't arrive: the song would stay on screen while the band goes on.
+  const bandCut = !!live && !(live.connected && !appOffline);
   const v2Offline = !live?.v2
     ? null
-    : offlineFrom && !barUp
-      ? t('Offline · content from {time}', { time: packSavedLabel(offlineFrom, t) })
-      : live.connected && !appOffline
-        ? null
-        : live.bluetooth === 'leading' || live.bluetooth === 'connected'
-          ? t('Offline · band via Bluetooth')
-          : t('Offline');
+    : bandCut && !live.isLeader && live.followMode !== 'own' && !bleLinked(live.bluetooth)
+      ? t('Offline · not following')
+      : offlineFrom && !barUp
+        ? t('Offline · content from {time}', { time: packSavedLabel(offlineFrom, t) })
+        : !bandCut
+          ? null
+          : live.bluetooth === 'leading' || bleLinked(live.bluetooth)
+            ? t('Offline · band via Bluetooth')
+            : t('Offline');
   // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo.
   const v2Key = keyHere ? transposeKey(keyHere, myShift) : null;
   const spokenKey = useSetKeySpoken();
@@ -1822,7 +1826,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           {live && songs.length > 0 && (
             <StageBleNoticeLine
               className="shrink-0 pb-2"
-              hold={showLyrics && !!lyricsSong}
+              hold={v2Song}
               status={live.bluetooth}
               online={live.connected && !appOffline}
               isLeader={live.isLeader}
@@ -1960,7 +1964,8 @@ export const StageMode: React.FC<StageModeProps> = ({
                   size={{ value: lyricsSize.size, min: lyricsSize.min, max: lyricsSize.max, step: lyricsSize.step }}
                   transpose={lyricsHasChordsAny ? { semitones: myShift, set: setMyShift, label: v2Key ? accidentals(v2Key) : null, by: v2Key ? setShift(v2Key, printedKey) : myShift } : null}
                   follow={follow}
-                  connection={{ internet: !!live?.connected && !appOffline, bluetooth: live?.bluetooth === 'leading' || live?.bluetooth === 'connected' }}
+                  connection={{ internet: !!live?.connected && !appOffline, bluetooth: live?.bluetooth === 'leading' || bleLinked(live?.bluetooth) }}
+                  connectionSays={live && <StageBleNoticeLine className="py-2" status={live.bluetooth} online={live.connected && !appOffline} isLeader={live.isLeader} followers={live.bluetoothFollowers} unsigned={live.bluetoothUnsigned} onFix={live.fixBluetooth} accentColor={accentColor} />}
                   onClick={click ? () => {
                     setOptionsOpen(false);
                     pressClick();

@@ -30,9 +30,9 @@ export const onStageSong = subscribe;
 export const useStageSong = (): string | null => useSyncExternalStore(subscribe, () => showing, () => null);
 
 /** The value as it was when this song came on screen; outside Live, the value itself. */
-export function useHeldForSong(value: boolean): boolean {
+export function useHeldForSong<V extends boolean | string>(value: V): V {
   const key = useSyncExternalStore(subscribe, () => showing, () => null);
-  const [held, setHeld] = useState({ key, value });
+  const [held, setHeld] = useState<{ key: string | null; value: V }>({ key, value });
   if (held.key !== key || (key === null && held.value !== value)) {
     setHeld({ key, value });
     return value;
