@@ -372,15 +372,34 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   );
 
   const quietRow = <QuietLiveRow regia={regia} started={active || !!sync?.songId} />;
+  const err = regia.error;
+  const briefError =
+    err?.kind === 'insert' ? t('Not added') : err?.kind === 'changed' ? t('Pick it again') : err?.kind === 'no-audio' ? t('No recording') : err?.kind === 'load' && err.reason === 'slow' ? t('Slow download') : t('Can’t be played');
   const noticeSays: RegiaSays | null = at.silent
     ? silencedSays(t, weak)
     : notice
-    ? { alert: true, brief: regia.error?.kind === 'insert' ? t('Not added') : regia.error?.kind === 'changed' ? t('Pick it again') : t('Can’t be played'), full: notice, short: regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: regia.error.title }) : notice }
+    ? { alert: true, brief: briefError, full: notice, short: regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: regia.error.title }) : notice }
     : null;
   const outSays = regia.outputWarning ? outputSays(regia.outputWarning, t) : null;
   // While something plays, where it sounds comes first (as on the card), and always before a pick not added; no sound at all, that.
   const outFirst = !at.silent && (regia.status === 'playing' || regia.status === 'loading' || regia.error?.kind === 'insert' || regia.error?.kind === 'changed');
-  const says = (outFirst ? [outSays, noticeSays] : [noticeSays, outSays]).filter((m): m is RegiaSays => !!m);
+  const previousText = !noticeSays && at.loaded && regia.previous ? previousRecordingText(regia.previous, t, regia.previousHeld) : null;
+  // Where the lines are short, this too is one of them, with its button in the sheet.
+  const previousSays: RegiaSays | null = tight && previousText
+    ? {
+        status: true,
+        brief: t('Previous recording'),
+        short: previousText,
+        full: previousText,
+        row: regia.previousHeld && (
+          <div className="flex flex-col items-start gap-3">
+            {previousText}
+            <RegiaPlayPrevious regia={regia} onPlay={() => setSheet(null)} />
+          </div>
+        ),
+      }
+    : null;
+  const says = [...(outFirst ? [outSays, noticeSays] : [noticeSays, outSays]), previousSays].filter((m): m is RegiaSays => !!m);
   const openSays = () => setSheet('says');
   const sheetUp = sheet && (
     <RegiaSheet
@@ -415,12 +434,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   // (Short of room, it scrolls: the bar is never pushed off the screen.)
   const noticeLine = (
     <div className="flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain empty:hidden">
-      {says.length === 0 ? quietRow : !tight && <RegiaMessages says={says} small={small} onOpen={openSays} accent={accent} />}
-      {regia.error?.kind === 'load' && regia.error.reason === 'slow' && noticeSays && !(small && says.length > 1) && <RegiaTryAgain regia={regia} />}
-      {!noticeSays && at.loaded && regia.previous && (
+      {!noticeSays && !outSays ? quietRow : !tight && <RegiaMessages says={says} small={small} onOpen={openSays} accent={accent} />}
+      {!tight && regia.error?.kind === 'load' && regia.error.reason === 'slow' && noticeSays && !(small && says.length > 1) && <RegiaTryAgain regia={regia} />}
+      {!tight && previousText && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p role="status" className="flex-[1_1_12rem] min-w-0 bw-body-sm text-white/80">
-            {previousRecordingText(regia.previous, t, regia.previousHeld)}
+            {previousText}
           </p>
           {regia.previousHeld && <RegiaPlayPrevious regia={regia} />}
         </div>

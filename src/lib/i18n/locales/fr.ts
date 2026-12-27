@@ -5516,6 +5516,7 @@ const dict: Dictionary = {
   "The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.": "Le son passe par Bluetooth : il arrive en retard et peut couper. Utilise un câble vers la console.",
   "Plug in the mixer": "Branche la console",
   "Use a cable": "Prends un câble",
+  "Slow download": "Chargement lent",
   "Weak signal": "Signal faible",
   "Can’t be played": "Ne joue pas",
   "Not added": "Pas ajouté",

@@ -184,6 +184,34 @@ describe('Live and the stage manager’s screen are one stage', () => {
     expect(screen.getAllByRole('dialog', { name: 'Stage manager' }).pop()).toHaveTextContent('The sound is coming from this device’s speaker. Plug in the cable to the mixer.');
   });
 
+  // Whatever comes while someone reads halfway down: under the song, never at the top of what scrolls.
+  it.each([
+    ['a song with no recording', { status: 'ready', error: { kind: 'no-audio', title: 'Low Tide in Red Hook' } }, 'No recording', '“Low Tide in Red Hook” has no audio: the band plays it live.', null, null],
+    ['a slow download', { status: 'ready', error: { kind: 'load', reason: 'slow', title: 'Low Tide in Red Hook' } }, 'Slow download', '“Low Tide in Red Hook” can’t be played.', 'Try again', 'tryAgain'],
+    ['the previous recording plays', { status: 'playing', loadedId: 'r2', previous: 'slow' }, 'Previous recording', 'Playing the previous recording. The new one isn’t loading.', null, null],
+    ['the previous recording waits', { status: 'ready', loadedId: 'r2', previous: 'offline', previousHeld: true }, 'Previous recording', 'Only the previous recording is here: it doesn’t start with the count.', 'Play it by hand', 'toggle'],
+  ])('a small phone at 200%%, %s: a short line under the words, the rest and its button a tap away', (_, now, brief, whole, button, does) => {
+    Object.assign(window, { innerWidth: 320, innerHeight: 568 });
+    size.scale = 2;
+    localStorage.setItem('bw-regia-full-v1', '1');
+    const it = { ...regia, tryAgain: vi.fn(), toggle: vi.fn(), ...now } as unknown as StageRegia;
+    render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={live} regia={it} onClose={vi.fn()} />);
+    const root = document.querySelector<HTMLElement>('[data-regia-full]')!;
+    const song = root.querySelector<HTMLElement>('[data-regia-song]')!;
+    const line = within(song.nextElementSibling as HTMLElement).getByRole('button');
+    expect(line).toHaveTextContent(new RegExp(`^${brief}$`));
+    expect(within(song).queryByRole('button', { name: /Try again|Play it by hand/ })).toBeNull();
+    expect(song).not.toHaveTextContent(/previous recording/i);
+    fireEvent.click(line);
+    const sheet = () => screen.getAllByRole('dialog', { name: 'Stage manager' }).pop()!;
+    expect(sheet()).not.toBe(root);
+    expect(sheet()).toHaveTextContent(whole);
+    if (!button) return void expect(within(sheet()).queryByRole('button', { name: /Try again|Play it by hand/ })).toBeNull();
+    fireEvent.click(within(sheet()).getByRole('button', { name: button }));
+    expect(it[does as 'toggle']).toHaveBeenCalledOnce();
+    expect(sheet()).toBe(root);
+  });
+
   // The Duo as a laptop and as a book, seen Dec 27: "SUPERSTITIO / N" beside a wide button.
   it('the way back never takes the name’s room: beside it, where it is narrow, the arrow alone', () => {
     Object.assign(window, { innerWidth: 1180, innerHeight: 820 });

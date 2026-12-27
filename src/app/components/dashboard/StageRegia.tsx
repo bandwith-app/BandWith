@@ -16,6 +16,7 @@ import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { QuietLiveRow, useQuietReminder, useQuietSays } from './QuietLive';
 import { intoMixer } from '@/lib/quietLive';
+import { NoMatch } from './NoMatch'; // The shared one once it is here: from '@/app/components/ui/EmptyState'.
 import { OPTIONS_ROW, OptionsSwitch, OptionsWords } from './StageV2';
 import { useNoStrayTaps } from './useNoStrayTaps';
 
@@ -783,7 +784,7 @@ export const RegiaTryAgain: React.FC<{ regia: StageRegia }> = ({ regia }) => {
 };
 
 /** Only the song's previous recording is here, and the count doesn't start it: by hand, when the stage manager wants it. */
-export const RegiaPlayPrevious: React.FC<{ regia: StageRegia }> = ({ regia }) => {
+export const RegiaPlayPrevious: React.FC<{ regia: StageRegia; onPlay?: () => void }> = ({ regia, onPlay }) => {
   const t = useT();
   return (
     <button
@@ -791,6 +792,7 @@ export const RegiaPlayPrevious: React.FC<{ regia: StageRegia }> = ({ regia }) =>
       onClick={() => {
         haptic.medium();
         void regia.toggle();
+        onPlay?.();
       }}
       className="shrink-0 min-h-11 px-4 rounded-full border border-white/30 text-white bw-label-xs"
     >
@@ -922,7 +924,7 @@ export const RegiaSheet: React.FC<{ says?: RegiaSays[]; failed?: { title: string
         <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4">
           {says.map((m) => (
             <li key={m.full} className="py-3 border-b border-white/15 last:border-b-0 bw-body-md text-white [overflow-wrap:anywhere]">
-              {m.row ?? m.full}
+              {m.row || m.full}
             </li>
           ))}
           {failed.map((f) => (
@@ -964,8 +966,9 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
     setFailed(false);
     void getSongs(bandId, { columns: 'list', status: ['ready', 'learning'] }).then(({ data, error }) => {
       if (cancelled) return;
-      if (error) setFailed(true);
-      setSongs(data ?? []);
+      setFailed(!!error);
+      // Not read is not an empty list: opened again, it loads again.
+      setSongs(error ? null : data ?? []);
     });
     return () => {
       cancelled = true;
@@ -1007,15 +1010,16 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
             className="flex-1 min-w-0 bg-transparent text-white bw-body-md outline-none placeholder:text-white/40"
           />
         </label>
-        <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4">
-          {songs === null ? (
-            <li className="bw-body-md text-white/70 py-3">…</li>
-          ) : failed ? (
-            <li className="bw-body-md text-white/70 py-3">{t('Offline: the songs couldn’t be loaded.')}</li>
-          ) : list.length === 0 ? (
-            <li className="bw-body-md text-white/70 py-3">{t('No songs found')}</li>
-          ) : (
-            list.map((s) => (
+        <NoMatch
+          read={!!songs && !failed}
+          when={list.length === 0}
+          unread={<p role="status" className="bw-body-md text-white/70 py-3">{failed ? t('Offline: the songs couldn’t be loaded.') : t('Loading')}</p>}
+        >
+          <p className="bw-body-md text-white/70 py-3">{t('No songs found')}</p>
+        </NoMatch>
+        {list.length > 0 && (
+          <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4">
+            {list.map((s) => (
               <li key={s.id} className="border-b border-white/15 last:border-b-0">
                 <button
                   type="button"
@@ -1031,9 +1035,9 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
                   </span>
                 </button>
               </li>
-            ))
-          )}
-        </ul>
+            ))}
+          </ul>
+        )}
       </div>
     </div>,
     document.body,

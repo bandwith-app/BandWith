@@ -5514,6 +5514,7 @@ const dict: Dictionary = {
   "No audio": "Sin audio",
   "Plug in the mixer": "Conecta la mesa",
   "Use a cable": "Usa un cable",
+  "Slow download": "Descarga lenta",
   "Weak signal": "Señal débil",
   "Can’t be played": "No suena",
   "Not added": "No añadida",
