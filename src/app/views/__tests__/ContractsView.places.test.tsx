@@ -90,6 +90,21 @@ describe('two columns: the paper whose turn it is stands beside the list (owner,
   });
 });
 
+it('folded while its form is being written in: the same field, with the focus and the words', async () => {
+  docs = [doc('d', 'Rooftop agreement', {})];
+  shell.now = 'top';
+  const view = render(<ContractsView onBack={() => {}} bandId="b-1" />);
+  fireEvent.click(await screen.findByRole('heading', { level: 3, name: 'Rooftop agreement' }));
+  fireEvent.click(within(await screen.findByTestId('doc-detail')).getByRole('button', { name: /^Edit/ }));
+  const title = within(await screen.findByTestId('contract-form')).getByDisplayValue<HTMLInputElement>('Rooftop agreement');
+  title.focus();
+  fireEvent.change(title, { target: { value: 'Pier agreement' } });
+  shell.now = null;
+  view.rerender(<ContractsView onBack={() => {}} bandId="b-1" />);
+  expect(document.activeElement).toBe(title);
+  expect(title.value).toBe('Pier agreement');
+});
+
 describe('upright, the list behind a paper being made or edited is dimmed, as Repertoire’s is', () => {
   const page = document as unknown as { elementFromPoint?: () => Element | null };
   beforeEach(() => void (page.elementFromPoint = () => null));
@@ -98,8 +113,8 @@ describe('upright, the list behind a paper being made or edited is dimmed, as Re
     delete page.elementFromPoint;
   });
   const scrim = () => document.querySelector<HTMLElement>('.bw-hub-scrim');
-  const draw = async () => {
-    docs = [doc('d', 'Rooftop agreement', {})];
+  const draw = async (list = [doc('d', 'Rooftop agreement', {})]) => {
+    docs = list;
     shell.now = 'top';
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     await screen.findByRole('heading', { level: 3, name: 'Rooftop agreement' });
@@ -127,6 +142,31 @@ describe('upright, the list behind a paper being made or edited is dimmed, as Re
     expect(await screen.findByRole('button', { name: /^Discard/ })).toBeTruthy();
     expect(screen.getByTestId('contract-form').contains(title)).toBe(true);
     expect((title as HTMLInputElement).value).toBe('Pier agreement');
+  });
+
+  it('a tap on the other tab goes there at once; with something written, once it is discarded', async () => {
+    await draw([doc('d', 'Rooftop agreement', {}), doc('r', 'Stage rider', { type: 'rider' })]);
+    const tab = (name: RegExp) => screen.getByRole('tab', { name, hidden: true });
+    const tap = (name: RegExp) => {
+      page.elementFromPoint = () => tab(name);
+      fireEvent.click(scrim()!);
+    };
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Rooftop agreement' }));
+    await waitFor(() => expect(scrim()).toBeTruthy());
+    tap(/^Riders/);
+    await waitFor(() => expect(tab(/^Riders/).getAttribute('aria-selected')).toBe('true'));
+    await waitFor(() => expect(scrim()).toBeNull());
+
+    fireEvent.click(tab(/^All/));
+    fireEvent.click(await screen.findByRole('heading', { level: 3, name: 'Rooftop agreement' }));
+    fireEvent.click(within(await screen.findByTestId('doc-detail')).getByRole('button', { name: /^Edit/ }));
+    fireEvent.change(within(await screen.findByTestId('contract-form')).getByDisplayValue('Rooftop agreement'), { target: { value: 'Pier agreement' } });
+    tap(/^Riders/);
+    const discard = await screen.findByRole('button', { name: /^Discard/ });
+    expect(tab(/^Riders/).getAttribute('aria-selected')).toBe('false');
+    fireEvent.click(discard);
+    await waitFor(() => expect(tab(/^Riders/).getAttribute('aria-selected')).toBe('true'));
+    await waitFor(() => expect(screen.queryByTestId('contract-form')).toBeNull());
   });
 
   it('written in: a tap over a row’s Send, seen through the dimming, never sends', async () => {

@@ -92,6 +92,7 @@ export const NextGigGear: React.FC<{
       type="button"
       onClick={() => onOpenGig?.(gig.id)}
       disabled={!onOpenGig}
+      data-hub-row
       className="w-full flex items-start justify-between gap-3 text-left rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {/* The gig as on Home and in Calendar: its day in dots, then its name. */}

@@ -10,7 +10,7 @@ import { NextGigGear } from '../NextGigGear';
 import type { InventoryItem } from '@/lib/services/inventory';
 
 const item = (id: string, name: string) => ({ id, name, status: 'maintenance', owner_id: null, location: null }) as unknown as InventoryItem;
-const show = (linked: string[], display?: HTMLElement) =>
+const show = (linked: string[], display?: HTMLElement, more?: Partial<React.ComponentProps<typeof NextGigGear>>) =>
   render(
     <NextGigGear
       bandId="b1"
@@ -26,6 +26,7 @@ const show = (linked: string[], display?: HTMLElement) =>
       ownerName={() => ''}
       onOpenItem={() => {}}
       display={display}
+      {...more}
     />,
   );
 afterEach(cleanup);
@@ -43,6 +44,11 @@ describe('Next gig', () => {
     show([]);
     expect(screen.queryByRole('group', { name: 'Fix before this gig' })).toBeNull();
     expect(within(screen.getByRole('region', { name: 'Broken or missing' })).getAllByRole('button')).toHaveLength(2);
+  });
+  it('the gig, the coming ones and what is broken are rows: with an item open upright, one tap on the dimmed list opens them', () => {
+    show(['i1'], undefined, { onOpenGig: () => {}, gigs: [{ id: 'g1', title: 'Winter Gala', date: '2099-01-10' }, { id: 'g2', title: 'Pier Party', date: '2099-01-17' }] as never });
+    const rows = [...document.querySelectorAll('[data-hub-row]')].map((x) => x.textContent);
+    for (const name of ['Winter Gala', 'Pier Party', 'Bass amp', 'Spare mic']) expect(rows.some((x) => x?.includes(name)), name).toBe(true);
   });
   it('iPhone Duo as a laptop: the gig’s name goes up on the Display, once', () => {
     const display = document.body.appendChild(document.createElement('div'));

@@ -2611,7 +2611,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
           {docList}
         </HubLayout>
         {docDetail}
-        {docOverlays}
+        <React.Fragment key="over">{docOverlays}</React.Fragment>
       </>
     );
   }
@@ -2621,6 +2621,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   );
 
   return (
+    <>
     <motion.div
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
@@ -2674,8 +2675,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         </div>
       )}
 
-      {docOverlays}
     </motion.div>
+    {/* The form is the same one with two columns and without: folded while typing, it keeps the field and the keyboard. */}
+    <React.Fragment key="over">{docOverlays}</React.Fragment>
+    </>
   );
 };
 

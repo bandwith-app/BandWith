@@ -12,6 +12,7 @@ afterEach(() => {
 it('rows, tabs and the menu; not the buttons of a row, nor New', () => {
   render(
     <>
+      <div className="bw-hub-shell"><button role="tab" aria-selected="false">Kits</button><button role="tab" aria-selected="true">Items</button><button>Category</button></div>
       <div className="bw-hub-list">
         <button role="tab" aria-selected="false">Riders</button>
         <button role="tab" aria-selected="true">Contracts</button>
@@ -31,5 +32,7 @@ it('rows, tabs and the menu; not the buttons of a row, nor New', () => {
     return elementUnderScrim(screen.getByTestId('scrim'), 1, 1)?.textContent ?? null;
   };
   expect(['Riders', 'Another', 'Calendar'].map(under)).toEqual(['Riders', 'Another', 'Calendar']);
+  // The hub's own tabs are in its head, over the list.
+  expect(['Kits', 'Items', 'Category'].map(under)).toEqual(['Kits', null, null]);
   expect(['Contracts', 'Open one', 'Send', 'Mark as signed', '…', 'New contract'].map(under)).toEqual([null, null, null, null, null, null]);
 });

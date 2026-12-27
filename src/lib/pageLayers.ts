@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { drawnOnTop, fillsWindow, isTextEntry, trapPage, trapsItself } from './focusTrap';
+import { drawnOnTop, drawnOver, fillsWindow, heightOf, isTextEntry, trapPage, trapsItself } from './focusTrap';
 
 /**
  * Full pages that open over another (2.0): an event, New rehearsal, a hub, a song. They cover
@@ -43,13 +43,7 @@ const coversPage = (o: HTMLElement, el: HTMLElement): boolean =>
   o.offsetTop <= el.offsetTop + 1 &&
   o.offsetLeft + o.offsetWidth >= el.offsetLeft + el.offsetWidth - 1 &&
   o.offsetTop + o.offsetHeight >= el.offsetTop + el.offsetHeight - 1 &&
-  over(o, el);
-const heightOf = (el: HTMLElement): number => Number.parseInt(getComputedStyle(el).zIndex, 10) || 0;
-/** By the order they are drawn in: their z-index, then the later one. (Both stand on <body>.) */
-const over = (o: HTMLElement, el: HTMLElement): boolean => {
-  const [a, b] = [heightOf(o), heightOf(el)];
-  return a !== b ? a > b : !!(el.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING);
-};
+  drawnOver(o, el);
 
 function give(el: HTMLElement, held: Held, name: string, value: string | null) {
   if (value === null) {

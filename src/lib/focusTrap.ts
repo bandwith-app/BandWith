@@ -140,6 +140,12 @@ const includedFor = (root: HTMLElement): HTMLElement[] => {
 };
 /** By where it is laid out: a page still sliding in fills it too. */
 export const fillsWindow = (el: HTMLElement): boolean => el.offsetLeft <= 1 && el.offsetTop <= 1 && el.offsetWidth >= window.innerWidth - 2 && el.offsetHeight >= window.innerHeight - 2;
+export const heightOf = (el: HTMLElement): number => Number.parseInt(getComputedStyle(el).zIndex, 10) || 0;
+/** By the order they are drawn in: their z-index, then the later one. (Both stand on <body>.) */
+export const drawnOver = (o: HTMLElement, el: HTMLElement): boolean => {
+  const [a, b] = [heightOf(o), heightOf(el)];
+  return a !== b ? a > b : !!(el.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING);
+};
 /** A page open in a full page's other half (tablet, computer): a contract's gigs beside the contracts. */
 const BESIDE = '.bw-pane-detail';
 /** What a page can have over it: the menu (tablet, computer), the player, a message with its Undo. */
@@ -570,12 +576,18 @@ export function trapPage(el: HTMLElement, opener: HTMLElement | null): (closed: 
   if (found) stack.splice(stack.indexOf(found), 1);
   const layer: Layer = { el, opener: found?.opener ?? opener, auto: false, page: true, seq: seqFor(el) };
   let i = stack.length;
-  while (i > 0 && (el.contains(stack[i - 1].el) || !above(el, stack[i - 1].el))) i--;
+  // Drawn under it by its z-index: under it too while that one is still coming up (a sheet, as the Duo is folded).
+  const under = (other: HTMLElement) => {
+    const [mine, theirs] = [zOf(el), zOf(other)];
+    return mine !== null && theirs !== null && mine < theirs;
+  };
+  while (i > 0 && (el.contains(stack[i - 1].el) || under(stack[i - 1].el) || !above(el, stack[i - 1].el))) i--;
   stack.splice(i, 0, layer);
   start();
   // In the page beside it (a song open over its setlist, as the tablet turns): the focus is where it should be.
-  // One as large as the window is what `el` opened over, still in sight while `el` slides in.
-  const isBeside = Array.from(document.querySelectorAll<HTMLElement>(BESIDE)).some((p) => !p.contains(el) && p.contains(document.activeElement) && !fillsWindow(p) && drawnOnTop(p));
+  // One as large as the window and drawn under `el` is what `el` opened over, still in sight while `el` slides in;
+  // one drawn over it was beside it until now (the Duo folded, a window made narrow), its field still typed in.
+  const isBeside = Array.from(document.querySelectorAll<HTMLElement>(BESIDE)).some((p) => !p.contains(el) && p.contains(document.activeElement) && (!fillsWindow(p) || drawnOver(p, el)) && drawnOnTop(p));
   if (topLayer() === layer && !el.contains(document.activeElement) && !isBeside) {
     if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     el.focus({ preventScroll: true });
