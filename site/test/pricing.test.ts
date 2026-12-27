@@ -56,17 +56,17 @@ describe('pricing page', () => {
     for (const r of rows) expect(r.children).toHaveLength(4);
   });
 
-  it('every card has its button: Free starts, the paid plans show theirs off until January', () => {
+  it('every card has its button: Free starts, the paid plans show theirs off, with the day', () => {
     expect(doc.querySelector('#free .plan__act a')?.getAttribute('href')).toContain('src=site-pricing');
     for (const id of ['pro', 'bandleader']) {
       expect(doc.querySelector(`#${id} .plan__act a`), 'no link to buy on the site').toBeNull();
       const btn = doc.querySelector(`#${id} .plan__act button`);
       expect(btn?.getAttribute('aria-disabled')).toBe('true');
-      expect(btn?.textContent?.trim()).toBe('Available in January');
+      expect(btn?.textContent?.trim()).toBe('From January 1, 2027');
       const help = doc.querySelector(`#${id} .plan__soon`);
       expect(help?.id && btn?.getAttribute('aria-describedby')).toBe(help?.id);
-      expect(help?.textContent).toMatch(/turns it on in the app from January/);
-      expect(help?.textContent).toMatch(/free until then/i);
+      expect(help?.textContent).toMatch(/turns it on in the app, from January 1, 2027/);
+      expect(help?.textContent).toMatch(/The Free plan needs nothing/);
     }
     expect(doc.body.textContent).not.toMatch(/Chosen in the app/);
   });
@@ -168,14 +168,14 @@ describe('pricing page: founding bands', () => {
     expect(found?.querySelectorAll('input')).toHaveLength(0);
   });
 
-  it('the head note: paid plans in January, the free months for the bands created by whoever signs up before, as in the Terms (owner, 12-23)', () => {
+  it('the head note: paid plans from January 1, the free months for the bands created by whoever signed up before, as in the Terms (owner, 12-23)', () => {
     expect(doc.querySelector('.prhead__note')?.textContent).toBe(
-      `Start free, no card. Paid plans start in January. Sign up before they do and every band you create gets Pro free until March 31, 2027.`,
+      `Start free, no card. Paid plans from January 1, 2027. With an account made before that day, every band you create has Pro free until March 31, 2027.`,
     );
   });
 
   it('says who qualifies and the three steps', () => {
-    expect(found?.textContent).toMatch(/at least one rehearsal or gig before paid plans start/);
+    expect(found?.textContent).toMatch(/at least one rehearsal or gig before January 1, 2027/);
     expect(found?.textContent).toMatch(/No minimum number of members/);
     const steps = [...(found?.querySelectorAll('.prfound__steps > li') ?? [])].map((li) => li.textContent);
     expect(steps).toHaveLength(3);

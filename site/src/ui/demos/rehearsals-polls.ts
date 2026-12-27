@@ -7,8 +7,6 @@
  * going, the others answer (rehearsalPolls.ts).
  */
 
-import { deviceOf } from '../../core/device';
-import { platformLink } from '../../core/platformLink';
 import { demoComplete } from '../../core/track';
 import { LANG } from '../../i18n/runtime';
 import { clock12 } from '../../core/time';
@@ -68,14 +66,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
   const saraEl = root.querySelector<HTMLElement>('[data-rp-phone="sara"]');
   const leoEl = root.querySelector<HTMLElement>('[data-rp-phone="leo"]');
   if (!floor || !saraEl || !leoEl) return;
-  // The way on after the date is locked in: this device's beta, or the web sign-up, in the page's language.
   const next = root.querySelector<HTMLElement>('[data-rp-next]');
-  const go = root.querySelector<HTMLAnchorElement>('[data-rp-go]');
-  if (go) {
-    const link = platformLink(deviceOf(navigator.userAgent, navigator.maxTouchPoints || 0), LANG, 'site-poll');
-    go.href = link.href;
-    go.dataset.platform = link.platform;
-  }
   const saraHome = saraEl.querySelector<HTMLElement>('[data-rp-home]')!;
   const leoHome = leoEl.querySelector<HTMLElement>('[data-rp-home]')!;
   const sheet = saraEl.querySelector<HTMLElement>('[data-rp-sheet]')!;

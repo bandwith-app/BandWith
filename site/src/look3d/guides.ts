@@ -8,6 +8,8 @@ const PADS = {
   'compare-bandhelper': [['', '@cal'], ['Quote', 'Sent'], ['', '@people'], ['Live', 'Valerie', '~My Girl', '~Sir Duke'], ['', '@mic'], ['Tempo', '104'], ['', '@cash'], ['', '@ck']],
   'split-band-pay': [['Leo', '$396'], ['Sara', '$396'], ['Nico', '$396'], ['After the show', 'Leo paid', 'Sara paid', 'Nico paid', '~Tom', '~Lena'], ['Tom', '$396'], ['Lena', '$396'], ['', '@cash'], ['PAID', '3']],
   'stage-plot-maker': [['Drums', '4 ch'], ['Bass', 'DI'], ['Keys', 'L/R'], ['Input list', 'Kick', 'Snare', 'OH L', '~OH R', '~Bass'], ['Lead vox', 'Beta 58'], ['Wedge', '1'], ['Stage', '24 ft'], ['', '@mic']],
+  'free-tools': [['Set 1', '11 songs'], ['', '@doc'], ['Key', 'Em'], ['Templates', 'Contract', 'Rider', '~Invoice'], ['Channels', '10'], ['Deposit', '$600'], ['', '@mic'], ['', '@ck']],
+  guides: [['1 hour', '12'], ['', '@note'], ['Leo', '$396'], ['First gig', 'People', 'Songs', 'Name', '~Stage'], ['Key', 'A'], ['', '@cash'], ['', '@people'], ['', '@ck']],
   templates: [['Contract', 'Signed'], ['', '@doc'], ['Deposit', '$600'], ['Templates', 'Contract', 'Rider', '~Invoice'], ['', '@mic'], ['Invoice', '001'], ['', '@cash'], ['', '@ck']],
   'tech-rider': [['Load-in', '3:00'], ['Kick', 'Beta 52'], ['', '@mic'], ['We bring', 'Drums', 'Bass amp', 'Keys', '~Cables'], ['Monitors', '5'], ['Channels', '10'], ['', '@people'], ['', '@doc']],
   'band-contract': [['Fee', '$2,400'], ['Deposit', '$600'], ['', '@cal'], ['Agreement', 'Date', 'Times', 'Fee', '~Deposit'], ['', '@people'], ['Balance', '$1,800'], ['', '@doc'], ['', '@ck']],

@@ -13,6 +13,7 @@
 import { t, LANG } from '../../i18n/runtime';
 import { INTL_LOCALE } from '../../i18n/langs';
 import { demoComplete } from '../../core/track';
+import { dressStarts } from '../../core/startDoor';
 import { storageGet } from '../../core/storage';
 import { copyText, setPageAddress } from '../inAppBar';
 import { esc } from './about';
@@ -204,6 +205,7 @@ export function openDesk<S extends { band: string; event: string }>(m: Maker<S>)
     shut = false;
     shared.className = ask ? 'pm-from' : 'pm-note';
     shared.innerHTML = ask ?? `<p><b>${esc(words.came)}</b> ${esc(words.cameMore)}</p><button type="button" class="pm-b" data-back>${esc(back)}</button>`;
+    dressStarts(shared);
     return { id: newId(), s, shared: true };
   };
   const own = (): Step<S> => {

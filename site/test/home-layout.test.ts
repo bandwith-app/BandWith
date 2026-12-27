@@ -15,6 +15,7 @@ import { englishPage } from '../tools/pages';
 import { finalizePage } from '../tools/i18n';
 import { CHANNELS } from '../src/content/features';
 import { PAGES } from '../tools/pages';
+import { PAD_SHOT, padShot } from '../src/content/homeData';
 import { DEVICES } from '../src/ui/demos/devices';
 
 const SITE = path.resolve(__dirname, '..');
@@ -78,5 +79,39 @@ describe('the home’s two .ask blocks keep their own looks (Duo pass 12-11)', (
     const sels = css.match(/[^{}]*\.ask\b[^{]*\{/g) ?? [];
     expect(sels.length).toBeGreaterThan(0);
     for (const s of sels) for (const part of s.replace('{', '').split(',')) if (/\.ask\b/.test(part)) expect(part.trim(), part).toMatch(/^\.gd \.ask\b/);
+  });
+  it('the last screen grows with its words: a fixed height pushed the title under the header on a short phone (12-26)', () => {
+    const css = readFileSync(path.resolve(__dirname, '../src/look/style.css'), 'utf8'), rules = [...css.matchAll(/\.end \.st\{([^}]*)\}/g)].map((m) => m[1]);
+    expect(rules).toHaveLength(3);
+    for (const r of rules) {
+      expect(r).not.toMatch(/(^|;)height:/);
+      expect(Number(/padding(?:-top)?:(\d+)px/.exec(r)?.[1]), r).toBeGreaterThanOrEqual(84); // the header's own height and its gap
+    }
+  });
+  it('no page is ever laid out wider than the phone, and zooming in stays possible (12-26)', () => {
+    for (const rel of Object.values(PAGES)) {
+      const meta = new JSDOM(englishPage(rel)).window.document.querySelectorAll('meta[name="viewport"]');
+      expect(meta, rel).toHaveLength(1);
+      expect(meta[0].getAttribute('content'), rel).toBe('width=device-width, initial-scale=1.0, minimum-scale=1.0, viewport-fit=cover');
+    }
+  });
+});
+
+describe('tap a pad: every screen it opens is there, at its size', () => {
+  it('eleven screens on the phone, the tablet and the computer', () => {
+    // width and height of a lossy WebP: the frame header after the start code
+    const size = (f: string) => { const b = readFileSync(path.join(SITE, 'public', f)), at = b.indexOf(Buffer.from([0x9d, 0x01, 0x2a])); return [b.readUInt16LE(at + 3) & 0x3fff, b.readUInt16LE(at + 5) & 0x3fff]; };
+    expect(Object.keys(PAD_SHOT)).toHaveLength(11);
+    for (const tool of Object.keys(PAD_SHOT)) {
+      expect(size(padShot(tool, 'phone')), tool).toEqual([780, 1688]);
+      expect(size(padShot(tool, 'tablet')), tool).toEqual([1600, 1112]);
+      expect(size(padShot(tool, 'web')), tool).toEqual([1800, 1125]);
+    }
+  });
+  it('they are taken again with one command, Live without the line that says "this computer"', () => {
+    const run = readFileSync(path.join(SITE, 'tools/home-shots.sh'), 'utf8');
+    for (const id of Object.values(PAD_SHOT)) expect(run).toMatch(new RegExp(`^PADS=.*\\b${id}\\b`, 'm'));
+    expect(readFileSync(path.join(SITE, '../academy/scripts/capture.mjs'), 'utf8')).toContain("localStorage.setItem('bw:quiet-live:row', 'closed')");
+    expect(readFileSync(path.join(SITE, '../src/lib/quietLive.ts'), 'utf8')).toContain("const ROW_KEY = 'bw:quiet-live:row';");
   });
 });

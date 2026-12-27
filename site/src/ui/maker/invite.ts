@@ -14,7 +14,8 @@ import { t } from '../../i18n/runtime';
 import { track } from '../../core/track';
 import { storageGet, storageSet } from '../../core/storage';
 import { LIMITS } from '../../content/limits';
-import { SETLIST_HANDOFF_LIVE, signupUrl, type Tool, type ToolSpot } from '../../content/site';
+import { SETLIST_HANDOFF_LIVE, signupUrl, viaWeb, type Tool, type ToolSpot } from '../../content/site';
+import { dressStarts } from '../../core/startDoor';
 import { ic } from '../../look/icons';
 import { consentOpen } from '../consent';
 import { esc } from './about';
@@ -80,7 +81,9 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
   const ask = (spot: Spot): Ask => (brings ? HANDOFF : ASKS[`${tool}:${spot}` as keyof typeof ASKS]);
   const src = (spot: Spot): ToolSpot => (spot === 'link' ? `tool-${tool as 'setlist' | 'stage-plot'}-link` : `tool-${tool}`);
   // The list never sits in the link: analytics reads the address of the links it sees clicked. It is added on the way out.
-  const go = (spot: Spot, a: Ask) => `<a class="btn" href="${esc(signupUrl(src(spot)))}" data-web-cta data-next-go="${spot}"><span>${esc(t(a.button ?? 'Start free'))}</span></a>`;
+  // With the list to bring along it stays the browser: a store can't carry it.
+  const go = (spot: Spot, a: Ask) => `<a class="btn" href="${esc(signupUrl(src(spot)))}"${brings ? '' : ' data-web-cta'} data-next-go="${spot}"><span>${esc(t(a.button ?? 'Start free'))}</span></a>`;
+  const quietWay = (spot: Spot) => (brings ? '' : viaWeb(src(spot), esc(t('or use it in your browser'))));
   const shown = (spot: Spot | 'bubble') => track('tool_cta_show', { tool, spot }, `tool_cta_show ${spot}`);
 
   /* Whether the card has been seen, all that matters of it: its title and its buttons, between the header (away while the page goes down) and the bar, with nothing over them and no cookie question open. */
@@ -202,8 +205,9 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
     const end = () => root.getBoundingClientRect().bottom, resting = Math.abs(end() - dock.getBoundingClientRect().bottom) < 24, keep = held ?? (resting ? end : null);
     // Beside the form only that column changes: the page doesn't go after the sheet.
     steady(keep ?? (beside() ? null : document.elementFromPoint?.(innerWidth / 2, innerHeight / 2)), () => {
-      slot.innerHTML = `<h3>${esc(t(a.title))}</h3><p>${esc(t(a.text))}</p><div>${go('done', a)}<button type="button" class="pm-b" data-next-no="done">${esc(t('No thanks'))}</button></div>${a.plan ? `<small>${esc(t(a.plan))}</small>` : ''}`;
+      slot.innerHTML = `<h3>${esc(t(a.title))}</h3><p>${esc(t(a.text))}</p><div>${go('done', a)}<button type="button" class="pm-b" data-next-no="done">${esc(t('No thanks'))}</button></div>${quietWay('done')}${a.plan ? `<small>${esc(t(a.plan))}</small>` : ''}`;
       slot.hidden = false;
+      dressStarts(slot);
       fit();
       // Over what is on the screen, it comes in quietly: the page stays where it was.
     }, () => !!keep || slot.getBoundingClientRect().top < 70);
@@ -214,7 +218,7 @@ export function openInvite(root: HTMLElement, tool: Tool, bubble: Bubble, o: { c
     if (quiet('link')) return null;
     const a = ask('link');
     shown('link');
-    return `<p><b>${esc(t(a.title))}</b> ${esc(t(a.text))}</p><div>${go('link', a)}<button type="button" class="pm-b" data-back>${esc(back)}</button></div><button type="button" class="pm-x" data-next-no="link" aria-label="${esc(t('Close'))}">${ic('x')}</button>`;
+    return `<p><b>${esc(t(a.title))}</b> ${esc(t(a.text))}</p><div>${go('link', a)}<button type="button" class="pm-b" data-back>${esc(back)}</button></div>${quietWay('link')}<button type="button" class="pm-x" data-next-no="link" aria-label="${esc(t('Close'))}">${ic('x')}</button>`;
   };
 
   root.addEventListener('click', (e) => {
