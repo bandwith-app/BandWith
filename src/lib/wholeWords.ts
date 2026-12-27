@@ -17,7 +17,7 @@ import { onFontsChanged } from '@/lib/fontsChanged';
 const TITLES = 'h1, h2, h3, .bw-whole-words, .bw-row-title, .bw-display:not([data-big-words]), .bw-display-lg, .bw-display-xl';
 /** Names, values and labels: the rest of what is read at a glance. */
 const ON_A_LINE = '.truncate, .whitespace-nowrap, [class*="line-clamp-"]';
-const VALUES = `${ON_A_LINE}, [class*="bw-label"], [class*="bw-body"], [class*="bw-value"], .font-bold, .bw-num, .bw-h1, .bw-h2, .bw-h3, [data-fit-tier], input, select`;
+const VALUES = `${ON_A_LINE}, [class*="bw-label"], [class*="bw-body"], [class*="bw-value"], .font-bold, .font-semibold, .bw-num, .bw-h1, .bw-h2, .bw-h3, [data-fit-tier], input, select`;
 /** Sizes of their own, or not words. */
 const NOT_OURS = '[data-preview], [data-drawn], [data-drawn] *, .invisible *, [data-held-size], [data-nav-label], [data-big-words], [data-field-hint], [data-month-days] *, [role="spinbutton"] *, .sr-only, svg *, input:is([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"])';
 /** Never smaller than this, as seen (px): a word that still doesn't fit wraps. */
@@ -101,11 +101,13 @@ const beside = (p: HTMLElement) => Array.from(p.children).filter((c): c is HTMLE
 const isSmall = (el: HTMLElement) => el.offsetWidth < 44 && !/[\p{L}\p{N}]/u.test(el.textContent ?? '');
 /** The nearest row around `from` where something takes the word's room: `item` is the part of it that holds the word. */
 function rowAround(el: HTMLElement, from: HTMLElement): Mark | null {
+  // Play's words, in the bar at the bottom of the stage: its buttons stay on one row, or the last ones are under the screen.
+  if (el.matches('[data-play-words]')) return null;
   for (let item = from, p = item.parentElement; p && p !== document.body; item = p, p = p.parentElement) {
     if (p.matches('[role="dialog"], [data-one-row], [data-bw-main-tab], .bw-nav-bar, button[data-variant], button[data-chip], .overflow-x-auto')) return null;
     const s = getComputedStyle(p);
     // The columns of a tablet's page stand side by side: that is the page, not a row.
-    if (p.offsetHeight > window.innerHeight * 0.7) return null;
+    if (item.offsetHeight > window.innerHeight * 0.7) return null;
     if (/auto|scroll/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) return null;
     // Parts of one value, meant for one line ("3:00" and its small "PM"): they stay together, what is around them gives.
     if (p.classList.contains('whitespace-nowrap')) continue;
