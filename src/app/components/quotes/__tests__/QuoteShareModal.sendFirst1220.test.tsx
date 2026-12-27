@@ -354,15 +354,61 @@ describe('what the sheet says follows what went from it, not only the quote it w
     expect((await screen.findByTestId('quote-email-failed')).textContent).toContain(STILL_SENT);
   });
 
-  it('sent by WhatsApp, then the PDF is shared: the quote is not written again (the client may have answered by then)', async () => {
-    open();
+  it('sent by WhatsApp, the client says yes, then the PDF is shared: the sheet says their yes, and so does the screen beneath', async () => {
+    const onSent = vi.fn();
+    open({ onSent });
     await ready();
     await byWhatsApp();
+    mocks.sendQuote.mockResolvedValue({ data: { id: quote.id, status: 'accepted' }, error: null, sent: false });
     fireEvent.click(button('Share PDF document'));
-    await waitFor(() => expect(mocks.shareFile).toHaveBeenCalledTimes(1));
-    await screen.findByText('Quote shared');
-    expect(mocks.sendQuote).not.toHaveBeenCalled();
+    await waitFor(() => expect(onSent).toHaveBeenLastCalledWith(quote.id, 'ACCEPTED'));
+    expect(screen.getByTestId('quote-email-note').textContent).toBe('Jordan Lee accepted the quote');
     expect(screen.queryByTestId('quote-not-marked')).toBeNull();
+    // The email after it: nothing here says the quote is only "sent".
+    mocks.markSent.mockResolvedValue({ data: 'accepted', error: null });
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    mocks.undo.mockResolvedValue({ data: false, error: null });
+    fireEvent.click(button('Email'));
+    const alert = await screen.findByTestId('quote-email-failed');
+    expect(alert.textContent).toContain('jordan@brooklynevents.example has not received the email.');
+    expect(alert.textContent).not.toContain('marked as sent');
+  });
+
+  it('given to another client after it went (a draft again), the PDF shared from the same sheet: marked, never Done on a draft', async () => {
+    const onSent = vi.fn();
+    const sheet = (isOpen: boolean, q = quote) => <QuoteShareModal isOpen={isOpen} quote={q} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />;
+    const { rerender } = render(sheet(true, { ...quote, quoteNumber: '' }));
+    await ready();
+    await byWhatsApp();
+    rerender(sheet(false, { ...quote, quoteNumber: '' }));
+    const nina = { ...quote, quoteNumber: '', clientName: 'Nina Park', clientEmail: 'nina@harborroom.example' };
+    mocks.contact.mockResolvedValue({ data: { ...jordan, client_name: nina.clientName, client_email: nina.clientEmail }, error: null });
+    rerender(sheet(true, nina));
+    await ready();
+    expect(screen.getByRole('dialog').textContent).toContain('Draft · Official quote');
+    expect(inBar()).toEqual(['Send']);
+    onSent.mockClear();
+    fireEvent.click(button('Share PDF document'));
+    await waitFor(() => expect(inBar()).toEqual(['Done']));
+    expect(mocks.sendQuote).toHaveBeenCalledWith(quote.id);
+    expect(onSent).toHaveBeenCalledWith(quote.id, 'SENT');
+  });
+
+  it('back to a draft for the same client (its send undone from the list): the same sheet marks it again', async () => {
+    const sheet = (isOpen: boolean, q = quote) => <QuoteShareModal isOpen={isOpen} quote={q} bandId={BAND} bandName="Velvet Static" onClose={() => {}} />;
+    const { rerender } = render(sheet(true));
+    await ready();
+    fireEvent.click(button('Share PDF document'));
+    await waitFor(() => expect(inBar()).toEqual(['Done']));
+    rerender(sheet(false, { ...quote, status: 'SENT' }));
+    rerender(sheet(false, quote));
+    rerender(sheet(true, quote));
+    await ready();
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    fireEvent.click(email());
+    expect((await screen.findByTestId('quote-email-failed')).textContent).toContain('It is still a draft.');
+    fireEvent.click(button('Share PDF document'));
+    await waitFor(() => expect(mocks.sendQuote).toHaveBeenCalledTimes(2));
   });
 
   it('shared but not marked, then it goes by WhatsApp: marked, so that notice is over', async () => {

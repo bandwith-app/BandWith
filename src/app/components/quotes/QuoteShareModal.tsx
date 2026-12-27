@@ -204,7 +204,6 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   }, []);
   const later = (run: () => void, ms: number) => void timers.current.add(setTimeout(run, ms));
   const [shareFeedback, setShareFeedback] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
-  const sentRef = useRef(false);
   /** The client page's status as the last recorded send found it. */
   const linkStatusRef = useRef<QuoteLinkStatus | null>(null);
   // Language of the PDF and of the message the client receives.
@@ -289,10 +288,17 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     setAutoNote((n) => (n?.tone === 'error' ? null : n));
   };
   /**
-   * The quote this sheet marked as sent. Kept when the sheet closes: a page that still holds the draft it was opened
-   * with (a gig's page) opens it again with the old status.
+   * What the quote became from this sheet, and for which client. Kept when the sheet closes: a page that still holds
+   * the draft it was opened with opens it again with the old status. Given to another client, or put back to a draft
+   * from its screen, it is a draft again.
    */
-  const [markedFor, setMarkedFor] = useState<string | null>(null);
+  const [marked, setMarked] = useState<{ who: string; status: QuoteStatus } | null>(null);
+  const sendingTo = [quote.id, quote.clientName, quote.clientEmail, quote.clientPhone].map((v) => String(v ?? '').trim().toLowerCase()).join('|');
+  const openedAsDraft = !quote.status || String(quote.status).toUpperCase() === 'DRAFT';
+  useEffect(() => {
+    // The page read Sent, and now a draft: forgotten.
+    if (!openedAsDraft) return () => setMarked(null);
+  }, [openedAsDraft]);
   /** The automatic email was tried: from there the page never says "Preparing the quote…". */
   const [autoTried, setAutoTried] = useState(false);
   const autoPendingRef = useRef(false);
@@ -391,7 +397,6 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     setUploadedUrl(null);
     setDocLang(docLanguageFor(clientKey));
     langPickedRef.current = false;
-    sentRef.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
   useEffect(() => {
@@ -485,7 +490,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const attemptRef = useRef<{ closed: boolean; rec: typeof recordedRef.current } | null>(null);
   /** A recorded send of a closed sheet, told to the screen beneath. */
   const announceClosed = () => {
-    setMarkedFor(String(quote.id));
+    setMarked({ who: sendingTo, status: quoteStatusOf(linkStatusRef.current) });
     void notePlanUse(bandId, 'client_events_month');
     if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(String(quote.id), quoteStatusOf(linkStatusRef.current));
     onLinkChanged?.();
@@ -605,8 +610,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
    * Whether the client has had nothing yet: what this sheet sent and the link as saved count too, not only the quote
    * the sheet was opened with. Every sentence here about "sent" or "draft" asks this.
    */
-  const openedAsDraft = !quote.status || String(quote.status).toUpperCase() === 'DRAFT';
-  const isDraft = () => openedAsDraft && markedFor !== String(quote.id) && (link?.status ?? 'draft') === 'draft';
+  const markedNow = marked?.who === sendingTo ? marked.status : null;
+  const isDraft = () => openedAsDraft && !markedNow && (link?.status ?? 'draft') === 'draft';
   /** Nothing of this quote leaves the sheet (PDF channels, summary). */
   const sendBlocked = stale || unpricedAt >= 0 || outdatedAt >= 0 || gigMismatch;
 
@@ -708,7 +713,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   /** A recorded send, told to the screen beneath (and the plan's heads-up). */
   const announceSent = () => {
     const id = String(quote.id);
-    setMarkedFor(id);
+    setMarked({ who: sendingTo, status: quoteStatusOf(linkStatusRef.current) });
     setNotMarked(false);
     // It may have used the month's last client event: the admin's heads-up (planNudge).
     void notePlanUse(bandId, 'client_events_month');
@@ -1006,28 +1011,24 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
    * shared but not marked, with "Mark as sent".
    */
   const markSent = async (): Promise<boolean> => {
-    if (sentRef.current) return true;
     const id = quote.id;
-    const status = String(quote.status || '').toUpperCase();
-    // Sent by another way already: written again it would lose the client's answer, if one came meanwhile.
-    if (!isUuid(id) || (status && status !== 'DRAFT') || !isDraft()) return true;
-    sentRef.current = true;
-    const { data, error } = await sendQuote(id);
+    if (!isUuid(id) || !openedAsDraft) return true;
+    // Asked each time: only a draft is written (sendQuote), and what comes back is the quote as it is by now.
+    const { data, error, sent } = await sendQuote(id);
     if (error || !data) {
-      sentRef.current = false;
       console.warn('[QuoteShareModal] Could not mark the quote as sent:', error);
       setNotMarked(true);
       return false;
     }
     setNotMarked(false);
-    setMarkedFor(String(id));
     // The bar is Done from here: a second tap on "Mark as sent" must not find "Send" there.
     itWent();
     const now = dbQuoteToAppQuote(data);
+    setMarked({ who: sendingTo, status: now.status });
     // Nothing was written over an answer: the sheet says it instead of "sent".
     const answer = clientAnswerNotice({ ...quote, status: 'DRAFT' } as Quote, { ...quote, status: now.status } as Quote, t, String);
     if (answer) emailNote(answer, 'ok');
-    void notePlanUse(bandId, 'client_events_month');
+    if (sent !== false) void notePlanUse(bandId, 'client_events_month');
     onSent?.(id, now.status);
     return true;
   };
@@ -1435,7 +1436,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                   ? t('{email} may or may not have received it. The quote is marked as sent: check with them, or send it again.', { email: emailFailed.to })
                   : emailFailed.undone && isDraft()
                     ? t('{email} has not received the quote. It is still a draft.', { email: emailFailed.to })
-                    : emailFailed.stillSent || openedAsDraft
+                    : (emailFailed.stillSent || openedAsDraft) && markedNow !== 'ACCEPTED' && markedNow !== 'DECLINED'
                       ? t('{email} has not received the email. The quote is still marked as sent.', { email: emailFailed.to })
                       : t('{email} has not received the email.', { email: emailFailed.to })}
               </p>
