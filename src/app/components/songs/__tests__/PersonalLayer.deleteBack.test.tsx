@@ -121,6 +121,19 @@ describe('Deleting my note: it goes, with Undo (case 62)', () => {
 });
 
 describe('Back while picking the line cancels only the picking (case 63)', () => {
+  it('a pedal pressed meanwhile reaches no screen: the song stays; put down, it is back', () => {
+    const step = vi.fn();
+    window.addEventListener('keydown', step);
+    page();
+    fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
+    for (const key of ['PageDown', 'ArrowRight']) fireEvent.keyDown(document.body, { key });
+    expect(step).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.keyDown(document.body, { key: 'PageDown' });
+    expect(step).toHaveBeenCalledTimes(1);
+    window.removeEventListener('keydown', step);
+  });
+
   it('Android or browser Back: the picking ends, the lyrics stay open', () => {
     const { onLyricsBack } = page();
     fireEvent.click(screen.getByRole('button', { name: 'Add note' }));
