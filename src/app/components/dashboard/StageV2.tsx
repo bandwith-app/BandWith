@@ -14,7 +14,7 @@ import { accidentals } from '@/lib/ireal';
 import { DotLine, KeyTag, drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { usePagesShown } from '@/lib/songPage/pagesShown';
 import { AccText, NoteText } from '@/app/components/ui/Accidentals';
-import { ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, Minus, Pause, Play, Plus, Square, X } from '@/app/components/icons';
+import { ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Loader2, Minus, Pause, Play, Plus, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
@@ -148,7 +148,7 @@ export interface V2Facts {
 }
 
 /** What Live says of a song beside its name, on every screen of the stage. `mine`: how far I moved it. */
-/** `count`: "Count-in · 100 BPM", in the tempo's place (the stage manager, whose Play has one line). */
+/** `count`: "Count-in · 100 BPM", in the tempo's place, for who has a Play (it has one line). */
 export function useSongFacts(song: { ownKey?: string; key?: string; bpm?: number; score?: Parameters<typeof usePagesShown>[0] } | undefined, keyHere: string | null, mine: number, count?: string) {
   const t = useT();
   const spoken = useSetKeySpoken();
@@ -386,18 +386,17 @@ export const StageV2Transport: React.FC<{
   onPrev: () => void;
   onNext: () => void;
   onPlay: () => void;
-  onStop: () => void;
   /** Rehearsals: Pause; paused, Resume (from `place`) and From the top. */
   onPause?: () => void;
   onResume?: () => void;
   place?: string;
   onFollow: () => void;
   onStayOwn: () => void;
-  /** "Count-in · 100 BPM" under Play. */
+  /** Under Play, when it starts another song than the one on screen: which. */
   playHint?: string;
-  /** The stage manager's Play: "Play in sync", and all it says out loud. */
+  /** Play in one line: "Play", the stage manager's "Play in sync", and all it says out loud. */
   play?: { label: string; spoken: string };
-  /** Beside the main button, inside its place: the stage manager's Stop, to hold. The main button is then as wide as its words, in the middle of what is left: whatever it says, what is around it stays where it is. */
+  /** Beside the main button, inside its place: Stop, to hold, for who leads and the stage manager. The main button is then as wide as its words, in the middle of what is left: whatever it says, what is around it stays where it is. */
   beside?: React.ReactNode;
   /** In the place of the song before (the stage manager without sound: Pause stays in reach). */
   prevAs?: React.ReactNode;
@@ -409,7 +408,7 @@ export const StageV2Transport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, play, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
+}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onPause, onResume, place, onFollow, onStayOwn, playHint, play, beside, prevAs, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
   // 560 px Prev / Next are icons only (their names stay in aria-label) and the main button
@@ -445,7 +444,7 @@ export const StageV2Transport: React.FC<{
         </span>
       </button>}
       <MainCell beside={beside} room={play && state.kind !== 'play' ? play.label : undefined}>
-      <StateButton state={state} onPlay={onPlay} onStop={onStop} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} />
+      <StateButton state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} />
       </MainCell>
       <button
         type="button"
@@ -472,10 +471,10 @@ export const StageV2Transport: React.FC<{
 const MainCell: React.FC<{ beside?: React.ReactNode; room?: string; children: React.ReactNode }> = ({ beside, room, children }) =>
   beside ? (
     <div className="min-w-0 flex flex-wrap-reverse items-stretch gap-2">
-      <div data-main-room className="flex-[999_1_0%] min-w-min max-w-full flex flex-wrap items-stretch justify-center gap-2 [&>div]:flex-1 [&>*]:max-w-full [&>button]:grow @min-[560px]:[&>button]:grow-0 @min-[560px]:[&>button]:min-w-56 @min-[560px]:[&>button]:px-8">
+      <div data-main-room className="flex-[999_1_0%] min-w-min max-w-full flex flex-wrap items-stretch justify-center gap-x-2 [&>div]:flex-1 [&>*]:max-w-full [&>button]:grow @min-[560px]:[&>button]:grow-0 @min-[560px]:[&>button]:min-w-56 @min-[560px]:[&>button]:px-8">
         {children}
         {room && (
-          <span aria-hidden data-play-room className="invisible basis-full h-0 -mt-2 overflow-hidden flex gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2">
+          <span aria-hidden data-play-room className="invisible basis-full h-0 overflow-hidden flex gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2">
             <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
             <span data-play-words className="bw-button-sm" style={MONO}>{room}</span>
           </span>
@@ -501,7 +500,6 @@ export const Toggle: React.FC<{ on: boolean; accent: string; className?: string 
 const StateButton: React.FC<{
   state: TransportState;
   onPlay: () => void;
-  onStop: () => void;
   onPause?: () => void;
   onResume?: () => void;
   place?: string;
@@ -512,7 +510,7 @@ const StateButton: React.FC<{
   hint?: React.ReactNode;
   leaderName?: string | null;
   accent: string;
-}> = ({ state, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, play, hint, leaderName, accent }) => {
+}> = ({ state, onPlay, onPause, onResume, place, onFollow, onStayOwn, playHint, play, hint, leaderName, accent }) => {
   const t = useT();
   const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
@@ -564,10 +562,10 @@ const StateButton: React.FC<{
         </span>
       );
     case 'going':
-      // The stage manager at a gig: Stop is the button, in its own place; here only what is true.
+      // Stop is the button, in its own place; here only what is true.
       return (
         <span role="status" data-state="going" className={cn(base, 'text-white')}>
-          {words(state.counting ? t('Count-in') : t('Playing'), undefined, undefined, true)}
+          {words(state.counting ? t('Count-in') : t('Playing'), state.counting ? undefined : hint, undefined, true)}
         </span>
       );
     case 'play':
@@ -577,13 +575,6 @@ const StateButton: React.FC<{
           <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
           {/* In a narrow bar it wraps at the dot: never "120" on one line and "BPM" on the next. */}
           {words(play?.label ?? t('Play', { context: 'live' }), playHint?.replace(' BPM', '\u00a0BPM'), undefined, !!play)}
-        </button>
-      );
-    case 'stop':
-      return (
-        <button type="button" data-state="stop" data-count-stop={state.counting ? '' : undefined} onClick={press(onStop)} aria-label={state.counting ? t('Stop the count-in') : t('Stop the song for everyone')} className={cn(base, 'bg-white text-black')}>
-          <Square className="w-5 h-5 shrink-0 @max-[300px]:hidden" />
-          {words(t('Stop'), state.counting ? t('Count-in') : hint)}
         </button>
       );
     case 'pause':

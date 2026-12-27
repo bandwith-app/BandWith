@@ -202,6 +202,34 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     }
   });
 
+  // Read on abfee8888: some browsers give a finger's tap the `detail` of a screen reader's.
+  it('a click right after a real press is a finger’s tap, whatever it says of itself', () => {
+    const { controls, playhead } = live(playingOne);
+    stage(regia({ status: 'playing', loadedId: 'r1' }), controls);
+    const stop = within(layer()).getByRole('button', { name: 'Stop · Hold to stop' });
+    fireEvent.pointerDown(stop);
+    fireEvent.pointerUp(stop);
+    fireEvent.pointerLeave(stop);
+    fireEvent.click(stop, { detail: 0 });
+    expect(playhead.set).not.toHaveBeenCalled();
+  });
+
+  it('two presses at once: letting go ends both', () => {
+    vi.useFakeTimers();
+    try {
+      const { controls, playhead } = live(playingOne);
+      stage(regia({ status: 'playing', loadedId: 'r1' }), controls);
+      const stop = within(layer()).getByRole('button', { name: 'Stop · Hold to stop' });
+      fireEvent.keyDown(stop, { key: 'Enter' });
+      fireEvent.keyDown(stop, { key: ' ' });
+      fireEvent.keyUp(stop, { key: ' ' });
+      act(() => void vi.advanceTimersByTime(2_000));
+      expect(playhead.set).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   // Some screen readers press as a finger does: a hold can't be the only way.
   it('Options has a Stop to tap, only while something plays', () => {
     const { controls, playhead } = live(playingOne);
@@ -264,8 +292,34 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
       fireEvent.click(within(layer()).getByRole('button', { name: 'Play Coney Island Nights' }));
       expect(countIn.set).not.toHaveBeenCalled();
       expect(r.play).not.toHaveBeenCalled();
-      fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Coney Island Nights' }));
     });
+    it.each([['its own row', 'r2'], ['another row', 'r9']])('put back (%s): no longer said to be removed', (_, id) => {
+      const { controls } = live();
+      const r = regia();
+      const view = render(at(songs, controls, r));
+      fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
+      view.rerender(at([songs[0], songs[2]], controls, r));
+      expect(within(layer()).getByText('Low Tide in Red Hook was removed from the setlist')).toBeTruthy();
+      view.rerender(at([songs[0], songs[2], { ...songs[1], id }], controls, r));
+      expect(within(layer()).queryByText('Low Tide in Red Hook was removed from the setlist')).toBeNull();
+    });
+  });
+
+  it('who doesn’t lead, with a song prepared and nothing playing here: the band is playing, and no Stop is promised', () => {
+    const { controls } = live(playingOne, { isLeader: false, followMode: 'following', leaderName: 'Leo', stayHere: vi.fn() } as Partial<StageLiveControls>);
+    stage(regia(), controls);
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
+    expect(within(layer()).getByText('The band is playing Harbor Lights')).toBeTruthy();
+    expect(within(layer()).getByText('Play in sync sends everyone here.')).toBeTruthy();
+  });
+
+  it('Play without the count-in says so to what waits for the lead', () => {
+    const { controls } = live();
+    const r = regia();
+    stage(r, controls);
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Options' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('button', { name: /^Play without the count-in/ }));
+    expect(r.play).toHaveBeenCalledWith(0, true);
   });
 
   it('the lead taken after "Take the lead?": what waited starts as every Play, counted in for everyone', () => {

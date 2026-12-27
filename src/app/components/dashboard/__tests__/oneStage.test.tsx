@@ -57,10 +57,7 @@ const show = (manager: boolean) => {
   const found = {
     layout: root.getAttribute('data-live-layout'),
     rows: [...root.querySelectorAll('[data-setlist-row]')].map((li) => {
-      const row = li.querySelector('button')!.cloneNode(true) as HTMLElement;
-      // How long it is: only who times the night needs it (the one thing its rows say more).
-      row.querySelector('[data-row-length]')?.remove();
-      return drawn(row);
+      return drawn(li.querySelector('button'));
     }),
     title: drawn(root.querySelector('[data-v2-strip-title], [data-v2-title-row] h2')),
     bar: [...root.querySelector('[data-v2-transport]')!.querySelectorAll('button')].map((b) => [b.getAttribute('data-state') ?? b.getAttribute('aria-label'), b.className]),
@@ -84,9 +81,8 @@ describe('Live and the stage manager’s screen are one stage', () => {
     expect(manager.layout).toBe(layout);
     if (layout === 'rail') expect(band.rows).toHaveLength(3);
     expect(manager.rows).toHaveLength(layout === 'strip' ? 0 : 3);
-    const names = (bar: (string | null)[][]) => bar.map(([name]) => name).filter((n) => n !== 'Stop · Hold to stop');
-    expect(names(band.bar)).toContain('play');
-    expect(names(manager.bar)).toEqual(names(band.bar));
+    expect(band.bar.map(([name]) => name)).toEqual(expect.arrayContaining(['play', 'Stop · Hold to stop']));
+    expect(manager.bar).toEqual(band.bar);
     expect(band.title).not.toEqual([]);
     expect(manager.title).toEqual(band.title);
     expect(manager.options).toEqual(band.options);

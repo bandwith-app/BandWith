@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { openEvent, SEED } from '../support/flows';
-import { isLaptop } from '../support/live';
+import { holdStop, isLaptop, liveStop } from '../support/live';
 
 /**
  * Live v2 (plan part D, direction A on phones), as everybody has it: Stage
@@ -286,7 +286,7 @@ test.describe('Live v2 screen', () => {
     const wordsTop = () => page.locator('[data-stage-song-body], .bw-fold-display').filter({ visible: true }).last().evaluate((el) => Math.round(el.getBoundingClientRect().top));
     const stoppedTop = await wordsTop();
     await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
-    await expect(transport.getByRole('button', { name: app.t('Stop the song for everyone') })).toBeVisible({ timeout: 15_000 });
+    await expect(liveStop(app)).toBeEnabled({ timeout: 15_000 });
     await expect(page.locator('[data-section-bar] [data-now], [data-v2-section-map] [data-now]').first()).toBeVisible({ timeout: 15_000 });
     expect(await wordsTop(), 'the words’ place is the same before Play and while the song plays').toBe(stoppedTop);
     // Wide screens: the NOW box and the lime chord in the song are the same chord in every frame.
@@ -327,7 +327,7 @@ test.describe('Live v2 screen', () => {
       await page.waitForTimeout(1500);
       await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-playing.png` });
     }
-    await transport.getByRole('button', { name: app.t('Stop the song for everyone') }).click();
+    await holdStop(app);
     await expect(transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') })).toBeVisible();
 
     // iPad landscape in full screen: the whole width, B's side rail.
@@ -340,12 +340,12 @@ test.describe('Live v2 screen', () => {
       await expect(page.locator('[data-bw-stage]')).toHaveAttribute('data-lyric-cols', '2');
       await expect(page.locator('[data-stage-song-body] .columns-2')).toHaveCount(1);
       await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
-      await expect(transport.getByRole('button', { name: app.t('Stop the song for everyone') })).toBeVisible({ timeout: 15_000 });
+      await expect(liveStop(app)).toBeEnabled({ timeout: 15_000 });
       await expect(page.locator('[data-v2-rail] [data-v2-now-next]')).toBeVisible({ timeout: 15_000 });
       // The count-in is over and GO has faded.
       if (process.env.V2_SHOTS) await page.waitForTimeout(3000);
       if (process.env.V2_SHOTS) await page.screenshot({ path: `${process.env.V2_SHOTS}/${info.project.name}-full.png` });
-      await transport.getByRole('button', { name: app.t('Stop the song for everyone') }).click();
+      await holdStop(app);
       // Leaving Full screen (the system bars) keeps Live's own full-screen layout.
       await liveOptions(app).click();
       await page.getByRole('dialog', { name: app.t('Options') }).getByRole('switch', { name: new RegExp('^' + app.t('Full screen')) }).click();

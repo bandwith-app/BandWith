@@ -6,8 +6,6 @@
 export type TransportState =
   /** Leader, a song with a BPM, nothing running: count in, then the song. */
   | { kind: 'play' }
-  /** Leader, the count-in or the song running: stop it for everyone. */
-  | { kind: 'stop'; counting: boolean }
   /** Leader in a rehearsal, the song running: pause it for everyone, there. */
   | { kind: 'pause' }
   /** …and paused: resume from there, or from the top. */
@@ -22,7 +20,7 @@ export type TransportState =
   | { kind: 'follow' }
   /** Member, no leader on the channel or linked (offline, say): waiting, Prev / Next move them. */
   | { kind: 'alone' }
-  /** Stage manager at a gig: this song counts or plays, and Stop has its own place beside. */
+  /** Who leads, or the stage manager: this song counts or plays, and Stop has its own place beside. */
   | { kind: 'going'; counting: boolean }
   /** Stage manager: the recording is opening. */
   | { kind: 'loading' }
@@ -62,7 +60,7 @@ export function transportState(s: TransportInput): TransportState {
   if (s.isLeader) {
     if (s.playing && s.canPause && !s.counting && !s.ended) return { kind: 'pause' };
     if (s.finished && !s.counting) return { kind: 'leading' };
-    if (s.counting || s.playing) return { kind: 'stop', counting: s.counting };
+    if (s.counting || s.playing) return { kind: 'going', counting: s.counting };
     if (s.paused && s.canPause) return { kind: 'paused' };
     return s.canPlay ? { kind: 'play' } : { kind: 'leading' };
   }

@@ -200,17 +200,19 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const { twoPane } = useRailLayout();
   const laptop = useLaptopPose();
   // The song prepared, by its row: another admin may move the setlist meanwhile. (A song with no row: its place.)
-  const [cuedRow, setCuedRow] = useState<{ row?: string; at: number; title: string } | null>(null);
-  /** It was prepared and it left the setlist: its name, until something else is done. */
-  const [gone, setGone] = useState<string | null>(null);
+  const [cuedRow, setCuedRow] = useState<{ row?: string; at: number; title: string; songId?: string } | null>(null);
+  /** It was prepared and it left the setlist: its name, until something else is done or it is put back. `rows`: what was left. */
+  const [wasCued, setGone] = useState<{ row?: string; title: string; songId?: string; rows: (string | undefined)[] } | null>(null);
   const rowOf = useCallback((i: number) => (rowKey ? rowKey(songs[i]?.id) : songs[i]?.id), [rowKey, songs]);
   const setCue = useCallback(
     (i: number | null) => {
       setGone(null);
-      setCuedRow(i === null || !songs[i] ? null : { row: rowOf(i), at: i, title: songs[i].title });
+      setCuedRow(i === null || !songs[i] ? null : { row: rowOf(i), at: i, title: songs[i].title, songId: songs[i].songId });
     },
     [rowOf, songs],
   );
+  const putBack = !!wasCued && songs.some((s, i) => (wasCued.row !== undefined && rowOf(i) === wasCued.row) || (!!s.songId && s.songId === wasCued.songId && !wasCued.rows.includes(rowOf(i))));
+  const gone = putBack ? null : wasCued?.title ?? null;
   const cueAt = !cuedRow ? null : cuedRow.row === undefined ? (cuedRow.at < songs.length ? cuedRow.at : -1) : songs.findIndex((_, i) => rowOf(i) === cuedRow.row);
   const cue = cueAt === -1 ? null : cueAt;
   const [confirming, setConfirming] = useState(false);
@@ -240,9 +242,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const left = cueAt === -1 ? cuedRow!.title : null;
   useEffect(() => {
     if (left === null) return;
+    setGone({ ...cuedRow!, rows: songs.map((_, i) => rowOf(i)) });
     setCuedRow(null);
-    setGone(left);
-  }, [left]);
+  }, [left, cuedRow, songs, rowOf]);
+  useEffect(() => {
+    if (putBack) setGone(null);
+  }, [putBack]);
 
   const step = useCallback(
     (d: Step) => {
@@ -338,7 +343,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             ? t('“{title}” has no audio: the band plays it live.', { title: regia.error.title })
             : null;
 
-  const plays = canStop(regia, sync, true);
+  const plays = regia.status === 'playing' || !!sync?.songId || !!sync?.counting;
   const bandIs = away ? t('On your own') : plays ? t('The band is playing {title}', { title: onAirSong?.title ?? '' }) : t('The band still sees {title}', { title: onAirSong?.title ?? '' });
   // Where Live is, this is (the Duo as a book and a tablet with two panes: always the rail).
   const layout = laptop ? 'deck' : twoPane ? 'rail' : liveLayout({ width: w, height: h });
@@ -469,7 +474,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       <p className={cn(small ? 'bw-h3' : 'bw-h2', 'text-white')}>{bandIs}</p>
       {!away && (
         <p className={cn(small ? 'bw-body-sm' : 'bw-body-lg', 'text-white/80')}>
-          {plays ? t('Play in sync sends everyone here. Hold Stop to end {title}.', { title: onAirSong?.title ?? '' }) : t('Play in sync sends everyone here.')}
+          {plays && canStop(regia, sync, true) ? t('Play in sync sends everyone here. Hold Stop to end {title}.', { title: onAirSong?.title ?? '' }) : t('Play in sync sends everyone here.')}
         </p>
       )}
     </div>
@@ -531,7 +536,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           onPrev={() => step(-1)}
           onNext={() => step(1)}
           onPlay={() => {}}
-          onStop={() => {}}
           beside={<RegiaStop regia={regia} sync={sync} cued={cued} />}
           onFollow={() => {
             setCue(null);
@@ -628,7 +632,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             onPlayNow={shown.audio && sync && !rowFailure(regia, shown) && !(at.here && regia.status === 'playing') ? () => {
               setOptionsOpen(false);
               setCue(null);
-              void regia.play(shownIndex);
+              void regia.play(shownIndex, true);
             } : undefined}
           />
           {followRow}

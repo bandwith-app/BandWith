@@ -172,24 +172,30 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
     show();
     openSong();
     expect(document.querySelector('[data-v2-transport] [data-state]')).toHaveAttribute('data-state', 'leading');
-    expect(screen.queryByRole('button', { name: 'Stop the song for everyone' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop · Hold to stop' })).toBeDisabled();
     expect(exit().style.backgroundColor).not.toBe('');
     cleanup();
     show({ on: false, status: 'idle', nowPlaying: { receivedAt: Date.now(), state: { seq: 1, from: 'desk', on: true, name: 'Dana', songId: 'r1', title: 'Canal Street', playing: true, positionMs: 30_000, durationMs: 60_000 } } });
     openSong();
-    expect(document.querySelector('[data-v2-transport] [data-state]')).toHaveAttribute('data-state', 'stop');
+    expect(document.querySelector('[data-v2-transport] [data-state]')).toHaveAttribute('data-state', 'going');
+    expect(screen.getByRole('button', { name: 'Stop · Hold to stop' })).toBeEnabled();
     expect(exit().style.backgroundColor).toBe('');
   });
 
-  it('the setlist: the length at the right of the title, the key with the artist’s last word, the app’s own tabs', () => {
+  it('the setlist: title, artist and key under it, the length at the right, “Up next” in words, the app’s own tabs', () => {
     const long = [{ ...songs[0], artist: 'June Calloway and the Harbor Lights', key: 'G', duration: '4:30' }, ...songs.slice(1)];
     render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={long} live={live(null, true)} crew={crew} currentUserId="u-me" onClose={vi.fn()} />);
     if (!screen.queryByRole('tab', { name: 'Setlist' })) fireEvent.click(screen.getByRole('button', { name: /Open the setlist$/ }));
     fireEvent.click(screen.getByRole('tab', { name: 'Setlist' }));
     const length = document.querySelector('[data-row-length]')!;
     expect(length).toHaveTextContent('4:30');
-    expect(length.parentElement).toHaveTextContent('Canal Street');
     const line = document.querySelector('[data-artist-key]')!;
+    // As in the stage manager's list: the length stands beside the artist, the title has its line to itself, never cut.
+    expect(length.parentElement).toContainElement(line as HTMLElement);
+    expect(length.parentElement).not.toHaveTextContent('Canal Street');
+    expect(screen.getAllByText('Up next')).toHaveLength(1);
+    expect(screen.getByText('Up next').closest('li')).toHaveTextContent(songs[1].title);
+    expect(document.querySelector('[data-bw-stage] li [class*="line-clamp"]')).toBeNull();
     expect(line).not.toHaveTextContent('4:30');
     expect(line.querySelector('.inline-block')).toHaveTextContent('Lights · G');
     expect(screen.getByRole('tab', { name: 'Setlist' })).toHaveClass('bg-surface-inverse');
