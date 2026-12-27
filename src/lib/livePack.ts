@@ -17,7 +17,9 @@ import { keyLabel, type SongChart } from './ireal';
 import { openMarks, type BandMarks } from './songPage/bandMarks';
 import type { PersonalNote } from './personalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
+import { nextNight, type NightRow } from './nextNight';
 import { occurrenceOn } from './recurrenceSkips';
+import { endsAfterMidnightNow } from './upcomingList';
 import { sha256Hex } from './sha256';
 import { playedKeyOf, setShift } from './songPage/setKeys';
 
@@ -432,6 +434,8 @@ export interface LivePackCandidate {
   setlistId?: string;
   /** I said I can't make it. */
   declined?: boolean;
+  /** Its times, for last night's still on past midnight. */
+  row?: Record<string, unknown>;
 }
 
 /**
@@ -451,8 +455,8 @@ export function packAutoFor(e: { eventType?: string; status?: string }): boolean
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 /**
- * Band gigs and rehearsals with a setlist, from today to 7 days ahead, that I
- * didn't decline. A recurring event once, at its next occurrence.
+ * Band gigs and rehearsals with a setlist, from today (last night's still on
+ * past midnight too) to 7 days ahead, that I didn't decline. A recurring event once, at its next occurrence.
  */
 export function prefetchCandidates<T extends LivePackCandidate>(events: T[], now: Date = new Date()): T[] {
   const from = ymd(now);
@@ -463,7 +467,7 @@ export function prefetchCandidates<T extends LivePackCandidate>(events: T[], now
   for (const e of events) {
     if (!e.eventId || !e.bandId || !e.setlistId || e.declined) continue;
     if (!packAutoFor(e)) continue;
-    if (!e.date || e.date < from || e.date > to) continue;
+    if (!e.date || e.date > to || (e.date < from && !endsAfterMidnightNow({ ...e.row, event_date: e.date }, now))) continue;
     const seen = byEvent.get(e.eventId);
     if (!seen || e.date < seen.date) byEvent.set(e.eventId, e);
   }
@@ -473,23 +477,23 @@ export function prefetchCandidates<T extends LivePackCandidate>(events: T[], now
 /**
  * The app's event list holds a repeating event once, on its first date (the
  * calendar views expand it themselves). Each series here moves to its next
- * date still on from today (deleted dates and the end of the series
- * respected), or leaves the list when none is left (Codex review 12-13 A11).
+ * date still on (nextNight: last night's while it is on past midnight, deleted
+ * dates and the end of the series respected), or leaves the list when none is
+ * left (Codex review 12-13 A11).
  * Events that don't repeat come back as they are.
  */
 export function upcomingOccurrences<T extends { date?: string; is_recurring?: boolean | null; recurrence_rule?: unknown }>(
   events: T[],
   now: Date = new Date(),
 ): T[] {
-  const today = ymd(now);
   const out: T[] = [];
   for (const e of events) {
     if (!e.is_recurring || !e.recurrence_rule) {
       out.push(e);
       continue;
     }
-    const next = occurrenceOn({ ...e, date: (e.date || '').slice(0, 10) }, null, today);
-    if (next) out.push(next as T);
+    const night = nextNight(e as NightRow, now);
+    if (night !== null) out.push(night ? (occurrenceOn({ ...e, date: (e.date || '').slice(0, 10) }, night) as T) : e);
   }
   return out;
 }
