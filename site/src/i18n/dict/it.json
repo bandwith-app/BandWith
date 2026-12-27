@@ -2578,7 +2578,7 @@
  "Made for working musicians. On phone, tablet and computer.": "Fatto per chi suona davvero. Su telefono, tablet e computer.",
  "Web · Android · Apple": "Web · Android · Apple",
  "Band with": "Band con",
- "a plan": "un piano",
+ "a plan": "un’agenda",
  "a page": "una pagina",
  "a sub": "un sostituto",
  "an agency": "un’agenzia",
@@ -3343,5 +3343,6 @@
  "What does BandWith give our accountant at the end of the year?": "Che cosa dà BandWith al commercialista a fine anno?",
  "Three CSV files by payment date, for income, expenses and payouts, and one with the year’s totals per musician. US bands can tick W-9 on file and see who reached the 1099-NEC threshold. It is a bookkeeping helper, not tax advice, and it is complete on the Free plan.": "Tre file CSV per data di pagamento, per entrate, spese e compensi, e uno con i totali dell’anno per musicista. Le band negli Stati Uniti possono segnare W-9 in archivio e vedere chi supera la soglia 1099-NEC. È un aiuto per tenere i conti, non una consulenza fiscale, ed è completo con il piano Free.",
  "Can I invoice the client for a gig?": "Posso mandare al cliente il conto di un gig?",
- "Yes, for the final balance. When you send it, BandWith gives it the next number of your band’s own series and a PDF, and once you mark it paid the same document is the receipt. It is not a tax invoice: where the law asks for one, issue it the way you do today.": "Sì, per il saldo finale. Quando lo mandi, BandWith gli dà il numero successivo della serie della band e un PDF, e quando segni che è pagato lo stesso documento diventa la ricevuta. Non è una fattura fiscale: dove la legge la chiede, la fai come la fai oggi."
+ "Yes, for the final balance. When you send it, BandWith gives it the next number of your band’s own series and a PDF, and once you mark it paid the same document is the receipt. It is not a tax invoice: where the law asks for one, issue it the way you do today.": "Sì, per il saldo finale. Quando lo mandi, BandWith gli dà il numero successivo della serie della band e un PDF, e quando segni che è pagato lo stesso documento diventa la ricevuta. Non è una fattura fiscale: dove la legge la chiede, la fai come la fai oggi.",
+ "<b>Invited by your band?</b> Open the invite link, or sign up with the email it was sent to: your band’s invite is there. Members never pay.": "<b>Ti ha invitato la tua band?</b> Apri il link dell’invito, oppure iscriviti con l’email a cui è arrivato: lo trovi lì. I membri non pagano mai."
 }

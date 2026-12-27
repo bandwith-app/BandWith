@@ -67,58 +67,29 @@
   :lang(es) .rtable td:nth-of-type(3)::before { content: "Sustituto"; }
 }
 
-/* ── Analytics consent (ui/consent.ts): Accept and Reject look the same. ── */
+/* ── Analytics consent (ui/consent.ts): one small card on every page, two gray buttons of the same size. ── */
 .cns {
-  position: fixed; z-index: 59; left: 24px; bottom: 24px; width: min(420px, calc(100vw - 32px));
-  padding: 20px 22px; border-radius: var(--radius-md); background: var(--sheet); color: var(--fg);
-  border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  position: fixed; z-index: 59; left: 16px; bottom: 16px; width: 330px; padding: 14px 16px 16px;
+  border-radius: 24px; background: var(--sheet); color: var(--fg); font-size: 14px; line-height: 1.35;
+  border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
   opacity: 0; transform: translateY(16px); transition: opacity .5s var(--ease), transform .6s var(--ease);
 }
 .cns.is-in { opacity: 1; transform: none; }
-.cns__t { margin: 0 0 6px; font-family: var(--font-display); font-size: 20px; line-height: 1.15; }
-.cns__p { margin: 0 0 16px; font-size: 14px; line-height: 1.45; color: var(--fg-2); }
+.cns__t, .cns__p { display: inline; margin: 0; font: inherit; }
+.cns__t { font-weight: 600; }
+.cns__t::after { content: " "; }
+.cns__p { color: var(--fg-2); }
 .cns__p a { color: var(--fg); }
-.cns__act { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.cns__b { --bg: transparent; --fgc: var(--fg); justify-content: center; min-height: 44px; border-color: rgba(255, 255, 255, .32); }
-.cns__b:hover { --bg: rgba(255, 255, 255, .08); }
+.cns__act { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.cns .cns__b { --b: #3d3d3d; --c: #fff; justify-content: center; min-height: 44px; }
+.cns .cns__b:hover { --b: #4a4a4a; }
 .cns :focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
-.cns__short { display: none; }
-/* The Live demo puts the leader's phone (the one you play) on the left: the card waits on the right.
-   So does the Get page: its device picker and first door, the ones for this visitor, start on the left. */
-@media (min-width: 641px) {
-  [data-page="stage"] .cns, [data-page="get"] .cns { left: auto; right: 24px; }
-}
-@media (min-width: 560px) and (max-height: 560px) {
-  [data-page="stage"] .cns { left: auto; right: 12px; width: min(300px, 44vw); }
-}
-/* Phones and short screens (a Duo on its side, its laptop pose): one short run of text and the two
-   buttons, so the card stays out of the page's way. */
-@media (max-width: 640px), (max-height: 560px) {
-  .cns { left: 12px; right: 12px; width: auto; bottom: calc(12px + env(safe-area-inset-bottom)); padding: 12px 14px 14px; border-radius: 22px; font-size: 13px; line-height: 1.35; }
-  .cns__t, .cns__p { display: inline; margin: 0; font: inherit; }
-  .cns__t { font-weight: 600; }
-  .cns__t::after { content: " "; }
-  .cns__long { display: none; }
-  .cns__short { display: inline; }
-  .cns__act { margin-top: 10px; gap: 8px; }
-}
-/* 12-17 (BetaBloom review: the card sat on the home's key line). The home only: on a computer a slim card at the
-   bottom right, the full explanation beside the two buttons (Accept and Reject always the same size); on a phone one slim row too, and the hero makes room above it
-   (look/style.css). Other pages keep their own card (their places are tested in e2e/site/conversion and consent). */
-@media (min-width: 641px) and (min-height: 561px) {
-  [data-page="home"] .cns { left: auto; right: 16px; bottom: 16px; width: min(760px, calc(100vw - 32px)); display: flex; align-items: center; gap: 16px; padding: 12px 12px 12px 20px; border-radius: 26px; font-size: 14px; line-height: 1.35; }
-  [data-page="home"] .cns__txt { flex: 1; min-width: 0; }
-  [data-page="home"] .cns__t, [data-page="home"] .cns__p { display: inline; margin: 0; font: inherit; }
-  [data-page="home"] .cns__t { font-weight: 600; }
-  [data-page="home"] .cns__t::after { content: " "; }
-  [data-page="home"] .cns__act { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; gap: 6px; }
-  [data-page="home"] .cns__b { min-height: 44px; padding-inline: 16px; }
-}
+/* On the right where the left has what the visitor came for: the home's words, the Live demo's leading phone,
+   the Get page's device picker and first door. */
+[data-page="home"] .cns, [data-page="stage"] .cns, [data-page="get"] .cns { left: auto; right: 16px; }
 @media (max-width: 640px) {
-  [data-page="home"] .cns { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; }
-  [data-page="home"] .cns__txt { flex: 1; min-width: 0; }
-  [data-page="home"] .cns__act { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; flex: none; margin-top: 0; gap: 6px; }
-  [data-page="home"] .cns__b { min-height: 44px; padding-inline: 12px; }
+  .cns, [data-page] .cns { left: 10px; right: 10px; width: auto; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 12px 12px 12px; font-size: 13px; border-radius: 22px; }
+  .cns__act { margin-top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .cns { transition: opacity .2s; transform: none; } }
 

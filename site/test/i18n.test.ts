@@ -10,7 +10,7 @@ import { describe, expect, it as test } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { readFileSync, readdirSync, statSync } from 'fs';
 import path from 'path';
-import { PAGES, englishPage } from '../tools/pages';
+import { PAGES, SITE_ROOT, englishPage } from '../tools/pages';
 import { finalizePage, translatorFor, type Misses } from '../tools/i18n';
 import { it as IT } from '../src/i18n/dict/it';
 import { es as ES } from '../src/i18n/dict/es';
@@ -407,5 +407,16 @@ describe('no sentence carries the translation of another one', () => {
       return a.length >= 25 && (b.length / a.length < 0.5 || b.length / a.length > 2.1);
     });
     expect(off).toEqual([]);
+  });
+});
+
+describe('one Spanish word for one thing', () => {
+  // 12-26: ordenador and computadora, teléfono and móvil, tablet and tableta were on the same pages. The app says the first of each.
+  test('teléfono, ordenador, tablet, in every dictionary', () => {
+    for (const f of ['es', 'guides.es', 'preview.es']) {
+      const d = JSON.parse(readFileSync(path.join(SITE_ROOT, `src/i18n/dict/${f}.json`), 'utf8')) as Record<string, string>;
+      const bad = Object.values(d).filter((v) => /\b(m[óo]vil(es)?|celular(es)?|computador[ae]?s?|tabletas?)\b/i.test(v));
+      expect(bad, f).toEqual([]);
+    }
   });
 });

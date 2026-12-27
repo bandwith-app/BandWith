@@ -37,7 +37,7 @@ html:not(.js) .six .thread,html:not(.js) .six .when{opacity:1;visibility:visible
 .endk{margin:0 0 18px;font:500 12px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--lime)}
 .endb{display:grid;gap:18px;max-width:620px;margin-top:clamp(28px,5vh,52px)}
 /* sideways, the sentence keeps to the left half so the pads have the right one */
-@media(orientation:landscape){.endb{max-width:min(620px,48vw)}}.endl{margin:0;color:#c9c8c5;font-size:17px}
+@media(orientation:landscape){.endb{max-width:min(620px,48vw)}}.endl{margin:0;color:#c9c8c5;font-size:17px}.endl b{color:#fff;font-weight:600}
 .enda a{color:#fff}
 .enda{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:0;font-weight:700}.enda span{font-weight:400;color:#9a9996;font-size:15px}
 /* 12-11: room under the footer while the cookie card is open (ui/consent.ts sets it), so its last row is not under the card */

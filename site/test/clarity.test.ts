@@ -84,13 +84,23 @@ describe('what is not open yet says so, and comes after what works today', () =>
   });
 });
 
-describe('the cookie card stays off the key words', () => {
-  const css = read('src/styles/lang.css');
-  it('one slim row at the bottom right on a computer', () => {
-    expect(css).toMatch(/@media \(min-width: 641px\) and \(min-height: 561px\) \{\s*\[data-page=\"home\"\] \.cns \{ left: auto; right: 16px; bottom: 16px;/);
-  });
-  it('one slim row on a phone too, and the home hero lifts its words and button above it', () => {
-    expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\[data-page=\"home\"\] \.cns \{ display: flex;/);
+describe('the cookie card: small, on every page the same, two gray buttons that weigh the same', () => {
+  const css = read('src/styles/lang.css'), card = css.slice(css.indexOf('.cns {'), css.indexOf('@media (prefers-reduced-motion: reduce) { .cns'));
+  it('a corner card on a computer, on the home to the right, and the phone’s width on a phone', () => {
+    expect(card).toMatch(/\.cns \{[^}]*width: 330px/);
+    expect(card).toMatch(/\[data-page="home"\] \.cns, [^{]*\{ left: auto; right: 16px; \}/);
+    expect(card).toMatch(/@media \(max-width: 640px\) \{\s*\.cns, \[data-page\] \.cns \{ left: 10px; right: 10px; width: auto;/);
     expect(read('src/look/style.css')).toContain('[data-page="home"] .hero{padding-bottom:calc(18px + var(--cns-room,0px))}');
+  });
+  it('one look for both buttons, and neither is lime', () => {
+    expect(card).toMatch(/grid-template-columns: 1fr 1fr/);
+    expect(card.match(/--b: [^;]+/g)).toEqual(['--b: #3d3d3d', '--b: #4a4a4a']);
+    expect(card).not.toMatch(/data-consent/);
+  });
+});
+
+describe('who was invited by a band finds the way in on the home', () => {
+  it('one line at the end, with the two ways and no price', () => {
+    expect(text(doc.querySelector('#end .endb'))).toMatch(/Invited by your band\? Open the invite link, or sign up with the email it was sent to: your band’s invite is there\. Members never pay\./);
   });
 });
