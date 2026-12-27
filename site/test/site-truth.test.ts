@@ -208,7 +208,7 @@ describe('finding 10: what the site says about the Apple app follows the ios sto
     }
   });
 
-  it('a sentence about Apple is written twice, and the build shows the one the switch says', () => {
+  it('a sentence about Apple is written twice, and only the one the switch says goes out once the app is in the App Store', () => {
     expect(byIos('soon', 'live', 'p', false)).toBe('<p data-ios="soon">soon</p><p data-ios="live" hidden>live</p>');
     expect(byIos('soon', 'live', 'p', true)).toBe('<p data-ios="soon" hidden>soon</p><p data-ios="live">live</p>');
     expect(answerHtml({ a: 'one' })).toBe('<p>one</p>');
@@ -217,6 +217,7 @@ describe('finding 10: what the site says about the Apple app follows the ios sto
       const els = [...d.querySelectorAll('[data-ios]')];
       expect(els.length, rel).toBeGreaterThan(0);
       for (const el of els) expect(el.hasAttribute('hidden'), `${rel} ${el.getAttribute('data-ios')}`).toBe((el.getAttribute('data-ios') === 'live') !== STORE_SWITCHES_GUESS.ios);
+      expect(d.querySelectorAll('[data-ios="soon"]').length > 0, rel).toBe(!STORE_SWITCHES_GUESS.ios);
     }
   });
 
@@ -263,11 +264,11 @@ describe('finding 10: what the site says about the Apple app follows the ios sto
     expect(steps.test(full)).toBe(STORE_SWITCHES_GUESS.ios);
   });
 
-  it('the browser applies the switch on every page, and the release checklist says what to flip at approval', () => {
+  it('the browser applies the switch on every page, and the release checklist says it is done', () => {
     expect(read('src/ui/storeBanner.ts')).toMatch(/export async function applyIosState/);
     for (const f of ['src/core/frame.ts', 'src/core/boot.ts']) expect(read(f), f).toMatch(/void applyIosState\(\)/);
     const checklist = readFileSync(path.resolve(SITE, '../docs/release-checklist.md'), 'utf8');
-    expect(checklist).toMatch(/TODO at the App Store approval[\s\S]*STORE_SWITCHES_GUESS\.ios[\s\S]*redeploy the site/);
+    expect(checklist).toMatch(/\[x\] \*\*The App Store has the app[\s\S]*STORE_SWITCHES_GUESS\.ios/);
   });
 });
 

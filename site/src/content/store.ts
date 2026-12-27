@@ -9,8 +9,8 @@
  *   the switch as it is in production;
  * - in the browser, ui/storeBanner.ts (applyIosState) asks the switch and
  *   shows the right one, so the page is right the minute the switch flips.
- * At the App Store approval: flip the switch, then STORE_SWITCHES_GUESS.ios
- * and redeploy the site (docs/release-checklist.md), so crawlers read it too.
+ * The App Store has the app since December 27, 2026: STORE_SWITCHES_GUESS.ios
+ * is true, and the build takes every "soon" out of the pages (tools/i18n.ts).
  */
 import { STORE_SWITCHES_GUESS } from '../../../src/lib/storeBanner';
 

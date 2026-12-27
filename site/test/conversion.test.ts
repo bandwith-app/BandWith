@@ -103,7 +103,7 @@ describe('every link to the app’s sign-up names its spot', () => {
     for (const rel of FILES) {
       const own = links.filter((l) => l.rel === rel && !l.a.matches('.viaweb')).map((l) => l.src).sort();
       const hero = rel === 'index.html' || rel === 'app/index.html' || /^(features|band-management-app|bring-your-band|compare|free-tools|guides|stage-plot-maker|setlist-maker|sheet-music-app|templates)\//.test(rel) ? ['site-hero'] : [];
-      const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-ios', 'site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : [];
+      const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : [];
       expect(own, rel).toEqual(['site-nav', ...hero, ...extra].sort());
     }
   });
@@ -111,7 +111,7 @@ describe('every link to the app’s sign-up names its spot', () => {
   it('the Italian and Spanish pages link the same addresses', () => {
     for (const lang of ['it', 'es'] as const) {
       const hrefs = [...page('get/index.html', lang).querySelectorAll('a[href*="start=signup"]')].map((a) => a.getAttribute('href')).sort();
-      expect(hrefs).toEqual(['site-get-ios', 'site-get-web', 'site-menu', 'site-nav'].map((s) => signupUrl(s as (typeof SIGNUP_SPOTS)[number])));
+      expect(hrefs).toEqual(['site-get-web', 'site-menu', 'site-nav'].map((s) => signupUrl(s as (typeof SIGNUP_SPOTS)[number])));
     }
   });
 });
