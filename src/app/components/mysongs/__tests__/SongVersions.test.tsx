@@ -152,7 +152,8 @@ describe('after my version is saved', () => {
   it('two bands: none is on, and closing sends nothing', () => {
     const onClose = show();
     screen.getAllByRole('switch').forEach((s) => expect(s.getAttribute('aria-checked')).toBe('false'));
-    expect(button('Choose a band').disabled).toBe(true);
+    expect(screen.getByText('Choose a band')).toBeTruthy();
+    expect(button('Update').disabled).toBe(true);
     // The same in both: said once.
     expect(screen.getAllByText('In yours: Tempo: 104 instead of 96 BPM')).toHaveLength(1);
     fireEvent.click(button('Only my version'));
@@ -174,7 +175,7 @@ describe('after my version is saved', () => {
     on('Night Owls');
     expect(button('Suggest')).toBeTruthy();
     on('Velvet Static');
-    expect(button('Update and suggest')).toBeTruthy();
+    expect(button('Send: Update and suggest')).toBeTruthy();
     on('Night Owls');
     expect(button('Update Velvet Static')).toBeTruthy();
     cleanup();
@@ -208,7 +209,7 @@ describe('after my version is saved', () => {
     const onClose = show();
     on('Night Owls');
     on('Velvet Static');
-    fireEvent.click(button('Update and suggest'));
+    fireEvent.click(button('Send: Update and suggest'));
     expect(await screen.findByText(/^Velvet Static: The song changed/)).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.queryByRole('switch', { name: 'Night Owls' })).toBeNull();

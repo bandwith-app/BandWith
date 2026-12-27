@@ -8576,6 +8576,8 @@ const dict: Dictionary = {
   "Not saved. This song is in another account of yours, or it was deleted.": "Não salvo. Esta música está em outra conta sua ou foi excluída.",
   "1 thing still open": "1 coisa ainda em aberto",
   "{count} things still open": "{count} coisas ainda em aberto",
+  "Prepare": "Preparar",
+  "See answer": "Ver a resposta",
   "See list": "Ver a lista",
   "1 to do: {what}": "1 a fazer: {what}",
   "{count} to do: {what}": "{count} a fazer: {what}",

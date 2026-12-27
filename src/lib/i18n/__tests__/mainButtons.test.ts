@@ -22,6 +22,7 @@ const KEPT: Record<string, string> = {
   'Only this date': 'one of the answers to "which dates?"',
   'I can make it': 'an answer, as a person says it',
   'Save draft': 'two words; French has no shorter one',
+  '{price} a year · save {pct}%': 'takes money: the price stays on it',
   'New rider': 'two words; a rider is a "fiche technique" in French',
 };
 

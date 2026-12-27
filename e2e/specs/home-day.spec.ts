@@ -469,7 +469,7 @@ test('@smoke @desktop a solo account: its own dates and pay, nobody else', async
   await expect(own.getByTestId('day-missing')).toHaveCount(0);
   await expect(own.getByTestId('day-changes')).toHaveCount(0);
   // Nothing planned: the first date is asked once, under "Start here", and it is their own.
-  const firstDate = app.page.getByTestId('solo-start').getByRole('button', { name: new RegExp(escapeRe(app.t('Add your first date'))) });
+  const firstDate = app.page.getByTestId('solo-start').getByRole('button', { name: new RegExp(escapeRe(app.t('Add date'))) });
   await expect(firstDate).toBeVisible();
   await expect(own.getByTestId('next-up-empty')).toHaveText(app.t('No upcoming dates'));
   await shot(app, 'day-solo-empty');
