@@ -3,7 +3,7 @@
  * changes. A drummer who breathes is not a change; a medley's next song, a slower bridge, a stop are.
  * Pure.
  */
-import type { TempoSegment } from '../tempoMap';
+import { TEMPO_MIN_BPM, type TempoSegment } from '../tempoMap';
 
 /** What a new line costs, against the beats it puts right (ms², summed over the beats). */
 const COST = 30 * 900;
@@ -11,10 +11,12 @@ const COST = 30 * 900;
 const FAR_MS = 60;
 /** Lines are tried from no further back than this many beats: the longest steady stretch is made of a few of them, joined after. */
 const BACK = 400;
-/** The song's last tempo is one when it holds for this many beats. Fewer are one only when they agree (endingAt). */
+/** The song's last tempo is one when it holds for this many beats. Fewer are one only when they agree (endingFrom). */
 const HOLDS = 12;
 /** Fewer beats than this at the end are never a tempo: a last hit that rings, a little early or late. */
 const ENDING = 4;
+/** The lines of an ending may be this far from a beat, which nobody hears; further, up to FAR_MS, only where the tempo before it was further still. */
+const BENDS_MS = 20;
 
 /** The middle of the beats around each one, seen along their own tempo: a beat heard late doesn't bend the line. */
 function smooth(t: number[]): number[] {
@@ -61,15 +63,40 @@ export function changesAt(beats: number[]): number[] {
 }
 
 /**
- * A short ending: where, between `from` and `to`, the beats leave the tempo before them (`before`, ms a beat) and agree
- * up to the last one, all at one new tempo or slower and slower. null: they wobble, and the tempo stays as it was.
+ * A short ending from the beat `at` on: its beats leave the tempo before them (`before`, ms a beat) and agree up to the last
+ * one, all at one new tempo, or slower and slower. Where its lines begin and end; null: they wobble.
  */
-function endingAt(beats: number[], from: number, to: number, before: number): { at: number; slows: boolean } | null {
-  for (let at = from; at <= to && beats.length - 1 - at >= ENDING; at++) {
-    const gaps = beats.slice(at + 1).map((ms, i) => (ms - beats[at + i]) / before);
-    const mean = gaps.reduce((a, b) => a + b) / gaps.length;
-    if (Math.abs(mean - 1) >= 0.06 && gaps.every((g) => Math.abs(g / mean - 1) < 0.05)) return { at, slows: false };
-    if (gaps[gaps.length - 1] >= 1.1 && gaps.every((g, i) => g >= 1.03 && g >= 0.96 * (gaps[i - 1] ?? 0))) return { at, slows: true };
+function endingFrom(beats: number[], at: number, before: number): number[] | null {
+  const last = beats.length - 1;
+  const gaps = beats.slice(at + 1).map((ms, i) => (ms - beats[at + i]) / before);
+  const mean = gaps.reduce((a, b) => a + b) / gaps.length;
+  if (Math.abs(mean - 1) >= 0.06 && gaps.every((g) => Math.abs(g / mean - 1) < 0.05)) return [at, last];
+  if (gaps[gaps.length - 1] < 1.1 || !gaps.every((g, i) => g >= 1.03 && g >= 0.96 * (gaps[i - 1] ?? 0))) return null;
+  // A slow-down is followed two beats at a time: one line over it all is a third of a beat off in the middle.
+  const lines = [at];
+  for (let next = at + 2; last - next >= 2; next += 2) lines.push(next);
+  return [...lines, last];
+}
+
+/**
+ * The lines from `start` to the last beat with a short ending, or null: the tempo up to `held` goes on. They never leave a
+ * beat further off than that does, nor far off at all. What is between `held` and the ending (a stop, a tempo of a few beats) may be a line of its own.
+ */
+function withEnding(beats: number[], start: number, held: number, to: number): number[] | null {
+  const step = (a: number, b: number) => (beats[b] - beats[a]) / (b - a);
+  const off = (i: number, a: number, b: number) => Math.abs(beats[i] - beats[a] - (i - a) * step(a, b));
+  const fits = (lines: number[]) =>
+    lines.slice(1).every((b, k) => {
+      const a = lines[k];
+      if (60_000 / step(a, b) < TEMPO_MIN_BPM) return false;
+      for (let i = a + 1; i < b; i++) if (off(i, a, b) > Math.min(FAR_MS, Math.max(BENDS_MS, off(i, start, held)))) return false;
+      return true;
+    });
+  for (let at = Math.max(start + 1, held - 3); at <= to && beats.length - 1 - at >= ENDING; at++) {
+    const ending = endingFrom(beats, at, step(start, held));
+    if (!ending) continue;
+    if (fits([start, ...ending])) return [start, ...ending];
+    if (at > held && fits([start, held, ...ending])) return [start, held, ...ending];
   }
   return null;
 }
@@ -78,26 +105,15 @@ function endingAt(beats: number[], from: number, to: number, before: number): { 
 export function segmentsOf(beats: number[]): TempoSegment[] {
   const at = changesAt(beats);
   const last = beats.length - 1;
-  /** From this beat on, a short ending. */
-  let own = beats.length;
   // At the start they stay: bar 1 may be one of those beats, and every bar after is counted from it (tempoLines says no change).
   while (at.length > 2 && at[at.length - 1] - at[at.length - 2] < HOLDS) at.pop();
   // A last line that holds, but not for long, is looked at too: it may be a slow-down, and it starts within a few beats.
-  const holds = at[at.length - 1] === last;
-  const short = holds && at.length > 2 && last - at[at.length - 2] < 2 * HOLDS;
-  const held = at[at.length - (short ? 2 : 1)];
-  if (held < last) {
-    const start = at[at.indexOf(held) - 1];
-    const end = endingAt(beats, Math.max(start + 1, held - 3), short ? held + 3 : last, (beats[held] - beats[start]) / (held - start));
-    if (end) {
-      at.splice(at.indexOf(held), 2, end.at);
-      // A slow-down is followed two beats at a time: one line over it all is a third of a beat off in the middle.
-      if (end.slows) for (let next = end.at + 2; last - next >= 2; next += 2) at.push(next);
-      at.push(last);
-      own = end.at;
-    }
-  }
-  // A few beats at the end are taken as they were heard: the seven around a bend are not one tempo.
+  const short = at.length > 2 && at[at.length - 1] === last && last - at[at.length - 2] < 2 * HOLDS;
+  const held = at.length - (short ? 2 : 1);
+  const lines = at[held] < last ? withEnding(beats, at[held - 1], at[held], short ? at[held] + 3 : last) : null;
+  if (lines) at.splice(held - 1, 3, ...lines);
+  // A short ending is taken as it was heard: the seven beats around a bend are not one tempo.
+  const own = lines ? lines[1] : beats.length;
   const t = smooth(beats).map((ms, i) => (i >= own ? beats[i] : ms));
   const out: TempoSegment[] = [];
   for (let k = 0; k + 1 < at.length; k++) {
