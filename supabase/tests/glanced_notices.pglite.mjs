@@ -106,6 +106,18 @@ rows = await told(MARTA, 'song_added');
 ok(rows.length === 1 && !!rows[0].read_at && (await number(MARTA)) === 0, 'read_at alone would hide the next songs: why the app marks this one read');
 await clear();
 await songs('Night Bus');
+// Seen with no signal, saved later: the app writes only on the row as it was seen (created_at, as the API gives it).
+const save = (held) => must(MARTA, `UPDATE notifications SET read = true, read_at = now() WHERE user_id = $1 AND created_at = $2::timestamptz AND NOT read`, [MARTA, held]);
+const held = async () => (await q(`SELECT to_jsonb(created_at) #>> '{}' AS at FROM notifications WHERE user_id = $1 AND type = 'song_added' ORDER BY created_at DESC LIMIT 1`, [MARTA]))[0].at;
+const seenAt = await held();
+await songs('Old Pier');
+await save(seenAt);
+rows = await told(MARTA, 'song_added');
+ok(rows.length === 1 && !rows[0].read && rows[0].data.song_ids.length === 2 && (await number(MARTA)) === 1, `more joined before it was saved: still new (${rows.map((r) => r.title).join(' // ')})`);
+await save(await held());
+ok((await number(MARTA)) === 0, 'seen as it is now: read');
+await clear();
+await songs('Night Bus');
 await must(MARTA, `UPDATE notifications SET read = true, read_at = now() WHERE user_id = $1`, [MARTA]);
 await songs('Tin Roof');
 rows = await told(MARTA, 'song_added');

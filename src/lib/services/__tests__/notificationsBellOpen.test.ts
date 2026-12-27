@@ -36,6 +36,7 @@ vi.mock('@/lib/supabase', () => {
 });
 
 import { getNotifications, markIdsAsRead, unreadInboxIds } from '../notifications';
+import { STILL_TO_DO } from '@/lib/inboxClear';
 import { __resetInboxSeenForTest } from '@/lib/inboxSeen';
 
 const at = (i: number) => new Date(Date.UTC(2026, 10, 21, 12, 0) - i * 60_000).toISOString();
@@ -116,7 +117,7 @@ describe('bell: unread items it would not show', () => {
   it('older rows already looked at are not asked for, but for what still waits', async () => {
     h.pages.push(Array.from({ length: 20 }, (_, i) => row(i, true)), []);
     await getNotifications({ limit: 20, excludeChat: true, withOlderUnread: 100 });
-    expect(h.chains[1]).toContainEqual(['or', 'read_at.is.null,type.in.(event_invite,rehearsal_poll,rehearsal_proposal,quote_accepted),data->>requires_rsvp.eq.true']);
+    expect(h.chains[1]).toContainEqual(['or', STILL_TO_DO]);
   });
 
   // Dec 27 (it was "opening the bell marks nothing read", UX audit B-16): the rows that were on screen are

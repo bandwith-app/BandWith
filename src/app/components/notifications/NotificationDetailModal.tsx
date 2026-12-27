@@ -41,7 +41,7 @@ import { SubNotEmailedActions, isSubNotEmailed } from './SubNotEmailedActions';
 import { InboxRow } from './InboxRow';
 import { useAcceptedEarlier } from '@/app/components/quotes/AcceptedEarlier';
 import { useInboxPolls } from '@/app/hooks/useInboxPolls';
-import { asks, eventIdOf, foldQuestions, isHoldNotice, pollIdOf, rowState, type RowState } from '@/lib/inboxAsk';
+import { asks, eventIdOf, foldQuestions, isDateReask, isHoldNotice, pollIdOf, rowState, type RowState } from '@/lib/inboxAsk';
 import type { AnswerSeen } from '@/lib/inboxAnswerSeen';
 import { undoAnswer, useGivenAnswers, type RowAnswer } from '@/lib/rowAnswer';
 import { setOpenedNotice } from '@/lib/openedNotice';
@@ -207,10 +207,6 @@ const formatEventDate = (dateStr: string): string => {
     year: 'numeric',
   });
 };
-
-/** Case 76 (Dec 20 feedback): a gig I said no to moved (258): its notice is answered here. */
-const isDateReask = (n: NotificationData): boolean =>
-  n.type === 'event_update' && n.data?.kind === 'date_changed_declined' && !!n.data?.event_id;
 
 /** The notice's new day and time, and the day it was ("Sat, Jan 23 · 9 PM", "Fri, Jan 22"). */
 const reaskDates = (n: NotificationData, moved?: InviteWhen): { now: string; was: string | null } => {
