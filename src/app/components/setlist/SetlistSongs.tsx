@@ -38,7 +38,9 @@ export const SetlistSummary: React.FC<{
   total: { seconds: number; missing: number };
   /** The page's own line already says how many songs and how long: said once. */
   said?: boolean;
-}> = ({ drawn, strong, rows, total, said }) => {
+  /** Who reads it can't edit: the missing lengths are only said. */
+  canEdit?: boolean;
+}> = ({ drawn, strong, rows, total, said, canEdit = true }) => {
   const t = useT();
   return (
     <>
@@ -53,9 +55,13 @@ export const SetlistSummary: React.FC<{
       </div>
       {total.missing > 0 && !(strong && !canDraw(drawn)) && (
         <p className="bw-body-sm text-muted-foreground">
-          {total.missing === 1
-            ? t('{count} song without a duration: add it with Edit for an exact total.', { count: 1 })
-            : t('{count} songs without a duration: add it with Edit for an exact total.', { count: total.missing })}
+          {!canEdit
+            ? total.missing === 1
+              ? t('{count} song without a duration: the total is not exact.', { count: 1 })
+              : t('{count} songs without a duration: the total is not exact.', { count: total.missing })
+            : total.missing === 1
+              ? t('{count} song without a duration: add it with Edit for an exact total.', { count: 1 })
+              : t('{count} songs without a duration: add it with Edit for an exact total.', { count: total.missing })}
         </p>
       )}
     </>

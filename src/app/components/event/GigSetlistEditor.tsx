@@ -146,6 +146,8 @@ export interface GigSetlistDraft {
   /** Replaces the whole list (a saved setlist loaded as a template). */
   load: (songs: GigSetlistSong[]) => void;
   discard: () => void;
+  /** A row changed on the server (its key): the edit waiting keeps everything else. */
+  rekey: (patch: (row: GigSetlistSong) => GigSetlistSong) => void;
   save: () => Promise<boolean>;
   /**
    * The setlist is in the library but the gig doesn't show it yet (the link
@@ -263,6 +265,16 @@ export function useGigSetlistDraft(opts: {
   const discard = useCallback(() => {
     setDraft(null);
     setError(null);
+  }, []);
+
+  const rekey = useCallback((patch: (row: GigSetlistSong) => GigSetlistSong) => {
+    setDraft((prev) => prev && prev.map((set) => ({
+      ...set,
+      songs: set.songs.map((sg) => {
+        const source = sg.source && patch(sg.source);
+        return source === sg.source ? sg : { ...sg, songKey: undefined, ownKey: undefined, ...keysOf(source!), source };
+      }),
+    })));
   }, []);
 
   const save = useCallback(async (): Promise<boolean> => {
@@ -394,7 +406,7 @@ export function useGigSetlistDraft(opts: {
     }
   }, [draft, saving, dirty, setlistId, bandId, eventId, eventTitle, onSaved, t, songs, closeUndo]);
 
-  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, moveSong, moveSet, removeSet, load, discard, save, linkPending };
+  return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, moveSong, moveSet, removeSet, load, discard, rekey, save, linkPending };
 }
 
 /** The editable list: each set a block with its own Add songs (SetBlocks), New set, a saved setlist to start from. */

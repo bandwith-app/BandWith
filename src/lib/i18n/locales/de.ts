@@ -9659,6 +9659,11 @@ const dict: Dictionary = {
   "Couldn’t remove the setlist from the gig. Try again.": "Die Setlist konnte nicht vom Gig genommen werden. Versuch es noch einmal.",
   "1 other gig or rehearsal uses this setlist: it gets this key too.": "Ein weiterer Gig oder eine Probe nutzt diese Setlist: dort gilt die Tonart auch.",
   "{count} other gigs or rehearsals use this setlist: they get this key too.": "{count} weitere Gigs oder Proben nutzen diese Setlist: dort gilt die Tonart auch.",
+  "The gig’s setlist was changed meanwhile. Nothing was removed.": "Die Setlist des Gigs wurde inzwischen geändert. Es wurde nichts entfernt.",
+  "this setlist": "dieser Setlist",
+  "Every gig or rehearsal that uses this setlist gets this key.": "Jeder Gig und jede Probe mit dieser Setlist bekommt diese Tonart.",
+  "{count} song without a duration: the total is not exact.": "{count} Song ohne Dauer: Die Summe ist nicht genau.",
+  "{count} songs without a duration: the total is not exact.": "{count} Songs ohne Dauer: Die Summe ist nicht genau.",
 };
 
 export default dict;

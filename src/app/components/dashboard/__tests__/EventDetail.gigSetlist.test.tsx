@@ -9,7 +9,9 @@ import { render, cleanup, screen, waitFor, fireEvent, within } from '@testing-li
 const h = vi.hoisted(() => ({
   updates: [] as unknown[],
   exported: [] as { name: string; subtitle?: string; songs: { title: string; inSet?: string | null; own?: string | null; setNumber: number }[] }[],
-  otherGigs: [{ id: 'evt-a' }, { id: 'evt-b' }],
+  otherGigs: [{ id: 'evt-a' }, { id: 'evt-b' }] as { id: string; event_date?: string; status?: string; is_recurring?: boolean }[] | null,
+  noSong: false,
+  unlinked: false,
 }));
 const rows = ['Empire State', 'Hudson Line', 'Queens Express'].map((title, i) => ({
   id: `r${i}`, song_id: `s${i}`, set_number: i < 2 ? 1 : 2, position: i + 1, key: i === 1 ? 'A' : null,
@@ -27,8 +29,9 @@ vi.mock('@/lib/supabase', () => {
         if (prop === 'update') return (v: unknown) => ((update = v), h.updates.push(v), b);
         if (prop === 'eq') return (col: string) => ((by = col === 'setlist_id' ? col : by), b);
         if (prop === 'then') {
-          const data = update ? [{ id: 'evt-a' }] : table === 'events' && cols === 'id' && by ? h.otherGigs : by ? rows : null;
-          const p = Promise.resolve({ data, error: null });
+          const asksGigs = table === 'events' && !!by && !update;
+          const data = update ? (h.unlinked ? [] : [{ id: 'evt-a' }]) : asksGigs ? h.otherGigs : by ? (h.noSong ? [...rows, { id: 'r9', song_id: null, set_number: 2, position: 9, key: null, song: null }] : rows) : null;
+          const p = Promise.resolve({ data, error: asksGigs && !h.otherGigs ? { message: 'no' } : null });
           return p.then.bind(p);
         }
         return b;
@@ -49,7 +52,7 @@ vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn() }))
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [] }) }));
+vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [{ id: 'band-1', name: 'NY Band', members: [{ is_active: true }, { is_active: true }] }] }) }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({ members: [], loading: false, error: null, paidSupported: false, markAllPaid: vi.fn(), markingPaid: false, markError: null }),
@@ -73,6 +76,9 @@ const gig: EventData = {
 beforeEach(() => {
   h.updates.length = 0;
   h.exported.length = 0;
+  h.otherGigs = [{ id: 'evt-a' }, { id: 'evt-b' }];
+  h.noSong = false;
+  h.unlinked = false;
   localStorage.clear();
 });
 afterEach(() => {
@@ -137,5 +143,58 @@ describe('the setlist of a gig, as in Setlists', { timeout: 30000 }, () => {
     fireEvent.click(within(ask).getByRole('button', { name: 'Remove setlist' }));
     await waitFor(() => expect(h.updates).toEqual([{ setlist_id: null }]));
     await waitFor(() => expect(updated).toHaveBeenCalled());
+  });
+
+  it('New rehearsal: the sheet closes first, then the form opens', async () => {
+    const onNewRehearsal = vi.fn(() => expect(screen.queryByRole('button', { name: 'Close sheet' })).toBeNull());
+    await open(true, { onNewRehearsal });
+    options();
+    fireEvent.click(screen.getByRole('button', { name: 'New rehearsal' }));
+    expect(onNewRehearsal).not.toHaveBeenCalled();
+    await waitFor(() => expect(onNewRehearsal).toHaveBeenCalled(), { timeout: 3000 });
+    expect(onNewRehearsal.mock.results[0].type).toBe('return');
+  });
+
+  it('a row with no song: an admin still has Edit, to the Edit page', async () => {
+    h.noSong = true;
+    const onEdit = vi.fn();
+    await open(true, { onEdit });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    await waitFor(() => expect(onEdit).toHaveBeenCalled());
+  });
+
+  it('the other gigs not read: the sheet never says only this gig changes', async () => {
+    h.otherGigs = null;
+    await open(true);
+    fireEvent.click(screen.getByRole('button', { name: /^Key in this setlist: .*Empire State/ }));
+    await waitFor(() => expect(screen.getByText('Every gig or rehearsal that uses this setlist gets this key.')).toBeTruthy());
+    expect(screen.queryByText(/only in Rooftop session/)).toBeNull();
+  });
+
+  it('gigs gone by and called off are not counted', async () => {
+    h.otherGigs = [{ id: 'old', event_date: '2001-01-01' }, { id: 'off', event_date: '2099-01-01', status: 'cancelled' }, { id: 'weekly', event_date: '2001-01-01', is_recurring: true }];
+    await open(true);
+    fireEvent.click(screen.getByRole('button', { name: /^Key in this setlist: .*Empire State/ }));
+    await waitFor(() => expect(screen.getByText('1 other gig or rehearsal uses this setlist: it gets this key too.')).toBeTruthy());
+  });
+
+  it('a moved key warns about members on an older app, as in Setlists', async () => {
+    await open(true);
+    fireEvent.click(screen.getByRole('button', { name: /^Key in this setlist: .*Hudson Line/ }));
+    await waitFor(() => expect(screen.getByText('Members need BandWith 2.0 or later to see this key.')).toBeTruthy());
+  });
+
+  it('Remove setlist: changed by somebody meanwhile, it is said and read again', async () => {
+    h.unlinked = true;
+    const updated = vi.fn();
+    const onToast = vi.fn();
+    await open(true, { onEventUpdated: updated, onToast });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove setlist' }));
+    await screen.findByText('Remove the setlist from this gig?');
+    const ask = screen.getAllByRole('dialog').find((d) => within(d).queryByText('Remove the setlist from this gig?'))!;
+    fireEvent.click(within(ask).getByRole('button', { name: 'Remove setlist' }));
+    await waitFor(() => expect(onToast).toHaveBeenCalledWith('The gig’s setlist was changed meanwhile. Nothing was removed.', 'error'));
+    expect(updated).toHaveBeenCalled();
   });
 });

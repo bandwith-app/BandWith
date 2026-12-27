@@ -191,6 +191,23 @@ describe('offline event extras', () => {
     expect(readRefusedLiveOps('u-1')).toHaveLength(1);
   });
 
+  // 2.0 "Remove setlist": a setlist edit made with no signal never puts the setlist back on the gig.
+  it('the setlist was taken off the gig meanwhile: the edit is kept in Setlists, the gig stays without', async () => {
+    mocks.setlistRow = { id: 'sl-old' };
+    const loaded = { id: 'sl-old', songs: [{ song_id: 's9', set_number: 1 }] };
+    expect(await replayEventExtras('e1', { setlist: { ...setlist, loaded } })).toEqual([]);
+    expect(mocks.createSetlist).not.toHaveBeenCalled();
+    expect(mocks.writes).not.toContain('events.update');
+    expect(mocks.replaceSetlistSongs.mock.calls[0][0]).toBe('sl-old');
+  });
+
+  it('taken off and deleted meanwhile: nothing made again, the edit is in the refused list', async () => {
+    const loaded = { id: 'sl-old', songs: [{ song_id: 's9', set_number: 1 }] };
+    expect(await replayEventExtras('e1', { setlist: { ...setlist, loaded } })).toEqual([]);
+    expect(mocks.createSetlist).not.toHaveBeenCalled();
+    expect(readRefusedLiveOps('u-1')).toHaveLength(1);
+  });
+
   // Final audit M2: the songs went in and the answer was lost; sent again, the queue took its own songs
   // for someone else's.
   it('sent before with its answer lost: saved, nothing refused', async () => {

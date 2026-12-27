@@ -332,18 +332,38 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   const { data: ev, error: readErr } = await supabase.from('events').select('setlist_id').eq('id', eventId).maybeSingle();
   if (readErr) throw readErr;
   const existingId = (ev as { setlist_id?: string | null } | null)?.setlist_id;
-  if (existingId) {
+  const songs = setlist.songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key !== undefined ? { key } : {}) }));
+  const refuse = async (): Promise<void> => {
+    const me = owner ?? (await sessionUserId());
+    const kept = !!me && keepRefused(me, { kind: 'gigSetlist', eventId, setlistId: (setlist.loaded?.id ?? target)!, songs, reason: 'changed' });
+    if (!kept) {
+      if (me && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(LIVE_REFUSED_EVENT, { detail: { userId: me, kind: 'gigSetlist', full: true } }));
+      }
+      throw new RefusedListFullError('The refused list is full.');
+    }
+  };
+  // Taken off the gig meanwhile (2.0 "Remove setlist"): it is never put back with nobody asking. The edit goes
+  // to that setlist in Setlists; one deleted since keeps the edit in the refused list.
+  let target = existingId;
+  if (!existingId && setlist.loaded?.id) {
+    if (!setlist.songs.length) return;
+    const { data: row, error: rowErr } = await supabase.from('setlists').select('id').eq('id', setlist.loaded.id).maybeSingle();
+    if (rowErr) throw rowErr;
+    if (!row) return refuse();
+    target = setlist.loaded.id;
+  }
+  if (target) {
     if (setlist.songs.length === 0 && !setlist.cleared) return;
     // A queued create retried after an earlier try made and linked its own
     // setlist (the answer was lost): done, nothing to refuse (urgent 233
     // review, item 7). The link comes only once its songs are in (B9). The same for a gig opened with
     // no setlist (final audit M2: it was refused as someone else's).
-    const own = !setlist.loaded?.id && !!setlist.clientId && existingId === setlist.clientId;
-    if (own && !setlist.earlier) return tellSetlist(eventId, existingId, setlist);
+    const own = !setlist.loaded?.id && !!setlist.clientId && target === setlist.clientId;
+    if (own && !setlist.earlier) return tellSetlist(eventId, target, setlist);
     // Songs and count in one transaction (188); the setlist keeps its name.
-    const songs = setlist.songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key !== undefined ? { key } : {}) }));
     try {
-      await (own ? saveOverOwn(existingId, songs, setlist.earlier!) : saveExistingGigSetlist(existingId, songs, setlist.loaded));
+      await (own ? saveOverOwn(target, songs, setlist.earlier!) : saveExistingGigSetlist(target, songs, setlist.loaded));
     } catch (err) {
       // Someone else's setlist meanwhile: not written over it, and never
       // thrown away: kept in the refused list (Settings › Offline & live)
@@ -351,14 +371,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
       // is signed in now), and the app says so (LIVE_REFUSED_EVENT). No room
       // there: it stays queued and the app asks to review the list.
       if (err instanceof SetlistConflictError) {
-        const me = owner ?? (await sessionUserId());
-        const kept = !!me && keepRefused(me, { kind: 'gigSetlist', eventId, setlistId: setlist.loaded?.id ?? existingId ?? undefined, songs, reason: 'changed' });
-        if (!kept) {
-          if (me && typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent(LIVE_REFUSED_EVENT, { detail: { userId: me, kind: 'gigSetlist', full: true } }));
-          }
-          throw new RefusedListFullError('The refused list is full.');
-        }
+        await refuse();
         // Kept in the refused list: this step is done (A15: it counted as
         // failed, so the copy was filed again on every pass and the gig's
         // later edits waited behind it).
@@ -366,8 +379,8 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
       }
       throw err;
     }
-    if (own) tellSetlist(eventId, existingId, setlist);
-    await keepInRepertoire(existingId, setlist);
+    if (own) tellSetlist(eventId, target, setlist);
+    await keepInRepertoire(target, setlist);
     return;
   }
   if (setlist.songs.length === 0) return;
