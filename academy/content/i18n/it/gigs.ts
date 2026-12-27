@@ -726,7 +726,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Inviarlo al locale",
           items: [
-            "Tocca **CONDIVIDI** (su un tablet, **CONDIVIDI IL LINK COL LOCALE**), oppure **Condividi link del rider**, e mandalo come fai di solito. Un palco ancora solo suggerito viene salvato prima (**Palco salvato. Link condiviso**), così il locale vede la pianta e i canali che vedi tu.",
+            "Tocca **CONDIVIDI** (su un tablet, **Condividi link**), oppure **Condividi link del rider**, e mandalo come fai di solito. Un palco ancora solo suggerito viene salvato prima (**Palco salvato. Link condiviso**), così il locale vede la pianta e i canali che vedi tu.",
             "Oppure tocca **PDF** / **Condividi PDF del rider** per avere un file. La sua prima pagina è il tech pack ([[tech-pack-and-day-of-show]]).",
             "Per il mixer del fonico, tocca **CSV** sotto **Input list**.",
             "Il rider mostra **INVIATO** con la data (su un tablet, **INVIATO AL LOCALE {date}**). La preparazione diventa **Rider v{version} · inviato al locale**. Anche condividere il PDF conta come invio; salvarlo sul telefono no.",

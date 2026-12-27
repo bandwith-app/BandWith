@@ -683,7 +683,7 @@ const people: AreaText = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Adiciona, edita e exclui qualquer item, o da banda e o equipamento pessoal dos membros, e gerencia os kits.' },
-            { role: 'member', text: 'Vê todo o equipamento e os kits da banda. Adiciona o próprio equipamento com **Adicionar meu equipamento** e só muda ou exclui esse.' },
+            { role: 'member', text: 'Vê todo o equipamento e os kits da banda. Adiciona o próprio equipamento com **Adicionar equipamento** e só muda ou exclui esse.' },
           ],
         },
         { type: 'p', text: 'Na página **Banda**, a linha **Equipamento** diz como está tudo: “{count} em conserto”, “{count} faltando” ou “Tudo em ordem”.' },
@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: '**Próximo show**, **Itens** e **Kits** são abas. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e um único botão no pé: **Adicionar equipamento** (**Adicionar meu equipamento** para os membros), ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
+            { devices: ['tablet'], text: '**Próximo show**, **Itens** e **Kits** são abas. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e um único botão no pé: **Adicionar equipamento**, ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
             { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca e o botão principal ao lado, depois as abas **Próximo show**, **Itens** e **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre na página da direita.' },
           ],
         },
@@ -709,7 +709,7 @@ const people: AreaText = {
         {
           type: 'steps',
           items: [
-            'Em **Equipamento**, toque em **Adicionar equipamento** (admins) ou **Adicionar meu equipamento** (membros).',
+            'Em **Equipamento**, toque em **Adicionar equipamento**.',
             'Em **O que é?**, digite o nome e aperte Enter, ou toque em **Adicionar**. O campo já fica pronto para o próximo item.',
             'Mais de um? Escreva quantos depois do nome, por exemplo “Shure SM58 x4”. Uma linha abaixo do campo diz como foi lido, e **Manter como digitado** volta como estava.',
             'Já tem uma lista? Cole, um item por linha. Confira as linhas, tire o que não quiser e toque em **Adicionar**.',
@@ -919,7 +919,7 @@ const people: AreaText = {
     { q: 'Um substituto precisa do app?', a: 'Não. O link do pedido abre uma página web em que ele responde com um toque. Com o app, ele recebe notificações e vê todos os pedidos em Shows como substituto. Sem o app, o BandWith manda um email quando mudam a data, os horários ou o local ou o show é cancelado, e na véspera se ele disse sim.' },
     { q: 'Um substituto pode ver o preço do show ou o cliente?', a: 'Não. Um substituto vê só a logística, a função e o cachê oferecido a ele. O endereço aparece depois que ele diz sim.' },
     { q: 'A pessoa errada abriu um link de substituto. O que eu faço?', a: 'Abra o substituto em Membros, toque em Desvincular conta e confirme (para um substituto sem conta, Revogar links enviados). Todos os links antigos param de funcionar; envie o próximo pedido por mensagem.', roles: ['admin'] },
-    { q: 'Os membros podem adicionar equipamento?', a: 'Sim, o próprio equipamento pessoal, com Adicionar meu equipamento. Eles só podem mudar ou excluir esse. O equipamento da banda é gerenciado pelos admins.', roles: ['member'] },
+    { q: 'Os membros podem adicionar equipamento?', a: 'Sim, o próprio equipamento pessoal, com Adicionar equipamento. Eles só podem mudar ou excluir esse. O equipamento da banda é gerenciado pelos admins.', roles: ['member'] },
     { q: 'Os membros veem os substitutos?', a: 'Não. A lista de substitutos e os pedidos são só para admins.' },
     { q: 'Onde mudo o logo da banda?', a: 'Na página Banda, toque em Dados da banda e depois em Logo da banda. Ele também sai nos PDFs dos seus orçamentos.', roles: ['admin'] },
     { q: 'Onde defino o cachê padrão de um membro?', a: 'Em **Membros**, toque na pessoa e depois em **Na banda**: **Cachê padrão** e **Salvar**. Ele é usado nos novos shows.', roles: ['admin'] },
