@@ -511,7 +511,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     // The first song's dead link is found while the set downloads: the bar says so on its own.
     await readWarnings(app, bar);
     await openSetlistView(app);
-    const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in|next)/ });
+    const rowPlays = stage.getByRole('button', { name: /^(Why “|Play (?!a song not in|next))/ });
     for (const i of [0, 1, 2]) await expect(rowPlays.nth(i)).toBeInViewport({ ratio: 1 });
     // Clear of Live's own Play under them: the card kept its whole height and the rows lay over it.
     const third = (await rowPlays.nth(2).boundingBox())!;
