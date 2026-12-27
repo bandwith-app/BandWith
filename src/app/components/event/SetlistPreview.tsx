@@ -1,7 +1,6 @@
 import { SongWords } from '@/app/components/strong/SongRows';
 import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
-import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { setlistPreview } from '@/lib/setlistPreview';
 
@@ -20,6 +19,13 @@ export interface PreviewSong {
   ownKey?: string;
   setNumber?: number;
   songId?: string;
+  /** The setlist's row. */
+  id?: string;
+  bpm?: number;
+  chart?: unknown;
+  score?: string;
+  audio?: string;
+  backingTrack?: boolean;
   /** What there is to read on stage: its words, or only a chart (a score file counts). */
   reads?: 'lyrics' | 'chart';
 }
@@ -93,52 +99,6 @@ export const SetlistPreviewCard: React.FC<{
         </span>
       )}
       {headerLast && header}
-    </div>
-  );
-};
-
-/** The whole setlist, read-only (the sheet behind "+ N more songs", and members). */
-export const SetlistReadOnly: React.FC<{
-  songs: PreviewSong[];
-  /** Opens one song's own page. */
-  onOpenSong?: (songId: string) => void;
-}> = ({ songs, onOpenSong }) => {
-  const t = useT();
-  const countOf = useCountOf();
-  const preview = setlistPreview(songs, Number.POSITIVE_INFINITY);
-  return (
-    <div className="flex flex-col gap-4">
-      {preview.sets.map((set) => (
-        <section key={set.setNumber} aria-label={preview.many ? t('Set {n}', { n: set.setNumber }) : undefined} className="flex flex-col gap-2">
-          {preview.many && (
-            <span className="flex items-baseline gap-2 pl-1 pb-1 border-b border-foreground/80">
-              <span className="bw-label-md shrink-0">{t('Set {n}', { n: set.setNumber })}</span>
-              <span className="bw-label-xs text-muted-foreground truncate">{countOf(set.count)}</span>
-            </span>
-          )}
-          {set.shown.map(({ song, number }) => {
-            const songId = onOpenSong ? song.songId : undefined;
-            const Row = songId ? 'button' : 'div';
-            return (
-            <Row
-              key={number}
-              data-setlist-song={song.songId}
-              {...(songId ? { type: 'button' as const, onClick: () => onOpenSong?.(songId) } : {})}
-              className={cn('w-full min-h-14 text-left flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-4 py-3', songId && 'cursor-pointer active:opacity-70')}
-            >
-              <div className="flex-1 flex items-center gap-3 min-w-0">
-                <span className="bw-label-sm text-muted-foreground w-5 shrink-0 tabular-nums">{two(number)}</span>
-                <SongWords title={song.title} artist={song.artist} songKey={song.key} own={song.ownKey} state={song.reads && (song.reads === 'lyrics' ? t('Lyrics') : t('Chart'))} />
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {song.duration && <span className="bw-label-sm text-muted-foreground tabular-nums">{song.duration}</span>}
-                {songId && <ArrowUpRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
-              </div>
-            </Row>
-            );
-          })}
-        </section>
-      ))}
     </div>
   );
 };

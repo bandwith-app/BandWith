@@ -108,14 +108,14 @@ describe('EventDetail: the setlist in the overview is a preview', () => {
     await waitFor(() => expect(within(sheet()).getAllByRole('button', { name: /^Reorder / })).toHaveLength(7));
   });
 
-  it('"+ 2 more songs" opens the whole setlist read-only; Edit setlist switches to editing', async () => {
+  it('"+ 2 more songs" opens the whole setlist read-only; Edit switches to editing', async () => {
     rows.current = oneSet();
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
     fireEvent.click(await screen.findByRole('button', { name: '+ 2 more songs' }));
     const full = sheet();
     for (const title of titles) expect(within(full).getByText(title)).toBeTruthy();
     expect(within(full).queryAllByRole('button', { name: /^Reorder / })).toHaveLength(0);
-    fireEvent.click(screen.getByRole('button', { name: 'Edit setlist' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     await waitFor(() => expect(within(sheet()).getAllByRole('button', { name: /^Reorder / })).toHaveLength(7));
   });
 
@@ -140,7 +140,7 @@ describe('EventDetail: the setlist in the overview is a preview', () => {
     expect(screen.queryByRole('button', { name: 'EDIT: SETLIST' })).toBeNull();
     fireEvent.click(within(overview()).getByRole('button', { name: '+ 2 more songs' }));
     expect(within(sheet()).getByText('Bronx Bounce')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Edit setlist' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
   });
 
   it('admin: in the editor too, a tap on a song opens its page (2.0)', async () => {
@@ -162,7 +162,7 @@ describe('EventDetail: the setlist in the overview is a preview', () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" startOnSetlist={{ songId: 's5', view: true, on: 'sheet' }} onSetlistShown={shown} />);
     await waitFor(() => expect(within(sheet()).getByText('Coney Night')).toBeTruthy());
     // Read, not edited: that is how it was left.
-    expect(screen.getByRole('button', { name: 'Edit setlist' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
     expect(shown).toHaveBeenCalledTimes(1);
   });
 });

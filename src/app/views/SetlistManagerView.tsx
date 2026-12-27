@@ -146,7 +146,8 @@ import { songHeard } from '@/lib/songAudio';
 import { SongAddPage } from '@/app/components/songs/editor/SongAddPage';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { OfflineAudioCard } from '@/app/components/event/OfflineAudioCard';
-import { SetBlocks } from '@/app/components/ui/SetBlocks';
+import { SetlistSongs, SetlistSummary } from '@/app/components/setlist/SetlistSongs';
+import { exportSetlistPdf } from '@/lib/services/exportSetlist';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
 import { useSetUndo } from '@/app/components/ui/useSetUndo';
@@ -249,6 +250,7 @@ interface CameFor {
   gig?: boolean;
   back?: () => void;
   practise?: boolean;
+  start?: boolean;
 }
 
 // Row ids too: the same song twice swapped is a change (Codex r6 M1).
@@ -458,7 +460,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const take = () => {
       const target = takeSongTarget();
       if (!target) return;
-      const from = target.page && (target.back || target.setlistId) ? { id: target.id, title: target.title ?? null, setlistId: target.setlistId ?? null, gig: target.gig, back: target.back, practise: target.practise } : null;
+      const from = target.page && (target.back || target.setlistId) ? { id: target.id, title: target.title ?? null, setlistId: target.setlistId ?? null, gig: target.gig, back: target.back, practise: target.practise, start: target.start } : null;
       setCameFor(from);
       closeSetPageRef.current();
       if (!from && goToSongsOfRef.current(target.bandId, { kind: 'song', id: target.id })) return;
@@ -1409,28 +1411,22 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (exportingPdf) return;
     setExportingPdf(true);
     try {
-      const [{ generateSetlistPdf }, { shareFile }] = await Promise.all([
-        import('@/lib/services/setlistPdf'),
-        import('@/lib/nativeFiles'),
-      ]);
-      const name = editingSetlistName.trim() || 'Setlist';
       const { id: bandId, name: bandName } = editorBandRef.current;
-      const plan = bandId ? await fetchBandPlan(String(bandId)).catch(() => null) : null;
-      const { blob, fileName } = generateSetlistPdf({
-        name,
+      await exportSetlistPdf({
+        name: editingSetlistName.trim() || 'Setlist',
+        bandId,
         bandName,
-        madeWith: madeWithMark(plan),
         songs: editorRows.map(({ item, fullIndex, song }) => ({
           title: song.title,
           artist: song.artist,
+          own: ownKeyOf(song),
           // The key this setlist plays it in.
-          ...(setShift(item.key, ownKeyOf(song)) ? { key: playedKeyOf(item.key, ownKeyOf(song)!), moved: setShift(item.key, ownKeyOf(song)) } : { key: ownKeyOf(song) }),
+          inSet: item.key,
           bpm: song.bpm,
           durationSeconds: song.duration_seconds,
           setNumber: editorSets[fullIndex] ?? 1,
         })),
       });
-      await shareFile(blob, fileName, { title: t('{name} · setlist', { name }), dialogTitle: t('Export setlist') });
     } catch {
       setEditorError(t('Could not export the setlist PDF. Try again.'));
     } finally {
@@ -2001,7 +1997,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       return;
     }
     setOpenSongId(null);
-    startPractice(rows, index, { name: data.name?.trim() || t('Setlist'), setlistId: from.setlistId, page: true, back: from.back, gig: from.gig });
+    startPractice(rows, index, { name: data.name?.trim() || t('Setlist'), setlistId: from.setlistId, page: true, back: from.back, gig: from.gig, start: from.start });
     setCameFor(null);
     setSetPageOpen(true);
   };
@@ -3258,31 +3254,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
-                      {strongSet && <SetlistDisplay songs={editorDrawn} />}
-                      {/* The page's own line already says how many songs and how long: said once. */}
-                      <div className={strongSet || (songPages && !editMode && editorRows.length > 0) ? 'sr-only' : 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'}>
-                        <h2 className="bw-label-sm text-muted-foreground">{editorRows.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorRows.length })}</h2>
-                        {editorSongs.length > 0 && (
-                          <span className="bw-label-md shrink-0 text-right" aria-label={t('Total running time {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}>
-                            {t('Total {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}
-                          </span>
-                        )}
-                      </div>
-                      {editorTotals.missing > 0 && !(strongSet && !canDraw(editorDrawn)) && (
-                        <p className="bw-body-sm text-muted-foreground">
-                          {editorTotals.missing === 1
-                            ? t('{count} song without a duration: add it with Edit for an exact total.', { count: 1 })
-                            : t('{count} songs without a duration: add it with Edit for an exact total.', { count: editorTotals.missing })}
-                        </p>
-                      )}
+                      <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorRows.length} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} />
                       {editorItems.length === 0 && (
                         <EmptyState title={t('Setlist is empty')}>{editMode ? t('Tap Add songs to build your set.') : undefined}</EmptyState>
                       )}
                       {songPages && canEditThis && !editMode && editorRows.length > 0 && !(laptop && running) && !(strongSet && keyChanged) && (
                         <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>
                       )}
-                      {/* The sets as blocks, the same as in a gig (SetBlocks). */}
-                      <SetBlocks
+                      {/* The sets as blocks and their rows, the same as in a gig. */}
+                      <SetlistSongs<EditorItem>
                         sets={editorBlocks.map((b) => ({ ...b, songs: b.songs.map((it) => ({ ...it, title: songsById.get(it.songId)?.title })) }))}
                         canEdit={editMode}
                         layerZ={90}
@@ -3293,57 +3273,27 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         onNewSet={handleEditorNewSet}
                         onMoveSet={(uid, delta) => setEditorBlocks((prev) => moveSet(prev, uid, delta))}
                         onRemoveSet={removeEditorSet}
-                        setMeta={(block) => editorSetMeta(block.songs)}
                         // Reading it: a tap opens the song, with the setlist around it.
                         onOpenSong={songPages ? (item) => {
                           const at = editorRows.findIndex((r) => r.item.uid === item.uid);
                           if (at >= 0) openSetAt(at);
                         } : undefined}
-                        // The key at the end of its row: for the band's admins, the way to change it only here.
-                        songEnd={songPages ? (item) => {
+                        facts={(item) => {
                           const song = songsById.get(item.songId);
-                          const own = song && ownKeyOf(song);
-                          if (!song || (!own && !canEditThis)) return null;
-                          const tag = own ? <KeyTag own={own} inSet={playedKeyOf(item.key, own)} framed={canEditThis && !!item.rowId} /> : <span aria-hidden>–</span>;
-                          return canEditThis && item.rowId ? (
-                            <button
-                              type="button"
-                              data-set-key={item.rowId}
-                              aria-haspopup="dialog"
-                              aria-label={t('Key in this setlist: {key}, {title}', { key: own ? spokenKey(own, playedKeyOf(item.key, own)) : t('No key yet'), title: song.title })}
-                              onClick={() => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') })}
-                              className="min-w-11 min-h-11 px-1 shrink-0 flex items-center justify-end bw-label-md"
-                            >
-                              {tag}
-                            </button>
-                          ) : (
-                            <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-md">{tag}</span>
-                          );
-                        } : undefined}
-                        renderRow={(item, { number }) => {
-                          const song = songsById.get(item.songId);
-                          return (
-                            <>
-                              {item.uid === practicedRow ? (
-                                <span className="min-w-5 shrink-0 -mx-1 w-7 h-7 rounded-full bg-accent text-accent-foreground flex items-center justify-center" data-testid="practiced-row">
-                                  {practicePlays ? <Volume2 className="w-4 h-4" aria-hidden /> : <Pause className="w-4 h-4" aria-hidden />}
-                                  <span className="sr-only">{t('Practicing now')}</span>
-                                </span>
-                              ) : (
-                                <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
-                              )}
-                              <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex">
-                              {/* Reading, the key is at the end of the row (songEnd), where a tap changes it. */}
-                              <SongWords title={song?.title || t('Untitled song')} artist={song?.artist} {...(songPages && !editMode ? {} : { songKey: song && ownKeyOf(song) ? playedKeyOf(item.key, ownKeyOf(song)!) : null, own: song && ownKeyOf(song) })}>
-                                {fromSite?.id === editingSetlistId && item.rowId && fromSite.notes.has(item.rowId) && (
-                                  <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>
-                                )}
-                              </SongWords>
-                              </span>
-                              <span className="bw-label-sm shrink-0 tabular-nums">{formatClock(song?.duration_seconds)}</span>
-                            </>
-                          );
+                          return { title: song?.title, artist: song?.artist, own: song && ownKeyOf(song), inSet: item.key, seconds: song?.duration_seconds, rowId: item.rowId };
                         }}
+                        // Reading, the key is at the end of the row, where a tap changes it for the band's admins.
+                        keyAtEnd={songPages}
+                        onKey={canEditThis ? (item) => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') }) : undefined}
+                        marker={(item) => item.uid === practicedRow ? (
+                          <span className="min-w-5 shrink-0 -mx-1 w-7 h-7 rounded-full bg-accent text-accent-foreground flex items-center justify-center" data-testid="practiced-row">
+                            {practicePlays ? <Volume2 className="w-4 h-4" aria-hidden /> : <Pause className="w-4 h-4" aria-hidden />}
+                            <span className="sr-only">{t('Practicing now')}</span>
+                          </span>
+                        ) : null}
+                        note={(item) => fromSite?.id === editingSetlistId && item.rowId && fromSite.notes.has(item.rowId) ? (
+                          <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>
+                        ) : null}
                       />
                     </section>}
                     {!audioFirst && <OfflineAudioCard personal line className="border-t border-border pt-3" songs={editorAudio} bandId={editorBandRef.current.id} />}

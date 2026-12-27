@@ -5,11 +5,21 @@ import { setLocalePref as setLocale } from '@/lib/i18n';
 import { PaidBadge, SectionTitle, StatusWord } from '../parts';
 import { FeePayoutsContent } from '../FeePayoutsContent';
 import { RsvpChoiceCard } from '../RsvpChoiceCard';
-import { SetlistPreviewCard, SetlistReadOnly } from '../SetlistPreview';
+import { SetlistPreviewCard } from '../SetlistPreview';
+import { SetlistSongs } from '@/app/components/setlist/SetlistSongs';
 import { RehearsalSongs } from '../RehearsalSongs';
 
 afterEach(cleanup);
 const PILL = /rounded-full|\bh-5\b|\bbg-/;
+/** The setlist to read, as a gig and Setlists draw it. */
+const Read = ({ songs }: { songs: { title: string; artist?: string; key?: string; ownKey?: string; duration?: string; reads?: 'lyrics' | 'chart' }[] }) => (
+  <SetlistSongs
+    sets={[{ uid: 'set-1', songs: songs.map((song, i) => ({ uid: String(i), song })) }]}
+    canEdit={false}
+    keyAtEnd
+    facts={({ song }) => ({ title: song.title, artist: song.artist, own: song.ownKey ?? song.key, inSet: song.ownKey ? song.key : null })}
+  />
+);
 
 // ASPETTO.md: facts are words (4), prices never in dots (2), black only for music (3).
 describe('the calm sections of the gig and rehearsal pages', () => {
@@ -57,22 +67,9 @@ describe('the calm sections of the gig and rehearsal pages', () => {
     expect(open.className).not.toMatch(/\bborder/);
     expect(screen.getByRole('button', { name: 'CHANGE: GEAR' }).className).toMatch(/\bborder/);
   });
-  it('the setlist to read says which songs have their words, as a word beside the artist', () => {
-    render(<SetlistReadOnly songs={[
-      { title: 'Valerie', artist: 'The Zutons', reads: 'lyrics' },
-      { title: 'Night Ferry', reads: 'chart' },
-      { title: 'Sunnyside Jam', artist: 'Velvet Static' },
-    ]} />);
-    for (const name of ['Valerie', 'The Zutons']) expect(screen.getByText(name).className, name).not.toMatch(/truncate|line-clamp/);
-    const row = (title: string) => screen.getByText(title).closest('.min-h-14')!;
-    expect(row('Valerie').textContent).toMatch(/The Zutons.*Lyrics/);
-    expect(row('Night Ferry').textContent).toContain('Chart');
-    expect(row('Sunnyside Jam').textContent).not.toMatch(/Lyrics|Chart/);
-    expect(screen.getByText('Lyrics').className).not.toMatch(PILL);
-  });
   it('a song played in another key says by how much, on the setlist to read and on a rehearsal', () => {
     const songs = [{ id: 'a', title: 'Valerie', key: 'D', ownKey: 'E♭' }, { id: 'b', title: 'Night Ferry', key: 'G' }];
-    for (const page of [<SetlistReadOnly key="1" songs={songs} />, <RehearsalSongs key="2" songs={songs as never} onOpenSong={() => {}} onMore={() => {}} />]) {
+    for (const page of [<Read key="1" songs={songs} />, <RehearsalSongs key="2" songs={songs as never} onOpenSong={() => {}} onMore={() => {}} />]) {
       const { container } = render(page);
       expect(container.querySelectorAll('[data-moved]')).toHaveLength(1);
       expect(container.querySelector('[data-moved="-1"]')!.textContent).toContain('D \u22121');
@@ -87,12 +84,15 @@ describe('the calm sections of the gig and rehearsal pages', () => {
       cleanup();
       return said;
     };
-    for (const page of [<SetlistPreviewCard songs={songs} onMore={() => {}} />, <SetlistReadOnly songs={songs} />, <RehearsalSongs songs={songs as never} onOpenSong={() => {}} onMore={() => {}} />]) {
+    for (const page of [<SetlistPreviewCard songs={songs} onMore={() => {}} />, <RehearsalSongs songs={songs as never} onOpenSong={() => {}} onMore={() => {}} />]) {
       // Nothing else to say: the key is by the artist, never alone on a line.
       const [title, facts, ...more] = lines(page);
       expect(title).toBe('AvenueC');
       expect(facts).toMatch(/^JuneCalloway·B♭\+2/);
       expect(more).toEqual([]);
     }
+    // The setlist itself, as in Setlists: title, artist, then the key at the end of the row, and the length.
+    const { container } = render(<Read songs={songs} />);
+    expect(container.querySelector('li')!.textContent).toMatch(/Avenue C.*June Calloway.*B♭.*\+2/);
   });
 });

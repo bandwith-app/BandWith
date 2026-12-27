@@ -204,7 +204,10 @@ import { GigDayCard } from '@/app/components/event/GigDayCard';
 import { BoardCards } from '@/app/components/event/BoardCards';
 import { AttendanceLine } from '@/app/components/event/AttendanceLine';
 import { RehearsalSongs } from '@/app/components/event/RehearsalSongs';
-import { SetlistPreviewCard, SetlistReadOnly, type PreviewSong } from '@/app/components/event/SetlistPreview';
+import { useGigSetlist } from '@/app/components/event/GigSetlist';
+import { keyLabel } from '@/lib/ireal';
+import { playedKeyOf, setShift } from '@/lib/songPage/setKeys';
+import { SetlistPreviewCard, type PreviewSong } from '@/app/components/event/SetlistPreview';
 import { UnsavedChangesBar, UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
@@ -254,6 +257,8 @@ interface EventDetailProps {
   onEdit?: () => void;
   /** Start a rehearsal for this gig, filled in with its band, subs and songs (190). */
   onAddRehearsal?: () => void;
+  /** "New rehearsal" in the setlist's Options, as in Setlists (admins). */
+  onNewRehearsal?: (bandId: string, songIds: string[], keys?: Record<string, string>) => void;
   /**
    * Delete. On a repeating rehearsal the admin picks: 'date' takes only this
    * date out of the series, 'series' deletes every date (audit 05 #4).
@@ -521,6 +526,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   canRespond,
   onEdit: onEditProp,
   onAddRehearsal,
+  onNewRehearsal,
   onDelete,
   onCancelGig,
   onRestoreGig,
@@ -592,10 +598,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [isConfirming, setIsConfirming] = useState(false);
   const [isReverting, setIsReverting] = useState(false);
   const [activeSheet, setActiveSheet] = useState<ActiveSheetType>(null);
-  /** The setlist sheet shows the whole list read-only ("+ N more songs" in the overview). */
-  const [setlistViewOnly, setSetlistViewOnly] = useState(false);
+  /** The setlist is read first, as in Setlists (tab and sheet); EDIT and Edit open its editor. */
+  const [setlistViewOnly, setSetlistViewOnly] = useState(true);
+  const sheetWas = useRef<ActiveSheetType>(null);
   useEffect(() => {
-    if (activeSheet !== 'setlist') setSetlistViewOnly(false);
+    if (sheetWas.current === 'setlist' && activeSheet !== 'setlist') setSetlistViewOnly(true);
+    sheetWas.current = activeSheet;
   }, [activeSheet]);
   /** Member who declined, being replaced by a deputy ("Find a sub"). */
   const [deputyFor, setDeputyFor] = useState<ResolvedMember | null>(null);
@@ -748,6 +756,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     bandId: event.band_id,
     eventTitle: event.title,
     onSaved: (songs, savedId) => {
+      setSetlistViewOnly(true);
       setSetlistSongs(songs as typeof setlistSongs);
       // The new songs kept at once; a song added is completed right after (its notes, files and
       // band notes), not left partial until the next full refresh (Mirage, 12-16). These rows are
@@ -770,6 +779,28 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       else setSetlistReloadKey((k) => k + 1);
     },
   });
+  // The setlist as Setlists shows it. A key changed for this night is shown at once.
+  const setlistView = useGigSetlist((rowId, key) => {
+    setlistDraft.discard();
+    setSetlistSongs((songs) => songs.map((s) => {
+      if (s.id !== rowId) return s;
+      const own = s.ownKey ?? s.key ?? (s.chart ? keyLabel(s.chart.key) : undefined);
+      const moved = !!own && !!key && setShift(key, own) !== 0;
+      return { ...s, key: moved ? playedKeyOf(key, own!) : s.ownKey ?? s.key, ownKey: moved ? own : undefined };
+    }) as typeof songs);
+  });
+  // "Remove setlist": the setlist stays in Setlists; the gig has none until one is added. Not offered for a
+  // rehearsal (its songs are its own), with changes waiting, or with no signal.
+  const takeOffSetlist = isAdmin && online && eventType !== 'rehearsal' && !!event.eventId && !!event.setlistId
+    ? async () => {
+        const { data, error } = await supabase.from('events').update({ setlist_id: null }).eq('id', event.eventId!).select('id');
+        if (error || !data?.length) return void onToast?.(t('Couldn’t remove the setlist from the gig. Try again.'), 'error');
+        setSetlistViewOnly(true);
+        setSetlistSongs([]);
+        setActiveSheet(null);
+        onEventUpdated?.();
+      }
+    : undefined;
   // Leaving (Back, the scrim) or opening Edit with setlist changes not saved: ask first.
   const [leaveAction, setLeaveAction] = useState<null | (() => void)>(null);
   const guardUnsaved = (action: () => void) => {
@@ -778,11 +809,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   };
   /** A song of the setlist on its own page; its Back is this one. Changes not saved: asked first. */
   const openSongPage = onOpenSong
-    ? (id: string) =>
+    ? (id: string, start?: boolean) =>
         guardUnsaved(() => {
           const from = { songId: id, view: setlistViewOnly };
           // From the setlist, Back is the setlist; from the page's own list, the page.
-          onOpenSong({ id, page: true, gig: eventType !== 'rehearsal' }, activeSheet === 'setlist' ? { ...from, on: 'sheet' } : gigTab === 'setlist' ? { ...from, on: 'tab' } : undefined);
+          onOpenSong({ id, page: true, gig: eventType !== 'rehearsal', ...(start ? { start } : {}) }, activeSheet === 'setlist' ? { ...from, on: 'sheet' } : gigTab === 'setlist' ? { ...from, on: 'tab' } : undefined);
         })
     : undefined;
   // The tab bar or another event in the list (iPad, Duo open) ask first too.
@@ -1801,11 +1832,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // (After the effect that forgets "read only" with the sheet closed, or it would open to be edited.)
   useEffect(() => {
     if (!startOnSetlist) return;
+    setSetlistViewOnly(startOnSetlist.view);
     if (startOnSetlist.on === 'tab') setGigTab('setlist');
-    else {
-      setSetlistViewOnly(startOnSetlist.view);
-      setActiveSheet('setlist');
-    }
+    else setActiveSheet('setlist');
     setSetlistAt(startOnSetlist.songId);
     onSetlistShown?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2662,7 +2691,23 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setSetlistViewOnly(mode === 'view');
     setActiveSheet('setlist');
   };
-  const setlistEditorShown = canEditSetlist && !setlistViewOnly;
+  // With no songs there is nothing to read: who may add them does.
+  const setlistEditorShown = canEditSetlist && (!setlistViewOnly || setlistDraft.dirty || shownSongs === 0);
+  const gigSetlist = setlistView({
+    songs: previewSongs,
+    setlistId: event.setlistId,
+    bandId: event.band_id,
+    bandName: bands.find((b) => b.id === event.band_id)?.name || event.band_name,
+    userId: currentUserId,
+    eventId: event.eventId,
+    gig: { title: event.title, date: event.date ? formatEventDateShort(occurrenceDate(event.date) ?? event.date) : undefined },
+    isAdmin,
+    dirty: setlistDraft.dirty,
+    onOpenSong: openSongPage,
+    onNewRehearsal,
+  });
+  /** The buttons of the setlist being read: Play setlist, and Edit for who may. */
+  const setlistActions = (head?: boolean) => gigSetlist.actions({ onEdit: canEditSetlist ? () => setSetlistViewOnly(false) : undefined, head });
   // Not loaded and no copy on the device (233): the cards on this page say
   // what the sheet says, never "no songs" or a count of 0 (233 review, item 6).
   const setlistUnloaded = setlistError && previewSongs.length === 0 && !setlistLoading;
@@ -3607,7 +3652,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               title={songsTitle}
               action={!setlistLoading && canEditSetlist ? 'edit' : 'open'}
               actionLabel={!setlistLoading && canEditSetlist ? t('EDIT') : t('SETLIST')}
-              onAction={() => setActiveSheet('setlist')}
+              onAction={() => openSetlistSheet(!setlistLoading && canEditSetlist ? 'edit' : 'view')}
             />
             {setlistLoading ? (
               <span className="bw-label-sm text-muted-foreground">{t('LOADING…')}</span>
@@ -4601,6 +4646,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {tab === 'setlist' && (
                 <section className="flex flex-col gap-6" aria-label={t('Setlist')} {...spot('setlist')} data-spot-around>
+                  {!setlistUnloaded && !setlistLoading && previewSongs.length > 0 ? (
+                  // The head of an open list (ASPETTO §11): its name, its buttons at the end of the line;
+                  // with no room there, a row of their own under it, filled.
+                  <div data-gig-setlist-head className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <h2 className="bw-h1 grow-[999] min-w-0">{t('SETLIST · {count}', { count: shownSongs })}</h2>
+                    <div className="grow flex items-center gap-2">
+                      {setlistEditorShown
+                        ? !setlistDraft.dirty && gigSetlist.actions({ onDone: () => setSetlistViewOnly(true), head: true })
+                        : setlistActions(true)}
+                      {gigSetlist.options}
+                    </div>
+                  </div>
+                  ) : (
                   <SectionTitle
                     title={setlistUnloaded ? t('SETLIST') : t('SETLIST · {count}', { count: shownSongs })}
                     // The list below is the editor; the Edit page only when it can't be
@@ -4609,17 +4667,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     actionLabel={isAdmin && onEdit && !canEditSetlist && !setlistError ? t('EDIT') : undefined}
                     onAction={isAdmin && onEdit && !canEditSetlist && !setlistError ? onEdit : undefined}
                   />
+                  )}
                   {setlistLoading ? (
                     <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>
                   ) : setlistUnloaded ? (
                     setlistLoadErrorCard
-                  ) : canEditSetlist ? (
+                  ) : setlistEditorShown ? (
                     <div className="bg-card rounded-[16px] p-4">
-                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} onOpenSong={openSongPage} />
+                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} onOpenSong={openSongPage} onTakeOff={takeOffSetlist} />
                     </div>
-                  ) : numSongs > 0 ? (
-                    // The same list as on phones: its sets, and an arrow where a song opens.
-                    <SetlistReadOnly songs={previewSongs} onOpenSong={openSongPage} />
+                  ) : previewSongs.length > 0 ? (
+                    gigSetlist.body
                   ) : (
                     <EmptyState bare>{t('No setlist yet')}</EmptyState>
                   )}
@@ -4732,6 +4790,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           />
         )}
 
+        {gigSetlist.overlays}
+
         {/* ═══ DRILL-DOWN BOTTOM SHEET (Setlist / Lineup / Fee / Notes) ═══ */}
         {/* iPhone Duo open: the event moves to the leading page while the sheet
             is on the trailing page (Figma "Open · Event detail / Gig | Event /
@@ -4763,11 +4823,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {activeSheet === 'notes' && (clientName && !isPersonalGig ? t('Client & notes') : t('Notes'))}
             </>
           }
+          headerAction={activeSheet === 'setlist' && !setlistLoading ? gigSetlist.options : undefined}
           footer={
-            activeSheet === 'setlist' && canEditSetlist && setlistViewOnly ? (
-              <PillButton variant="primary" icon={<Pencil className="w-[18px] h-[18px]" />} onClick={() => setSetlistViewOnly(false)}>
-                {t('Edit setlist')}
-              </PillButton>
+            activeSheet === 'setlist' && !setlistEditorShown && previewSongs.length > 0 ? (
+              setlistActions()
             ) : activeSheet === 'setlist' && setlistDraft.dirty ? (
               <UnsavedChangesBar
                 inSheet
@@ -4835,11 +4894,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             )}
 
-            {activeSheet === 'setlist' && setlistEditorShown && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} ownSetlistId={event.setlistId} onOpenSong={openSongPage} />}
+            {activeSheet === 'setlist' && setlistEditorShown && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} ownSetlistId={event.setlistId} onOpenSong={openSongPage} onTakeOff={takeOffSetlist} />}
             {activeSheet === 'setlist' && !setlistEditorShown && (
               <>
                 {previewSongs.length > 0 ? (
-                  <SetlistReadOnly songs={previewSongs} onOpenSong={openSongPage} />
+                  gigSetlist.body
                 ) : setlistLoading ? (
                   <p className="py-8 text-center bw-body-sm text-muted-foreground">{t('Loading…')}</p>
                 ) : setlistError && !online ? (
