@@ -61,7 +61,7 @@ export const footTools = () => MENU.map((g) => `<section><h2>${esc(g.name)}</h2>
  */
 const shot20 = (name: string, alt: string) => `<img src="/shots/app/${name}.en.webp" alt="${esc(alt)}" width="780" height="1696" loading="lazy" decoding="async">`;
 
-/** Right under the title: the app as it opens on the day of a gig. */
+/** After the six questions: the app as it opens on the day of a gig. */
 export const homePeek = () => `<section class="peek" id="peek"><div class="in"><div class="s20">${shot20('home', 'The app’s Home on the day of a gig: load-in at 5:00 PM, soundcheck and show times, the address, who is coming, and what waits for you')}</div>` +
   `<div class="pkt"><h2 data-split>Open it on gig day.</h2><p class="lead">When you load in, where to go, who’s coming, what’s still missing. And under it, what waits for you.</p></div></div></section>`;
 

@@ -25,8 +25,9 @@ describe('the first screens say what BandWith is, for whom, and what it does', (
     for (const w of ['gigs', 'quotes', 'rehearsals', 'setlist', 'owed', 'bandleader', 'musician']) expect(say, w).toContain(w);
   });
 
-  it('after the hero comes the app itself, then the plain definition', () => {
-    expect([...doc.querySelectorAll('main > section')].slice(0, 3).map((s) => s.id)).toEqual(['top', 'peek', 'date']);
+  it('after the hero comes the plain definition, and one story to the end: the date, the wedding, then the app itself', () => {
+    // Nothing between the hero's May 15 and the phone it turns into: a second phone there cut the scene in two.
+    expect([...doc.querySelectorAll('main > section')].slice(0, 5).map((s) => s.id)).toEqual(['top', 'date', 'six', 'peek', 'new']);
     expect(text(doc.querySelector('#date .lead'))).toMatch(/^BandWith is the band manager app for working bands\./);
   });
 

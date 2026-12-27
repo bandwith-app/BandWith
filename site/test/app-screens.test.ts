@@ -17,7 +17,7 @@ const size = (file: string) => {
 };
 
 describe('the app’s own screens on Home', () => {
-  it.each(['en', 'it', 'es'] as const)('%s: one under the title, one for each story, with words for who cannot see it', (lang) => {
+  it.each(['en', 'it', 'es'] as const)('%s: one after the six questions, one for each story, with words for who cannot see it', (lang) => {
     const doc = home(lang);
     expect(doc.querySelectorAll('#peek img[src^="/shots/app/"]')).toHaveLength(1);
     const stories = [...doc.querySelectorAll('#new .st20 > li')];

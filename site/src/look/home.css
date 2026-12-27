@@ -1,6 +1,6 @@
 /* a real screen of the app (public/shots/app) */
 .s20{position:relative;overflow:hidden;border-radius:12.500%/5.750%;background:#000;box-shadow:0 0 0 clamp(5px,.5vw,8px) #000,0 0 0 calc(clamp(5px,.5vw,8px) + 1.500px) #3d3d3d}.s20 img{display:block;width:100%;height:auto}
-/* under the title: the app on the day of a gig. The pads fly by behind it. */
+/* after the six questions: the real app on the day of the gig, where the drawn phone was */
 .peek{position:relative;z-index:1}.peek .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.150fr);gap:clamp(40px,5vw,90px);align-items:center;min-height:var(--vh);padding-block:clamp(40px,6vh,90px)}
 .peek .s20{order:2;justify-self:center;width:min(100%,calc((var(--vh) - 150px)/2.174));min-width:250px;box-shadow:0 0 0 8px #000,0 0 0 9.500px #3d3d3d,0 60px 120px 20px #000}.pkt{position:relative;padding:34px 0}.pkt h2{font-size:clamp(34px,4.200vw,66px);max-width:7em}.pkt .lead{color:#fff;max-width:26ch;margin-top:18px}
 /* new in 2.0: one gig, five screens */

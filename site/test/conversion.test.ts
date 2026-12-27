@@ -51,8 +51,8 @@ describe('home hero', () => {
     expect(hero.querySelector('.cta')!.firstElementChild).toBe(primary);
   });
 
-  it('the app itself is right under the title, and what 2.0 brings is one link away from the app page', () => {
-    expect([...doc.querySelectorAll('main > section')][1].id).toBe('peek');
+  it('the app itself comes right after the six questions, and what 2.0 brings is one link away from the app page', () => {
+    expect(doc.getElementById('six')!.nextElementSibling!.id).toBe('peek');
     expect(doc.getElementById('new')).not.toBeNull();
     expect(page('app/index.html').querySelector('.hero a[href="/#new"]')).not.toBeNull();
   });
