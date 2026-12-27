@@ -103,19 +103,21 @@ export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; 
 export const useSideways = () => useMediaQuery('(max-height: 520px) and (min-width: 600px)');
 
 export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string; /** With `room`: its words at the left of it, right after what comes before (else at the right edge). */ start?: boolean; /** Never cut: it wraps. */ whole?: boolean }> = ({ text, offline, lit, accent, className, room, start, whole }) => {
+  // `start`: its words wrap in the room kept for them, so the row they are in never needs another line (iPad, 12-27: "Offline · content from 1:10 AM" moved the song 42 px).
+  const wraps = whole || (!!room && start);
   const words = (
     <>
       <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={lit && !offline ? { backgroundColor: accent } : { boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.7)' }} />
-      <span className={cn('min-w-0', !whole && 'truncate')}>{text}</span>
+      <span className={cn('min-w-0', wraps ? 'text-balance' : 'truncate')}>{text}</span>
     </>
   );
   return (
-    <span data-v2-status {...(offline ? { 'data-v2-offline': '' } : {})} className={cn('min-w-0 max-w-full bw-label-xs text-white/80', !whole && 'whitespace-nowrap', room ? 'inline-grid items-center' : 'inline-flex items-center gap-1.5', className)} style={MONO}>
+    <span data-v2-status {...(offline ? { 'data-v2-offline': '' } : {})} className={cn('min-w-0 max-w-full bw-label-xs text-white/80', !wraps && 'whitespace-nowrap', room ? 'inline-grid items-center' : 'inline-flex items-center gap-1.5', className)} style={MONO}>
       {room ? (
         <>
           {/* As wide as the longest of its words, so nothing wraps when they change; what is said stands at the right edge (`start`: at the left). */}
-          <span className={cn('inline-flex items-center gap-1.5 min-w-0 max-w-full [grid-area:1/1]', !start && 'justify-self-end')}>{words}</span>
-          <span aria-hidden data-room={room} className="invisible h-0 overflow-hidden pl-3.5 [grid-area:1/1] after:content-[attr(data-room)]" />
+          <span className={cn('items-center gap-1.5 [grid-area:1/1]', start ? 'flex w-0 min-w-full' : 'inline-flex min-w-0 max-w-full justify-self-end')}>{words}</span>
+          <span aria-hidden data-room={room} className="invisible h-0 overflow-hidden whitespace-nowrap pl-3.5 [grid-area:1/1] after:content-[attr(data-room)]" />
         </>
       ) : (
         words
