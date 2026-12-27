@@ -144,7 +144,7 @@ const music: AreaText = {
             ["**Artista**", "**Dettagli**", "Si vede sotto il titolo ovunque e serve a riconoscere i doppioni."],
             ["**Tonalità**", "**Dettagli**", "Si sceglie tra le tonalità maggiori e minori. Per spostare anche gli accordi c’è **Trasponi**: vedi [[transpose-and-tempo]]."],
             ["**BPM**", "**Dettagli**", "Il tempo. Batti **Tap** a tempo con il brano per trovarlo; i due pulsanti accanto lo dimezzano o lo raddoppiano."],
-            ["**Durata**", "**Dettagli**", "Minuti e secondi, scritti 3:30 o 330. Serve per i totali delle scalette."],
+            ["**Durata**", "**Dettagli**", "Minuti e secondi, scritti 3:30 o 330. Serve per i totali delle scalette. Se la lasci vuota, prende la durata della registrazione che aggiungi."],
             ["Il testo", "**Dettagli**, **Testo e accordi**", "**Cerca il testo** apre una ricerca sul web, **Incolla il testo** porta dentro quello che hai copiato. Si scrive e si corregge in **Testo e accordi**: vedi [[lyrics-and-chords-format]]."],
             ["Gli accordi", "**Dettagli**, **Testo e accordi**, **Griglia**", "**Importa gli accordi** legge un file o quello che hai copiato (vedi [[import-chords-and-lyrics]]). A mano si mettono sulle parole o nelle battute: vedi [[chord-editor]]."],
             ["**Registrazione**", "**Dettagli** › **File**", "Il file che usa **Riproduci**: vedi [[play-a-song-recording]]. Sul telefono, un link al posto del file è in **Altri strumenti**."],
@@ -173,7 +173,7 @@ const music: AreaText = {
           title: "Aprire il menu",
           items: [
             "Tocca la pagina, oppure la freccia in basso a destra (**Mostra il menu**). Il menu compare in alto e in basso, sopra le parole. Tocca di nuovo la pagina per nasconderlo.",
-            "In alto: **Indietro**, **Modifica** (admin), **Le mie impostazioni** e **Opzioni** (•••).",
+            "In alto: **Indietro**, **Modifica** (admin) o **La mia matita** (membri), **Le mie impostazioni** e **Opzioni** (•••).",
             "In basso: **Tonalità** (la tua), **Dim.** (dimensione del testo) e **Conteggio**, poi **Testo**, **Griglia** e **Spartito** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Riproduci**.",
             "Tocca **Riproduci**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; il pulsante in basso a destra è **Pausa**.",
           ],
@@ -197,7 +197,7 @@ const music: AreaText = {
             ["**Suggerisci una modifica**", "Manda agli admin una correzione, una nuova tonalità, tempo o durata, o una nota: vedi [[suggest-a-change-to-a-song]].", "Membri"],
             ["**Crea la mia versione**", "La tua versione, la vedi solo tu. Quando c’è già, la riga dice **Apri la mia versione** (vedi [[my-songs]]).", "Tutti"],
             ["**Note**", "La nota della band (**Tutta la band**) e la tua (**Solo tu**), ognuna con il suo pulsante per scriverla. La nota della band la cambiano solo gli admin.", "Tutti"],
-            ["**File**", "La registrazione, lo spartito, il video YouTube, Spotify e il link agli accordi, ognuno con il suo pulsante. **Salva sul dispositivo** tiene la registrazione per quando non c’è internet. Gli admin hanno anche **Aggiungi un file**.", "Tutti, quando ci sono file"],
+            ["**File**", "La registrazione, lo spartito, il video YouTube, Spotify e il link agli accordi, ognuno con il suo pulsante. **Salva sul dispositivo** tiene la registrazione per quando non c’è internet. Gli admin hanno anche **Aggiungi un file**.", "Tutti quando ci sono file, gli admin sempre"],
             ["**Altro**", "**Suona da un punto**, **Pronto per Live**, **Apri in Ultimate Guitar** e, per gli admin, **Copia nelle mie band** e **Elimina** (hai 10 secondi per annullare). Quando manca qualcosa per il palco, **Pronto per Live** è tra le prime righe.", "Tutti"],
           ],
         },
@@ -206,7 +206,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone", "duoClosed"], text: "La pagina riempie lo schermo e il menu arriva con un tocco." },
-            { devices: ["tablet"], text: "In orizzontale la pagina si apre accanto alla lista, il menu c’è sempre e la riga del brano ha una spunta. In verticale scorre sopra la lista da destra." },
+            { devices: ["tablet", "web"], text: "Su uno schermo largo in orizzontale la pagina si apre accanto alla lista, con il menu sempre visibile e una spunta sulla riga del brano. **Suona**, o un tocco sul brano, gli dà tutta la finestra; **Torna all’elenco** riporta la lista. In verticale scorre sopra la lista da destra." },
             { devices: ["duoBook", "duoLand"], text: "La pagina si apre sulla metà destra, accanto alla lista, con il menu sempre visibile. **Indietro** è la freccia nella barra laterale." },
           ],
         },
@@ -431,7 +431,7 @@ const music: AreaText = {
           type: "list",
           title: "My setup",
           items: [
-            "Nel menu, tocca **Le mie impostazioni**: come leggi e ascolti, solo per te. Ha **Adatta allo schermo**, **Dimensione testo**, **La mia tonalità**, **Accordi**, **Accordi per chitarra**, **Segni della band**, **Frasi e ritmo**, **Segni di ripetizione** su una griglia, e **I brani si aprono su**. Vedi solo ciò che il brano ha.",
+            "Nel menu, tocca **Le mie impostazioni**: come leggi e ascolti, solo per te. Ha **Adatta allo schermo**, **Dimensione testo**, **La mia tonalità**, **Accordi**, **Accordi per chitarra**, **Segni della band**, **Frasi e ritmo**, **Segni di ripetizione** su una griglia, e **I brani si aprono su**. Uno spartito in PDF o in foto ha **Dimensione della pagina** e **Pagine scure**, bianco su nero per il palco. Vedi solo ciò che il brano ha.",
             "**I brani si aprono su** parte da quello che suoni: il testo se canti, la griglia per batteria e percussioni, altrimenti il testo. Se scegli la stessa altra vista su qualche brano, la pagina parte da lì: “I brani ora si aprono su Griglia”, con **Annulla**.",
             "Sotto, quello che senti e vedi mentre il brano suona: **Evidenziazione mobile**, **Conteggio**, **Suono del conteggio** e **Vibrazione del conteggio**. Poi le tue note: **Aggiungi nota** e **Aggiungi file** (vedi [[my-notes-and-files]]).",
           ],
@@ -441,7 +441,8 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Il brano riempie la metà alta (il Display) e il menu resta sulla metà bassa (il Deck)." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "La pagina si apre nel secondo pannello, accanto al Repertoire." },
+            { devices: ["tablet", "web"], text: "Su uno schermo largo in orizzontale la pagina si apre accanto al Repertorio. **Suona**, o un tocco sul brano, gli dà tutta la finestra; **Torna all’elenco** riporta la lista." },
+            { devices: ["duoBook", "duoLand"], text: "La pagina si apre nel secondo pannello, accanto al Repertorio." },
           ],
         },
         { type: "shot", id: "music-reader", caption: "La pagina di un brano sulle parole, con gli accordi sopra." },
@@ -899,7 +900,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Per un brano nuovo, aggiungi prima il brano: il file ti aspetta in **Importa accordi e testi** › **Da file** › **File ricevuto**, dove **Usalo** lo collega.",
+            "Per un brano nuovo, aggiungi prima il brano. Poi, nel suo editor, tocca **Importa gli accordi** in **Dettagli**: il file è lì, con il suo nome e **Aperto con BandWith**. Toccalo, guarda **Cosa c’è dentro**, tocca **Aggiungi al brano** e poi **Salva**.",
             "Tocca **Scarta il file** se non ti serve.",
             "Uno spartito con il testo ma senza sigle degli accordi non dà una griglia; per usare il testo, importa il file in **Testo e accordi** (vedi [[import-chords-and-lyrics]]).",
             "Se i tuoi brani non si caricano, il foglio dice “Impossibile caricare i tuoi brani” con **Riprova**. Non ti dice mai che il repertorio è vuoto quando semplicemente non è riuscito a leggerlo.",
@@ -996,7 +997,7 @@ const music: AreaText = {
             "Apri il brano e tocca la pagina: **Riproduci** è in basso. Sul telefono, il pulsante rotondo sulla riga di un brano lo fa partire dalla lista.",
             "Il conteggio mostra come si conta, poi il brano parte: la riga e l’accordo che si suonano si accendono e la pagina scorre con loro. **Evidenziazione mobile** in **Le mie impostazioni** lo spegne.",
             "Per partire da un altro punto, tieni premuta una riga o una battuta, oppure tocca **Opzioni**, **Altro**, **Suona da un punto**.",
-            "**Pausa** è in basso a destra delle parole; tocca la pagina per **Stop**, che torna all’inizio.",
+            "**Pausa** è in basso a destra delle parole. Un tocco sulla pagina mostra o nasconde solo il menu: lì c’è **Stop**, che torna all’inizio.",
           ],
         },
         {
@@ -1117,7 +1118,8 @@ const music: AreaText = {
           items: [
             "Nella pagina del brano, tocca **Modifica**, poi **Dettagli**. Sotto **File**, tocca **Spartito** e scegli un PDF o delle foto, fino a 20 MB ciascuno.",
             "**Aggiungi pagine**, in fondo alla riga, ne aggiunge altre: fino a 40 per brano.",
-            "Tocca una pagina per **Ruota a destra**, **Sposta prima**, **Sposta dopo** o **Togli pagina**.",
+            "Tocca una pagina per **Ruota a destra**, **Sposta prima**, **Sposta dopo** o **Togli pagina**. Una foto ha anche **Carta più bianca**, che toglie le ombre; **Foto com’era** torna indietro.",
+            "Per cambiare l’ordine, tieni premuta una pagina e trascinala al suo posto nuovo.",
             "Tocca **Salva**.",
           ],
         },
@@ -1234,7 +1236,7 @@ const music: AreaText = {
             "Nel Repertorio, su **Brani**, tocca **I miei suggerimenti**. La sua riga dice quanti aspettano l’admin.",
             "**In attesa** elenca quelli ancora aperti; **Rivisti** elenca gli altri con il loro esito.",
             "Toccane uno per vederlo. **Modifiche**, **Prima** e **Dopo** mostrano la differenza; uno già rivisto mostra il motivo dell’admin, se l’ha scritto.",
-            "Per ritirare un suggerimento in attesa, tocca **Ritira il suggerimento**, poi di nuovo **Ritira il suggerimento** per confermare, oppure **Tienilo**.",
+            "Per ritirare un suggerimento in attesa, tocca **Ritira il suggerimento**, poi di nuovo **Ritira il suggerimento** per confermare, oppure **Tienilo**. Torni dov’eri, e il suggerimento resta in **Rivisti** come **Ritirato**.",
           ],
         },
         {
@@ -1270,7 +1272,7 @@ const music: AreaText = {
             "In **In attesa**, tocca un suggerimento. Mostra chi l’ha proposto e quando, con il suo messaggio.",
             "Guarda **Modifiche** (righe aggiunte e tolte), **Prima** e **Dopo**. Per un nuovo brano, un elenco mostra cosa contiene, da controllare prima di decidere: **Testo**, **Griglia accordi** e **Spartito** si aprono con **Apri**, e **Registrazione** si ascolta con **Riproduci 2:58** (la sua durata).",
             "Se vuoi, scrivi un **Motivo (facoltativo, lo vedrà …)**.",
-            "Tocca **Accetta**, **Accetta con modifiche** o **Rifiuta**.",
+            "Tocca **Accetta**, **Accetta con modifiche** o **Rifiuta**. L’app dice cosa è successo (“Accettato. Ora ce l’ha tutta la band.”) e ti riporta dov’eri.",
           ],
         },
         {
@@ -1323,7 +1325,7 @@ const music: AreaText = {
             "Per un secondo set, tocca **Nuovo set**: viene creato il Set 2 e si apre **Aggiungi brani** per quel set. Da lì ogni set ha il suo **Aggiungi brani al Set …** sotto i suoi brani.",
             "Per spostare un brano, tienilo premuto e trascinalo all’interno del suo set. Per spostarlo in un altro set, tocca :move: sulla sua riga e scegli il set. Tocca la X su una riga per toglierlo.",
             "Se vuoi, cambia il **Nome scaletta** in alto.",
-            "Tocca **Salva scaletta**.",
+            "Tocca **Salva scaletta**: è spento finché non cambia qualcosa. Poi la scaletta si apre nella sua pagina, con **Suona**.",
           ],
         },
         {
@@ -1498,7 +1500,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "La pagina del gig ha una sua scheda **SCALETTA** accanto a **PANORAMICA**, **RIDER & PALCO** e **SOLDI**. Per un admin quella scheda è l’editor stesso: trascina, togli e aggiungi brani direttamente lì, poi **Salva**." }],
+          rows: [{ devices: ["tablet", "web"], text: "Su uno schermo largo la pagina del gig ha una sua scheda **SCALETTA** accanto a **PANORAMICA**, **RIDER & PALCO** e **SOLDI**. Per un admin quella scheda è l’editor stesso: trascina, togli e aggiungi brani direttamente lì, poi **Salva**." }],
         },
       ],
     },
@@ -1643,8 +1645,8 @@ const music: AreaText = {
             "Live si apre sul brano corrente. Una striscia in alto mostra chi guida, il posto del brano in scaletta e il titolo, la tonalità e i BPM, poi **Avanti** con il titolo del brano dopo, o **Ultimo brano**.",
             "Il brano occupa il centro, nella vista che hai scelto. Segue la band quando il brano cambia.",
             "In basso ci sono tre pulsanti: **Indietro**, **Avanti** e, in mezzo, uno che cambia secondo il tuo ruolo. L’admin che guida vede **Play**, **Stop** (in prova, **Pausa**), oppure **Guidi tu** su un brano senza BPM. Un membro vede **Stai seguendo**, **Torna ora** oppure **Segui**.",
-            "Il pulsante rotondo sulla striscia è **Opzioni**. Lì c’è tutto quello che non ti serve a ogni battuta.",
-            "Anche scorrendo il brano di lato vai al brano successivo o al precedente; lo fanno anche le frecce e Pagina su/giù, per le pedaliere voltapagina.",
+            "Sulla striscia ci sono due pulsanti rotondi: **Opzioni**, con tutto quello che non ti serve a ogni battuta, e X (**Esci da Live**).",
+            "Anche scorrendo il brano di lato vai al brano successivo o al precedente; lo fanno anche le frecce e Pagina su/giù, per le pedaliere voltapagina. Mentre il brano suona o è in pausa, il pedale di chi guida sposta invece tutta la band di una parte.",
           ],
         },
         {
@@ -1663,7 +1665,7 @@ const music: AreaText = {
           type: "list",
           title: "In Opzioni",
           items: [
-            "La vista del brano: **Testo**, **Testo e accordi**, **Griglia accordi** o **Accordi grandi**. Compaiono solo le viste che il brano ha. Le prime tre sono le stesse della pagina del brano; **Accordi grandi** mostra solo l’accordo da suonare ora e il prossimo, molto grandi, in un brano con accordi e BPM.",
+            "La vista del brano: **Testo**, **Testo e accordi**, **Griglia accordi**, **Spartito** o **Accordi grandi**. Compaiono solo le viste che il brano ha. La pagina del brano ha invece **Testo**, **Griglia** e **Spartito**, più **Accordi** per vederli sopra le parole. **Accordi grandi** mostra solo l’accordo da suonare ora e il prossimo, molto grandi, in un brano con accordi e BPM.",
             "**Dimensione testo**: − e + rimpiccioliscono o ingrandiscono il testo del brano.",
             "**La mia tonalità**: − e + spostano gli accordi di un semitono, solo per te.",
             "**Evidenziazione mobile**: mentre la band suona, l’accordo da suonare ora e la riga cantata si accendono. All’inizio è attiva; disattivala per nasconderla su questo dispositivo (vedi [[follow-the-tempo]]).",
@@ -1765,7 +1767,7 @@ const music: AreaText = {
             "In prova il pulsante diventa invece **Pausa**. Ferma il brano per tutti, anche l’audio della regia, e lascia accesa la riga: i membri leggono **In pausa**. **Riprendi** dà il conteggio alla band e riparte dall’inizio di quella battuta, scritta sotto il pulsante (“Ritornello · Battuta 2”); **Dall’inizio** ricomincia dalla battuta 1. Per riprendere da un altro punto, tieni premuta quella riga e tocca **Sì, da qui**. Una sezione in **Ripeti** continua a ripetersi dopo **Riprendi**. Un altro brano, o chiudere Live, dimentica la pausa. A un gig c’è solo **Stop**.",
             "Per saltare a un brano qualsiasi, tocca la striscia in alto per aprire la scaletta e tocca il brano (**Vai a …**).",
             "Per cambiare l’ordine, tieni premuto un brano nella scaletta finché si solleva, trascinalo nel nuovo posto e lascialo. Uno scorrimento veloce fa comunque scorrere l’elenco, e un tocco rende comunque corrente il brano.",
-            "Per saltare un brano stasera, tocca **Salta un brano** sopra la scaletta, poi **Salta** accanto al brano. Il titolo viene barrato e **Indietro** / **Avanti** lo scavalcano. **Rimetti** lì accanto lo rimette.",
+            "Per saltare un brano stasera, tocca **Salta un brano** sopra la scaletta, poi **Salta** accanto al brano. Il titolo viene barrato e **Indietro** / **Avanti** lo scavalcano. **Rimetti** lì accanto lo rimette. Dopo l’uno o l’altro, **Annulla** resta sullo schermo per 8 secondi.",
           ],
         },
         {
@@ -2513,7 +2515,7 @@ const music: AreaText = {
     { term: "LRC", definition: "Un file di testo del brano con un tempo per ogni riga. BandWith importa i file .lrc, così Live accende le righe senza segnarle a mano.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "Un formato di file per gli spartiti. BandWith ne legge le sigle degli accordi e il testo.", see: "import-chords-and-lyrics" },
     { term: "Griglia di iReal Pro", definition: "Una griglia accordi battuta per battuta con forma, tonalità, stile e tempo, importata da un link di iReal Pro.", see: "import-from-ireal-pro" },
-    { term: "Vista del brano", definition: "Come viene mostrato un brano: Testo, Testo e accordi o Griglia accordi. Viene ricordata per dispositivo.", see: "read-a-song" },
+    { term: "Vista del brano", definition: "Come viene mostrato un brano. Nella sua pagina: Testo, Griglia o Spartito, con Accordi acceso o spento. In Live: Testo, Testo e accordi, Griglia accordi, Spartito o Accordi grandi. Viene ricordata per dispositivo.", see: "read-a-song" },
     { term: "Griglia accordi", definition: "Solo gli accordi: le sezioni del brano con i loro accordi in caselle, oppure la griglia di iReal battuta per battuta.", see: "read-a-song" },
     { term: "Accordi grandi", definition: "Una vista del brano in Live: solo l’accordo da suonare ora e il successivo, molto grandi.", see: "stage-mode" },
     { term: "Trasponi per la band", definition: "Spostare tonalità, griglia e accordi di un brano per tutti, dall’editor del brano, in Tonalità e accordi.", see: "transpose-and-tempo" },

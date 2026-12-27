@@ -75,7 +75,7 @@
       <tr><td><b class="ui">Artist</b></td><td><b class="ui">Details</b></td><td>Si vede sotto il titolo ovunque e serve a riconoscere i doppioni.</td></tr>
       <tr><td><b class="ui">Key</b></td><td><b class="ui">Details</b></td><td>Si sceglie tra le tonalità maggiori e minori. Per spostare anche gli accordi c’è <b class="ui">Transpose</b>: vedi <a data-ref="transpose-and-tempo">trasporre un brano e trovarne il tempo</a>.</td></tr>
       <tr><td><b class="ui">BPM</b></td><td><b class="ui">Details</b></td><td>Il tempo. Si trova battendo <b class="ui">Tap</b> a tempo con il brano; i due pulsanti accanto lo dimezzano o lo raddoppiano.</td></tr>
-      <tr><td><b class="ui">Length</b></td><td><b class="ui">Details</b></td><td>Minuti e secondi, scritti 3:30 o 330. Serve per i totali delle scalette.</td></tr>
+      <tr><td><b class="ui">Length</b></td><td><b class="ui">Details</b></td><td>Minuti e secondi, scritti 3:30 o 330. Serve per i totali delle scalette. Se resta vuota, prende la durata della registrazione che si aggiunge.</td></tr>
       <tr><td>Il testo</td><td><b class="ui">Details</b>, <b class="ui">Lyrics &amp; chords</b></td><td><b class="ui">Find lyrics</b> apre una ricerca sul web, <b class="ui">Paste lyrics</b> porta dentro il testo copiato. Si scrive e si corregge in <b class="ui">Lyrics &amp; chords</b>: vedi <a data-ref="lyrics-and-chords-format">come si scrivono testi e accordi</a>.</td></tr>
       <tr><td>Gli accordi</td><td><b class="ui">Details</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chart</b></td><td><b class="ui">Import chords</b> legge un file o il testo copiato (vedi <a data-ref="import-chords-and-lyrics">importare accordi e testi in un brano</a>). A mano si mettono sulle parole o nelle battute: vedi <a data-ref="chord-editor">modificare gli accordi di un brano</a>.</td></tr>
       <tr><td><b class="ui">Recording</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>Il file che usa <b class="ui">Play</b>: vedi <a data-ref="play-a-song-recording">ascoltare una registrazione, aprire uno spartito o un link</a>. Sul telefono, un link al posto del file è in <b class="ui">More tools</b>.</td></tr>
@@ -93,7 +93,7 @@
   <p class="steps-title">Aprire il menu</p>
   <ol class="steps">
     <li>Toccare la pagina, oppure la freccia in basso a destra (<b class="ui">Show the menu</b>). Il menu compare in alto e in basso, sopra le parole. Un altro tocco sulla pagina lo nasconde.</li>
-    <li>In alto: <b class="ui">Back</b>, <b class="ui">Edit song</b> (admin), <b class="ui">My setup</b> e <b class="ui">Options</b> (•••).</li>
+    <li>In alto: <b class="ui">Back</b>, <b class="ui">Edit song</b> (admin) o <b class="ui">My pencil</b> (membri), <b class="ui">My setup</b> e <b class="ui">Options</b> (•••).</li>
     <li>In basso: <b class="ui">My key</b>, <b class="ui">Size</b> e <b class="ui">Count-in</b>, poi <b class="ui">Lyrics</b>, <b class="ui">Chart</b> e <b class="ui">Score</b> (solo quelli che il brano ha), <b class="ui">Chords</b> per mostrare o nascondere gli accordi sopra le parole, e <b class="ui">Play</b>.</li>
     <li>Toccare <b class="ui">Play</b>: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi <a data-ref="play-a-song-recording">ascoltare una registrazione, aprire uno spartito o un link</a>). Mentre suona il menu se ne va; il pulsante in basso a destra è <b class="ui">Pause</b>.</li>
   </ol>
@@ -112,13 +112,13 @@
       <tr><td><b class="ui">Suggest a change</b></td><td>Manda agli admin una correzione, una nuova tonalità, tempo o durata, o una nota: vedi <a data-ref="suggest-a-change-to-a-song">suggerire una modifica a un brano</a>.</td><td>Membri</td></tr>
       <tr><td><b class="ui">Make my version</b></td><td>Una versione personale, che nessun altro vede. Quando c’è già, la riga dice <b class="ui">Open my version</b> (vedi <a data-ref="my-songs">i miei brani: il tuo repertorio</a>).</td><td>Tutti</td></tr>
       <tr><td><b class="ui">Notes</b></td><td>La nota della band (<b class="ui">Everyone in the band</b>) e quella personale (<b class="ui">Only you</b>), ognuna con il suo pulsante per scriverla. La nota della band la cambiano solo gli admin.</td><td>Tutti</td></tr>
-      <tr><td><b class="ui">Files</b></td><td>La registrazione, lo spartito, il video YouTube, Spotify e il link agli accordi, ognuno con il suo pulsante. <b class="ui">Save on this device</b> tiene la registrazione per quando non c’è internet. Gli admin hanno anche <b class="ui">Add a file</b>.</td><td>Tutti, quando ci sono file</td></tr>
+      <tr><td><b class="ui">Files</b></td><td>La registrazione, lo spartito, il video YouTube, Spotify e il link agli accordi, ognuno con il suo pulsante. <b class="ui">Save on this device</b> tiene la registrazione per quando non c’è internet. Gli admin hanno anche <b class="ui">Add a file</b>.</td><td>Tutti quando ci sono file, gli admin sempre</td></tr>
       <tr><td><b class="ui">More</b></td><td><b class="ui">Play from a point</b>, <b class="ui">Ready for Live</b>, <b class="ui">Open in Ultimate Guitar</b> e, per gli admin, <b class="ui">Copy to my bands</b> e <b class="ui">Delete</b> (si può annullare per 10 secondi). Quando manca qualcosa per il palco, <b class="ui">Ready for Live</b> è tra le prime righe.</td><td>Tutti</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Copy to my bands</b> elenca le altre band di cui si è admin. Si copiano testo, accordi, struttura, file, note della band e chi canta cosa; le note personali restano sul brano originale. Una band che ha già il brano lo dice e non si può scegliere.</p>
   <div class="devnote" data-devices="phone,duoClosed">La pagina riempie lo schermo e il menu arriva con un tocco.</div>
-  <div class="devnote" data-devices="tablet">In orizzontale la pagina si apre accanto alla lista, il menu c’è sempre e la riga del brano ha una spunta. In verticale scorre sopra la lista da destra.</div>
+  <div class="devnote" data-devices="tablet,web">Su uno schermo largo in orizzontale la pagina si apre accanto alla lista, con il menu sempre visibile e una spunta sulla riga del brano. <b class="ui">Play</b>, o un tocco sul brano, gli dà tutta la finestra; <b class="ui">Back to the list</b> riporta la lista. In verticale scorre sopra la lista da destra.</div>
   <div class="devnote" data-devices="duoBook,duoLand">La pagina si apre sulla metà destra, accanto alla lista, con il menu sempre visibile. <b class="ui">Back</b> è la freccia nella barra laterale.</div>
 
   <h3 id="art-edit-or-delete-a-song" data-roles="admin">Modificare, approvare o eliminare un brano</h3>
@@ -246,13 +246,14 @@
   </table>
   <p class="steps-title">My setup</p>
   <ul>
-    <li>Nel menu, toccare <b class="ui">My setup</b>: come si legge e si ascolta, solo per sé. Ha <b class="ui">Fit the screen</b>, <b class="ui">Text size</b>, <b class="ui">My key</b>, <b class="ui">Chords</b>, <b class="ui">Guitar chords</b>, <b class="ui">Band marks</b>, <b class="ui">Phrases and rhythm</b>, <b class="ui">Repeat signs</b> su una griglia, e <b class="ui">Songs open on</b>. Compare solo ciò che il brano ha.</li>
+    <li>Nel menu, toccare <b class="ui">My setup</b>: come si legge e si ascolta, solo per sé. Ha <b class="ui">Fit the screen</b>, <b class="ui">Text size</b>, <b class="ui">My key</b>, <b class="ui">Chords</b>, <b class="ui">Guitar chords</b>, <b class="ui">Band marks</b>, <b class="ui">Phrases and rhythm</b>, <b class="ui">Repeat signs</b> su una griglia, e <b class="ui">Songs open on</b>. Uno spartito in PDF o in foto ha <b class="ui">Page size</b> e <b class="ui">Dark pages</b>, bianco su nero per il palco. Compare solo ciò che il brano ha.</li>
     <li><b class="ui">Songs open on</b> parte dallo strumento: il testo per chi canta, la griglia per batteria e percussioni, altrimenti il testo. Se su qualche brano si sceglie sempre la stessa altra vista, la pagina parte da lì e lo dice, con <b class="ui">Undo</b>.</li>
     <li>Sotto c’è quello che si sente e si vede mentre il brano suona: <b class="ui">Moving highlight</b>, <b class="ui">Count-in</b>, <b class="ui">Count-in sound</b> e <b class="ui">Count-in vibration</b>. Poi le note personali: <b class="ui">Add note</b> e <b class="ui">Add file</b> (vedi <a data-ref="my-notes-and-files">le mie note e i miei file su un brano</a>).</li>
   </ul>
   <p>Da <b class="ui">To practice</b> la pagina del brano si apre subito. Senza internet mostra la copia tenuta su questo dispositivo; se il brano non c’è, lo dice, con <b class="ui">Try again</b>.</p>
   <div class="devnote" data-devices="duoLaptop">Il brano riempie la metà alta (il Display) e il menu resta sulla metà bassa (il Deck).</div>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">La pagina si apre nel secondo pannello, accanto al Repertoire.</div>
+  <div class="devnote" data-devices="tablet,web">Su uno schermo largo in orizzontale la pagina si apre accanto al Repertoire. <b class="ui">Play</b>, o un tocco sul brano, gli dà tutta la finestra; <b class="ui">Back to the list</b> riporta la lista.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">La pagina si apre nel secondo pannello, accanto al Repertoire.</div>
   <figure class="shot" data-shot="music-reader" data-device="phone"><figcaption>La pagina di un brano sulle parole, con gli accordi sopra.</figcaption></figure>
 
   <h3 id="art-chart-symbols" data-roles="admin,member">Simboli della griglia</h3>
@@ -496,7 +497,7 @@
     <li>Si tocca <b class="ui">Open chords</b> per controllarla, oppure <b class="ui">Done</b>.</li>
   </ol>
   <ul>
-    <li>Per un brano nuovo occorre prima aggiungerlo: il file resta in attesa in <b class="ui">Import chords and lyrics</b> › <b class="ui">From file</b> › <b class="ui">Received file</b>, dove <b class="ui">Use it</b> lo allega.</li>
+    <li>Per un brano nuovo occorre prima aggiungerlo. Poi, nel suo editor, toccare <b class="ui">Import chords</b> in <b class="ui">Details</b>: il file è lì, con il suo nome e <b class="ui">Opened with BandWith</b>. Toccarlo, guardare <b class="ui">What’s inside</b>, toccare <b class="ui">Add to the song</b> e poi <b class="ui">Save</b>.</li>
     <li><b class="ui">Discard the file</b> scarta il file.</li>
     <li>Uno spartito con il testo ma senza sigle degli accordi non dà una griglia; per usare il testo si importa il file in <b class="ui">Lyrics &amp; chords</b> (vedi <a data-ref="import-chords-and-lyrics">importare accordi e testi in un brano</a>).</li>
     <li>Se i brani non si caricano, il foglio dice “Couldn’t load your songs” con <b class="ui">Try again</b>. Non dice mai che il repertorio è vuoto quando semplicemente non è riuscito a leggerlo.</li>
@@ -543,7 +544,7 @@
     <li>Aprire il brano e toccare la pagina: <b class="ui">Play</b> è in basso. Sul telefono, il pulsante rotondo sulla riga di un brano lo fa partire dalla lista.</li>
     <li>Il conteggio mostra come si conta, poi il brano parte: la riga e l’accordo che si suonano si accendono e la pagina scorre con loro. <b class="ui">Moving highlight</b> in <b class="ui">My setup</b> lo spegne.</li>
     <li>Per partire da un altro punto, tenere premuta una riga o una battuta, oppure toccare <b class="ui">Options</b>, <b class="ui">More</b>, <b class="ui">Play from a point</b>.</li>
-    <li>Un tocco sulla pagina mostra <b class="ui">Pause</b>; <b class="ui">Stop</b> torna all’inizio.</li>
+    <li><b class="ui">Pause</b> è in basso a destra delle parole. Un tocco sulla pagina mostra o nasconde solo il menu: lì c’è <b class="ui">Stop</b>, che torna all’inizio.</li>
   </ol>
   <p class="steps-title">Cosa si sente</p>
   <ul>
@@ -609,7 +610,8 @@
   <ol class="steps">
     <li>Nella pagina del brano, toccare <b class="ui">Edit song</b>, poi <b class="ui">Details</b>. Sotto <b class="ui">Files</b>, toccare <b class="ui">Score</b> e scegliere un PDF o delle foto, fino a 20 MB ciascuno.</li>
     <li><b class="ui">Add pages</b>, in fondo alla riga, ne aggiunge altre: fino a 40 per brano.</li>
-    <li>Toccare una pagina per <b class="ui">Turn right</b>, <b class="ui">Move before</b>, <b class="ui">Move after</b> o <b class="ui">Remove page</b>.</li>
+    <li>Toccare una pagina per <b class="ui">Turn right</b>, <b class="ui">Move before</b>, <b class="ui">Move after</b> o <b class="ui">Remove page</b>. Una foto ha anche <b class="ui">Whiter paper</b>, che toglie le ombre; <b class="ui">Photo as taken</b> torna indietro.</li>
+    <li>Per cambiare l’ordine, tenere premuta una pagina e trascinarla al suo posto nuovo.</li>
     <li>Toccare <b class="ui">Save</b>.</li>
   </ol>
   <p class="steps-title">Farle seguire il brano</p>
@@ -668,7 +670,7 @@
     <li>Nel Repertoire, su <b class="ui">Songs</b>, il membro tocca <b class="ui">My suggestions</b>; la riga indica quanti sono in attesa dell'admin.</li>
     <li><b class="ui">Waiting</b> elenca quelli ancora aperti, <b class="ui">Reviewed</b> gli altri con il relativo esito.</li>
     <li>Toccandone uno lo si apre: <b class="ui">Changes</b>, <b class="ui">Before</b> e <b class="ui">After</b> mostrano la differenza; uno già esaminato riporta la motivazione dell'admin, se indicata.</li>
-    <li>Per ritirare un suggerimento in attesa si tocca <b class="ui">Withdraw suggestion</b> e si conferma con un secondo <b class="ui">Withdraw suggestion</b>, oppure si sceglie <b class="ui">Keep it</b>.</li>
+    <li>Per ritirare un suggerimento in attesa si tocca <b class="ui">Withdraw suggestion</b> e si conferma con un secondo <b class="ui">Withdraw suggestion</b>, oppure si sceglie <b class="ui">Keep it</b>. Si torna dov’era, e il suggerimento resta in <b class="ui">Reviewed</b> come <b class="ui">Withdrawn</b>.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Etichetta</th><th>Significato</th></tr></thead>
@@ -688,7 +690,7 @@
     <li>Su <b class="ui">Waiting</b> tocca un suggerimento: sono indicati autore, data e messaggio.</li>
     <li>Esaminare <b class="ui">Changes</b> (righe aggiunte e rimosse), <b class="ui">Before</b> e <b class="ui">After</b>. Per un nuovo brano, un elenco mostra cosa contiene, da controllare prima di decidere: <b class="ui">Lyrics</b>, <b class="ui">Chord chart</b> e <b class="ui">Chart</b> si aprono con <b class="ui">Open</b>, e <b class="ui">Recording</b> suona con <b class="ui">Play 2:58</b> (la sua durata).</li>
     <li>Facoltativamente scrivere una <b class="ui">Reason (optional, … will see it)</b>.</li>
-    <li>Tocca <b class="ui">Accept</b>, <b class="ui">Accept with changes</b> o <b class="ui">Reject</b>.</li>
+    <li>Toccare <b class="ui">Accept</b>, <b class="ui">Accept with changes</b> o <b class="ui">Reject</b>. L’app dice cosa è successo (<b class="ui">Accepted. The whole band has it now.</b>) e riporta dov’era.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Pulsante</th><th>Effetto</th></tr></thead>
@@ -720,7 +722,7 @@
     <li>Per un secondo set tocca <b class="ui">New set</b>: nasce il Set 2 e <b class="ui">Add songs</b> si apre per quel set. Da lì ogni set ha il suo <b class="ui">Add songs to Set …</b> sotto i brani.</li>
     <li>Per spostare un brano dentro il suo set, tenerlo premuto e trascinarlo; per spostarlo in un altro set toccare ⇄ sulla sua riga e scegliere il set; la X sulla riga lo rimuove.</li>
     <li>Se vuole, cambia il <b class="ui">Setlist name</b> in alto.</li>
-    <li>Tocca <b class="ui">Save setlist</b>.</li>
+    <li>Toccare <b class="ui">Save setlist</b>: è spento finché non cambia qualcosa. Poi la scaletta si apre nella sua pagina, con <b class="ui">Play</b>.</li>
   </ol>
   <p class="steps-title">Cosa mostra l'editor</p>
   <ul>
@@ -807,7 +809,7 @@
     <div data-role="admin">Modifica la scaletta dei gig della band con <b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b>.</div>
     <div data-role="member">Vede i primi brani nella panoramica e la scaletta completa con <b class="ui">+ … more songs</b>, in sola lettura. Senza scaletta, il foglio indica <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
   </div>
-  <div class="devnote" data-devices="tablet">La pagina del gig ha una scheda <b class="ui">SETLIST</b> dedicata, accanto a <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> e <b class="ui">MONEY</b>. Per un admin quella scheda è l'editor stesso: trascinare, rimuovere e aggiungere brani lì, poi <b class="ui">Save</b>.</div>
+  <div class="devnote" data-devices="tablet,web">Su uno schermo largo la pagina del gig ha una scheda <b class="ui">SETLIST</b> dedicata, accanto a <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> e <b class="ui">MONEY</b>. Per un admin quella scheda è l'editor stesso: trascinare, rimuovere e aggiungere brani lì, poi <b class="ui">Save</b>.</div>
 
   <h3 id="art-export-a-setlist-pdf" data-roles="admin,member">Esportare una scaletta in PDF</h3>
   <ol class="steps">
@@ -877,11 +879,11 @@
   </ol>
   <p class="steps-title">Cosa c’è sullo schermo</p>
   <ul>
-    <li>Live si apre sul brano corrente. Una striscia in alto mostra la posizione del brano nella scaletta e il titolo, per esempio “04/12 Superstition”, poi <b class="ui">Next</b> con il titolo del brano successivo, o <b class="ui">Last song</b>.</li>
+    <li>Live si apre sul brano corrente. Una striscia in alto mostra chi guida, la posizione del brano nella scaletta e il titolo, per esempio “04/12 Superstition”, la tonalità e i BPM, poi <b class="ui">Next</b> con il titolo del brano successivo, o <b class="ui">Last song</b>.</li>
     <li>Il brano occupa il centro, nella vista scelta. Segue la band quando il brano cambia.</li>
     <li>In basso ci sono tre pulsanti: <b class="ui">Prev</b>, <b class="ui">Next</b> e, tra i due, uno che cambia con il ruolo. L'admin che guida vede <b class="ui">Play</b>, <b class="ui">Stop</b> (in prova, <b class="ui">Pause</b>), o <b class="ui">Leading</b> su un brano senza BPM. Un membro vede <b class="ui">Following</b>, <b class="ui">Back now</b> o <b class="ui">Follow</b>.</li>
-    <li>Il pulsante tondo sulla striscia è <b class="ui">Options</b>. Lì c'è tutto ciò che non serve a ogni battito.</li>
-    <li>Anche scorrere il brano di lato passa al brano successivo o precedente; lo fanno pure le frecce e Pagina su/giù, per le pedaliere voltapagina.</li>
+    <li>Sulla striscia ci sono due pulsanti tondi: <b class="ui">Options</b>, con tutto ciò che non serve a ogni battito, e X (<b class="ui">Exit Live</b>).</li>
+    <li>Anche scorrere il brano di lato passa al brano successivo o precedente; lo fanno pure le frecce e Pagina su/giù, per le pedaliere voltapagina. Mentre il brano suona o è in pausa, il pedale del leader sposta invece tutta la band di una parte.</li>
   </ul>
   <p class="steps-title">La scaletta e il programma della serata</p>
   <ul>
@@ -894,7 +896,7 @@
   </ul>
   <p class="steps-title">In Options</p>
   <ul>
-    <li>La vista del brano: <b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b> o <b class="ui">Big chords</b>. Compaiono solo le viste che il brano ha. Le prime tre sono le stesse della pagina del brano; <b class="ui">Big chords</b> mostra solo l’accordo da suonare ora e il prossimo, molto grandi, in un brano con accordi e BPM.</li>
+    <li>La vista del brano: <b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b>, <b class="ui">Score</b> o <b class="ui">Big chords</b>. Compaiono solo le viste che il brano ha. La pagina del brano ha invece <b class="ui">Lyrics</b>, <b class="ui">Chart</b> e <b class="ui">Score</b>, più l’interruttore <b class="ui">Chords</b> per vederli sopra le parole. <b class="ui">Big chords</b> mostra solo l’accordo da suonare ora e il prossimo, molto grandi, in un brano con accordi e BPM.</li>
     <li><b class="ui">Text size</b>: − e + rimpiccioliscono o ingrandiscono il testo del brano.</li>
     <li><b class="ui">My key</b>: − e + spostano gli accordi di un semitono, solo per chi li cambia.</li>
     <li><b class="ui">Moving highlight</b>: mentre la band suona, l'accordo da suonare ora e la riga cantata si illuminano. È attivo all'inizio; spegnerlo per nasconderlo su questo dispositivo (vedi <a data-ref="follow-the-tempo">Seguire il tempo</a>).</li>
@@ -967,7 +969,7 @@
     <li>In prova il pulsante diventa invece <b class="ui">Pause</b>. Ferma il brano per tutti, compreso l'audio della regia, e lascia accesa la riga: i membri leggono <b class="ui">Paused</b>. <b class="ui">Resume</b> dà il count-in e riprende dall'inizio di quella battuta, scritta sotto il pulsante (“Chorus · Bar 2”); <b class="ui">From the top</b> riparte dalla battuta 1. Per riprendere da un altro punto si tiene premuta quella riga e si tocca <b class="ui">Yes, from here</b>. Una sezione in <b class="ui">Hold</b> continua a ripetersi dopo <b class="ui">Resume</b>. Un altro brano, o la chiusura di Live, dimentica la pausa. Su un gig c'è solo <b class="ui">Stop</b>.</li>
     <li>Per saltare a un brano qualsiasi, toccare la striscia in alto per aprire la scaletta e toccare il brano (<b class="ui">Go to …</b>).</li>
     <li>Per cambiare l'ordine, tenere premuto un brano nella scaletta finché si solleva, trascinarlo al nuovo posto e rilasciare. Uno scorrimento rapido fa ancora scorrere l'elenco, e un tocco rende ancora corrente il brano.</li>
-    <li>Per saltare un brano stasera, toccare <b class="ui">Skip a song</b> sopra la scaletta, poi <b class="ui">Skip</b> accanto al brano. Il titolo viene barrato e <b class="ui">Prev</b> / <b class="ui">Next</b> lo scavalcano. <b class="ui">Bring back</b> lì accanto lo rimette.</li>
+    <li>Per saltare un brano stasera, toccare <b class="ui">Skip a song</b> sopra la scaletta, poi <b class="ui">Skip</b> accanto al brano. Il titolo viene barrato e <b class="ui">Prev</b> / <b class="ui">Next</b> lo scavalcano. <b class="ui">Bring back</b> lì accanto lo rimette. Dopo l’uno o l’altro, <b class="ui">Undo</b> resta sullo schermo per 8 secondi.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Stato nella scaletta</th><th>Significato</th></tr></thead>

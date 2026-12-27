@@ -320,7 +320,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Salle",
           items: [
-            "Tape dans **Salle / lieu** et choisis une suggestion : un seul toucher suffit, même avec le clavier ouvert. Un lieu nommé remplit la salle et sa rue ; une simple adresse devient la salle elle-même. La ville, la région, le code postal et le pays sont remplis aussi.",
+            "Pour un nouveau concert, tape dans **Lieu**, pour un concert déjà créé, dans **Salle / lieu**, et choisis une suggestion : un seul toucher suffit, même avec le clavier ouvert. Un lieu nommé remplit la salle et sa rue ; une simple adresse devient la salle elle-même. La ville, la région, le code postal et le pays sont remplis aussi.",
             "Sur le concert, le nom de la salle est un lien : touche-le (ou **CARTE**) pour l’ouvrir dans ton app de cartes. **Notes** a **Copier** pour l’adresse complète et **Plans**.",
             "Laisse la salle vide ou choisis **À déf.** quand tu ne la connais pas encore : la carte signale alors **Salle manquante**.",
           ],
@@ -590,7 +590,7 @@ const gigs: AreaText = {
             "Avant le concert, les admins : **Voir ce qui manque** liste ce qui manque encore, chaque chose avec son chemin ([[show-readiness]]). S’il ne manque rien, il n’y a pas de bouton.",
             "Avant le concert, les membres : les tâches qu’on t’a confiées, ou **Revoir les morceaux**.",
             "Le jour même : **Ouvrir Live**. La page commence par le prochain horaire, **Itinéraire** et, sur une ligne, ce qui manque encore.",
-            "Après, pour les admins : **Marquer comme envoyé** tant qu’il reste des musiciens à payer ([[fee-and-payouts-on-a-gig]]).",
+            "Après, pour les admins : **Marquer comme envoyé** tant qu’il reste des musiciens à payer, une fois que le client a payé. Avant, le bouton dit **Argent**, avec **Le client** · **Pas encore payé** ([[fee-and-payouts-on-a-gig]]).",
           ],
         },
         {
