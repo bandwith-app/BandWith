@@ -24,7 +24,7 @@ const business: AreaText = {
           type: "steps",
           title: "Inizia il preventivo",
           items: [
-            "Tocca **Crea** (il + nella barra in basso), poi **Nuovo preventivo**. Puoi anche toccare **+** (**Nuovo preventivo**) in alto a destra nella schermata Preventivi.",
+            "Tocca **Crea** (il + nella barra in basso), poi **Nuovo preventivo**. Puoi anche toccare **+** (**Nuovo preventivo**) in alto a destra nella schermata Preventivi (in basso finché non ce ne sono).",
             "È tutto in una pagina. Scrivi **Cliente** e **Email del cliente**, dove arriva il preventivo.",
             "Scegli **Data**, poi **Inizia** ed **Termina**. In **Luogo**, cerca il locale oppure tocca uno di quelli recenti della band (dai suoi gig e preventivi, dal più recente) o **Da def.**. Per inviarlo serve solo la data.",
             "Controlla **Formazione**: quanti suonano, i set e il prezzo. Toccala per cambiare **Chi suona**, **Numero di set** e **Min. per set**, e per aggiungere **Set extra e aggiunte (facoltativo)** o una **Richiesta personalizzata** (nome, prezzo e quantità, solo per questo preventivo). Musicisti e compensi arrivano dal tuo [[pricing-sheet|listino prezzi]]; **Modifica** cambia chi suona e ogni compenso.",
@@ -661,7 +661,7 @@ const business: AreaText = {
           type: "list",
           title: "In alto",
           items: [
-            "**+** (**Nuovo preventivo**) avvia un preventivo. Se non ce ne sono ancora, **Crea preventivo** avvia il primo.",
+            "**+** (**Nuovo preventivo**) avvia un preventivo. Se non ce ne sono ancora, **Nuovo preventivo** è in basso.",
             "**Cerca preventivi** cerca per cliente o evento, tra **Tutto**, **Inviato** (dal cliente) o **Accettato**.",
             "**{count} preventivi aperti** e quanto valgono, una riga per valuta: dollari ed euro non si sommano mai. Sono le bozze e i preventivi dal cliente, non scaduti e con il giorno del gig ancora da venire. Tocca la riga per il grafico: una colonna di punti per preventivo, fino a sette. Più è alta, più vale; più è luminosa, più è vicina a un sì.",
           ],
@@ -1289,7 +1289,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Una checklist è un insieme di cose da fare con un nome, scritto una volta e usato tante volte: che cosa fare, chi lo fa e quando, contando dal giorno dell’evento. Usando una checklist su un gig, una prova o un preventivo, le sue cose da fare vengono copiate su quell’evento, con date reali. Da quel momento sono dell’evento: cambiarle lì non cambia la checklist." },
-        { type: "p", text: "Apri **Checklist** dalla Home > **Strumenti della band** > **Cose da fare** > **Checklist**, oppure dalla pagina **Band** > **Cose da fare**. Sopra il titolo c’è scritto **Pronte per ogni gig**." },
+        { type: "p", text: "Apri **Checklist** dalla Home > **Strumenti della band** > **Cose da fare** > **Checklist**, oppure dalla pagina **Band** > **Cose da fare**." },
         {
           type: "list",
           items: [
@@ -1297,7 +1297,7 @@ const business: AreaText = {
             "Con più di 6 checklist, **Cerca checklist** ne trova una dal nome, dalla descrizione o dalle cose da fare.",
             "Gli admin toccano una checklist della band per cambiarla, vedi [[create-a-todo-list]]. Una lista predefinita resta com’è: un tocco mostra le sue cose da fare, con **Scegli gig** e **Modifica una copia**.",
             "**⋯** su una scheda: **Usa in un gig**, **Modifica**, **Duplica** ed **Elimina**. Su una lista predefinita: **Usa in un gig** e **Modifica una copia**.",
-            "Se non ce ne sono ancora: **Nuova lista** o **Aggiungi liste di base** (Checklist gig matrimonio, Evento aziendale, Set da festival, Sessione di prova).",
+            "Se non ce ne sono ancora: **Nuova lista** in basso, o **Aggiungi liste di base** (Checklist gig matrimonio, Evento aziendale, Set da festival, Sessione di prova).",
           ],
         },
         {

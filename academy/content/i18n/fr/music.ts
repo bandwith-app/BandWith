@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut. Si la bibliothèque est vide, **Ajouter un morceau** ouvre la même page.",
+            "Dans le répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut.",
             "Écris le titre dans **Titre**. Pendant que tu écris, des morceaux de notre liste apparaissent sous le champ : touches-en un pour remplir l’artiste, le genre et la durée.",
             "Ajoute ce que tu as déjà : la tonalité, le BPM, la durée, les paroles, les accords, les fichiers. [[song-fields]] les explique un par un.",
             "Touche **Enregistrer** en haut. Le morceau entre au répertoire comme **À l’étude**, sauf si tu as choisi **Prêt** dans **Statut et genre**, et sa page s’ouvre.",
@@ -174,8 +174,8 @@ const music: AreaText = {
           items: [
             "Touche la page, ou la flèche en bas à droite (**Afficher le menu**). Le menu s’affiche en haut et en bas, sur les paroles. Touche encore la page pour le cacher.",
             "En haut : **Retour**, **Modifier** (admins) ou **Mon crayon** (membres), **Mes réglages** et **Options** (•••).",
-            "En bas : **Tonalité** (la tienne), **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Lire**.",
-            "Touche **Lire** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; le bouton en bas à droite est **Pause**.",
+            "En bas : **Tonalité** (la tienne), **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Jouer**.",
+            "Touche **Jouer** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; le bouton en bas à droite est **Pause**.",
           ],
         },
         {
@@ -185,7 +185,7 @@ const music: AreaText = {
             "La note du groupe s’affiche au-dessus de la musique, en entier, comme tes notes sur tout le morceau. Ce qui a été noté en répétition y est aussi.",
             "**Qui chante quoi** est sous la dernière ligne (voir [[who-sings-what]]).",
             "Maintiens une ligne ou une mesure pour jouer à partir de là ; maintiens une ligne pour y écrire une note.",
-            "Rien à lire pour l’instant ? La page dit **Pas encore de paroles ni de grille**, avec **Ajouter les paroles** et **Ajouter un fichier** pour les admins et **Suggérer les paroles** pour les membres.",
+            "Rien à lire pour l’instant ? La page dit **Pas encore de paroles ni de grille**. Le bouton du bas est la prochaine étape : **Ajouter les paroles** pour les admins, **Suggérer les paroles** pour les membres. Si le morceau a quelque chose à jouer, **Jouer** est en bas et ce bouton est dans la page. Les admins ont aussi **Ajouter un fichier**.",
           ],
         },
         {
@@ -995,7 +995,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le morceau et touche la page : **Lire** est en bas. Sur téléphone, le bouton rond de la ligne d’un morceau le lance depuis la liste.",
+            "Ouvre le morceau et touche la page : **Jouer** est en bas. Sur téléphone, le bouton rond de la ligne d’un morceau le lance depuis la liste.",
             "Le décompte montre comment on compte, puis le morceau part : la ligne et l’accord joués s’allument et la page défile avec eux. **Surlignage mobile** dans **Mes réglages** l’arrête.",
             "Pour partir d’ailleurs, maintiens une ligne ou une mesure, ou touche **Options**, **Plus**, **Jouer à partir d’un point**.",
             "**Pause** est en bas à droite des paroles. Toucher la page montre ou cache seulement le menu : **Arrêter** s’y trouve, et revient au début.",
@@ -1139,7 +1139,7 @@ const music: AreaText = {
           type: "list",
           title: "Pendant que tu lis",
           items: [
-            "Quand tu touches **Lire** sur la page du morceau, la partie jouée s’éclaire et la page va jusqu’à elle.",
+            "Quand tu touches **Jouer** sur la page du morceau, la partie jouée s’éclaire et la page va jusqu’à elle.",
             "Avec deux doigts, tu agrandis les pages.",
             "« Ces pages restent immobiles pendant la lecture. » veut dire que personne n’a montré où commencent les parties : les admins ont **Montrer où commence chaque partie** à côté.",
             "Les pages qui restent fixes défilent au doigt. Une pédale ou un clavier (flèches, Page précédente, Page suivante) les tourne aussi ; après la dernière, Live passe au morceau suivant.",
@@ -1323,7 +1323,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist**. Sans aucune setlist, tu peux aussi toucher **Créer une setlist**.",
+            "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist**.",
             "Saisis un **Nom de la setlist \\***, par exemple Soirée jazz 1er set, et touche **Créer la setlist**.",
             "La nouvelle setlist s’ouvre, avec le choix des morceaux par-dessus.",
             "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter**. Pour en ajouter plus tard, ouvre la setlist, touche **Modifier**, puis **Ajouter morceaux**. Pour un seul morceau, le plus court est sur sa page : **Options**, **Plus**, **Ajouter à une setlist**. Il va à la fin du dernier set.",

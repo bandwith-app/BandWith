@@ -77,7 +77,7 @@ export function screenHtml(): string {
     ? `<button type="button" class="ddn__i ddn__i--back" data-dd-back aria-label="Back to the calendar">${i}</button>`
     : `<span class="ddn__i ddn__i--${k}" aria-hidden="true">${i}${l ? `<em>${l}</em>` : ''}</span>`).join('');
   return `<div class="ddb ddb--head">` +
-      `<div class="ddh ddh--cal"><p class="ddh__kick"><i></i>Velvet Static · Schedule</p><p class="ddh__title">Calendar</p>` +
+      `<div class="ddh ddh--cal"><p class="ddh__kick"><i></i>Velvet Static</p><p class="ddh__title">Calendar</p>` +
       `</div>` +
       `<div class="ddh ddh--plan"><p class="ddh__title">November 2026</p><p class="ddh__counts"><b>2</b> Gigs <b>1</b> Rehearsals <b>$4,200</b> Fees <b>2</b> Free weekends</p></div>` +
     `</div>` +

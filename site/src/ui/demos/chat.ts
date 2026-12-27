@@ -121,7 +121,7 @@ export function initChatDemo(root: HTMLElement | null, reduce: boolean) {
         `<span class="cdp__name"><b>Hudson Valley Wedding</b><span>4 members · ${online} online</span></span></div>` +
         `<div class="cdp__strip"><span class="cdp__av cdp__av--lime">${ico('music')}</span><span><b>Sat, Nov 21 · Load-in 3:00 PM</b><span>Glenwood Manor, Rhinebeck, NY</span></span>${ico('arrow-up-right')}</div>`;
     } else if (!s.dm) {
-      head.innerHTML = `<p class="cdp__over">Messages</p><p class="cdp__big">Direct</p>`;
+      head.innerHTML = `<p class="cdp__over" aria-hidden="true">&nbsp;</p><p class="cdp__big">Direct</p>`;
     } else {
       const p = DM_LIST.find((x) => x.id === s.dm)!;
       head.innerHTML = `<div class="cdp__top"><button type="button" class="cdp__back" data-act="back" data-k="back" aria-label="Back">${ico('arrow-left')}</button>` +

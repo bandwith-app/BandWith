@@ -183,7 +183,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     };
     const team = lineup().filter((m) => (m.you ? 'in' : s.answers[m.id]) !== 'out');
     const yes = team.filter((m) => m.you || s.answers[m.id] === 'in').length;
-    return `<p class="cgp__kick"><span class="cgp__dot cgp__dot--pink"></span>Velvet Static · Schedule</p><p class="cgp__h cgp__h--cal">Calendar</p>` +
+    return `<p class="cgp__kick"><span class="cgp__dot cgp__dot--pink"></span>Velvet Static</p><p class="cgp__h cgp__h--cal">Calendar</p>` +
       `<div class="cgm" aria-label="November 2026: ${dateLong(d)} is now a gig" role="img"><p class="cgm__h">November 2026</p>${monthGrid(cell)}` +
       `<p class="cgm__leg cgm__leg--kinds"><span data-kind="gig">gig</span><span data-kind="rehearsal">rehearsal</span></p></div>` +
       `<div class="cgp__card"><p class="cgp__kick"><span class="cgp__dot"></span>Gig · Confirmed</p><p class="cgp__title">${TITLE}</p><p class="cgp__meta">${weekday(d)}, Nov ${d} · 8:30 PM · ${s.venue ?? 'Venue TBD'}</p>` +

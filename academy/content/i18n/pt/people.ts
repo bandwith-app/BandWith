@@ -673,7 +673,7 @@ const people: AreaText = {
           type: 'list',
           title: 'O que você vê',
           items: [
-            'Três abas: **Próximo show**, **Itens** e **Kits** ([[gear-kits]]).',
+            'Três abas: **Próximo show**, **Itens** e **Kits** ([[gear-kits]]). **Próximo show** mostra o que levar: enquanto esse show não tem kit, os admins têm **Escolher um kit** embaixo.',
             'Um campo de busca (**Buscar**) que encontra um nome, uma categoria ou um lugar, e chips com contagens: **Tudo**, **Para revisar** quando algo está em conserto ou faltando, e depois as categorias em que a banda tem equipamento, inclusive as próprias.',
             'Cada item: nome, quantos são e uma linha com “Pessoal · {name}” para o equipamento de alguém, a categoria e a localização. Só o que está **Em uso**, **Em conserto** ou **Faltando** diz isso.',
             'Toque num item que você pode mudar para editá-lo; **Excluir item** está dentro. Os que você não pode mudar mostram um cadeado: toque em um para ler (**Onde**, **Notas**, quantidade, status, de quem é). Uma nota abaixo da lista diz quem pode mudá-los.',
@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: '**Próximo show**, **Itens** e **Kits** são abas. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e um único botão no pé: **Adicionar equipamento**, ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
+            { devices: ['tablet'], text: '**Próximo show**, **Itens** e **Kits** são abas. Em paisagem, uma coluna à esquerda traz as abas, a busca, os chips de categoria, as contagens por status e, no pé, **Adicionar equipamento**, ou **Novo kit** em **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre ao lado da lista; em retrato desliza sobre a lista a partir da direita.' },
             { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca e o botão principal ao lado, depois as abas **Próximo show**, **Itens** e **Kits**. Um kit, ou o formulário para adicionar ou editar um item, abre na página da direita.' },
           ],
         },

@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire unter **Songs** auf **Song hinzufügen**. Eine leere Seite öffnet sich, oben steht **Neu, für die Band**. Bei leerer Bibliothek öffnet **Ersten Song hinzufügen** dieselbe Seite.",
+            "Tippe im Repertoire unter **Songs** auf **Song hinzufügen**. Eine leere Seite öffnet sich, oben steht **Neu, für die Band**.",
             "Schreib den Titel in **Titel**. Beim Tippen erscheinen unter dem Feld Songs aus unserer Liste: Tippe auf einen, um Künstler, Genre und Länge einzutragen.",
             "Füge hinzu, was du schon hast: Tonart, BPM, Länge, Text, Akkorde, Dateien. [[song-fields]] erklärt sie einzeln.",
             "Tippe oben auf **Speichern**. Der Song kommt als **Wird geübt** ins Repertoire, außer du hast unter **Status & Genre** **Bereit** gewählt, und seine Seite öffnet sich.",
@@ -174,8 +174,8 @@ const music: AreaText = {
           items: [
             "Tippe auf die Seite oder auf den Pfeil unten rechts (**Menü anzeigen**). Das Menü erscheint oben und unten über dem Text. Tippe noch einmal auf die Seite, um es auszublenden.",
             "Oben: **Zurück**, **Song ändern** (Admins) oder **Mein Stift** (Mitglieder), **Meine Ansicht** und **Optionen** (•••).",
-            "Unten: **Tonart** (deine), **Größe** und **Einzählen**, dann **Songtext**, **Chart** und **Noten** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Abspielen**.",
-            "Tippe auf **Abspielen**: Erst wird eingezählt, dann läuft der Song mit seiner Aufnahme oder seinem BPM-Wert (siehe [[play-a-song-recording]]). Währenddessen verschwindet das Menü; die Taste unten rechts ist **Pause**.",
+            "Unten: **Tonart** (deine), **Größe** und **Einzählen**, dann **Songtext**, **Chart** und **Noten** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Spielen**.",
+            "Tippe auf **Spielen**: Erst wird eingezählt, dann läuft der Song mit seiner Aufnahme oder seinem BPM-Wert (siehe [[play-a-song-recording]]). Währenddessen verschwindet das Menü; die Taste unten rechts ist **Pause**.",
           ],
         },
         {
@@ -185,7 +185,7 @@ const music: AreaText = {
             "Die Bandnotiz steht vollständig über der Musik, ebenso deine Notizen zum ganzen Song. Auch was bei Proben notiert wurde, steht dort.",
             "**Wer singt was** steht unter der letzten Zeile (siehe [[who-sings-what]]).",
             "Halte eine Zeile oder einen Takt, um von dort zu spielen; halte eine Zeile, um eine Notiz dazu zu schreiben.",
-            "Noch nichts zu lesen? Die Seite sagt **Noch kein Songtext und kein Chart**, mit **Songtext hinzufügen** und **Datei hinzufügen** für Admins und **Text vorschlagen** für Mitglieder.",
+            "Noch nichts zu lesen? Die Seite sagt **Noch kein Songtext und kein Chart**. Der Button unten ist der nächste Schritt: **Songtext hinzufügen** für Admins, **Text vorschlagen** für Mitglieder. Gibt es im Song etwas abzuspielen, steht unten **Spielen** und dieser Button auf der Seite. Admins haben auch **Datei hinzufügen**.",
           ],
         },
         {
@@ -995,7 +995,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne den Song und tippe auf die Seite: **Abspielen** ist unten. Auf dem Telefon startet der runde Button in der Songzeile ihn aus der Liste.",
+            "Öffne den Song und tippe auf die Seite: **Spielen** ist unten. Auf dem Telefon startet der runde Button in der Songzeile ihn aus der Liste.",
             "Der Einzähler zeigt, wie gezählt wird, dann startet der Song: Zeile und Akkord leuchten auf und die Seite läuft mit. **Mitlaufende Markierung** in **Meine Ansicht** schaltet das aus.",
             "Um woanders zu starten, halte eine Zeile oder einen Takt oder tippe auf **Optionen**, **Mehr**, **Ab einer Stelle spielen**.",
             "**Pause** ist unten rechts beim Text. Ein Tippen auf die Seite zeigt oder verbirgt nur das Menü: Dort ist **Stopp**, das geht zurück zum Anfang.",
@@ -1139,7 +1139,7 @@ const music: AreaText = {
           type: "list",
           title: "Beim Lesen",
           items: [
-            "Tippst du auf der Songseite auf **Abspielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
+            "Tippst du auf der Songseite auf **Spielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
             "Mit zwei Fingern vergrößerst du die Seiten.",
             "„Diese Seiten bewegen sich beim Abspielen nicht.“ heißt: Niemand hat gezeigt, wo die Teile beginnen. Admins haben daneben **Zeigen, wo jeder Teil beginnt**.",
             "Seiten, die stehen bleiben, scrollst du mit dem Finger. Auch ein Pedal oder eine Tastatur (Pfeiltasten, Bild auf, Bild ab) blättert sie um; nach der letzten geht Live zum nächsten Song.",
@@ -1323,7 +1323,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf **Setlists** und dann auf **Neue Setlist**. Gibt es noch keine Setlists, kannst du auch auf **Erste Setlist erstellen** tippen.",
+            "Tippe im Repertoire auf **Setlists** und dann auf **Neue Setlist**.",
             "Gib einen **Name der Setlist \\*** ein, zum Beispiel Jazzabend 1. Set, und tippe auf **Setlist erstellen**.",
             "Die neue Setlist öffnet sich, mit der Songauswahl darüber.",
             "Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **Hinzufügen**. Für weitere Songs später öffne die Setlist, tippe auf **Ändern** und dann auf **Songs hinzufügen**. Für einen einzelnen Song geht es kürzer auf seiner Seite: **Optionen**, **Mehr**, **Zu einer Setlist hinzufügen**. Er kommt ans Ende des letzten Sets.",

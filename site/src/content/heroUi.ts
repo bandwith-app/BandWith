@@ -238,7 +238,7 @@ export const HERO_UI: Record<string, HeroUi> = {
     from: 'calendar-month',
     alt: 'The calendar on a phone: November 2026 with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the buttons One week and Who’s free, and the tab bar',
     screen:
-      `<div class="hs-head hs-head--row">${mark(1)}<div><p class="hs-m hs-dim"><i class="hs-led hs-led--red"></i>Velvet Static · Schedule</p><p class="hs-t">Calendar</p></div></div>` +
+      `<div class="hs-head hs-head--row">${mark(1)}<div><p class="hs-m hs-dim"><i class="hs-led hs-led--red"></i>Velvet Static</p><p class="hs-t">Calendar</p></div></div>` +
       `<p class="hs-h hs-h--sm">November 2026</p>` +
       `<div class="hs-month">${mark(2)}${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<span class="hs-m hs-dim">${d}</span>`).join('')}` +
         Array.from({ length: 21 }, (_, i) => {

@@ -372,7 +372,7 @@ const basics: AreaText = {
           title: "No se encuentra ninguna invitación",
           items: [
             "Mira en la carpeta de spam.",
-            "Toca **Probar otro correo** y usa otra dirección.",
+            "Toca **Otro correo** y usa otra dirección.",
             "Pide a tu admin que vuelva a enviar la invitación.",
             "O toca **O crea tu propia banda**.",
           ],

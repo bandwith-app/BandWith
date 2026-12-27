@@ -24,7 +24,7 @@ const business: AreaText = {
           type: "steps",
           title: "Das Angebot beginnen",
           items: [
-            "Tippe auf **Erstellen** (das + in der unteren Leiste) und dann auf **Neues Angebot**. Du kannst auch oben rechts im Bildschirm Angebote auf **+** (**Neues Angebot**) tippen.",
+            "Tippe auf **Erstellen** (das + in der unteren Leiste) und dann auf **Neues Angebot**. Du kannst auch oben rechts im Bildschirm Angebote auf **+** (**Neues Angebot**) tippen (unten, solange es noch keins gibt).",
             "Alles steht auf einer Seite. Trag **Kunde** und **E-Mail des Kunden** ein, dorthin geht das Angebot.",
             "Wähle **Datum**, dann **Beginnt** und **Endet**. Suche unter **Ort** den Ort oder tippe auf einen der letzten Orte der Band (aus Gigs und Angeboten, der neueste zuerst) oder auf **Offen**. Zum Abschicken brauchst du nur das Datum.",
             "Prüfe **Besetzung**: wie viele spielen, die Sets und der Preis. Tippe darauf, um **Wer spielt**, **Anzahl Sets** und **Min. pro Set** zu ändern und **Extra-Sets & Add-ons (optional)** oder einen Punkt unter **Individueller Wunsch** hinzuzufügen (Name, Preis und Menge, nur für dieses Angebot). Musiker und Gagen kommen aus deinem [[pricing-sheet|Preisblatt]]; **Anpassen** ändert, wer spielt und jede Gage.",
@@ -661,7 +661,7 @@ const business: AreaText = {
           type: "list",
           title: "Oben",
           items: [
-            "**+** (**Neues Angebot**) beginnt ein Angebot. Gibt es noch keins, beginnt **Angebot erstellen** das erste.",
+            "**+** (**Neues Angebot**) beginnt ein Angebot. Gibt es noch keins, steht **Neues Angebot** unten.",
             "**Angebote suchen** sucht nach Kunde oder Event, unter **Alle**, **Gesendet** (beim Kunden) oder **Angenommen**.",
             "**{count} offene Angebote** und was sie wert sind, eine Zeile pro Währung: Dollar und Euro werden nie zusammengezählt. Das sind Entwürfe und Angebote beim Kunden, die nicht abgelaufen sind und deren Gig-Tag noch kommt. Tippe auf die Zeile für ein Diagramm: eine Punktsäule pro Angebot, bis zu sieben. Höher heißt größer, hell heißt näher an einem Ja.",
           ],
@@ -1289,7 +1289,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Eine To-do-Liste ist eine Gruppe von Aufgaben mit einem Namen, einmal geschrieben und immer wieder verwendet: was zu tun ist, wer es macht und wann, gezählt vom Tag des Termins. Verwendest du eine Liste für einen Gig, eine Probe oder ein Angebot, werden ihre Aufgaben mit echten Daten in diesen Termin kopiert. Ab dann gehören sie zum Termin: Änderst du sie dort, bleibt die Liste, wie sie ist." },
-        { type: "p", text: "Öffne **To-do-Listen** über Start > **Band-Werkzeuge** > **Aufgaben** > **To-do-Listen** oder über die Seite **Band** > **Aufgaben**. Über dem Titel steht **Bereit für jeden Gig**." },
+        { type: "p", text: "Öffne **To-do-Listen** über Start > **Band-Werkzeuge** > **Aufgaben** > **To-do-Listen** oder über die Seite **Band** > **Aufgaben**." },
         {
           type: "list",
           items: [
@@ -1297,7 +1297,7 @@ const business: AreaText = {
             "Bei mehr als 6 Listen findet **To-do-Listen durchsuchen** eine nach Name, Beschreibung oder Aufgaben.",
             "Admins tippen auf eine Liste der Band, um sie zu ändern, siehe [[create-a-todo-list]]. Eine Standardliste bleibt, wie sie ist: Ein Tipp zeigt ihre Aufgaben, mit **Gig wählen** und **Kopie bearbeiten**.",
             "**⋯** auf einer Karte: **Für einen Gig verwenden**, **Ändern**, **Duplizieren** und **Löschen**. Bei einer Standardliste: **Für einen Gig verwenden** und **Kopie bearbeiten**.",
-            "Ohne Listen: **Neue Liste** oder **Startlisten hinzufügen** (Checkliste Hochzeitsgig, Firmenevent, Festival-Set, Probensession).",
+            "Ohne Listen: **Neue Liste** unten oder **Startlisten hinzufügen** (Checkliste Hochzeitsgig, Firmenevent, Festival-Set, Probensession).",
           ],
         },
         {
