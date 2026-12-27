@@ -28,6 +28,12 @@ export const quoteBandSize = (quote: Q, usualSize?: number | null, option: Quote
   || Math.max(quote.musicians?.length || 0, Number(quote.musicianCount) || 0)
   || (quote.musicianCount === 0 ? 0 : usualSize || 6);
 
+const dayTitle = (date: string, lang: Locale) => parseLocalDate(date).toLocaleDateString(intlLocale(lang), { day: 'numeric', month: 'long', year: 'numeric' });
+/** A page's title that is only its day: the quote had no name of its own. */
+export const isDayTitle = (title: unknown, date: string | null | undefined): boolean => {
+  const plain = (v: unknown) => String(v ?? '').replace(/\s+/g, ' ').trim();
+  return !!date && (['en', 'it', 'es', 'fr', 'de', 'pt'] as const).some((lang) => plain(dayTitle(date, lang)) === plain(title));
+};
 /**
  * What the quote is for, as its client reads it: the title the band gave. A quote nobody titled is kept
  * under its client's name (the band finds it by that); to the client that is no title: the day then.
@@ -36,8 +42,7 @@ export const quoteOccasion = (quote: Q, lang: Locale): { text: string; isDate: b
   const title = (quote.eventName || quote.eventTitle || '').trim();
   const own = !!title && title.toLowerCase() !== (quote.clientName || '').trim().toLowerCase();
   if (!own && quote.eventDate) {
-    const day = parseLocalDate(quote.eventDate).toLocaleDateString(intlLocale(lang), { day: 'numeric', month: 'long', year: 'numeric' });
-    return { text: day, isDate: true };
+    return { text: dayTitle(quote.eventDate, lang), isDate: true };
   }
   return { text: title || translate(lang, getEventTypeLabel(quote.eventType)), isDate: false };
 };

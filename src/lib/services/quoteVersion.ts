@@ -15,7 +15,7 @@ import { currencySymbol } from '@/lib/currency';
 import { parseLocalDate } from '@/lib/dates';
 import { dayIn } from '@/lib/dayName';
 import { intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
-import { chosenOption } from '@/lib/quoteFacts';
+import { chosenOption, isDayTitle, quoteOccasion } from '@/lib/quoteFacts';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { buildClientQuoteSnapshot, type ClientQuoteSnapshot } from '@/lib/services/quoteLinks';
 import { isTbdVenue } from '@/lib/venueTbd';
@@ -152,7 +152,8 @@ export function compareWithPage(quote: Partial<Quote>, version: ClientVersion): 
   }
   if (has('validUntil')) add('validUntil', text(had.validUntil)?.slice(0, 10) ?? null, text(now.validUntil)?.slice(0, 10) ?? null);
   if (has('guests')) add('guests', text(had.guests), text(now.guests));
-  if (has('title') && text(quote.eventName)) add('title', text(had.title), text(quote.eventName)?.slice(0, 160) ?? null);
+  // Kept under its client's name, it has no title: the page says the day, then and now.
+  if (has('title') && text(quote.eventName) && !(quoteOccasion(quote, lang).isDate && isDayTitle(had.title, had.date))) add('title', text(had.title), text(quote.eventName)?.slice(0, 160) ?? null);
   if (has('terms')) add('terms', text(had.terms), text(now.terms));
   if (has('notes')) add('notes', text(had.notes), text(now.notes));
   return { differences: sameKey(had, now) ? [] : out, compared, now };

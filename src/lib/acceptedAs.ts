@@ -6,6 +6,7 @@
  * there was found by nobody. So a save over their yes keeps, in `quotes.presentation`, the value it takes
  * away; put back, it goes. An app before 2.0 leaves no trace: for those the page alone is compared.
  */
+import { isTbdVenue } from '@/lib/venueTbd';
 import type { Quote } from '@/app/data/quotes';
 import type { QuoteFact } from '@/lib/services/quoteVersion';
 
@@ -160,6 +161,32 @@ export function termsApart(trace: AcceptedAs | null | undefined, at: string | nu
     .filter((k) => k === 'musicians' || canon(trace.was[k]) !== canon(n[k]))
     .sort((a, b) => rank(termOf(a).fact) - rank(termOf(b).fact));
 }
+
+const venue = (v: unknown): string => {
+  const words = String(v ?? '').replace(/\s+/g, ' ').trim();
+  return isTbdVenue(words) ? '' : words.toLowerCase();
+};
+/** What the quote said at their yes, of a value a save has changed since. */
+const wasThen = (trace: AcceptedAs | null | undefined, at: string | null | undefined, key: string, now: unknown): unknown =>
+  trace?.was && sameYes(trace.at, at) && key in trace.was ? trace.was[key] : now;
+
+export interface StreetNow {
+  venue: unknown;
+  trace?: AcceptedAs | null;
+  respondedAt?: string | null;
+}
+/** The venue the quote had at their yes is the one on their page: its street then is the street of it. Its city alone may have been put right. */
+export const streetIsTheirs = (q: StreetNow, pageVenue: unknown): boolean =>
+  pageVenue === undefined || venue(wasThen(q.trace, q.respondedAt, 'venue_name', q.venue)) === venue(pageVenue);
+/**
+ * The street that goes with the place on their page, which has none on it. A string or null: that one.
+ * Undefined: the quote's stays. Another venue's street is never put beside theirs.
+ */
+export const acceptedStreet = (q: StreetNow, pageVenue: unknown): string | null | undefined => {
+  if (!streetIsTheirs(q, pageVenue)) return venue(q.venue) === venue(pageVenue) ? undefined : null;
+  const then = wasThen(q.trace, q.respondedAt, 'venue_address', undefined);
+  return then === undefined ? undefined : String(then ?? '').trim() || null;
+};
 
 /** The trace once `keys` are back as they were. */
 export const withoutTerms = (trace: AcceptedAs | null | undefined, left: readonly string[]): AcceptedAs | undefined =>

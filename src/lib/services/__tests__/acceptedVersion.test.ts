@@ -37,7 +37,7 @@ const version = (lang = 'en', q = was) => ({ snapshot: buildClientQuoteSnapshot(
 /** Each line that can be behind: what the admin changed, the fact it is, the columns "Keep" writes. */
 const LINES: [string, any, string, Record<string, unknown>][] = [
   ['place', { venueName: 'Harbor Hall', venueAddress: '5 Water St' }, 'place', { venue_name: 'Old Mill', venue_address: null }],
-  ['city', { venueCity: 'Hudson, NY' }, 'city', { venue_city: 'Beacon, NY', venue_address: null }],
+  ['city', { venueCity: 'Hudson, NY' }, 'city', { venue_city: 'Beacon, NY' }],
   ['lineup', { musicianCount: 6 }, 'lineup', { presentation: expect.objectContaining({ musicianCount: 4 }) }],
   ['sets', { numberOfSets: 3, setDuration: 40 }, 'sets', { number_of_sets: 2, set_duration_minutes: 45 }],
   ['notes', { clientNotes: 'Load in from the front.' }, 'notes', { client_notes: 'Load in from the back.' }],
@@ -408,5 +408,113 @@ describe('all that is not as they accepted it', () => {
 
   it('a quote not accepted keeps no trace', () => {
     expect(quoteUpdateRecord({ ...was, venueAddress: '9 Mill Rd' }, '', { ...was, status: 'SENT' })).not.toHaveProperty('presentation');
+  });
+});
+
+// Dec 27, the last read before the first build: what Keep and the documents took away without a word.
+describe('the street, the cut texts and the name', () => {
+  const keep = async (now: any, v: any) => {
+    const d = await acceptedDifferences(now, v);
+    h.update.mockClear();
+    await keepAccepted(now, v, d);
+    return { d, keeps: canKeep(now, v, d), written: h.update.mock.calls[0]?.[1] ?? {}, view: await acceptedView(now, v) };
+  };
+  // A save by the app before 2.0 keeps nothing beside the quote.
+  const before20 = (from: any, change: any) => ({ ...from, ...change });
+
+  it.each([['2.0', saved], ['an app before 2.0', before20]])('only the city changed by %s: the street stays', async (_who, save) => {
+    const now = save(was, { venueCity: 'Hudson, NY' });
+    const { keeps, written, view } = await keep(now, version());
+    expect(keeps).toBe(true);
+    expect(written.venue_city).toBe('Beacon, NY');
+    expect(written).not.toHaveProperty('venue_address');
+    expect({ ...now, ...view.patch }).toMatchObject({ venueCity: 'Beacon, NY', venueAddress: '1 Mill Rd' });
+    expect(view.apart).toEqual([]);
+  });
+
+  it('the city and the street changed: both go back', async () => {
+    const now = saved(was, { venueCity: 'Hudson, NY', venueAddress: '9 Grand St' });
+    const { keeps, written, view } = await keep(now, version());
+    expect(keeps).toBe(true);
+    expect(written).toMatchObject({ venue_city: 'Beacon, NY', venue_address: '1 Mill Rd' });
+    expect(written.presentation?.acceptedAs).toBeUndefined();
+    expect({ ...now, ...view.patch }).toMatchObject({ venueCity: 'Beacon, NY', venueAddress: '1 Mill Rd' });
+    expect(view.apart).toEqual([]);
+  });
+
+  it('the country goes back with its city', async () => {
+    const now = saved({ ...was, venueCountry: 'US' }, { venueCity: 'Toronto', venueCountry: 'CA' });
+    const { keeps, written } = await keep(now, version());
+    expect(keeps).toBe(true);
+    expect(written).toMatchObject({ venue_city: 'Beacon, NY', venue_country: 'US' });
+    expect(written.presentation?.acceptedAs).toBeUndefined();
+    expect(written).not.toHaveProperty('venue_address');
+  });
+
+  it('the street changed after a city that was never published: the one the quote had for that venue', async () => {
+    const now = saved(before20(was, { venueCity: 'Hudson, NY' }), { venueAddress: '9 Grand St' });
+    const { keeps, written, view } = await keep(now, version());
+    expect(keeps).toBe(true);
+    expect(written).toMatchObject({ venue_city: 'Beacon, NY', venue_address: '1 Mill Rd' });
+    expect(view.patch).toMatchObject({ venueCity: 'Beacon, NY', venueAddress: '1 Mill Rd' });
+  });
+
+  it('another venue, its street not known: never the other place’s beside theirs', async () => {
+    const { written, view } = await keep(before20(was, { venueName: 'Harbor Hall', venueAddress: '5 Water St' }), version());
+    expect(written).toMatchObject({ venue_name: 'Old Mill', venue_address: null });
+    expect(view.patch).toHaveProperty('venueAddress', undefined);
+  });
+
+  const long = (n: number) => `${'Load in at the back. '.repeat(200).slice(0, n)}5pm, ask for Sam.`;
+
+  it('a custom cancellation longer than the page: changed to another policy, the whole text goes back', async () => {
+    const terms = long(590);
+    const had = { ...was, cancellationPolicy: 'custom', cancellationTerms: terms };
+    const v = version('en', had);
+    for (const save of [saved, before20]) {
+      const now = save(had, { cancellationPolicy: 'strict' });
+      const { keeps, written, view } = await keep(now, v);
+      expect(keeps).toBe(true);
+      expect(written.cancellation_policy).toBe('custom');
+      expect('cancellation_terms' in written ? written.cancellation_terms : terms).toBe(terms);
+      expect({ ...now, ...view.patch }).toMatchObject({ cancellationPolicy: 'custom', cancellationTerms: terms });
+    }
+  });
+
+  it('terms longer than the page, written as the cancellation text: whole', async () => {
+    const terms = long(1990);
+    const had = { ...was, specialTerms: undefined, cancellationPolicy: 'moderate', cancellationTerms: terms };
+    const { view } = await keep(before20(had, { specialTerms: 'One parking spot.' }), version('en', had));
+    expect(view.patch.specialTerms).toBe(terms);
+  });
+
+  it.each([['notes', 'clientNotes', 'client_notes', 1490], ['terms', 'specialTerms', 'special_terms', 1990]])('%s longer than the page: the whole ones, with another change too', async (_f, field, column, n) => {
+    const words = long(n);
+    const had = { ...was, [field]: words };
+    const v = version('en', had);
+    // Only the end changed: the page can't tell, nothing shorter is written.
+    const tail = saved(had, { [field]: words.replace('Sam', 'Alexandra'), venueName: 'Harbor Hall' });
+    const one = await keep(tail, v);
+    expect(one.written).not.toHaveProperty(column);
+    expect(one.view.patch).not.toHaveProperty(field);
+    const start = await keep(saved(had, { [field]: `Hi. ${words}` }), v);
+    expect(start.written[column]).toBe(words);
+    expect((start.view.patch as any)[field]).toBe(words);
+  });
+
+  it.each(['en', 'it', 'es', 'fr', 'de', 'pt'])('a quote with no name reads its date there: never saved as its name (%s)', async (lang) => {
+    await loadLocale(lang as never);
+    const had = { ...was, eventName: was.clientName, respondedAt: '2026-11-20T15:00:00Z' };
+    const v = version(lang, had);
+    expect(v.snapshot.title).toContain('2027');
+    // Named before their yes and never published, then again after it.
+    const now = saved({ ...had, eventName: 'Early name' }, { eventName: 'Rooftop' });
+    const { d, keeps, written } = await keep(now, v);
+    expect(d.map((x) => x.fact)).toEqual(['title']);
+    expect(keeps).toBe(true);
+    expect(written).toMatchObject({ event_name: null });
+    expect(written.presentation?.acceptedAs).toBeUndefined();
+    // Named only after it: back under the client's name.
+    expect((await keep(saved(had, { eventName: 'Rooftop' }), v)).written).toMatchObject({ event_name: 'Nora Patel' });
   });
 });

@@ -11,9 +11,9 @@ import { lineupName } from '@/lib/clientText';
 import { translate, loadLocale, type Locale } from '@/lib/i18n';
 import { quoteConditionRows } from '@/lib/quoteConditions';
 import { isTbdVenue } from '@/lib/venueTbd';
-import { chosenOption, quoteBandSize } from '@/lib/quoteFacts';
+import { chosenOption, isDayTitle, quoteBandSize } from '@/lib/quoteFacts';
 import type { ClientQuoteSnapshot } from '@/lib/services/quoteLinks';
-import { termOf, termsApart, withoutTerms } from '@/lib/acceptedAs';
+import { acceptedStreet, streetIsTheirs, termOf, termsApart, withoutTerms } from '@/lib/acceptedAs';
 import { compareWithPage, pageWords, type ClientVersion, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { quoteUpdateRecord, termColumns, termsOfSave, updateQuote } from '@/lib/services/quotes';
 import type { PaymentMethod, Quote } from '@/app/data/quotes';
@@ -58,17 +58,11 @@ const text = (v: unknown): string | null => String(v ?? '').trim() || null;
 
 const CONDITION = new Set<QuoteDifference['fact']>(['cancellation', 'payment', 'hotel']);
 
-/** The place as one value: none and "TBD" are the same. */
-const placeKey = (venue: unknown, city: unknown) => JSON.stringify([isTbdVenue(text(venue)) ? null : text(venue)?.toLowerCase() ?? null, text(city)?.toLowerCase() ?? null]);
-/** The place the trace's street belongs to is the one on their page. */
-const streetIsTheirs = (quote: Partial<Quote>, had: Partial<ClientQuoteSnapshot>): boolean => {
-  const was = quote.acceptedAs?.was ?? {};
-  return had.venue === undefined || placeKey('venue_name' in was ? was.venue_name : quote.venueName, 'venue_city' in was ? was.venue_city : quote.venueCity) === placeKey(had.venue, had.city);
-};
+const streetOf = (quote: Partial<Quote>) => ({ venue: quote.venueName, trace: quote.acceptedAs, respondedAt: quote.respondedAt });
 /** What a save changed after their yes. The street of a place they never read is nobody's: not even a line. */
 const traced = (quote: Partial<Quote>, had: Partial<ClientQuoteSnapshot>): string[] => {
   const keys = termsApart(quote.acceptedAs, quote.respondedAt, termColumns(quote));
-  return keys.length && !streetIsTheirs(quote, had) ? keys.filter((k) => termOf(k).fact !== 'address') : keys;
+  return keys.length && !streetIsTheirs(streetOf(quote), had.venue) ? keys.filter((k) => termOf(k).fact !== 'address') : keys;
 };
 
 /**
@@ -136,13 +130,22 @@ const setsOf = (words: string | null, lang: Locale): { count: number; minutes: n
   return said.replace(/^[（(]|[)）]$/g, '').trim() === words?.replace(/^[（(]|[)）]$/g, '').trim() ? { count, minutes } : null;
 };
 
+/** Where the page cuts the band's texts (quoteLinks, quoteConditions). */
+const CUT = { notes: 1500, terms: 2000, cancellation: 600, title: 160 };
+/** The page's words to write back: whole when the page only has the start of one of the band's own texts. */
+const whole = (read: unknown, cut: number, ...ours: unknown[]): string | undefined => {
+  const start = typeof read === 'string' ? read : '';
+  const full = start.length === cut ? ours.map((o) => String(o ?? '').trim()).find((o) => o.startsWith(start)) : undefined;
+  return full ?? text(read) ?? undefined;
+};
+
 /** The cancellation they accepted, as the quote keeps it: one of the band's policies, else the band's own words. */
-const cancellationOf = (had: Partial<ClientQuoteSnapshot>, lang: Locale): Partial<Quote> => {
+const cancellationOf = (had: Partial<ClientQuoteSnapshot>, lang: Locale, ...ours: unknown[]): Partial<Quote> => {
   const label = translate(lang, 'Cancellation');
   const value = had.conditions?.find((c) => c.label === label)?.value;
   if (!value) return {};
   const policy = (['flexible', 'moderate', 'strict'] as const).find((p) => quoteConditionRows({ cancellationPolicy: p }, lang, String)[0]?.value === value);
-  return policy ? { cancellationPolicy: policy } : { cancellationPolicy: 'custom', cancellationTerms: value };
+  return policy ? { cancellationPolicy: policy } : { cancellationPolicy: 'custom', cancellationTerms: whole(value, CUT.cancellation, ...ours) };
 };
 
 const METHODS: PaymentMethod[] = ['bank_transfer', 'credit_card', 'paypal', 'cash'];
@@ -172,9 +175,9 @@ export function acceptedFields(quote: Partial<Quote>, version: ClientVersion, di
   if (differs('place', 'city')) {
     if (had.venue !== undefined) out.venueName = isTbdVenue(text(had.venue)) ? undefined : text(had.venue) ?? undefined;
     if (had.city !== undefined) out.venueCity = text(had.city) ?? undefined;
-    // The quote's street is the other place's, unless a save kept what it was then.
-    if (!since.includes('venue_name') || !streetIsTheirs(quote, had)) out.venueAddress = undefined;
-    else if (since.includes('venue_address')) out.venueAddress = text(trace!.was.venue_address) ?? undefined;
+    const street = acceptedStreet(streetOf(quote), had.venue);
+    if (street !== undefined) out.venueAddress = street ?? undefined;
+    if (since.includes('venue_country')) out.venueCountry = text(trace!.was.venue_country) ?? undefined;
   }
   const option = chosenOption(quote);
   const size = differs('lineup') && !option ? sizeOf(text(had.lineup), lang) : null;
@@ -182,18 +185,18 @@ export function acceptedFields(quote: Partial<Quote>, version: ClientVersion, di
   // An option with sets of its own says them for the quote.
   const sets = differs('sets') && !option?.setsCount && !option?.setDurationMinutes ? setsOf(text(had.sets), lang) : null;
   if (sets) Object.assign(out, { numberOfSets: sets.count, setDuration: sets.minutes });
-  if (differs('notes')) out.clientNotes = text(had.notes) ?? undefined;
+  if (differs('notes')) out.clientNotes = whole(had.notes, CUT.notes, quote.clientNotes, trace?.was.client_notes);
   if (differs('terms')) {
-    out.specialTerms = text(had.terms) ?? undefined;
+    out.specialTerms = whole(had.terms, CUT.terms, quote.specialTerms, quote.cancellationTerms, trace?.was.special_terms, trace?.was.cancellation_terms);
     // With no terms of their own, the client would read the cancellation text as the terms (a custom one has its own row).
     if (!text(had.terms) && quote.cancellationPolicy !== 'custom') out.cancellationTerms = undefined;
   }
-  if (differs('cancellation')) Object.assign(out, cancellationOf(had, lang));
+  if (differs('cancellation')) Object.assign(out, cancellationOf(had, lang, quote.cancellationTerms, trace?.was.cancellation_terms));
   if (differs('validUntil')) out.validUntil = text(had.validUntil)?.slice(0, 10) ?? undefined;
   if (differs('payment')) Object.assign(out, paymentOf(had, lang));
   if (differs('guests')) out.guestCount = Number(had.guests) || undefined;
-  // With no name of its own, the page's title is the kind of event.
-  if (differs('title') && had.title !== undefined) out.eventName = had.title === had.eventType ? undefined : text(had.title) ?? undefined;
+  // With no name of its own, the page's title is its day or the kind of event: never the quote's name.
+  if (differs('title') && had.title !== undefined) out.eventName = had.title === had.eventType || isDayTitle(had.title, had.date) ? undefined : whole(had.title, CUT.title, quote.eventName, trace?.was.event_name);
   // What the page has no words for goes back to what the quote said then. A sum, a tax, a hotel or a player never does.
   const then = (keys: string[]) => Object.fromEntries(keys.map((k) => [termOf(k).field!, trace!.was[k] ?? undefined])) as Partial<Quote>;
   const back = since.filter((k) => termOf(k).field && differs(termOf(k).fact));

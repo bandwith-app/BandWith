@@ -1367,7 +1367,7 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
           start_time: quote.event_time_start,
           end_time: quote.event_time_end,
           venue_name: at ? at.venue : quote.venue_name,
-          venue_address: at ? null : quote.venue_address,
+          venue_address: at && at.street !== undefined ? at.street : quote.venue_address,
           venue_city: at ? at.city : quote.venue_city,
           venue_country: quote.venue_country ?? null,
           indoor_outdoor: quote.indoor_outdoor,

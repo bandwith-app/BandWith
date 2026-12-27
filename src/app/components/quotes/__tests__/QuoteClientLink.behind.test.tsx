@@ -188,6 +188,18 @@ describe('an old version accepted', () => {
     expect(mocks.update).toHaveBeenCalledWith('g1', { venue_name: 'Old Mill', venue: 'Old Mill', venue_city: 'Beacon, NY', venue_address: null });
   });
 
+  it('only the city changed: the gig goes back to it and keeps its street', async () => {
+    mocks.state.mockResolvedValue(accepted(null));
+    const g = gig('confirmed');
+    mocks.gig.mockResolvedValue({ ...g, data: { ...g.data, venue_name: 'Old Mill', venue_city: 'Hudson, NY' } });
+    const moved = vi.fn();
+    render(<QuoteClientLink quote={{ ...now, venueName: 'Old Mill', venueCity: 'Hudson, NY', venueAddress: '1 Mill Rd' }} onSend={() => {}} onBalance={() => {}} onGigMoved={moved} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep what the client accepted' }));
+    await waitFor(() => expect(moved).toHaveBeenCalledWith('g1'));
+    expect(mocks.update).toHaveBeenCalledWith('g1', { venue_name: 'Old Mill', venue: 'Old Mill', venue_city: 'Beacon, NY' });
+    expect(mocks.quote.mock.calls[0][1]).not.toHaveProperty('venue_address');
+  });
+
   it('or asks the client: written for them, sent only by the admin', async () => {
     mocks.state.mockResolvedValue(accepted(null));
     mocks.gig.mockResolvedValue(gig('confirmed'));
