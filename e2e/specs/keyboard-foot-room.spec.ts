@@ -62,4 +62,30 @@ for (const [name, open] of PAGES) {
     expect(await fieldTop(app), 'it only rises').toBeLessThanOrEqual(before! + 1);
     await expect(app.page.locator('.bw-nav-bar').filter({ visible: true }), 'no bar over the keys').toHaveCount(0);
   });
+
+  test(`@smoke ${name}: the keys announced before the view shrinks, the field does not drop first`, async ({ app }) => {
+    const project = test.info().project.name;
+    test.skip(!['phone-portrait', 'ipad-portrait', 'duo-open'].includes(project), 'three upright screens say it');
+    await open(app);
+    await app.settle();
+    const before = await focusLastField(app);
+    expect(before, 'a text field at the end of the page').not.toBeNull();
+
+    await app.page.evaluate(() => window.dispatchEvent(new Event('keyboardWillShow')));
+    await twoFrames(app);
+    // As on a busy iPad: 100vh goes to the keyboard first, the view some frames later.
+    const marked = await app.page.evaluate(async () => {
+      const box = [...document.body.children].find((e) => (e as HTMLElement).style.height === '100vh') as HTMLElement;
+      box.style.height = `${window.innerHeight - 340}px`;
+      await new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      return document.documentElement.hasAttribute('data-keyboard-covers');
+    });
+    expect(marked, 'the bars at the foot are told').toBe(true);
+    expect(Math.abs((await fieldTop(app)) - before!), 'it stays where it is').toBeLessThanOrEqual(1);
+
+    const view = app.page.viewportSize()!;
+    await app.page.setViewportSize({ width: view.width, height: view.height - 340 });
+    await twoFrames(app);
+    expect(await fieldTop(app), 'then it only rises').toBeLessThanOrEqual(before! + 1);
+  });
 }

@@ -267,7 +267,28 @@ export function installKeyboardInsets(): void {
   const markCovered = (sure = false) => {
     if (root.getAttribute('data-keyboard') !== 'open' || root.hasAttribute('data-keyboard-covers')) return;
     // Android's view has already shrunk by keyboardWillShow.
-    if (sure || root.getAttribute('data-platform') === 'android' || covers()) root.setAttribute('data-keyboard-covers', '');
+    if (sure || root.getAttribute('data-platform') === 'android' || covers()) holdStill(() => root.setAttribute('data-keyboard-covers', ''));
+  };
+  // With the bar and its room gone a page is taller at once, and on a busy iPad
+  // the view shrinks some frames later: a page scrolled to its end was pulled
+  // down in between (845 > 955 > 615). What it would lose stays under it as
+  // room until the keys go down, and the field only rises.
+  const holdStill = (change: () => void) => {
+    const el = document.activeElement as HTMLElement | null;
+    // Laptop pose lays its halves out again and places the field itself.
+    const scroller = el && typing() && !laptopBands() ? scrollerOf(el) : null;
+    const was = scroller?.scrollTop ?? 0;
+    change();
+    if (!scroller) return;
+    const lost = Math.ceil(was - scroller.scrollTop);
+    if (lost < 1) return;
+    const box = isPage(scroller) ? document.body : scroller;
+    // Reduce Motion gives everything a transition of 0.01 ms (index.css): the room would come a frame late.
+    const { transition } = box.style;
+    box.style.transition = 'none';
+    pad(box, lost);
+    scroller.scrollTop = was;
+    box.style.transition = transition;
   };
   const open = () => {
     if (!typing()) return;
