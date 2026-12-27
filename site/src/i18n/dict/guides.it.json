@@ -14,7 +14,6 @@
   "These are real screens from BandWith.": "Sono schermate vere di BandWith.",
   "Keep one calendar": "Un calendario solo",
   "Gigs, rehearsals and quotes sit on the same calendar. Each player marks the days they can’t make, so you know who’s free before you answer a client. It also feeds Apple, Google or Outlook calendars.": "Gig, prove e preventivi stanno sullo stesso calendario. Ognuno segna i giorni in cui non può, così sai chi è libero prima di rispondere al cliente. Si collega anche ai calendari di Apple, Google e Outlook.",
-  "A band’s month in BandWith: gigs, rehearsals and personal days in different colors": "Il mese di una band su BandWith: gig, prove e giorni personali in colori diversi",
   "Get everyone in the room": "Tutti in sala prove",
   "Send a poll with a few dates. See who can make each one and lock in the best. The rehearsal lands on everyone’s calendar, with the songs to practice and the room’s cost split between you.": "Manda un sondaggio con qualche data, guarda chi può e conferma la migliore. La prova finisce nel calendario di tutti, con i brani da studiare e il costo della sala già diviso.",
   "A rehearsal poll in BandWith: three dates, who can make each one, and a button to lock one in": "Un sondaggio per le prove su BandWith: tre date, chi può in ognuna e il pulsante per confermarne una",
@@ -1582,5 +1581,6 @@
   "Do they work on a phone?": "Funzionano sul telefono?",
   "Yes. They open in the browser, on a phone, a tablet or a computer. There’s nothing to install.": "Sì. Si aprono nel browser, su telefono, tablet o computer. Non c’è niente da installare.",
   "The setlist, the stage plot and the three papers stay in this browser, on this device, and we don’t receive them. A browser can clear them, so keep the PDF. The calculators save nothing.": "La scaletta, lo stage plot e i tre documenti restano in questo browser, su questo dispositivo, e a noi non arrivano. Un browser può cancellarli, quindi tieni il PDF. I calcolatori non salvano niente.",
-  "Short answers for bands that play out, with the numbers worked out.": "Risposte brevi per chi suona dal vivo, con i numeri già fatti."
+  "Short answers for bands that play out, with the numbers worked out.": "Risposte brevi per chi suona dal vivo, con i numeri già fatti.",
+  "A band’s week in BandWith, with the dates coming up: a gig, a rehearsal and a personal day in different colors": "La settimana di una band in BandWith, con le prossime date: un gig, una prova e un impegno personale in colori diversi"
 }

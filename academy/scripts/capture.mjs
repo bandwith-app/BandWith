@@ -4,7 +4,7 @@
  * DevTools protocol (no puppeteer: Node's built-in WebSocket is enough).
  *
  *   VITE_DEMO_MODE=true npx vite --port 5185 --strictPort   # in another shell
- *   node academy/scripts/capture.mjs <shot-id>[,<shot-id>…] [--devices phone,tablet,web] [--base http://localhost:5185] [--out <folder>] [--lang de]
+ *   node academy/scripts/capture.mjs <shot-id>[,<shot-id>…] [--devices phone,tablet,web] [--base http://localhost:5185] [--out <folder>] [--lang de] [--theme light]
  *   (<shot-id>@<device> takes it on that device only; academy/scripts/retake.sh does the whole round, with the server and the lists)
  *   (--lang: the app in that language, for checks; the Academy's shots stay English)
  *   node academy/scripts/capture.mjs --published [--shard 2/6] [--out <folder>]   # every picture the Academy has, again; prints BROKEN for the ones it can't take
@@ -334,6 +334,11 @@ const GIG_CONTRACT = ['click:Calendar', 'wait:800', 'click:Rooftop Session', 'wa
 const NO_CLIPBOARD = "js:(Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() }, configurable: true }), true)";
 /** The open sheet back at its top. */
 const SHEET_TOP = "js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); for (const e of [d, ...d.querySelectorAll('*')]) if (e.scrollTop) e.scrollTop = 0; return true })()";
+/**
+ * Opens a band tool on a phone (Members, Repertoire, Analytics, …): its own tap on the last one on the page, because the row can lie
+ * under the tab bar, and Home stays behind the Band page with the same words.
+ */
+const TOOL = (name) => `js:(() => { const e = [...document.querySelectorAll('button,a,[role=button]')].filter((x) => new RegExp('^${name}\\\\b').test((x.getAttribute('aria-label') || x.innerText || '').trim()) && x.getBoundingClientRect().width > 0).pop(); e.scrollIntoView({ block: 'center' }); e.click(); return true; })()`;
 const RECIPES = {
   'gig-workspace-admin': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'],
   // Plan R2: the wedding's input list (stands, 48V, notes), CSV and EDIT LIST in its bar.
@@ -354,7 +359,8 @@ const RECIPES = {
   'payouts-fee-sheet': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1500'],
   'payouts-fee-sheet@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1500', 'top:Band fee|130', 'wait:500'],
   'gig-setlist-preview': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1500', "js:(() => { const h = [...document.querySelectorAll('h2,h3')].find((e) => /^SETLIST\\b/i.test(e.innerText.trim()) && e.getBoundingClientRect().width > 0); h.scrollIntoView({ block: 'start' }); let p = h.parentElement; while (p && p.scrollHeight <= p.clientHeight) p = p.parentElement; if (p) p.scrollTop -= 120; return true; })()", 'wait:600'],
-  'my-money': ['click:Members', 'wait:1000', 'click:Open Leo M.', 'wait:1200', 'click:My money', 'wait:1500'],
+  'my-money': [TOOL('Members'), 'wait:2000', 'click:Open Leo M.', 'wait:1500', 'click:My money', 'wait:1800'],
+  'my-money@wide': ['click:Members', 'wait:1000', 'click:Open Leo M.', 'wait:1200', 'click:My money', 'wait:1500'],
   // ── Wave 3: band rider, monitor mixes, the venue's answer, invoice, money overview, exports ──
   // Plan R6: Velvet Static's band rider, from Band › Prices & quotes › Travel & sound.
   'band-rider': BAND_RIDER,
@@ -367,7 +373,8 @@ const RECIPES = {
   'balance-invoice': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Final balance', 'wait:2500', NO_CLIPBOARD, 'click:Copy link', 'wait:3000', SHEET_TOP],
   'balance-invoice@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Final balance', 'wait:2500', NO_CLIPBOARD, 'click:Copy link', 'wait:3000', SHEET_TOP],
   // Plan F6: money in and out by payment date, and the clients who owe (Montauk is late).
-  'money-overview': ['click:Analytics', 'wait:2000', 'top:Money in and out|150', 'wait:400'],
+  'money-overview': [TOOL('Analytics'), 'wait:2500'],
+  'money-overview@wide': ['click:Analytics', 'wait:2000', 'top:Money in and out|150', 'wait:400'],
   // Plan F7: the exports sheet, with the year-end totals and W-9 on file.
   'exports-year-end': ['click:Analytics', 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
   // Plan F2: 120 miles at the IRS rate in the Add expense sheet.
@@ -388,7 +395,8 @@ const RECIPES = {
     'music-suggestions@wide': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200'],
   'music-suggestions@duoBook': ['click:Repertoire', 'wait:800', 'click:Suggestions from members', 'wait:1200', 'click:Paper Boats Lyrics correction', 'wait:1200', 'top:Changes|16', 'wait:400'],
   'music-stage': ['seed:v2', 'seed:ferry', ...STAGE, LIVE_SETLIST, 'wait:1000'],
-  'people-band-members': ['click:Members', 'wait:1000'],
+  'people-band-members': [TOOL('Members'), 'wait:2000'],
+  'people-band-members@wide': ['click:Members', 'wait:1000'],
   // Jazz Club Night: Lena P. declined, so the availability sheet offers Find a sub.
   'people-find-deputy': ['click:Calendar', 'wait:800', 'click:Jazz Club Night', 'wait:1500', 'click:Open availability details', 'wait:1200', 'click:Find a sub', 'wait:1500'],
   'people-invite': ['seed:invitee', 'click:Members', 'wait:1000', 'click:Invite member', 'wait:800',
@@ -458,7 +466,8 @@ const RECIPES = {
   'ipad-gig-composer@duoBook': NEW_GIG,
   'music-repertoire': ['click:Repertoire', 'wait:1200'],
   // Rooftop set's two sets as blocks, each with its own Add songs (12-11, simpler sets).
-  'music-setlist-editor': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Edit', 'wait:1000', 'scroll:Add songs to Set 1', 'wait:800'],
+  'music-setlist-editor': [TOOL('Repertoire'), 'wait:1500', 'click:Setlists', 'wait:1200', 'click:Rooftop set', 'wait:1800', 'click:Edit', 'wait:1200', 'scroll:Add songs to Set 1', 'wait:800'],
+  'music-setlist-editor@wide': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Edit', 'wait:1000', 'scroll:Add songs to Set 1', 'wait:800'],
   'people-deputy-gigs': ['click:Band', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
   'people-deputy-gigs@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
   'people-deputy-gigs@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
@@ -511,6 +520,8 @@ const opt = (name, def) => {
 };
 const base = opt('--base', 'http://localhost:5185');
 const lang = opt('--lang', null);
+// --theme light: the app in its light look (the site's home); without it the pictures are the dark ones of the Academy.
+const theme = opt('--theme', null);
 const devices = opt('--devices', 'phone,tablet,web').split(',');
 const explore = opt('--explore', null);
 // Another folder for the .webp files: look at a new capture beside the old one before replacing it.
@@ -746,10 +757,12 @@ const clockScript = (offset) => `(() => {
   }
   window.Date = Clock;
 })()`;
+/** Live's line about Do Not Disturb is already closed: this browser is a computer, whatever screen it draws, and the line would say so on a phone's picture. */
+const QUIET = `;try { localStorage.setItem('bw:quiet-live:row', 'closed'); } catch { /* the blank page */ }`;
 const clocks = new Map();
 async function setClock(send, offset) {
   if (clocks.has(send)) await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: clocks.get(send) });
-  clocks.set(send, (await send('Page.addScriptToEvaluateOnNewDocument', { source: clockScript(offset) })).identifier);
+  clocks.set(send, (await send('Page.addScriptToEvaluateOnNewDocument', { source: clockScript(offset) + QUIET })).identifier);
 }
 
 /** The device's screen, in the dark theme (the app follows the system setting; Academy shots are dark). */
@@ -777,6 +790,7 @@ async function capture({ send, newTab }, device, shotId, steps) {
   const today = day ? new Date(`${day}T00:00:00`) : new Date();
   const clock = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 9, 41, 0).getTime() - Date.now();
   await emulate(send, d);
+  if (theme) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] });
   await setClock(send, clock);
   await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await send('Storage.clearDataForOrigin', { origin: new URL(base).origin, storageTypes: 'all' });

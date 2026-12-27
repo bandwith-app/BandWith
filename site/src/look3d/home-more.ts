@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Home: the 3D pads that open the app. The band's phones live on the app page.
-import { PADS as ORDER, PAD_SHOT as SHOT, allAbout } from '../content/homeData';
+import { PADS as ORDER, PAD_LIGHT, PAD_TOP, allAbout, padShot } from '../content/homeData';
 import { LANG, t as tr } from '../i18n/runtime';
 
 /* ---------- the same screen, a part each ---------- */
@@ -17,7 +17,6 @@ const screen = (who, i) => { const s = SONGS[i], head = `<p class="lm"><span>0${
   return head + `<p class="lm2">Verse</p><div class="lch">${s.ch.map((c, k) => `<b class="${k ? '' : 'on'}">${c}</b>`).join('')}</div><div class="lly sm">${s.ly.map((l, k) => `<p><em>${s.ch[k]}</em>${l}</p>`).join('')}</div>`; };
 
 /* ---------- the pads ---------- */
-const TOP = { stage: '#000' };
 
 export function more({ gsap, ScrollTrigger, ic, still, small, $, $$, clamp, stage, shift }) {
   /* pads */
@@ -28,8 +27,8 @@ export function more({ gsap, ScrollTrigger, ic, still, small, $, $$, clamp, stag
   const st = stage && stage(), three = !!st; if (three) { $('#all').classList.add('three'); pb.forEach((b, k) => { if (!KIT.some(x => x[1] === k)) b.hidden = true; }); }
   const seq = three ? KIT.map(x => x[1]) : ORDER.map((_, k) => k), padOf = i => { const x = KIT.find(x => x[1] === i); return x ? x[0] : -1; };
   let printed = false; const facesUp = () => { const z = small() ? 104 : 96; KIT.forEach(([p, , f]) => st.print(p, Object.assign([...f], { plain: 1, size: z }))); printed = true; st.sel = padOf(cur); };
-  const img = () => { const s = ORDER[cur][0]; return `<img src="/shots/${SHOT[s]}@${DV[size]}.webp" alt="${tr(T.find(t => t.s === s).n + ' in the app')}" width="${DIM[size][0]}" height="${DIM[size][1]}" decoding="async">`; };
-  const frame = () => { kv.innerHTML = `<div class="dev ${CLS[size]}" style="--top:${TOP[ORDER[cur][0]] || '#313131'}"><div class="dv">${size === 2 ? '<div class="db"><i></i><i></i><i></i><span>app.bandwith.fun</span></div>' : ''}<div class="kw"><div class="sw1">${img()}</div></div></div></div>`; kv.dataset.size = size; };
+  const img = () => { const s = ORDER[cur][0]; return `<img src="${padShot(s, DV[size])}" alt="${tr(T.find(t => t.s === s).n + ' in the app')}" width="${DIM[size][0]}" height="${DIM[size][1]}" decoding="async">`; };
+  const frame = () => { kv.innerHTML = `<div class="dev ${CLS[size]}" style="--top:${PAD_TOP[ORDER[cur][0]] || PAD_LIGHT}"><div class="dv">${size === 2 ? '<div class="db"><i></i><i></i><i></i><span>app.bandwith.fun</span></div>' : ''}<div class="kw"><div class="sw1">${img()}</div></div></div></div>`; kv.dataset.size = size; };
   const open = (i, user) => { if (user) { run && clearInterval(run); run = null; pads.classList.remove('auto'); } if (i === cur) return; const dir = i > cur ? 1 : -1, first = cur < 0; cur = i; const t = T.find(x => x.s === ORDER[i][0]); pb.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); if (three) { st.sel = padOf(i); if (Math.abs(st.T - 4) < .5) st.hit(padOf(i)); }
     const put = () => { kh.textContent = t.l; kp.textContent = t.d; $('span', ka).textContent = tr(allAbout(ORDER[i][1])); ka.href = `/features/${t.s}/`; }; if (first || still) put(); else gsap.to([kh, kp, ka], { opacity: 0, y: -8, duration: .18, ease: 'power2.in', onComplete() { put(); gsap.fromTo([kh, kp, ka], { opacity: 0, y: 14 }, { opacity: 1, y: 0, stagger: .05, duration: .55 }); } });
     if (first) return frame(); const w = $('.kw', kv), n = document.createElement('div'); n.className = 'sw1'; n.innerHTML = img(); if (still) { w.replaceChildren(n); return; } const old = [...w.children], im = $('img', n); w.append(n); gsap.set(n, { yPercent: 100 * dir }); const go = () => { gsap.to(n, { yPercent: 0, duration: .7 }); old.forEach(o => gsap.to(o, { yPercent: -30 * dir, duration: .7, onComplete: () => o.remove() })); }; im.decode ? im.decode().then(go, go) : go(); };

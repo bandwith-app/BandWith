@@ -3,8 +3,8 @@
 "shot": "calendar-month",
 "device": "phone",
 "region": [
-0.195,
-0.61
+0.125,
+0.6255
 ]
 },
 "calendar-gigs/1": {
@@ -35,8 +35,8 @@
 "shot": "calendar-month",
 "device": "phone",
 "region": [
-0.6084,
-0.8685
+0.337,
+0.6255
 ]
 },
 "calendar-gigs/f1": {
@@ -541,7 +541,7 @@
 "shot": "calendar-month",
 "device": "phone",
 "region": [
-0.6084,
+0.6255,
 1
 ]
 },

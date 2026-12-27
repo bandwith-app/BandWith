@@ -173,7 +173,7 @@ test.describe('home: tap a pad, see what it does', () => {
     await expect(page.locator('#ka')).toHaveAttribute('href', '/features/money/');
     await expect(page.locator('#ka')).toContainText('All about money');
     await expect(kv.locator('.dev.dmob')).toHaveCount(1);
-    await expect(shot).toHaveAttribute('src', '/shots/money-overview@phone.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/money-overview@phone.webp');
     await expect(shot).toHaveAttribute('alt', 'Fees & payouts in the app');
     await loaded();
 
@@ -190,25 +190,25 @@ test.describe('home: tap a pad, see what it does', () => {
   test('Phone, Tablet, Computer: the same tool on another device, kept when another pad is picked', async ({ page }) => {
     const { pick, shot, loaded, kv } = await kit(page);
     await pick('quotes-contracts');
-    await expect(shot).toHaveAttribute('src', '/shots/quote-client-confirmation@phone.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/quote-client-confirmation@phone.webp');
     const seg = page.locator('#kseg button');
     await expect(seg).toHaveText(['Phone', 'Tablet', 'Computer']);
     await seg.nth(1).click();
     await expect(seg.nth(1)).toHaveAttribute('aria-pressed', 'true');
     await expect(kv).toHaveAttribute('data-size', '1');
     await expect(kv.locator('.dev.dtab')).toHaveCount(1);
-    await expect(shot).toHaveAttribute('src', '/shots/quote-client-confirmation@tablet.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/quote-client-confirmation@tablet.webp');
     await loaded();
     await seg.nth(2).click();
     await expect(kv).toHaveAttribute('data-size', '2');
     await expect(kv.locator('.dev.dweb')).toContainText('app.bandwith.fun');
-    await expect(shot).toHaveAttribute('src', '/shots/quote-client-confirmation@web.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/quote-client-confirmation@web.webp');
     await loaded();
     await pick('calendar-gigs');
-    await expect(shot).toHaveAttribute('src', '/shots/calendar-month@web.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/calendar-month@web.webp');
     await seg.nth(0).click();
     await expect(kv).toHaveAttribute('data-size', '0');
-    await expect(shot).toHaveAttribute('src', '/shots/calendar-month@phone.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/calendar-month@phone.webp');
     await expect(page.locator('#kseg [aria-pressed="true"]')).toHaveCount(1);
   });
 });

@@ -30,12 +30,19 @@ export const PADS: [string, string, string][] = [
   ['stage', 'Live', 'play'], ['people', 'People', 'people'], ['chat', 'Chat', 'chat'], ['songs', 'Songs', 'note'],
   ['stage-plot-rider', 'Stage plot', 'pin'], ['privacy', 'Privacy', 'lock'], ['devices', 'Devices', 'phone'],
 ];
-/** The Academy capture each pad opens. */
+/**
+ * The screen each pad opens: the Academy's own recipe, taken in the app's light look into site/public/shots/pads
+ * (site/tools/home-shots.sh).
+ */
 export const PAD_SHOT: Record<string, string> = {
   'calendar-gigs': 'calendar-month', 'quotes-contracts': 'quote-client-confirmation', money: 'money-overview', 'rehearsals-polls': 'shot-poll-card',
   people: 'people-band-members', chat: 'shot-event-chat', songs: 'music-setlist-editor', stage: 'live-v2-screen', 'stage-plot-rider': 'band-rider',
   privacy: 'my-money', devices: 'basics-home-admin',
 };
+export const padShot = (tool: string, device: string) => `/shots/pads/${PAD_SHOT[tool]}@${device}.webp`;
+/** The color behind the top of its screen: Live is black, a quote has its own gray, a sheet dims what is behind it. */
+export const PAD_TOP: Record<string, string> = { stage: '#000', 'quotes-contracts': '#858e9b', 'rehearsals-polls': '#5c5a59' };
+export const PAD_LIGHT = '#e5e3df';
 export const allAbout = (pad: string) => `All about ${pad.toLowerCase()}`;
 export type Tool = { s: string; n: string; l: string; d: string };
 
