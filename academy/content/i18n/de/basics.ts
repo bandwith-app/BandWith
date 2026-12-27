@@ -1213,6 +1213,7 @@ const basics: AreaText = {
         { type: "p", text: "Auf dem Handy siehst du einen Bildschirm nach dem anderen, mit der Tab-Leiste unten. Fenster gleiten von unten herein; du schließt sie mit ihrem Schließen-Button, durch Wischen nach unten oder unter Android mit Zurück." },
         { type: "p", text: "Drehst du das Handy quer, bleibt es beim Handy-Layout: Ein Handy im Querformat ist nie breit genug für zwei Bereiche. Die Tab-Leiste verschwindet, solange die Tastatur offen ist, damit sie nicht verdeckt, was du tippst." },
         { type: "p", text: "Solange BandWith vor dir geöffnet ist, geht der Bildschirm nie aus, auf keiner Seite und keinem Gerät. Im Hintergrund geht er wie gewohnt aus. Am Computer oder im Browser kann ein niedriger Akku ihn trotzdem ausschalten." },
+        { type: "p", text: "Auf iPhone und iPad installierst du BandWith über den App Store: Suche nach BandWith oder nutze den Apple-Button auf bandwith.fun/get. Melde dich mit deinem Konto an: Deine Bands, Songs und dein Tarif liegen auf dem Server." },
         { type: "p", text: "Gibt es im Store eine neuere Version, meldet ein Fenster **Eine neue Version von BandWith ist da**, mit **Aktualisieren** und **Später**. Durch das Aktualisieren geht nichts verloren." },
       ],
     },

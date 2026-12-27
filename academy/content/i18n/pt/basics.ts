@@ -1213,6 +1213,7 @@ const basics: AreaText = {
         { type: "p", text: "No celular, você vê uma tela de cada vez com a barra de abas embaixo. Os painéis sobem da parte de baixo; você os fecha com o botão de fechar, deslizando para baixo ou com Voltar no Android." },
         { type: "p", text: "Se você girar o celular, o layout continua o de celular: em paisagem, um celular nunca é largo o bastante para dois painéis. A barra de abas some enquanto o teclado está aberto, para não cobrir o que você digita." },
         { type: "p", text: "Enquanto o BandWith está aberto na sua frente, a tela nunca apaga, em nenhuma página e em nenhum aparelho. Em segundo plano ela apaga como sempre. No computador ou no navegador, a bateria fraca ainda pode apagá-la." },
+        { type: "p", text: "No iPhone e no iPad, instale o BandWith pela App Store: procure BandWith ou use o botão Apple em bandwith.fun/get. Entre com sua conta: suas bandas, músicas e plano estão no servidor." },
         { type: "p", text: "Quando há uma versão mais nova na loja, uma folha diz **Saiu uma nova versão do BandWith**, com **Atualizar** e **Mais tarde**. Nada se perde ao atualizar." },
       ],
     },

@@ -1213,6 +1213,7 @@ const basics: AreaText = {
         { type: "p", text: "Sul telefono vedi una schermata alla volta, con la barra delle schede in basso. I fogli salgono dal basso; li chiudi con il loro pulsante di chiusura, trascinandoli giù o con Indietro su Android." },
         { type: "p", text: "Se giri il telefono, il layout resta quello del telefono: un telefono in orizzontale non è mai abbastanza largo per due riquadri. La barra delle schede si nasconde quando la tastiera è aperta, così non copre quello che scrivi." },
         { type: "p", text: "Finché BandWith è aperto davanti a te, lo schermo non si spegne mai, in ogni pagina e su ogni dispositivo. In secondo piano si spegne come al solito. Sul computer o in un browser la batteria scarica può spegnerlo lo stesso." },
+        { type: "p", text: "Su iPhone e iPad installa BandWith dall’App Store: cerca BandWith o usa il pulsante Apple su bandwith.fun/get. Entra con il tuo account: band, brani e piano sono sul server." },
         { type: "p", text: "Quando nello store c’è una versione più recente, un pannello dice **È uscita una nuova versione di BandWith**, con **Aggiorna** e **Più tardi**. Aggiornando non si perde nulla." },
       ],
     },

@@ -1202,6 +1202,7 @@ const basics: AreaText = {
         { type: "p", text: "En un móvil ves una pantalla cada vez, con la barra de pestañas abajo. Las hojas suben desde abajo; se cierran con su botón de cerrar, deslizándolas hacia abajo o con Atrás en Android." },
         { type: "p", text: "Si giras el móvil, el diseño sigue siendo el de móvil: un móvil en horizontal nunca es lo bastante ancho para dos paneles. La barra de pestañas se oculta mientras el teclado está abierto para no tapar lo que escribes." },
         { type: "p", text: "Mientras BandWith está abierto delante de ti, la pantalla nunca se apaga, en ninguna página ni dispositivo. En segundo plano se apaga como siempre. En un ordenador o en un navegador, la batería baja puede apagarla igualmente." },
+        { type: "p", text: "En iPhone y iPad, instala BandWith desde la App Store: busca BandWith o usa el botón de Apple en bandwith.fun/get. Inicia sesión con tu cuenta: tus bandas, canciones y plan están en el servidor." },
         { type: "p", text: "Cuando hay una versión más nueva en la tienda, una hoja dice **Hay una nueva versión de BandWith**, con **Actualizar** y **Más tarde**. Al actualizar no se pierde nada." },
       ],
     },

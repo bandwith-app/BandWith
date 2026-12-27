@@ -81,7 +81,9 @@ export function finalizePage(html: string, enRel: string, lang: Lang, misses?: M
   const doc = dom.window.document;
   doc.documentElement.lang = lang;
 
-  // What depends on the App Store is in the page twice: the build shows the state the switch has in production (content/store.ts).
+  // What depends on the App Store is written twice (content/store.ts). While the app is not there, the page holds both and
+  // the browser picks; once it is, only the sentence of today goes out: no "on its way" left in the page, not even hidden.
+  if (IOS_LIVE) doc.querySelectorAll('[data-ios="soon"]').forEach((el) => el.remove());
   doc.querySelectorAll<HTMLElement>('[data-ios]').forEach((el) => el.toggleAttribute('hidden', (el.getAttribute('data-ios') === 'live') !== IOS_LIVE));
 
   let tr = (s: string) => s;
