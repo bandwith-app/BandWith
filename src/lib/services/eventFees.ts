@@ -12,6 +12,7 @@ import { newLocalId } from '@/lib/sessionUser';
 import { tellPriceSaved } from '@/lib/paidAmount';
 import { updateEvent } from './events';
 import { isMissingRpc, saveEventLineup, type LineupRow } from './eventMemberMoney';
+import { keepSaid } from './gigPayment';
 
 /** One musician's fee: the one the sheet loaded and the new one. */
 export interface MemberFeeEdit {
@@ -148,6 +149,18 @@ async function saveUnchecked(eventId: string, save: FeeSave, fees: Record<string
 
 /** `fees`: the gig's new values (splitFeePatch). */
 export async function sendFeeSave(eventId: string, save: FeeSave, fees: Record<string, unknown>): Promise<FeeSaveOutcome> {
+  if (fees.payment_status !== 'tbd') return send(eventId, save, fees);
+  // Its price to be decided again: a gig marked paid isn't any more, and what was said of its deposit stays said.
+  let out: FeeSaveOutcome | undefined;
+  const { error } = await keepSaid([eventId], 'notPaid', async () => {
+    out = await send(eventId, save, fees);
+    return { error: out.kind === 'saved' ? null : 'error' in out ? out.error : new Error('Changed meanwhile'), maybe: out.kind === 'noAnswer' };
+  });
+  // The gig couldn't be read: nothing was sent.
+  return out ?? { kind: (error as { code?: string } | null)?.code ? 'error' : 'noAnswer', error };
+}
+
+async function send(eventId: string, save: FeeSave, fees: Record<string, unknown>): Promise<FeeSaveOutcome> {
   // A total that came out the same as the server's, and nothing else.
   if (Object.keys(fees).length === 0 && save.members.length === 0) return { kind: 'saved' };
   const { data, error, status } = await supabase.rpc('bw_save_event_fees', {

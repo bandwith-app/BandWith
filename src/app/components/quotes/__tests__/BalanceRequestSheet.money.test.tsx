@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
   undo: vi.fn(),
   open: vi.fn(),
 }));
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(async () => ({ data: [], error: null })), from: vi.fn(), functions: { invoke: vi.fn() } } }));
 vi.mock('@/lib/nativeFiles', () => ({ openExternal: mocks.open }));
 vi.mock('@/lib/services/pricing', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/pricing')>()),
