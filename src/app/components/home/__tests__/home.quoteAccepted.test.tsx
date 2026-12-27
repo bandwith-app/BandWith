@@ -70,7 +70,7 @@ describe('Home: a quote accepted', () => {
     render(<YourTurnList items={[accepted]} isAdmin handlers={h} />);
     expect(screen.getByTestId('your-turn').textContent).toContain('Riverside Events');
     fireEvent.click(screen.getByRole('button', { name: 'Create gig: Holiday Party, Accepted, no gig yet' }));
-    expect(h.onOpenQuote).toHaveBeenCalledWith('q2');
+    expect(h.onOpenQuote).toHaveBeenCalledWith('q2', expect.objectContaining({ step: 'gig' }));
   });
 
   it('in Italian', async () => {

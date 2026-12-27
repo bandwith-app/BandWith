@@ -115,8 +115,10 @@ export const InboxRow: React.FC<InboxRowProps> = ({
                 <span aria-hidden data-testid="inbox-kind-dot" className={cn('w-2 h-2 rounded-full shrink-0', state.kind === 'over' ? 'bg-muted-foreground/60' : dot)} />
                 <span className="min-w-0 [overflow-wrap:break-word]"><NoteText text={typeLine} /></span>
               </span>
-              <span className="bw-label-xs text-muted-foreground shrink-0">{time}</span>
-              {unread && <span role="img" className="mt-[0.2em] w-2 h-2 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />}
+              <span className="flex items-start gap-2 shrink-0">
+                <span className="bw-label-xs text-muted-foreground">{time}</span>
+                {unread && <span role="img" className="mt-[0.2em] w-2 h-2 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />}
+              </span>
             </span>
             <span className={cn(ROW_TITLE, 'line-clamp-3')}>{title}</span>
             {facts && <MetaLine text={facts} className="bw-label-sm text-muted-foreground" />}

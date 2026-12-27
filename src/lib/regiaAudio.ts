@@ -1177,6 +1177,8 @@ export interface RegiaPlayerSnapshot {
   status: RegiaPlayerStatus;
   positionMs: number;
   durationMs: number | null;
+  /** Paused, and nobody here asked for it: a call, an alarm, the cable pulled out. */
+  taken?: boolean;
 }
 
 /** What useStageRegia needs from a player (a fake one in tests). */
@@ -1206,13 +1208,27 @@ export function createRegiaPlayer(): RegiaPlayer {
   let objectUrl: string | null = null;
   const listeners = new Set<() => void>();
   const emit = () => listeners.forEach((l) => l());
+  /** The pause on its way was asked for here. */
+  let asked = false;
+  let taken = false;
   const setStatus = (s: RegiaPlayerStatus) => {
     status = s;
+    if (s !== 'paused') taken = false;
     emit();
   };
-  audio.addEventListener('playing', () => setStatus('playing'));
+  const halt = () => {
+    asked = true;
+    audio.pause();
+  };
+  audio.addEventListener('playing', () => {
+    asked = false;
+    setStatus('playing');
+  });
   audio.addEventListener('pause', () => {
-    if (status === 'playing') setStatus('paused');
+    if (status !== 'playing') return;
+    // The end of the file is a pause too, just before `ended`.
+    taken = !asked && !audio.ended;
+    setStatus('paused');
   });
   audio.addEventListener('ended', () => setStatus('ended'));
   audio.addEventListener('timeupdate', emit);
@@ -1246,7 +1262,7 @@ export function createRegiaPlayer(): RegiaPlayer {
     objectUrl = null;
   };
   const empty = () => {
-    audio.pause();
+    halt();
     audio.removeAttribute('src');
     audio.load();
     release();
@@ -1299,7 +1315,7 @@ export function createRegiaPlayer(): RegiaPlayer {
       }
     },
     pause() {
-      audio.pause();
+      halt();
     },
     seek(ms: number) {
       if (disposed || !Number.isFinite(ms)) return;
@@ -1317,7 +1333,7 @@ export function createRegiaPlayer(): RegiaPlayer {
           await new Promise((r) => setTimeout(r, fadeMs / steps));
         }
       }
-      audio.pause();
+      halt();
       audio.currentTime = 0;
       audio.volume = 1;
       setStatus('ready');
@@ -1333,6 +1349,7 @@ export function createRegiaPlayer(): RegiaPlayer {
         status,
         positionMs: Math.round((audio.currentTime || 0) * 1000),
         durationMs: Number.isFinite(d) && d > 0 ? Math.round(d * 1000) : null,
+        ...(taken ? { taken } : {}),
       };
     },
     subscribe(fn) {

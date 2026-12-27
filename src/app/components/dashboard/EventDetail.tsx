@@ -146,10 +146,10 @@ import {
 import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
 import { useMarkPaid } from '@/app/components/money/useMarkPaid';
 import { askWhenOpen } from '@/lib/askAboutChange';
-import { KeptMoney } from '@/app/components/money/KeptMoney';
+import { KeptMoney, useDepositOnQuote } from '@/app/components/money/KeptMoney';
 import { clientPaidOf } from '@/app/components/money/clientPaid';
 import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
-import { paidCents, paidGap } from '@/lib/paidAmount';
+import { keptOverPrice, paidCents, paidGap } from '@/lib/paidAmount';
 import { useGigTodos } from '@/lib/services/gigTodos';
 import { GigTodos } from '@/app/components/tasks/GigTodos';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
@@ -684,7 +684,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // Called off: nothing is asked any more, but a payment marked before can still be taken back.
     (gigCancelled ? clientPaid : !canAskBalance);
   // 338: marked paid, then the price changed; called off, how much of the client's money was kept.
-  const clientMoney = { fee: feeAmount, paymentStatus: event.paymentStatus, cancelled: gigCancelled, paidAmount: event.paidAmount, paidLaterAmount: event.paidLaterAmount, keptAmount: event.keptAmount };
+  // A deposit over the price is asked about too: the amount its quote recorded comes first, as in Money.
+  const depositOnQuote = useDepositOnQuote(isAdmin && event.depositPaid && !gigCancelled ? event.quoteId : null);
+  const clientMoney = {
+    fee: feeAmount, paymentStatus: event.paymentStatus, cancelled: gigCancelled, paidAmount: event.paidAmount, paidLaterAmount: event.paidLaterAmount, keptAmount: event.keptAmount,
+    deposit: event.depositPaid ? depositOnQuote ?? event.depositAmount : null,
+  };
   const clientGap = event.paidAmount === undefined ? null : paidGap(clientMoney);
   const [howMuchOpen, setHowMuchOpen] = useState(false);
   const askKept = isAdmin && gigCancelled && !isPersonalGig && !!event.eventId && event.keptAmount !== undefined && (clientPaid || !!event.depositPaid);
@@ -2373,8 +2378,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (!isAdmin || isQuote || (!sub && m.feeNotRead) || !activeMembers.some((x) => x.fee > 0)) return null;
     return <span className="bw-body-sm text-muted-foreground shrink-0">{t('No fee set')}</span>;
   };
-  const bandFund = gigBandFund(bandFeeNum, payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0), spent);
-  const bandFundPct = bandFeeNum > 0 && bandFund > 0 ? Math.round((bandFund / bandFeeNum) * 100) : null;
+  // Paid over the price and said to be so: the band's, as in Money's profit (moneyOverview).
+  const moneyIn = bandFeeNum + keptOverPrice(clientMoney);
+  const bandFund = gigBandFund(moneyIn, payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0), spent);
+  const bandFundPct = moneyIn > 0 && bandFund > 0 ? Math.round((bandFund / moneyIn) * 100) : null;
   const canAddExpense = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId;
   const deleteExpense = async (id: string) => {
     const e = gigExpenses.expenses.find((x) => x.id === id);
@@ -2485,7 +2492,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         receiptsOn,
         locked: payoutsLocked,
         client:
-          (!feeSet && !(gigCancelled && clientPaid)) || (!canAskBalance && !canMarkPaid)
+          // A price cleared after money came in still has its question.
+          (!feeSet && !clientGap && !(gigCancelled && clientPaid)) || (!canAskBalance && !canMarkPaid)
             ? null
             : {
                 paid: clientPaid,
@@ -2744,7 +2752,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 : t('{amount} to {count} musicians', { amount: formatCurrencyExact(primary.amount), count: primary.count }),
           }
         : primary.kind === 'clientPay'
-        ? { title: t('Money'), sub: `${t('The client')} · ${t('Not paid yet')}` }
+        ? { title: t('Money'), sub: `${t('The client')} · ${clientGap?.unsettled ? t('Not settled') : t('Not paid yet')}` }
         : primary.kind === 'todos'
         ? {
             title: primary.count === 1 ? t('1 to-do for you') : t('{count} to-dos for you', { count: primary.count }),
@@ -3250,7 +3258,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     value={`−${formatMoneyCents(expenseTotal)}`}
                   />
                 )}
-                {feeSet && (activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !fundNotRead && (
+                {(feeSet || bandFund > 0) && (activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !fundNotRead && (
                   <KeyValueRow
                     label={bandFund < 0 ? t('Band fund · loss') : t('Band fund')}
                     value={bandFund < 0 ? `−${formatMoneyCents(-bandFund)}` : formatMoneyCents(bandFund)}
@@ -4083,17 +4091,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             ) : showRsvpCard ? (
               <div className="flex flex-col gap-2.5">
-                <AboveButton>
-                <div className="flex flex-col gap-1">
-                  <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
-                  {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
+                <div className="flex flex-col gap-1 empty:hidden">
+                  <AboveButton><h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2></AboveButton>
+                  {/* With no tile above to say it, the fee was far down the page: it is part of the question, read before saying yes. */}
                   {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
                     <span className="bw-label-sm" data-testid="answer-fee">
                       {t('Your fee')} <span className="bw-label-md tabular-nums">{feeShownValue}</span>
                     </span>
                   )}
                 </div>
-                </AboveButton>
                 <div className="grid grid-cols-2 gap-2">
                   {/* The same two answers as on Home and in the inbox (2.0). No check: that says an answer is given. */}
                   <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>

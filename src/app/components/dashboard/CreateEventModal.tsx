@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
+import { useNudge } from '@/app/components/bw/useNudge';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { lineupWords } from '@/lib/lineupWords';
 import { useBusyDaysOn, whoIsBusy } from '@/lib/whoIsBusy';
@@ -1104,7 +1105,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   }, [details.title, details.clientName, details.venue, eventType, modalCategory, t]);
 
   // Create without a date: say a date is needed, instead of a dead button.
-  const [dateNudge, setDateNudge] = useState(false);
+  const { nudged: dateNudge, nudge: askDate, settle: dateSettled } = useNudge('gig-row-date');
 
   const toggleMember = (memberId: string) => {
     lineupTouchedRef.current = true;
@@ -2031,7 +2032,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime }}
           value={details.date}
           onChange={d => {
-            setDateNudge(false);
+            dateSettled();
             setDetails(prev => ({ ...prev, date: d }));
           }}
           events={pickerEvents}
@@ -2410,7 +2411,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime }}
                 value={details.date}
                 onChange={d => {
-                  setDateNudge(false);
+                  dateSettled();
                   setDetails(prev => ({ ...prev, date: d }));
                 }}
                 events={pickerEvents}
@@ -2631,8 +2632,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         size="lg"
         onClick={() => {
           if (details.date) return void handleCreate();
-          setDateNudge(true);
-          document.querySelector('[data-testid="gig-row-date"]')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+          askDate();
         }}
         disabled={!eventType}
         loading={isSaving}

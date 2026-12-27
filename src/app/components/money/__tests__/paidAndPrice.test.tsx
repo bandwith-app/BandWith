@@ -11,11 +11,11 @@ const language = vi.hoisted(() => ({ of: vi.fn() }));
 vi.mock('@/lib/services/clientLanguage', () => ({ clientLanguage: language.of }));
 vi.mock('@/lib/supabase', () => ({
   supabase: {
-    rpc: vi.fn(async () => ({ data: null, error: null })),
+    rpc: vi.fn(async () => ({ data: 1, error: null })),
     from: (name: string) =>
       name === 'quote_links'
         ? { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { deposit_received_amount: db.deposit }, error: null }) }) }) }
-        : { update: (v: Record<string, unknown>) => (db.writes.push(v), { eq: () => ({ select: async () => ({ data: [{ id: 'e1' }], error: null }) }) }) },
+        : { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { quote_id: 'q1' }, error: null }) }) }), update: (v: Record<string, unknown>) => (db.writes.push(v), { eq: () => ({ select: async () => ({ data: [{ id: 'e1' }], error: null }) }) }) },
   },
 }));
 const yes = vi.hoisted(() => ({ quote: null as unknown, version: vi.fn() }));
@@ -28,6 +28,7 @@ vi.setConfig({ testTimeout: 60_000 });
 
 import { PaidPriceHost } from '../PaidPriceSheet';
 import { KeptMoney } from '../KeptMoney';
+import { setGigPaid } from '@/lib/services/gigPayment';
 import { ClientsOweCard } from '../MoneyOverviewCards';
 import { RemindClientSheet } from '../RemindClientSheet';
 import { tellPriceSaved } from '@/lib/paidAmount';
@@ -86,6 +87,33 @@ describe('the price of a paid gig is saved', () => {
     fireEvent.change(within(ask).getByLabelText('Amount'), { target: { value: '450' } });
     fireEvent.click(save);
     await vi.waitFor(() => expect(db.writes).toEqual([{ paid_amount: 450, kept_amount: null }]));
+  });
+
+  it('lowered under a deposit received, the gig not paid yet: the same question, up to what came in', async () => {
+    host();
+    db.deposit = 300;
+    await saved({ payment_status: 'partial', fee: 200, paid_amount: null, deposit_paid: true, deposit_amount: 60 });
+    const ask = await screen.findByRole('dialog', { name: 'How much did the client pay?' });
+    expect(ask.textContent).toContain('$300 was marked as paid, the price is now $200.');
+    const save = within(ask).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    fireEvent.click(within(ask).getByRole('radio', { name: /Another amount/ }));
+    fireEvent.change(within(ask).getByLabelText('Amount'), { target: { value: '350' } });
+    expect(save.disabled).toBe(true);
+    fireEvent.click(within(ask).getByRole('radio', { name: /What was marked as paid/ }));
+    fireEvent.click(save);
+    await vi.waitFor(() => expect(db.writes).toEqual([{ kept_amount: 300 }]));
+  });
+
+  it('marked paid once that is answered: the answer stays, it isn’t asked again', async () => {
+    db.row = { payment_status: 'partial', deposit_paid: true, deposit_amount: 300, fee: 200, paid_amount: null, paid_later_amount: null, paid_later_on: null, kept_amount: 300 };
+    expect((await setGigPaid('e1', true)).error).toBeNull();
+    // 338 starts the answer again when a gig is marked paid: written again.
+    expect(db.writes).toEqual([{ paid_amount: 300, kept_amount: 300 }]);
+    // $150 of it was the client's payment, and the other $50 has come: paid at the price.
+    db.writes.length = 0;
+    db.row = { ...db.row, kept_amount: 150 };
+    await setGigPaid('e1', true);
+    expect(db.writes).toEqual([{ paid_amount: 200, kept_amount: 200 }]);
   });
 
   it('nothing is asked when it is settled, not paid, or on a database before 338', async () => {

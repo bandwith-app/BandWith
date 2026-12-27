@@ -1,6 +1,7 @@
 // Migration 341: a notice of a repeating rehearsal says its next night. On the whole real schema, twice: one database
 // without 341 and one with it. The same things are done in both, and every notice is read in both. Checks:
-//   1. what doesn't repeat (a gig, a rehearsal, a series still to begin): every notice is the same, letter by letter;
+//   1. what doesn't repeat (a gig, a rehearsal, a series still to begin): every notice is the same, letter by letter, but
+//      for the way a day is written: "Sep 1" and not "Sep 01", and Spanish, French, German, Portuguese as the app writes it;
 //   2. a series: cancelled, deleted, back on, confirmed, new place, new time, "back as planned", new name and notes,
 //      the stage manager, in six languages: its next night in the text and in the data; before, the first one;
 //   3. Tuesday, 8 PM in New York (already Wednesday for the server): tonight's rehearsal is still the next;
@@ -10,7 +11,8 @@
 //   7. what an app writes (1.1.0 too): invited later, taken off, dropped out, a clash of dates;
 //   8. a tap opens the same page: the data has the same keys, only event_date is another; the push says what the bell says;
 //   9. 337: a new song is told once; 290: a gig off the archive, one put back; nothing else in the schema moved;
-//  10. every way to ask for the day; twice, a line that isn't there, the check, the rights, the undo.
+//  10. every way to ask for the day; who isn't in the band and wasn't asked reads nothing of its events; a member's own
+//      words are never touched; twice, a line that isn't there, the check, the rights, the undo.
 // Failing first: with /dev/null as 341 the first notice of a series says September (FAILs from 2 on).
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node notice_next_night.pglite.mjs <repo>
@@ -240,22 +242,36 @@ const old = await build(null);
 const now = await build(MIG);
 const [was, is] = [await story(old), await story(now)];
 
-const WEEK = { en: 0, it: ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'], es: ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], fr: ['dim', 'lun', 'mar', 'mer', 'jeu', 'ven', 'sam'], de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], pt: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] };
-const MONTH = { it: 'gen feb mar apr mag giu lug ago set ott nov dic', es: 'ene feb mar abr may jun jul ago sept oct nov dic', fr: 'janv févr mars avr mai juin juil août sept oct nov déc', de: 'Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez', pt: 'jan fev mar abr mai jun jul ago set out nov dez' };
-/** The day as each language's notices write it. */
+const TAG = { en: 'en-US', it: 'it-IT', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR' };
+/** The day as the app writes it (dateName, src/lib/i18n): one way everywhere. */
 const words = (d, l) => {
-  const x = new Date(`${d}T12:00:00Z`);
-  if (l === 'en') return x.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
-  return `${WEEK[l][x.getUTCDay()]} ${x.getUTCDate()}${l === 'de' ? '.' : ''} ${MONTH[l].split(' ')[x.getUTCMonth()]}`;
+  const said = new Date(`${d}T12:00:00Z`).toLocaleDateString(TAG[l], { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return l === 'en' ? said : said.replace(/\.$/, '');
 };
+// How the server wrote it before: "Fri, Jan 08" in three notices, and its own way in four languages.
+const OLD_WEEK = { es: 'dom lun mar mié jue vie sáb', fr: 'dim lun mar mer jeu ven sam', de: 'So Mo Di Mi Do Fr Sa', pt: 'dom seg ter qua qui sex sáb' };
+const OLD_MONTH = { es: 'ene feb mar abr may jun jul ago sept oct nov dic', fr: 'janv févr mars avr mai juin juil août sept oct nov déc', de: 'Jan Feb Mär Apr Mai Jun Jul Aug Sep Okt Nov Dez', pt: 'jan fev mar abr mai jun jul ago set out nov dez' };
+const rewritten = (json, l) => {
+  if (l === 'it') return json;
+  if (l === 'en') return json.replace(/\b([A-Z][a-z]{2}, [A-Z][a-z]{2}) 0(\d)\b/g, '$1 $2');
+  const [week, month] = [OLD_WEEK[l].split(' '), OLD_MONTH[l].split(' ')];
+  return json.replace(new RegExp(`(?<!\\p{L})(${week.join('|')}) (\\d{1,2})\\.? (${month.join('|')})(?!\\p{L})`, 'gu'), (_, w, d, m) => {
+    for (let day = Date.UTC(2026, 0, 1); ; day += 86_400_000) {
+      const x = new Date(day);
+      if (x.getUTCDay() === week.indexOf(w) && x.getUTCDate() === Number(d) && x.getUTCMonth() === month.indexOf(m)) return words(x.toISOString().slice(0, 10), l);
+    }
+  });
+};
+/** The notices of before, with the day written the new way. */
+const before = (label) => was[label].map((rows, i) => JSON.parse(rewritten(JSON.stringify(rows), LANGS[i])));
 const text = (r) => `${r.title} | ${r.body ?? ''}`;
 
 // ── 1. what doesn't repeat, and a series still to begin ────────────────────
 for (const kind of PLAIN) {
   const labels = Object.keys(is).filter((l) => l.startsWith(`${kind} `));
-  const differ = labels.filter((l) => JSON.stringify(is[l]) !== JSON.stringify(was[l]));
+  const differ = labels.filter((l) => JSON.stringify(is[l]) !== JSON.stringify(before(l)));
   const count = labels.reduce((n, l) => n + is[l].flat().length, 0);
-  ok(count > 80 && differ.length === 0, `${kind}: ${count} notices in ${labels.length} cases, each the same letter by letter${differ.length ? ` (not ${differ.join(', ')}: ${JSON.stringify(was[differ[0]].flat()[0])} / ${JSON.stringify(is[differ[0]].flat()[0])})` : ''}`);
+  ok(count > 80 && differ.length === 0, `${kind}: ${count} notices in ${labels.length} cases, each the same letter by letter, but for how a day is written${differ.length ? ` (not ${differ.join(', ')}: ${JSON.stringify(before(differ[0]).map((x, i) => [x, is[differ[0]][i]]).find(([x, y]) => JSON.stringify(x) !== JSON.stringify(y)))})` : ''}`);
 }
 
 // ── 2, 3, 4, 6, 7. a series that began in the past ─────────────────────────
@@ -269,24 +285,21 @@ for (const kind of ['tuesdays', 'skipped', 'ended', 'monthly']) {
     let firstBefore = 0;
     for (const [i, l] of LANGS.entries()) {
       const rows = is[label][i];
-      const before = was[label][i];
+      const then = was[label][i];
       // Over: no stage manager to tell (as before), and a sub's link takes no answer any more.
-      if (kind === 'ended' && ['stage manager', 'sub covered', 'sub booked', 'sub reply'].includes(what)) { if (rows.length || before.length) bad.push(`${l}: told ${JSON.stringify(rows)}`); continue; }
+      if (kind === 'ended' && ['stage manager', 'sub covered', 'sub booked', 'sub reply'].includes(what)) { if (rows.length || then.length) bad.push(`${l}: told ${JSON.stringify(rows)}`); continue; }
       // Nobody was told of a stage manager before; everything else is told as many times as before.
-      if (rows.length === 0 || (what !== 'stage manager' && rows.length !== before.length)) { bad.push(`${l}: ${rows.length} notices, ${before.length} before`); continue; }
+      if (rows.length === 0 || (what !== 'stage manager' && rows.length !== then.length)) { bad.push(`${l}: ${rows.length} notices, ${then.length} before`); continue; }
       const [first] = EVENTS[kind];
       for (const r of rows) {
-        // 298 writes its own days ("Tue, Dec 29" and "mar 29 dic", "Di., 29. Dez."): the day and its month's first letters are enough.
-        const day = Number(NIGHT[kind].slice(8));
-        const month = l === 'en' ? words(NIGHT[kind], l).split(' ')[1] : words(NIGHT[kind], l).split(' ')[2].slice(0, 3);
         const flat = text(r);
-        const said = flat.includes(words(NIGHT[kind], l)) || (new RegExp(`\\b${day}\\b`).test(flat) && flat.toLowerCase().includes(month.toLowerCase()));
+        const said = flat.includes(words(NIGHT[kind], l));
         if (where !== 'data' && !said) bad.push(`${l}: ${flat}`);
         if (flat.includes(words(first, l))) bad.push(`${l}: the first night in ${flat}`);
         if (where !== 'body' && r.data.event_date !== NIGHT[kind]) bad.push(`${l}: data ${r.data.event_date}`);
         if (r.data.event_date && r.data.event_date !== NIGHT[kind]) bad.push(`${l}: data ${r.data.event_date}`);
       }
-      if (before.some((r) => text(r).includes(words(first, l)) || r.data.event_date === first)) firstBefore++;
+      if (then.some((r) => text(r).includes(words(first, l)) || r.data.event_date === first)) firstBefore++;
     }
     const nobody = LANGS.every((_, i) => is[label][i].length === 0);
     ok(bad.length === 0, nobody ? `${label}: nobody is told, as before` : `${label}: ${words(NIGHT[kind], 'en')}${where === 'data' ? ' (in the data)' : ''}${firstBefore ? `; before, ${words(EVENTS[kind][0], 'en')} in ${firstBefore} languages` : ''}${bad.length ? `: ${bad.slice(0, 3).join(' // ')}` : ''}`);
@@ -300,9 +313,9 @@ console.log(LANGS.map((l, i) => `       ${l}  ${text(was['tuesdays app: taken of
 
 // ── 5. one night ───────────────────────────────────────────────────────────
 const single = ['one night taken out', 'one night put back', 'one night moved'];
-for (const l of single) ok(JSON.stringify(is[l]) === JSON.stringify(was[l]) && is[l].every((r) => r.length === 1), `${l}: one notice, the same as before (${text(is[l][0][0] ?? {})})`);
+for (const l of single) ok(JSON.stringify(is[l]) === JSON.stringify(before(l)) && is[l].every((r) => r.length === 1), `${l}: one notice, the same as before (${text(is[l][0][0] ?? {})})`);
 ok(single.slice(0, 2).every((l) => is[l].every((r, i) => text(r[0]).includes(words('2027-01-19', LANGS[i])) && r[0].data.occurrence_date === '2027-01-19')), 'taken out and put back say that night, in the six languages, and a tap opens it');
-for (const kind of ['tuesdays', 'skipped', 'ended', 'monthly']) same(is[`${kind} app: about one night`], was[`${kind} app: about one night`], `${kind}: an app's notice about another night is left as it is`);
+for (const kind of ['tuesdays', 'skipped', 'ended', 'monthly']) same(is[`${kind} app: about one night`], before(`${kind} app: about one night`), `${kind}: an app's notice about another night is left as it is`);
 
 // ── 8. taps and pushes ─────────────────────────────────────────────────────
 const keys = (rows) => rows.map((r) => r.map((x) => [x.type, Object.keys(x.data).sort(), { ...x.data, event_date: 0, day_next: 0, b8_body: 0, also_text: 0 }]));
@@ -318,14 +331,14 @@ ok(JSON.stringify(is['new songs']) === JSON.stringify(was['new songs']) && is['n
 ok(is.archive.flat().length === 0 && was.archive.flat().length === 0, '290: a played gig and a cancelled series off the calendar: nobody is told');
 const [a, b] = [await schemaOf(old.db), await schemaOf(now.db)];
 const patched = ['bw_trg_event_changed()', 'bw_trg_server_notification_text()', 'bw_trg_app_notification_text()', 'bw_trg_stage_manager_notify()', 'bw_trg_event_b8_mark()', 'bw_trg_event_b8_put_back()', 'bw_trg_event_details_notice()', 'bw_trg_deputy_gig_changed()',
-  'bw_trg_deputy_notification_text()', 'bw_deputy_request_reply(text,text,text)', 'bw_deputy_notify(uuid,text,text[])', 'bw_deputy_covered_notify(uuid)', 'bw_deputy_booked_notify(uuid)'];
-const added = ['function bw_341_lines()', 'function bw_event_notice_day(date,boolean,jsonb,uuid)', 'function bw_trg_app_notice_next_night()', 'trigger notifications.bw_notifications_0_next_night'];
-same(schemaDiff(a, b).sort(), [...patched.map((f) => `changed function ${f}`), ...added.map((k) => `left ${k}`)].sort(), 'only its thirteen functions changed, and four things are new (337\'s and 290\'s are untouched)');
+  'bw_trg_deputy_notification_text()', 'bw_deputy_request_reply(text,text,text)', 'bw_deputy_notify(uuid,text,text[])', 'bw_deputy_covered_notify(uuid)', 'bw_deputy_booked_notify(uuid)', 'bw_i18n_short_date(date,text)'];
+const added = ['function bw_341_lines()', 'function bw_event_notice_day(date,boolean,jsonb,uuid)', 'function bw_trg_app_notice_next_night()', 'function bw_trg_notice_whose_event()', 'trigger notifications.bw_notifications_0_next_night', 'trigger notifications.bw_notifications_00_whose_event'];
+same(schemaDiff(a, b).sort(), [...patched.map((f) => `changed function ${f}`), ...added.map((k) => `left ${k}`)].sort(), 'only its fourteen functions changed, and six things are new (337\'s and 290\'s are untouched)');
 const rights = `SELECT p.oid::regprocedure::text AS f, p.proacl::text AS acl, p.prosecdef, p.proconfig::text AS conf, p.provolatile, p.proowner FROM pg_proc p WHERE p.oid::regprocedure::text = ANY ($1) ORDER BY 1`;
 same(await now.q(rights, [patched]), await old.q(rights, [patched]), 'the same rights, owner and search_path');
 const linesOf = (def) => def.split('\n');
 const changedLines = patched.reduce((n, f) => { const x = new Set(linesOf(a.get(`function ${f}`))); return n + linesOf(b.get(`function ${f}`)).filter((l) => !x.has(l)).length; }, 0);
-ok(changedLines >= 15 && changedLines <= 18, `${changedLines} lines are new in the live functions, the rest is as it was`);
+ok(changedLines >= 24 && changedLines <= 28, `${changedLines} lines are new in the live functions, the rest is as it was`);
 
 // ── 10. the day itself ─────────────────────────────────────────────────────
 const { q } = now;
@@ -358,11 +371,111 @@ await now.as(ANA, `UPDATE events SET status = 'cancelled' WHERE id = $1`, [id(90
 same((await q(`SELECT (SELECT count(*)::int FROM zone_reads) AS reads, (SELECT count(*)::int FROM notifications) AS told`))[0], { reads: 1, told: 7 }, 'a cancelled series, seven people told: the band\'s today is read once');
 await now.db.exec(`${tz}; DROP TABLE zone_reads`);
 
+// ── one way to write a day ─────────────────────────────────────────────────
+const year = Array.from({ length: 365 }, (_, i) => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10));
+for (const l of LANGS) {
+  const said = (await q(`SELECT bw_i18n_short_date(x::date, $2) AS s FROM unnest($1::text[]) WITH ORDINALITY u(x, o) ORDER BY o`, [year, l])).map((r) => r.s);
+  const off = year.filter((d, i) => said[i] !== words(d, l));
+  ok(off.length === 0, `${l}: every day of a year as the app writes it (${words('2026-09-01', l)}, ${words('2027-03-02', l)})${off.length ? `: not ${off[0]}, ${said[year.indexOf(off[0])]}` : ''}`);
+}
+same((await q(`SELECT string_agg(bw_i18n_short_date(NULL, l), ' | ') AS s FROM unnest($1::text[]) l`, [LANGS]))[0].s, 'date TBD | data da definire | fecha por confirmar | date à confirmer | Datum offen | data a confirmar', 'no date: the words of before');
+for (const [i, l] of LANGS.entries()) ok(text(is['tuesdays app: taken off'][i][0]).includes(`(${words('2026-12-29', l)})`) && text(is['tuesdays cancelled'][i][0]).includes(words('2026-12-29', l)), `${l}: what an app writes and what the server writes say the same day the same way`);
+
+// ── a member's own words ───────────────────────────────────────────────────
+await q(`UPDATE profiles SET preferred_language = 'en' WHERE id = $1`, [SAM]);
+const series = async (n, title) => {
+  await q(`INSERT INTO events (id, band_id, title, event_type, status, event_date, date, start_time, venue_name, is_recurring, recurrence_rule, created_by) VALUES ($1, $2, $3, 'rehearsal', 'confirmed', '2026-09-01', '2026-09-01', '20:00', 'Cellar 12', true, '{"freq": "weekly"}', $4)`, [id(n), BAND, title, ANA]);
+  await now.db.exec(`DELETE FROM notifications`);
+};
+const wrote = async (from, to, row) => {
+  await now.as(from, `INSERT INTO notifications (user_id, type, title, body, band_id, data, read) VALUES ($1, $2, $3, $4, $5, $6, false)`, [to, row.type, row.title, row.body, row.band === undefined ? BAND : row.band, JSON.stringify(row.data)]);
+  const [r] = await q(`SELECT title, body, data FROM notifications WHERE user_id = $1`, [to]);
+  await now.db.exec(`DELETE FROM notifications`);
+  return r;
+};
+clock('2026-12-30T01:00:00Z');
+await series(9100, 'Room 4');
+const note = 'On Tue, Sep 1 I said I would, now I can’t. Tue, Sep 15 was the last';
+const about = { event_id: id(9100), event_title: 'Room 4', event_date: '2026-09-01', member_name: 'Leo', note };
+const NOTES = [
+  ['dropped out', { type: 'member_dropped_out', title: 'Leo dropped out', body: `Leo dropped out of "Room 4" on Tue, Sep 1. Roster replacement needed.\n“${note}”`, data: { ...about, response: 'dropout' } },
+    ['Leo dropped out', `Leo dropped out of "Room 4" on Tue, Dec 29. Roster replacement needed.\n“${note}”`]],
+  ['can’t make it', { type: 'member_dropped_out', title: "Leo can't make Room 4 · Tue, Sep 1", body: `"${note}"`, data: { ...about, response: 'declined' } },
+    ["Leo can't make Room 4 · Tue, Dec 29", `"${note}"`]],
+  ['a note later', { type: 'event_update', title: 'Note from Leo · Tue, Sep 1', body: `“${note}”\nGoing: Tue, Sep 1`, data: { ...about, kind: 'answer_note' } },
+    ['Note from Leo · Tue, Dec 29', `“${note}”\nGoing: Tue, Dec 29`]],
+  ['a note that is only the date', { type: 'member_dropped_out', title: 'Leo dropped out', body: 'Leo dropped out of "Room 4" on Tue, Sep 1. Roster replacement needed.\n“Tue, Sep 1”', data: { ...about, note: 'Tue, Sep 1' } },
+    ['Leo dropped out', 'Leo dropped out of "Room 4" on Tue, Dec 29. Roster replacement needed.\n“Tue, Sep 1”']],
+  ['a note of one letter', { type: 'member_dropped_out', title: 'Leo dropped out', body: 'Leo dropped out of "Room 4" on Tue, Sep 1. Roster replacement needed.\n“1”', data: { ...about, note: '1' } },
+    ['Leo dropped out', 'Leo dropped out of "Room 4" on Tue, Dec 29. Roster replacement needed.\n“1”']],
+];
+for (const [what, row, want] of NOTES) { const r = await wrote(READERS[1], SAM, row); same([r.title, r.body, r.data.note, r.data.event_date], [...want, row.data.note, '2026-12-29'], `${what}: the app's sentence says the next night, the member's words stay as they wrote them`); }
+await series(9101, 'Since Tue, Sep 1');
+same((await wrote(READERS[1], SAM, { type: 'member_dropped_out', title: "Leo can't make Since Tue, Sep 1 · Tue, Sep 1", body: `Leo can't make "Since Tue, Sep 1".`, data: { event_id: id(9101), event_date: '2026-09-01' } })), { title: "Leo can't make Since Tue, Sep 1 · Tue, Dec 29", body: `Leo can't make "Since Tue, Sep 1".`, data: { event_id: id(9101), event_date: '2026-12-29' } }, 'nor the name of the rehearsal');
+
+// ── who asks ───────────────────────────────────────────────────────────────
+// A signed-in account can write itself a notice: with the id of an event it must not read that band's dates back.
+const [OUT, EX, GONE] = [id(40), id(41), id(42)];
+const OTHER = id(91);
+for (const [u, name] of [[OUT, 'Outsider'], [EX, 'Exmember'], [GONE, 'Gonemember']]) {
+  await q(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [u, `${name.toLowerCase()}@example.com`]);
+  await q(`INSERT INTO profiles (id, full_name, email) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET full_name = excluded.full_name`, [u, name, `${name.toLowerCase()}@example.com`]);
+}
+await q(`INSERT INTO bands (id, name, created_by) VALUES ($1, 'Paper Tigers', $2)`, [OTHER, OUT]);
+await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'admin') ON CONFLICT DO NOTHING`, [OTHER, OUT]);
+for (const u of [EX, GONE]) await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'member')`, [BAND, u]);
+await q(`UPDATE band_members SET is_active = false WHERE user_id = $1`, [EX]);
+await q(`DELETE FROM band_members WHERE user_id = $1`, [GONE]);
+// The lineup rows they had can still be there.
+for (const u of [EX, GONE]) await q(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, $2, 'confirmed') ON CONFLICT DO NOTHING`, [id(9100), u]);
+const [ASKED, COVERED] = [SUBS[0], SUBS[1]];
+for (const [i, status] of [[0, 'pending'], [1, 'cancelled']]) await q(`INSERT INTO deputy_requests (id, band_id, event_id, deputy_id, deputy_name, role, status, token, created_by) VALUES ($1, $2, $3, $4, 'Sub', $5, $6, $7, $8)`, [id(9200 + i), BAND, id(9100), id(30 + i), `Spot ${i}`, status, String(9200 + i).padStart(64, 'b'), ANA]);
+const speak = (u, l) => q(`UPDATE profiles SET preferred_language = $2 WHERE id = $1`, [u, l]);
+const SELF = {
+  'an invitation': { type: 'event_invite', data: { event_id: id(9100), event_date: '2026-09-01' } },
+  'an invitation with no date': { type: 'event_invite', data: { event_id: id(9100) } },
+  'the id written another way': { type: 'event_invite', data: { event_id: `{${id(9100).toUpperCase().replaceAll('-', '')}}` } },
+  'taken off': { type: 'event_update', data: { event_id: id(9100), event_date: '2026-09-01', kind: 'lineup_removed' } },
+  'a clash': { type: 'event_update', data: { event_id: id(9100), kind: 'schedule_conflict' } },
+  'said to be the server': { type: 'event_cancelled', data: { event_id: id(9100), server: true } },
+  'a sub’s request': { type: 'deputy_request', data: { deputy_request_id: id(9200), kind: 'request' } },
+  'a sub’s answer': { type: 'deputy_reply', data: { deputy_request_id: id(9200), answer: 'available' } },
+};
+for (const [who, u] of [['outsider', OUT], ['ex-member set aside', EX], ['ex-member', GONE]]) {
+  const read = [];
+  for (const l of LANGS) for (const band of [null, ...(u === OUT ? [OTHER] : [])]) for (const [what, row] of Object.entries(SELF)) {
+    await speak(u, l);
+    const mine = { title: 'x', body: 'Ana scheduled "x" for Tue, Sep 1 (Tue, Sep 1)', band, ...row };
+    const r = await wrote(u, u, mine);
+    const all = JSON.stringify(r);
+    if (all.includes(words('2026-12-29', l)) || /2026-12-29|Dec 29|Room 4|Cellar 12|20:00|8 PM/.test(all) || (l === 'en' && (r.title !== 'x' || r.body !== mine.body))) read.push(`${l}, ${what}: ${all}`);
+  }
+  same(read.slice(0, 2), [], `${who}: a notice they write to themself keeps their words, and says nothing of the band's rehearsal, in six languages`);
+}
+for (const [who, u] of [['a sub who was asked', ASKED], ['a sub whose spot was covered', COVERED], ['a member', READERS[0]]]) {
+  await speak(u, 'en');
+  const r = await wrote(u, u, { title: 'x', body: 'Ana scheduled "x" for Tue, Sep 1', band: null, ...SELF['an invitation'] });
+  same([r.body, r.data.event_date, r.data.event_id], ['Ana scheduled "x" for Tue, Dec 29', '2026-12-29', id(9100)], `${who}: the next night`);
+  await speak(u, 'it');
+  const it = await wrote(u, u, { title: 'x', body: 'x', band: null, ...SELF['an invitation'] });
+  ok(it.body.includes('mar 29 dic'), `${who}: in Italian too (${it.body})`);
+}
+same((await q(`SELECT proname FROM pg_proc WHERE proname IN ('bw_341_lines', 'bw_event_notice_day', 'bw_trg_app_notice_next_night', 'bw_trg_notice_whose_event') AND (has_function_privilege('authenticated', oid, 'EXECUTE') OR has_function_privilege('anon', oid, 'EXECUTE'))`)), [], 'none of its functions can be called by an app');
+
 // ── twice, a missing line, the check, the undo ─────────────────────────────
 const mig = readFileSync(MIG, 'utf8');
 await now.db.exec(mig);
 same(schemaDiff(b, await schemaOf(now.db)), [], 'run twice: nothing more');
 for (const row of await q(readFileSync(`${REPO}/supabase/checks/341_notice_next_night.sql`, 'utf8').replace(/;\s*$/, ''))) ok(row.ok === true, `the check: ${row.what}`);
+// 342's emails to a sub ask the rule of here: 341 stays while 342 is on.
+const M342 = `${REPO}/supabase/migrations/342_client_wants_to_accept.sql`;
+await now.db.exec(readFileSync(M342, 'utf8'));
+const both = await schemaOf(now.db);
+const kept = await now.db.exec(undoOf(MIG)).then(() => '', (e) => e.message);
+await now.db.exec('ROLLBACK');
+ok(/^undo 341: take 342 off first/.test(kept), `the undo with 342 on: it stops and says so (${kept || 'it went through'})`);
+same(schemaDiff(both, await schemaOf(now.db)), [], 'and nothing is taken off');
+await now.db.exec(undoOf(M342));
 await now.db.exec(undoOf(MIG));
 same(schemaDiff(a, await schemaOf(now.db)), [], 'the undo leaves the schema of before');
 await now.db.exec(undoOf(MIG));

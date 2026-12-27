@@ -451,6 +451,52 @@ describe('…and put back while the band is still on it', () => {
     expect(saves.rows.map((rows) => rows.map((r) => r.id))).toEqual([['row-1', 'row-2', 'row-10', 'row-4', 'row-5']]);
   });
 
+  it('two songs put back one after the other, from two sets: both in their places, each in its own set, saved together', async () => {
+    const { both, lead, sax } = band();
+    const B4: Row = { ...SONGS[3], id: 'row-11' };
+    both({ songs: inSets(SONGS) });
+    both({ songs: inSets(without('row-3')) });
+    both({ songs: inSets(last) });
+    next(lead);
+    expect(at(lead)).toBe('row-4');
+    const no4 = last.filter((s) => s.id !== 'row-4');
+    both({ songs: inSets(no4) });
+    both({ songs: inSets([...no4, B4]).map((s) => (s.id === 'row-11' ? { ...s, setNumber: 3 } : s)) });
+    const want = ['row-1', 'row-2', 'row-9', 'row-11', 'row-5'];
+    expect([ids(lead), ids(sax)]).toEqual([want, want]);
+    expect(lead.result.current.songs.map((s) => s.setNumber)).toEqual([1, 1, 1, 2, 2]);
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows.map((rows) => rows.map((r) => [r.id, r.set_number]))).toEqual([[['row-1', 1], ['row-2', 1], ['row-9', 1], ['row-11', 2], ['row-5', 2]]]);
+    next(lead);
+    expect([at(lead), at(sax)]).toEqual(['row-5', 'row-5']);
+  });
+
+  it('two put back, the second gone again when the time comes: the first is saved in its place', async () => {
+    const { both, lead } = band();
+    both({ songs: without('row-3') });
+    both({ songs: last });
+    next(lead);
+    const no4 = last.filter((s) => s.id !== 'row-4');
+    both({ songs: no4 });
+    both({ songs: [...no4, { ...SONGS[3], id: 'row-11' }] });
+    both({ songs: no4 });
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows.map((rows) => rows.map((r) => r.id))).toEqual([['row-1', 'row-2', 'row-9', 'row-5']]);
+  });
+
+  it('removed twice, still out when the time comes, then put back: its place is saved then', async () => {
+    const { both, lead } = band();
+    both({ songs: without('row-3') });
+    both({ songs: last });
+    both({ songs: without('row-3') });
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows).toEqual([]);
+    both({ songs: [...without('row-3'), { ...BACK, id: 'row-10' }] });
+    expect(ids(lead)).toEqual(['row-1', 'row-2', 'row-10', 'row-4', 'row-5']);
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows.map((rows) => rows.map((r) => r.id))).toEqual([['row-1', 'row-2', 'row-10', 'row-4', 'row-5']]);
+  });
+
   // A phone that follows over Bluetooth has no new row: a playhead on it stopped its light.
   it('the running song isn’t said again over Bluetooth on the new row', () => {
     const { both, lead } = band();

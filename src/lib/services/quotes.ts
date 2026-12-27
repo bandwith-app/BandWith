@@ -24,6 +24,7 @@ import type { CustomService } from './pricing';
 import { onBandPricingSaved } from './pricingEvents';
 import { LINEUP_BY_HAND, clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markQuoteHoldFailed, quotesOwingLineup } from '@/lib/quoteHoldFailed';
 import { holdSavedQuote, sweepHoldsBriefly } from '@/lib/quoteSaveSteps';
+import { quoteChanged } from '@/lib/quoteChanged';
 
 // Types
 export type QuoteStatus = 'draft' | 'sent' | 'viewed' | 'accepted' | 'declined' | 'expired' | 'negotiating' | 'archived';
@@ -758,11 +759,11 @@ export const markQuoteViewed = async (quoteId: string): Promise<{ error: Error |
  */
 export const recordOutcomeOnClientLink = async (quoteId: string, outcome: 'accepted' | 'declined', reason?: string): Promise<Error | null> => {
   try {
-    const { error } = await supabase.rpc('bw_quote_link_set_outcome', {
+    const { error } = quoteChanged(await supabase.rpc('bw_quote_link_set_outcome', {
       p_quote_id: quoteId,
       p_outcome: outcome,
       p_reason: reason ?? null,
-    });
+    }));
     if (!error) return null;
     console.warn('[quotes] the client page was not updated:', error);
     return asError(error);
@@ -829,7 +830,7 @@ export const acceptQuote = async (
     // with its own result, never taken for granted.
     let gig: { eventId: string; confirmed: boolean } | null = null;
     if (data?.converted_to_event_id) {
-      const { data: res, error: evErr } = await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: quoteId });
+      const { data: res, error: evErr } = quoteChanged(await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: quoteId }));
       if (evErr) console.warn('[quotes] accepted, but the event was not confirmed:', evErr);
       const r = (res || {}) as { event_id?: string | null; confirmed?: boolean };
       gig = { eventId: r.event_id || data.converted_to_event_id, confirmed: !evErr && r.confirmed === true };
@@ -908,7 +909,7 @@ export const markQuoteOutcome = async (
   try {
     // Confirming adds nobody (261), and an accepted quote can't be saved again.
     const owed = outcome === 'accepted' && (await payOwedLineup(quoteId));
-    const { data, error } = await supabase.rpc('bw_quote_mark_outcome', { p_quote_id: quoteId, p_outcome: outcome, p_reason: reason ?? null });
+    const { data, error } = quoteChanged(await supabase.rpc('bw_quote_mark_outcome', { p_quote_id: quoteId, p_outcome: outcome, p_reason: reason ?? null }));
     if (error && rpcMissing(error)) {
       // A database before 294: the old writes, the gig's result read, no Undo.
       const old: { data: Quote | null; error: Error | null; gig?: { eventId: string; confirmed: boolean } | null; pageError?: Error | null } =
@@ -947,7 +948,7 @@ export const undoQuoteOutcome = async (
   undo: QuoteOutcomeUndo,
 ): Promise<{ data: { undone: boolean; quote: Quote | null; reason?: 'changed' | 'too_late' } | null; error: Error | null }> => {
   try {
-    const { data, error } = await supabase.rpc('bw_quote_outcome_undo', { p_quote_id: quoteId, p_undo: undo });
+    const { data, error } = quoteChanged(await supabase.rpc('bw_quote_outcome_undo', { p_quote_id: quoteId, p_undo: undo }));
     if (error) throw error;
     const r = (data || {}) as { undone?: boolean; quote?: Quote | null; reason?: string };
     return { data: { undone: r.undone === true, quote: await namedRow(r.quote ?? null), ...(r.undone !== true && r.reason === 'too_late' ? { reason: 'too_late' as const } : {}) }, error: null };
@@ -966,7 +967,7 @@ export type RevertRefusal = 'deposit_paid' | 'paid' | 'played' | 'not_confirmed'
  * confirmed gig any more. A database before 294: 264's step, no reason.
  */
 export const revertEventToQuote = async (ev: { eventId: string }): Promise<{ undone: boolean; reason?: RevertRefusal; quoteKept?: boolean }> => {
-  const { data, error } = await supabase.rpc('bw_event_revert_to_quote', { p_event_id: ev.eventId });
+  const { data, error } = quoteChanged(await supabase.rpc('bw_event_revert_to_quote', { p_event_id: ev.eventId }));
   if (error && rpcMissing(error)) {
     const undone = await unconfirmQuoteEvent(ev);
     return undone ? { undone } : { undone, reason: 'unknown' };
@@ -1431,10 +1432,10 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
 
     // Link the quote to its gig. If this fails the gig still carries the
     // quote's id, so the next try finds it instead of making another one.
-    const { error: linkError } = await supabase
+    const { error: linkError } = quoteChanged(await supabase
       .from('quotes')
       .update({ converted_to_event_id: eventId })
-      .eq('id', quoteId);
+      .eq('id', quoteId));
     if (linkError) console.warn('[quotes] gig made, but not linked to the quote yet:', linkError);
 
     return { data: { eventId: eventId as string, created: !found, confirmed: confirmedGig, ...(lineupError ? { lineupError } : {}), ...(inviteError ? { inviteError } : {}) }, error: null };
@@ -1475,7 +1476,7 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
       // gig, tentative → confirmed. No gig yet: made here with its lineup.
       const owed = await payOwedLineup(quoteId);
       await giveGigAcceptedPlace(quoteId);
-      const { data: confirmed, error } = await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: quoteId });
+      const { data: confirmed, error } = quoteChanged(await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: quoteId }));
       if (error) throw error;
       const res = (confirmed || {}) as { event_id?: string | null; confirmed?: boolean };
       const eventId = res.event_id;
@@ -1531,7 +1532,7 @@ export const confirmQuoteEventAsGig = async (
   const { data: yes } = await supabase.from('quotes').select('id').eq('converted_to_event_id', ev.eventId).eq('status', 'accepted').limit(1);
   const yesId = Array.isArray(yes) ? (yes[0] as { id?: string } | undefined)?.id : undefined;
   if (yesId) await giveGigAcceptedPlace(yesId);
-  const { data, error } = await supabase.rpc('bw_event_confirm_as_gig', { p_event_id: ev.eventId });
+  const { data, error } = quoteChanged(await supabase.rpc('bw_event_confirm_as_gig', { p_event_id: ev.eventId }));
   if (error) throw error;
   const res = (data || {}) as { event_id?: string; confirmed?: boolean; event_type?: string; changed?: boolean; undo?: GigConfirmUndo };
   if (res.event_id !== ev.eventId || res.confirmed !== true) throw new Error('The date was not confirmed');
@@ -1547,7 +1548,7 @@ export const confirmQuoteEventAsGig = async (
 export const unconfirmQuoteEvent = async (ev: { eventId: string }, undo?: GigConfirmUndo | null): Promise<boolean> => {
   // Codex r7 #6 #7: the toast's Undo passes its confirm's record (only that
   // confirm, only what it changed); Event Detail's "Revert to quote" passes none.
-  const { data, error } = await supabase.rpc('bw_event_unconfirm_gig', { p_event_id: ev.eventId, ...(undo ? { p_undo: undo } : {}) });
+  const { data, error } = quoteChanged(await supabase.rpc('bw_event_unconfirm_gig', { p_event_id: ev.eventId, ...(undo ? { p_undo: undo } : {}) }));
   if (error) throw error;
   return (data as { undone?: boolean } | null)?.undone === true;
 };
@@ -1586,7 +1587,7 @@ export const recordQuoteDeposit = async (
   try {
     let lineupError = opts.received !== false && (await payOwedLineup(quoteId));
     if (opts.received !== false) await giveGigAcceptedPlace(quoteId);
-    let { data, error } = await call();
+    let { data, error } = quoteChanged(await call());
     if (error) throw error;
     let created = false;
     let inviteError = false;
@@ -1596,7 +1597,7 @@ export const recordQuoteDeposit = async (
       created = made.data.created;
       lineupError = !!made.data.lineupError;
       inviteError = !!made.data.inviteError;
-      ({ data, error } = await call());
+      ({ data, error } = quoteChanged(await call()));
       if (error) throw error;
     }
     const row = (data || {}) as Row;

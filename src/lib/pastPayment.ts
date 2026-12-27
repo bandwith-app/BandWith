@@ -142,8 +142,7 @@ export function pastYearMoney(
     if (opts.manages(e)) {
       fee = cents(feeOf(e.price));
       const deposit = e.depositPaid ? cents(e.depositReceivedAmount ?? e.depositAmount) : 0;
-      // A cancelled gig's fee may be 0 by now: the deposit kept is not.
-      got = inHandCents({ ...e, fee: fee / 100 }, e.cancelled ? deposit : Math.min(fee, deposit));
+      got = inHandCents({ ...e, fee: fee / 100 }, deposit);
     } else {
       // My money lists no cancelled gig: neither does this.
       if (e.cancelled || !e.eventId || opts.ownFee[e.eventId] == null) continue;

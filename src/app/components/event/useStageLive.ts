@@ -448,8 +448,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   useEffect(() => {
     if (live) openedAtRef.current = Date.now();
   }, [live]);
-  /** The order made here for a song put back (adding puts it last): it, its row and set, and the setlist it was made on. */
-  const placedRef = useRef<{ ids: string[]; row: string; set: number | undefined; on: string[] } | null>(null);
+  /** The order made here for songs put back (adding puts them last): it, each one's row and old set, and the saved setlist it was made on. */
+  const placedRef = useRef<{ ids: string[]; sets: ReadonlyMap<string, number | undefined>; on: string[] } | null>(null);
   /** The live order as drawn, for the save that comes later. */
   const orderRef = useRef(order);
   orderRef.current = order;
@@ -465,7 +465,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     const list = applyOrder(songs, order);
     const back = placedRef.current;
     // In its old place, and in its old set too.
-    return back && back.ids === order ? list.map((s) => (s.id === back.row && s.setNumber !== back.set ? { ...s, setNumber: back.set } : s)) : list;
+    return back && back.ids === order ? list.map((s) => (s.id && back.sets.has(s.id) && s.setNumber !== back.sets.get(s.id) ? { ...s, setNumber: back.sets.get(s.id) } : s)) : list;
   }, [songs, order]);
   /**
    * The song on screen is removed from the setlist by someone: it stays, in its old place, on every
@@ -1488,10 +1488,12 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       // A song put back in its old place: nobody moved it by hand, so nothing is said, and if it can't be saved Live goes on as it is.
       const auto = placedRef.current?.ids === ids ? placedRef.current : null;
       // Only on the setlist it was made on, and while Live still goes by it: any other order since is somebody's.
-      if (auto && (orderRef.current !== ids || !byId.has(auto.row) || !stillOn(auto.on, saved.map((s) => s.id)))) {
+      if (auto && (orderRef.current !== ids || !stillOn(auto.on, saved.map((s) => s.id)))) {
         placedRef.current = null;
         return;
       }
+      // Removed again: nothing to save now, its place is kept for when it is put back.
+      if (auto && ![...auto.sets.keys()].some((id) => byId.has(id))) return;
       if (auto) inOrder = [...inOrder, ...saved.filter((s) => !ids.includes(s.id))];
       if (inOrder.length !== saved.length) {
         if (!closing) setSaveState('error');
@@ -1499,7 +1501,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       }
       const moved = reorderRows(list, saved, inOrder);
       // Its old set too, and every other song in its own.
-      const rows = auto ? moved.map((r, i) => ({ ...r, set_number: (r.id === auto.row ? auto.set : inOrder[i].setNumber) ?? 1 })) : moved;
+      const rows = auto ? moved.map((r, i) => ({ ...r, set_number: (auto.sets.has(r.id) ? auto.sets.get(r.id) : inOrder[i].setNumber) ?? 1 })) : moved;
       const before = saved.map((s) => ({ id: s.id, songId: s.songId, setNumber: s.setNumber }));
       const out: NonNullable<typeof orderOut.current> = { op: { kind: 'order', setlistId: list, eventId: saveCtx.current.eventId, rows, before }, onDevice: false };
       orderOut.current = out;
@@ -1885,15 +1887,21 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     setSongId((x) => (x === from || (x === null && shownId === from) ? to : x));
     if (pendingOrder.current) pendingOrder.current = ids(pendingOrder.current);
     let next = order && ids(order);
-    const saved = inSetlist.map((s) => s.id!);
+    // As saved, without the places given here.
+    const saved = songs.map((s) => s.id!);
+    const setOf = seenRef.current.rows.find((s) => s.id === from)?.setNumber;
+    const placed = placedRef.current;
     // Added again it goes last, with nothing after it: tonight it is where it was, and what came after it still does.
-    if (next && order === placedRef.current?.ids) placedRef.current = { ...placedRef.current, ids: next, row: to, on: saved };
-    else if (!next && saved[saved.length - 1] === to) {
-      const { rows } = seenRef.current;
-      const at = keepPlaces(rows, inSetlist.slice(0, -1)).map((s) => (s.id === from ? to : s.id!)).filter((x) => saved.includes(x));
+    if (next && placed && order === placed.ids) {
+      const sets = new Map(placed.sets);
+      sets.set(to, sets.has(from) ? sets.get(from) : setOf);
+      sets.delete(from);
+      placedRef.current = { ids: next, sets, on: saved };
+    } else if (!next && saved[saved.length - 1] === to) {
+      const at = keepPlaces(seenRef.current.rows, inSetlist.slice(0, -1)).map((s) => (s.id === from ? to : s.id!)).filter((x) => saved.includes(x));
       if (at.includes(to) && !sameOrder(at, saved)) {
         next = at;
-        placedRef.current = { ids: at, row: to, set: rows.find((s) => s.id === from)?.setNumber, on: saved };
+        placedRef.current = { ids: at, sets: new Map([[to, setOf]]), on: saved };
       }
     }
     setOrder(next);

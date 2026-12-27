@@ -28,7 +28,8 @@ describe('an edit returns to what was edited', () => {
 
   it('a gig’s quote: saved or cancelled, the gig opens again', () => {
     const save = block(app, 'const handleLinkedQuoteSave = async', 'republishClientQuote(');
-    expect(save).toMatch(/setEditingLinkedQuote\(null\);\s*\/\/[^\n]*\n\s*returnToEvent\(editing\.eventId\)/);
+    // Saved to ask the client: its quote, with the question ready. Any other save: the gig.
+    expect(save).toMatch(/setEditingLinkedQuote\(null\);\s*\/\/[^\n]*\n\s*if \(opts\?\.ask\) \{[^}]*setQuoteFocus\(editing\.quote\.id\);[^}]*\} else returnToEvent\(editing\.eventId\);/);
     const wizard = block(app, "key={`linked-quote-wizard-", 'onCreate={handleLinkedQuoteSave}');
     expect(wizard).toMatch(/returnToEvent\(back\)/);
   });

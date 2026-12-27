@@ -41,6 +41,7 @@ import { quoteBrandOf } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
 import { lineupName } from '@/lib/clientText';
 import { chosenOption, hasProductionLine, quoteBandSize, quoteOccasion, quoteSets } from '@/lib/quoteFacts';
+import { quoteChanged } from '@/lib/quoteChanged';
 import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { QUOTE_EMAIL_INTERVAL_MS, quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
 
@@ -76,6 +77,8 @@ export interface QuoteLinkRow {
   /** 183 round 5: who the link was published for (null before 183, or before the first publish). */
   recipient_name?: string | null;
   recipient_email?: string | null;
+  /** 183: the deposit recorded as received on the quote. */
+  deposit_received_amount?: number | string | null;
   /** 185: the balance the client was sent (what their page shows). */
   balance_sent?: ClientBalance | null;
   /** The version their page shows, and (187) the one they accepted. */
@@ -564,7 +567,7 @@ export async function publishQuoteLink(
   }
   if (error) return { data: null, error: asError(error) };
   const row = (Array.isArray(data) ? data[0] : data) as { token: string; status: QuoteLinkStatus; version: number; revoked: boolean } | null;
-  return row?.token ? { data: row, error: null } : { data: null, error: new Error('No link') };
+  return row?.token ? quoteChanged({ data: row, error: null }) : { data: null, error: new Error('No link') };
 }
 
 /**
@@ -586,7 +589,7 @@ export async function markQuoteLinkSent(
   };
   let { data, error } = await supabase.rpc('bw_quote_link_mark_sent', { ...args, ...extra });
   if (error && Object.keys(extra).length && missingParam(error)) ({ data, error } = await supabase.rpc('bw_quote_link_mark_sent', args));
-  return error ? { data: null, error: asError(error) } : { data: data as QuoteLinkStatus, error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: data as QuoteLinkStatus, error: null });
 }
 
 /**
@@ -598,7 +601,7 @@ export async function markQuoteLinkSent(
  */
 export async function undoQuoteLinkEmailSend(quoteId: string, version: number): Promise<Result<boolean>> {
   const { data, error } = await supabase.rpc('bw_quote_link_send_failed', { p_quote_id: quoteId, p_version: version });
-  return error ? { data: null, error: asError(error) } : { data: data === true, error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: data === true, error: null });
 }
 
 /**
@@ -610,25 +613,25 @@ export async function replyToQuoteClient(quoteId: string, body: string, token?: 
   const args = { p_quote_id: quoteId, p_body: body };
   let { data, error } = await supabase.rpc('bw_quote_reply', token ? { ...args, p_token: token } : args);
   if (error && token && missingParam(error)) ({ data, error } = await supabase.rpc('bw_quote_reply', args));
-  return error ? { data: null, error: asError(error) } : { data: String(data), error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: String(data), error: null });
 }
 
 export async function rotateQuoteLink(quoteId: string): Promise<Result<string>> {
   const { data, error } = await supabase.rpc('bw_quote_link_rotate', { p_quote_id: quoteId });
-  return error ? { data: null, error: asError(error) } : { data: String(data), error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: String(data), error: null });
 }
 
 export async function revokeQuoteLink(quoteId: string): Promise<Result<boolean>> {
   const { data, error } = await supabase.rpc('bw_quote_link_revoke', { p_quote_id: quoteId });
-  return error ? { data: null, error: asError(error) } : { data: Boolean(data), error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: Boolean(data), error: null });
 }
 
 const LINK_COLUMNS =
   'id, quote_id, token, lang, status, version, version_at, pdf_url, pdf_version, sent_at, first_viewed_at, responded_at, accepted_name, accepted_version, decline_reason, revoked_at, snapshot, accepted_snapshot';
 // 168: read separately, so the quote detail keeps working before 168 is applied.
 const BALANCE_COLUMNS = 'balance, balance_version, balance_at, balance_sent_at, balance_paid_at';
-// 183 round 5: who the link was published for (the conversation's client).
-const RECIPIENT_COLUMNS = 'recipient_name, recipient_email';
+// 183: who the link was published for (the conversation's client), and the deposit received.
+const RECIPIENT_COLUMNS = 'recipient_name, recipient_email, deposit_received_amount';
 // 185: what the client was sent, read with a fallback before 185 is applied.
 const SENT_COLUMNS = 'balance_sent';
 
@@ -934,6 +937,7 @@ export async function publishQuoteBalance(
   const row = data as { token?: string; balance_version?: number; changed?: boolean; kind?: string | null; pending?: boolean } | null;
   if (!row?.token) return { data: null, error: new Error('No link') };
   const recorded = checked && !!send && row.kind != null;
+  if (recorded) quoteChanged(null);
   return {
     data: {
       token: row.token,
@@ -990,7 +994,7 @@ export async function markQuoteBalanceSent(
   }
   return error
     ? { data: null, error: asError(error) }
-    : { data: data == null ? null : String(data), error: null, ...(pending != null ? { pending: usedPending && pending === true } : {}) };
+    : quoteChanged({ data: data == null ? null : String(data), error: null, ...(pending != null ? { pending: usedPending && pending === true } : {}) });
 }
 
 /**
@@ -1000,7 +1004,7 @@ export async function markQuoteBalanceSent(
  */
 export async function undoQuoteBalanceSend(quoteId: string, balanceVersion: number): Promise<Result<boolean>> {
   const { data, error } = await supabase.rpc('bw_quote_balance_send_failed', { p_quote_id: quoteId, p_balance_version: balanceVersion });
-  return error ? { data: null, error: asError(error) } : { data: data === true, error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: data === true, error: null });
 }
 
 /**
@@ -1027,7 +1031,7 @@ export async function markQuoteBalancePaid(quoteId: string, paid: boolean): Prom
   const { data, error } = await supabase.rpc('bw_quote_balance_mark_paid', { p_quote_id: quoteId, p_paid: paid });
   if (error) return { data: null, error: asError(error) };
   const row = (data || {}) as { paid?: boolean; event_id?: string | null };
-  return { data: { paid: !!row.paid, event_id: row.event_id ?? null }, error: null };
+  return quoteChanged({ data: { paid: !!row.paid, event_id: row.event_id ?? null }, error: null });
 }
 
 /**

@@ -215,6 +215,13 @@ export const outputSays = (warning: NonNullable<StageRegia['outputWarning']>, t:
     ? { alert: true, short: t('Sound from this device. Plug in the mixer.'), full: t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.') }
     : { alert: true, short: t('Bluetooth sound is late. Use a cable.'), full: t('The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.') };
 
+/** The song plays for the band and this device is silent: a call, another app, the cable. "Back in sync" is the button beside it. */
+export const silencedSays = (t: ReturnType<typeof useT>): RegiaSays => ({
+  alert: true,
+  short: t('No sound here. The song goes on.'),
+  full: t('This device went silent: a call, another app or the cable. The song goes on for the band.'),
+});
+
 /** A phone, or the Duo closed, held either way. */
 export const SMALL_STAGE = '(max-width: 599px), (max-height: 520px)';
 /** Where the card says it in short words: those, and the Duo half open either way (the setlist is under the card). */
@@ -322,7 +329,7 @@ export const RegiaPinned: React.FC<{
 }> = ({ regia, title, onShowCard, onFullScreen, accent }) => {
   const t = useT();
   // Something on the card wants reading: the speaker warning, a song that can't play, a failed download.
-  const warn = !!regia.outputWarning || !!regia.error || !!regia.previousHeld || regia.failed.length > 0;
+  const warn = regia.silenced || !!regia.outputWarning || !!regia.error || !!regia.previousHeld || regia.failed.length > 0;
   return (
     <div
       data-regia-pinned
@@ -347,12 +354,33 @@ export const RegiaPinned: React.FC<{
         <span className="flex-1 min-w-0 flex flex-col">
           <span className="bw-label-xs text-white truncate">{t('Stage manager')}</span>
           <span className="flex items-baseline gap-1.5 min-w-0 bw-body-sm text-white/70" style={MONO}>
-            {title && <span className="truncate min-w-0">{title}</span>}
-            <span className="shrink-0">{formatClock(regia.positionMs)}</span>
+            {regia.silenced ? (
+              <span role="alert" className="truncate min-w-0 text-white">
+                {silencedSays(t).short}
+              </span>
+            ) : (
+              <>
+                {title && <span className="truncate min-w-0">{title}</span>}
+                <span className="shrink-0">{formatClock(regia.positionMs)}</span>
+              </>
+            )}
           </span>
         </span>
       </button>
-      {onFullScreen && (
+      {regia.silenced && (
+        <button
+          type="button"
+          onClick={() => {
+            haptic.medium();
+            void regia.toggle();
+          }}
+          className="min-h-11 px-3 rounded-full text-black bw-label-xs whitespace-nowrap shrink-0"
+          style={{ backgroundColor: accent }}
+        >
+          {t('Back in sync')}
+        </button>
+      )}
+      {onFullScreen && !regia.silenced && (
         <button
           type="button"
           onClick={() => {
@@ -366,7 +394,7 @@ export const RegiaPinned: React.FC<{
           <Maximize className="w-5 h-5" aria-hidden />
         </button>
       )}
-      <RegiaTurnOff regia={regia} />
+      {!regia.silenced && <RegiaTurnOff regia={regia} />}
     </div>
   );
 };
@@ -635,8 +663,17 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
           </div>
         )}
         <div className={cn('flex items-baseline gap-3 min-w-0 shrink-0', held && 'hidden', songSaid && 'hidden')}>
-          <span className="flex-1 min-w-0 bw-label-md normal-case text-white truncate">{shown?.title ?? '—'}</span>
-          {cantPlay && !shown?.audio ? (
+          {regia.silenced ? (
+            // In the title's place: what is read under the card doesn't move.
+            <span role="alert" data-regia-silenced className="flex-1 min-w-0 flex items-center gap-2 bw-body-sm text-white">
+              <AlertTriangle className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />
+              <span className="min-w-0 truncate @2xl:hidden">{silencedSays(t).short}</span>
+              <span className="min-w-0 truncate hidden @2xl:block">{silencedSays(t).full}</span>
+            </span>
+          ) : (
+            <span className="flex-1 min-w-0 bw-label-md normal-case text-white truncate">{shown?.title ?? '—'}</span>
+          )}
+          {regia.silenced ? null : cantPlay && !shown?.audio ? (
             // No audio: said here (the band plays it live), Play below offers the next song.
             <span className="bw-label-xs text-white/60 shrink-0">{t('No audio')}</span>
           ) : (
@@ -670,7 +707,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             onClick={() => {
               haptic.medium();
               if (loading) return;
-              if (band) band.press();
+              if (regia.silenced) void regia.toggle();
+              else if (band) band.press();
               else if (playNext) {
                 const i = ended && next && regia.nextIndex != null ? regia.nextIndex : regia.nextPlayable!;
                 void regia.play(i);
@@ -683,6 +721,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
           >
             {loading ? (
               <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden />
+            ) : regia.silenced ? (
+              <Play className="w-6 h-6 shrink-0" />
             ) : (band ? !band.paused : playing) ? (
               <Pause className="w-6 h-6 shrink-0" />
             ) : (
@@ -692,6 +732,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             <span className="truncate @max-[340px]:whitespace-normal @max-[340px]:line-clamp-2 @max-[340px]:text-left @max-[340px]:leading-tight">
               {loading
                 ? t('Loading…')
+                : regia.silenced
+                  ? t('Back in sync')
                 : band?.paused
                   ? t('Resume')
                 : band || playing

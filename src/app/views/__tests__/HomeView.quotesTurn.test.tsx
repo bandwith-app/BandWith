@@ -23,6 +23,9 @@ vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsStatus: () => ({ due: []
 
 import { HomeView } from '../HomeView';
 import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
+import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
+import { QUOTE_CHANGED } from '@/lib/quoteChanged';
+import { BACK_MS } from '@/app/components/quotes/useQuoteSignals';
 import { groupQuotes, quoteStateText, quoteStepLabel, type QuoteSignals } from '@/lib/quoteTurn';
 import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 
@@ -94,7 +97,8 @@ describe('Home and the Quotes list agree on whose turn it is', () => {
     for (const { quote, turn: it } of turn) {
       const button = within(list()).getByRole('button', { name: `${quoteStepLabel(it, t)}: Party ${quote.id}, ${quoteStateText(it.state, t)}` });
       fireEvent.click(button);
-      expect(onOpenQuote).toHaveBeenLastCalledWith(quote.id);
+      // With the step the button names: Quotes does it as from its own row.
+      expect(onOpenQuote).toHaveBeenLastCalledWith(quote.id, it);
     }
     expect(list().querySelectorAll('[data-turn="quote"]')).toHaveLength(9);
     expect(screen.getByRole('heading', { name: /Your turn/ }).textContent).toContain('9');
@@ -109,5 +113,73 @@ describe('Home and the Quotes list agree on whose turn it is', () => {
     await act(async () => void window.dispatchEvent(new Event(DATE_HOLDS_CHANGED)));
     await waitFor(() => expect(server.asked).toBeGreaterThan(before));
     await waitFor(() => expect(list().querySelectorAll('[data-state="gig_apart"], [data-state="question"], [data-state="no_gig"]')).toHaveLength(0));
+  });
+
+  // Dec 26: asked or paid from here, the row stayed with the same button: a client would have been asked twice.
+  const balanceRow = () => list().querySelector('[data-state="balance_due"]') ?? within(list()).queryByText(quoteStateText('balance_due', t));
+  const only = (over: Partial<QuoteSignals>) => ({ ...Object.fromEntries(Object.keys(signals).map((id) => [id, { ...s0, gig: 'confirmed' as const, depositReceived: true }])), balance_due: { ...s0, gig: 'confirmed' as const, ...over } });
+  const shown = async () => {
+    server.signals = only({});
+    render(home());
+    await waitFor(() => expect(balanceRow()).toBeTruthy());
+  };
+  it.each([
+    ['asked for', PAYOUTS_CHANGED, { balanceAsked: true }],
+    ['marked paid', PAYOUTS_CHANGED, { paid: true }],
+    ['asked for on the quote’s own page', QUOTE_CHANGED, { balanceAsked: true }],
+  ])('the balance %s: its row goes at once, with one read', async (_what, said, over) => {
+    await shown();
+    const before = server.asked;
+    server.signals = only(over);
+    await act(async () => {
+      window.dispatchEvent(new Event(said));
+      window.dispatchEvent(new Event(QUOTE_CHANGED));
+    });
+    await waitFor(() => expect(balanceRow()).toBeNull());
+    expect(server.asked).toBe(before + 1);
+  });
+
+  it('sent through another app: read on the way back, and another admin’s change too, not at each look away', async () => {
+    const hidden = vi.spyOn(document, 'hidden', 'get');
+    const state = vi.spyOn(document, 'visibilityState', 'get');
+    const go = (away: boolean) => {
+      hidden.mockReturnValue(away);
+      state.mockReturnValue(away ? 'hidden' : 'visible');
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const settled = () => act(async () => void (await new Promise((r) => setTimeout(r, 400))));
+    const clock = vi.spyOn(Date, 'now');
+    let now = 1_900_000_000_000;
+    clock.mockImplementation(() => now);
+    try {
+      await shown();
+      const before = server.asked;
+      // WhatsApp is in front when the send is recorded.
+      go(true);
+      server.signals = only({ balanceAsked: true });
+      window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+      await settled();
+      expect(server.asked).toBe(before);
+      now += 3_000;
+      go(false);
+      await waitFor(() => expect(balanceRow()).toBeNull());
+      expect(server.asked).toBe(before + 1);
+      // A look at a message and back: nothing is read again.
+      now += 2_000;
+      go(true);
+      go(false);
+      await settled();
+      expect(server.asked).toBe(before + 1);
+      // Later, the other admin put it back meanwhile.
+      now += BACK_MS;
+      server.signals = only({});
+      go(true);
+      go(false);
+      await waitFor(() => expect(balanceRow()).toBeTruthy());
+    } finally {
+      clock.mockRestore();
+      hidden.mockRestore();
+      state.mockRestore();
+    }
   });
 });

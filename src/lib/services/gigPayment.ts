@@ -8,7 +8,7 @@
  * the events' policy lets only its admins write them, and 0 rows written is a refusal.
  */
 import { supabase } from '@/lib/supabase';
-import { paidGap, paidGigOf, restPaid, saidPaid } from '@/lib/paidAmount';
+import { paidGap, paidGigOf, restPaid, saidPaid, type PaidGig } from '@/lib/paidAmount';
 import { getEventPrivate } from './eventPrivate';
 import { newFeeSave, sendFeeSave } from './eventFees';
 
@@ -54,8 +54,27 @@ export async function setGigPaid(eventId: string, paid: boolean): Promise<Marked
     const back = () => (row.paid_amount === undefined ? setStatus(eventId, 'paid') : write(eventId, { payment_status: 'paid', paid_on: row.paid_on ?? null, ...asWas(row) }));
     return { ...res, undo: back };
   }
+  // Not read: the payment is marked all the same, and the answer about its deposit is asked again.
+  const { row } = await readGig(eventId).catch(() => ({ row: null }));
   const res = await setStatus(eventId, 'paid');
-  return { ...res, undo: () => setGigPaid(eventId, false) };
+  if (!res.error && row) await keepAnswer(eventId, row);
+  return {
+    ...res,
+    undo: async () => {
+      const back = await setGigPaid(eventId, false);
+      return back.error || row?.kept_amount == null ? back : write(eventId, { kept_amount: row.kept_amount });
+    },
+  };
+}
+
+/**
+ * The gig was just marked paid after an admin said how much the client had paid of a deposit over its price:
+ * 338 starts the answer again when a gig is marked paid, so it is written again. Not written: asked once more.
+ */
+export async function keepAnswer(eventId: string, before: Record<string, unknown>): Promise<void> {
+  if (before.kept_amount == null || String(before.payment_status ?? '').toLowerCase() === 'paid') return;
+  const has = Math.max(Number(before.kept_amount) || 0, Number(before.fee) || 0);
+  await write(eventId, { paid_amount: has, kept_amount: has }).catch(() => undefined);
 }
 
 /** A gig marked paid with something still to collect: the rest came in today, what came before keeps its day. */
@@ -68,16 +87,24 @@ export async function setRestPaid(eventId: string): Promise<Marked> {
   return { ...res, undo: () => write(eventId, asWas(row)) };
 }
 
-/** What an admin says the client paid, on a gig marked paid whose price changed since. */
+/** What an admin says the client paid, on a gig marked paid (or with a deposit received) whose price changed since. */
 export async function setSaidPaid(eventId: string, amount: number): Promise<Marked> {
   const { row, error } = await readGig(eventId);
   if (error || !row) return { error };
-  const res = await write(eventId, saidPaid(paidGigOf(row), amount));
+  const res = await write(eventId, saidPaid(await clientMoneyOf(eventId, row), amount));
   return { ...res, undo: () => write(eventId, asWas(row)) };
 }
 
 /** How much of the client's money the band kept after a cancelled gig; null: not answered again. */
 export const setKept = (eventId: string, amount: number | null): Promise<Done> => write(eventId, { kept_amount: amount });
+
+/** The gig's money for the rules of lib/paidAmount, with the deposit its quote recorded as received (Money's rule). */
+export async function clientMoneyOf(eventId: string, row: Record<string, unknown>): Promise<PaidGig> {
+  if (row.deposit_paid !== true) return paidGigOf(row);
+  const { data } = await supabase.from('events').select('quote_id').eq('id', eventId).maybeSingle();
+  const quoteId = (data as { quote_id?: string | null } | null)?.quote_id;
+  return paidGigOf(row, quoteId ? await depositReceivedOn(quoteId) : null);
+}
 
 /** The deposit recorded as received on a quote; null: none there, or it couldn't be read (the gig's own counts). */
 export async function depositReceivedOn(quoteId: string): Promise<number | null> {

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acceptedView } from '@/lib/services/acceptedVersion';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
-import { GIG_PAID_CHANGED } from '@/lib/services/gigPayment';
+import { GIG_PAID_CHANGED, keepAnswer } from '@/lib/services/gigPayment';
 import { Capacitor } from '@capacitor/core';
 import { AlertTriangle, Check, Copy, Download, Eye, Info, Mail, MessageCircle, RotateCcw, Wallet } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -308,7 +308,9 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
   const gigFee = gig?.fee != null && gig.fee > 0 ? gig.fee : null;
   const total = basis === 'gig' && gigFee != null ? gigFee : snapshot.total;
-  const deposit = gig?.deposit_amount && gig.deposit_amount > 0 ? gig.deposit_amount : snapshot.deposit?.amount ?? 0;
+  const asDeposit = gig?.deposit_amount && gig.deposit_amount > 0 ? gig.deposit_amount : snapshot.deposit?.amount ?? 0;
+  // Said to be less than its deposit (338): that is what came in.
+  const deposit = gig?.deposit_paid && gig.kept_amount != null && gig.payment_status !== 'paid' ? Math.min(asDeposit, gig.kept_amount) : asDeposit;
   // 10 #2/#3: the amount as the admin writes it ("1.250,00"); text that is no amount blocks sending.
   const otherField = amountField(other);
   const otherNum = otherField.value ?? 0;
@@ -424,6 +426,12 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const quoteMoved = () => {
     setChanged(true);
     say(t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), 'error');
+  };
+
+  /** Asked, reminded, paid, or put back: Home's row and the late client read again, wherever they show. */
+  const balanceMoved = () => {
+    onChanged?.();
+    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
   };
 
   /** Run-4 #3: true when the link moved on since the balance was worked out (nothing is sent then). */
@@ -548,6 +556,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       if (state.data?.link) setLink(state.data.link);
       // As it was at the tap: what was typed while it went out is still to send.
       setUntouched(typedNow);
+      balanceMoved();
       say(
         plan.mode === 'remind'
           ? t('Reminder sent to {email}', { email: quote.clientEmail })
@@ -591,6 +600,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           const r = await job;
           if (r?.pending) await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', 'copy', r.version, false);
           setUntouched(typedNow);
+          balanceMoved();
           say(t('Balance link copied'));
         },
         async () => {
@@ -645,6 +655,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         pending.location.href = url;
       } else await openExternal(url);
       setUntouched(typedNow);
+      balanceMoved();
       say(plan.mode === 'remind' ? t('Reminder sent') : t('Balance request shared'));
     }).finally(() => setBusy(null));
   };
@@ -699,6 +710,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     if (busy || !link) return;
     setBusy(paid ? 'paid' : 'undo');
     const res = await markQuoteBalancePaid(quoteId, paid);
+    if (paid && !res.error && gig) await keepAnswer(gig.id, gig as unknown as Record<string, unknown>);
     setBusy(null);
     if (res.error) {
       say(t('Could not save. Try again.'), 'error');
@@ -713,16 +725,15 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       if (paid) depositBeforePaid.current = !!gig.deposit_paid;
       setGig({ ...gig, payment_status: paid ? 'paid' : deposit ? 'partial' : 'pending', deposit_paid: deposit });
     }
-    onChanged?.();
-    // Home's late client and the shares it locks: read again wherever they show.
-    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+    balanceMoved();
     window.dispatchEvent(new Event(GIG_PAID_CHANGED));
     say(paid ? t('Balance marked as received') : t('Balance open again'));
   };
 
   // The price changed after it was paid (338): the same words and answers as on the gig.
-  const paid = gig ? clientPaidOf({ ...paidGigOf(gig as unknown as Record<string, unknown>), cancelled: String(gig.status || '').toLowerCase() === 'cancelled' }) : null;
-  const gap = plan.mode === 'paid' && (paid?.gap?.owed || paid?.gap?.unsettled) ? paid.gap : null;
+  const paid = gig ? clientPaidOf({ ...paidGigOf(gig as unknown as Record<string, unknown>, link?.deposit_received_amount), cancelled: String(gig.status || '').toLowerCase() === 'cancelled' }) : null;
+  // A deposit over the price of now is asked about first, before any balance.
+  const gap = (plan.mode === 'paid' ? paid?.gap?.owed || paid?.gap?.unsettled : plan.mode !== 'blocked' && paid?.gap?.onlyDeposit) ? paid!.gap! : null;
   const gigMoney = (n: number) => formatQuoteMoney(n, currencySymbol(gig?.currency || currency), intlLocale());
   const [howMuch, setHowMuch] = useState(false);
   const readGig = async () => {
@@ -740,7 +751,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     setWays((prevWays) => (on ? [...new Set([...prevWays, w])] : prevWays.filter((x) => x !== w)));
   };
   // Changed and not sent: every way out asks first (a notification closes this sheet too).
-  const dirty = loaded && !loadError && !changed && plan.mode !== 'paid' && plan.mode !== 'blocked' && untouched !== null && untouched !== typedNow;
+  const dirty = loaded && !loadError && !changed && !gap && plan.mode !== 'paid' && plan.mode !== 'blocked' && untouched !== null && untouched !== typedNow;
   const sending = busy === 'email' || busy === 'whatsapp' || busy === 'copy';
 
   // ── Issues as the admin reads them, each with its action.
@@ -850,17 +861,17 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     }
   };
 
+  const asking = !gap && (plan.mode === 'send' || plan.mode === 'update' || plan.mode === 'remind');
   // Most serious first: what stops the send, then what to check, then notes.
   const LEVEL = { block: 0, warn: 1, info: 2 } as const;
-  const asksForMoney = plan.mode === 'send' || plan.mode === 'update' || plan.mode === 'remind';
-  const theirs: BalanceIssue | null = !asksForMoney
+  const theirs: BalanceIssue | null = !asking
     ? null
     : theirYes.status === 'error'
       ? { code: 'accepted_unread', level: 'warn' }
       : otherPrice && basis === 'quote'
         ? { code: 'accepted_other', level: 'warn' }
         : null;
-  const issues = (theirs ? [...plan.issues, theirs] : plan.issues)
+  const issues = (gap?.onlyDeposit ? [] : theirs ? [...plan.issues, theirs] : plan.issues)
     .filter((i) => i.code !== 'paid' && i.code !== 'nothing_due')
     .slice()
     .sort((a, b) => LEVEL[a.level] - LEVEL[b.level])
@@ -875,7 +886,6 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     );
 
   const langName = LANGUAGES.find((l) => l.id === lang)?.name ?? lang;
-  const asking = plan.mode === 'send' || plan.mode === 'update' || plan.mode === 'remind';
   const primaryLabel = plan.mode === 'remind' ? t('Send a reminder') : plan.mode === 'update' ? t('Send the update') : t('Send by email');
 
   const undo = (
@@ -1028,8 +1038,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                     : t('Balance received. The gig is marked paid.')}
                 </p>
               )}
-              {gap && undo}
-              {plan.mode === 'settle' && (
+              {gap && plan.mode === 'paid' && undo}
+              {!gap && plan.mode === 'settle' && (
                 <p role="status" className="bw-body-sm">
                   {t('Nothing left to pay. Mark the balance as received to mark the gig paid.')}
                 </p>

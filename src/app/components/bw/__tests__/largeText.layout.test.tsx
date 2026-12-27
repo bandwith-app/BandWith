@@ -127,6 +127,18 @@ describe('a line never leaves the surface it is written in', () => {
   });
 });
 
+describe('what is read before the tap', () => {
+  it('why the button is off, what is asked, what a tap removes are never sent away from it', () => {
+    const sources = import.meta.glob(['/src/app/**/*.tsx', '!/src/**/__tests__/**'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+    const sent = Object.entries(sources).flatMap(([file, text]) =>
+      [...text.matchAll(/<AboveButton>([\s\S]*?)<\/AboveButton>/g)]
+        .filter(([, inside]) => /hintId|saveHint|inviteMissing|answer-fee|reaskWhen|undoSays|offline|No signal/.test(inside))
+        .map(() => file),
+    );
+    expect(sent).toEqual([]);
+  });
+});
+
 describe('the big date’s words', () => {
   /** Letters 0.6 em wide in a 60 px line; the size they are drawn at is `--big-word`, whatever the phone's text (large-text.css). */
   const inASmallBox = () => {

@@ -18,12 +18,12 @@ test('scores, Live and setlists on two phones', async () => {
     INSERT INTO setlists (id, band_id, name, created_by) VALUES ('c0000000-0000-4000-8000-000000000002', '${BAND_ID}', '${GIG} setlist', 'a0000000-0000-4000-8000-000000000001');
     INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) SELECT 'c0000000-0000-4000-8000-000000000002', id, row_number() over (order by title), 1 FROM songs WHERE band_id = '${BAND_ID}';
     INSERT INTO events (id, band_id, title, event_type, event_date, start_time, end_time, status, setlist_id, created_by)
-      VALUES ('e0000000-0000-4000-8000-000000000002', '${BAND_ID}', '${GIG}', 'gig', current_date, '23:00', '23:50', 'confirmed', 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001');
+      VALUES ('e0000000-0000-4000-8000-000000000002', '${BAND_ID}', '${GIG}', 'gig', (now() AT TIME ZONE 'America/New_York')::date, '23:00', '23:50', 'confirmed', 'c0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001');
     -- A score lights its bars only in a song that doesn't follow its words.
     UPDATE songs SET lyrics = NULL WHERE band_id = '${BAND_ID}' AND title = '${SONG}';`);
   const people: Person[] = [];
   const { step, failed } = diary(() => people);
-  const { p: toni } = await person('toni', 'toni@two.test', { tz: 'Europe/Madrid' });
+  const { p: toni } = await person('toni', 'toni@two.test', { tz: 'America/New_York' }); // the gig is today for both: from 6 PM in New York it is tomorrow in Madrid
   people.push(toni);
   const { p: gian } = await person('gian', 'gian@two.test', { tz: 'America/New_York' });
   people.push(gian);

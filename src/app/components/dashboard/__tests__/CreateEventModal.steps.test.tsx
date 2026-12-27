@@ -117,6 +117,26 @@ describe('the phone’s new gig: one page (2.0)', () => {
     }
   });
 
+  it('Create with no day scrolls to the date once the line is beside the button (it makes the bar taller), at every tap', () => {
+    document.body.classList.add('bw-large-text');
+    const seen: unknown[] = [];
+    const real = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element) {
+      const line = document.querySelector('[data-testid="gig-date-needed"]')!;
+      seen.push([this.getAttribute('data-testid'), line.getAttribute('role'), !!line.closest('.overflow-y-auto')]);
+    };
+    try {
+      open();
+      fireEvent.click(bar());
+      expect(seen).toEqual([['gig-row-date', 'alert', false]]);
+      fireEvent.click(bar());
+      expect(seen).toHaveLength(2);
+    } finally {
+      Element.prototype.scrollIntoView = real;
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   it('with the day, what is missing is said and never blocks', () => {
     const d = draftAt(0, 4);
     d.state.details.venue = '';
