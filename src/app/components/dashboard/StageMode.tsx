@@ -1022,7 +1022,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   });
   // No leader on the channel or linked: the strip says "On your own", not "Following" (12-14).
   const v2Mode = live?.followMode === 'following' && !live.isLeader && live.leaderHere === false ? 'own' : live?.followMode;
-  useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, (d) => stepSong(d, true));
+  /** A finger never moves the whole band in the middle of a song (owner, 12-26): Prev, Next, a pedal and the setlist do. */
+  const songPlays = countUi.counting || trackOn || ((playheadHere || clickRunning) && !songEnded && !follow.paused);
+  useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, (d) => (live?.isLeader && songPlays ? undefined : stepSong(d, true)));
   // Song only has its own pedals.
   // Live v2 (S3): the leader's pedal while the band plays the song steps its sections.
   usePedals(!!live?.v2 && !songOnly && !regiaFull, (d) => {

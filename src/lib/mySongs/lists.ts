@@ -76,6 +76,10 @@ export const listOf = (lists: Lists, id: string | null | undefined): PlaceLists 
   return v && typeof v === 'object' ? v : null;
 };
 
+/** The setlists without the songs deleted here: also the ones a save still waiting on this device holds. */
+export const withoutSongs = <L extends { rows?: { song_id: string }[] | null }>(setlists: L[], gone: ReadonlySet<string>): L[] =>
+  gone.size ? setlists.map((s) => (s.rows?.some((r) => gone.has(r.song_id)) ? { ...s, rows: s.rows.filter((r) => !gone.has(r.song_id)) } : s)) : setlists;
+
 /** The lists without what was deleted here: the songs, the setlists, and a deleted song's rows in every setlist. */
 export function withoutThese(lists: Lists, gone: ReadonlySet<string>): Lists {
   if (!gone.size) return lists;
@@ -86,7 +90,7 @@ export function withoutThese(lists: Lists, gone: ReadonlySet<string>): Lists {
         ? {
             ...v,
             songs: v.songs.filter((s) => !gone.has(s.id)),
-            setlists: v.setlists.filter((s) => !gone.has(s.id)).map((s) => (s.rows?.some((r) => gone.has(r.song_id)) ? { ...s, rows: s.rows.filter((r) => !gone.has(r.song_id)) } : s)),
+            setlists: withoutSongs(v.setlists.filter((s) => !gone.has(s.id)), gone),
           }
         : v,
     ]),

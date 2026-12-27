@@ -11,7 +11,7 @@ import { AllBandsList } from '../AllBandsList';
 const song = (id: string, seconds: number) => ({ id, band_id: 'a', title: id, duration_seconds: seconds });
 const row = (song_id: string, i: number) => ({ id: `r${i}`, setlist_id: 'set', song_id, position: i + 1, set_number: 1 });
 const places = {
-  bands: [{ id: 'a', name: 'Velvet Static' }], mineId: null, one: [], openBand: null, nameOf: () => 'Velvet Static', refresh: () => {},
+  bands: [{ id: 'a', name: 'Velvet Static' }], mineId: null, one: [], openBand: null, nameOf: () => 'Velvet Static', refresh: () => {}, gone: new Set<string>(),
   lists: {
     a: {
       at: 1, songs: [song('s1', 1800), song('s2', 1800), song('s3', 300)],
@@ -24,7 +24,7 @@ afterEach(() => {
   cleanup();
   queue.is = [];
 });
-const list = () => render(<AllBandsList places={places as never} view="setlists" query="" openId={null} onOpen={() => {}} />);
+const list = (gone: string[] = []) => render(<AllBandsList places={{ ...places, gone: new Set(gone) } as never} view="setlists" query="" openId={null} onOpen={() => {}} />);
 
 it('counts the songs that can be read, as they are now', () => {
   list();
@@ -34,4 +34,8 @@ it('saved with no signal and waiting: its songs as saved here', async () => {
   queue.is = [{ type: 'save_setlist', payload: { bandId: 'a', setlistId: 'set', name: 'Rooftop set', songs: [{ id: 'r0', song_id: 's1', set_number: 1 }, { id: 'r2', song_id: 's2', set_number: 1 }, { song_id: 's3', set_number: 1 }] } }];
   list();
   await waitFor(() => expect(screen.getByText('3 songs · 1 h 5 min')).toBeTruthy());
+  // A song deleted here leaves the waiting save's count too.
+  cleanup();
+  list(['s2']);
+  await waitFor(() => expect(screen.getByText('2 songs · 35 min')).toBeTruthy());
 });

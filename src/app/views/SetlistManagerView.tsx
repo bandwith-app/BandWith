@@ -114,6 +114,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
+import { withoutSongs } from '@/lib/mySongs/lists';
 import { allSetlists, useRepertoirePlace, type PlaceTarget } from '@/app/components/mysongs/RepertoirePlaces';
 import { AllBandsList, PlaceSongRow, SongOwnerRow } from '@/app/components/mysongs/AllBandsList';
 import { PlaceChips, WhereSheet } from '@/app/components/mysongs/BandPicker';
@@ -330,7 +331,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     places?.hide(id, deleted);
   };
   const shownSetlists = useMemo(() => {
-    const base = setlistsWithSaves(setlists, pending.saves).map((sl) => (deletedSongs.size && sl.rows ? { ...sl, rows: sl.rows.filter((r) => !deletedSongs.has(r.song_id)) } : sl));
+    const base = withoutSongs(setlistsWithSaves(setlists, pending.saves), deletedSongs);
     const here = new Set(base.map((s) => s.id));
     const extra = [...pending.setlists, ...pending.refusedSetlists].filter((s) => !here.has(s.id) && !hiddenWaiting.has(s.id) && (here.add(s.id), true));
     return extra.length ? [...extra, ...base] : base;

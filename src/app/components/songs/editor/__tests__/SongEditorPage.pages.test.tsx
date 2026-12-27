@@ -287,15 +287,17 @@ describe('the pages of a score, in the editor', () => {
     expect(db.row.chart_url).toBeNull();
     expect(db.calls).toEqual([]);
   });
+  const SLOW = { timeout: 12_000 };
   it('more than a song holds: none comes in, and it says so', async () => {
     open();
-    await waitFor(() => expect(pages()).toHaveLength(2));
+    await waitFor(() => expect(pages()).toHaveLength(2), SLOW);
     await act(async () => {
       fireEvent.change(document.querySelector('[data-pages-input]')!, { target: { files: Array.from({ length: 39 }, (_, i) => photo(i)) } });
     });
-    expect(await screen.findByText('A song holds 40 pages. Take some out, or add fewer.')).toBeTruthy();
+    // Every file is read before it is counted: on a busy machine that is longer than a second.
+    expect(await screen.findByText('A song holds 40 pages. Take some out, or add fewer.', {}, SLOW)).toBeTruthy();
     expect(pages()).toHaveLength(2);
-  });
+  }, 30_000);
   it('on a server without 336 the score is one file, as before', async () => {
     flags.pages = false;
     open();

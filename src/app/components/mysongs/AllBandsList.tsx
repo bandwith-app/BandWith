@@ -10,7 +10,7 @@ import type { BandMark } from '@/lib/bandColor';
 import { SongPlace, SongWords, songRow } from '@/app/components/strong/SongRows';
 import { useBandMarks } from '@/lib/useBandMarks';
 import { formatDuration } from '@/lib/songFields';
-import { listOf } from '@/lib/mySongs/lists';
+import { listOf, withoutSongs } from '@/lib/mySongs/lists';
 import { setlistLine, setlistShown } from '@/lib/setlistSeconds';
 import { setlistsWithSaves, useWaitingSaves } from '@/lib/offline/repertoireQueue';
 import type { Song } from '@/lib/services/songs';
@@ -72,12 +72,12 @@ const OnlyYou: React.FC = () => {
 export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; openId: string | null; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, openId, onOpen }) => {
   const marks = useBandMarks();
   const t = useT();
-  const { bands, lists, one, mineId, openBand, nameOf, refresh } = places;
+  const { bands, lists, one, mineId, openBand, nameOf, refresh, gone } = places;
   const has = (...texts: (string | null | undefined)[]) => !query || texts.some((x) => x?.toLowerCase().includes(query));
   const songs = view === 'songs' ? one.filter((r) => versionsOf(r).some((s) => has(s.title, s.artist))) : [];
   const placeIds = React.useMemo(() => [...bands.map((b) => b.id), ...(mineId ? [mineId] : [])], [bands, mineId]);
   const saves = useWaitingSaves(placeIds);
-  const setlists = view === 'setlists' ? setlistsWithSaves(allSetlists(lists, bands, mineId), saves).filter((s) => has(s.name)) : [];
+  const setlists = view === 'setlists' ? withoutSongs(setlistsWithSaves(allSetlists(lists, bands, mineId), saves), gone).filter((s) => has(s.name)) : [];
   /** The songs beside them, as they are now: a setlist is counted from them (setlistSeconds.ts). */
   const songsById = React.useMemo(() => new Map(placeIds.flatMap((id) => listOf(lists, id)?.songs ?? []).map((s) => [s.id, s])), [lists, placeIds]);
   const waiting = bands.some((b) => !lists[b.id]);
