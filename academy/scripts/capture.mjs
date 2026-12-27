@@ -329,6 +329,10 @@ const SCROLL_TOP = `js:(() => { for (const e of document.querySelectorAll('*')) 
 /** New gig's one page: a day six days from now and one of the band's places. */
 const NEW_GIG = ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600',
   'clickin:[data-testid=gig-one-page]|Glenwood Manor', 'wait:800', SCROLL_TOP];
+/** The same on tablet and web, where the page and its live preview share the screen: the place is one of the buttons under Place. */
+const NEW_GIG_WIDE = [...NEW_GIG.slice(0, -3),
+  "js:(() => { const b = [...document.querySelectorAll('button')].filter((e) => e.getBoundingClientRect().width > 0 && e.innerText.trim().toLowerCase() === 'glenwood manor').pop(); if (!b) throw new Error('no Glenwood Manor under Place'); b.click(); return true })()",
+  'wait:800', SCROLL_TOP];
 const CENTER = (css) => `js:[...document.querySelectorAll('${css}')].filter((e) => e.getBoundingClientRect().width > 0)[0].scrollIntoView({ block: 'center' })`;
 /** 120 in the first number field of the open sheet (Miles in Add expense). */
 const MILES_120 = "js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(), i = d.querySelector('input[inputmode=decimal]'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, '120'); i.dispatchEvent(new Event('input', { bubbles: true })); return true })()";
@@ -406,10 +410,12 @@ const RECIPES = {
   'music-stage': ['seed:v2', 'seed:ferry', ...STAGE, LIVE_SETLIST, 'wait:1000'],
   'people-band-members': [TOOL('Members'), 'wait:2000'],
   'people-band-members@wide': ['click:Members', 'wait:1000'],
+  // The open foldable: a person beside the list, as the tablet does by itself (the other half would only say to pick one).
+  'people-band-members@duoBook': [TOOL('Members'), 'wait:2000', 'click:Leo M.', 'wait:1200'],
   // Jazz Club Night, confirmed (a sub is asked once the gig is): Lena P. declined, so the lineup's sheet offers Find a sub.
   'people-find-deputy': ['seed:confirmed', 'click:Calendar', 'wait:800', 'click:Jazz Club Night', 'wait:1500', 'click:Open lineup details', 'wait:1200', 'click:Find a sub', 'wait:1500'],
   'people-invite': ['seed:invitee', TOOL('Members'), 'wait:1500', 'click:Invite member', 'wait:800',
-    "js:(() => { const i = document.querySelector('[role=dialog] input'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'mar'), i.dispatchEvent(new Event('input', { bubbles: true })), i.focus() })()", 'wait:1200'],
+    "js:(() => { const i = [...document.querySelectorAll('[role=dialog]')].filter((d) => d.getBoundingClientRect().width > 0 && d.querySelector('input')).pop().querySelector('input'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'mar'), i.dispatchEvent(new Event('input', { bubbles: true })), i.focus() })()", 'wait:1200'],
   // ── Live release: voice parts, the count-in, Follow the tempo, offline, date on hold ──
   // A member who sings the backing vocals, My part on (the default; the first-time hint closed).
   'voice-parts-stage': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE, 'click:Close'],
@@ -463,17 +469,19 @@ const RECIPES = {
   'calendar-month': ['seed:nopoll', 'click:Calendar', 'wait:1200'],
   'analytics': [TOOL('Analytics'), 'wait:1500'],
   'contracts-list': ['click:Contracts', 'wait:1200'],
+  'contracts-list@duoBook': ['click:Contracts', 'wait:1200', 'click:Spring gala agreement', 'wait:1200', SCROLL_TOP, 'wait:400'],
   // The gig's checks › No contract yet: the new contract, filled in for the gig. It opens at its top.
   'contracts-new-for-gig': GIG_CONTRACT,
-  // One page on phones and the Duo: a day next week and a place, the rest only if needed.
+  // One page on every device: a day next week and a place, the rest only if needed.
   'gig-wizard-step1': NEW_GIG,
-  // Tablet and web: one composer, no steps.
-  'gig-wizard-step1@wide': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'fill:input[placeholder^="e.g."]|Emma Parker', 'click:Wedding', 'click:Full band', 'wait:800', SCROLL_TOP],
+  'gig-wizard-step1@tablet': NEW_GIG_WIDE,
+  'gig-wizard-step1@web': NEW_GIG_WIDE,
   // The iPad composer: Club, a day next week (the month turns when it has to), Full band.
   'ipad-gig-composer': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New gig', 'wait:1800', 'click:Club', NEXT_WEEK_DAY, 'wait:600', NEXT_WEEK_DAY, 'wait:600', 'click:Full band', 'wait:800', SCROLL_TOP],
   // The open foldable has the one page beside the live preview.
   'ipad-gig-composer@duoBook': NEW_GIG,
   'music-repertoire': [TOOL('Repertoire'), 'wait:1500'],
+  'music-repertoire@duoBook': [TOOL('Repertoire'), 'wait:1500', SONG('Harbor Lights'), 'wait:1500', SCROLL_TOP, 'wait:400'],
   // Rooftop set's two sets as blocks, each with its own Add songs (12-11, simpler sets).
   'music-setlist-editor': [TOOL('Repertoire'), 'wait:1500', 'click:Setlists', 'wait:1200', 'click:Rooftop set', 'wait:1800', 'click:Edit', 'wait:1200', 'top:Add songs to Set 1|22', 'wait:800'],
   'music-setlist-editor@wide': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Edit', 'wait:1000', 'scroll:Add songs to Set 1', 'wait:800'],
@@ -481,8 +489,8 @@ const RECIPES = {
   'people-deputy-gigs@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
   'people-deputy-gigs@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
   'people-gear': ['click:Band', 'wait:1200', 'click:Gear', 'wait:1500', 'click:Items', 'wait:800'],
-  'people-gear@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500'],
-  'people-gear@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500'],
+  'people-gear@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500', 'click:Items', 'wait:800'],
+  'people-gear@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500', 'click:Items', 'wait:800', 'click:Edit Acoustic guitar', 'wait:1200', SCROLL_TOP, 'wait:400'],
   // The quote's own page: what the client asked and what happened. Its card is in Your turn (Home, under it, names the quote too).
   'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-turn]|Spring gala', 'wait:1800'],
   'quote-share': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-drafts]|40th birthday party', 'wait:1800', `js:([...document.querySelectorAll('button')].filter((b) => b.innerText.trim().toLowerCase() === 'send' && b.getBoundingClientRect().width > 0).pop().click(), true)`, 'wait:4000'],
@@ -703,9 +711,11 @@ async function step(send, s) {
     const [text, gap = '16'] = arg.split('|');
     const ok = await evaluate(send, `(() => {
       const want = ${JSON.stringify(text.toLowerCase())}.replace('{year}', new Date().getFullYear());
+      // A section's heading can carry its detail on a line of its own (Input list, 13 ch · XR18): its first line counts.
+      const said = (el) => { const t = (el.innerText || '').trim().toLowerCase(); return /^H[1-6]$/.test(el.tagName) ? t.split('\\n')[0].trim() : t; };
       const hits = [...document.querySelectorAll('body *')].filter((el) => {
         const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && (el.innerText || '').trim().toLowerCase() === want;
+        return r.width > 0 && r.height > 0 && said(el) === want;
       });
       const layer = [...document.querySelectorAll('[role=dialog]')].filter((d) => hits.some((h) => d.contains(h))).pop();
       const el = hits.filter((h) => !layer || layer.contains(h)).pop();
@@ -867,8 +877,8 @@ async function capture({ send, newTab }, device, shotId, steps) {
   }
   await on(send);
   if (steps.at(-1) !== 'now') {
-    // The forecast comes from the network: not a picture of its placeholder (at most ten seconds).
-    for (let i = 0; i < 40 && await evaluate(send, `!!document.querySelector('[aria-label="Loading forecast"]')`); i++) await sleep(250);
+    // The forecast comes from the network: not a picture of its placeholder (at most thirty seconds).
+    for (let i = 0; i < 120 && await evaluate(send, `!!document.querySelector('[aria-label="Loading forecast"]')`); i++) await sleep(250);
     await sleep(800);
   }
   const { data } = await send('Page.captureScreenshot', { format: 'png' });
