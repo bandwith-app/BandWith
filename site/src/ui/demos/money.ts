@@ -7,7 +7,7 @@ import { gsap } from 'gsap';
  * src/lib/payouts.ts, migration 221):
  * - the musicians are paid after the client: until the client has paid in
  *   full their rows have no button, and the sheet says to mark that first;
- * - an admin taps Mark as sent: the payout reads Sent, "Not confirmed yet";
+ * - an admin taps Mark as sent: the payout reads Sent, "Not received yet";
  * - the musician taps Received on their own phone: then it is Received.
  * Deputies are not paid out in BandWith: the five here are the band's members.
  */
@@ -39,6 +39,7 @@ export const received = (s: MoneyState, id: string): MoneyState =>
   payoutOf(s, id) !== 'sent' ? s : { ...s, pay: { ...s.pay, [id]: 'paid' } };
 export const due = (s: MoneyState) => MUSICIANS.filter((m) => payoutOf(s, m.id) === 'due');
 export const dueTotal = (s: MoneyState) => due(s).reduce((t, m) => t + m.fee, 0);
+export const sentCount = (s: MoneyState) => MUSICIANS.filter((m) => payoutOf(s, m.id) === 'sent').length;
 export const paidCount = (s: MoneyState) => MUSICIANS.filter((m) => payoutOf(s, m.id) === 'paid').length;
 export const payoutsTotal = () => MUSICIANS.reduce((t, m) => t + m.fee, 0);
 export const bandFund = () => BAND_FEE - payoutsTotal();
@@ -86,6 +87,10 @@ const turn = (title: string, meta: string, action: string, amount = false) =>
   `<button type="button" class="mdp__view" data-k="view" data-md-act="view">${action}</button></div><p class="mdp__k">${meta}</p></div>`;
 const noTurn = `<p class="mdp__lab mdp__turn">Your turn</p><p class="mdp__none">Nothing needs you right now</p>`;
 
+/** FeePayoutsContent's line over the list: what is sent goes when nobody is left to confirm. */
+export const counted = (s: MoneyState) => (sentCount(s) === 0 && paidCount(s) > 0 ? `MUSICIANS · ${paidCount(s)} RECEIVED OF ${MUSICIANS.length}`
+  : `MUSICIANS · ${sentCount(s)} SENT · ${paidCount(s)} RECEIVED OF ${MUSICIANS.length}`);
+
 function adminHtml(s: MoneyState) {
   const d = due(s);
   const total = dueTotal(s);
@@ -95,7 +100,7 @@ function adminHtml(s: MoneyState) {
       : turn('Payouts due', turnMeta(s), 'Mark as sent');
   const rows = MUSICIANS.map((m) => {
     const p = payoutOf(s, m.id);
-    const sub = p === 'due' ? '' : `<small>${p === 'sent' ? 'Sent' : 'Received'} · Nov 22</small>${p === 'sent' && m.id !== 'leo' ? '<small class="is-warn">Not confirmed yet</small>' : ''}`;
+    const sub = p === 'due' ? '' : `<small>${p === 'sent' ? 'Sent' : 'Received'} · Nov 22</small>${p === 'sent' && m.id !== 'leo' ? '<small class="is-warn">Not received yet</small>' : ''}`;
     // Who is still owed gets Mark as sent, once the client has paid; the admin confirms their own payout with Received.
     const act = p === 'due' && lock ? '' : p === 'due'
       ? `<button type="button" class="mdp__pay" data-k="pay-${m.id}" data-md-act="pay" data-id="${m.id}" aria-label="Mark as sent: ${m.name}">Mark as sent</button>`
@@ -111,7 +116,7 @@ function adminHtml(s: MoneyState) {
     `<p class="mdp__lab">Band fee</p><p class="mdp__big">${usd(BAND_FEE)}</p>` +
     (lock ? `<div class="mdp__lock"><p><b>The client · Not paid yet</b><span>The client hasn’t paid yet. Mark the payment, then pay the band.</span></p></div>` : '') +
     (total > 0 ? `<p class="mdp__due"><span>PAYOUTS DUE · ${d.length}</span><b data-md-due="sheet">${usd(total)}</b></p>` : '') +
-    `<p class="mdp__lab">MUSICIANS · ${paidCount(s)} RECEIVED OF ${MUSICIANS.length}</p><ul class="mdp__rows">${rows}</ul>` +
+    `<p class="mdp__lab">${counted(s)}</p><ul class="mdp__rows">${rows}</ul>` +
     `<p class="mdp__fund"><span>Band fund (${Math.round((bandFund() / BAND_FEE) * 100)}%)</span><b>${usd(bandFund())}</b></p>` +
     `</div></div>`;
 }

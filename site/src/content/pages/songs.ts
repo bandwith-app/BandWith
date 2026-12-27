@@ -20,7 +20,7 @@ export const page: ChannelPage = {
     heading: { lines: ['From the first chord', 'to the last encore.'] },
     steps: [
       { title: 'Fill the Repertoire', body: 'Add a song with just its title; the key, the BPM, the words and the chords can wait. Or import a CSV or text list of up to 2000 songs. New ones start as Learning, until an admin marks them Ready.', shot: 'music-repertoire', region: [0.3, 0.73], badge: '17 ready' },
-      { title: 'Read it your way', body: 'A song opens on the words, the chart or the score, whichever you play from. Show or hide the chords, set the size, tap a chord to see its shape. My key moves the chords on your screen only. Press Play and the page follows the song.', shot: 'music-reader', region: [0.05, 0.47], badge: 'My key' },
+      { title: 'Read it your way', body: 'A song opens on the words, the chart or the score, whichever you play from. Show or hide the chords, set the size, tap a chord to see its shape. My key moves the chords on your screen only. Press Play and the words or the chart follow the song.', shot: 'music-reader', region: [0.05, 0.47], badge: 'My key' },
       { title: 'Make it your own', body: 'Make my version copies a band’s song into My songs, where only you see it. Change the key, the words or the chords. D +2 says how far yours is from the band’s. Better than theirs? An admin updates the band’s song, a member suggests it.', shot: 'music-suggestions', region: [0.3, 0.7], badge: 'D +2' },
       { title: 'Build the set, then play it', body: 'Tap Add songs, filter by genre, drag them into order and tap Save setlist. An admin can give a song another key in this setlist only. Play setlist runs through it: when a song ends, the next one starts by itself.', shot: 'music-setlist-editor', region: [0.28, 0.72], badge: '11 songs' },
     ],
@@ -102,7 +102,7 @@ export const page: ChannelPage = {
     { id: 'read-a-song', title: 'Read a song', line: 'Words, chart or score, the size and your own key.' },
     { id: 'my-songs', title: 'My songs', line: 'Your own songs and versions, and how to share one.' },
     { id: 'my-pencil', title: 'My pencil', line: 'Mark a breath, circle a bar, draw. Only you see it.' },
-    { id: 'score-pages', title: 'A score’s pages', line: 'Put a PDF or photos in order, and let them follow the song.' },
+    { id: 'score-pages', title: 'A score’s pages', line: 'Put a PDF or photos in order, and let them follow the song’s words or chart.' },
     { id: 'build-a-setlist', title: 'Build a setlist', line: 'Add songs from the library, order them, save.' },
     { id: 'setlist-key', title: 'A key for one setlist', line: 'Play a song higher or lower on that setlist only.' },
     { id: 'transpose-and-tempo', title: 'Transpose and tempo', line: 'For the whole band, or only on your screen.' },

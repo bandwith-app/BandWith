@@ -13,7 +13,13 @@ const picks = `<ul class="gk">${PICKS.map(([need, name]) => `<li><a href="#${id(
 const all = table('Ten band apps compared', ['App', 'Best for', 'Price', 'Free plan', 'Runs on'],
   APPS.map((a) => ({ ours: a.ours, cells: [`<a href="#${id(a)}">${a.name}</a>${a.ours ? '<em>Ours</em>' : ''}`, esc(a.best), esc(a.price), esc(a.free), a.ours ? a.runs : esc(a.runs)] })), 'gt-5');
 
-const cards = `<div class="gc">${APPS.map((a) => `<article id="${id(a)}"${a.ours ? ' class="ours"' : ''}><h3>${a.name}</h3><p class="gc-b">${esc(a.best)}</p><h4>Good at</h4><p>${esc(a.good)}</p><h4>Keep in mind</h4><p>${esc(a.limit)}</p>${
+/** Where its price and what it leaves out are written. */
+const source = (a: App) => {
+  const links = [[a.prices, 'Its prices'], [a.says, 'What it says it leaves out']].filter(([url]) => url);
+  return links.length ? `<p class="gc-src">${links.map(([url, name]) => `<a href="${url}" rel="noopener">${name}</a>`).join('')}</p>` : '';
+};
+
+const cards = `<div class="gc">${APPS.map((a) => `<article id="${id(a)}"${a.ours ? ' class="ours"' : ''}><h3>${a.name}</h3><p class="gc-b">${esc(a.best)}</p><h4>Good at</h4><p>${esc(a.good)}</p><h4>Keep in mind</h4><p>${esc(a.limit)}</p>${source(a)}${
   a.url ? `<a class="allq" href="${a.url}" rel="noopener">${new URL(a.url).hostname.replace('www.', '')}<i data-i="up"></i></a>` : '<a class="allq" href="/band-management-app/">What BandWith does<i data-i="right"></i></a>'}</article>`).join('')}</div>`;
 
 const QA: [string, string][] = [

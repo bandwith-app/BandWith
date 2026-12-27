@@ -15,7 +15,7 @@ const ROWS: [string, string, string][] = [
   ['Same song on every phone', 'Yes, over the internet, or Bluetooth in the phone app', 'Yes, on up to 15 other devices'],
   ['MIDI and lights', 'No', 'Yes, with automation'],
   ['Backing tracks', 'One device plays the songs’ audio into the mixer', 'Yes'],
-  ['A click you can hear', 'Only in the count-in, in headphones', 'Yes'],
+  ['A click you can hear', 'Only in the count-in', 'Yes'],
   ['Stage layouts you design', 'No', 'Yes'],
   ['Dates and availability', 'Yes, with polls to pick a date', 'Yes, from Plus, with email and text reminders'],
   ['Quote the client accepts from a link', 'Yes', 'Not on its list of features'],
