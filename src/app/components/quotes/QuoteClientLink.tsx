@@ -44,7 +44,7 @@ import {
   type QuoteGigSchedule,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
-import { quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
+import { isQuoteMovedError, quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
 import { acceptedDifferences, acceptedFields, canKeep, keepAccepted } from '@/lib/services/acceptedVersion';
 import { acceptedWords, askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { samePlace } from '@/lib/services/acceptedQuote';
@@ -1083,6 +1083,14 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       : null;
     if (!alive.current) return;
     setKeeping(false);
+    if (isQuoteMovedError(error)) {
+      // Another admin saved it since: read again, to look and decide on what it says now.
+      notify?.(t('This quote was changed meanwhile, so nothing was saved. Check it, then try again.'), 'error');
+      onQuoteChanged?.();
+      void load();
+      reloadGig();
+      return;
+    }
     if (error) {
       notify?.(t('The quote was not changed. Try again.'), 'error');
       return;
