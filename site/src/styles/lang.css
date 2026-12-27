@@ -86,6 +86,11 @@
 /* On the right where the left has what the visitor came for: the home's words, the Live demo's leading phone,
    the Get page's device picker and first door. */
 [data-page="home"] .cns, [data-page="stage"] .cns, [data-page="get"] .cns { left: auto; right: 16px; }
+/* Between a phone and a computer (the Duo folded or on its side, a small tablet): no wider than half the screen, clear of the leading phone. */
+@media (min-width: 641px) and (max-width: 860px) {
+  .cns, [data-page] .cns { width: calc(50vw - 8px); padding: 8px 9px 8px 15px; gap: 10px; font-size: 12.5px; line-height: 16px; }
+  .cns .cns__b { padding: 0 10px; font-size: 12px; }
+}
 @media (max-width: 640px) {
   .cns, [data-page] .cns { left: 10px; right: 10px; width: auto; bottom: calc(10px + env(safe-area-inset-bottom)); padding: 5px 9px 5px 15px; gap: 10px; font-size: 12.5px; line-height: 16px; border-radius: 26px; }
   .cns .cns__b { padding: 0 10px; font-size: 12px; }

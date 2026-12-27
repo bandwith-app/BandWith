@@ -11,7 +11,7 @@ const PIECES = '[data-line], [data-cell], [data-page-box]';
 const piecesOf = (box: HTMLElement) => (box.querySelector('[data-v2-laptop-song], [data-stage-song-body]') ?? box).querySelectorAll(PIECES);
 
 export interface ReadingAt {
-  /** Which piece, among the song's. */
+  /** Which piece, among the song's; -1: the very top, with what stands over the first one. */
   piece: number;
   /** How much of it had gone over the top, 0 to 1 (a page is taller than the screen). */
   gone: number;
@@ -26,6 +26,7 @@ const topOf = (box: HTMLElement): number => {
 };
 
 export function readingAt(box: HTMLElement): ReadingAt | null {
+  if (box.scrollTop <= 0) return piecesOf(box).length ? { piece: -1, gone: 0 } : null;
   const top = topOf(box);
   const pieces = [...piecesOf(box)];
   const piece = pieces.findIndex((p) => p.getBoundingClientRect().bottom > top + 1);
@@ -35,6 +36,10 @@ export function readingAt(box: HTMLElement): ReadingAt | null {
 }
 
 export function readFrom(box: HTMLElement, at: ReadingAt): void {
+  if (at.piece < 0) {
+    box.scrollTop = 0;
+    return;
+  }
   const p = piecesOf(box)[at.piece];
   if (!p) return;
   const r = p.getBoundingClientRect();
@@ -57,12 +62,18 @@ export function useKeepReading(laptop: boolean, song: string, on: boolean, box: 
 
   useEffect(() => {
     if (!on) return;
-    const onScroll = (e: Event) => {
-      const el = now.current.box();
-      if (putting.current || !el || e.target !== el) return;
+    const read = (el: HTMLElement) => {
       const at = readingAt(el);
       last.current = at && { song: now.current.song, at };
     };
+    const onScroll = (e: Event) => {
+      const el = now.current.box();
+      if (putting.current || !el || e.target !== el) return;
+      read(el);
+    };
+    // The band just stopped: the song followed by itself up to here.
+    const here = putting.current ? null : now.current.box();
+    if (here) read(here);
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => document.removeEventListener('scroll', onScroll, { capture: true });
   }, [on]);

@@ -61,7 +61,7 @@ const people: AreaModule = {
             { devices: ['android'], text: 'The Back gesture closes a person’s page first, then Members.' },
           ],
         },
-        { type: 'note', tone: 'tip', text: 'An empty band shows **No members yet** and, for admins, **Invite first member**.' },
+        { type: 'note', tone: 'tip', text: 'An empty band shows **No members yet** and, for admins, **Invite member**.' },
       ],
     },
     {
@@ -134,7 +134,7 @@ const people: AreaModule = {
           title: 'You are new to BandWith',
           items: [
             'Open the invite link from the message or email. Or, on the welcome screen, tap **Join my band (invite or email)**, paste the code or link in **Invite code or link** and tap **Join**.',
-            'Check the band card and tap **Accept & continue** (or **Decline invitation**).',
+            'Check the band card and tap **Accept** (or **Decline invitation**).',
             'Create your account or sign in with the email address the invite was sent to. You are in the band as soon as the account is ready.',
           ],
         },
@@ -330,7 +330,7 @@ const people: AreaModule = {
             'Under **The band**, tap **Band details**.',
             'Under **Band logo**, tap **Upload** (or **Change**) and pick an image. Tap the bin (**Remove logo**) to take it off.',
             'Change **Band name**, **Home base city** (pick one of the **Suggested places** so travel fees can use its location) and **Band bio / tagline (optional)**.',
-            'Tap **Save changes**. If you go back with changes not saved, **Save your changes?** asks first.',
+            'Tap **Save**. If you go back with changes not saved, **Save your changes?** asks first.',
           ],
         },
         { type: 'p', text: 'The logo shows on the band card, in the band switcher and on quote PDFs. The home base city also becomes the starting point for travel fees in your pricing. If another admin changes the same details while you edit, the form tells you.' },
@@ -689,7 +689,7 @@ const people: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Adds, edits and deletes any item, the band’s and the members’ personal gear, and manages kits.' },
-            { role: 'member', text: 'Sees all the band’s gear and kits. Adds their own gear with **Add my gear** and changes or deletes only that.' },
+            { role: 'member', text: 'Sees all the band’s gear and kits. Adds their own gear with **Add gear** and changes or deletes only that.' },
           ],
         },
         { type: 'p', text: 'On the **Band** page, the **Gear** row says how things are: “{count} in repair”, “{count} missing” or “All in order”.' },
@@ -697,7 +697,7 @@ const people: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: '**Next gig**, **Items** and **Kits** are tabs. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear** (**Add my gear** for members), or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
+            { devices: ['tablet'], text: '**Next gig**, **Items** and **Kits** are tabs. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear**, or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
             { devices: ['duoBook', 'duoLand'], text: 'The gear list is the left page, with the search and the main button beside it, then the **Next gig**, **Items** and **Kits** tabs. A kit, or the form to add or edit an item, opens on the right page.' },
           ],
         },
@@ -715,10 +715,10 @@ const people: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On **Gear**, tap **Add gear** (admins) or **Add my gear** (members).',
+            'On **Gear**, tap **Add gear**.',
             'Under **What is it?**, type the name and press Enter, or tap **Add**. The field is ready for the next item right away.',
             'More than one? Write how many after the name, like “Shure SM58 x4”. A line under the field says how it was read, and **Keep as typed** puts it back.',
-            'Have a list already? Paste it, one item per line. Check the lines, leave out what you don’t want, then tap **Add {count} items**.',
+            'Have a list already? Paste it, one item per line. Check the lines, leave out what you don’t want, then tap **Add**.',
             '**Details** is already filled in: whose it is, the category taken from the name, how many. Open it to change them, or to add **Status**, **Location / who has it**, **Serial number**, **Purchase date**, **Purchase price** and **Notes**. Admins also choose **The band** or **Me (personal)** there. Members’ items are always theirs.',
             'No category fits? In **Details**, tap **Custom** and type a **Category name** (up to 40 characters). It then shows as a chip for the whole band.',
             'What you added is listed under the field, each with **Undo**. Tap **Done** when you have finished.',
@@ -729,7 +729,7 @@ const people: AreaModule = {
           type: 'steps',
           title: 'Edit or delete',
           items: [
-            'Tap the item (**Edit {name}**), change it and tap **Save changes**.',
+            'Tap the item (**Edit {name}**), change it and tap **Save**.',
             'To delete, tap **Delete item** in the sheet, or **…** on the item’s row, then **Delete item**.',
           ],
         },
@@ -792,7 +792,7 @@ const people: AreaModule = {
           title: 'Edit or delete',
           items: [
             'Tap the kit to open it, then tap **Edit**.',
-            'Change the name, notes or items and tap **Save changes**.',
+            'Change the name, notes or items and tap **Save**.',
             'To delete, tap **Delete kit**. When upcoming gigs use the kit, **Delete {name}?** lists them with their dates first: tap **Delete**, or **Keep** to leave it. The kit then leaves the list, with **Undo** for 10 seconds. The items stay in the inventory.',
           ],
         },
@@ -803,7 +803,7 @@ const people: AreaModule = {
             'Counters: **Items**, **Cases** and **Ready**.',
             '**Next gig with this kit**, and a warning when items are in repair or missing.',
             'The list of items with their status.',
-            '**Use for a gig** ([[kit-for-a-gig]]).',
+            '**Choose gig** ([[kit-for-a-gig]]).',
           ],
         },
         {
@@ -838,7 +838,7 @@ const people: AreaModule = {
           type: 'steps',
           title: 'From the kit',
           items: [
-            'Open the kit and tap **Use for a gig**.',
+            'Open the kit and tap **Choose gig**.',
             'Tap **Add kit** next to each upcoming gig. Tap **Done**.',
           ],
         },
@@ -925,7 +925,7 @@ const people: AreaModule = {
     { q: 'Does a sub need the app?', a: 'No. The request link opens a web page where they answer in one tap. With the app they get notifications and see all their requests in Sub gigs. Without it, BandWith emails them when the date, times or venue change or the gig is canceled, and the day before if they said yes.' },
     { q: 'Can a sub see the gig price or the client?', a: 'No. A sub sees only the logistics, their role and the fee offered to them. The street address appears after they say yes.' },
     { q: 'The wrong person opened a sub link. What do I do?', a: 'Open the sub on Members, tap Unlink account and confirm (for a sub with no account, Revoke sent links). All old links stop working; send the next request by message.', roles: ['admin'] },
-    { q: 'Can members add gear?', a: 'Yes, their own personal gear with Add my gear. They can change or delete only that. The band’s gear is managed by admins.', roles: ['member'] },
+    { q: 'Can members add gear?', a: 'Yes, their own personal gear with Add gear. They can change or delete only that. The band’s gear is managed by admins.', roles: ['member'] },
     { q: 'Do members see subs?', a: 'No. The subs list and the requests are admin-only.' },
     { q: 'Where do I change the band logo?', a: 'On the Band page, tap Band details, then Band logo. It also goes on your quote PDFs.', roles: ['admin'] },
     { q: 'Where do I set a member’s default fee?', a: 'On **Members**, tap the person, then **In the band**: **Default fee** and **Save**. It is used for new gigs.', roles: ['admin'] },

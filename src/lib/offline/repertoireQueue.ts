@@ -30,6 +30,7 @@ import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
 import { readRepertoire, rowsInOrder, type KeptSetlist } from './repertoire';
 import { createSetlist, createSong, replaceSetlistSongs, type SavedSetlistRow, type Setlist, type SetlistState, type Song } from '@/lib/services/songs';
+import { overMine } from '@/lib/setlistOver';
 import { LIVE_REFUSED_EVENT, readRefusedLiveOps, type RefusedRepertoireChange } from '@/lib/liveOutbox';
 import { songIdentity } from '@/lib/songPayload';
 import { carryLineTiming } from '@/lib/lineTimingCarry';
@@ -206,6 +207,8 @@ export async function saveSetlistOrQueue(opts: {
   songs: QueuedSetlistSong[];
   /** The setlist as loaded: saved only over it (188). */
   expected?: SetlistState;
+  /** An order made in Live, part of this save: what the server may hold of it, saved over too (versionsUnder). */
+  mine?: { song_id: string; set_number: number }[][];
   previousName?: string;
   owner?: string | null;
   cutoffAt?: number;
@@ -213,13 +216,14 @@ export async function saveSetlistOrQueue(opts: {
   const { setlistId, name, songs } = opts;
   // 4 s from the tap, whatever the queue reads below take.
   const cutoffAt = opts.cutoffAt ?? Date.now() + SEND_CUTOFF_MS;
+  const under = (opts.mine ?? []).map((songs) => ({ name: opts.expected?.name ?? opts.previousName ?? name, songs: songs.map(({ song_id, set_number }) => ({ song_id, set_number })) }));
   // The version it replaces may have been sent already, its reply lost: met on the server, it is mine.
   const withThis = (m: OfflineMutation) => {
     const p = m.payload as QueuedSetlist;
     const before = { name: p.name, songs: p.songs.map(({ song_id, set_number }) => ({ song_id, set_number })) };
     const { keepName: _keep, eventId: _gig, ...rest } = p;
     // Its name as set in Songs & setlists stays, whoever changes the songs after.
-    return { ...(opts.keepName ? p : { ...rest, name }), songs, mine: [...(p.mine ?? []), before] };
+    return { ...(opts.keepName ? p : { ...rest, name }), songs, mine: [...(p.mine ?? []), before, ...under] };
   };
   // A new setlist still waiting: its create carries the songs.
   if (await changeQueuedMutation(isSetlistOp(setlistId, 'create_setlist'), withThis, opts.owner)) return { queued: true };
@@ -234,6 +238,7 @@ export async function saveSetlistOrQueue(opts: {
     songs,
     ...(opts.expected ? { expected: opts.expected } : {}),
     ...(opts.previousName !== undefined ? { previousName: opts.previousName } : {}),
+    ...(under.length ? { mine: under } : {}),
   };
   const keep = async (timedOut: boolean): Promise<SetlistSaved> => {
     try {
@@ -255,7 +260,9 @@ export async function saveSetlistOrQueue(opts: {
     ? newsBefore({ what: 'setlist', setlistId, eventId: opts.keepName && opts.eventId, change, renamed, want: { songs: sent.map(({ song_id, set_number }) => ({ song_id, set_number })), ...(renamed ? { name } : {}) } })
     : null;
   const answer = await beforeCutoff(
-    replaceSetlistSongs(setlistId, sent, { ...(opts.keepName ? {} : { name }), ...(opts.expected ? { expected: opts.expected } : {}) }),
+    opts.expected
+      ? overMine((expected: SetlistState) => replaceSetlistSongs(setlistId, sent, { ...(opts.keepName ? {} : { name }), expected }), opts.expected, opts.mine, sent)
+      : replaceSetlistSongs(setlistId, sent, { ...(opts.keepName ? {} : { name }) }),
     cutoffAt,
   );
   // Late, it may still land: the queued copy then meets the setlist already so, and counts as saved.

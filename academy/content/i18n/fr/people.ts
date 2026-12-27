@@ -55,7 +55,7 @@ const people: AreaText = {
             { devices: ["android"], text: "Le geste Retour ferme d’abord la page d’une personne, puis Membres." },
           ],
         },
-        { type: "note", tone: "tip", text: "Un groupe vide affiche **Pas encore de membres** et, pour les admins, **Inviter un premier membre**." },
+        { type: "note", tone: "tip", text: "Un groupe vide affiche **Pas encore de membres** et, pour les admins, **Inviter un membre**." },
       ],
     },
     {
@@ -128,7 +128,7 @@ const people: AreaText = {
           title: "Tu es nouveau sur BandWith",
           items: [
             "Ouvre le lien d’invitation reçu par message ou par e-mail. Ou, sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**.",
-            "Vérifie la carte du groupe et touche **Accepter et continuer** (ou **Refuser l’invitation**).",
+            "Vérifie la carte du groupe et touche **Accepter** (ou **Refuser l’invitation**).",
             "Crée ton compte ou connecte-toi avec l’adresse e-mail à laquelle l’invitation a été envoyée. Tu es dans le groupe dès que le compte est prêt.",
           ],
         },
@@ -324,7 +324,7 @@ const people: AreaText = {
             "Sous **Le groupe**, touche **Infos du groupe**.",
             "Sous **Logo du groupe**, touche **Importer** (ou **Changer**) et choisis une image. Touche la corbeille (**Retirer le logo**) pour l’enlever.",
             "Change le **Nom du groupe**, la **Ville d’attache** (choisis l’un des **Lieux suggérés** pour que les frais de déplacement puissent utiliser sa position) et la **Bio / slogan du groupe (facultatif)**.",
-            "Touche **Enregistrer les modifications**. Si tu reviens en arrière sans avoir enregistré, **Enregistrer les modifications ?** demande d’abord.",
+            "Touche **Enregistrer**. Si tu reviens en arrière sans avoir enregistré, **Enregistrer les modifications ?** demande d’abord.",
           ],
         },
         { type: "p", text: "Le logo s’affiche sur la carte du groupe, dans le sélecteur de groupe et sur les PDF de devis. La ville d’attache devient aussi le point de départ des frais de déplacement dans tes tarifs. Si un autre admin change les mêmes infos pendant que tu les modifies, le formulaire te le dit." },
@@ -683,7 +683,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Ajoute, modifie et supprime n’importe quel élément, celui du groupe comme le matériel perso des membres, et gère les kits." },
-            { role: "member", text: "Voit tout le matériel et tous les kits du groupe. Ajoute son propre matériel avec **Ajouter mon matériel** et ne modifie ou supprime que celui-là." },
+            { role: "member", text: "Voit tout le matériel et tous les kits du groupe. Ajoute son propre matériel avec **Ajouter du matériel** et ne modifie ou supprime que celui-là." },
           ],
         },
         { type: "p", text: "Dans la page **Groupe**, la ligne **Matériel** dit où en sont les choses : « {count} en réparation », « {count} manquants » ou « Tout est en ordre »." },
@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Prochain concert**, **Articles** et **Kits** sont des onglets. En paysage, une colonne à gauche les contient avec la recherche, les puces de catégorie, les compteurs par état et un seul bouton en bas : **Ajouter du matériel** (**Ajouter mon matériel** pour les membres), ou **Nouveau kit** dans **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre à côté de la liste ; en portrait, il glisse sur la liste depuis la droite." },
+            { devices: ["tablet"], text: "**Prochain concert**, **Articles** et **Kits** sont des onglets. En paysage, une colonne à gauche les contient avec la recherche, les puces de catégorie, les compteurs par état et un seul bouton en bas : **Ajouter du matériel**, ou **Nouveau kit** dans **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre à côté de la liste ; en portrait, il glisse sur la liste depuis la droite." },
             { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et le bouton principal à côté, puis les onglets **Prochain concert**, **Articles** et **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre sur la page de droite." },
           ],
         },
@@ -709,10 +709,10 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Matériel**, touche **Ajouter du matériel** (admins) ou **Ajouter mon matériel** (membres).",
+            "Sur **Matériel**, touche **Ajouter du matériel**.",
             "Sous **Qu’est-ce que c’est ?**, écris le nom et appuie sur Entrée, ou touche **Ajouter**. Le champ est aussitôt prêt pour l’élément suivant.",
             "Plusieurs ? Écris combien après le nom, par exemple « Shure SM58 x4 ». Une ligne sous le champ dit comment c’est lu, et **Garder tel quel** le remet comme avant.",
-            "Tu as déjà une liste ? Colle-la, un élément par ligne. Vérifie les lignes, retire ce que tu ne veux pas, puis touche **Ajouter {count} éléments**.",
+            "Tu as déjà une liste ? Colle-la, un élément par ligne. Vérifie les lignes, retire ce que tu ne veux pas, puis touche **Ajouter**.",
             "**Détails** est déjà rempli : à qui c’est, la catégorie tirée du nom, combien il y en a. Ouvre-le pour les changer, ou pour ajouter **Statut**, **Emplacement / qui l’a**, **Numéro de série**, **Date d’achat**, **Prix d’achat** et **Notes**. Les admins y choisissent aussi **Le groupe** ou **Moi (perso)**. Les éléments des membres sont toujours à eux.",
             "Aucune catégorie ne convient ? Dans **Détails**, touche **Perso** et saisis un **Nom de la catégorie** (40 caractères max.). Elle apparaît ensuite comme puce pour tout le groupe.",
             "Ce que tu as ajouté s’affiche sous le champ, chacun avec **Annuler**. Touche **OK** quand tu as fini.",
@@ -723,7 +723,7 @@ const people: AreaText = {
           type: "steps",
           title: "Modifier ou supprimer",
           items: [
-            "Touche l’élément (**Modifier {name}**), change-le et touche **Enregistrer les modifications**.",
+            "Touche l’élément (**Modifier {name}**), change-le et touche **Enregistrer**.",
             "Pour supprimer, touche **Supprimer l’élément** dans la feuille, ou **…** sur la ligne de l’élément, puis **Supprimer l’élément**.",
           ],
         },
@@ -786,7 +786,7 @@ const people: AreaText = {
           title: "Modifier ou supprimer",
           items: [
             "Touche le kit pour l’ouvrir, puis **Modifier**.",
-            "Change le nom, les notes ou les éléments et touche **Enregistrer les modifications**.",
+            "Change le nom, les notes ou les éléments et touche **Enregistrer**.",
             "Pour supprimer, touche **Supprimer le kit**. Si des concerts à venir utilisent le kit, **Supprimer {name} ?** les liste d’abord avec leurs dates : touche **Supprimer**, ou **Garder** pour le conserver. Le kit quitte alors la liste, avec **Annuler** pendant 10 secondes. Les éléments restent dans le stock.",
           ],
         },
@@ -797,7 +797,7 @@ const people: AreaText = {
             "Compteurs : **Articles**, **Étuis** et **Prêt**.",
             "**Prochain concert avec ce kit**, et un avertissement quand des éléments sont en réparation ou manquants.",
             "La liste des éléments avec leur statut.",
-            "**Utiliser pour un concert** ([[kit-for-a-gig]]).",
+            "**Choisir un concert** ([[kit-for-a-gig]]).",
           ],
         },
         {
@@ -832,7 +832,7 @@ const people: AreaText = {
           type: "steps",
           title: "Depuis le kit",
           items: [
-            "Ouvre le kit et touche **Utiliser pour un concert**.",
+            "Ouvre le kit et touche **Choisir un concert**.",
             "Touche **Ajouter le kit** à côté de chaque concert à venir. Touche **OK**.",
           ],
         },
@@ -919,7 +919,7 @@ const people: AreaText = {
     { q: "Un remplaçant a-t-il besoin de l’app ?", a: "Non. Le lien de la demande ouvre une page web où il répond d’un toucher. Avec l’app, il reçoit des notifications et voit toutes ses demandes dans Remplacements. Sans l’app, BandWith lui envoie un email quand la date, les horaires ou la salle changent ou que le concert est annulé, et la veille s’il a dit oui." },
     { q: "Un remplaçant peut-il voir le prix du concert ou le client ?", a: "Non. Un remplaçant ne voit que la logistique, son rôle et le cachet qu’on lui propose. L’adresse apparaît après son oui." },
     { q: "La mauvaise personne a ouvert un lien de remplaçant. Que faire ?", a: "Ouvre le remplaçant sur Membres, touche Dissocier le compte et confirme (pour un remplaçant sans compte, Révoquer les liens envoyés). Tous les anciens liens cessent de fonctionner ; envoie la prochaine demande par message.", roles: ["admin"] },
-    { q: "Les membres peuvent-ils ajouter du matériel ?", a: "Oui, leur propre matériel perso avec Ajouter mon matériel. Ils ne peuvent modifier ou supprimer que celui-là. Le matériel du groupe est géré par les admins.", roles: ["member"] },
+    { q: "Les membres peuvent-ils ajouter du matériel ?", a: "Oui, leur propre matériel perso avec Ajouter du matériel. Ils ne peuvent modifier ou supprimer que celui-là. Le matériel du groupe est géré par les admins.", roles: ["member"] },
     { q: "Les membres voient-ils les remplaçants ?", a: "Non. La liste des remplaçants et les demandes sont réservées aux admins." },
     { q: "Où changer le logo du groupe ?", a: "Dans la page Groupe, touche Infos du groupe, puis Logo du groupe. Il apparaît aussi sur tes PDF de devis.", roles: ["admin"] },
     { q: "Où régler le cachet habituel d’un membre ?", a: "Sur **Membres**, touche la personne, puis **Dans le groupe** : **Cachet habituel** et **Enregistrer**. Il s’applique aux nouveaux concerts.", roles: ["admin"] },

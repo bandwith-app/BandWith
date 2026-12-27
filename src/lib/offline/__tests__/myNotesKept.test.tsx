@@ -2,15 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 
 // Made-up songs and notes. The server answers with `net.notes`, or not at all.
-const net = vi.hoisted(() => ({ on: true, notes: [] as Record<string, unknown>[] }));
+const net = vi.hoisted(() => ({ on: true, notes: [] as Record<string, unknown>[], /** Songs I can read. */ songs: ['paper-boats', 'night-ferry'] }));
 vi.mock('../../supabase', () => {
   const query = (table: string) => {
     const eq: Record<string, unknown> = {};
-    const b: any = { select: () => b, order: () => b, range: () => b, in: () => b, eq: (k: string, v: unknown) => ((eq[k] = v), b) };
+    let onlyRead = false;
+    const b: any = { select: (cols: string) => ((onlyRead = /songs!inner/.test(cols)), b), order: () => b, range: () => b, in: () => b, eq: (k: string, v: unknown) => ((eq[k] = v), b) };
     b.then = (ok: (v: unknown) => void) =>
       ok(
         net.on
-          ? { data: table === 'song_personal_notes' ? net.notes.filter((n) => !eq.song_id || n.song_id === eq.song_id) : [], error: null }
+          ? { data: table === 'song_personal_notes' ? net.notes.filter((n) => (!eq.song_id || n.song_id === eq.song_id) && (!onlyRead || net.songs.includes(String(n.song_id)))).map((n) => (onlyRead ? { ...n, song: { id: n.song_id } } : n)) : [], error: null }
           : { data: null, error: { message: 'TypeError: Failed to fetch' } },
       );
     return b;
@@ -33,6 +34,7 @@ const note = (id: string, song_id: string, body: string) => ({ id, song_id, body
 beforeEach(() => {
   localStorage.clear();
   net.on = true;
+  net.songs = ['paper-boats', 'night-ferry'];
   net.notes = [note('n1', 'paper-boats', 'Soft here'), note('n2', 'night-ferry', 'Capo 2')];
   setDeviceAccount('u-a');
 });
@@ -62,5 +64,13 @@ describe('my notes with no signal, on a song in no saved gig', () => {
     expect(await keptSongNotes('night-ferry')).toHaveLength(1);
     setDeviceAccount('u-b');
     expect(await keptSongNotes('night-ferry')).toBeNull();
+  });
+
+  it('out of a band: the notes on its songs don’t come back at the next opening', async () => {
+    await keepMyNotes();
+    net.songs = ['night-ferry'];
+    await keepMyNotes();
+    await waitFor(async () => expect((await keptSongNotes('paper-boats')) ?? []).toEqual([]));
+    expect((await keptSongNotes('night-ferry'))?.[0]).toEqual(note('n2', 'night-ferry', 'Capo 2'));
   });
 });

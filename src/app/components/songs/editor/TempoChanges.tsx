@@ -5,7 +5,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { clockFileText, clockFromClick, clockFromMidi, type ClockFile } from '@/lib/clockFiles';
-import { changesText, joins, leastChange, minutes, shortChanges, withChange, withLine, withoutLine, withoutShort, type TempoLine } from '@/lib/songClock';
+import { changesText, joins, leastChange, minutes, shortChanges, tempoLines, withChange, withLine, withoutLine, withoutShort, type TempoLine } from '@/lib/songClock';
 import { parseDurationText } from '@/lib/songFields';
 import { listenPlan } from '@/lib/songSound';
 import { MAX_BPM, MIN_BPM } from '@/lib/tempo';
@@ -29,16 +29,33 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
 
   const edited = (i: number, at: number, value: number) => withLine(time.segments, lines, i, { ...(i && at !== lines[i].at ? { at } : {}), ...(value !== lines[i].bpm ? { bpm: value } : {}) });
   const added = (at: number, value: number) => withChange(time.segments, lines, bpm ?? value, at, value);
+  /** A first tempo that doesn't last is taken for a band finding its feet: by hand, the song would be counted in at the next one. */
+  const tooSoon = (i: number | null, at: number, value: number): string | undefined => {
+    const bar1 = time.bar1 ?? 0;
+    const change = i === 0 ? lines[1]?.at : at;
+    /** With the change from there: the tempo the song is counted in at, where it isn't the one it opens with. */
+    const lost = (from: number) => {
+      const map = i === 0 ? withLine(time.segments, lines, 1, { at: from }) : null;
+      const segments = map ? withLine(map, tempoLines(map, bar1), 0, { bpm: value }) : i == null ? added(from, value) : edited(i, from, value);
+      const first = tempoLines(segments, bar1)[0];
+      return segments[first.own[0]].at >= from ? first.bpm : null;
+    };
+    const counted = change == null ? null : lost(change);
+    if (change == null || counted == null) return undefined;
+    let from = Math.ceil(change / 1000);
+    while (from < change / 1000 + 90 && lost(from * 1000) != null) from++;
+    return t('Too soon after the start: the song would be counted in at {bpm}. Put the change at {time} or later.', { bpm: counted, time: minutes(from * 1000) });
+  };
   /** A tempo the list would join to the one beside it is not a change: said before it is written. */
   const tooNear = (i: number | null, at: number, value: number): string | undefined => {
-    if (i != null && value === lines[i].bpm) return undefined;
+    if (i != null && value === lines[i].bpm) return i && at !== lines[i].at ? tooSoon(i, at, value) : undefined;
     const start = i === 0 ? lines[0].at : at;
     const others = lines.filter((_, k) => k !== i);
     const before = i === 0 ? undefined : (others.filter((l) => l.at < at).pop() ?? (bpm != null ? { at: 0, bpm } : undefined));
     const after = others.find((l) => l.at > start);
     const side = (v: number) => joins(i == null ? added(at, v) : edited(i, at, v), time.bar1 ?? 0, start, v, { before: before?.bpm, after: after?.bpm });
     const is = side(value);
-    if (!is) return undefined;
+    if (!is) return tooSoon(i, at, value);
     const n = leastChange((is === 'before' ? before : after)?.bpm ?? value, (v) => side(v) === is);
     return is === 'after' && after
       ? t('From {time} it already goes at {bpm}. A change needs at least {n} BPM more or less.', { time: minutes(after.at), bpm: after.bpm, n })

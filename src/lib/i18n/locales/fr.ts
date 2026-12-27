@@ -9388,7 +9388,9 @@ const dict: Dictionary = {
   "The client accepted {client}. This contract says {quote}.": "Le client a accepté {client}. Ce contrat indique {quote}.",
   "Keep what the client accepted": "Garder ce que le client a accepté",
   "Ask the client about the change": "Demander au client pour le changement",
-  "The client’s page can’t show this change, so you can’t ask them there. If the change matters to them, tell them yourself.": "La page du client ne peut pas montrer ce changement, tu ne peux donc pas lui demander là. Si le changement le concerne, dis-le-lui toi-même.",
+  "Not as the client accepted: {part}.": "Pas comme le client l’a accepté : {part}.",
+  "Changed: {part}.": "Modifié : {part}.",
+  "Other details": "Autres détails",
   "The client didn’t accept on their page, so you can’t ask them there. If the change matters to them, tell them yourself.": "Le client n’a pas accepté sur sa page, tu ne peux donc pas lui demander là. Si le changement le concerne, dis-le-lui toi-même.",
   "The client’s link is turned off, so you can’t ask them there. If the change matters to them, tell them yourself.": "Le lien du client est désactivé, tu ne peux donc pas lui demander là. Si le changement le concerne, dis-le-lui toi-même.",
   "Save anyway": "Enregistrer quand même",
@@ -9396,6 +9398,7 @@ const dict: Dictionary = {
   "The quote was not changed. Try again.": "Le devis n’a pas changé. Réessaie.",
   "Couldn’t read what the client accepted. Try again.": "Impossible de lire ce que le client a accepté. Réessaie.",
   "Something changed after you accepted the quote.": "Quelque chose a changé depuis que vous avez accepté le devis.",
+  "It would be: {quote}.": "Ce serait : {quote}.",
   "You accepted: {client}. It would be: {quote}.": "Vous avez accepté : {client}. Ce serait : {quote}.",
   "Is that OK for you?": "Cela vous convient-il ?",
   "They accepted an earlier version. Not the same now: {parts}.": "Le client a accepté une version précédente. Différent maintenant : {parts}.",
@@ -9543,6 +9546,7 @@ const dict: Dictionary = {
   "Short change at {time}: {bpm} BPM": "Changement bref à {time} : {bpm} BPM",
   "That is already the tempo there. A change needs at least {n} BPM more or less.": "C’est déjà le tempo à cet endroit. Un changement demande au moins {n} BPM de plus ou de moins.",
   "From {time} it already goes at {bpm}. A change needs at least {n} BPM more or less.": "À partir de {time}, il est déjà à {bpm}. Un changement demande au moins {n} BPM de plus ou de moins.",
+  "Too soon after the start: the song would be counted in at {bpm}. Put the change at {time} or later.": "Trop tôt après le début : le décompte se ferait à {bpm}. Place le changement à {time} ou plus tard.",
   "Steady: the same tempo all through.": "Constant : le même tempo du début à la fin.",
   "None yet. Find the tempo and the app writes them here.": "Aucun pour l’instant. Trouve le tempo et l’app les écrit ici.",
   "None: the song goes at one tempo.": "Aucun : le morceau garde un seul tempo.",
@@ -9640,6 +9644,8 @@ const dict: Dictionary = {
   "e.g. Lena sings the second verse": "ex. Lena chante le deuxième couplet",
   "This song has a tempo map: check the new tempo in Song info.": "Ce morceau a une carte de tempo : vérifie le nouveau tempo dans Infos du morceau.",
   "This song has a recording: check the new tempo in Song info.": "Ce morceau a un enregistrement : vérifie le nouveau tempo dans Infos du morceau.",
+  "You can undo for 10 seconds, then its files are deleted for good": "Annulable pendant 10 secondes, puis ses fichiers sont supprimés définitivement",
+  "Your answer to {title}": "Ta réponse à {title}",
 };
 
 export default dict;

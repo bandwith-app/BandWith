@@ -909,7 +909,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
   // A gig's title by id, for an offline change the server refused (set once the events are loaded, below).
   const eventTitleRef = useRef<(id: string) => string | undefined>(() => undefined);
-  useEffect(() => setEventTitles((id) => eventTitleRef.current(id)), []);
+  const eventDayRef = useRef<(id: string) => string | undefined>(() => undefined);
+  useEffect(() => setEventTitles((id) => eventTitleRef.current(id), (id) => eventDayRef.current(id)), []);
   // A gig cancelled or deleted with no signal, now sent: the booked subs our email doesn't reach are asked for, as at once.
   useEffect(() => {
     setGigOffTeller(async (ctx: DeputyRequestContext) => {
@@ -1581,9 +1582,14 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     }
     return [];
   }, [masterEventsList, eventMembersMap, isAdminOfBand, user?.id, bandLookup, realBand?.name]);
+  const eventHere = (id: string) => events.find((x) => String(x.id) === id || String((x as { eventId?: unknown }).eventId) === id);
   eventTitleRef.current = (id: string) => {
-    const e = events.find((x) => String(x.id) === id || String((x as { eventId?: unknown }).eventId) === id);
-    return typeof e?.title === 'string' ? e.title : undefined;
+    const title = eventHere(id)?.title;
+    return typeof title === 'string' ? title : undefined;
+  };
+  eventDayRef.current = (id: string) => {
+    const date = eventHere(id)?.date;
+    return typeof date === 'string' ? date : undefined;
   };
 
   // The days before a confirmed gig or a rehearsal, with internet: the phone of whoever can be

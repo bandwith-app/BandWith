@@ -38,6 +38,8 @@ vi.mock('@/lib/services/payouts', () => ({
 }));
 
 import { useEventMembers } from '../useEventMembers';
+import { getCacheKey, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
+import { resetLastSyncedForTests } from '@/lib/lastSynced';
 
 const band = {
   id: 'band-1',
@@ -90,5 +92,30 @@ describe('useEventMembers: the lineup failing to load', () => {
     });
     await waitFor(() => expect(result.current.members?.length).toBe(2));
     expect(result.current.error).toBeNull();
+  });
+
+  it('a gig never opened here with a signal: who is on it, as the list of dates kept them, and no invented fee', async () => {
+    const key = getCacheKey('u-1', 'global', 'event_members_map');
+    await setOfflineItem(key, { 'evt-1': [{ name: 'Maya Brooks', userId: 'u-1', fee: 180, status: 'confirmed' }, { name: 'Sam Ortiz', userId: 'u-2', status: 'pending' }] });
+    localStorage.setItem('bw-last-synced-at', '1798326000000');
+    resetLastSyncedForTests();
+    online = false;
+    db.next = ['throw', 'error'];
+    const first = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(first.result.current.error).not.toBeNull());
+    first.unmount();
+    const { result } = renderHook(() => useEventMembers(opts));
+    await waitFor(() => expect(result.current.members).toHaveLength(2));
+    expect(result.current.members!.map((m) => [m.name, m.status, m.fee, !!m.feeNotRead])).toEqual([['Maya Brooks', 'confirmed', 180, false], ['Sam Ortiz', 'pending', 0, true]]);
+    expect(result.current.savedAt).toBe(1798326000000);
+    // Not to pay from: only the lineup as the server has it.
+    expect(result.current.stale).toBe(true);
+
+    online = true;
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(result.current.stale).toBe(false));
+    await removeOfflineItem(key);
+    localStorage.clear();
+    resetLastSyncedForTests();
   });
 });

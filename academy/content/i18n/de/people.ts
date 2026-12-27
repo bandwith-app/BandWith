@@ -55,7 +55,7 @@ const people: AreaText = {
             { devices: ["android"], text: "Die Zurück-Geste schließt zuerst die Seite einer Person, dann Mitglieder." },
           ],
         },
-        { type: "note", tone: "tip", text: "Eine leere Band zeigt **Noch keine Mitglieder** und für Admins **Erstes Mitglied einladen**." },
+        { type: "note", tone: "tip", text: "Eine leere Band zeigt **Noch keine Mitglieder** und für Admins **Mitglied einladen**." },
       ],
     },
     {
@@ -128,7 +128,7 @@ const people: AreaText = {
           title: "Du bist neu bei BandWith",
           items: [
             "Öffne den Einladungslink aus der Nachricht oder E-Mail. Oder tippe auf dem Willkommensbildschirm auf **Meiner Band beitreten (Einladung oder E-Mail)**, füg Code oder Link in **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
-            "Prüfe die Karte der Band und tippe auf **Annehmen & weiter** (oder **Einladung ablehnen**).",
+            "Prüfe die Karte der Band und tippe auf **Annehmen** (oder **Einladung ablehnen**).",
             "Erstelle dein Konto oder melde dich mit der E-Mail-Adresse an, an die die Einladung ging. Du bist in der Band, sobald das Konto bereit ist.",
           ],
         },
@@ -324,7 +324,7 @@ const people: AreaText = {
             "Tippe unter **Die Band** auf **Banddaten**.",
             "Tippe unter **Band-Logo** auf **Hochladen** (oder **Ändern**) und wähle ein Bild. Tippe auf den Papierkorb (**Logo entfernen**), um es zu entfernen.",
             "Ändere **Bandname**, **Heimatstadt** (wähle einen der **Vorgeschlagene Orte**, damit Fahrtkosten seine Lage nutzen können) und **Band-Bio / Slogan (optional)**.",
-            "Tippe auf **Änderungen sichern**. Gehst du mit ungespeicherten Änderungen zurück, fragt zuerst **Änderungen speichern?**.",
+            "Tippe auf **Speichern**. Gehst du mit ungespeicherten Änderungen zurück, fragt zuerst **Änderungen speichern?**.",
           ],
         },
         { type: "p", text: "Das Logo erscheint auf der Bandkarte, in der Bandauswahl und auf Angebots-PDFs. Die Heimatstadt wird außerdem zum Startpunkt für die Fahrtkosten in deinen Preisen. Ändert ein anderer Admin dieselben Angaben, während du sie bearbeitest, sagt dir das Formular Bescheid." },
@@ -683,7 +683,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Fügt jedes Teil hinzu, bearbeitet und löscht es, das der Band und das persönliche Equipment der Mitglieder, und verwaltet Kits." },
-            { role: "member", text: "Sieht das gesamte Equipment und alle Kits der Band. Fügt mit **Meine Ausrüstung hinzufügen** eigenes Equipment hinzu und ändert oder löscht nur dieses." },
+            { role: "member", text: "Sieht das gesamte Equipment und alle Kits der Band. Fügt mit **Equipment hinzufügen** eigenes Equipment hinzu und ändert oder löscht nur dieses." },
           ],
         },
         { type: "p", text: "Auf der Seite **Band** sagt die Zeile **Equipment**, wie es steht: „{count} in Reparatur“, „{count} fehlen“ oder „Alles in Ordnung“." },
@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Nächster Gig**, **Teile** und **Kits** sind Tabs. Im Querformat stehen sie in einer Spalte links, zusammen mit der Suche, den Kategorie-Chips, den Zahlen je Status und einem einzigen Button am Fuß: **Equipment hinzufügen** (**Meine Ausrüstung hinzufügen** für Mitglieder) oder **Neues Kit** unter **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich neben der Liste; im Hochformat schiebt es sich von rechts über die Liste." },
+            { devices: ["tablet"], text: "**Nächster Gig**, **Teile** und **Kits** sind Tabs. Im Querformat stehen sie in einer Spalte links, zusammen mit der Suche, den Kategorie-Chips, den Zahlen je Status und einem einzigen Button am Fuß: **Equipment hinzufügen** oder **Neues Kit** unter **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich neben der Liste; im Hochformat schiebt es sich von rechts über die Liste." },
             { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und dem Hauptbutton daneben, dann die Tabs **Nächster Gig**, **Teile** und **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich auf der rechten Seite." },
           ],
         },
@@ -709,10 +709,10 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe bei **Equipment** auf **Equipment hinzufügen** (Admins) oder **Meine Ausrüstung hinzufügen** (Mitglieder).",
+            "Tippe bei **Equipment** auf **Equipment hinzufügen**.",
             "Gib unter **Was ist es?** den Namen ein und drücke Enter, oder tippe auf **Hinzufügen**. Das Feld ist sofort bereit für das nächste Teil.",
             "Mehr als eins? Schreib die Anzahl hinter den Namen, zum Beispiel „Shure SM58 x4“. Eine Zeile unter dem Feld sagt, wie es gelesen wurde, und **So lassen** stellt es wieder her.",
-            "Du hast schon eine Liste? Füge sie ein, ein Teil pro Zeile. Prüfe die Zeilen, lass weg, was du nicht willst, und tippe dann auf **{count} Teile hinzufügen**.",
+            "Du hast schon eine Liste? Füge sie ein, ein Teil pro Zeile. Prüfe die Zeilen, lass weg, was du nicht willst, und tippe dann auf **Hinzufügen**.",
             "**Details** ist schon ausgefüllt: wem es gehört, die Kategorie aus dem Namen, die Anzahl. Öffne es, um das zu ändern oder **Status**, **Ort / wer es hat**, **Seriennummer**, **Kaufdatum**, **Kaufpreis** und **Notizen** hinzuzufügen. Admins wählen dort auch **Die Band** oder **Mir (persönlich)**. Teile von Mitgliedern gehören immer ihnen selbst.",
             "Keine Kategorie passt? Tippe in **Details** auf **Eigene** und gib einen **Name der Kategorie** ein (bis zu 40 Zeichen). Sie erscheint dann als Chip für die ganze Band.",
             "Was du hinzugefügt hast, steht unter dem Feld, jeweils mit **Rückgängig**. Tippe auf **Fertig**, wenn du fertig bist.",
@@ -723,7 +723,7 @@ const people: AreaText = {
           type: "steps",
           title: "Bearbeiten oder löschen",
           items: [
-            "Tippe auf das Teil (**{name} bearbeiten**), ändere es und tippe auf **Änderungen sichern**.",
+            "Tippe auf das Teil (**{name} bearbeiten**), ändere es und tippe auf **Speichern**.",
             "Zum Löschen tippe im Fenster auf **Teil löschen** oder in der Zeile des Teils auf **…** und dann auf **Teil löschen**.",
           ],
         },
@@ -786,7 +786,7 @@ const people: AreaText = {
           title: "Bearbeiten oder löschen",
           items: [
             "Tippe auf das Kit, um es zu öffnen, und dann auf **Ändern**.",
-            "Ändere Name, Notizen oder Teile und tippe auf **Änderungen sichern**.",
+            "Ändere Name, Notizen oder Teile und tippe auf **Speichern**.",
             "Zum Löschen tippe auf **Kit löschen**. Nutzen kommende Gigs das Kit, listet **{name} löschen?** sie zuerst mit Datum auf: Tippe auf **Löschen** oder auf **Behalten**, um es zu lassen. Das Kit verschwindet dann aus der Liste, mit **Rückgängig** für 10 Sekunden. Die Teile bleiben im Equipment.",
           ],
         },
@@ -797,7 +797,7 @@ const people: AreaText = {
             "Zähler: **Teile**, **Koffer** und **Bereit**.",
             "**Nächster Gig mit diesem Kit** und eine Warnung, wenn Teile in Reparatur sind oder fehlen.",
             "Die Liste der Teile mit ihrem Status.",
-            "**Für einen Gig nutzen** ([[kit-for-a-gig]]).",
+            "**Gig wählen** ([[kit-for-a-gig]]).",
           ],
         },
         {
@@ -832,7 +832,7 @@ const people: AreaText = {
           type: "steps",
           title: "Vom Kit aus",
           items: [
-            "Öffne das Kit und tippe auf **Für einen Gig nutzen**.",
+            "Öffne das Kit und tippe auf **Gig wählen**.",
             "Tippe neben jedem kommenden Gig auf **Kit hinzufügen**. Tippe auf **Fertig**.",
           ],
         },
@@ -919,7 +919,7 @@ const people: AreaText = {
     { q: "Braucht eine Vertretung die App?", a: "Nein. Der Link in der Anfrage öffnet eine Webseite, auf der sie mit einem Tippen antwortet. Mit der App bekommt sie Mitteilungen und sieht alle ihre Anfragen in Vertretungs-Gigs. Ohne App schickt BandWith ihr eine E-Mail, wenn sich Datum, Zeiten oder Location ändern oder der Gig abgesagt wird, und am Vortag, wenn sie zugesagt hat." },
     { q: "Kann eine Vertretung den Preis des Gigs oder den Kunden sehen?", a: "Nein. Eine Vertretung sieht nur die Logistik, ihre Rolle und die ihr angebotene Gage. Die Straße erscheint, nachdem sie zugesagt hat." },
     { q: "Die falsche Person hat einen Vertretungslink geöffnet. Was tue ich?", a: "Öffne die Vertretung bei Mitglieder, tippe auf „Konto trennen“ und bestätige (bei einer Vertretung ohne Konto „Gesendete Links widerrufen“). Alle alten Links funktionieren nicht mehr; schick die nächste Anfrage per Nachricht.", roles: ["admin"] },
-    { q: "Können Mitglieder Equipment hinzufügen?", a: "Ja, ihr eigenes persönliches Equipment mit „Meine Ausrüstung hinzufügen“. Ändern oder löschen können sie nur dieses. Das Equipment der Band verwalten die Admins.", roles: ["member"] },
+    { q: "Können Mitglieder Equipment hinzufügen?", a: "Ja, ihr eigenes persönliches Equipment mit „Equipment hinzufügen“. Ändern oder löschen können sie nur dieses. Das Equipment der Band verwalten die Admins.", roles: ["member"] },
     { q: "Sehen Mitglieder die Vertretungen?", a: "Nein. Die Liste der Vertretungen und die Anfragen sind nur für Admins." },
     { q: "Wo ändere ich das Bandlogo?", a: "Tippe auf der Seite Band auf Banddaten, dann auf Band-Logo. Es erscheint auch auf deinen Angebots-PDFs.", roles: ["admin"] },
     { q: "Wo lege ich die Standardgage eines Mitglieds fest?", a: "Tippe bei **Mitglieder** auf die Person, dann unter **In der Band**: **Standardgage** und **Speichern**. Sie gilt für neue Gigs.", roles: ["admin"] },

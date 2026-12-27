@@ -54,12 +54,12 @@ const known = (label: string) =>
 /** Built from pieces, or an example with a made-up name: checked by hand against the app. */
 const EXAMPLES = new Set<string>([
   // The phone fills in Face ID or Touch ID; the fingerprint is Android's own word.
-  'Use Face ID', 'Use Face ID for this account?', 'Switch Face ID', 'Unlock with Face ID', 'Use Fingerprint', 'Enable Fingerprint?',
+  'Use Face ID', 'Use Face ID for this account?', 'Switch Face ID', 'Use Fingerprint', 'Enable Fingerprint?',
   // A name, a date or an amount of the example, in a sentence of the app.
   'Leo M. invited you to join Velvet Static', 'Wedding - Emma Parker', 'This one goes out in 40 s. Keep this screen open.',
   'Maya Chen chose Premium while you were editing. The total is now $6,200.', '+ Sound ($300)', 'New notes: Rooftop Session', 
   '“Setlist updated · <setlist>”', '“Song updated · <song>”',
-  'Marta’s', 'Use Marta’s', '“Leo M. changed: key, tempo.”', '“Leo M.: 2 songs moved, 1 added.”', '“Leo M.: 1 song moved, 1 added.”', '“2 songs moved, 1 added”', '“BPM: 96 to 104”',
+  'Marta’s', 'Use Marta’s', '“Leo M. changed: key, tempo.”', '“Leo M.: 2 songs moved, 1 added.”', '“Leo M.: 1 song moved, 1 added.”', '“2 songs moved, 1 added”',
   'Moves from Set …', 'Remind from Jan 8', 'Reads charts, has own gear',
   "You're confirmed: {gig}", '{count} items need a look · check it before {gig}.', 'On Pro, paid by another admin.', 'Vote by Fri, Dec 11, 6 PM',
   'Stage plan.pptx is 8 MB. The limit is 5 MB.', 'Sent Nov 10 · not opened yet', 'Marked as signed Nov 20 · no signed copy yet',

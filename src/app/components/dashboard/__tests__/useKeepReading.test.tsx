@@ -86,6 +86,36 @@ describe('the line being read stays when the Duo opens flat or folds', () => {
     expect(flat.scrollTop).toBe(0);
   });
 
+  it('the band stops in the middle: where it stopped is what is kept, not where it was before Play', () => {
+    const { rerender } = render(<Song laptop />);
+    const [flat, up] = boxes();
+    measured(flat, 60);
+    measured(up, 100);
+    scrollTo(up, 200);
+    rerender(<Song laptop on={false} />);
+    // The song follows by itself.
+    scrollTo(up, 800);
+    rerender(<Song laptop />);
+    rerender(<Song laptop={false} />);
+    expect(flat.scrollTop).toBe(8 * 60);
+  });
+
+  it('at the very top: what stands over the first line stays too', () => {
+    const { rerender } = render(<Song laptop />);
+    const [flat, up] = boxes();
+    measured(flat, 60);
+    measured(up, 100);
+    scrollTo(up, 300);
+    scrollTo(up, 0);
+    // The key and the section's name are over line 1: at the top of this box it starts at 80.
+    flat.querySelectorAll('[data-line]').forEach((l, i) => {
+      l.getBoundingClientRect = () => ({ top: 80 + i * 60 - flat.scrollTop, bottom: 140 + i * 60 - flat.scrollTop, height: 60 }) as DOMRect;
+    });
+    flat.scrollTop = 240;
+    rerender(<Song laptop={false} />);
+    expect(flat.scrollTop).toBe(0);
+  });
+
   it('a box with nothing of the song in it says nothing', () => {
     const box = document.createElement('div');
     expect(readingAt(box)).toBeNull();
