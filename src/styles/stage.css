@@ -280,12 +280,16 @@
    offline bar while it shows, as the wedge); the Deck and the fold stay free.
    With nothing to read (the floor wedge) it fills the Display. */
 :root[data-bw-posture="tabletop"] :is(.bw-countin, .bw-countin-ahead) {
-  --countin-num: calc(var(--bw-display-h) * 0.26);
+  /* As big as it can be with the song's first lines still under it. */
+  --countin-num: calc(var(--bw-display-h) * 0.36);
   max-height: var(--bw-display-h);
   padding-top: calc(var(--bw-stage-display-top, var(--safe-top, 0px)) + 8px);
 }
 :root[data-bw-posture="tabletop"] .bw-countin[data-roomy] {
-  --countin-num: calc(var(--bw-display-h) * 0.58);
+  --countin-num: calc(var(--bw-display-h) * 0.66);
+  /* In the middle of the Display: the clock block is over it, not beside it. */
+  --countin-l: 0px;
+  --countin-r: 0px;
   height: var(--bw-display-h);
   display: flex;
   flex-direction: column;
@@ -293,6 +297,10 @@
 :root[data-bw-posture="tabletop"] .bw-countin[data-roomy] .bw-countin-row {
   flex: 1 1 0;
   align-content: center;
+}
+:root[data-bw-posture="tabletop"] .bw-countin[data-roomy] .bw-countin-words {
+  align-items: center;
+  text-align: center;
 }
 
 /* ── No signal in Stage mode (OfflineBanner) ─────────────────────────────

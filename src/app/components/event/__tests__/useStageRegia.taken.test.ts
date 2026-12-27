@@ -4,8 +4,8 @@ import { renderHook, act } from '@testing-library/react';
 vi.mock('@/lib/regiaAudio', async () => ({
   audioFailureFor: (await vi.importActual<typeof import('@/lib/regiaAudio')>('@/lib/regiaAudio')).audioFailureFor,
   audioSession: () => () => true,
-  cachedAudio: async (refs: string[]) => new Set(refs),
-  downloadAudio: async () => ({ ok: true }),
+  cachedAudio: async (refs: string[]) => new Set(kept ? refs : []),
+  downloadAudio: async () => (kept ? { ok: true } : { ok: false, reason: 'link' }),
   playableUrl: async (ref: string) => ({ url: `file://${ref}`, local: saved }),
   createRegiaPlayer: () => {
     throw new Error('the real player is never used in tests');
@@ -25,6 +25,8 @@ const goesTo = (o: Out) => {
 };
 /** Is the song's file on this device, or streamed? */
 let saved = true;
+/** The songs' files are saved here. */
+let kept = true;
 vi.mock('@/lib/audioOutput', async () => ({
   ...(await vi.importActual<typeof import('@/lib/audioOutput')>('@/lib/audioOutput')),
   currentAudioOutput: async () => out,
@@ -46,6 +48,7 @@ vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'admin-1' }));
 vi.mock('@/lib/audioPlayer', () => ({ stopPlayer: () => {} }));
 
 import { useStageRegia, type RegiaCue, type RegiaSong } from '../useStageRegia';
+import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
 import type { StageRegiaBridge } from '../useStageLive';
 import type { RegiaPlayer, RegiaPlayerStatus } from '@/lib/regiaAudio';
 
@@ -60,6 +63,9 @@ function phonePlayer() {
   let since: number | null = null;
   let call = false;
   let waiting = false;
+  /** A stream: how long each jump takes. */
+  let slow = () => 0;
+  let landing: ReturnType<typeof setTimeout> | undefined;
   const subs = new Set<() => void>();
   const pos = () => base + (since == null ? 0 : now() - since);
   const emit = () => subs.forEach((f) => f());
@@ -81,7 +87,7 @@ function phonePlayer() {
         emit();
         return false;
       }
-      since = now();
+      since = waiting ? null : now();
       status = 'playing';
       taken = false;
       emit();
@@ -96,6 +102,18 @@ function phonePlayer() {
     seek: vi.fn((ms: number) => {
       base = ms;
       if (since != null) since = now();
+      const takes = slow();
+      if (!takes) return;
+      // On its way: it stands at the new place until its sound has come down.
+      since = null;
+      waiting = true;
+      clearTimeout(landing);
+      if (Number.isFinite(takes))
+        landing = setTimeout(() => {
+          waiting = false;
+          if (status === 'playing') since = now();
+          emit();
+        }, takes);
     }),
     stop: vi.fn(async () => {
       halt();
@@ -140,6 +158,10 @@ function phonePlayer() {
       waiting = false;
       if (status === 'playing') since = now();
       emit();
+    },
+    /** Each jump takes this long (Infinity: nothing comes). */
+    jumps: (ms: () => number) => {
+      slow = ms;
     },
     /** A new position, told about 4 times a second. */
     tick: emit,
@@ -196,6 +218,7 @@ describe('a call takes the stage manager’s sound', () => {
     phone = null;
     out = MIXER;
     saved = true;
+    kept = true;
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
   });
   afterEach(() => vi.useRealTimers());
@@ -383,6 +406,7 @@ describe('the track comes back alone only when it is certain', () => {
     phone = null;
     out = MIXER;
     saved = true;
+    kept = true;
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
   });
   afterEach(() => vi.useRealTimers());
@@ -618,5 +642,154 @@ describe('the track comes back alone only when it is certain', () => {
     await act(async () => void (await s.result.current.toggle()));
     expect(s.player.sounding()).toBe(true);
     near(s.player.at(), now() - s.zero);
+  });
+
+  /** A streamed song on the band's playhead, silent since a moment, whose jumps take `ms`. */
+  const streamed = async (ms: () => number, first: P = {}) => {
+    saved = false;
+    kept = false;
+    const s = await playing();
+    if (Object.keys(first).length) s.rerender(first);
+    act(() => s.player.ring());
+    s.player.hangUp();
+    await wait(1_000);
+    s.player.jumps(ms);
+    s.player.seek.mockClear();
+    return s;
+  };
+  const tap = (s: { result: { current: { toggle: () => Promise<void> } } }) => act(async () => void s.result.current.toggle());
+
+  it('a slow stream, each jump 2 s: one tap, never two jumps at once, and it sounds in its place', async () => {
+    const s = await streamed(() => 2_000);
+    await tap(s);
+    expect(s.result.current.comeback).toBe('going');
+    await wait(500);
+    // Tapped again meanwhile: the jump under way goes on.
+    await tap(s);
+    expect(s.player.seek).toHaveBeenCalledTimes(1);
+    await wait(5_500);
+    expect(s.player.seek).toHaveBeenCalledTimes(2);
+    expect(s.result.current.silenced).toBe(false);
+    expect(s.result.current.comeback).toBeNull();
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), now() - s.zero);
+    // The next time it knows how long a jump takes: the first one is enough.
+    act(() => s.player.ring());
+    s.player.hangUp();
+    await wait(1_000);
+    s.player.seek.mockClear();
+    await tap(s);
+    await wait(3_000);
+    expect(s.player.seek).toHaveBeenCalledTimes(1);
+    expect(s.result.current.silenced).toBe(false);
+    near(s.player.at(), now() - s.zero);
+  });
+
+  it('there before the band: silent until the band is there too', async () => {
+    let ms = 2_000;
+    const s = await streamed(() => ms);
+    await tap(s);
+    await wait(2_050);
+    ms = 300;
+    await wait(300);
+    // The second jump was asked for 2.75 s ahead and is here at once.
+    expect(s.player.sounding()).toBe(false);
+    expect(s.result.current.silenced).toBe(true);
+    await wait(3_000);
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), now() - s.zero);
+  });
+
+  it('slower each time: after two it is silent, says why, and isn’t offered again for a while', async () => {
+    let ms = 2_000;
+    const s = await streamed(() => (ms *= 2));
+    await tap(s);
+    await wait(15_000);
+    silent(s);
+    expect(s.player.seek).toHaveBeenCalledTimes(2);
+    expect(s.result.current.comeback).toBe('weak');
+    // The band never stopped.
+    expect(s.last()).toMatchObject({ playing: true, songId: 'r1' });
+    await tap(s);
+    expect(s.player.seek).toHaveBeenCalledTimes(2);
+    await act(async () => void window.dispatchEvent(new Event('online')));
+    expect(s.result.current.comeback).toBeNull();
+    s.player.jumps(() => 0);
+    await tap(s);
+    await wait(30_000);
+    expect(s.result.current.silenced).toBe(false);
+    near(s.player.at(), now() - s.zero);
+  });
+
+  it('nothing comes at all: said after a few seconds, and nothing starts by itself later', async () => {
+    const s = await streamed(() => Infinity);
+    await tap(s);
+    await wait(9_000);
+    expect(s.result.current.comeback).toBe('weak');
+    act(() => s.player.flows());
+    await wait(1_000);
+    silent(s);
+    await wait(30_000);
+    expect(s.result.current.comeback).toBeNull();
+  });
+
+  it('Pause or Stop while it is on its way: nothing sounds afterwards', async () => {
+    for (const end of ['pause', 'stop'] as const) {
+      const s = await streamed(() => 2_000);
+      await tap(s);
+      await wait(4_000);
+      await act(async () => void s.result.current[end]());
+      await wait(6_000);
+      expect(s.player.sounding()).toBe(false);
+      expect([s.result.current.silenced, s.result.current.comeback]).toEqual([false, null]);
+      s.unmount();
+    }
+  });
+
+  it('a call on its way back: silent for the call, not for the signal', async () => {
+    const s = await streamed(() => 2_000);
+    await tap(s);
+    await wait(500);
+    act(() => rings(s.player));
+    await wait(500);
+    expect(s.result.current.comeback).toBeNull();
+    silent(s);
+  });
+
+  it('the song has come down since: it plays from this device', async () => {
+    const s = await streamed(() => 2_000);
+    saved = true;
+    kept = true;
+    await act(async () => void window.dispatchEvent(new CustomEvent(SAVED_AUDIO_CHANGED)));
+    await wait(100);
+    s.player.jumps(() => 0);
+    s.player.load.mockClear();
+    await tap(s);
+    await wait(100);
+    expect(s.player.load).toHaveBeenCalledTimes(1);
+    expect(s.result.current.silenced).toBe(false);
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), now() - s.zero);
+  });
+
+  it('a pause from outside is looked at: the same output is a person, another one is the cable', async () => {
+    const s = await playing();
+    let said: unknown;
+    const look = () => act(async () => void s.result.current.lookAtOutput().then((r) => (said = r)));
+    await look();
+    await wait(600);
+    expect(said).toEqual({ steady: true, output: 'usb Mixer' });
+    // The word of the cable comes a moment after the pause.
+    await look();
+    act(() => goesTo(SPEAKER));
+    await wait(600);
+    expect(said).toMatchObject({ steady: false });
+    act(() => s.result.current.goSilent());
+    silent(s);
+    expect(s.last()).toMatchObject({ playing: true, songId: 'r1' });
+    // Still the cable, a moment later.
+    await look();
+    await wait(600);
+    expect(said).toMatchObject({ steady: false });
   });
 });
