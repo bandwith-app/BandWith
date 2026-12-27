@@ -229,7 +229,7 @@ describe('saving', () => {
 describe('closed with changes', () => {
   const close = () => fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
 
-  it('kept on the device, said; the next opening brings it back; discard and its Undo', async () => {
+  it('kept on the device, said; the next opening brings it back; discard, and Bring back', async () => {
     open();
     type('Artist', 'June Calloway');
     close();
@@ -247,7 +247,7 @@ describe('closed with changes', () => {
     expect(screen.getByText('Your unsaved changes are back.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     expect((screen.getByLabelText('Artist') as HTMLInputElement).value).toBe('Velvet Static');
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bring back' }));
     expect((screen.getByLabelText('Artist') as HTMLInputElement).value).toBe('June Calloway');
     await pressSave();
     await waitFor(() => expect(db.writes).toEqual([{ artist: 'June Calloway' }]));
