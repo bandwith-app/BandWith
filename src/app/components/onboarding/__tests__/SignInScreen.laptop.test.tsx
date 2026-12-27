@@ -62,7 +62,7 @@ describe('Sign in in the Duo Laptop pose', () => {
 
   it('Back stays in the top bar on every device', () => {
     render(<SignInScreen onBack={() => {}} onSuccess={() => {}} onForgotPassword={() => {}} />);
-    const back = document.querySelector('.bw-duo-rail-back') as HTMLElement;
+    const back = document.querySelector('.bw-lone-back') as HTMLElement;
     expect(back.closest('.bw-status-clear')).not.toBeNull();
   });
 });

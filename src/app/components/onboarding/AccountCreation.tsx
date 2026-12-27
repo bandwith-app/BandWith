@@ -16,7 +16,7 @@ import { Capacitor } from '@capacitor/core';
 import { authErrorKind, authErrorMessage } from '@/lib/authErrors';
 import { useOnboarding } from '@/lib/OnboardingContext';
 import { FormError, Kicker, OrDivider, PillButton, PillField } from '@/app/components/bw/Form';
-import { WizardTop, wizardStep } from './OnboardingChrome';
+import { WizardTop, wizardStep, CLOCK_CLEAR_END } from './OnboardingChrome';
 import { ConfirmEmailCode } from './ConfirmEmailCode';
 import { loadPendingSignup } from '@/lib/pendingSignup';
 import { AcceptTerms } from './AcceptTerms';
@@ -228,7 +228,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
           <WizardTop onBack={onBack} step={step} total={total} />
         </div>
         <div className="flex flex-col px-4 pt-2 gap-5">
-          <Kicker overline={t('Account')} title={isJoiner ? t('Join a band') : t('Create account')} />
+          <Kicker overline={t('Account')} title={isJoiner ? t('Join a band') : t('Create account')} className={CLOCK_CLEAR_END} />
           <p className="text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground -mt-1">
             {isJoiner ? t('One step to join the crew.') : t('Your account first. Then start a band or join yours.')}
           </p>

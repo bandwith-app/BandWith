@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Mail, Search } from '@/app/components/icons';
 import { AuthScreen, BackButton, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
+import { CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
 
 interface JoinerEmailLookupProps {
@@ -99,7 +100,7 @@ export const JoinerEmailLookup: React.FC<JoinerEmailLookupProps> = ({
   return (
     <AuthScreen
       bodyClassName="pt-3 gap-5"
-      top={<BackButton onClick={onBack} className="bw-duo-rail-back" />}
+      top={<BackButton onClick={onBack} className="bw-lone-back" />}
       footer={
         <PillButton
           onClick={handleLookup}
@@ -121,7 +122,7 @@ export const JoinerEmailLookup: React.FC<JoinerEmailLookupProps> = ({
           <Search className="w-[29px] h-[29px]" aria-hidden />
         </div>
 
-        <Kicker overline={t('Join a band')} title={t('Find your invite')} />
+        <Kicker overline={t('Join a band')} title={t('Find your invite')} className={CLOCK_CLEAR_END} />
 
         <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
           {t('Enter the email where your band invitation was sent.')}

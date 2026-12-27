@@ -127,11 +127,8 @@
     max-width: 30rem;
   }
 
-  /* A top bar that only holds Back: on the Duo it moves under the clock, in
-     the system column (duo-panes.css). A window has no such column, and the
-     rule left Back alone at the far edge: here it leads the top bar. */
-  :root[data-bw-wide][data-bw-two-pane] .bw-auth-trailing .bw-duo-rail-back {
-    position: static;
+  /* A top bar that only holds Back: it leads the bar, in line with the title. */
+  :root[data-bw-wide][data-bw-two-pane] .bw-auth-trailing .bw-lone-back {
     margin: -0.25rem;
   }
 

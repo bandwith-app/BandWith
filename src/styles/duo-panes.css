@@ -52,17 +52,6 @@
   min-height: 100%;
   padding-right: var(--bw-rail-w);
 }
-/* A top bar that only holds Back: Back sits in the side column, under the
-   clock (Figma "Open · BRAND | Auth / Sign in": Back 36pt at y 80). The top
-   bar keeps its height. */
-[data-bw-two-pane] .bw-auth-trailing .bw-duo-rail-back {
-  position: fixed;
-  z-index: 5;
-  top: calc(var(--safe-top, 0px) + 76px);
-  right: max(0px, calc((var(--bw-rail-w) - 44px) / 2));
-  margin: 0;
-}
-
 /* The menu down the left edge: the docked nav of a landscape tablet or desktop
    (tablet.css), or the Duo's rail when the system column is on the left. The
    leading page's width counts from the window's edge, so whatever is placed on

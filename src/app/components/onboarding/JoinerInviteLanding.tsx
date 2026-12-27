@@ -90,7 +90,7 @@ export const JoinerInviteLanding: React.FC<JoinerInviteLandingProps> = ({
     <AuthScreen
       className="dark bg-sheet"
       bodyClassName="pt-3 gap-5"
-      top={onBack ? <BackButton onClick={onBack} className="bw-duo-rail-back" /> : undefined}
+      top={onBack ? <BackButton onClick={onBack} className="bw-lone-back" /> : undefined}
       footer={
         <>
           {declineError && <FormError>{declineError}</FormError>}

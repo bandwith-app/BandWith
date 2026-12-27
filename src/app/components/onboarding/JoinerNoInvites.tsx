@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Mail, Plus, RefreshCw, Search, Users } from '@/app/components/icons';
 import { AuthScreen, BackButton, Kicker, PillButton } from '@/app/components/bw/Form';
+import { CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useT } from '@/lib/i18n';
 
 interface JoinerNoInvitesProps {
@@ -32,7 +33,7 @@ export const JoinerNoInvites: React.FC<JoinerNoInvitesProps> = ({
     return (
       <AuthScreen
         bodyClassName="pt-3 gap-5"
-        top={<BackButton onClick={onBack} className="bw-duo-rail-back" />}
+        top={<BackButton onClick={onBack} className="bw-lone-back" />}
         footer={
           <>
             {onSignIn && (
@@ -52,7 +53,7 @@ export const JoinerNoInvites: React.FC<JoinerNoInvitesProps> = ({
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.35 }}
         >
-          <Kicker overline={t('Join a band')} title={t('Invite found')} />
+          <Kicker overline={t('Join a band')} title={t('Invite found')} className={CLOCK_CLEAR_END} />
           <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px] break-words">
             {foundBefore}
             <span className="text-foreground font-medium">{email}</span>
@@ -74,7 +75,7 @@ export const JoinerNoInvites: React.FC<JoinerNoInvitesProps> = ({
   return (
     <AuthScreen
       bodyClassName="pt-3 gap-5"
-      top={<BackButton onClick={onBack} className="bw-duo-rail-back" />}
+      top={<BackButton onClick={onBack} className="bw-lone-back" />}
       footer={
         <>
           <PillButton variant="ghost" size="sm" icon={<Plus className="w-5 h-5" />} onClick={onCreateBand}>
@@ -99,7 +100,7 @@ export const JoinerNoInvites: React.FC<JoinerNoInvitesProps> = ({
           ))}
         </div>
 
-        <Kicker overline={t('Nothing here yet')} title={t('No invites found')} />
+        <Kicker overline={t('Nothing here yet')} title={t('No invites found')} className={CLOCK_CLEAR_END} />
 
         <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px] break-words">
           {notFoundBefore}

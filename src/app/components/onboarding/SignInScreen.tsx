@@ -21,6 +21,7 @@ import { loadPendingSignup } from '@/lib/pendingSignup';
 import { AcceptTerms } from './AcceptTerms';
 import { quickSignInDeclined } from '@/lib/quickSignInPrompt';
 import { BackButton, FormError, Kicker, OrDivider, PillButton, PillField } from '@/app/components/bw/Form';
+import { CLOCK_CLEAR_END } from './OnboardingChrome';
 import type { BiometricStatus } from '@/lib/services/biometric';
 import { useT } from '@/lib/i18n';
 
@@ -285,12 +286,13 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
     <div className="bw-auth-screen bw-fold-form min-h-[100dvh] bg-background text-foreground flex flex-col">
       <div className="shrink-0" style={{ paddingTop: 'var(--safe-top)' }}>
         <div className="h-14 shrink-0 flex items-center px-4 bw-status-clear">
-          <BackButton onClick={onBack} className="bw-duo-rail-back" />
+          <BackButton onClick={onBack} className="bw-lone-back" />
         </div>
         <motion.div className="flex flex-col gap-5 px-4 pt-4" {...enter}>
-        <Kicker overline={t('Welcome back')} title={t('Sign in')} />
+        <Kicker overline={t('Welcome back')} title={t('Sign in')} className={CLOCK_CLEAR_END} />
 
-        <div className="flex flex-col gap-3">
+        {/* Closed iPhone Duo, upright: the clock block reaches down beside the title, and Google starts under it. */}
+        <div className="flex flex-col gap-3 [[data-bw-posture=closed][data-bw-status-edge=right]_&]:pt-6">
           <PillButton
             variant="white"
             onClick={handleOAuthGoogle}
@@ -313,7 +315,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
         </motion.div>
       </div>
 
-      <div className="flex-1 flex flex-col px-4 pt-5 pb-6">
+      <div className="flex-1 flex flex-col px-4 pt-5 pb-6 [[data-bw-posture=closed][data-bw-status-edge=right]_&]:pb-2">
       {/* With the keyboard up a field comes to rest over the middle: Sign in is under it (keyboardInsets.ts centres it). */}
       <motion.form id="sign-in-form" className="flex flex-col gap-5 [html[data-keyboard=open]_&_input]:scroll-mb-12" onSubmit={handleSubmit} noValidate {...enter}>
         <OrDivider />
