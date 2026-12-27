@@ -113,7 +113,7 @@
       <tr><td><b class="ui">Make my version</b></td><td>Una versione personale, che nessun altro vede. Quando c’è già, la riga dice <b class="ui">Open my version</b> (vedi <a data-ref="my-songs">i miei brani: il tuo repertorio</a>).</td><td>Tutti</td></tr>
       <tr><td><b class="ui">Notes</b></td><td>La nota della band (<b class="ui">Everyone in the band</b>) e quella personale (<b class="ui">Only you</b>), ognuna con il suo pulsante per scriverla. La nota della band la cambiano solo gli admin.</td><td>Tutti</td></tr>
       <tr><td><b class="ui">Files</b></td><td>La registrazione, lo spartito, il video YouTube, Spotify e il link agli accordi, ognuno con il suo pulsante. <b class="ui">Save on this device</b> tiene la registrazione per quando non c’è internet. Gli admin hanno anche <b class="ui">Add a file</b>.</td><td>Tutti quando ci sono file, gli admin sempre</td></tr>
-      <tr><td><b class="ui">More</b></td><td><b class="ui">Play from a point</b>, <b class="ui">Ready for Live</b>, <b class="ui">Open in Ultimate Guitar</b> e, per gli admin, <b class="ui">Copy to my bands</b> e <b class="ui">Delete</b> (si può annullare per 10 secondi). Quando manca qualcosa per il palco, <b class="ui">Ready for Live</b> è tra le prime righe.</td><td>Tutti</td></tr>
+      <tr><td><b class="ui">More</b></td><td><b class="ui">Play from a point</b>, <b class="ui">Ready for Live</b>, <b class="ui">Open in Ultimate Guitar</b> e, per gli admin, <b class="ui">Add to a setlist</b>, <b class="ui">Copy to my bands</b> e <b class="ui">Delete</b> (si può annullare per 10 secondi). Quando manca qualcosa per il palco, <b class="ui">Ready for Live</b> è tra le prime righe.</td><td>Tutti</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Copy to my bands</b> elenca le altre band di cui si è admin. Si copiano testo, accordi, struttura, file, note della band e chi canta cosa; le note personali restano sul brano originale. Una band che ha già il brano lo dice e non si può scegliere.</p>
@@ -211,7 +211,7 @@
   <p>Il testo è semplice testo con pochi segni convenzionali. Lo stesso testo contiene parole e accordi, così un unico brano serve sia al cantante sia ai musicisti.</p>
   <p class="steps-title">I segni</p>
   <ul>
-    <li>Una sezione inizia con una riga di intestazione: <code># Verse 1</code> oppure <code>[Chorus]</code>.</li>
+    <li>Una sezione inizia con una riga di intestazione: <code># Verse 1</code> oppure <code>[Chorus]</code>. Torna il ritornello? Basta <code>[Chorus]</code> da solo, senza righe sotto: la pagina del brano mostra “Again:” e le sue prime parole.</li>
     <li>Una riga vuota separa le strofe.</li>
     <li>L'accordo va tra parentesi quadre subito prima della parola su cui cade: <code>[Am]word</code>. Nella pagina del brano compare sopra quella parola.</li>
     <li>Una riga di soli accordi (un intro, un assolo) si vede come una sola riga compatta di accordi: <code>[A] [D] | [E]&nbsp; x2</code>. Un <code>|</code> disegna una sottile stanghetta di battuta, due spazi lasciano più spazio tra le battute e <code>x2</code> resta come piccola nota.</li>
@@ -344,7 +344,7 @@
   <p class="steps-title">I controlli dell’editor</p>
   <ul>
     <li><b class="ui">Tidy the format</b> compare quando nomi delle sezioni o accordi si possono sistemare; lo fa anche il salvataggio.</li>
-    <li>L’editor avvisa quando gli accordi suonano in una tonalità diversa da quella del brano, con un pulsante per trasportarli, e quali accordi sono sulle parole ma non nella griglia.</li>
+    <li>L’editor avvisa quando gli accordi suonano in una tonalità diversa da quella del brano, con un pulsante per trasportarli, e quali accordi sono sulle parole ma non nella griglia. Se il brano non ha una tonalità e gli accordi sono chiari, chiede, per esempio, “Sounds like G. Use it as the key?”: <b class="ui">Use it</b> la imposta, <b class="ui">Not now</b> la lascia vuota.</li>
   </ul>
   <p><b class="ui">Preview</b> mostra come si leggerà il brano mentre si scrive: al posto dell’editor, o accanto su uno schermo largo. Alla fine toccare <b class="ui">Save</b>: la band riceve una notifica push che gli accordi sono cambiati. La freccia in alto annulla l’ultimo passo.</p>
   <div class="roles">
@@ -662,13 +662,13 @@
   </ol>
   <aside class="note tip">Il brano della band resta invariato per tutti finché l'admin non accetta il suggerimento.</aside>
   <p>Chi canta ogni riga qui si legge soltanto: <b class="ui">To change who sings a line, write it in the message for the admin.</b> Nemmeno registrazioni, pagine dello spartito e colori possono far parte di un suggerimento.</p>
-  <p>Uscendo senza inviare, l'app tiene una bozza su questo dispositivo: <b class="ui">Draft kept. Not sent yet.</b> Ricompare la volta successiva che si suggerisce una modifica a quel brano, con <b class="ui">Discard</b> per buttarla. Se intanto la band ha cambiato il brano, l'app lo dice: inviata così, la versione del membro prende il posto di quella nuova.</p>
+  <p>Uscendo senza inviare, l'app tiene una bozza su questo dispositivo: <b class="ui">Draft kept. Not sent yet.</b> Ricompare la volta successiva che si suggerisce una modifica a quel brano, con <b class="ui">Discard</b> per buttarla. Scartata per sbaglio? <b class="ui">Bring back</b> resta lì finché non si esce dall'editor. Se intanto la band ha cambiato il brano, l'app lo dice: inviata così, la versione del membro prende il posto di quella nuova.</p>
   <p>Si può partire anche da una nota personale: aprirla e toccare <b class="ui">Suggest to the band</b>. La nota viene inviata con la riga a cui si riferiva.</p>
   <p>Testo e griglia arrivano come un solo suggerimento; tonalità, tempo e durata nuovi come un altro; la nota a parte. Gli admin ricevono una push intitolata secondo il tipo: <b class="ui">“Lyrics correction · …”</b>, <b class="ui">“Chords correction · …”</b> o <b class="ui">“Note for the band · …”</b>.</p>
 
   <h3 id="art-my-song-suggestions" data-roles="member">Seguire o ritirare i propri suggerimenti</h3>
   <ol class="steps">
-    <li>Nel Repertoire, su <b class="ui">Songs</b>, il membro tocca <b class="ui">My suggestions</b>; la riga indica quanti sono in attesa dell'admin.</li>
+    <li>Nel Repertoire, su <b class="ui">Songs</b>, il membro tocca <b class="ui">My suggestions</b>; la riga indica quanti sono in attesa dell'admin. Lo dice anche la pagina del brano, con <b class="ui">Your suggestion is waiting</b>: toccandolo si apre il suggerimento.</li>
     <li><b class="ui">Waiting</b> elenca quelli ancora aperti, <b class="ui">Reviewed</b> gli altri con il relativo esito.</li>
     <li>Toccandone uno lo si apre: <b class="ui">Changes</b>, <b class="ui">Before</b> e <b class="ui">After</b> mostrano la differenza; uno già esaminato riporta la motivazione dell'admin, se indicata.</li>
     <li>Per ritirare un suggerimento in attesa si tocca <b class="ui">Withdraw suggestion</b> e si conferma con un secondo <b class="ui">Withdraw suggestion</b>, oppure si sceglie <b class="ui">Keep it</b>. Si torna dov’era, e il suggerimento resta in <b class="ui">Reviewed</b> come <b class="ui">Withdrawn</b>.</li>
@@ -703,8 +703,9 @@
   </table>
   <ul>
     <li>Il membro riceve una push con l'esito e la motivazione.</li>
-    <li>Se il brano è cambiato dopo il suggerimento, la schermata avvisa che il confronto è con la versione attuale. Se qualcuno ha salvato il brano dopo l'apertura del suggerimento, accettando una modifica al testo o agli accordi non si accetta niente: <b class="ui">The song changed meanwhile</b> mostra le due versioni. Toccare <b class="ui">Keep it</b> (il suggerimento resta in attesa) o <b class="ui">Use the suggestion</b> (<b class="ui">Use your version</b> se si stava accettando con modifiche).</li>
+    <li>Se il brano è cambiato dopo il suggerimento, la schermata avvisa che il confronto è con la versione attuale. Se qualcuno ha salvato il brano dopo l'apertura del suggerimento, accettando una modifica al testo o agli accordi non si accetta niente: <b class="ui">The song changed meanwhile</b> mostra le due versioni. Toccare <b class="ui">Keep it</b> (il suggerimento resta in attesa) o <b class="ui">Use the suggestion</b> (<b class="ui">Use your version</b> se si stava accettando con modifiche). Se la band ha cambiato la griglia dopo l’invio del suggerimento, <b class="ui">Accept</b> apre prima <b class="ui">The band’s chart changed</b>, con la stessa scelta: usando il suggerimento si sostituisce tutta la griglia.</li>
     <li>Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, e <b class="ui">Accept</b> li imposta sul brano. Per un nuovo tempo su un brano con una mappa del tempo o una registrazione, il pulsante è <b class="ui">Apply in Song info</b> e la riga sopra dice perché: apre <b class="ui">Song info</b> con i nuovi valori, da controllare, e salvando lì il suggerimento è accettato.</li>
+    <li>Le righe già a tempo tengono il loro tempo quando si accettano parole nuove; se qualcuna va toccata di nuovo, l'app dice quali, da rifare in <b class="ui">Tempo &amp; track</b>. Chi canta ogni riga resta come l'ha la band. Con la versione di un brano fatta da un membro, una riga cambiata può perdere chi la canta: la schermata lo dice prima di accettare.</li>
     <li>Un suggerimento che include una griglia sostituisce anche quella del brano.</li>
     <li>I suggerimenti esaminati restano su <b class="ui">Reviewed</b>. Un elenco lungo mostra prima i più recenti: <b class="ui">Load older suggestions</b>, in fondo, carica gli altri.</li>
     <li>Mentre l'elenco si carica, lo dice. Se non si carica, dice “Couldn’t load the suggestions” con <b class="ui">Try again</b>, mai che non c'è nulla da esaminare.</li>
@@ -719,7 +720,7 @@
     <li>Nel Repertoire l'admin tocca <b class="ui">Setlists</b> e poi <b class="ui">New setlist</b>. Se non ci sono ancora scalette c'è anche <b class="ui">Create first setlist</b>.</li>
     <li>Inserisce un <b class="ui">Setlist name *</b>, ad esempio Jazz night 1st set, e tocca <b class="ui">Create setlist</b>.</li>
     <li>La nuova scaletta si apre, con la scelta dei brani in cima.</li>
-    <li>Cercare, o toccare un chip di genere per filtrare, spuntare i brani e toccare <b class="ui">Add</b>. Per aggiungerne altri più tardi, aprire la scaletta, toccare <b class="ui">Edit</b>, poi <b class="ui">Add songs</b>.</li>
+    <li>Cercare, o toccare un chip di genere per filtrare, spuntare i brani e toccare <b class="ui">Add</b>. Per aggiungerne altri più tardi, aprire la scaletta, toccare <b class="ui">Edit</b>, poi <b class="ui">Add songs</b>. Per un solo brano, la via breve è dalla sua pagina: <b class="ui">Options</b>, <b class="ui">More</b>, <b class="ui">Add to a setlist</b>. Va in fondo all’ultimo set.</li>
     <li>Per un secondo set tocca <b class="ui">New set</b>: nasce il Set 2 e <b class="ui">Add songs</b> si apre per quel set. Da lì ogni set ha il suo <b class="ui">Add songs to Set …</b> sotto i brani.</li>
     <li>Per spostare un brano dentro il suo set, tenerlo premuto e trascinarlo; per spostarlo in un altro set toccare ⇄ sulla sua riga e scegliere il set; la X sulla riga lo rimuove.</li>
     <li>Se vuole, cambia il <b class="ui">Setlist name</b> in alto.</li>

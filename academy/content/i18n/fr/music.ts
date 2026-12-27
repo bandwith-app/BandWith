@@ -198,7 +198,7 @@ const music: AreaText = {
             ["**Créer ma version**", "Ta propre version, toi seul la vois. Quand tu l’as, la ligne dit **Ouvrir ma version** (voir [[my-songs]]).", "Tout le monde"],
             ["**Notes**", "La note du groupe (**Tout le groupe**) et la tienne (**Toi seulement**), chacune avec son bouton pour l’écrire. Seuls les admins changent la note du groupe.", "Tout le monde"],
             ["**Fichiers**", "L’enregistrement, la partition, la vidéo YouTube, Spotify et le lien des accords, chacun avec son bouton. **Garder sur l’appareil** garde l’enregistrement pour quand il n’y a pas d’internet. Les admins ont aussi **Ajouter un fichier**.", "Tout le monde quand il y a des fichiers, les admins toujours"],
-            ["**Plus**", "**Jouer à partir d’un point**, **Prêt pour Live**, **Ouvrir dans Ultimate Guitar** et, pour les admins, **Copier dans mes groupes** et **Supprimer** (tu as 10 secondes pour annuler). Quand il manque quelque chose pour la scène, **Prêt pour Live** passe dans les premières lignes.", "Tout le monde"],
+            ["**Plus**", "**Jouer à partir d’un point**, **Prêt pour Live**, **Ouvrir dans Ultimate Guitar** et, pour les admins, **Ajouter à une setlist**, **Copier dans mes groupes** et **Supprimer** (tu as 10 secondes pour annuler). Quand il manque quelque chose pour la scène, **Prêt pour Live** passe dans les premières lignes.", "Tout le monde"],
           ],
         },
         { type: "p", text: "**Copier dans mes groupes** liste les autres groupes où tu es admin. Paroles, accords, structure, fichiers, notes du groupe et qui chante quoi sont copiés ; tes notes restent sur le morceau d’origine. Un groupe qui a déjà le morceau le dit et ne peut pas être choisi." },
@@ -370,7 +370,7 @@ const music: AreaText = {
           type: "list",
           title: "Les repères",
           items: [
-            "Une section commence par une ligne de titre : `# Verse 1` ou `[Chorus]`.",
+            "Une section commence par une ligne de titre : `# Verse 1` ou `[Chorus]`. Le refrain revient ? `[Chorus]` seul, sans lignes en dessous, suffit : la page du morceau affiche « À nouveau : » et ses premiers mots.",
             "Une ligne vide sépare les strophes.",
             "Un accord se met entre crochets juste avant le mot sur lequel il tombe : `[Am]word`. Sur la page du morceau, il s’affiche au-dessus de ce mot.",
             "Une ligne d’accords seuls (une intro, un solo) s’affiche comme une seule rangée compacte d’accords : `[A] [D] | [E]  x2`. Un `|` trace une fine barre de mesure, deux espaces laissent un écart plus large entre les mesures et `x2` reste une petite note.",
@@ -624,7 +624,7 @@ const music: AreaText = {
           title: "Ce que l’éditeur vérifie",
           items: [
             "**Mettre au format** s’affiche quand les noms de section ou les accords peuvent être remis au propre ; enregistrer le fait aussi.",
-            "L’éditeur signale quand les accords sonnent dans une autre tonalité que celle du morceau, avec un bouton pour les transposer, et quels accords sont sur les paroles mais pas dans la grille.",
+            "L’éditeur signale quand les accords sonnent dans une autre tonalité que celle du morceau, avec un bouton pour les transposer, et quels accords sont sur les paroles mais pas dans la grille. Si le morceau n’a pas de tonalité et que les accords sont clairs, il demande, par exemple, « On dirait G. L’utiliser comme tonalité ? » : **L’utiliser** la règle, **Pas maintenant** la laisse vide.",
           ],
         },
         { type: "p", text: "**Aperçu** montre comment le morceau se lira pendant que tu écris : à la place de l’éditeur, ou à côté sur un écran large. Touche **Enregistrer** quand tu as fini : le groupe reçoit une notification push indiquant que les accords ont changé. La flèche en haut annule la dernière étape." },
@@ -1213,7 +1213,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Si tu sors sans envoyer, l’app garde un brouillon sur cet appareil : « Brouillon conservé. Pas encore envoyé. » Il revient la prochaine fois que tu suggères une modification de ce morceau, avec **Abandonner** pour le jeter. Si le groupe a changé le morceau entre-temps, l’app le dit : envoyée comme ça, ta version prend la place de la nouvelle.",
+          text: "Si tu sors sans envoyer, l’app garde un brouillon sur cet appareil : « Brouillon conservé. Pas encore envoyé. » Il revient la prochaine fois que tu suggères une modification de ce morceau, avec **Abandonner** pour le jeter. Abandonné par erreur ? **Remettre** reste là tant que tu ne quittes pas l’éditeur. Si le groupe a changé le morceau entre-temps, l’app le dit : envoyée comme ça, ta version prend la place de la nouvelle.",
         },
         {
           type: "p",
@@ -1237,7 +1237,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, sur **Morceaux**, touche **Mes suggestions**. Sa ligne indique combien attendent l’admin.",
+            "Dans le Répertoire, sur **Morceaux**, touche **Mes suggestions**. Sa ligne indique combien attendent l’admin. La page du morceau le dit aussi, avec **Ta suggestion est en attente** : touche-le pour ouvrir la suggestion.",
             "**En attente** liste celles encore ouvertes ; **Examinées** liste les autres avec leur résultat.",
             "Touche-en une pour la voir. **Modifications**, **Avant** et **Après** montrent la différence ; une suggestion examinée affiche le motif de l’admin s’il en a donné un.",
             "Pour retirer une suggestion en attente, touche **Retirer la suggestion**, puis de nouveau **Retirer la suggestion** pour confirmer, ou **La garder**. Tu reviens où tu étais, et elle reste dans **Examinées** comme **Retirée**.",
@@ -1292,8 +1292,9 @@ const music: AreaText = {
           type: "list",
           items: [
             "Le membre reçoit un push avec le résultat et ton motif.",
-            "Si le morceau a changé depuis la suggestion, l’écran prévient que tu compares avec sa version actuelle. Si quelqu’un a enregistré le morceau après que tu as ouvert la suggestion, accepter un changement des paroles ou des accords n’accepte rien : **Le morceau a changé entre-temps** montre les deux versions. Touche **Le garder** (la suggestion reste en attente) ou **Utiliser la suggestion** (**Utiliser ta version** si tu acceptais avec des modifications).",
+            "Si le morceau a changé depuis la suggestion, l’écran prévient que tu compares avec sa version actuelle. Si quelqu’un a enregistré le morceau après que tu as ouvert la suggestion, accepter un changement des paroles ou des accords n’accepte rien : **Le morceau a changé entre-temps** montre les deux versions. Touche **Le garder** (la suggestion reste en attente) ou **Utiliser la suggestion** (**Utiliser ta version** si tu acceptais avec des modifications). Si le groupe a changé la grille après l’envoi de la suggestion, **Accepter** ouvre d’abord **La grille du groupe a changé**, avec le même choix : utiliser la suggestion remplace toute la grille.",
             "Une note pour le groupe est ajoutée aux notes du morceau. Une nouvelle tonalité, un nouveau tempo ou une nouvelle durée affiche ses valeurs, et **Accepter** les met sur le morceau. Pour un nouveau tempo sur un morceau avec une carte de tempo ou un enregistrement, le bouton est **Appliquer dans Infos du morceau** et la ligne au-dessus dit pourquoi : il ouvre **Infos du morceau** avec les nouvelles valeurs, à vérifier, et enregistrer là l’accepte.",
+            "Les lignes calées gardent leur temps quand tu acceptes de nouvelles paroles ; si certaines sont à retaper, l’app dit lesquelles, à refaire dans **Tempo et bande-son**. Qui chante chaque ligne reste comme dans le groupe. Avec la version d’un morceau faite par un membre, une ligne modifiée peut perdre qui la chante : l’écran le dit avant que tu acceptes.",
             "Une suggestion qui contient une grille d’accords remplace aussi la grille du morceau.",
             "Les suggestions examinées restent sous **Examinées**. Une longue liste affiche d’abord les plus récentes : touche **Charger les suggestions plus anciennes** en bas pour voir les autres.",
             "Pendant le chargement, la liste l’indique. Si elle ne se charge pas, elle affiche « Impossible de charger les suggestions » avec **Réessayer**, jamais qu’il n’y a rien à examiner.",
@@ -1325,7 +1326,7 @@ const music: AreaText = {
             "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist**. Sans aucune setlist, tu peux aussi toucher **Créer une setlist**.",
             "Saisis un **Nom de la setlist \\***, par exemple Soirée jazz 1er set, et touche **Créer la setlist**.",
             "La nouvelle setlist s’ouvre, avec le choix des morceaux par-dessus.",
-            "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter**. Pour en ajouter plus tard, ouvre la setlist, touche **Modifier**, puis **Ajouter morceaux**.",
+            "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter**. Pour en ajouter plus tard, ouvre la setlist, touche **Modifier**, puis **Ajouter morceaux**. Pour un seul morceau, le plus court est sur sa page : **Options**, **Plus**, **Ajouter à une setlist**. Il va à la fin du dernier set.",
             "Pour un deuxième set, touche **Nouveau set** : le Set 2 est créé et **Ajouter morceaux** s’ouvre pour lui. Chaque set a ensuite son propre **Ajouter des morceaux au Set …** sous ses morceaux.",
             "Pour déplacer un morceau, appuie longuement dessus et fais-le glisser dans son set. Pour le passer dans un autre set, touche :move: sur sa ligne et choisis le set. Touche le X d’une ligne pour la retirer.",
             "Change le **Nom de la setlist** en haut si tu veux.",

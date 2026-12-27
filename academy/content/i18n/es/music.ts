@@ -193,7 +193,7 @@ const music: AreaText = {
             ["**Crear mi versión**", "Tu propia versión, solo la ves tú. Cuando ya está, la fila dice **Abrir mi versión** (consulta [[my-songs]]).", "Todos"],
             ["**Notas**", "La nota de la banda (**Toda la banda**) y la tuya (**Solo tú**), cada una con su botón para escribirla. La nota de la banda solo la cambian los admins.", "Todos"],
             ["**Archivos**", "La grabación, la partitura, el vídeo de YouTube, Spotify y el enlace de acordes, cada uno con su botón. **Guardar en el dispositivo** guarda la grabación para cuando no haya internet. Los admins también tienen **Añadir un archivo**.", "Todos cuando hay archivos, los admins siempre"],
-            ["**Más**", "**Tocar desde un punto**, **Lista para Live**, **Abrir en Ultimate Guitar** y, para los admins, **Copiar a mis bandas** y **Eliminar** (puedes deshacer durante 10 segundos). Cuando falta algo para el escenario, **Lista para Live** está entre las primeras filas.", "Todos"],
+            ["**Más**", "**Tocar desde un punto**, **Lista para Live**, **Abrir en Ultimate Guitar** y, para los admins, **Añadir a una setlist**, **Copiar a mis bandas** y **Eliminar** (puedes deshacer durante 10 segundos). Cuando falta algo para el escenario, **Lista para Live** está entre las primeras filas.", "Todos"],
           ],
         },
         { type: "p", text: "**Copiar a mis bandas** muestra las otras bandas donde eres admin. Se copian letra, acordes, estructura, archivos, notas de la banda y quién canta qué; tus notas se quedan en la canción original. Una banda que ya tiene la canción lo dice y no se puede elegir." },
@@ -365,7 +365,7 @@ const music: AreaText = {
           type: "list",
           title: "Las marcas",
           items: [
-            "Una sección empieza con una línea de título: `# Verse 1` o `[Chorus]`.",
+            "Una sección empieza con una línea de título: `# Verse 1` o `[Chorus]`. ¿Vuelve el estribillo? Basta con `[Chorus]` solo, sin líneas debajo: la página de la canción muestra «Otra vez:» y sus primeras palabras.",
             "Una línea en blanco separa las estrofas.",
             "Un acorde va entre corchetes justo antes de la palabra en la que cae: `[Am]word`. En la página de la canción se muestra encima de esa palabra.",
             "Una línea solo de acordes (una intro, un solo) se ve como una única fila compacta de acordes: `[A] [D] | [E]  x2`. Una `|` dibuja una fina barra de compás, dos espacios dejan más hueco entre compases y `x2` queda como una pequeña nota.",
@@ -612,7 +612,7 @@ const music: AreaText = {
           title: "Lo que comprueba el editor",
           items: [
             "**Ordenar el formato** aparece cuando los nombres de sección o los acordes se pueden ordenar; guardar también lo hace.",
-            "El editor avisa cuando los acordes suenan en otro tono que el de la canción, con un botón para transportarlos, y qué acordes están sobre la letra pero no en el cuadro.",
+            "El editor avisa cuando los acordes suenan en otro tono que el de la canción, con un botón para transportarlos, y qué acordes están sobre la letra pero no en el cuadro. Si la canción no tiene tono y los acordes son claros, pregunta, por ejemplo, «Suena en G. ¿La usas como tonalidad?»: **Usarla** lo pone, **Ahora no** lo deja vacío.",
           ],
         },
         { type: "p", text: "**Vista previa** muestra cómo se leerá la canción mientras escribes: en el lugar del editor, o a su lado en una pantalla ancha. Toca **Guardar** cuando termines: la banda recibe un aviso push de que los acordes han cambiado. La flecha de arriba deshace el último paso." },
@@ -1185,7 +1185,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Si sales sin enviar, la app guarda un borrador en este dispositivo: «Borrador conservado. Aún no enviado.» Vuelve la próxima vez que sugieras un cambio a esa canción, con **Descartar** para tirarlo. Si la banda ha cambiado la canción desde entonces, la app lo dice: enviada así, tu versión ocupa el lugar de la nueva.",
+          text: "Si sales sin enviar, la app guarda un borrador en este dispositivo: «Borrador conservado. Aún no enviado.» Vuelve la próxima vez que sugieras un cambio a esa canción, con **Descartar** para tirarlo. ¿Descartado por error? **Recuperar** está ahí hasta que salgas del editor. Si la banda ha cambiado la canción desde entonces, la app lo dice: enviada así, tu versión ocupa el lugar de la nueva.",
         },
         {
           type: "p",
@@ -1209,7 +1209,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, en **Canciones**, toca **Mis sugerencias**. Su línea indica cuántas esperan al admin.",
+            "En el Repertorio, en **Canciones**, toca **Mis sugerencias**. Su línea indica cuántas esperan al admin. También lo dice la página de la canción, con **Tu sugerencia está pendiente**: tócalo para abrir la sugerencia.",
             "**Pendientes** muestra las que siguen abiertas; **Revisadas** muestra el resto con su resultado.",
             "Toca una para verla. **Cambios**, **Antes** y **Después** muestran la diferencia; una revisada muestra el motivo del admin si lo ha dado.",
             "Para retirar una sugerencia pendiente, toca **Retirar la sugerencia** y luego otra vez **Retirar la sugerencia** para confirmar, o **Mantener**. Vuelves a donde estabas, y la sugerencia queda en **Revisadas** como **Retirada**.",
@@ -1260,8 +1260,9 @@ const music: AreaText = {
           type: "list",
           items: [
             "El miembro recibe una push con el resultado y tu motivo.",
-            "Si la canción ha cambiado después de la sugerencia, la pantalla avisa de que estás comparando con su versión actual. Si alguien guardó la canción después de que abrieras la sugerencia, al aceptar un cambio en la letra o los acordes no se acepta nada: **La canción cambió mientras tanto** muestra las dos versiones. Toca **Mantener** (la sugerencia sigue en espera) o **Usar la sugerencia** (**Usar tu versión** si estabas aceptando con cambios).",
+            "Si la canción ha cambiado después de la sugerencia, la pantalla avisa de que estás comparando con su versión actual. Si alguien guardó la canción después de que abrieras la sugerencia, al aceptar un cambio en la letra o los acordes no se acepta nada: **La canción cambió mientras tanto** muestra las dos versiones. Toca **Mantener** (la sugerencia sigue en espera) o **Usar la sugerencia** (**Usar tu versión** si estabas aceptando con cambios). Si la banda cambió el cuadro después de enviarse la sugerencia, **Aceptar** abre antes **El cuadro de la banda cambió**, con la misma elección: usar la sugerencia sustituye todo el cuadro.",
             "Una nota para la banda se añade a las notas de la canción. Un tono, tempo o duración nuevos muestran sus valores, y **Aceptar** los pone en la canción. Para un tempo nuevo en una canción con mapa de tempo o grabación, el botón es **Aplicar en Información de la canción** y la línea de arriba dice por qué: abre **Información de la canción** con los valores nuevos, para revisarlos, y al guardar allí se acepta.",
+            "Las líneas con tiempo lo conservan cuando aceptas palabras nuevas; si alguna hay que volver a tocarla, la app dice cuáles, para hacerlo en **Tempo y pista**. Quién canta cada línea sigue como lo tiene la banda. Con la versión de una canción hecha por un miembro, una línea cambiada puede perder a quien la canta: la pantalla lo dice antes de aceptar.",
             "Una sugerencia que incluye un cifrado también sustituye el cifrado de la canción.",
             "Las sugerencias revisadas se quedan en **Revisadas**. Una lista larga muestra primero las más recientes: toca **Cargar sugerencias anteriores** al final para ver el resto.",
             "Mientras la lista se carga, lo dice. Si no se puede cargar, dice «No se pudieron cargar las sugerencias» con **Reintentar**, nunca que no hay nada que revisar.",
@@ -1291,7 +1292,7 @@ const music: AreaText = {
             "En el Repertorio, toca **Setlists** y luego **Nueva setlist**. Si aún no hay setlists, también puedes tocar **Crear primera setlist**.",
             "Escribe un **Nombre de la setlist \\***, por ejemplo Noche de jazz 1.er set, y toca **Crear setlist**.",
             "La nueva setlist se abre, con el selector de canciones delante.",
-            "Busca, o toca la etiqueta de un género para filtrar, marca las canciones y toca **Añadir**. Para añadir más después, abre la setlist, toca **Editar** y luego **Añadir canciones**.",
+            "Busca, o toca la etiqueta de un género para filtrar, marca las canciones y toca **Añadir**. Para añadir más después, abre la setlist, toca **Editar** y luego **Añadir canciones**. Para una sola canción, el camino corto está en su página: **Opciones**, **Más**, **Añadir a una setlist**. Va al final del último set.",
             "Para un segundo set, toca **Nuevo set**: se crea el Set 2 y se abre **Añadir canciones** para él. A partir de ahí cada set tiene su propio **Añadir canciones al Set …** debajo de sus canciones.",
             "Para mover una canción, mantenla pulsada y arrástrala dentro de su set. Para pasarla a otro set, toca :move: en su fila y elige el set. Toca la X de una fila para quitarla.",
             "Si quieres, cambia el **Nombre de la setlist** arriba.",

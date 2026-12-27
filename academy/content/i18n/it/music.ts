@@ -198,7 +198,7 @@ const music: AreaText = {
             ["**Crea la mia versione**", "La tua versione, la vedi solo tu. Quando c’è già, la riga dice **Apri la mia versione** (vedi [[my-songs]]).", "Tutti"],
             ["**Note**", "La nota della band (**Tutta la band**) e la tua (**Solo tu**), ognuna con il suo pulsante per scriverla. La nota della band la cambiano solo gli admin.", "Tutti"],
             ["**File**", "La registrazione, lo spartito, il video YouTube, Spotify e il link agli accordi, ognuno con il suo pulsante. **Salva sul dispositivo** tiene la registrazione per quando non c’è internet. Gli admin hanno anche **Aggiungi un file**.", "Tutti quando ci sono file, gli admin sempre"],
-            ["**Altro**", "**Suona da un punto**, **Pronto per Live**, **Apri in Ultimate Guitar** e, per gli admin, **Copia nelle mie band** e **Elimina** (hai 10 secondi per annullare). Quando manca qualcosa per il palco, **Pronto per Live** è tra le prime righe.", "Tutti"],
+            ["**Altro**", "**Suona da un punto**, **Pronto per Live**, **Apri in Ultimate Guitar** e, per gli admin, **Aggiungi a una scaletta**, **Copia nelle mie band** e **Elimina** (hai 10 secondi per annullare). Quando manca qualcosa per il palco, **Pronto per Live** è tra le prime righe.", "Tutti"],
           ],
         },
         { type: "p", text: "**Copia nelle mie band** elenca le altre band dove sei admin. Si copiano testo, accordi, struttura, file, note della band e chi canta cosa; le tue note restano sul brano originale. Una band che ha già il brano lo dice e non si può scegliere." },
@@ -370,7 +370,7 @@ const music: AreaText = {
           type: "list",
           title: "I segni",
           items: [
-            "Una sezione inizia con una riga di titolo: `# Verse 1` o `[Chorus]`.",
+            "Una sezione inizia con una riga di titolo: `# Verse 1` o `[Chorus]`. Torna il ritornello? Basta `[Chorus]` da solo, senza righe sotto: la pagina del brano mostra “Di nuovo:” e le sue prime parole.",
             "Una riga vuota separa le strofe.",
             "Un accordo va tra parentesi quadre subito prima della parola su cui cade: `[Am]word`. Nella pagina del brano compare sopra quella parola.",
             "Una riga di soli accordi (un intro, un assolo) si vede come una sola riga compatta di accordi: `[A] [D] | [E]  x2`. Un `|` disegna una sottile stanghetta di battuta, due spazi lasciano più spazio tra le battute e `x2` resta come piccola nota.",
@@ -624,7 +624,7 @@ const music: AreaText = {
           title: "I controlli dell’editor",
           items: [
             "**Sistema il formato** compare quando nomi delle sezioni o accordi si possono sistemare; lo fa anche il salvataggio.",
-            "L’editor avvisa quando gli accordi suonano in una tonalità diversa da quella del brano, con un pulsante per trasportarli, e quali accordi sono sulle parole ma non nella griglia.",
+            "L’editor avvisa quando gli accordi suonano in una tonalità diversa da quella del brano, con un pulsante per trasportarli, e quali accordi sono sulle parole ma non nella griglia. Se il brano non ha una tonalità e gli accordi sono chiari, chiede, per esempio, “Sembra in G. La usi come tonalità?”: **Usala** la imposta, **Non ora** la lascia vuota.",
           ],
         },
         { type: "p", text: "**Anteprima** mostra come si leggerà il brano mentre scrivi: al posto dell’editor, o accanto su uno schermo largo. Tocca **Salva** quando hai finito: la band riceve una notifica push che gli accordi sono cambiati. La freccia in alto annulla l’ultimo passo." },
@@ -1213,7 +1213,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se esci senza inviare, l’app tiene una bozza su questo dispositivo: “Bozza conservata. Non ancora inviata.” La ritrovi la prossima volta che suggerisci una modifica a quel brano, con **Scarta** per buttarla. Se intanto la band ha cambiato il brano, l’app lo dice: inviata così, la tua versione prende il posto di quella nuova.",
+          text: "Se esci senza inviare, l’app tiene una bozza su questo dispositivo: “Bozza conservata. Non ancora inviata.” La ritrovi la prossima volta che suggerisci una modifica a quel brano, con **Scarta** per buttarla. Scartata per sbaglio? **Rimetti** resta lì finché non esci dall’editor. Se intanto la band ha cambiato il brano, l’app lo dice: inviata così, la tua versione prende il posto di quella nuova.",
         },
         {
           type: "p",
@@ -1237,7 +1237,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **I miei suggerimenti**. La sua riga dice quanti aspettano l’admin.",
+            "Nel Repertorio, su **Brani**, tocca **I miei suggerimenti**. La sua riga dice quanti aspettano l’admin. Lo dice anche la pagina del brano, con **Il tuo suggerimento è in attesa**: toccalo per aprire il suggerimento.",
             "**In attesa** elenca quelli ancora aperti; **Rivisti** elenca gli altri con il loro esito.",
             "Toccane uno per vederlo. **Modifiche**, **Prima** e **Dopo** mostrano la differenza; uno già rivisto mostra il motivo dell’admin, se l’ha scritto.",
             "Per ritirare un suggerimento in attesa, tocca **Ritira il suggerimento**, poi di nuovo **Ritira il suggerimento** per confermare, oppure **Tienilo**. Torni dov’eri, e il suggerimento resta in **Rivisti** come **Ritirato**.",
@@ -1292,8 +1292,9 @@ const music: AreaText = {
           type: "list",
           items: [
             "Il membro riceve una push con l’esito e il tuo motivo.",
-            "Se il brano è cambiato dopo il suggerimento, la schermata avvisa che stai confrontando con la sua versione attuale. Se qualcuno ha salvato il brano dopo che hai aperto il suggerimento, accettando una modifica al testo o agli accordi non si accetta niente: **Il brano è cambiato nel frattempo** mostra le due versioni. Tocca **Tienilo** (il suggerimento resta in attesa) o **Usa il suggerimento** (**Usa la tua versione** se stavi accettando con modifiche).",
+            "Se il brano è cambiato dopo il suggerimento, la schermata avvisa che stai confrontando con la sua versione attuale. Se qualcuno ha salvato il brano dopo che hai aperto il suggerimento, accettando una modifica al testo o agli accordi non si accetta niente: **Il brano è cambiato nel frattempo** mostra le due versioni. Tocca **Tienilo** (il suggerimento resta in attesa) o **Usa il suggerimento** (**Usa la tua versione** se stavi accettando con modifiche). Se la band ha cambiato la griglia dopo l’invio del suggerimento, **Accetta** apre prima **La griglia della band è cambiata**, con la stessa scelta: usando il suggerimento si sostituisce tutta la griglia.",
             "Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, e **Accetta** li imposta sul brano. Per un nuovo tempo su un brano con una mappa del tempo o una registrazione, il pulsante è **Applica in Info sul brano** e la riga sopra dice perché: apre **Info sul brano** con i nuovi valori, da controllare, e salvando lì il suggerimento è accettato.",
+            "Le righe già a tempo tengono il loro tempo quando accetti parole nuove; se qualcuna va toccata di nuovo, l’app dice quali, da rifare in **Tempo e base**. Chi canta ogni riga resta come l’ha la band. Con la versione di un brano fatta da un membro, una riga cambiata può perdere chi la canta: la schermata lo dice prima di accettare.",
             "Un suggerimento che contiene una griglia sostituisce anche quella del brano.",
             "I suggerimenti rivisti restano in **Rivisti**. Un elenco lungo mostra prima i più recenti: tocca **Carica suggerimenti precedenti** in fondo per vedere gli altri.",
             "Mentre l’elenco si carica, lo dice. Se non si carica, dice “Impossibile caricare i suggerimenti” con **Riprova**, mai che non c’è nulla da rivedere.",
@@ -1325,7 +1326,7 @@ const music: AreaText = {
             "Nel Repertorio, tocca **Scalette**, poi **Nuova scaletta**. Se non hai ancora scalette, puoi anche toccare **Crea la prima scaletta**.",
             "Scrivi un **Nome scaletta \\***, per esempio Serata jazz primo set, e tocca **Crea scaletta**.",
             "La nuova scaletta si apre, con la scelta dei brani in primo piano.",
-            "Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi**. Per aggiungerne altri dopo, apri la scaletta, tocca **Modifica**, poi **Aggiungi brani**.",
+            "Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi**. Per aggiungerne altri dopo, apri la scaletta, tocca **Modifica**, poi **Aggiungi brani**. Per un solo brano, la via breve è dalla sua pagina: **Opzioni**, **Altro**, **Aggiungi a una scaletta**. Va in fondo all’ultimo set.",
             "Per un secondo set, tocca **Nuovo set**: viene creato il Set 2 e si apre **Aggiungi brani** per quel set. Da lì ogni set ha il suo **Aggiungi brani al Set …** sotto i suoi brani.",
             "Per spostare un brano, tienilo premuto e trascinalo all’interno del suo set. Per spostarlo in un altro set, tocca :move: sulla sua riga e scegli il set. Tocca la X su una riga per toglierlo.",
             "Se vuoi, cambia il **Nome scaletta** in alto.",

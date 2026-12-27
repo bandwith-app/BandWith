@@ -208,7 +208,7 @@ const music: AreaModule = {
             ["**Make my version**", "Your own version, only you see it. Once you have it, the row reads **Open my version** (see [[my-songs]]).", "Everyone"],
             ["**Notes**", "The band's note (**Everyone in the band**) and yours (**Only you**), each with its button to write it. Only admins change the band's note.", "Everyone"],
             ["**Files**", "The recording, the score, the YouTube video, Spotify and the chords link, each with its button. **Save on this device** keeps the recording for when there is no internet. Admins also have **Add a file**.", "Everyone when there are files, admins always"],
-            ["**More**", "**Play from a point**, **Ready for Live**, **Open in Ultimate Guitar** and, for admins, **Copy to my bands** and **Delete** (you can undo for 10 seconds). When something is missing for the stage, **Ready for Live** is one of the first rows instead.", "Everyone"],
+            ["**More**", "**Play from a point**, **Ready for Live**, **Open in Ultimate Guitar** and, for admins, **Add to a setlist**, **Copy to my bands** and **Delete** (you can undo for 10 seconds). When something is missing for the stage, **Ready for Live** is one of the first rows instead.", "Everyone"],
           ],
         },
         { type: "p", text: "**Copy to my bands** lists the other bands where you are an admin. Lyrics, chords, structure, files, the band's notes and who sings what are copied; your own notes stay on the original song. A band that already has the song says so and can't be picked." },
@@ -380,7 +380,7 @@ const music: AreaModule = {
           type: "list",
           title: "The marks",
           items: [
-            "A section starts with a heading line: `# Verse 1` or `[Chorus]`.",
+            "A section starts with a heading line: `# Verse 1` or `[Chorus]`. Coming back to the chorus? `[Chorus]` alone, with no lines under it, is enough: the song’s page shows “Again:” and its first words.",
             "A blank line separates stanzas.",
             "A chord goes in brackets right before the word it falls on: `[Am]word`. On the song's page it shows above that word.",
             "A line of chords only (an intro, a solo) shows as one compact row of chords: `[A] [D] | [E]  x2`. A `|` draws a thin bar line, two spaces leave a wider gap between bars, and `x2` stays as a small note.",
@@ -634,7 +634,7 @@ const music: AreaModule = {
           title: "Checks the editor makes",
           items: [
             "**Tidy the format** shows when section names or chords can be tidied up; saving does it too.",
-            "The editor says when the chords sound in another key than the song's, with a button to transpose them, and which chords are on the words but not in the chart.",
+            "The editor says when the chords sound in another key than the song's, with a button to transpose them, and which chords are on the words but not in the chart. If the song has no key and the chords are clear, it asks, for example “Sounds like G. Use it as the key?”: **Use it** sets it, **Not now** leaves it empty.",
           ],
         },
         { type: "p", text: "**Preview** shows how the song will read while you write: in the editor’s place, or beside it on a wide screen. Tap **Save** when you are done: the band gets a push that the chords changed. The arrow at the top undoes the last step." },
@@ -1218,7 +1218,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "Leave without sending and the app keeps a draft on this device: “Draft kept. Not sent yet.” It is back the next time you suggest a change to that song, with **Discard** to throw it away. If the band changed the song since, the app says so: sent like this, your version takes the place of the new one.",
+          text: "Leave without sending and the app keeps a draft on this device: “Draft kept. Not sent yet.” It is back the next time you suggest a change to that song, with **Discard** to throw it away. Discarded by mistake? **Bring back** is there until you leave the editor. If the band changed the song since, the app says so: sent like this, your version takes the place of the new one.",
         },
         {
           type: "p",
@@ -1242,7 +1242,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, on **Songs**, tap **My suggestions**. Its line says how many wait for the admin.",
+            "In the Repertoire, on **Songs**, tap **My suggestions**. Its line says how many wait for the admin. The song’s page shows it too, with **Your suggestion is waiting**: tap it to open the suggestion.",
             "**Waiting** lists the ones still open; **Reviewed** lists the rest with their outcome.",
             "Tap one to see it. **Changes**, **Before** and **After** show the difference; a reviewed one shows the admin's reason if they gave one.",
             "To take a waiting suggestion back, tap **Withdraw suggestion**, then **Withdraw suggestion** again to confirm, or **Keep it**. You are back where you were, and it stays under **Reviewed** as **Withdrawn**.",
@@ -1297,8 +1297,9 @@ const music: AreaModule = {
           type: "list",
           items: [
             "The member gets a push with the outcome and your reason.",
-            "If the song changed after the suggestion, the screen warns that you are comparing with its current version. If someone saved the song after you opened the suggestion, accepting a change to the lyrics or chords accepts nothing: **The song changed meanwhile** shows both versions. Tap **Keep it** (the suggestion stays waiting) or **Use the suggestion** (**Use your version** when you were accepting with changes).",
+            "If the song changed after the suggestion, the screen warns that you are comparing with its current version. If someone saved the song after you opened the suggestion, accepting a change to the lyrics or chords accepts nothing: **The song changed meanwhile** shows both versions. Tap **Keep it** (the suggestion stays waiting) or **Use the suggestion** (**Use your version** when you were accepting with changes). If the band changed the chart after the suggestion was sent, **Accept** opens **The band’s chart changed** first, with the same choice: using the suggestion replaces the whole chart.",
             "A note for the band is added to the song's notes. A new key, tempo or length shows its values, and **Accept** sets them on the song. For a new tempo on a song with a tempo map or a recording, the button is **Apply in Song info** and the line above it says why: it opens **Song info** with the new values, to check them, and saving there accepts it.",
+            "Timed lines keep their times when you accept new words; if some need a new tap, the app names them, to do in **Tempo & track**. Who sings each line stays as the band has it. With a member’s own version of a song a changed line can lose its singer: the screen says so before you accept.",
             "A suggestion that includes a chord chart also replaces the song's chart.",
             "Reviewed suggestions stay on **Reviewed**. A long list shows the newest first: tap **Load older suggestions** at the bottom for the rest.",
             "While the list loads, it says so. If it can't load, it says “Couldn’t load the suggestions” with **Try again**, never that there is nothing to review.",
@@ -1328,7 +1329,7 @@ const music: AreaModule = {
             "In the Repertoire, tap **Setlists**, then **New setlist**. With no setlists yet you can also tap **Create first setlist**.",
             "Type a **Setlist name \\***, for example Jazz night 1st set, and tap **Create setlist**.",
             "The new setlist opens, with the song picker on top.",
-            "Search, or tap a genre chip to filter, tick the songs, then tap **Add**. To add more later, open the setlist, tap **Edit**, then **Add songs**.",
+            "Search, or tap a genre chip to filter, tick the songs, then tap **Add**. To add more later, open the setlist, tap **Edit**, then **Add songs**. For one song, the short way is on its page: **Options**, **More**, **Add to a setlist**. It goes at the end of the last set.",
             "For a second set, tap **New set**: Set 2 is made and **Add songs** opens for it. Each set then has its own **Add songs to Set …** under its songs.",
             "To move a song, long-press it and drag it within its set. To move it to another set, tap :move: on its row and pick the set. Tap X on a row to remove it.",
             "Change the **Setlist name** at the top if you want.",

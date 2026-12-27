@@ -113,7 +113,7 @@
       <tr><td><b class="ui">Make my version</b></td><td>Your own version, only you see it. Once you have it, the row reads <b class="ui">Open my version</b> (see <a data-ref="my-songs">my songs: your own repertoire</a>).</td><td>Everyone</td></tr>
       <tr><td><b class="ui">Notes</b></td><td>The band's note (<b class="ui">Everyone in the band</b>) and yours (<b class="ui">Only you</b>), each with its button to write it. Only admins change the band's note.</td><td>Everyone</td></tr>
       <tr><td><b class="ui">Files</b></td><td>The recording, the score, the YouTube video, Spotify and the chords link, each with its button. <b class="ui">Save on this device</b> keeps the recording for when there is no internet. Admins also have <b class="ui">Add a file</b>.</td><td>Everyone when there are files, admins always</td></tr>
-      <tr><td><b class="ui">More</b></td><td><b class="ui">Play from a point</b>, <b class="ui">Ready for Live</b>, <b class="ui">Open in Ultimate Guitar</b> and, for admins, <b class="ui">Copy to my bands</b> and <b class="ui">Delete</b> (you can undo for 10 seconds). When something is missing for the stage, <b class="ui">Ready for Live</b> is one of the first rows instead.</td><td>Everyone</td></tr>
+      <tr><td><b class="ui">More</b></td><td><b class="ui">Play from a point</b>, <b class="ui">Ready for Live</b>, <b class="ui">Open in Ultimate Guitar</b> and, for admins, <b class="ui">Add to a setlist</b>, <b class="ui">Copy to my bands</b> and <b class="ui">Delete</b> (you can undo for 10 seconds). When something is missing for the stage, <b class="ui">Ready for Live</b> is one of the first rows instead.</td><td>Everyone</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Copy to my bands</b> lists the other bands where you are an admin. Lyrics, chords, structure, files, the band's notes and who sings what are copied; your own notes stay on the original song. A band that already has the song says so and can't be picked.</p>
@@ -211,7 +211,7 @@
   <p>Lyrics are plain text with a few simple marks. The same text holds the words and the chords, so one song serves the singer and the players.</p>
   <p class="steps-title">The marks</p>
   <ul>
-    <li>A section starts with a heading line: <code># Verse 1</code> or <code>[Chorus]</code>.</li>
+    <li>A section starts with a heading line: <code># Verse 1</code> or <code>[Chorus]</code>. Coming back to the chorus? <code>[Chorus]</code> alone, with no lines under it, is enough: the song’s page shows “Again:” and its first words.</li>
     <li>A blank line separates stanzas.</li>
     <li>A chord goes in brackets right before the word it falls on: <code>[Am]word</code>. On the song's page it shows above that word.</li>
     <li>A line of chords only (an intro, a solo) shows as one compact row of chords: <code>[A] [D] | [E]&nbsp; x2</code>. A <code>|</code> draws a thin bar line, two spaces leave a wider gap between bars, and <code>x2</code> stays as a small note.</li>
@@ -344,7 +344,7 @@
   <p class="steps-title">Checks the editor makes</p>
   <ul>
     <li><b class="ui">Tidy the format</b> shows when section names or chords can be tidied up; saving does it too.</li>
-    <li>The editor says when the chords sound in another key than the song's, with a button to transpose them, and which chords are on the words but not in the chart.</li>
+    <li>The editor says when the chords sound in another key than the song's, with a button to transpose them, and which chords are on the words but not in the chart. If the song has no key and the chords are clear, it asks, for example “Sounds like G. Use it as the key?”: <b class="ui">Use it</b> sets it, <b class="ui">Not now</b> leaves it empty.</li>
   </ul>
   <p><b class="ui">Preview</b> shows how the song will read while you write: in the editor's place, or beside it on a wide screen. Tap <b class="ui">Save</b> when you are done: the band gets a push that the chords changed. The arrow at the top undoes the last step.</p>
   <div class="roles">
@@ -662,13 +662,13 @@
   </ol>
   <aside class="note tip">The band's song stays the same for everyone until the admin accepts your suggestion.</aside>
   <p>Who sings each line is only shown here: <b class="ui">To change who sings a line, write it in the message for the admin.</b> Recordings, score pages and colors can’t go in a suggestion either.</p>
-  <p>Leave without sending and the app keeps a draft on this device: <b class="ui">Draft kept. Not sent yet.</b> It is back the next time you suggest a change to that song, with <b class="ui">Discard</b> to throw it away. If the band changed the song since, the app says so: sent like this, your version takes the place of the new one.</p>
+  <p>Leave without sending and the app keeps a draft on this device: <b class="ui">Draft kept. Not sent yet.</b> It is back the next time you suggest a change to that song, with <b class="ui">Discard</b> to throw it away. Discarded by mistake? <b class="ui">Bring back</b> is there until you leave the editor. If the band changed the song since, the app says so: sent like this, your version takes the place of the new one.</p>
   <p>You can also start from one of your notes: open it and tap <b class="ui">Suggest to the band</b>. The note is sent with the line it was on.</p>
   <p>The words and the chart arrive as one suggestion; a new key, tempo and length as another; the note as its own. The admins get a push named after the kind: <b class="ui">“Lyrics correction · …”</b>, <b class="ui">“Chords correction · …”</b> or <b class="ui">“Note for the band · …”</b>.</p>
 
   <h3 id="art-my-song-suggestions" data-roles="member">Follow or withdraw your suggestions</h3>
   <ol class="steps">
-    <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">My suggestions</b>. Its line says how many wait for the admin.</li>
+    <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">My suggestions</b>. Its line says how many wait for the admin. The song’s page shows it too, with <b class="ui">Your suggestion is waiting</b>: tap it to open the suggestion.</li>
     <li><b class="ui">Waiting</b> lists the ones still open; <b class="ui">Reviewed</b> lists the rest with their outcome.</li>
     <li>Tap one to see it. <b class="ui">Changes</b>, <b class="ui">Before</b> and <b class="ui">After</b> show the difference; a reviewed one shows the admin's reason if they gave one.</li>
     <li>To take a waiting suggestion back, tap <b class="ui">Withdraw suggestion</b>, then <b class="ui">Withdraw suggestion</b> again to confirm, or <b class="ui">Keep it</b>. You are back where you were, and it stays under <b class="ui">Reviewed</b> as <b class="ui">Withdrawn</b>.</li>
@@ -703,8 +703,9 @@
   </table>
   <ul>
     <li>The member gets a push with the outcome and your reason.</li>
-    <li>If the song changed after the suggestion, the screen warns that you are comparing with its current version. If someone saved the song after you opened the suggestion, accepting a change to the lyrics or chords accepts nothing: <b class="ui">The song changed meanwhile</b> shows both versions. Tap <b class="ui">Keep it</b> (the suggestion stays waiting) or <b class="ui">Use the suggestion</b> (<b class="ui">Use your version</b> when you were accepting with changes).</li>
+    <li>If the song changed after the suggestion, the screen warns that you are comparing with its current version. If someone saved the song after you opened the suggestion, accepting a change to the lyrics or chords accepts nothing: <b class="ui">The song changed meanwhile</b> shows both versions. Tap <b class="ui">Keep it</b> (the suggestion stays waiting) or <b class="ui">Use the suggestion</b> (<b class="ui">Use your version</b> when you were accepting with changes). If the band changed the chart after the suggestion was sent, <b class="ui">Accept</b> opens <b class="ui">The band’s chart changed</b> first, with the same choice: using the suggestion replaces the whole chart.</li>
     <li>A note for the band is added to the song's notes. A new key, tempo or length shows its values, and <b class="ui">Accept</b> sets them on the song. For a new tempo on a song with a tempo map or a recording, the button is <b class="ui">Apply in Song info</b> and the line above it says why: it opens <b class="ui">Song info</b> with the new values, to check them, and saving there accepts it.</li>
+    <li>Timed lines keep their times when you accept new words; if some need a new tap, the app names them, to do in <b class="ui">Tempo &amp; track</b>. Who sings each line stays as the band has it. With a member’s own version of a song a changed line can lose its singer: the screen says so before you accept.</li>
     <li>A suggestion that includes a chord chart also replaces the song's chart.</li>
     <li>Reviewed suggestions stay on <b class="ui">Reviewed</b>. A long list shows the newest first: <b class="ui">Load older suggestions</b> at the bottom brings the rest.</li>
     <li>While the list loads, it says so. If it can't load, it says “Couldn’t load the suggestions” with <b class="ui">Try again</b>, never that there is nothing to review.</li>
@@ -719,7 +720,7 @@
     <li>In the Repertoire, tap <b class="ui">Setlists</b>, then <b class="ui">New setlist</b>. With no setlists yet you can also tap <b class="ui">Create first setlist</b>.</li>
     <li>Type a <b class="ui">Setlist name *</b>, for example Jazz night 1st set, and tap <b class="ui">Create setlist</b>.</li>
     <li>The new setlist opens, with the song picker on top.</li>
-    <li>Search, or tap a genre chip to filter, tick the songs, then tap <b class="ui">Add</b>. To add more later, open the setlist, tap <b class="ui">Edit</b>, then <b class="ui">Add songs</b>.</li>
+    <li>Search, or tap a genre chip to filter, tick the songs, then tap <b class="ui">Add</b>. To add more later, open the setlist, tap <b class="ui">Edit</b>, then <b class="ui">Add songs</b>. For one song, the short way is on its page: <b class="ui">Options</b>, <b class="ui">More</b>, <b class="ui">Add to a setlist</b>. It goes at the end of the last set.</li>
     <li>For a second set, tap <b class="ui">New set</b>: Set 2 is made and <b class="ui">Add songs</b> opens for it. Each set then has its own <b class="ui">Add songs to Set …</b> under its songs.</li>
     <li>To move a song, long-press it and drag it within its set. To move it to another set, tap ⇄ on its row and pick the set. Tap X on a row to remove it.</li>
     <li>Change the <b class="ui">Setlist name</b> at the top if you want.</li>

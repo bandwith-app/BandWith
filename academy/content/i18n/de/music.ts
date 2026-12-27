@@ -198,7 +198,7 @@ const music: AreaText = {
             ["**Meine Version erstellen**", "Deine eigene Version, nur du siehst sie. Hast du sie schon, steht dort **Meine Version öffnen** (siehe [[my-songs]]).", "Alle"],
             ["**Notizen**", "Die Bandnotiz (**Die ganze Band**) und deine (**Nur du**), jede mit eigenem Button zum Schreiben. Die Bandnotiz ändern nur Admins.", "Alle"],
             ["**Dateien**", "Die Aufnahme, die Noten, das YouTube-Video, Spotify und der Akkord-Link, jeweils mit Button. **Auf dem Gerät speichern** behält die Aufnahme für den Fall ohne Internet. Admins haben auch **Datei hinzufügen**.", "Alle, wenn es Dateien gibt, Admins immer"],
-            ["**Mehr**", "**Ab einer Stelle spielen**, **Bereit für Live**, **In Ultimate Guitar öffnen** und für Admins **In meine Bands kopieren** und **Löschen** (10 Sekunden zum Rückgängigmachen). Fehlt etwas für die Bühne, steht **Bereit für Live** in den ersten Zeilen.", "Alle"],
+            ["**Mehr**", "**Ab einer Stelle spielen**, **Bereit für Live**, **In Ultimate Guitar öffnen** und für Admins **Zu einer Setlist hinzufügen**, **In meine Bands kopieren** und **Löschen** (10 Sekunden zum Rückgängigmachen). Fehlt etwas für die Bühne, steht **Bereit für Live** in den ersten Zeilen.", "Alle"],
           ],
         },
         { type: "p", text: "**In meine Bands kopieren** zeigt die anderen Bands, in denen du Admin bist. Kopiert werden Text, Akkorde, Struktur, Dateien, Bandnotizen und wer was singt; deine eigenen Notizen bleiben beim Original. Eine Band, die den Song schon hat, sagt das und lässt sich nicht wählen." },
@@ -370,7 +370,7 @@ const music: AreaText = {
           type: "list",
           title: "Die Zeichen",
           items: [
-            "Ein Teil beginnt mit einer Überschriftszeile: `# Verse 1` oder `[Chorus]`.",
+            "Ein Teil beginnt mit einer Überschriftszeile: `# Verse 1` oder `[Chorus]`. Kommt der Refrain wieder? `[Chorus]` allein, ohne Zeilen darunter, reicht: Die Seite des Songs zeigt „Noch einmal:“ und die ersten Worte.",
             "Eine Leerzeile trennt Strophen.",
             "Ein Akkord steht in Klammern direkt vor dem Wort, auf das er fällt: `[Am]word`. Auf der Seite des Songs erscheint er über diesem Wort.",
             "Eine Zeile nur mit Akkorden (ein Intro, ein Solo) erscheint als eine kompakte Akkordreihe: `[A] [D] | [E]  x2`. Ein `|` zeichnet einen dünnen Taktstrich, zwei Leerzeichen lassen mehr Abstand zwischen den Takten, und `x2` bleibt als kleiner Hinweis.",
@@ -624,7 +624,7 @@ const music: AreaText = {
           title: "Was der Editor prüft",
           items: [
             "**Format aufräumen** erscheint, wenn Abschnittsnamen oder Akkorde aufgeräumt werden können; Speichern macht es auch.",
-            "Der Editor sagt, wenn die Akkorde in einer anderen Tonart klingen als der Song, mit einem Button zum Transponieren, und welche Akkorde über dem Text stehen, aber nicht im Chart.",
+            "Der Editor sagt, wenn die Akkorde in einer anderen Tonart klingen als der Song, mit einem Button zum Transponieren, und welche Akkorde über dem Text stehen, aber nicht im Chart. Hat der Song keine Tonart und sind die Akkorde eindeutig, fragt er zum Beispiel „Klingt nach G. Als Tonart nehmen?“: **Nehmen** setzt sie, **Nicht jetzt** lässt sie leer.",
           ],
         },
         { type: "p", text: "**Vorschau** zeigt beim Schreiben, wie sich der Song liest: anstelle des Editors oder, auf einem breiten Bildschirm, daneben. Tippe auf **Speichern**, wenn du fertig bist: Die Band bekommt eine Push-Nachricht, dass sich die Akkorde geändert haben. Der Pfeil oben macht den letzten Schritt rückgängig." },
@@ -1213,7 +1213,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Gehst du raus, ohne zu senden, behält die App einen Entwurf auf diesem Gerät: „Entwurf behalten. Noch nicht gesendet.“ Er ist wieder da, wenn du das nächste Mal eine Änderung an diesem Song vorschlägst, mit **Verwerfen**, um ihn wegzuwerfen. Hat die Band den Song inzwischen geändert, sagt die App es: So gesendet, nimmt deine Version den Platz der neuen ein.",
+          text: "Gehst du raus, ohne zu senden, behält die App einen Entwurf auf diesem Gerät: „Entwurf behalten. Noch nicht gesendet.“ Er ist wieder da, wenn du das nächste Mal eine Änderung an diesem Song vorschlägst, mit **Verwerfen**, um ihn wegzuwerfen. Aus Versehen verworfen? **Zurückholen** bleibt da, bis du den Editor verlässt. Hat die Band den Song inzwischen geändert, sagt die App es: So gesendet, nimmt deine Version den Platz der neuen ein.",
         },
         {
           type: "p",
@@ -1237,7 +1237,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire bei **Songs** auf **Meine Vorschläge**. Die Zeile sagt, wie viele auf den Admin warten.",
+            "Tippe im Repertoire bei **Songs** auf **Meine Vorschläge**. Die Zeile sagt, wie viele auf den Admin warten. Auch die Seite des Songs zeigt es, mit **Dein Vorschlag wartet**: Tippe darauf, um den Vorschlag zu öffnen.",
             "**Offen** listet die noch offenen; **Geprüft** listet die übrigen mit ihrem Ergebnis.",
             "Tippe auf einen, um ihn zu sehen. **Änderungen**, **Vorher** und **Nachher** zeigen den Unterschied; ein geprüfter zeigt die Begründung des Admins, falls er eine angegeben hat.",
             "Um einen offenen Vorschlag zurückzunehmen, tippe auf **Vorschlag zurückziehen** und zum Bestätigen noch einmal auf **Vorschlag zurückziehen** oder auf **Behalten**. Du bist wieder dort, wo du warst, und er steht unter **Geprüft** als **Zurückgezogen**.",
@@ -1292,8 +1292,9 @@ const music: AreaText = {
           type: "list",
           items: [
             "Das Mitglied bekommt eine Push-Mitteilung mit dem Ergebnis und deiner Begründung.",
-            "Hat sich der Song nach dem Vorschlag geändert, warnt der Bildschirm, dass du mit der aktuellen Version vergleichst. Hat jemand den Song gespeichert, nachdem du den Vorschlag geöffnet hast, wird beim Annehmen einer Änderung an Text oder Akkorden nichts übernommen: **Der Song wurde inzwischen geändert** zeigt beide Versionen. Tippe auf **Behalten** (der Vorschlag wartet weiter) oder auf **Den Vorschlag nutzen** (**Deine Version nutzen**, wenn du mit Änderungen annehmen wolltest).",
+            "Hat sich der Song nach dem Vorschlag geändert, warnt der Bildschirm, dass du mit der aktuellen Version vergleichst. Hat jemand den Song gespeichert, nachdem du den Vorschlag geöffnet hast, wird beim Annehmen einer Änderung an Text oder Akkorden nichts übernommen: **Der Song wurde inzwischen geändert** zeigt beide Versionen. Tippe auf **Behalten** (der Vorschlag wartet weiter) oder auf **Den Vorschlag nutzen** (**Deine Version nutzen**, wenn du mit Änderungen annehmen wolltest). Hat die Band das Chart geändert, nachdem der Vorschlag gesendet wurde, öffnet **Annehmen** zuerst **Das Chart der Band hat sich geändert**, mit derselben Wahl: Nutzt du den Vorschlag, ersetzt er das ganze Chart.",
             "Eine Notiz für die Band wird zu den Notizen des Songs hinzugefügt. Eine neue Tonart, ein neues Tempo oder eine neue Länge zeigt die Werte, und **Annehmen** setzt sie im Song. Bei einem neuen Tempo für einen Song mit Tempo-Map oder Aufnahme heißt der Button **In Song-Infos übernehmen**, und die Zeile darüber sagt, warum: Er öffnet **Song-Infos** mit den neuen Werten zum Prüfen, und Speichern dort nimmt den Vorschlag an.",
+            "Zeilen mit Zeiten behalten sie, wenn du neuen Text annimmst; müssen manche neu getippt werden, nennt die App sie, zu erledigen in **Tempo & Playback**. Wer welche Zeile singt, bleibt wie bei der Band. Bei der eigenen Version eines Mitglieds kann eine geänderte Zeile verlieren, wer sie singt: Der Bildschirm sagt es, bevor du annimmst.",
             "Ein Vorschlag mit Akkordchart ersetzt auch das Chart des Songs.",
             "Geprüfte Vorschläge bleiben unter **Geprüft**. Eine lange Liste zeigt die neuesten zuerst: Tippe unten auf **Ältere Vorschläge laden**, um die übrigen zu sehen.",
             "Während die Liste lädt, steht das da. Lädt sie nicht, zeigt sie „Die Vorschläge konnten nicht geladen werden“ mit **Erneut versuchen**, nie, dass es nichts zu prüfen gibt.",
@@ -1325,7 +1326,7 @@ const music: AreaText = {
             "Tippe im Repertoire auf **Setlists** und dann auf **Neue Setlist**. Gibt es noch keine Setlists, kannst du auch auf **Erste Setlist erstellen** tippen.",
             "Gib einen **Name der Setlist \\*** ein, zum Beispiel Jazzabend 1. Set, und tippe auf **Setlist erstellen**.",
             "Die neue Setlist öffnet sich, mit der Songauswahl darüber.",
-            "Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **Hinzufügen**. Für weitere Songs später öffne die Setlist, tippe auf **Ändern** und dann auf **Songs hinzufügen**.",
+            "Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **Hinzufügen**. Für weitere Songs später öffne die Setlist, tippe auf **Ändern** und dann auf **Songs hinzufügen**. Für einen einzelnen Song geht es kürzer auf seiner Seite: **Optionen**, **Mehr**, **Zu einer Setlist hinzufügen**. Er kommt ans Ende des letzten Sets.",
             "Für ein zweites Set tippst du auf **Neues Set**: Set 2 entsteht, und **Songs hinzufügen** öffnet sich dafür. Danach hat jedes Set unter seinen Songs sein eigenes **Songs zu Set … hinzufügen**.",
             "Um einen Song zu verschieben, drück lange darauf und zieh ihn innerhalb seines Sets. Um ihn in ein anderes Set zu verschieben, tippe in seiner Zeile auf :move: und wähle das Set. Tippe in einer Zeile auf X, um sie zu entfernen.",
             "Ändere oben den **Name der Setlist**, wenn du willst.",
