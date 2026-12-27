@@ -65,6 +65,7 @@ const dict: Dictionary = {
   "You have an unsaved draft from {date}.": "Tu as un brouillon non enregistré du {date}.",
   "What you had typed here was not put back over it:": "Ce que tu avais saisi ici n’a pas été remis par-dessus :",
   "This quote was changed meanwhile, so nothing was saved. What you typed is kept: check it, then save again.": "Ce devis a été modifié entre-temps, donc rien n’a été enregistré. Ce que tu as écrit est conservé : vérifie-le, puis enregistre à nouveau.",
+  "This quote was changed meanwhile, so nothing was saved. Check it, then try again.": "Ce devis a été modifié entre-temps, donc rien n’a été enregistré. Vérifie-le, puis réessaie.",
   "This quote was changed meanwhile, and it couldn’t be read again. Nothing was saved: try again in a moment.": "Ce devis a été modifié entre-temps et n’a pas pu être relu. Rien n’a été enregistré : réessaie dans un instant.",
   "The saved quote has changed since then: {parts}.": "Le devis enregistré a changé depuis : {parts}.",
   "See it as saved": "Voir la version enregistrée",

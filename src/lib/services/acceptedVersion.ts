@@ -237,7 +237,10 @@ export async function acceptedView(quote: Partial<Quote>, read?: ClientVersion |
 
 export const acceptedPatch = async (quote: Partial<Quote>, read?: ClientVersion | null): Promise<Partial<Quote>> => (await acceptedView(quote, read)).patch;
 
-/** "Keep what the client accepted": the quote goes back to it. */
+/**
+ * "Keep what the client accepted": the quote goes back to it. Only while it is still the one that was read: what
+ * another admin saved since is never taken with it (isQuoteMovedError, nothing written).
+ */
 export async function keepAccepted(quote: Partial<Quote>, version: ClientVersion, differences: readonly QuoteDifference[]): Promise<{ error: Error | null }> {
   await loadLocale((version.lang || 'en') as Locale).catch(() => undefined);
   const fields = acceptedFields(quote, version, differences);
@@ -249,7 +252,7 @@ export async function keepAccepted(quote: Partial<Quote>, version: ClientVersion
   if (settled.has('place') || settled.has('city')) settled.add('place').add('city').add('address');
   const trace = withoutTerms(quote.acceptedAs, termsApart(quote.acceptedAs, quote.respondedAt, termColumns(after)).filter((k) => !settled.has(termOf(k).fact)));
   // Only what changes is written; the band is never part of an edit.
-  const { error } = await updateQuote(String(quote.id), quoteUpdateRecord(fields, '', quote, { trace }));
+  const { error } = await updateQuote(String(quote.id), quoteUpdateRecord(fields, '', quote, { trace }), quote.updatedAt);
   return { error };
 }
 
