@@ -110,6 +110,15 @@ describe('a song that opens slower than it goes', () => {
     expect(w.bpm).toBe(45);
     expect(w.tempo_map.segments).toEqual(half.segments);
   });
+  it('heard better once it is known: a few BPM off the button, what is heard wins', async () => {
+    const wrong = { ...found, bpm: 63, heard: 64, sure: false, others: [94.5, 126], segments: [{ at: 300, bpm: 63 }, { at: 20_000, bpm: 66 }], bar1: { ms: 300, sure: false, countIn: 0 } };
+    ear.found = (known: { bpm: number | null }) => (known.bpm === 96 ? { ...found, bpm: 97.8, segments: [{ at: 700, bpm: 97.8 }], bar1: { ms: 700, sure: false, countIn: 0 } } : wrong);
+    const at = await open({ bpm: null });
+    await tap(at.getByRole('button', { name: 'Find the tempo' }));
+    await tap(at.getByRole('button', { name: 'Use 95 BPM' }));
+    const w = await save();
+    expect([w.bpm, w.first_downbeat_ms, w.tempo_map.segments]).toEqual([98, 700, [{ at: 700, bpm: 97.8 }]]);
+  });
   it('not heard that way: the beats there are, counted so, never one flat tempo', async () => {
     ear.found = opening;
     const at = await open({ bpm: null });
