@@ -1116,7 +1116,7 @@ const music: AreaText = {
             "Cuando tocas **Reproducir** en la página de la canción, la parte que suena se ilumina y la página va hasta ella.",
             "Con dos dedos agrandas las páginas.",
             "“Estas páginas no se mueven mientras suena.” quiere decir que nadie ha mostrado dónde empiezan las partes: los admins tienen al lado **Mostrar dónde empieza cada parte**.",
-            "Las páginas que se quedan quietas se desplazan con el dedo. Un pedal o un teclado (← →, Re Pág, Av Pág) también las pasa; después de la última, Live va a la canción siguiente.",
+            "Las páginas que se quedan quietas se desplazan con el dedo. Un pedal o un teclado (flechas, Re Pág, Av Pág) también las pasa; después de la última, Live va a la canción siguiente.",
             "En un PDF, **Abrir PDF** abre el archivo fuera de la página.",
           ],
         },

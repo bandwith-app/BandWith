@@ -156,11 +156,11 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
       width = now.width;
       const pt = parseFloat(now.paddingTop) || 0;
       // paddingTop = inset + 12px; keep the 12px and everything below it.
-      const strip = Math.max(0, Math.round(el.offsetHeight - (pt - 12)));
-      root.style.setProperty('--offline-h', `${strip}px`);
+      root.style.setProperty('--offline-h', `${Math.max(0, Math.round(el.offsetHeight - (pt - 12)))}px`);
       // While it shows, never lower again: a signal that comes and goes changes its words (one line or
       // two), and the page under it would jump each time. The words' own height: the bar is content-box.
-      el.style.minHeight = `${Math.max(0, strip - 12 - (parseFloat(now.paddingBottom) || 0))}px`;
+      // Never from the rounded number above: with an inset of 36.5 the bar would grow by a pixel at each look.
+      el.style.minHeight = `${Math.max(0, el.offsetHeight - pt - (parseFloat(now.paddingBottom) || 0))}px`;
     };
     // The words wrap, so the bar can grow ("1 change" → "2 changes").
     const stop = watchSize(el, measure);

@@ -117,18 +117,21 @@ describe('while it shows, the bar never gets lower', () => {
   const pushed = () => document.documentElement.style.getPropertyValue('--offline-h');
   /** What its words need, as the browser would lay them out: one line 18, two 26. */
   let words = 18;
+  /** The status bar's inset, and the 12 px under it. */
+  let top = 12;
   let tell: () => void = () => {};
   let size = 20;
   const heights: PropertyDescriptor = {
     configurable: true,
     get(this: HTMLElement) {
-      return this.getAttribute('role') === 'status' ? 24 + Math.max(words, parseFloat(this.style.minHeight) || 0) : size;
+      return this.getAttribute('role') === 'status' ? Math.round(top + 12 + Math.max(words, parseFloat(this.style.minHeight) || 0)) : size;
     },
   };
   const was = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!;
   let stop = () => {};
   beforeEach(() => {
     words = 18;
+    top = 12;
     size = 20;
     const all = new Set<() => void>();
     tell = () => act(() => all.forEach((f) => f()));
@@ -142,7 +145,7 @@ describe('while it shows, the bar never gets lower', () => {
     Object.defineProperty(HTMLElement.prototype, 'offsetHeight', heights);
     stop = installTextScale();
     // The status bar's inset is a calc() that jsdom doesn't work out: 12 px above and below, as with none.
-    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => ({ paddingTop: '12px', paddingBottom: '12px', width: (el as HTMLElement).style.width || '288px', color: 'rgb(255, 255, 255)' }) as CSSStyleDeclaration);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => ({ paddingTop: `${top}px`, paddingBottom: '12px', width: (el as HTMLElement).style.width || '288px', color: 'rgb(255, 255, 255)' }) as CSSStyleDeclaration);
   });
   afterEach(() => {
     stop();
@@ -161,6 +164,17 @@ describe('while it shows, the bar never gets lower', () => {
       needs(online ? 18 : 26);
       expect(pushed()).toBe('50px');
       expect(screen.getByRole('status').offsetHeight).toBe(50);
+    }
+  });
+  it.each([0, 24, 24.5, 36.5, 59.36, 47.727, 24.25, 30.499])('an inset of %d: settled at the first look, however many come after', (inset) => {
+    top = inset + 12;
+    render(<OfflineBanner isOnline={false} wasOffline={false} />);
+    for (const need of [18, 26]) {
+      needs(need);
+      const [height, room] = [screen.getByRole('status').offsetHeight, pushed()];
+      expect(Math.abs(height - (inset + 24 + need))).toBeLessThanOrEqual(0.5);
+      for (let i = 0; i < 200; i++) tell();
+      expect([screen.getByRole('status').offsetHeight, pushed()]).toEqual([height, room]);
     }
   });
   it('another width, or another text size: as high as its words need there', () => {

@@ -60,11 +60,13 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
                   limits={[lines[i - 1]?.at ?? -1, lines[i + 1]?.at ?? Infinity]}
                   onCancel={() => setOpen(null)}
                   onDone={(at, value) => {
-                    const segments = withLine(time.segments, l, { ...(i && at !== l.at ? { at } : {}), ...(value !== l.bpm ? { bpm: value } : {}) });
+                    setOpen(null);
+                    const to = { ...(i && at !== l.at ? { at } : {}), ...(value !== l.bpm ? { bpm: value } : {}) };
+                    if (!Object.keys(to).length) return;
+                    const segments = withLine(time.segments, lines, i, to);
                     // The song's BPM is the one it starts with.
                     if (!i && value !== l.bpm) clock.use(value, { ...time, segments });
                     else set(segments);
-                    setOpen(null);
                   }}
                 />
               ) : (
@@ -76,7 +78,7 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
                     i
                       ? () => {
                           haptic.tap();
-                          set(withoutLine(time.segments, l));
+                          set(withoutLine(time.segments, lines, i));
                           setOpen(null);
                         }
                       : undefined
@@ -102,7 +104,7 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
             limits={[-1, Infinity]}
             onCancel={() => setOpen(null)}
             onDone={(at, value) => {
-              set(withChange(time.segments, bpm ?? value, at, value));
+              set(withChange(time.segments, lines, bpm ?? value, at, value));
               setOpen(null);
             }}
           />

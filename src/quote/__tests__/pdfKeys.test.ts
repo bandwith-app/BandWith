@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { pageListeners } from '@/test/pageListeners';
 import { demoQuoteApi } from '../demo';
 
 // Round 3 of the #281 review: the client page's PDF key must follow the
@@ -39,7 +40,9 @@ const grandTotal = () => document.querySelector('.totals .grand span:last-child'
 const pdfHref = () =>
   [...document.querySelectorAll<HTMLAnchorElement>('a.btn.light')].map((a) => a.getAttribute('href') ?? '').find((h) => h.includes('quote-pdf') || h.endsWith('.pdf')) ?? null;
 
+let closePage: () => void;
 beforeEach(() => {
+  closePage = pageListeners();
   vi.resetModules();
   vi.stubEnv('VITE_SUPABASE_URL', SB);
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
@@ -52,6 +55,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  closePage();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();

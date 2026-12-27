@@ -593,7 +593,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           {/* Actions */}
           <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             {/* min-w-min: with large text the two go one under the other when a word has no room. */}
-            <div className="max-w-xl mx-auto w-full flex items-center gap-3">
+            <div className="max-w-xl mx-auto w-full flex flex-wrap-reverse items-center gap-3">
               <AboveButton>
               <PillButton variant="outline" className="flex-[2_2_0%] min-w-min" onClick={close}>
                 {t('Cancel')}

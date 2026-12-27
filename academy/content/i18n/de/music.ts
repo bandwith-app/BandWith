@@ -1142,7 +1142,7 @@ const music: AreaText = {
             "Tippst du auf der Songseite auf **Abspielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
             "Mit zwei Fingern vergrößerst du die Seiten.",
             "„Diese Seiten bewegen sich beim Abspielen nicht.“ heißt: Niemand hat gezeigt, wo die Teile beginnen. Admins haben daneben **Zeigen, wo jeder Teil beginnt**.",
-            "Seiten, die stehen bleiben, scrollst du mit dem Finger. Auch ein Pedal oder eine Tastatur (← →, Bild auf, Bild ab) blättert sie um; nach der letzten geht Live zum nächsten Song.",
+            "Seiten, die stehen bleiben, scrollst du mit dem Finger. Auch ein Pedal oder eine Tastatur (Pfeiltasten, Bild auf, Bild ab) blättert sie um; nach der letzten geht Live zum nächsten Song.",
             "Bei einem PDF öffnet **PDF öffnen** die Datei außerhalb der Seite.",
           ],
         },

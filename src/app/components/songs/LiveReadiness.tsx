@@ -54,6 +54,8 @@ const checkStatus = (t: Translate, c: ReadinessCheck): string => {
       return t('In chord rows: they light bar by bar while you sing.');
     case 'none':
       return t('No chords written: Live shows the words only.');
+    case 'pages':
+      return t('In the PDF or photos: Live shows the pages.');
     case 'nothing':
       return t('No chords to show. Add lyrics with chords or a chord chart.');
     case 'synced':

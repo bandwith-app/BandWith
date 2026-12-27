@@ -1,12 +1,14 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
+import { act, render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import { RegiaPinned } from '../StageRegia';
+import { StageRegiaFull, type StageRegiaFullProps } from '../StageRegiaFull';
 import { __resetQuietLive } from '@/lib/quietLive';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 
@@ -280,6 +282,25 @@ describe('a call takes the sound while a song plays', () => {
     expect(r.toggle).not.toHaveBeenCalled();
   });
 
+  it('its name and what it says are never cut: on a phone Turn off is its icon, still said in words', () => {
+    screenOf(320, 568);
+    render(stage(silent()));
+    const off = within(card()).getByRole('button', { name: 'Turn off · Hold to turn off' });
+    expect(off.querySelector('svg')).toBeTruthy();
+    expect(within(off).getByText('Hold to turn off').className).toContain(':sr-only');
+    for (const words of [within(card()).getByText('Stage manager'), within(card()).getByRole('status')]) expect(words.className).not.toMatch(/truncate/);
+  });
+
+  it('the bar pinned over the song: what is wrong is whole beside its button, never cut to one line', () => {
+    const r = silent();
+    render(<RegiaPinned regia={r} title="Harbor Lights" onShowCard={vi.fn()} accent="#D5FB46" />);
+    const said = screen.getByRole('alert');
+    expect(said).toHaveTextContent('No sound here. The song goes on.');
+    expect(said.className).not.toMatch(/truncate/);
+    fireEvent.click(screen.getByRole('button', { name: 'Back in sync' }));
+    expect(r.toggle).toHaveBeenCalledTimes(1);
+  });
+
   it('what it says is true for a weak signal too, and nothing is sure to be a call', () => {
     screenOf(1194, 834);
     render(stage(silent()));
@@ -316,6 +337,107 @@ describe('a call takes the sound while a song plays', () => {
     expect(within(full).getByRole('button', { name: /^Stop/ })).toBeEnabled();
     fireEvent.click(within(full).getByRole('button', { name: 'Pause' }));
     expect(r.pause).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a second tap never pauses or stops the band', () => {
+  const at = (over: object = {}) => regia({ status: 'playing', silenced: false, loadedId: 'r1', positionMs: 20_000, durationMs: 180_000, ...over } as Partial<StageRegia>);
+  const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const tapAt = (el: Element) => fireEvent.click(el);
+  const row = () => within(card()).getByRole('button', { name: /^Stop/ }).parentElement!;
+
+  it('the card: Back in sync, and in its place only what happened, for a moment; then Pause', () => {
+    screenOf(466, 678);
+    const view = render(stage(at({ silenced: true })));
+    tapAt(row().firstElementChild!);
+    const after = at();
+    view.rerender(stage(after));
+    expect(row().firstElementChild).toHaveTextContent('In sync');
+    expect(row().firstElementChild!.tagName).toBe('SPAN');
+    // Pause and Stop haven't moved.
+    expect(row().lastElementChild).toHaveAccessibleName('Pause');
+    wait(2_100);
+    expect(row().firstElementChild).toHaveAccessibleName('Pause');
+    tapAt(row().firstElementChild!);
+    expect(after.toggle).not.toHaveBeenCalled();
+    wait(500);
+    tapAt(row().firstElementChild!);
+    expect(after.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('silence comes by itself under a finger going for "+": not a Pause', () => {
+    screenOf(466, 678);
+    const view = render(stage(at()));
+    expect(row().lastElementChild).toHaveAccessibleName('Play a song not in the setlist');
+    const r = at({ silenced: true });
+    view.rerender(stage(r));
+    tapAt(row().lastElementChild!);
+    expect(r.pause).not.toHaveBeenCalled();
+    wait(500);
+    tapAt(row().lastElementChild!);
+    expect(r.pause).toHaveBeenCalledTimes(1);
+  });
+
+  const gig = (r: StageRegia, sync: StageRegiaFullProps['sync']) => (
+    <StageRegiaFull regia={r} songs={songs} current={0} place={null} offline={null} viewOf={() => 'lyrics'} onView={vi.fn()} bigAvailable={false} big={false} onBig={vi.fn()} renderSong={() => null} canAddSongs={false} onAddSong={vi.fn()} onExit={vi.fn()} accent="#D5FB46" sync={sync} />
+  );
+  const dock = () => document.querySelector<HTMLElement>('.bw-regia-dock')!;
+
+  it('full screen at a gig: Stop for everyone never takes the place of Back in sync under the finger', () => {
+    screenOf(466, 678);
+    const sync = { play: vi.fn(() => true), stop: vi.fn(), songId: 'r1' };
+    const view = render(gig(at({ silenced: true }), sync));
+    tapAt(within(dock()).getByRole('button', { name: 'Back in sync' }));
+    view.rerender(gig(at(), sync));
+    expect(dock()).toHaveTextContent('In sync');
+    dock().querySelectorAll('button').forEach(tapAt);
+    wait(600);
+    // Later too, for as long as a finger may still be there: Stop is where it was, and held.
+    expect(within(dock()).queryByRole('button', { name: 'Stop' })).toBeNull();
+    expect(within(dock()).getByRole('button', { name: 'Stop · Hold to stop' })).toBeInTheDocument();
+    expect(sync.stop).not.toHaveBeenCalled();
+    wait(1_500);
+    // The big Stop is back; not for a tap already on its way.
+    tapAt(within(dock()).getByRole('button', { name: 'Stop' }));
+    expect(sync.stop).not.toHaveBeenCalled();
+    wait(500);
+    tapAt(within(dock()).getByRole('button', { name: 'Stop' }));
+    expect(sync.stop).toHaveBeenCalledTimes(1);
+  });
+
+  it('full screen at a gig: a double tap on Play in sync doesn’t stop it', () => {
+    screenOf(466, 678);
+    const sync = { play: vi.fn(() => true), stop: vi.fn(), songId: null as string | null };
+    const view = render(gig(at({ status: 'ready', loadedId: null }), sync));
+    tapAt(within(dock()).getByRole('button', { name: /^Play in sync/ }));
+    expect(sync.play).toHaveBeenCalledTimes(1);
+    view.rerender(gig(at(), { ...sync, songId: 'r1' }));
+    tapAt(within(dock()).getByRole('button', { name: 'Stop' }));
+    expect(sync.stop).not.toHaveBeenCalled();
+  });
+
+  it('full screen, rehearsals: silence comes under a finger going for the song before: not a Pause', () => {
+    screenOf(466, 678);
+    const sync = { play: vi.fn(() => true), stop: vi.fn(), songId: 'r1', pause: vi.fn() };
+    const view = render(gig(at(), sync));
+    view.rerender(gig(at({ silenced: true }), sync));
+    const pause = within(dock()).getByRole('button', { name: 'Pause' });
+    tapAt(pause);
+    expect(sync.pause).not.toHaveBeenCalled();
+    wait(500);
+    tapAt(pause);
+    expect(sync.pause).toHaveBeenCalledTimes(1);
+  });
+
+  it('the signal is too weak: it says so, and the button waits', () => {
+    screenOf(466, 678);
+    const r = at({ silenced: true, comeback: 'weak' });
+    render(stage(r));
+    expect(within(card()).getByRole('alert')).toHaveTextContent('Signal too weak for the track.');
+    expect(within(card()).getByRole('button', { name: 'Back in sync' })).toBeDisabled();
+    expect(within(card()).getByRole('button', { name: 'Pause' })).toBeEnabled();
   });
 });
 

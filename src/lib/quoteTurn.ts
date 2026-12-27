@@ -175,14 +175,20 @@ const dayOf = (at: unknown): string | null => {
   return d && !isNaN(d.getTime()) ? toLocalDateString(d) : null;
 };
 
+/** The hours that say when the quote's show is over: its gig's, or its own while it has none. */
+export const quoteShow = (q: QuoteLike, signals?: QuoteSignals | null) => ({
+  date: ymd(signals?.gigDate) ?? ymd(q.eventDate) ?? undefined,
+  ...(signals?.gigDate ? { start: signals.gigStart, end: signals.gigEnd } : { start: q.eventTimeStart, end: q.eventTimeEnd }),
+});
+
 /** `now`: the clock, for a show still on after midnight. Asked about a given `today` alone, a gig of the day before has been played. */
 export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, onDay?: string, now: Date | undefined = onDay ? undefined : new Date()): QuoteTurn {
   const today = onDay ?? todayLocal();
   const status = shownQuoteStatus(String(q.status || 'DRAFT').toUpperCase(), q.validUntil, today);
-  const day = ymd(signals?.gigDate) ?? ymd(q.eventDate);
+  const show = quoteShow(q, signals);
+  const day = show.date;
   const past = !!day && day < today;
-  const times = signals?.gigDate ? { start: signals.gigStart, end: signals.gigEnd } : { start: q.eventTimeStart, end: q.eventTimeEnd };
-  const played = past && (!now || hasPlayed({ date: day, ...times }, now));
+  const played = past && (!now || hasPlayed(show, now));
   switch (status) {
     case 'DRAFT':
       return { group: 'drafts', state: signals?.newClient ? 'new_client' : 'draft', step: past ? 'renew' : 'send' };

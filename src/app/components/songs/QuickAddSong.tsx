@@ -80,7 +80,7 @@ export interface QuickAddOptions {
 }
 
 /** What is typed and not added yet, as kept on the device (files picked can't be). */
-interface KeptSong {
+export interface KeptSong {
   title: string;
   artist: string;
   key: string;

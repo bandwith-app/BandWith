@@ -1142,7 +1142,7 @@ const music: AreaText = {
             "Quand tu touches **Lire** sur la page du morceau, la partie jouée s’éclaire et la page va jusqu’à elle.",
             "Avec deux doigts, tu agrandis les pages.",
             "« Ces pages restent immobiles pendant la lecture. » veut dire que personne n’a montré où commencent les parties : les admins ont **Montrer où commence chaque partie** à côté.",
-            "Les pages qui restent fixes défilent au doigt. Une pédale ou un clavier (← →, Page précédente, Page suivante) les tourne aussi ; après la dernière, Live passe au morceau suivant.",
+            "Les pages qui restent fixes défilent au doigt. Une pédale ou un clavier (flèches, Page précédente, Page suivante) les tourne aussi ; après la dernière, Live passe au morceau suivant.",
             "Pour un PDF, **Ouvrir le PDF** ouvre le fichier hors de la page.",
           ],
         },

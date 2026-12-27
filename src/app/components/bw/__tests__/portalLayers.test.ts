@@ -7,7 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 
-const SOURCES = import.meta.glob(['/src/**/*.tsx', '!/src/**/__tests__/**'], {
+const SOURCES = import.meta.glob(['/src/**/*.tsx', '!/src/**/__tests__/**', '!/src/**/*.test.tsx'], {
   query: '?raw',
   import: 'default',
   eager: true,

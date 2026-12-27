@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pageListeners } from '@/test/pageListeners';
 import type { ClientQuoteOption, QuoteLinkView } from '../types';
 import { QUOTE_STRINGS } from '../strings';
 import { GLYPHS as APP_ICONS } from '../../app/components/icons/glyphs';
@@ -92,7 +93,9 @@ const pick = async (i: number) => {
   await vi.advanceTimersByTimeAsync(0);
 };
 
+let closePage: () => void;
 beforeEach(() => {
+  closePage = pageListeners();
   vi.useFakeTimers();
   vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
@@ -108,6 +111,12 @@ beforeEach(() => {
       return { ok: true, status: 200, json: async () => out } as Response;
     }),
   );
+});
+afterEach(() => {
+  closePage();
+  vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 const GLYPHS = /[\u2190-\u21FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\uFE0E]|\uD83C|\uD83D|\uD83E/;

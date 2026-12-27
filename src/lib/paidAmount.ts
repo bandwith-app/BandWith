@@ -100,12 +100,27 @@ export const depositToCount = (deposit: number, row: object): number =>
 export const keptSaid = (g: PaidGig): number | null =>
   g.keptAmount == null || (g.cancelled && paidCents(g) === null && g.cameIn?.open && cents(g.cameIn.amount) === cents(g.keptAmount)) ? null : g.keptAmount;
 
+/** An admin said how much the client paid. */
+const paidSaid = (g: PaidGig): boolean => g.keptAmount != null || g.saidAt != null;
+
+/**
+ * Marked paid at a price under the balance the client was asked, and nobody has said what came in: the app asks, once,
+ * between the two. Null: said, or nothing to ask.
+ */
+export function unsaidUnder(total: number, g: PaidGig): PaidGap | null {
+  const price = cents(g.fee);
+  const recorded = g.paidAmount == null ? null : paidCents(g);
+  if (g.cancelled || recorded === null || recorded !== price || price <= 0 || price >= cents(total) || paidSaid(g)) return null;
+  return { paid: cents(total) / 100, price: price / 100, owed: 0, unsettled: true };
+}
+
 /** `due` null: nothing is asked any more (called off), so no balance is said. */
 export type Receipt = { total: number; paid: number; due: number | null } | { none: 'unsettled' | 'calledOff' | 'currency' };
 
 /**
  * What a receipt of the balance says: the total the client accepted (`total`, the balance's own), what they paid, the
- * rest. A price lowered since is the total only when what came in is under the accepted one: nothing more is asked.
+ * rest. A price lowered since is the total only once an admin said what came in (`keptAmount`, `saidAt`): a gig marked
+ * paid records its price, by 1.1.0 also when the client had paid the whole balance.
  * No right figure to print: none, and why.
  */
 export function receiptMoney(total: number, g: PaidGig, sameCurrency = true): Receipt {
@@ -121,7 +136,7 @@ export function receiptMoney(total: number, g: PaidGig, sameCurrency = true): Re
   if (!sameCurrency) return back || (recorded !== null && recorded < price) ? { none: 'currency' } : { total: agreed / 100, paid: agreed / 100, due: 0 };
   if (got >= agreed) return { total: agreed / 100, paid: got / 100, due: 0 };
   if (g.cancelled) return { total: agreed / 100, paid: got / 100, due: null };
-  if (got > price && price > 0 && g.keptAmount == null) return { none: 'unsettled' };
+  if (price > 0 && price < agreed && !paidSaid(g)) return { none: 'unsettled' };
   const of = price > 0 && price < agreed ? Math.max(price, got) : agreed;
   return { total: of / 100, paid: got / 100, due: (of - got) / 100 };
 }

@@ -125,7 +125,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
     </section>
   );
   const others = (
-    <div className="max-w-[544px] w-full flex flex-wrap gap-2">
+    <div className={cn('w-full flex flex-wrap gap-2', !laptop && 'max-w-[544px]')}>
       <PillButton size="md" variant="outline" fullWidth={false} className={OTHER} data-pick={rider ? 'rider' : 'nogig'} onClick={onNoGig}>
         {t('Without a gig')}
       </PillButton>
@@ -158,13 +158,13 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
         <ScreenHeader pane onBack={onBack} overline={rider ? t('New rider') : t('New contract')} title={heading} titleSize="h1" />
         {laptop && (
           <>
-            <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 max-w-xl w-full">{unfinished}</div>
+            <div className="flex-1 min-h-0 overflow-y-auto px-4 pt-4 w-full">{unfinished}</div>
             <div className="shrink-0 px-4 py-3">{others}</div>
           </>
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 pt-4 pb-8 max-w-xl w-full flex flex-col gap-5">
+      <div className={cn('flex-1 overflow-y-auto px-4 pt-4 pb-8 w-full flex flex-col gap-5', !laptop && 'max-w-xl')}>
         {!laptop && unfinished}
 
         {failed ? (

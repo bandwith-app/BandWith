@@ -7,7 +7,7 @@ import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { setlistLine } from '@/lib/setlistAware';
 import { DotLine, KeyTag, drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { transportState } from '@/lib/liveTransport';
-import { usePedals, useSwipeNav } from './useSwipeNav';
+import { usePedals, usePedalsRest, useSwipeNav } from './useSwipeNav';
 import { startUndo, undoLive, type Step, type SwipeUndo } from '@/lib/swipeNav';
 import { stepOver } from '@/lib/stageLive';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
@@ -20,7 +20,7 @@ import { SongOverScope } from '@/app/components/ui/SongOver';
 import { ScoreWordsContext } from '@/app/components/score/ScoreJump';
 import { useWordsOnce } from '@/app/components/dashboard/useWordsOnce';
 import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewsPreference } from '@/app/components/ui/SongViews';
-import { availableViews, normalizeLyrics, resolveView } from '@/lib/songFormat';
+import { availableViews, hasSomethingToRead, normalizeLyrics, resolveView } from '@/lib/songFormat';
 import type { SongChart } from '@/lib/ireal';
 import { durations, easings } from '@/styles/motion';
 import { haptic } from '@/lib/haptics';
@@ -67,6 +67,7 @@ import { followLabel } from '@/lib/stageBleNotice';
 import { StagePeekPill } from './StagePeek';
 import { StageBleNoticeLine } from '@/app/components/event/StageBleNoticeLine';
 import type { LiveKind } from '@/lib/liveMode';
+import { quietUsed } from '@/lib/quietLive';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
 import { RehearsalDeckControls, RehearsalSessionBar, RehearsalSummaryDialog, summaryOf } from './RehearsalSession';
 import { NoteSheetsHost, RehearsalNotesBar, WedgeNotesPad, marksToWrite, useNoteSheets, type LiveNotes } from './RehearsalNotes';
@@ -435,7 +436,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Lyrics view: the current song's lyrics, following it (also when the leader moves).
   // Chords view: the same for its chord chart.
   // Song view: lyrics, chords or structure, from the player's instrument or last pick (one tap switches).
-  const hasSong = songs.some((s) => !!s.lyrics?.trim() || !!s.chart || !!s.digital);
+  const hasSong = songs.some(hasSomethingToRead);
   type StageView = 'setlist' | 'song';
   const views: StageView[] = ['setlist', ...(hasSong ? (['song'] as const) : [])];
   // Live v2: the song is the screen; the setlist opens from the strip on top.
@@ -729,9 +730,12 @@ export const StageMode: React.FC<StageModeProps> = ({
     else onClose();
   };
   const sectionRef = useRef<HTMLElement | null>(null);
+  const uprightRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     lyricsRef.current?.scrollTo?.({ top: 0 });
     sectionRef.current?.scrollTo?.({ top: 0 });
+    // Laptop pose: the song is on the upright half, which scrolls by itself.
+    uprightRef.current?.closest('.bw-fold-display')?.scrollTo?.({ top: 0 });
     const at = readAt.current;
     if (showLyrics) readAt.current = null;
     if (showLyrics && at?.song === `${lyricsRow}|${lyricsSong?.title}|${shownView}`) {
@@ -890,7 +894,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // whoever is on their own, nor the stage manager running the songs from the list.
   const countState = live?.countIn?.state;
   const withBand = !!live && (live.isLeader || (live.followMode ? live.followMode === 'following' : live.following));
-  const opensSong = countUi.counting && withBand && !regiaOn && hasText(countSong) && countSong === currentSong;
+  const opensSong = countUi.counting && withBand && !regiaOn && hasSomethingToRead(countSong) && countSong === currentSong;
   const openedFor = useRef<number | null>(null);
   useEffect(() => {
     if (!opensSong || !countState || openedFor.current === countState.seq) return;
@@ -956,6 +960,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   const setUnderWay = shownSteps.length > 0 && (current > 0 || (showStep >= 0 && isDone(showStep)));
   // The show is under way: a song plays, or is counted in.
   const showOn = setUnderWay || regiaPlaying || countUi.counting || playheadHere || (!!session && session.status !== 'idle');
+  useEffect(quietUsed, [showOn, regiaPlaying, countUi.counting, playheadHere, live?.playhead?.state?.seq]);
   const smallCard = useSmallCard();
   // Rehearsals: the file and the band pause and resume together, never the file alone.
   const regiaBand = canPause && follow.paused ? { paused: true, press: resumeSong } : canPause && playheadHere && !countUi.counting && !songEnded ? { press: pauseSong } : undefined;
@@ -1025,6 +1030,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   /** A finger never moves the whole band in the middle of a song (owner, 12-26): Prev, Next, a pedal and the setlist do. */
   const songPlays = countUi.counting || trackOn || ((playheadHere || clickRunning) && !songEnded && !follow.paused);
   useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, (d) => (live?.isLeader && songPlays ? undefined : stepSong(d, true)));
+  // From Get ready to the first bar nothing moves, on this screen and on the ones over it.
+  usePedalsRest(countUi.counting);
   // Song only has its own pedals.
   // Live v2 (S3): the leader's pedal while the band plays the song steps its sections.
   usePedals(!!live?.v2 && !songOnly && !regiaFull, (d) => {
@@ -1135,10 +1142,12 @@ export const StageMode: React.FC<StageModeProps> = ({
       const ok = Number.isFinite(col) && Number.isFinite(gap) && col >= 260 && right - left - col - gap >= 300;
       setSplit((prev) => (ok ? (prev?.col === col && prev.gap === gap ? prev : { col, gap }) : null));
     };
-    measure();
+    // Also when it gets its real width a moment after opening: read once only, the Duo as a book kept the song across the fold.
+    const stop = watchSize(contentRef.current, measure);
     window.addEventListener('resize', measure);
     window.addEventListener('bwlayout', measure);
     return () => {
+      stop();
       window.removeEventListener('resize', measure);
       window.removeEventListener('bwlayout', measure);
     };
@@ -1639,7 +1648,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         )}
 
         {/* Setlist */}
-        <section ref={sectionRef} style={v2Layout === 'rail' ? { gridColumn: 2, gridRow: 2 } : undefined} className={cn('flex flex-col flex-1 min-h-0 gap-1 [@media(max-height:520px)_and_(min-width:600px)]:col-start-2 [@media(max-height:520px)_and_(min-width:600px)]:row-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-span-3', split && 'col-start-2 row-start-1 row-span-3', split && showSide && 'row-span-4', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-start-2 [@media(min-width:900px)_and_(min-height:521px)]:row-start-2',
+        <section ref={sectionRef} data-live-column={showLyrics && !split ? '' : undefined} style={v2Layout === 'rail' ? { gridColumn: 2, gridRow: 2 } : undefined} className={cn('flex flex-col flex-1 min-h-0 gap-1 [@media(max-height:520px)_and_(min-width:600px)]:col-start-2 [@media(max-height:520px)_and_(min-width:600px)]:row-start-1 [@media(max-height:520px)_and_(min-width:600px)]:row-span-3', split && 'col-start-2 row-start-1 row-span-3', split && showSide && 'row-span-4', showSide && !split && '[@media(min-width:900px)_and_(min-height:521px)]:col-start-2 [@media(min-width:900px)_and_(min-height:521px)]:row-start-2',
           // A phone sideways: the bars above a song's chart or lyrics leave it no
           // height, so the whole column scrolls and the chart gets its full length.
           showLyrics && !split && '[@media(max-height:520px)_and_(min-width:600px)]:overflow-y-auto [@media(max-height:520px)_and_(min-width:600px)]:overscroll-contain [@media(max-height:520px)_and_(min-width:600px)]:-mx-2 [@media(max-height:520px)_and_(min-width:600px)]:px-2')} aria-label={t('Setlist')}>
@@ -1665,7 +1674,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             <RegiaPinned
               regia={regiaTimed ?? regia}
               title={songs.find((s) => !!s.id && s.id === regia.loadedId)?.title ?? null}
-              onShowCard={() => sectionRef.current?.querySelector('[data-regia-card]')?.scrollIntoView({ block: 'start', behavior: 'smooth' })}
+              onShowCard={() => sectionRef.current?.querySelector('[data-regia-card]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })}
               onFullScreen={() => setRegiaFullPref(true)}
               accent={accentColor}
             />
@@ -1715,7 +1724,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                             </>
                           )}
                         </>
-                      ) : overSong ? t('Song') : songViewLabel(songView, t),
+                      ) : overSong ? t('Song') : songViewLabel(shownView ?? songView, t),
                   }))}
                 />
               </div>
@@ -1808,7 +1817,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           )}
           {resumeLine}
           {showLyrics && lyricsSong ? (
-            <div className={cn('flex flex-col flex-1 min-h-0', !split && '[@media(max-height:520px)_and_(min-width:600px)]:flex-none')} role="tabpanel" aria-label={showChords ? t('Chords · {title}', { title: lyricsSong.title }) : t('Lyrics · {title}', { title: lyricsSong.title })}>
+            <div data-live-song className={cn('flex flex-col flex-1 min-h-0', !split && '[@media(max-height:520px)_and_(min-width:600px)]:flex-none')} role="tabpanel" aria-label={showChords ? t('Chords · {title}', { title: lyricsSong.title }) : t('Lyrics · {title}', { title: lyricsSong.title })}>
               {!v2Song && (
               <>
               <div className="flex items-center gap-3 shrink-0 pb-2">
@@ -2022,7 +2031,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                       {mine && <MyNotesBar className="shrink-0" parts="content" />}
                       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                         <FollowArea follow={follow} accent={accentColor}>
-                          <div data-v2-laptop-song>
+                          <div ref={uprightRef} data-v2-laptop-song>
                             <SongBody
                               song={lyricsContent}
                               view={songView}
@@ -2343,7 +2352,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         </VoiceAssignmentScope>
       )}
       {/* Live v2: the song keeps clear of the count from the start, so Play moves no word (on its side the count lies beside them). */}
-      {live?.v2 && live.countIn && !sideways && !regiaFull && showLyrics && !!lyricsSong?.bpm && hasText(lyricsSong) && <CountInAhead />}
+      {live?.v2 && live.countIn && !sideways && !regiaFull && showLyrics && !!lyricsSong?.bpm && hasSomethingToRead(lyricsSong) && <CountInAhead />}
       {live?.countIn?.state?.on && (
         <StageCountInOverlay
           key={live.countIn.state.seq}
@@ -2354,7 +2363,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           canStop={live.countIn.mine}
           onStop={countUi.stop}
           // No lyrics or chart to read, or the floor wedge showing "Chorus in 4" instead of them.
-          roomy={(!!countSong && !hasText(countSong)) || (laptop && !live.v2 && !regiaFull && (follow.active || !showLyrics))}
+          roomy={(!!countSong && !hasSomethingToRead(countSong)) || (laptop && !live.v2 && !regiaFull && (follow.active || !showLyrics))}
           over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : live.v2 && sideways && !laptop && !regiaFull ? '[data-v2-strip]' : v2Layout === 'rail' && !regiaFull ? '[data-v2-title-row]' : undefined}
           aside={!songOnly}
           firstChord={countFirst}
@@ -2418,6 +2427,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         open={countSheet}
         onClose={() => setCountSheet(false)}
         force={countForce}
+        counts={countStyle}
         style={live?.isLeader && (live.canEdit ?? true) && bandId ? { value: countStyle, set: setCountStyle, failed: countStyleFailed } : null}
       />
       <AnimatePresence>
@@ -2620,8 +2630,6 @@ const UndoWords: React.FC<{ text: string; accent: string }> = ({ text, accent })
   );
 };
 
-/** Something to read while the song is counted in: lyrics, a chart or a score. */
-const hasText = (s: StageSong | undefined) => !!s && (!!s.lyrics?.trim() || !!s.chart || !!s.score || !!s.digital);
 
 const saveLabel = (state: StageSaveState, t: ReturnType<typeof useT>) =>
   state === 'saving'

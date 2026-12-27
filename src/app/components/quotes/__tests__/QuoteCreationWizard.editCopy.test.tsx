@@ -53,6 +53,8 @@ globalThis.ResizeObserver = class {
 import { QuoteCreationWizard } from '../QuoteCreationWizard';
 import { listFormDraftKeys } from '@/lib/formDraft';
 import { takeAsk } from '@/lib/askAboutChange';
+import { onlyOurs } from '@/lib/services/acceptedVersion';
+import { appQuoteToDbRecord, quoteUpdateRecord } from '@/lib/services/quotes';
 
 afterEach(() => {
   cleanup();
@@ -326,9 +328,46 @@ describe('a save on a quote changed since it was opened', () => {
       expect(takeAsk('q1')).toBe(false);
     });
 
+    it('every field of the form is something they may have seen, unless it is on the list of the band’s own', async () => {
+      const { dbQuoteToAppQuote } = await vi.importActual<typeof import('@/lib/services/quotes')>('@/lib/services/quotes');
+      // A quote as this form saves it, read back from the database.
+      const first = await edit(saved, vi.fn(async () => false));
+      setName('Maya Chen', 'Maya Chen-Park');
+      await close();
+      await waitFor(() => expect(first.onCreate).toHaveBeenCalled());
+      const typed = first.onCreate.mock.lastCall![0] as Record<string, unknown>;
+      const row = { id: 'q1', quote_number: 'Q-2026-0012', updated_at: '2026-11-16T10:00:00Z', ...JSON.parse(JSON.stringify(appQuoteToDbRecord(typed as never, 'b1'))) };
+      const now = dbQuoteToAppQuote(row) as unknown as Record<string, unknown>;
+
+      const other: Record<string, unknown> = {
+        eventDate: '2027-06-19', eventTimeStart: '18:00', eventTimeEnd: '23:30', validUntil: '2027-05-01', depositDueDate: '2027-03-01', balanceDueDate: '2027-06-01',
+        guestCount: 90, breakDuration: 20, travelDistanceKm: 41, musicianCount: 9, accommodationRooms: 7, accommodationNights: 7, validityDays: 9, indoorOutdoor: 'outdoor',
+        musicians: [{ id: 'm', name: 'Ann Lee', instrument: 'Bass', fee: 100 }], customItems: [{ id: 'c', label: 'Fog machine', price: 90, quantity: 1 }], genres: ['Jazz'],
+        paymentMethods: ['cash'], quoteOptions: [{ id: 'o', name: 'Duo', grossFee: 900, totalWithVat: 900 }], selectedMoments: [{ id: 's', name: 'Ceremony' }],
+      };
+      const flip = (k: string): unknown => (k in other ? other[k] : typeof now[k] === 'boolean' ? !now[k] : typeof now[k] === 'number' ? (now[k] as number) + 1 : typeof now[k] === 'string' || now[k] == null ? `${now[k] ?? ''}x` : null);
+      const quiet = Object.keys(typed).filter((k) => onlyOurs({ ...now, [k]: flip(k) } as never, now as never));
+      expect(quiet.sort()).toEqual([
+        'internalNotes', 'indoorOutdoor', 'clientPhone', 'clientEmail',
+        // Not written by an edit: the quote's own marks, and the sums the server works out from the fields above.
+        'id', 'quoteNumber', 'status', 'createdAt', 'updatedAt', 'sentAt', 'eventTitle', 'subtotal', 'discount', 'net', 'vat', 'total',
+        'discountAmount', 'netAmount', 'vatAmount', 'depositAmount',
+      ].filter((k) => k in typed).sort());
+
+      // Opened again and one field changed: the form writes that one, nothing of its own (or it would ask every time).
+      first.unmount();
+      localStorage.clear();
+      const again = await edit(now, vi.fn(async () => false));
+      setName('Maya Chen-Park', 'Maya Park');
+      await close();
+      await waitFor(() => expect(again.onCreate).toHaveBeenCalled());
+      expect(Object.keys(quoteUpdateRecord(again.onCreate.mock.lastCall![0], '', now as never)).sort()).toEqual(['client_name', 'edit_base_at']);
+    });
+
     it.each([
       ['linkOff', /link is turned off/],
       ['byBand', /didn’t accept on their page/],
+      ['unlisted', /can’t show this change/],
     ])('accepted, and nothing can be asked (%s): "Save anyway", with the reason, and no question waits', async (can, why) => {
       const { kept, onCreate, onClose } = await change();
       server.quote = answered('ACCEPTED');

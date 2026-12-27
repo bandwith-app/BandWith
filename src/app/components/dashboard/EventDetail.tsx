@@ -160,7 +160,8 @@ import { RehearsalSubsSection } from '@/app/components/rehearsal/RehearsalSubsSe
 import { bandTaskPeople, mergeTaskPeople } from '@/app/components/tasks/people';
 import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
-import { computeReadiness, hasLyricsOrChart, notNeededOf, riderReadinessInput } from '@/lib/readiness';
+import { hasSomethingToRead } from '@/lib/songFormat';
+import { computeReadiness, notNeededOf, riderReadinessInput } from '@/lib/readiness';
 import { eventContractState } from '@/lib/services/contracts';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -193,6 +194,8 @@ import { RiderStageContent, RiderStageScreen } from '@/app/components/event/ride
 import { useRailLayout } from '@/lib/deviceRegions';
 import { songSeen, type GigInside } from '@/lib/offline/gigInside';
 import { waitingGigSetlist, withWaitingSongs } from '@/lib/offline/gigSetlistKept';
+import { waitingLiveOrder, withWaitingOrder } from '@/lib/offline/liveOrderKept';
+import { LIVE_OUTBOX_EVENT } from '@/lib/liveOutbox';
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { quoteStands } from '@/lib/possibleGig';
 import { GigSetlistEditor, useGigSetlistDraft } from '@/app/components/event/GigSetlistEditor';
@@ -1003,10 +1006,33 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     };
   }, [event.eventId, event.setlistId, isPersonalGig]);
 
+  // Its order changed in Live with no signal: the page has it once Live is closed, and is read again if it is let go.
+  const liveOrderWaits = useRef(false);
+  useEffect(() => {
+    if (!event.setlistId || isPersonalGig) return;
+    const check = () => {
+      const order = waitingLiveOrder(currentUserId, event.setlistId);
+      if (order) {
+        liveOrderWaits.current = true;
+        // Live holds it itself while it is open.
+        if (!isStageOpen) setSetlistSongs((songs) => withWaitingOrder(songs, order));
+      } else if (liveOrderWaits.current) {
+        liveOrderWaits.current = false;
+        setSetlistReloadKey((k) => k + 1);
+      }
+    };
+    check();
+    window.addEventListener(LIVE_OUTBOX_EVENT, check);
+    return () => window.removeEventListener(LIVE_OUTBOX_EVENT, check);
+  }, [event.setlistId, isPersonalGig, currentUserId, isStageOpen]);
+
   // Fetch setlist songs
   useEffect(() => {
-    const waiting = async (songs: LiveSong[]) =>
-      withKeptSongs(withWaitingSongs(songs, await waitingGigSetlist(event.eventId, event.setlistId)), currentUserId, event.band_id);
+    const waiting = async (songs: LiveSong[]) => {
+      const edited = await waitingGigSetlist(event.eventId, event.setlistId);
+      const shown = edited ? withWaitingSongs(songs, edited) : withWaitingOrder(songs, waitingLiveOrder(currentUserId, event.setlistId));
+      return withKeptSongs(shown, currentUserId, event.band_id);
+    };
     let cancelled = false;
     if (!event.setlistId || isPersonalGig) {
       setSetlistSongs([]);
@@ -2552,7 +2578,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     venueSet: venueName !== 'TBD',
     lineup: resolvedMembers,
     setlistSongs: setlistSongs.length,
-    lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart, scores.get(s.songId ?? ''))).length,
+    lyricsCovered: scoredSongs.filter(hasSomethingToRead).length,
     // Not read (no signal): the check stays out rather than say "No rider yet".
     rider: showRiderStage && riderStage.riderRead ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
@@ -2601,9 +2627,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const shownSongs = canEditSetlist ? setlistDraft.sets.reduce((n, s) => n + s.songs.length, 0) : numSongs;
   // What the overview and the read-only sheet show: the edits waiting for Save, else the saved setlist.
   // (No hook here: EventDetail returns early above.)
-  const songReads = new Map(setlistSongs.map((s) => [
+  const songReads = new Map(scoredSongs.map((s) => [
     s.songId,
-    s.lyrics?.trim() ? 'lyrics' as const : hasLyricsOrChart(null, s.chart, scores.get(s.songId ?? '')) ? 'chart' as const : undefined,
+    s.lyrics?.trim() ? 'lyrics' as const : hasSomethingToRead(s) ? 'chart' as const : undefined,
   ]));
   const previewSongs: PreviewSong[] = (canEditSetlist
     ? setlistDraft.sets
@@ -5393,6 +5419,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 }
               : null
           }
+          counts={countStyle}
           style={stageLive.isLeader && stageLive.canEdit && event.band_id ? { value: countStyle, set: setCountStyle, failed: countStyleFailed } : null}
         />
       )}

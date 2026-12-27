@@ -126,11 +126,13 @@ function QuietSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
   const ios = useAppleSystem();
   const ipad = quietDevice() === 'ipad';
+  // iOS 27 renamed some of them in Italian and Portuguese.
+  const names = ios >= 27 ? { context: 'ios27' } : undefined;
   const calls =
     ios >= 18
       ? ipad
-        ? t('In Settings, Apps, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.')
-        : t('In Settings, Apps, Phone, Incoming Calls, choose Banner, not Full Screen.')
+        ? t('In Settings, Apps, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.', names)
+        : t('In Settings, Apps, Phone, Incoming Calls, choose Banner, not Full Screen.', names)
       : ipad
         ? t('In Settings, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.')
         : t('In Settings, Phone, Incoming Calls, choose Banner, not Full Screen.');
@@ -138,12 +140,12 @@ function QuietSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
     ios >= 16
       ? [
           t('Open Settings, then Focus. Tap +, then Custom. Name it BandWith Live, tap Next, then Customize Focus.'),
-          t('Tap People, then Allow Notifications From, and add no one. Set Allow Calls From to Allowed People Only and turn off Allow Repeated Calls.'),
-          t('Go back. In Apps, choose Allow Notifications From and add none. Then tap Add Schedule, then App, and choose BandWith.'),
+          t('Tap People, then Allow Notifications From, and add no one. Set Allow Calls From to Allowed People Only and turn off Allow Repeated Calls.', names),
+          t('Go back. In Apps, choose Allow Notifications From, add none, and keep Time Sensitive Notifications off. Then tap Add Schedule, then App, and choose BandWith.', names),
           calls,
         ]
       : [
-          t('Open Settings, then Focus. Tap +, then Custom. Name it BandWith Live, and allow no person and no app.'),
+          t('Open Settings, then Focus. Tap +, then Custom. Name it BandWith Live, allow no person and no app, and keep Time Sensitive off.'),
           t('Open BandWith Live, tap People, then Calls From. Choose No One and turn off Allow Repeated Calls.'),
           t('Go back. Tap Add Schedule or Automation, then App, and choose BandWith.'),
           calls,

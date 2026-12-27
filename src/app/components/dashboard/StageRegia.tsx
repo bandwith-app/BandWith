@@ -1,6 +1,6 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ChevronRight, Loader2, Maximize, Pause, Play, Plus, RotateCw, Search, Square, Volume2, X } from '@/app/components/icons';
+import { AlertTriangle, Check, ChevronRight, Loader2, Maximize, Pause, Play, Plus, Power, RotateCw, Search, Square, Volume2, X } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
@@ -47,7 +47,52 @@ const Progress: React.FC<{ positionMs: number; durationMs: number | null; accent
   );
 };
 
-/** Why a song's audio can't come down or play, and what to do about it. */
+/** A tap this soon after a button changed was meant for the one before. */
+export const STRAY_MS = 500;
+/**
+ * A row of buttons that change under the finger (a call takes the sound, the song ends, a tap lands): for STRAY_MS
+ * after `now` changes no tap on the row counts, so the second tap of a double one never pauses or stops the band.
+ */
+export function useNoStrayTaps(now: string) {
+  const changed = useRef({ now, at: -Infinity });
+  useLayoutEffect(() => {
+    if (changed.current.now !== now) changed.current = { now, at: performance.now() };
+  }, [now]);
+  return useCallback((e: React.MouseEvent) => {
+    if (performance.now() - changed.current.at >= STRAY_MS) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+}
+
+const BACK_MS = 2000;
+/** The sound is back: for a moment the big button only says so, and Pause and Stop stay where they were. */
+export function useJustBack(regia: Pick<StageRegia, 'silenced' | 'status'>): boolean {
+  const silent = !!regia.silenced;
+  const [was, setWas] = useState(silent);
+  const [back, setBack] = useState(false);
+  if (was !== silent) {
+    setWas(silent);
+    setBack(was && regia.status === 'playing');
+  }
+  useEffect(() => {
+    if (!back) return;
+    const id = window.setTimeout(() => setBack(false), BACK_MS);
+    return () => window.clearTimeout(id);
+  }, [back]);
+  return back && !silent && regia.status === 'playing';
+}
+/** In the big button's place, for that moment. */
+export const BackNow: React.FC<{ className?: string }> = ({ className }) => {
+  const t = useT();
+  return (
+    <span role="status" className={cn('flex-1 min-w-0 min-h-14 flex items-center justify-center gap-2 px-2 bw-button-sm text-white', className)}>
+      <Check className="w-6 h-6 shrink-0" aria-hidden />
+      <span className="min-w-0">{t('In sync')}</span>
+    </span>
+  );
+};
+
 /** A button that acts only once held down for HOLD_MS. */
 export const HoldButton: React.FC<{
   label: string;
@@ -120,16 +165,23 @@ export const HoldButton: React.FC<{
  */
 const RegiaTurnOff: React.FC<{ regia: StageRegia }> = ({ regia }) => {
   const t = useT();
-  const cls = 'min-h-11 px-3 rounded-full border border-white/30 text-white/80 bw-label-xs whitespace-nowrap shrink-0';
+  // A phone: its icon, the words for screen readers, so the card's name and what it says are never cut.
+  const shape = 'min-h-11 px-3 rounded-full bw-label-xs whitespace-nowrap shrink-0 @max-[340px]:w-11 @max-[340px]:px-0 [.bw-large-text_&]:w-11 [.bw-large-text_&]:px-0';
+  const says = (words: string) => (
+    <>
+      <Power className="w-5 h-5 hidden @max-[340px]:block [.bw-large-text_&]:block" aria-hidden />
+      <span className="@max-[340px]:sr-only [.bw-large-text_&]:sr-only">{words}</span>
+    </>
+  );
   if (regia.status === 'playing')
     return (
       <HoldButton
         label={t('Turn off')}
         hint={t('Hold to turn off')}
         onHold={() => regia.turnOff()}
-        className="min-h-11 px-3 rounded-full bg-white/10 text-white bw-label-xs whitespace-nowrap shrink-0"
+        className={cn(shape, 'bg-white/10 text-white')}
       >
-        {t('Hold to turn off')}
+        {says(t('Hold to turn off'))}
       </HoldButton>
     );
   return (
@@ -139,9 +191,10 @@ const RegiaTurnOff: React.FC<{ regia: StageRegia }> = ({ regia }) => {
         haptic.tap();
         regia.turnOff();
       }}
-      className={cls}
+      aria-label={t('Turn off')}
+      className={cn(shape, 'flex items-center justify-center border border-white/30 text-white/80')}
     >
-      {t('Turn off')}
+      {says(t('Turn off'))}
     </button>
   );
 };
@@ -215,12 +268,19 @@ export const outputSays = (warning: NonNullable<StageRegia['outputWarning']>, t:
     ? { alert: true, short: t('Sound from this device. Plug in the mixer.'), full: t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.') }
     : { alert: true, short: t('Bluetooth sound is late. Use a cable.'), full: t('The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.') };
 
-/** The song plays for the band and this device is silent: a call, another app, the cable. "Back in sync" is the button beside it. */
-export const silencedSays = (t: ReturnType<typeof useT>): RegiaSays => ({
-  alert: true,
-  short: t('No sound here. The song goes on.'),
-  full: t('No sound here: maybe a call, the cable or a weak signal. The song goes on for the band.'),
-});
+/** The song plays for the band and this device is silent: a call, another app, the cable. "Back in sync" is the button beside it; `weak`: why it can't. */
+export const silencedSays = (t: ReturnType<typeof useT>, weak = false): RegiaSays =>
+  weak
+    ? {
+        alert: true,
+        short: t('Signal too weak for the track.'),
+        full: t('The signal is too weak: the track can’t catch up with the song. Try again in a moment, or once the song is on this device.'),
+      }
+    : {
+        alert: true,
+        short: t('No sound here. The song goes on.'),
+        full: t('No sound here: maybe a call, the cable or a weak signal. The song goes on for the band.'),
+      };
 
 /** A phone, or the Duo closed, held either way. */
 export const SMALL_STAGE = '(max-width: 599px), (max-height: 520px)';
@@ -329,13 +389,15 @@ export const RegiaPinned: React.FC<{
 }> = ({ regia, title, onShowCard, onFullScreen, accent }) => {
   const t = useT();
   // Something on the card wants reading: the speaker warning, a song that can't play, a failed download.
+  const noStray = useNoStrayTaps(`${regia.silenced}`);
   const warn = regia.silenced || !!regia.outputWarning || !!regia.error || !!regia.previousHeld || regia.failed.length > 0;
   return (
     <div
       data-regia-pinned
-      className="sticky top-0 z-20 h-14 shrink-0 flex items-center gap-2 bg-black border-b px-1"
+      className="@container sticky top-0 z-20 h-14 shrink-0 flex items-center gap-2 bg-black border-b px-1"
       // Its own height, given back: the column's content doesn't move when it shows (4 px: the column's gap).
       style={{ marginBottom: 'calc(-3.5rem - 4px)', borderColor: accent }}
+      onClickCapture={noStray}
     >
       <button
         type="button"
@@ -351,21 +413,20 @@ export const RegiaPinned: React.FC<{
         ) : (
           <Volume2 className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />
         )}
-        <span className="flex-1 min-w-0 flex flex-col">
-          <span className="bw-label-xs text-white truncate">{t('Stage manager')}</span>
-          <span className="flex items-baseline gap-1.5 min-w-0 bw-body-sm text-white/70" style={MONO}>
-            {regia.silenced ? (
-              <span role="alert" className="truncate min-w-0 text-white">
-                {silencedSays(t).short}
-              </span>
-            ) : (
-              <>
-                {title && <span className="truncate min-w-0">{title}</span>}
-                <span className="shrink-0">{formatClock(regia.positionMs)}</span>
-              </>
-            )}
+        {regia.silenced ? (
+          // What is wrong, whole, on the bar's two lines; its button beside it (enlarged on a phone, the button alone: the card says it).
+          <span role="alert" className="flex-1 min-w-0 bw-body-sm leading-tight line-clamp-2 text-white [.bw-large-text_&]:@max-[340px]:sr-only">
+            {silencedSays(t, regia.comeback === 'weak').short}
           </span>
-        </span>
+        ) : (
+          <span className="flex-1 min-w-0 flex flex-col">
+            <span className="bw-label-xs text-white truncate">{t('Stage manager')}</span>
+            <span className="flex items-baseline gap-1.5 min-w-0 bw-body-sm text-white/70" style={MONO}>
+              {title && <span className="truncate min-w-0">{title}</span>}
+              <span className="shrink-0">{formatClock(regia.positionMs)}</span>
+            </span>
+          </span>
+        )}
       </button>
       {regia.silenced && (
         <button
@@ -374,7 +435,9 @@ export const RegiaPinned: React.FC<{
             haptic.medium();
             void regia.toggle();
           }}
-          className="min-h-11 px-3 rounded-full text-black bw-label-xs whitespace-nowrap shrink-0"
+          disabled={regia.comeback === 'weak'}
+          aria-busy={regia.comeback === 'going' || undefined}
+          className="min-h-11 px-3 rounded-full text-black bw-label-xs whitespace-nowrap shrink-0 disabled:opacity-40"
           style={{ backgroundColor: accent }}
         >
           {t('Back in sync')}
@@ -413,6 +476,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
   const quietSays = useQuietSays({ mixer: regia.on && intoMixer(regia.output), started });
   // What was said keeps its room while the show runs, until the next song: nothing under the card moves.
   const saysRef = useRef<HTMLDivElement>(null);
+  const justBack = useJustBack(regia);
   const room = useRef<{ song: string | null; px: number }>({ song: null, px: 0 });
   const song = cardSong(regia, songs, currentIndex).shown?.id ?? null;
   const busy = started || playing;
@@ -421,6 +485,10 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
     const px = saysRef.current?.offsetHeight ?? 0;
     room.current = { song, px: busy && room.current.song === song ? Math.max(room.current.px, px) : px };
   });
+
+  // What each button of the row is now.
+  const { ended: overNow, playNext: nextNow } = cardSong(regia, songs, currentIndex);
+  const noStray = useNoStrayTaps([regia.silenced, justBack, regia.status === 'loading', band ? !!band.paused : playing, !band && (overNow || nextNow)].join());
 
   if (!regia.available) return null;
 
@@ -571,11 +639,11 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
         <div className="flex items-center gap-3 @max-[340px]:gap-2 min-w-0 shrink-0">
           <Volume2 className="w-4 h-4 shrink-0 @max-[340px]:hidden" style={{ color: accent }} aria-hidden />
           <span className="flex-1 min-w-0 flex flex-col">
-            <span className="bw-label-xs text-white truncate">{t('Stage manager')}</span>
+            <span className="bw-label-xs text-white [overflow-wrap:anywhere]">{t('Stage manager')}</span>
             {/* On a short phone what is missing says it in this line's place: a second one took a song's place. */}
             <span className={cn('flex items-center gap-1.5 min-w-0', !downloading && failed.length > 0 && small && tight && 'sr-only')}>
               {downloading && <Loader2 className="w-3.5 h-3.5 shrink-0 animate-spin text-white/70" aria-hidden />}
-              <span className="bw-body-sm text-white/70 truncate" role="status">
+              <span className="bw-body-sm text-white/70 min-w-0 [overflow-wrap:anywhere]" role="status">
                 {statusText}
               </span>
             </span>
@@ -667,8 +735,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             // In the title's place: what is read under the card doesn't move.
             <span role="alert" data-regia-silenced className="flex-1 min-w-0 flex items-center gap-2 bw-body-sm text-white">
               <AlertTriangle className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />
-              <span className="min-w-0 truncate @2xl:hidden">{silencedSays(t).short}</span>
-              <span className="min-w-0 truncate hidden @2xl:block">{silencedSays(t).full}</span>
+              <span className="min-w-0 truncate [.bw-large-text_&]:whitespace-normal @2xl:hidden">{silencedSays(t, regia.comeback === 'weak').short}</span>
+              <span className="min-w-0 truncate [.bw-large-text_&]:whitespace-normal hidden @2xl:block">{silencedSays(t, regia.comeback === 'weak').full}</span>
             </span>
           ) : (
             <span className="flex-1 min-w-0 bw-label-md normal-case text-white truncate">{shown?.title ?? '—'}</span>
@@ -701,8 +769,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button
+        <div className="flex items-center gap-2 shrink-0" onClickCapture={noStray}>
+          {justBack ? <BackNow /> : <button
             type="button"
             onClick={() => {
               haptic.medium();
@@ -714,22 +782,23 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
                 void regia.play(i);
               } else void regia.toggle();
             }}
-            aria-busy={loading || undefined}
-            className={cn('flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-2 rounded-[20px] bw-button-sm', cantPlay && !ended ? 'bg-white/10 text-white' : 'text-black')}
+            disabled={regia.silenced && regia.comeback === 'weak'}
+            aria-busy={loading || regia.comeback === 'going' || undefined}
+            className={cn('flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-2 rounded-[20px] bw-button-sm disabled:opacity-40', cantPlay && !ended ? 'bg-white/10 text-white' : 'text-black')}
             // The song shown has no track to play here: the band's Count in is the one in lime.
             style={cantPlay && !ended ? undefined : { backgroundColor: accent }}
           >
-            {loading ? (
-              <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden />
+            {loading || regia.comeback === 'going' ? (
+              <Loader2 className={cn('w-6 h-6 shrink-0 animate-spin', !loading && '@max-[340px]:hidden [.bw-large-text_&]:hidden')} aria-hidden />
             ) : regia.silenced ? (
-              <Play className="w-6 h-6 shrink-0 @max-[340px]:hidden" />
+              <Play className="w-6 h-6 shrink-0 @max-[340px]:hidden [.bw-large-text_&]:hidden" />
             ) : (band ? !band.paused : playing) ? (
               <Pause className="w-6 h-6 shrink-0" />
             ) : (
               <Play className="w-6 h-6 shrink-0" />
             )}
             {/* A narrow card (the Duo closed, on its side): the song's name on a second line, not cut. */}
-            <span className="truncate @max-[340px]:whitespace-normal @max-[340px]:line-clamp-2 @max-[340px]:text-left @max-[340px]:leading-tight">
+            <span className={cn('truncate @max-[340px]:whitespace-normal @max-[340px]:line-clamp-2', regia.silenced ? 'text-center' : '@max-[340px]:text-left', '@max-[340px]:leading-tight [.bw-large-text_&]:whitespace-normal [.bw-large-text_&]:line-clamp-3 [.bw-large-text_&]:leading-tight')}>
               {loading
                 ? t('Loading…')
                 : regia.silenced
@@ -744,7 +813,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
                       ? t('Play next: {title}', { title: nextOk.title })
                       : t('Play')}
             </span>
-          </button>
+          </button>}
           <HoldButton
             label={t('Stop')}
             hint={t('Hold to stop')}
@@ -753,10 +822,10 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             className="min-h-14 px-4 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40"
           >
             <Square className="w-5 h-5 shrink-0" />
-            <span className="@max-[340px]:sr-only">{t('Stop')}</span>
+            <span className="@max-[340px]:sr-only [.bw-large-text_&]:sr-only">{t('Stop')}</span>
           </HoldButton>
           {/* The band still plays: Pause stays in reach, in the place of the song to add. */}
-          {regia.silenced && !loading ? (
+          {(regia.silenced && !loading) || justBack ? (
             <button
               type="button"
               onClick={() => {

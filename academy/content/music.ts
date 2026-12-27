@@ -1147,7 +1147,7 @@ const music: AreaModule = {
             "When you tap **Play** on the song's page, the part being played lights up and the page moves to it.",
             "Two fingers make the pages larger.",
             "“These pages stay still while it plays.” means nobody has shown where the parts start: admins have **Show where each part starts** beside it.",
-            "Pages that stay still are scrolled with a finger. A pedal or a keyboard (← →, Page Up, Page Down) turns them too; past the last one, Live goes to the next song.",
+            "Pages that stay still are scrolled with a finger. A pedal or a keyboard (arrow keys, Page Up, Page Down) turns them too; past the last one, Live goes to the next song.",
             "For a PDF, **Open PDF** opens the file outside the page.",
           ],
         },

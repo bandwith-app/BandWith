@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { hasSomethingToRead } from '@/lib/songFormat';
 import { useEventTasks } from '@/lib/services/eventTasks';
-import { computeReadiness, hasLyricsOrChart, riderReadinessInput, stageChangedAfterAgreed, type Readiness, type ReadinessInput } from '@/lib/readiness';
+import { computeReadiness, riderReadinessInput, stageChangedAfterAgreed, type Readiness, type ReadinessInput } from '@/lib/readiness';
 import { getEventRider, getEventStage } from '@/lib/services/eventStage';
 import { eventContractState } from '@/lib/services/contracts';
 import { listCovers } from '@/lib/services/deputies';
@@ -129,14 +130,14 @@ export function useGigReadinessState(
     setSongs((s) => (s?.setlistId === setlistId ? s : null));
     supabase
       .from('setlist_songs')
-      .select('id, song_id, song:songs(lyrics, chord_chart)')
+      .select('id, song_id, song:songs(lyrics, chord_chart, chart_url)')
       .eq('setlist_id', setlistId)
       .then(({ data, error }) => {
         if (cancelled) return;
         // On an error the count stays unknown: no readiness rather than a wrong one.
-        const rows = (data ?? []) as unknown as { song_id?: string | null; song?: { lyrics?: string | null; chord_chart?: unknown } | null }[];
+        const rows = (data ?? []) as unknown as { song_id?: string | null; song?: { lyrics?: string | null; chord_chart?: unknown; chart_url?: string | null } | null }[];
         mark('songs', !!error);
-        const bare = rows.filter((r) => !hasLyricsOrChart(r.song?.lyrics, r.song?.chord_chart));
+        const bare = rows.filter((r) => !hasSomethingToRead({ lyrics: r.song?.lyrics, chart: r.song?.chord_chart, score: r.song?.chart_url }));
         setSongs((s) => (error ? s : { setlistId, count: rows.length, covered: rows.length - bare.length, bare: bare.flatMap((r) => r.song_id ?? []) }));
       });
     return () => {
