@@ -113,4 +113,29 @@ describe('iOS keyboard: the home-indicator inset goes to 0 when the keyboard cov
     frame();
     expect(covers()).toBe(false);
   });
+
+  it('Android: at once, its view has already shrunk by the first event', () => {
+    root.setAttribute('data-platform', 'android');
+    window.dispatchEvent(new Event('keyboardWillShow'));
+    expect(covers()).toBe(true);
+    window.dispatchEvent(new Event('keyboardWillHide'));
+    expect(covers()).toBe(false);
+    root.removeAttribute('data-platform');
+  });
+
+  // After a turn of the screen with the keys up the size "without them" may be the small one: the bars would stay over them.
+  it('keys that are up and tall count even when no step was seen, once everything has settled', () => {
+    const shown = (keyboardHeight: number) => window.dispatchEvent(Object.assign(new Event('keyboardDidShow'), { keyboardHeight }));
+    window.dispatchEvent(new Event('keyboardWillShow'));
+    shown(360);
+    expect(covers()).toBe(false);
+    vi.advanceTimersByTime(400);
+    expect(covers()).toBe(true);
+    window.dispatchEvent(new Event('keyboardWillHide'));
+    // Only the bar of a keyboard of its own.
+    window.dispatchEvent(new Event('keyboardWillShow'));
+    shown(69);
+    vi.advanceTimersByTime(400);
+    expect(covers()).toBe(false);
+  });
 });
