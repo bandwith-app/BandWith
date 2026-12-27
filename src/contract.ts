@@ -10,6 +10,7 @@
 import { CONTRACT_STRINGS, fill, pickContractLang, type ContractStrings } from './contract/strings';
 import { iconNode } from './app/components/icons/glyphs';
 import { authStorageKey } from './lib/supabaseEndpoint';
+import { pageLargeText } from './lib/pageLargeText';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -235,4 +236,5 @@ async function load() {
   render(view, offline);
 }
 
+pageLargeText();
 void load();

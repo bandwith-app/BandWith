@@ -10,6 +10,14 @@ import turn from '@/app/components/home/YourTurnList.tsx?raw';
 import nextUp from '@/app/components/home/NextUpCard.tsx?raw';
 import parts from '@/app/components/event/parts.tsx?raw';
 import pads from '@/app/components/answers/PollPads.tsx?raw';
+import header from '@/app/components/layout/Header.tsx?raw';
+import live from '@/app/components/dashboard/StageV2.tsx?raw';
+import thread from '@/app/components/chat/ChatDetailModal.tsx?raw';
+import chats from '@/app/views/ChatView.tsx?raw';
+import dateRow from '@/app/components/calendar/DateRow.tsx?raw';
+import desk from '@/app/components/duo/modes/BandDeskMode.tsx?raw';
+import rows from '@/app/components/ui/SortableSongList.tsx?raw';
+import plot from '@/app/components/event/rider/StagePlotView.tsx?raw';
 
 const FS = 'node:fs';
 const lineOf = (source: string, marker: string, before = 0) => {
@@ -92,6 +100,50 @@ describe('words that are never cut', () => {
     expect(css).toMatch(/\.bw-picker \.bw-h3\.truncate\[aria-live\] \{\s*white-space: normal;/);
     // "SOUNDCHECK" whole, on a second line.
     expect(css).toMatch(/\.bw-large-text \[data-time-label\] \{[^}]*white-space: normal;[^}]*overflow: visible;/);
+  });
+  it('no rule of ours asks every element of the page what is in it: a bare :has costs a whole layout at each change (528 songs: 140 to 200 ms)', async () => {
+    const { readFileSync, readdirSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string; readdirSync: (p: string) => string[] };
+    const files = readdirSync('src/styles').filter((f) => f.endsWith('.css'));
+    expect(files).toContain('large-text.css');
+    for (const f of files) {
+      const css = readFileSync(`src/styles/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+      const selectors = [...css.matchAll(/([^{};]+)\{/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith('@'));
+      // ":has(" with nothing before it: at the start, after a space, > + ~ or a comma (inside :not( and :is( it belongs to what is before them).
+      expect(selectors.filter((s) => /(^|[\s>+~,*]):has\(/.test(s)), f).toEqual([]);
+    }
+  });
+  it('large text, small phone: room for a word before it gets smaller', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    // Live: the song's number over its title, always ("SUPERSTI / TION" at 390).
+    expect(live).toContain('<span data-v2-title-row ');
+    expect(css).toMatch(/\n  \.bw-large-text \[data-v2-title-row\] \{\s*flex-direction: column;/);
+    // Chat: New chat is in the row, not over the title.
+    expect(header).toContain('data-tab-actions');
+    expect(css).toMatch(/\[data-tab-head\]:has\(\[data-tab-actions\]\) \{[^}]*flex-wrap: wrap;/);
+    // A chat while typing: the pinned gig leaves its room to the messages.
+    expect(thread).toContain('data-chat-pinned');
+    expect(css).toMatch(/:root\[data-keyboard="open"\] \.bw-large-text :is\(\[data-chat-pinned\], \[data-chat-people\]\) \{\s*display: none;/);
+    // A setlist's row: its buttons under the song.
+    expect(rows).toContain('data-sort-row');
+    expect(css).toMatch(/\[data-sort-row\] > :first-child \{\s*--words: calc\(150px \* var\(--bw-text-scale\)\);\s*flex: 1 1 min\(100%, /);
+    // A round button is as tall as its words.
+    expect(css).toMatch(/\.rounded-full:where\(\.h-7, \.h-8, \.h-9, \.h-10, \.h-11, \.h-12\)[^{]*\{\s*height: auto;/);
+    // Open Duo's Home: the times by their length, on one line ("6:30 / PM"), so who is in stays above the fold.
+    expect(desk).toContain('data-desk-times');
+    expect(css).toMatch(/\[data-desk-times\] > \* \{\s*flex: 1 0 auto;/);
+    // A row's day beside its title, never under it.
+    expect(dateRow).toContain('data-date-col');
+    expect(turn).toContain('data-date-col');
+    // A form's first line is as large as at the normal text, or more ("Wed, Nov 18": 30 to 26).
+    expect(css).toMatch(/\.bw-row-title\.text-\\\[30px\\\] \{\s*font-size: calc\(34px \/ var\(--bw-text-scale\)\);/);
+    // Live's options: the number between − and + has its width, so + stays beside it.
+    expect(css).toMatch(/\[data-step-row\] \.bw-num \{\s*width: auto;/);
+    // A sheet over the keyboard: its title and X stay in sight.
+    expect(css).toMatch(/\[data-keyboard="open"\][^{]*\.bw-sheet\[role="dialog"\] > \.shrink-0:first-child \{\s*position: sticky;/);
+    // Cut or drawn on purpose.
+    expect(chats).toContain('data-preview');
+    expect(plot).toContain('data-drawn');
   });
   it('the noun is "Load-in", as on the gig page', () => {
     expect(nextUp).toContain("t('Load-in')");

@@ -464,11 +464,11 @@ export const ChatView: React.FC<ChatViewProps> = ({
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     {draft ? (
-                      <p className="bw-body-sm min-w-0 truncate text-foreground font-medium">
+                      <p data-preview className="bw-body-sm min-w-0 truncate text-foreground font-medium">
                         {t('Draft: {text}', { text: draft })}
                       </p>
                     ) : (
-                      <p className={cn('bw-body-sm min-w-0', hasUnread ? 'text-foreground line-clamp-2' : 'text-muted-foreground truncate')}>
+                      <p data-preview className={cn('bw-body-sm min-w-0', hasUnread ? 'text-foreground line-clamp-2' : 'text-muted-foreground truncate')}>
                         {chat.lastMessage || t('No messages yet')}
                       </p>
                     )}
