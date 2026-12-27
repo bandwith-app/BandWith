@@ -5,6 +5,7 @@ const db = vi.hoisted(() => ({ rows: [] as { event_id: string; private: Record<s
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: () => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
       update: (v: Record<string, unknown>) => ({
         in: async (_c: string, ids: string[]) => (db.writes.push([ids, v]), { error: db.fail ? { message: 'refused' } : null }),
         eq: (_c: string, id: string) => ({ select: async () => (db.writes.push([id, v]), { data: [{ id }], error: null }) }),
@@ -21,7 +22,7 @@ beforeEach(() => {
   db.writes.length = 0;
   db.fail = false;
   db.rows = [
-    { event_id: 'n1', private: { fee: 500, payment_status: 'partial', kept_amount: 500 } },
+    { event_id: 'n1', private: { fee: 500, payment_status: 'partial', deposit_paid: true, deposit_amount: 800, kept_amount: 500 } },
     { event_id: 'n2', private: { fee: 500, payment_status: 'pending', kept_amount: null } },
   ];
 });

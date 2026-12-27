@@ -113,7 +113,7 @@ describe('the price of a paid gig is saved', () => {
     db.writes.length = 0;
     db.row = { ...db.row, kept_amount: 150 };
     await setGigPaid('e1', true);
-    expect(db.writes).toEqual([{ paid_amount: 200, kept_amount: 200 }]);
+    expect(db.writes).toEqual([{ paid_amount: 200, kept_amount: 200, paid_later_amount: 50 }]);
   });
 
   it('answered, and then the price goes under that answer: it is asked again, and nothing is taken as the band’s meanwhile', async () => {
