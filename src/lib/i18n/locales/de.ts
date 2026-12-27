@@ -5463,7 +5463,7 @@ const dict: Dictionary = {
   "Turn on Do Not Disturb": "Schalte Nicht stören ein",
   "Back in sync": "Wieder im Takt",
   "No sound here. The song goes on.": "Hier kein Ton. Der Song läuft weiter.",
-  "This device went silent: a call, another app or the cable. The song goes on for the band.": "Dieses Gerät ist stumm: ein Anruf, eine andere App oder das Kabel. Für die Band läuft der Song weiter.",
+  "No sound here: maybe a call, the cable or a weak signal. The song goes on for the band.": "Hier kein Ton: vielleicht ein Anruf, das Kabel oder schwaches Signal. Der Song läuft für die Band weiter.",
   "Why “{title}” can’t be played": "Warum „{title}“ nicht abspielbar ist",
   "The sound is coming from this device’s speaker. Plug in the cable to the mixer.": "Der Ton kommt aus dem Lautsprecher des Geräts. Steck das Kabel zum Mischpult ein.",
   "The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.": "Der Ton läuft über Bluetooth: Er kommt verzögert und kann aussetzen. Nimm ein Kabel zum Mischpult.",

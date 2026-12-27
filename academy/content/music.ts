@@ -2141,7 +2141,7 @@ const music: AreaModule = {
         {
           type: "note",
           tone: "warning",
-          text: "If the cable comes out, the sound can stop or move to the device's speaker. The app shows a warning at once: plug the cable back in. After a call or a loose cable the song goes on for the band: if the track doesn't come back by itself, tap **Back in sync** and it plays from where the band is now.",
+          text: "If the cable comes out, the sound can stop or move to the device's speaker. The app shows a warning at once: plug the cable back in. After a call, a loose cable or a weak signal the song goes on for the band: if the track doesn't come back by itself, tap **Back in sync** and it plays from where the band is now.",
         },
         {
           type: "devices",

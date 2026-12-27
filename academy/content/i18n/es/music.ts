@@ -2073,7 +2073,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Si el cable se suelta, el sonido puede pararse o pasar al altavoz del dispositivo. La app muestra un aviso enseguida: vuelve a conectar el cable. Después de una llamada o de un cable suelto la canción sigue para la banda: si la pista no vuelve sola, toca **Volver a tiempo** y suena desde donde va la banda.",
+          text: "Si el cable se suelta, el sonido puede pararse o pasar al altavoz del dispositivo. La app muestra un aviso enseguida: vuelve a conectar el cable. Después de una llamada, de un cable suelto o de una señal débil la canción sigue para la banda: si la pista no vuelve sola, toca **Volver a tiempo** y suena desde donde va la banda.",
         },
         {
           type: "devices",

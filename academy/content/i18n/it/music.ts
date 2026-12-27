@@ -2138,7 +2138,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Se il cavo si stacca, il suono può fermarsi o passare all’altoparlante del dispositivo. L’app mostra subito un avviso: ricollega il cavo. Dopo una chiamata o un cavo staccato il brano va avanti per la band: se la base non torna da sola, tocca **Di nuovo a tempo** e riparte da dove è la band.",
+          text: "Se il cavo si stacca, il suono può fermarsi o passare all’altoparlante del dispositivo. L’app mostra subito un avviso: ricollega il cavo. Dopo una chiamata, un cavo staccato o un segnale debole il brano va avanti per la band: se la base non torna da sola, tocca **Di nuovo a tempo** e riparte da dove è la band.",
         },
         {
           type: "devices",
