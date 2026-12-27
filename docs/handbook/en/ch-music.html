@@ -883,7 +883,7 @@
   <ul>
     <li>Live opens on the current song. A strip at the top shows who leads, the song's place in the setlist and its title, for example “04/12 Superstition”, the key and the BPM, then <b class="ui">Next</b> with the next song's title, or <b class="ui">Last song</b>.</li>
     <li>The song fills the middle, in the view you picked. It follows the band as the song changes.</li>
-    <li>Three buttons sit at the bottom: <b class="ui">Prev</b>, <b class="ui">Next</b> and, between them, one that changes with your role. The admin who leads sees <b class="ui">Play</b>, <b class="ui">Stop</b> (in a rehearsal, <b class="ui">Pause</b>), or <b class="ui">Leading</b> on a song with no BPM. A member sees <b class="ui">Following</b>, <b class="ui">Back now</b> or <b class="ui">Follow</b>.</li>
+    <li>At the bottom are <b class="ui">Prev</b>, <b class="ui">Next</b> and, between them, a button that changes with your role. The admin who leads sees <b class="ui">Play</b> (in a rehearsal, then <b class="ui">Pause</b>), or <b class="ui">Leading</b> on a song with no BPM, with <b class="ui">Stop</b> always beside it. A member sees <b class="ui">Following</b>, <b class="ui">Back now</b> or <b class="ui">Follow</b>.</li>
     <li>Two round buttons are on the strip: <b class="ui">Options</b>, with everything you don't need on every beat, and X (<b class="ui">Exit Live</b>).</li>
     <li>Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals. While the song plays or is paused, the leader’s pedal moves the whole band by section instead.</li>
   </ul>
@@ -891,9 +891,9 @@
   <ul>
     <li>Tap the strip to open the setlist. It shows <b class="ui">Live · …</b> with the date, the gig title, venue and city.</li>
     <li>The run of show: Load-in, Soundcheck, Show and End with their times, on the clock of your language (in English, “9 PM”). The next one is highlighted as <b class="ui">Next · …</b>; past ones fade.</li>
-    <li>The <b class="ui">Setlist</b> with numbers, titles, key and duration. The current song is highlighted. Songs skipped tonight are crossed out.</li>
-    <li><b class="ui">Prev</b> and <b class="ui">Next</b> are at the bottom, with the <b class="ui">Beat light</b> button between them and, for the admin who leads, <b class="ui">Play</b>.</li>
-    <li>To go back to the song, tap the tab named after your song view (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> or <b class="ui">Chord chart</b>), beside <b class="ui">Setlist</b>.</li>
+    <li>The <b class="ui">Setlist</b>: each song has its number and title, under it the artist and the key with its semitones, and the length at the right. The current song is highlighted, the next one says <b class="ui">Up next</b>. Songs skipped tonight are crossed out. Only the stage manager's device has a <b class="ui">Play</b> on each row.</li>
+    <li>The buttons at the bottom are the song's own, in the same place. <b class="ui">Beat light</b> and <b class="ui">Count-in</b> are in <b class="ui">Options</b>.</li>
+    <li>To go back to the song, tap the <b class="ui">Song</b> tab, beside <b class="ui">Setlist</b>.</li>
     <li>On a screen at least 1000 px wide on its side, and on a dual-screen device open like a book, the setlist stays in a column beside the song instead. Tap a song there to go to it. A phone on its side has the strip only.</li>
   </ul>
   <p class="steps-title">In Options</p>
@@ -903,6 +903,7 @@
     <li><b class="ui">My key</b>: − and + move the chords a semitone, only for you.</li>
     <li><b class="ui">Moving highlight</b>: while the band plays, the chord to play now and the line being sung light up. It is on to start with; turn it off to hide it on this device (see <a data-ref="follow-the-tempo">Follow the tempo</a>).</li>
     <li><b class="ui">Beat light</b> and <b class="ui">Count-in</b>, under <b class="ui">For rehearsals</b> (see <a data-ref="stage-click">Use the beat light in Live</a> and <a data-ref="count-in">Count the band in</a>).</li>
+    <li><b class="ui">Stop the song for everyone</b>, shown while a song or a count-in runs, for who leads: one tap stops it, if holding <b class="ui">Stop</b> is hard.</li>
     <li><b class="ui">My notes</b> shows your private notes over the band's version.</li>
     <li><b class="ui">Full screen</b> gives Live the whole screen: the phone's status bar goes and, in a browser, the browser's own bars where it allows it. The strip and the buttons stay.</li>
     <li><b class="ui">Exit Live</b> closes Live.</li>
@@ -967,8 +968,8 @@
   <ol class="steps">
     <li>Open Live on the gig. It opens on the first song, or on the song where you were if you closed Live tonight: <b class="ui">Start from the top</b> takes the band back to the first one. Your middle button at the bottom says <b class="ui">Play</b>.</li>
     <li>Tap <b class="ui">Next</b> or <b class="ui">Prev</b>, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, <b class="ui">Moved the band to … · Undo</b> shows for 3 seconds. While a song is playing, a swipe doesn't move the band.</li>
-    <li>Tap <b class="ui">Play</b> to start the song: every phone counts in, then follows the song from bar 1. The button becomes <b class="ui">Stop</b> (see <a data-ref="count-in">Count the band in</a> and <a data-ref="follow-the-tempo">Follow the tempo</a>).</li>
-    <li>In a rehearsal the button becomes <b class="ui">Pause</b> instead. It stops the song for everyone, the stage manager's audio too, and keeps the line lit: members read <b class="ui">Paused</b>. <b class="ui">Resume</b> counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); <b class="ui">From the top</b> starts again from bar 1. To resume from another place, hold that line and tap <b class="ui">Yes, from here</b>. A section on <b class="ui">Hold</b> goes on repeating after <b class="ui">Resume</b>. Another song, or closing Live, forgets the pause. A gig has <b class="ui">Stop</b> only.</li>
+    <li>Tap <b class="ui">Play</b> to start the song: every phone counts in, then follows the song from bar 1. To stop it for everyone, hold <b class="ui">Stop</b>, beside the middle button; during the count-in a tap is enough (see <a data-ref="count-in">Count the band in</a> and <a data-ref="follow-the-tempo">Follow the tempo</a>).</li>
+    <li>In a rehearsal the middle button becomes <b class="ui">Pause</b> while the song plays. It stops the song for everyone, the stage manager's audio too, and keeps the line lit: members read <b class="ui">Paused</b>. <b class="ui">Resume</b> counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); <b class="ui">From the top</b> starts again from bar 1. To resume from another place, hold that line and tap <b class="ui">Yes, from here</b>. A section on <b class="ui">Hold</b> goes on repeating after <b class="ui">Resume</b>. Another song, or closing Live, forgets the pause. A gig has <b class="ui">Stop</b> only.</li>
     <li>To jump to any song, tap the strip at the top to open the setlist and tap the song (<b class="ui">Go to …</b>).</li>
     <li>To change the order, hold a song in the setlist until it lifts, drag it to its new place and let go. A quick swipe still scrolls the list, and a tap still makes the song current.</li>
     <li>To skip a song tonight, tap <b class="ui">Skip a song</b> above the setlist, then <b class="ui">Skip</b> next to the song. The title is crossed out and <b class="ui">Prev</b> / <b class="ui">Next</b> jump over it. <b class="ui">Bring back</b> next to it puts it back. After either one, <b class="ui">Undo</b> stays on the screen for 8 seconds.</li>
@@ -1014,7 +1015,7 @@
   <ol class="steps">
     <li>In Live, tap <b class="ui">Options</b>. Under <b class="ui">For rehearsals</b>, tap <b class="ui">Beat light</b> (<b class="ui">Start the beat light</b>).</li>
     <li>A glow flashes around the screen edge on every beat, brighter on the first beat of the bar.</li>
-    <li>Tap <b class="ui">Beat light</b> again (<b class="ui">Stop the beat light</b>) to stop. In the setlist (tap the strip), the same button sits between <b class="ui">Prev</b> and <b class="ui">Next</b> and shows the song's BPM.</li>
+    <li>Tap <b class="ui">Beat light</b> again (<b class="ui">Stop the beat light</b>) to stop. In the setlist (tap the strip) it is in <b class="ui">Options</b> too, with the song's BPM.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Who starts it</th><th>What happens</th></tr></thead>
@@ -1061,10 +1062,10 @@
   <p>The leader taps Play and every phone shows the same countdown in the song's tempo, then GO where the band comes in.</p>
   <ol class="steps">
     <li>In Live, go to the song.</li>
-    <li>Tap <b class="ui">Play</b>, the middle button at the bottom. Under it you read the tempo of the count-in, for example “Count-in · 100 BPM”.</li>
+    <li>Tap <b class="ui">Play</b>, the middle button at the bottom. Under the song's title you read the tempo of the count-in, for example “Count-in · 100 BPM”.</li>
     <li>After 1.5 seconds, every phone in Live counts in the song's tempo, in a strip at the top: a big number on each beat and a line that fills bar by bar. The song stays readable under it, with its first line already lit. With no lyrics or chart to read, the number is bigger still.</li>
     <li>The band comes in on <b class="ui">GO</b>. On the last beat the screen shows <b class="ui">First chord</b> with the chord to start on. The countdown goes away by itself and every screen follows the song from bar 1.</li>
-    <li>To stop it before the end, tap <b class="ui">Stop</b>. It stops on every phone.</li>
+    <li>To stop it before the end, tap <b class="ui">Stop</b>, beside the middle button: during the count-in a tap is enough. It stops on every phone.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Time signature</th><th>What the countdown shows</th></tr></thead>
@@ -1082,7 +1083,7 @@
     <li>A song that starts before beat 1 (for example <b class="ui">First note on beat 4</b>) gets <b class="ui">GO</b> on its first note, not on 1.</li>
     <li>The band counts down (4 3 2 1, the default) or up (1 2 3 4). The leader picks it under <b class="ui">For the whole band</b> in the count-in options, and every phone in the band counts that way.</li>
     <li>As the count ends, the song starts from bar 1 on every phone (after <b class="ui">Resume</b>, from the bar where it was paused) and the highlight moves with the band (see <a data-ref="follow-the-tempo">Follow the tempo</a>). If the beat light is running, it goes on in time. The count-in never starts the beat light by itself.</li>
-    <li>Each phone has its own options, kept on the device: in Live, tap <b class="ui">Options</b>, then <b class="ui">Count-in</b> under <b class="ui">For rehearsals</b> (in the setlist, <b class="ui">Count-in</b> is on the same row as <b class="ui">Setlist</b>). <b class="ui">Vibrate on every beat</b> is stronger on the first beat of the bar. <b class="ui">Sound in headphones</b> is <b class="ui">Off</b> or <b class="ui">Click</b>: the click plays in headphones or in-ear monitors only, unless <b class="ui">Also through the phone’s speaker</b> is on (in a browser it needs that switch to be heard at all).</li>
+    <li>Each phone has its own options, kept on the device: in Live, tap <b class="ui">Options</b>, then <b class="ui">Count-in</b> under <b class="ui">For rehearsals</b> (in the setlist, <b class="ui">Count-in</b> is in <b class="ui">Options</b> too). <b class="ui">Vibrate on every beat</b> is stronger on the first beat of the bar. <b class="ui">Sound in headphones</b> is <b class="ui">Off</b> or <b class="ui">Click</b>: the click plays in headphones or in-ear monitors only, unless <b class="ui">Also through the phone’s speaker</b> is on (in a browser it needs that switch to be heard at all).</li>
     <li>A song set to <b class="ui">With a track</b> is counted in like any other: <b class="ui">Play</b> is there, and the track starts lined up with the band's bar 1.</li>
     <li>While the stage manager plays the songs' audio, <b class="ui">Play</b> is still there: the stage manager's file starts with the band, after the count.</li>
     <li>A song without a BPM can't be counted in: the leader's button says <b class="ui">Leading</b>. Add the BPM in the song's editor, in <b class="ui">Details</b>.</li>
@@ -1128,7 +1129,7 @@
     <li>If the band plays a part longer or shorter, press and hold the bar, line or section where you are, then tap <b class="ui">Sync the band here</b>: everyone jumps there, on the nearest beat. A plain tap moves nobody, so a touch by mistake can't move the band.</li>
     <li>To repeat the current section (a vamp, a solo), tap <b class="ui">Options</b>, then <b class="ui">Hold</b> under <b class="ui">While the song plays</b>. Tap <b class="ui">Let go</b> to move on.</li>
     <li>At a fermata the song waits and the line says <b class="ui">Waiting for the leader</b>: tap <b class="ui">Go on</b>.</li>
-    <li>Tap <b class="ui">Stop</b> to end it; in a rehearsal, <b class="ui">Pause</b> stops it and keeps the place. Moving to another song stops it too, and so does closing Live.</li>
+    <li>Hold <b class="ui">Stop</b> to end it: a tap by mistake can't cut the song. In a rehearsal, <b class="ui">Pause</b> stops it and keeps the place. Moving to another song stops it too, and so does closing Live.</li>
   </ol>
   <ul>
     <li>Only the leader moves the band's place. Members show or hide the highlight on their own phone.</li>
@@ -1219,7 +1220,7 @@
   <h3 id="art-stage-mode-on-devices" data-roles="admin,member">Live on phones, tablets and dual-screen devices</h3>
   <p>How Live lays out on each device and posture.</p>
   <div class="devnote" data-devices="phone,phoneLand,duoClosed">One column: the strip at the top, the song, and <b class="ui">Prev</b>, the middle button and <b class="ui">Next</b> at the bottom. On a narrow screen <b class="ui">Prev</b> and <b class="ui">Next</b> are arrows only. Tap the strip for the setlist and the run of show.</div>
-  <div class="devnote" data-devices="tablet,web,duoBook">On a wide screen in landscape and on a dual-screen device open like a book, Live takes the whole screen. A column beside the song holds the venue, <b class="ui">Setlist</b> with every song (the current one highlighted), the chord to play now and the next one in big type, where the band is and a map of the song's sections. Tap a song in the column to go to it. <b class="ui">Options</b> moves to the end of the bottom row.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook">On a wide screen in landscape and on a dual-screen device open like a book, Live takes the whole screen. A column beside the song holds the venue, <b class="ui">Setlist</b> with every song (the current one highlighted, the next one with <b class="ui">Up next</b>), the chord to play now and the next one in big type, where the band is and a map of the song's sections. Tap a song in the column to go to it. <b class="ui">Options</b> moves to the end of the bottom row.</div>
   <div class="devnote" data-devices="tablet">Held upright, a deck above the song holds one dot per song of the setlist, the chord now and the next one in big type, where the band is, the sections by name and the next song's start cue. The lyrics run in two columns when the screen is wide enough.</div>
   <div class="devnote" data-devices="duoClosed"><b class="ui">Open Live</b> is in the rail; on the gig day it is <b class="ui">Live</b>, the big button at the bottom. Live itself hides the rail.</div>
   <div class="devnote" data-devices="duoLaptop">Floor wedge: stand the device on the stage floor like a monitor. The song is on the upright half. The flat half holds the chord now and the next one, where the band is, the map of the sections, the next song's start cue and the buttons. Arrow keys and Page Up/Down also step, so Bluetooth page-turner pedals work.</div>

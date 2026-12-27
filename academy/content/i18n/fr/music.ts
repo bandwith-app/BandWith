@@ -1649,7 +1649,7 @@ const music: AreaText = {
           items: [
             "Live s’ouvre sur le morceau en cours. Une bande en haut montre qui mène, la place du morceau dans la setlist et son titre, la tonalité et le BPM, puis **Suivant** avec le titre du morceau suivant, ou **Dernier morceau**.",
             "Le morceau occupe le centre, dans la vue que tu as choisie. Il suit le groupe quand le morceau change.",
-            "Trois boutons sont en bas : **Précédent**, **Suivant** et, entre les deux, un bouton qui change selon ton rôle. L’admin qui mène voit **Play**, **Arrêter** (en répétition, **Pause**), ou **Tu mènes** sur un morceau sans BPM. Un membre voit **Tu suis**, **Revenir** ou **Suivre**.",
+            "En bas, il y a **Précédent**, **Suivant** et, entre les deux, un bouton qui change selon ton rôle. L’admin qui mène voit **Play** (en répétition, puis **Pause**), ou **Tu mènes** sur un morceau sans BPM, avec **Arrêter** toujours à côté. Un membre voit **Tu suis**, **Revenir** ou **Suivre**.",
             "Le bandeau a deux boutons ronds : **Options**, avec tout ce dont tu n’as pas besoin à chaque temps, et X (**Quitter Live**).",
             "Faire glisser le morceau sur le côté passe aussi au morceau suivant ou au précédent ; les flèches et Page préc./suiv. aussi, pour les pédales tourne-pages. Pendant que le morceau joue ou est en pause, la pédale du leader déplace plutôt tout le groupe d’une partie à l’autre.",
           ],
@@ -1660,9 +1660,9 @@ const music: AreaText = {
           items: [
             "Touche le bandeau pour ouvrir la setlist. Elle affiche **Live · …** avec la date, le titre du concert, la salle et la ville.",
             "Le déroulé : Arrivée, Balance, Show et Fin avec leurs heures, au format de ta langue (« 21:00 »). Le prochain moment est mis en avant avec **Ensuite · …** ; les moments passés s’estompent.",
-            "La **Setlist** avec numéros, titres, tonalité et durée. Le morceau en cours est surligné. Les morceaux sautés ce soir sont barrés.",
-            "**Précédent** et **Suivant** sont en bas, avec le bouton **Lumière du tempo** entre les deux et, pour l’admin qui mène, **Play**.",
-            "Pour revenir au morceau, touche l’onglet au nom de ta vue de morceau (**Paroles**, **Paroles et accords** ou **Grille d’accords**), à côté de **Setlist**.",
+            "La **Setlist** : chaque morceau a son numéro et son titre, dessous l’artiste et la tonalité avec les demi-tons, et la durée à droite. Le morceau en cours est surligné, le suivant dit **Ensuite**. Les morceaux sautés ce soir sont barrés. Seul l’appareil de la régie a **Play** sur chaque ligne (voir [[stage-manager]]).",
+            "Les boutons du bas sont ceux du morceau, à la même place. **Lumière du tempo** et **Décompte** sont dans **Options**.",
+            "Pour revenir au morceau, touche l’onglet **Morceau**, à côté de **Setlist**.",
             "Sur un écran en paysage d’au moins 1000 px de large, et sur un appareil à double écran ouvert comme un livre, la setlist reste plutôt dans une colonne à côté du morceau. Touches-y un morceau pour y aller. Un téléphone à l’horizontale n’a que la bande.",
           ],
         },
@@ -1675,6 +1675,7 @@ const music: AreaText = {
             "**Ma tonalité** : − et + décalent les accords d’un demi-ton, seulement pour toi.",
             "**Surlignage mobile** : pendant que le groupe joue, l’accord à jouer maintenant et la ligne chantée s’allument. Il est activé au départ ; désactive-le pour le masquer sur cet appareil (voir [[follow-the-tempo]]).",
             "**Lumière du tempo** et **Décompte**, sous **Pour les répétitions** (voir [[stage-click]] et [[count-in]]).",
+            "**Arrêter le morceau pour tous**, affiché pendant un morceau ou un décompte, pour qui mène : un toucher l’arrête, si maintenir **Arrêter** est difficile.",
             "**Mes notes** affiche tes notes privées par-dessus la version du groupe.",
             "**Plein écran** donne tout l’écran au Live : la barre d’état du téléphone disparaît et, dans un navigateur, les barres du navigateur là où il le permet. Le bandeau et les boutons restent.",
             "**Quitter Live** ferme le Live.",
@@ -1768,8 +1769,8 @@ const music: AreaText = {
           items: [
             "Ouvre le Live sur le concert. Il s’ouvre sur le premier morceau, ou sur celui où tu étais si tu as fermé le Live ce soir : **Reprendre du début** ramène le groupe au premier. Ton bouton du milieu, en bas, indique **Play**.",
             "Touche **Suivant** ou **Précédent**, ou fais glisser le morceau sur le côté, pour faire passer le groupe au morceau suivant ou précédent. Après un glissement, **Groupe déplacé sur … · Annuler** s’affiche pendant 3 secondes. Pendant qu’un morceau joue, un glissement ne déplace pas le groupe.",
-            "Touche **Play** pour lancer le morceau : chaque téléphone fait le décompte, puis suit le morceau à partir de la mesure 1. Le bouton devient **Arrêter** (voir [[count-in]] et [[follow-the-tempo]]).",
-            "En répétition, le bouton devient **Pause**. Il arrête le morceau pour tout le monde, l’audio de la régie aussi, et laisse la ligne allumée : les membres lisent **En pause**. **Reprendre** donne le décompte au groupe et repart du début de cette mesure, écrite sous le bouton (« Refrain · Mesure 2 ») ; **Du début** repart de la mesure 1. Pour reprendre ailleurs, garde le doigt sur cette ligne et touche **Oui, d’ici**. Une section sur **Répéter** continue de se répéter après **Reprendre**. Un autre morceau, ou fermer Live, oublie la pause. En concert, il n’y a que **Arrêter**.",
+            "Touche **Play** pour lancer le morceau : chaque téléphone fait le décompte, puis suit le morceau à partir de la mesure 1. Pour l’arrêter pour tous, maintiens **Arrêter**, à côté du bouton du milieu ; pendant le décompte, un toucher suffit (voir [[count-in]] et [[follow-the-tempo]]).",
+            "En répétition, le bouton du milieu devient **Pause** pendant le morceau. Il arrête le morceau pour tout le monde, l’audio de la régie aussi, et laisse la ligne allumée : les membres lisent **En pause**. **Reprendre** donne le décompte au groupe et repart du début de cette mesure, écrite sous le bouton (« Refrain · Mesure 2 ») ; **Du début** repart de la mesure 1. Pour reprendre ailleurs, garde le doigt sur cette ligne et touche **Oui, d’ici**. Une section sur **Répéter** continue de se répéter après **Reprendre**. Un autre morceau, ou fermer Live, oublie la pause. En concert, il n’y a que **Arrêter**.",
             "Pour aller à n’importe quel morceau, touche le bandeau en haut pour ouvrir la setlist et touche le morceau (**Aller à …**).",
             "Pour changer l’ordre, maintiens un morceau dans la setlist jusqu’à ce qu’il se soulève, fais-le glisser à sa nouvelle place et relâche. Un balayage rapide fait toujours défiler la liste, et un toucher rend toujours le morceau actif.",
             "Pour sauter un morceau ce soir, touche **Sauter un morceau** au-dessus de la setlist, puis **Passer** à côté du morceau. Le titre est barré et **Précédent** / **Suivant** l’ignorent. **Remettre** à côté le remet. Après l’un ou l’autre, **Annuler** reste à l’écran 8 secondes.",
@@ -1851,7 +1852,7 @@ const music: AreaText = {
           items: [
             "Dans le Live, touche **Options**. Sous **Pour les répétitions**, touche **Lumière du tempo** (**Lancer la lumière du tempo**).",
             "Une lueur clignote sur le bord de l’écran à chaque temps, plus forte sur le premier temps de la mesure.",
-            "Touche de nouveau **Lumière du tempo** (**Arrêter la lumière du tempo**) pour l’arrêter. Dans la setlist (touche le bandeau), le même bouton se trouve entre **Précédent** et **Suivant** et affiche le BPM du morceau.",
+            "Touche de nouveau **Lumière du tempo** (**Arrêter la lumière du tempo**) pour l’arrêter. Dans la setlist (touche le bandeau), elle est aussi dans **Options**, avec le BPM du morceau.",
           ],
         },
         {
@@ -1930,10 +1931,10 @@ const music: AreaText = {
           title: "Lancer le décompte",
           items: [
             "Dans le Live, va sur le morceau.",
-            "Touche **Play**, le bouton du milieu en bas. En dessous, tu lis le tempo du décompte, par exemple « Décompte · 100 BPM ».",
+            "Touche **Play**, le bouton du milieu en bas. Sous le titre du morceau, tu lis le tempo du décompte, par exemple « Décompte · 100 BPM ».",
             "Après 1,5 seconde, chaque téléphone dans le Live compte au tempo du morceau, dans un bandeau en haut : un grand chiffre à chaque temps et une ligne qui se remplit mesure par mesure. En dessous, le morceau reste lisible, avec sa première ligne déjà allumée. Sans paroles ni grille à lire, le chiffre est encore plus grand.",
             "Le groupe entre sur **TOP**. Sur le dernier temps, l’écran affiche **Premier accord** avec l’accord de départ. Le compte à rebours disparaît tout seul et chaque écran suit le morceau à partir de la mesure 1.",
-            "Pour l’arrêter avant la fin, touche **Arrêter**. Il s’arrête sur tous les téléphones.",
+            "Pour l’arrêter avant la fin, touche **Arrêter**, à côté du bouton du milieu : pendant le décompte, un toucher suffit. Il s’arrête sur tous les téléphones.",
           ],
         },
         {
@@ -1962,7 +1963,7 @@ const music: AreaText = {
           type: "list",
           title: "Sur ton téléphone (facultatif)",
           items: [
-            "Dans le Live, touche **Options**, puis **Décompte** sous **Pour les répétitions**, pour ouvrir les options. Dans la setlist (touche le bandeau), **Décompte** est sur la même ligne que **Setlist**. Les options sont gardées sur cet appareil.",
+            "Dans le Live, touche **Options**, puis **Décompte** sous **Pour les répétitions**, pour ouvrir les options. Dans la setlist (touche le bandeau), **Décompte** est aussi dans **Options**. Les options sont gardées sur cet appareil.",
             "**Vibrer à chaque temps** : plus fort sur le premier temps de la mesure, pour qui ne peut pas regarder l’écran.",
             "**Son au casque** : **Non** ou **Clic**. Le clic ne passe que dans un casque ou des oreillettes. Pour l’entendre à voix haute, active **Aussi par le haut-parleur du téléphone** ; dans un navigateur, il faut cet interrupteur pour l’entendre.",
           ],
@@ -2045,7 +2046,7 @@ const music: AreaText = {
             "Si le groupe joue une partie plus longue ou plus courte, maintiens le doigt sur la mesure, la ligne ou la section où tu es, puis touche **Synchroniser le groupe ici** : tout le monde y saute, sur le temps le plus proche. Un simple toucher ne déplace personne : un geste par erreur ne peut donc pas déplacer le groupe.",
             "Pour répéter la section en cours (un vamp, un solo), touche **Options**, puis **Répéter** sous **Pendant le morceau**. Touche **Relâcher** pour continuer.",
             "Sur un point d’orgue, le morceau attend et la ligne indique **En attente du leader** : touche **Continuer**.",
-            "Touche **Arrêter** pour finir ; en répétition, **Pause** l’arrête et garde l’endroit. Passer à un autre morceau l’arrête aussi, tout comme fermer le Live.",
+            "Maintiens **Arrêter** pour finir : un toucher par erreur ne coupe pas le morceau. En répétition, **Pause** l’arrête et garde l’endroit. Passer à un autre morceau l’arrête aussi, tout comme fermer le Live.",
           ],
         },
         {
@@ -2427,7 +2428,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone", "phoneLand", "duoClosed"], text: "Une seule colonne : le bandeau en haut, le morceau, et **Précédent**, le bouton du milieu et **Suivant** en bas. Sur un écran étroit, **Précédent** et **Suivant** ne sont que des flèches. Touche le bandeau pour la setlist et le déroulé." },
-            { devices: ["tablet", "web", "duoBook"], text: "Sur un grand écran en paysage et sur un appareil à double écran ouvert comme un livre, le Live prend tout l’écran. Une colonne à côté du morceau contient le lieu, **Setlist** avec tous les morceaux (celui en cours en surbrillance), l’accord à jouer maintenant et le suivant en grand, l’endroit où en est le groupe et une carte des sections du morceau. Touche un morceau dans la colonne pour y aller. **Options** passe au bout de la rangée du bas." },
+            { devices: ["tablet", "web", "duoBook"], text: "Sur un grand écran en paysage et sur un appareil à double écran ouvert comme un livre, le Live prend tout l’écran. Une colonne à côté du morceau contient le lieu, **Setlist** avec tous les morceaux (celui en cours en surbrillance, le suivant avec **Ensuite**), l’accord à jouer maintenant et le suivant en grand, l’endroit où en est le groupe et une carte des sections du morceau. Touche un morceau dans la colonne pour y aller. **Options** passe au bout de la rangée du bas." },
             { devices: ["tablet"], text: "Tenue à la verticale, un deck au-dessus du morceau contient un point par morceau de la setlist, l’accord du moment et le suivant en grand, l’endroit où en est le groupe, les sections par leur nom et le départ du morceau suivant. Les paroles passent sur deux colonnes quand l’écran est assez large." },
             { devices: ["duoClosed"], text: "**Ouvrir Live** est dans le rail ; le jour du concert, c’est **Live**, le grand bouton en bas. Le Live lui-même masque le rail." },
             { devices: ["duoLaptop"], text: "Retour de scène : pose l’appareil au sol sur scène comme un retour. Le morceau est sur la moitié verticale. La moitié à plat contient l’accord du moment et le suivant, l’endroit où en est le groupe, la carte des sections, le départ du morceau suivant et les boutons. Les flèches et Page préc./suiv. font aussi avancer : les pédales tourne-page Bluetooth fonctionnent." },

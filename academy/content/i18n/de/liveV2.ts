@@ -5,7 +5,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-screen",
     title: "Der Live-Bildschirm: Leiste, Song und Tasten",
-    summary: "Was auf dem Live-Bildschirm ist: die Leiste oben, der Song, die drei Tasten unten, und was sich auf breiten Bildschirmen ändert.",
+    summary: "Was auf dem Live-Bildschirm ist: die Leiste oben, der Song, die Tasten unten, und was sich auf breiten Bildschirmen ändert.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["live-bildschirm", "leiste", "transport", "zurück", "weiter", "spalte", "deck", "ende der setlist", "offline"],
@@ -13,15 +13,15 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Live öffnet sich auf dem Song. Eine Leiste oben sagt, wo die Band in der Setlist ist, der Song füllt die Mitte, und unten sitzen drei große Tasten. Alles andere ist in **Optionen** (siehe [[live-v2-options]]).",
+        text: "Live öffnet sich auf dem Song. Eine Leiste oben sagt, wo die Band in der Setlist ist, der Song füllt die Mitte, und unten sitzen die großen Tasten. Alles andere ist in **Optionen** (siehe [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "Live vor dem ersten Song: der Song mit seinen Akkordzeilen, und Play mit dem Tempo des Einzählens." },
+      { type: "shot", id: "live-v2-screen", caption: "Live vor dem ersten Song: der Song mit seinen Akkordzeilen, das Tempo des Einzählens neben der Tonart, und Play." },
       {
         type: "list",
         title: "Die Leiste oben",
         items: [
           "Ganz oben klein, wer führt: **Du leitest** für den Admin, **Du folgst** und der Name des Leaders für Mitglieder. Darunter der Platz des Songs in der Setlist und sein Titel, zum Beispiel 04/12 Superstition. Ein heute ausgelassener Song ist durchgestrichen.",
-          "Unter dem Titel stehen Tonart und BPM, dann **Weiter** und der Titel des nächsten Songs oder **Letzter Song**. Heute ausgelassene Songs zählen nicht.",
+          "Unter dem Titel stehen Tonart und BPM, dann **Weiter** und der Titel des nächsten Songs oder **Letzter Song**. Beim Admin, der leitet, stehen dort die BPM des Einzählens, zum Beispiel „Einzählen · 100 BPM“. Heute ausgelassene Songs zählen nicht.",
           "Ein dünner Balken mit einem Stück pro Teil des Songs. Während die Band spielt, leuchtet der Teil, der gerade läuft.",
           "Tippe auf die Leiste, um die Setlist zu öffnen. Du folgst dem Leader weiter, während du sie liest.",
           "Rechts sind zwei runde Tasten: **Optionen** und X (**Live beenden**). Auf einem sehr schmalen Bildschirm ist nur **Optionen** da, mit dem Ausgang darin.",
@@ -33,7 +33,8 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Die Tasten unten",
         items: [
           "**Zurück** und **Weiter** gehen zum vorigen und zum nächsten Song. Auf einem schmalen Bildschirm sind es nur Pfeile.",
-          "Die Taste in der Mitte ändert sich mit dem Moment. Für den Admin, der leitet, ist sie **Play**, **Stopp** (in der Probe **Pause**) oder **Du leitest** bei einem Song ohne BPM (siehe [[live-v2-lead-a-song]]).",
+          "Die Taste in der Mitte ändert sich mit dem Moment. Für den Admin, der leitet, ist sie **Play**. Während der Song läuft, steht dort **Läuft**; in der Probe ist sie **Pause**, dann **Fortsetzen**. Bei einem Song ohne BPM steht dort **Du leitest** (siehe [[live-v2-lead-a-song]]).",
+          "**Stopp** hat daneben seinen eigenen Platz, für den Admin, der leitet, und ist aus, wenn nichts läuft. Halte die Taste gedrückt, um den Song für alle zu stoppen; beim Einzählen genügt ein Tipp.",
           "Für ein Mitglied ist sie **Du folgst**, **Jetzt zurück** oder **Folgen** (siehe [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -60,7 +61,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Leitet. Die mittlere Taste ist **Play** oder **Stopp** (in der Probe **Pause**), und der Wechsel zu einem anderen Song bewegt die ganze Band." },
+          { role: "admin", text: "Leitet. Die mittlere Taste ist **Play** (in der Probe danach **Pause**), daneben ist **Stopp**, und der Wechsel zu einem anderen Song bewegt die ganze Band." },
           { role: "member", text: "Folgt. Die mittlere Taste ist **Du folgst**, und der Wechsel zu einem anderen Song ist ein Blick, der von selbst zum Song des Leaders zurückgeht." },
         ],
       },
@@ -70,7 +71,7 @@ export const liveV2Texts: AreaText['articles'] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "Die Leiste, der Song und die Tasten, wie oben beschrieben." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "Auf einem breiten Bildschirm im Querformat und auf einem Dual-Screen-Handy, aufgeklappt wie ein Buch, zeigt eine Spalte neben dem Song den Ort, **Setlist** mit allen Songs (der aktuelle hervorgehoben, der nächste umrandet mit seinem Einstieg darunter), den Akkord für jetzt und den nächsten in groß, wo die Band ist („Strophe 1 · Takt 7“) und eine Karte der Teile. Tippe in der Spalte auf einen Song, um dorthin zu gehen. Eine Titelzeile über dem Song zeigt **Du leitest**, **Du folgst**, **Vorschau** oder **Auf eigene Faust**. **Optionen** rückt ans Ende der unteren Reihe.",
+            text: "Auf einem breiten Bildschirm im Querformat und auf einem Dual-Screen-Handy, aufgeklappt wie ein Buch, zeigt eine Spalte neben dem Song den Ort, **Setlist** mit allen Songs (der aktuelle hervorgehoben, der nächste umrandet, mit **Als Nächstes** und seinem Einstieg), den Akkord für jetzt und den nächsten in groß, wo die Band ist („Strophe 1 · Takt 7“) und eine Karte der Teile. Tippe in der Spalte auf einen Song, um dorthin zu gehen. Eine Titelzeile über dem Song zeigt **Du leitest**, **Du folgst**, **Vorschau** oder **Auf eigene Faust**. **Optionen** rückt ans Ende der unteren Reihe.",
           },
           {
             devices: ["tablet"],
@@ -101,6 +102,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "table",
         head: ["Zeile", "Was sie tut"],
         rows: [
+          ["**Song für alle stoppen**", "Sichtbar, solange ein Song oder das Einzählen läuft, für den, der leitet: stoppt mit einem Tipp, falls dir das Halten von **Stopp** schwerfällt."],
           [
             "**Songtext**, **Text & Akkorde**, **Akkordchart**, **Große Akkorde**",
             "Die Ansicht des Songs. Angeboten werden nur die Ansichten, die dieser Song hat. **Große Akkorde** zeigt den Akkord für jetzt und den nächsten sehr groß anstelle des Songs. Sie wird für einen Song mit Akkorden und BPM angeboten, und die Wahl bleibt auf diesem Gerät.",
@@ -140,15 +142,15 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Einen Song starten",
         items: [
           "Geh mit **Weiter**, **Zurück** oder über die Setlist zum Song.",
-          "Tippe auf **Play**. Darunter liest du das Tempo des Einzählens, zum Beispiel „Einzählen · 100 BPM“.",
+          "Tippe auf **Play**. Unter dem Songtitel liest du das Tempo des Einzählens, zum Beispiel „Einzählen · 100 BPM“.",
           "Achte auf das Einzählen: Es läuft auf jedem Handy. Auf dem letzten Schlag zeigt der Bildschirm **Erster Akkord** mit dem Akkord, auf dem es losgeht.",
-          "Spiel: Der Song beginnt für alle in Takt 1. Die Taste ist jetzt **Stopp**. Tippe darauf, um das Einzählen oder den Song für die ganze Band zu stoppen. In der Probe ist sie **Pause**, dann **Fortsetzen** ab diesem Takt oder **Von vorn** (siehe [[stage-mode]]).",
+          "Spiel: Der Song beginnt für alle in Takt 1. Um ihn für die ganze Band zu stoppen, hältst du **Stopp** neben der mittleren Taste gedrückt: Ein versehentlicher Tipp bricht den Song nicht ab. Beim Einzählen genügt ein Tipp. In der Probe ist die mittlere Taste **Pause**, dann **Fortsetzen** ab diesem Takt oder **Von vorn** (siehe [[stage-mode]]).",
         ],
       },
       {
         type: "list",
         items: [
-          "**Play** gibt es bei jedem Song mit BPM, auch mit Playback oder während die Regie das Audio abspielt. Die Datei der Regie startet passend zu Takt 1 der Band, und unter der Taste liest du **Track + Band**, solange dieser Track läuft.",
+          "**Play** gibt es bei jedem Song mit BPM, auch mit Playback oder während die Regie das Audio abspielt. Die Datei der Regie startet passend zu Takt 1 der Band, und in der Mitte liest du **Track + Band**, solange dieser Track läuft.",
           "Ein Song ohne BPM kann nicht eingezählt werden: Die Taste zeigt **Du leitest**, und die Band folgt dir trotzdem von Song zu Song. Wie du die BPM einträgst, siehe [[song-live-settings]].",
           "Wie die Band zählt, stellst du in den Optionen zum Einzählen ein (siehe [[count-in]]).",
         ],
