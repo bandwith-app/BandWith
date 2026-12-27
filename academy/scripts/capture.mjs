@@ -374,7 +374,7 @@ const RECIPES = {
   'balance-invoice@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Final balance', 'wait:2500', NO_CLIPBOARD, 'click:Copy link', 'wait:3000', SHEET_TOP],
   // Plan F6: money in and out by payment date, and the clients who owe (Montauk is late).
   'money-overview': [TOOL('Analytics'), 'wait:2500'],
-  'money-overview@wide': ['click:Analytics', 'wait:2000', 'top:Money in and out|150', 'wait:400'],
+  'money-overview@wide': ['click:Analytics', 'wait:2500'],
   // Plan F7: the exports sheet, with the year-end totals and W-9 on file.
   'exports-year-end': ['click:Analytics', 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
   // Plan F2: 120 miles at the IRS rate in the Add expense sheet.
@@ -466,7 +466,7 @@ const RECIPES = {
   'ipad-gig-composer@duoBook': NEW_GIG,
   'music-repertoire': ['click:Repertoire', 'wait:1200'],
   // Rooftop set's two sets as blocks, each with its own Add songs (12-11, simpler sets).
-  'music-setlist-editor': [TOOL('Repertoire'), 'wait:1500', 'click:Setlists', 'wait:1200', 'click:Rooftop set', 'wait:1800', 'click:Edit', 'wait:1200', 'scroll:Add songs to Set 1', 'wait:800'],
+  'music-setlist-editor': [TOOL('Repertoire'), 'wait:1500', 'click:Setlists', 'wait:1200', 'click:Rooftop set', 'wait:1800', 'click:Edit', 'wait:1200', 'top:Add songs to Set 1|22', 'wait:800'],
   'music-setlist-editor@wide': ['click:Repertoire', 'wait:800', 'click:Setlists', 'wait:800', 'click:Rooftop set', 'wait:1500', 'click:Edit', 'wait:1000', 'scroll:Add songs to Set 1', 'wait:800'],
   'people-deputy-gigs': ['click:Band', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
   'people-deputy-gigs@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
