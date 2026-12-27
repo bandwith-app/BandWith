@@ -1447,7 +1447,7 @@ const music: AreaModule = {
             "Create a gig (see [[create-a-gig]]). For a gig you already have, open it and use its **SETLIST** section instead, which works the same way.",
             "In a new gig, tap **Setlist** under **Add only if you need it**.",
             "To start from a saved setlist, tap **Start from a saved setlist** and pick one. Once there are songs, the same button reads **Replace with a saved setlist**.",
-            "To add songs, tap **Add songs**, tick them, then tap **Add … songs**. A song that isn't in the library yet: type its title and tap **+ Add … as a new song**.",
+            "To add songs, tap **Add songs**, tick them, then tap **Add … songs**. A song that isn't in the library yet: type its title and tap **Add “…” as a new song**.",
             "For another set, tap **New set**: **Add songs** opens for it. Each set has its own **Add songs to Set …**; its ••• button moves or removes it.",
             "Save the gig.",
           ],
@@ -1725,7 +1725,7 @@ const music: AreaModule = {
             "The song's page shows **From rehearsals** above the song, under the band's note. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …** (it says **Saved: …** and the song shows the new value at once), members **Suggest to the band**.",
             "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live a badge on each song opens its notes from last time.",
             "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes, one tap each to add them. A new rehearsal poll picks them in advance; remove the ones you don't need.",
-            "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications** in Settings turns it off.",
+            "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications**, under **Band** › **Notifications**, turns it off.",
           ],
         },
         {
@@ -2290,7 +2290,7 @@ const music: AreaModule = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Change your offline choice in Settings",
+      title: "Change your offline choice",
       summary: "Turn automatic downloads on or off, wait for Wi-Fi, see the space used and delete what is kept.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2300,7 +2300,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the menu, tap **Settings & account**, then **Offline & live**.",
+            "Open **Band**, tap **App settings**, then **Offline & live**.",
             "Turn **Automatic download** on to get every setlist of your next 7 days, with its files, by itself. Turn it off to be asked for each gig.",
             "Turn **Wi-Fi only** on if what comes down by itself should wait for Wi-Fi: setlists with their files, recordings, songs, and the files and recordings that opening a gig brings down. Mobile data, a personal hotspot and a Wi-Fi the device marks as metered don’t count as Wi-Fi. Opening a gig on mobile data still saves its words, chords and notes (a few KB). What you ask for by hand always comes. In a browser no files are downloaded ahead of time; when it can’t tell you are on Wi-Fi, **Download what’s missing** asks first.",
             "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal. **Recordings** shows the songs' audio saved on this device; **Delete recordings** takes it off this device only.",
@@ -2316,7 +2316,7 @@ const music: AreaModule = {
             "Admins can change a song or a setlist with no signal: it is kept on the device and goes to the band when the signal is back.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Settings › Offline & live: Automatic download, Wi-Fi only and Space used." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › App settings › Offline & live: Automatic download, Wi-Fi only and Space used." },
       ],
     },
     {
@@ -2386,8 +2386,8 @@ const music: AreaModule = {
             "The bar counts these changes together with gigs and rehearsals created or edited with no signal (see [[offline-mode]]). Chat messages are not in the count: each message says **Waiting for connection** or **Not sent** in its chat.",
             "A tag counts only the Live and rehearsal part, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. In Live the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · content from …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
             "After the leader drags a song with no signal, the status says **Saved on this device**, then **Saved** once it reaches the band's setlist.",
-            "If you are online and something hasn’t left after half a minute, the bar says **Not sent yet: 1 change**, with **Send now**. When someone else changed the same thing meanwhile, you choose: **Delete anyway** or **Cancel it anyway** for a gig, **Use mine** or **Keep theirs** for an expense.",
-            "When the signal is back, the bar says **Back online · sending 2 changes**, then **Back online · up to date**, and the tag goes away. To send at once, tap **Send now** in the bar: it sends both kinds. If a gig or rehearsal change is waiting for another try, the bar says **Back online · 1 change will be sent shortly**. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
+            "When the signal is back, the bar says **Back online · sending 2 changes**, with nothing to tap, then **Back online · up to date**, and the tag goes away. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
+            "If something doesn’t go, the bar says **Not sent yet: 1 change**. Tap **Send now** to try again at once (it sends both kinds), or the words to see the list. If you were online all along, the bar comes after half a minute. When someone else changed the same thing meanwhile, you choose: **Delete anyway** or **Cancel it anyway** for a gig, **Use mine** or **Keep theirs** for an expense.",
             "A note, a suggestion or a new order that the server refuses stays on the phone: the tag says **1 change wasn’t saved**. Tap it to see it, with **Copy** (it says **Copied**), **Try again** and **Remove** (it says **Removed** with **Undo**).",
             "A new song order made while someone else changed the setlist (also when you tap Exit right after a move) says “Your new song order wasn’t saved. Someone changed the setlist.”: **Use my order** saves yours, keeping any song they added after yours; **Keep theirs** lets yours go.",
             "A new song or setlist the server refuses shows **Not saved** in Repertoire: tap it to see what it was, with **Copy**, **Try again** and **Remove**. With a weak signal, a song or setlist with no answer within 4 seconds is kept on the phone, and the Add song sheet can always be closed.",
@@ -2400,7 +2400,7 @@ const music: AreaModule = {
             "As soon as the signal is back, when you open the app again, and every 30 seconds while something is waiting.",
             "Closing the app keeps what is waiting. It goes the next time you open the app with signal.",
             "If you sign out while something is still waiting, the app asks first: **Send now** sends it. See [[sign-out]].",
-            "A rehearsal note the server refuses is not thrown away. Live says **A note wasn't saved**, and the note's words are listed in the rehearsal's notes and in Settings › Offline & live, with **Copy** and **Remove**.",
+            "A rehearsal note the server refuses is not thrown away. Live says **A note wasn't saved**, and the note's words are listed in the rehearsal's notes and in Band › App settings › Offline & live, with **Copy** and **Remove**.",
           ],
         },
         {
@@ -2471,7 +2471,7 @@ const music: AreaModule = {
     },
     {
       q: "Does my phone download the setlists without asking?",
-      a: "No. The first time, a sheet asks. Choose Download and keep it automatic and the next setlists come down by themselves. You can change it anytime in Settings › Offline & live.",
+      a: "No. The first time, a sheet asks. Choose Download and keep it automatic and the next setlists come down by themselves. You can change it anytime in Band › App settings › Offline & live.",
     },
     {
       q: "Do the setlists on my phone include fees or contracts?",
@@ -2648,7 +2648,7 @@ const music: AreaModule = {
     },
     {
       id: "settings-offline-live",
-      how: "As a member, open Rooftop Session and Weekly rehearsal (with its songs) so two setlists are kept, then the menu › Settings & account › Offline & live, and turn Automatic download on.",
+      how: "As a member, open Rooftop Session and Weekly rehearsal (with its songs) so two setlists are kept, then Band › App settings › Offline & live, and turn Automatic download on.",
       role: "member",
       viewport: "phone",
     },

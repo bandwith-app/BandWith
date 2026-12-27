@@ -678,8 +678,8 @@ const together: AreaModule = {
           items: [
             'In **Chat**, tap the pencil button (**New chat**) at the top.',
             'Pick the **Chat type**: **DIRECT**, **BAND** or **EVENT**. The sheet opens on **BAND**.',
-            'Search and select a person (**Search admins…** or **Search members…**), a band (**Search bands…**) or an event (**Search events…**).',
-            'Tap the button at the bottom: **Message {name}** or **Open {name} chat**.',
+            'Find a person (**Search admins…** or **Search members…**), a band (**Search bands…**) or an event (**Search events…**).',
+            'Tap the row: the chat opens.',
           ],
         },
         {
@@ -749,7 +749,7 @@ const together: AreaModule = {
             'In band and event chats each message shows the sender\'s name, with " · Admin" for admins.',
             'The chat loads the latest 50 messages. Scroll up and tap **Load earlier messages** for more.',
             'There are no reactions or editing yet. To delete one of your own messages for everyone, hold it (with a mouse, hover over it and click the … button), tap **Delete for everyone** and confirm. Everyone then sees **Message deleted** in its place.',
-            'To report somebody else\'s message or file to us, hold it (with a mouse, right-click it) and tap **Report**: nobody in the band is told who reported it. To stop getting a person\'s messages, open their card in **Members** and tap **Block**. To undo it: Settings › **Privacy & account** › **Blocked people**.',
+            'To report somebody else\'s message or file to us, hold it (with a mouse, right-click it) and tap **Report**: nobody in the band is told who reported it. To stop getting a person\'s messages, open their card in **Members** and tap **Block**. To undo it: Band › **Privacy & account** › **Blocked people**.',
             'Without a connection, messages, photos and files stay in the chat marked **Waiting for connection** and are sent by themselves when you are back online, also if you close the chat or the app. Something that could not be sent says **Not sent**: tap **Try again** or **Delete**. The latest messages of a chat you have opened can be read again with no signal.',
             'The person you mention gets a "{name} mentioned you" notification.',
           ],
@@ -956,7 +956,7 @@ const together: AreaModule = {
             'No push arrives for a chat you have open on screen. Opening a chat marks its notifications as read.',
             'To quiet one busy chat, open it, tap **Options** and **Mute this chat**: its messages still reach the bell, but your phone doesn\'t ring, except when someone mentions you. **Unmute this chat** turns it back on.',
             'If the notification belongs to another of your bands, the app asks whether to switch band first.',
-            'Turn all pushes off in **Settings** with **Push notifications** ("Gig invites, polls, chat messages"). The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
+            'Turn all pushes off in **Band › Notifications** with **Push notifications** ("Gig invites, polls, chat messages"). The bell keeps every notification: opening one marks it read, only **Delete** or **Clear** remove it.',
           ],
         },
       ],

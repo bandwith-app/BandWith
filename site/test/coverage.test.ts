@@ -52,7 +52,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['the beat light over Bluetooth (#274)', 'stage', [/same beat light over Bluetooth/]],
   ['live without signal: say yes once (#267, #269)', 'stage', [/Say yes once/, /next 7 days/]],
   ['who is ready offline, Remind (#269)', 'stage', [/Offline: 4 of 5 members ready/, /Remind/]],
-  ['changes wait for signal (#270, #271)', 'devices', [/changes waiting for signal/, /Settings › Offline & live/, /next 7 days/, /Wi-Fi only/]],
+  ['changes wait for signal (#270, #271)', 'devices', [/changes waiting for signal/, /Band › App settings › Offline & live/, /next 7 days/, /Wi-Fi only/]],
   ['count-in (#290), over Bluetooth too (#311)', 'stage', [/tap Play/, /count-in/, /Vibrate on every beat/, /Sound in headphones/]],
   ['the song plays on every phone (new Live)', 'stage', [/chord to play now lights up on its beat/, /line being sung is tinted/, /Up next/]],
   ['the new Live screen: strip, look and come back, Options', 'stage', [/Live opens on the song/, /Tap the strip for the whole setlist/, /Back now/, /after 8 seconds/, /In Options, for rehearsals/, /Prev, Play or Following, Next/]],
@@ -128,7 +128,7 @@ describe('the site covers the app', () => {
     const answer = /Who sees my data\?<\/summary><p>([\s\S]*?)<\/p>/.exec(get)?.[1] ?? '';
     expect(answer).toMatch(/error report/);
     expect(answer).toMatch(/no name, email or account id/);
-    expect(answer).toMatch(/switch that off in Settings/);
+    expect(answer).toMatch(/switch that off in the app\./);
   });
 
   for (const [what, re] of GONE) {

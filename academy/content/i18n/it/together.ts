@@ -671,8 +671,8 @@ const together: AreaText = {
           items: [
             "In **Chat**, tocca il pulsante a matita (**Nuova chat**) in alto.",
             "Scegli il **Tipo di chat**: **DIRETTE**, **BAND** o **EVENTO**. Il foglio si apre su **BAND**.",
-            "Cerca e seleziona una persona (**Cerca admin…** o **Cerca membri…**), una band (**Cerca band…**) o un evento (**Cerca eventi…**).",
-            "Tocca il pulsante in basso: **Scrivi a …** o **Apri la chat …**.",
+            "Cerca una persona (**Cerca admin…** o **Cerca membri…**), una band (**Cerca band…**) o un evento (**Cerca eventi…**).",
+            "Tocca la riga: la chat si apre.",
           ],
         },
         {
@@ -724,7 +724,7 @@ const together: AreaText = {
           title: "Rispondere a un messaggio",
           items: [
             "Su un telefono o un tablet, scorri il messaggio verso destra, oppure tieni premuto il suo fumetto e tocca **Rispondi**. Con il mouse, passaci sopra e fai clic su **Rispondi al messaggio**.",
-            "Il campo di scrittura mostra **Rispondi a …**. Scrivi e invia. Tocca **Annulla risposta** per lasciar perdere.",
+            "Il campo di scrittura mostra **Rispondi a {name}**. Scrivi e invia. Tocca **Annulla risposta** per lasciar perdere.",
           ],
         },
         {
@@ -742,7 +742,7 @@ const together: AreaText = {
             "Nelle chat della band e degli eventi ogni messaggio mostra il nome di chi scrive, con “ · Admin” per gli admin.",
             "La chat carica gli ultimi 50 messaggi. Scorri verso l’alto e tocca **Carica messaggi precedenti** per vederne altri.",
             "Per ora niente reazioni o modifiche. Per eliminare un tuo messaggio per tutti, tienilo premuto (con il mouse, passaci sopra e fai clic sul pulsante …), tocca **Elimina per tutti** e conferma. Tutti vedranno al suo posto **Messaggio eliminato**.",
-            "Per segnalarci un messaggio o un file di un’altra persona, tienilo premuto (con il mouse, clic destro) e tocca **Segnala**: nessuno nella band sa chi ha segnalato. Per non ricevere più i messaggi di una persona, apri la sua scheda in **Membri** e tocca **Blocca**. Per annullare: Impostazioni › **Privacy e account** › **Persone bloccate**.",
+            "Per segnalarci un messaggio o un file di un’altra persona, tienilo premuto (con il mouse, clic destro) e tocca **Segnala**: nessuno nella band sa chi ha segnalato. Per non ricevere più i messaggi di una persona, apri la sua scheda in **Membri** e tocca **Blocca**. Per annullare: Band › **Privacy e account** › **Persone bloccate**.",
             "Senza connessione, messaggi, foto e file restano nella chat con la scritta **In attesa di connessione** e partono da soli quando torni online, anche se chiudi la chat o l’app. Ciò che non è stato possibile inviare dice **Non inviato**: tocca **Riprova** o **Elimina**. Gli ultimi messaggi di una chat che hai aperto si possono rileggere senza segnale.",
             "La persona che menzioni riceve una notifica “{name} ti ha menzionato”.",
           ],
@@ -776,7 +776,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Una striscia in alto mostra l’evento: titolo, **Oggi** / **Domani** o la data, **Carico …** (o **Inizio …**) e il luogo, più **Annullato** o **Evento passato** quando serve. Toccala per aprire l’evento.",
+          text: "Una striscia in alto mostra l’evento: titolo, **Oggi** / **Domani** o la data, **Carico {time}** (o **Inizio {time}**) e il luogo, più **Annullato** o **Evento passato** quando serve. Toccala per aprire l’evento.",
         },
         {
           type: "note",
@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Con due pannelli (un tablet in orizzontale o un telefono a doppio schermo aperto), un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione …/…** e chi è online, con **Apri il gig**.",
+              text: "Con due pannelli (un tablet in orizzontale o un telefono a doppio schermo aperto), un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione {count}/{total}** e chi è online, con **Apri il gig**.",
             },
           ],
         },
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Non arriva nessuna push per una chat che hai aperta sullo schermo. Aprire una chat segna come lette le sue notifiche.",
             "Per silenziare una chat troppo attiva, aprila, tocca **Opzioni** e **Silenzia questa chat**: i suoi messaggi arrivano comunque nella campanella, ma il telefono non suona, tranne quando qualcuno ti menziona. **Riattiva l’audio di questa chat** lo riattiva.",
             "Se la notifica riguarda un’altra delle tue band, l’app ti chiede prima se vuoi cambiare band.",
-            "Disattiva tutte le push in **Impostazioni** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). La campanella conserva tutte le notifiche: aprirne una la segna come letta, solo **Elimina** o **Cancella** la rimuovono.",
+            "Disattiva tutte le push in **Band › Notifiche** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). La campanella conserva tutte le notifiche: aprirne una la segna come letta, solo **Elimina** o **Cancella** la rimuovono.",
           ],
         },
       ],

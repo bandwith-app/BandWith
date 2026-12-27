@@ -504,7 +504,7 @@ const gigs: AreaText = {
         },
         { type: "note", tone: "warning", text: "La suppression d’un concert est irréversible. Pour annuler un concert en gardant son argent et ses notes, utilise **Annuler le concert**." },
         { type: "note", tone: "tip", text: "Si le concert repart plutôt en négociation, utilise **Repasser en devis** dans **Options** : il quitte le calendrier des musiciens mais garde leurs réponses. Voir [[create-a-quote]]." },
-        { type: "p", text: "Sans réseau, **Annuler le concert** et la suppression d’un concert marchent quand même : l’app le montre tout de suite, avec **Annuler**, et l’envoie quand tu es de nouveau en ligne. Un concert annulé indique **Annulé sur cet appareil. La formation est prévenue dès que le réseau revient.** Si quelqu’un a changé le concert entre-temps (en le déplaçant, par exemple), ce n’est pas fait : c’est toi qui décides. Supprimer une date encore au stade du devis, ou une seule date d’une répétition qui se répète, demande une connexion." },
+        { type: "p", text: "Sans réseau, **Annuler le concert** et la suppression d’un concert marchent quand même : l’app le montre tout de suite, avec **Annuler**, et l’envoie quand tu es de nouveau en ligne. Un concert annulé indique **Annulé sur cet appareil. La formation est prévenue à ton retour en ligne.** Si quelqu’un a changé le concert entre-temps (en le déplaçant, par exemple), ce n’est pas fait : c’est toi qui décides. Supprimer une date encore au stade du devis, ou une seule date d’une répétition qui se répète, demande une connexion." },
       ],
     },
     {
@@ -1495,7 +1495,7 @@ const gigs: AreaText = {
             "**Annuler la demande** retire une demande (pour un remplaçant qui a dit oui ou confirmera plus tard, BandWith demande d’abord). Si tu changes la date, les horaires ou le lieu, BandWith écrit par e-mail aux remplaçants sans compte et te le dit. Pour ceux que l’e-mail n’atteint pas, il prépare un message à envoyer toi-même (**Prévenir …**). L’enregistrement indique combien de personnes ont été prévenues dans l’app. Avant de supprimer un concert avec des remplaçants réservés sans compte ni e-mail, BandWith te demande de les prévenir.",
           ],
         },
-        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir, une fois confirmés. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe, sous Remplaçants.** Voir [[deputies]]." },
+        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir, une fois confirmés. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres, sous Remplaçants.** Voir [[deputies]]." },
       ],
     },
     {
@@ -1726,11 +1726,11 @@ const gigs: AreaText = {
           type: "list",
           title: "Hors ligne",
           items: [
-            "Créer ou modifier un concert ou une répétition hors ligne l’enregistre sur l’appareil avec **Enregistré hors ligne · Synchro dès la connexion**. Sa carte affiche **Sync** jusqu’à ce qu’il arrive au serveur, avec sa setlist, ses tâches, sa formation et sa fiche technique.",
+            "Créer ou modifier un concert ou une répétition hors ligne l’enregistre sur l’appareil avec **Enregistré hors ligne · Synchro dès la connexion**. Sa carte affiche **Synchro** jusqu’à ce qu’il arrive au serveur, avec sa setlist, ses tâches, sa formation et sa fiche technique.",
             "Les brouillons de concerts restent sur l’appareil et fonctionnent hors ligne.",
             "Dans une salle sans réseau, le Live a les morceaux : dans les apps téléphone et tablette, même pour un concert jamais ouvert. La formation, la fiche technique, le plan de scène et les tâches déjà ouverts se relisent.",
             "Les changements de setlist faits sur la page du concert, ceux du plan de scène, une nouvelle dépense, **Annuler le concert** et la suppression d’un concert attendent aussi sur l’appareil et partent une seule fois au retour du réseau.",
-            "Si entre-temps quelqu’un a changé les cachets, la setlist, la scène ou le même champ du concert, ou modifié un concert que tu as supprimé ou annulé hors ligne, ton changement n’est pas enregistré par-dessus le sien. Tu le retrouves dans **Réglages et compte** › **Hors ligne et live** et tu décides là.",
+            "Si entre-temps quelqu’un a changé les cachets, la setlist, la scène ou le même champ du concert, ou modifié un concert que tu as supprimé ou annulé hors ligne, ton changement n’est pas enregistré par-dessus le sien. Tu le retrouves dans **Groupe** › **Réglages** › **Hors ligne et live** et tu décides là.",
           ],
         },
       ],

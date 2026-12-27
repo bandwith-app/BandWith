@@ -54,7 +54,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Sur Android, touche **Autoriser** à côté de **Couper les appels et les notifications pendant le Live**, une seule fois, et active l’accès pour BandWith. Ensuite, Ne pas déranger s’active avec le Live et se désactive après : les appels et les autres apps restent muets. Sur un téléphone plus ancien, un appel peut quand même s’afficher à l’écran et, si ton propre mode Ne pas déranger est déjà activé, c’est lui qui décide qui peut sonner. Les alarmes sonnent quand même.",
           "Sur iPhone et iPad, une app ne peut pas activer Ne pas déranger. Touche **Comment faire** à côté de **Couper les appels pendant le Live** : avec ces étapes, il s’active tout seul dès que BandWith est ouvert. Sur un iPad, désactive aussi les appels qui viennent de ton iPhone.",
           "Sur un ordinateur, active toi-même Ne pas déranger : une page web ne peut pas couper les autres programmes.",
-          "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Réglages** › **Notifications**.",
+          "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Groupe** › **Notifications**.",
         ],
       },
       {
