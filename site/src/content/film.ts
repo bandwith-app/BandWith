@@ -14,8 +14,8 @@ export const FILM_SECONDS = 180;
 /** The day it goes online with the site (VideoObject uploadDate). */
 export const FILM_DAY = '2026-12-27';
 export const VOICES: Lang[] = ['en', 'it', 'es'];
-/** The film on BandWith's own YouTube channel, by language: empty until it is there. */
-export const FILM_YOUTUBE: Partial<Record<Lang, string>> = {};
+/** The film on BandWith’s own YouTube channel (@bandwithfun), by language. */
+export const FILM_YOUTUBE: Partial<Record<Lang, string>> = { en: 'I0sMaUBY8GU' };
 
 export type Chapter = { at: number; name: string; slug: string; says: string[] };
 export const OPENING = [
