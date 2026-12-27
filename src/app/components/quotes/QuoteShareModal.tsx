@@ -219,6 +219,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const travelCheck = useTravelCheck(quote.id);
   const [link, setLink] = useState<{ id?: string; token: string; status: QuoteLinkStatus; revoked: boolean; version?: number } | null>(null);
   const [linkError, setLinkError] = useState(false);
+  /** "Try again" after the link could not be read: read again. */
+  const [linkTry, setLinkTry] = useState(0);
   // Round 4: the link and the saved quote were read (and match this sheet).
   // Opening the sheet publishes nothing: a send (Copy, WhatsApp, SMS,
   // email) publishes this sheet's version first, on the version it read,
@@ -247,6 +249,16 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const [emailFailed, setEmailFailed] = useState<{ to: string; undone: boolean; unconfirmed?: boolean; stillSent?: boolean } | null>(null);
   // 12-20 #140: the PDF or the summary went out, but the quote is still a draft.
   const [notMarked, setNotMarked] = useState(false);
+  // The notice is at the top, "Email" in the list far below: at each failure it comes into view. Tapped from the list
+  // it is also in focus, so it is read out loud every time; from the bar the button under the finger keeps the focus.
+  const failedRef = useRef<HTMLElement>(null);
+  const fromListRef = useRef(false);
+  useEffect(() => {
+    if (!emailFailed) return;
+    failedRef.current?.scrollIntoView?.({ block: 'nearest' });
+    if (fromListRef.current) failedRef.current?.focus({ preventScroll: true });
+    fromListRef.current = false;
+  }, [emailFailed]);
   // 12-20 #141: a send refused by the plan's limit (the channel tapped), and
   // whether the Pro trial started since: then "Pro is on" and "Send now".
   const [planPaused, setPlanPaused] = useState<QuoteChannel | null>(null);
@@ -261,6 +273,18 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const [sentTo, setSentTo] = useState<string | null>(null);
   // It left from this sheet, some way (email, link or PDF): what is left is Done.
   const [sentNow, setSentNow] = useState(false);
+  /** It left some way: Done at the bottom, and what had gone wrong before is over. */
+  const itWent = () => {
+    setSentNow(true);
+    setAutoNote((n) => (n?.tone === 'error' ? null : n));
+  };
+  /**
+   * The quote this sheet marked as sent. Kept when the sheet closes: a page that still holds the draft it was opened
+   * with (a gig's page) opens it again with the old status.
+   */
+  const [markedFor, setMarkedFor] = useState<string | null>(null);
+  /** The automatic email was tried: from there the page never says "Preparing the quote…". */
+  const [autoTried, setAutoTried] = useState(false);
   const autoPendingRef = useRef(false);
   // Point 10: an email that has to wait (one just went): when it goes by
   // itself, counted down at the top. `recorded`: the send already recorded
@@ -407,7 +431,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, canLink, quote.id]);
+  }, [isOpen, canLink, quote.id, linkTry]);
 
   // The PDF upload finished (with or without a link): "Send quote" can go.
   // State, not a ref: an upload that ends at once (offline, no storage)
@@ -451,6 +475,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const attemptRef = useRef<{ closed: boolean; rec: typeof recordedRef.current } | null>(null);
   /** A recorded send of a closed sheet, told to the screen beneath. */
   const announceClosed = () => {
+    setMarkedFor(String(quote.id));
     void notePlanUse(bandId, 'client_events_month');
     if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(String(quote.id));
     onLinkChanged?.();
@@ -490,6 +515,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     }
     setRecipientNow(null);
     autoSentRef.current = false;
+    setAutoTried(false);
     setUploadTried(false);
     autoPendingRef.current = false;
     setAutoNote(null);
@@ -530,10 +556,12 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const unpricedAt = unpricedProposalOption(quote);
   // Run-4 #2: an older proposal priced at other rates than the quote's: saved again first.
   const outdatedAt = unpricedAt < 0 ? outdatedProposalOption(quote) : -1;
-  const autoSendReady = isOpen && autoSendEmail && linkChecked && !link?.revoked && !stale && !datePassed && unpricedAt < 0 && outdatedAt < 0 && settingsReady && pdfSettled;
+  // Something went another way meanwhile (the PDF, while the link could not be read): nothing more goes by itself.
+  const autoSendReady = isOpen && autoSendEmail && !sentNow && linkChecked && !link?.revoked && !stale && !datePassed && unpricedAt < 0 && outdatedAt < 0 && settingsReady && pdfSettled;
   useEffect(() => {
     if (!autoSendReady || autoSentRef.current) return;
     autoSentRef.current = true;
+    setAutoTried(true);
     autoPendingRef.current = true;
     if (quote.clientEmail) setAutoNote({ text: t('Sending the quote to {email}…', { email: quote.clientEmail }), tone: 'busy' });
     void emailLinkRef.current?.().finally(() => {
@@ -563,6 +591,12 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
   // Round 4: what the sheet read matches the saved quote; a send publishes first.
   const canShareLink = linkChecked && !link?.revoked && !stale && !gigMismatch && !datePassed && unpricedAt < 0 && outdatedAt < 0 && !recipientNow && settingsReady && !sending;
+  /**
+   * Whether the client has had nothing yet: what this sheet sent and the link as saved count too, not only the quote
+   * the sheet was opened with. Every sentence here about "sent" or "draft" asks this.
+   */
+  const openedAsDraft = !quote.status || String(quote.status).toUpperCase() === 'DRAFT';
+  const isDraft = () => openedAsDraft && markedFor !== String(quote.id) && (link?.status ?? 'draft') === 'draft';
   /** Nothing of this quote leaves the sheet (PDF channels, summary). */
   const sendBlocked = stale || unpricedAt >= 0 || outdatedAt >= 0 || gigMismatch;
 
@@ -663,6 +697,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   /** A recorded send, told to the screen beneath (and the plan's heads-up). */
   const announceSent = () => {
     const id = String(quote.id);
+    setMarkedFor(id);
+    setNotMarked(false);
     // It may have used the month's last client event: the admin's heads-up (planNudge).
     void notePlanUse(bandId, 'client_events_month');
     if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(id);
@@ -713,7 +749,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         .then(async () => {
           if (!(await recorded)) return;
           setCopiedLink(true);
-          setSentNow(true);
+          itWent();
           later(() => setCopiedLink(false), 2500);
         })
         .catch(async () => {
@@ -747,7 +783,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
           }
           pending.location.href = url;
         } else await openExternal(url);
-        setSentNow(true);
+        itWent();
         flash(kind === 'reminder' ? t('Reminder sent') : t('Quote shared'));
       })
       .finally(() => setSending(null));
@@ -882,7 +918,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       announceOnce();
       recordedRef.current = null;
       emailNote(kind === 'updated' ? t('Update emailed to {email}', { email: to }) : t('Email sent to {email}', { email: to }), 'ok');
-      setSentNow(true);
+      itWent();
       if (autoSendEmail) setSentTo(to);
     } finally {
       attemptRef.current = null;
@@ -924,7 +960,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       const subject = tr('{band} — Quote {ref}', { band: bandName, ref: quote.quoteNumber || '' }).trim();
       await openExternal(`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(linkMessage(p.token))}`);
       emailNote(t('Your mail app opened with the message and the link.'), 'ok');
-      setSentNow(true);
+      itWent();
     } finally {
       setSending(null);
     }
@@ -962,7 +998,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     if (sentRef.current) return true;
     const id = quote.id;
     const status = String(quote.status || '').toUpperCase();
-    if (!isUuid(id) || (status && status !== 'DRAFT')) return true;
+    // Sent by another way already: written again it would lose the client's answer, if one came meanwhile.
+    if (!isUuid(id) || (status && status !== 'DRAFT') || !isDraft()) return true;
     sentRef.current = true;
     const { data, error } = await sendQuote(id);
     if (error || !data) {
@@ -972,8 +1009,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       return false;
     }
     setNotMarked(false);
+    setMarkedFor(String(id));
     // The bar is Done from here: a second tap on "Mark as sent" must not find "Send" there.
-    setSentNow(true);
+    itWent();
     void notePlanUse(bandId, 'client_events_month');
     onSent?.(id);
     return true;
@@ -1078,7 +1116,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       if (result === 'downloaded' && opts.channel) openComposer(opts.channel);
       // 12-20 #140: not marked as sent: the sheet says so instead of "Quote shared".
       if (opts.markAsSent && !(await markSent())) return;
-      if (opts.markAsSent) setSentNow(true);
+      if (opts.markAsSent) itWent();
       if (result === 'downloaded' && opts.channel) flash(t('PDF downloaded. Attach it to your message.'));
       else if (result === 'downloaded') flash(t('PDF downloaded'));
       else flash(opts.markAsSent ? t('Quote shared') : t('PDF ready'));
@@ -1113,7 +1151,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     const done = () => {
       setCopiedSummary(true);
       later(() => setCopiedSummary(false), 2500);
-      void markSent().then((ok) => ok && setSentNow(true));
+      void markSent().then((ok) => ok && itWent());
     };
     try {
       navigator.clipboard.writeText(text).then(done, () => flash(t('Could not copy. Use Share PDF instead.'), 'error'));
@@ -1216,7 +1254,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       title: t('Email'),
       subtitle: clientEmail ? t('To {email}, with the PDF', { email: clientEmail }) : t('Add the client’s email to the quote first.'),
       icon: emailing ? <Loader2 className="animate-spin" /> : <Mail />,
-      onClick: () => void emailLink(),
+      onClick: () => {
+        fromListRef.current = true;
+        void emailLink();
+      },
       disabled: !linkReady || emailing || !!emailWait || !clientEmail,
     },
     {
@@ -1256,8 +1297,23 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         : firstName
           ? t('Send to {name}', { name: firstName })
           : t('Send to client');
-  /** 12-20 #139: the quote had not reached the client before this sheet. */
-  const wasDraft = !quote.status || String(quote.status).toUpperCase() === 'DRAFT';
+  /** The automatic email is still to come: nothing stops it. */
+  const preparing = autoSendEmail && !autoTried && !sentNow && !notMarked && !cantSend;
+  /** What keeps the quote from going, and what the person can do about it: in each case the way that is really there. */
+  const byHand = t('Share the PDF with the client yourself.');
+  const stopped = linkError
+    ? t('The client link could not be prepared. Check your connection and try again.')
+    : generateError && !sentNow
+      ? t('The PDF could not be created. Try again to send the quote.')
+      : autoSendEmail && !canLink && !cantSend && !sentNow && !notMarked
+        ? byHand
+        : null;
+  const cannotGo = stopped && [autoSendEmail && !sentNow && !notMarked && !emailFailed ? `${t('Not sent yet')}.` : '', stopped].filter(Boolean).join(' ');
+  /** Both are often the same lost connection: one tap for both. */
+  const tryAgain = () => {
+    if (linkError) setLinkTry((n) => n + 1);
+    if (generateError) void loadAndGenerate();
+  };
   // 12-20 #154: a deposit with no bank details or payment link: the client's
   // page says the band sends them; the admin is told before sending.
   const noPayDetails = !!clientSnap?.deposit && clientSnap.deposit.amount > 0 && clientSnap.payOnPage === false;
@@ -1305,7 +1361,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
             <div className="flex items-start gap-3">
               <div className="flex-1 min-w-0 flex flex-col gap-1">
                 <p className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">
-                  {quote.quoteNumber || t('Draft')} · {t('Official quote')}
+                  {[quote.quoteNumber || (isDraft() ? t('Draft') : ''), t('Official quote')].filter(Boolean).join(' · ')}
                 </p>
                 {!sentHero && <SendTitle>{heading}</SendTitle>}
               </div>
@@ -1352,7 +1408,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
           {/* 12-20 #139: the email did not go out: how to go on, at the top. */}
           {emailFailed && (
-            <section role="alert" data-testid="quote-email-failed" className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
+            <section ref={failedRef} tabIndex={-1} role="alert" data-testid="quote-email-failed" className="scroll-mt-[calc(var(--safe-top)+16px)] outline-none flex flex-col gap-3 p-4 rounded-[16px] bg-card">
               <h2 className="bw-label-md flex items-center gap-2">
                 <AlertCircle className="w-5 h-5 shrink-0 text-destructive" aria-hidden />
                 <span className="min-w-0 [overflow-wrap:anywhere]">
@@ -1362,9 +1418,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
               <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                 {emailFailed.unconfirmed
                   ? t('{email} may or may not have received it. The quote is marked as sent: check with them, or send it again.', { email: emailFailed.to })
-                  : emailFailed.undone && wasDraft
+                  : emailFailed.undone && isDraft()
                     ? t('{email} has not received the quote. It is still a draft.', { email: emailFailed.to })
-                    : emailFailed.stillSent
+                    : emailFailed.stillSent || openedAsDraft
                       ? t('{email} has not received the email. The quote is still marked as sent.', { email: emailFailed.to })
                       : t('{email} has not received the email.', { email: emailFailed.to })}
               </p>
@@ -1388,13 +1444,15 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                 <Check className="w-5 h-5 shrink-0" aria-hidden />
                 {t('Pro is on')}
               </p>
-              <p className="bw-body-sm [overflow-wrap:anywhere]">
-                {t('{event} is not sent yet.', { event: quote.eventName || quote.eventTitle || quote.quoteNumber || t('The quote') })}
-              </p>
+              {isDraft() && (
+                <p className="bw-body-sm [overflow-wrap:anywhere]">
+                  {t('{event} is not sent yet.', { event: quote.eventName || quote.eventTitle || quote.quoteNumber || t('The quote') })}
+                </p>
+              )}
             </section>
           )}
 
-          {!sentHero && (autoSendEmail || autoNote || emailWait) && (() => {
+          {!sentHero && (() => {
             // Point 10: an email waiting for its turn says when it goes.
             const waitSeconds = emailWait ? Math.max(1, Math.ceil((emailWait.until - Date.now()) / 1000)) : 0;
             const note = emailWait
@@ -1405,32 +1463,39 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                   }),
                   tone: 'busy' as const,
                 }
-              : autoNote ??
-              (linkError || generateError || !canLink
-                ? { text: t('The quote could not be sent automatically. Send it from here.'), tone: 'error' as const }
-                : null);
-            return (
+              : autoNote ?? (cannotGo ? { text: cannotGo, tone: 'error' as const } : preparing ? { text: t('Preparing the quote…'), tone: 'busy' as const } : null);
+            if (!note) return null;
+            const text = (
             <p
               role="status"
               aria-live="polite"
               data-testid="quote-email-note"
               className={`flex items-center gap-2 min-h-11 px-4 py-2 rounded-[16px] bw-body-sm ${
-                note?.tone === 'error'
+                note.tone === 'error'
                   ? 'bg-destructive-solid text-white'
-                  : note?.tone === 'ok'
+                  : note.tone === 'ok'
                     ? 'bg-success text-success-foreground'
                     : 'bg-card text-muted-foreground'
               }`}
             >
-              {note?.tone === 'error' ? (
+              {note.tone === 'error' ? (
                 <AlertCircle className="w-4 h-4 shrink-0" />
-              ) : note?.tone === 'ok' ? (
+              ) : note.tone === 'ok' ? (
                 <Check className="w-4 h-4 shrink-0" />
               ) : (
                 <Loader2 className="w-4 h-4 shrink-0 animate-spin" />
               )}
-              <span className="min-w-0 [overflow-wrap:anywhere]">{note?.text ?? t('Preparing the quote…')}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{note.text}</span>
             </p>
+            );
+            // What stops it, and the way on right under it.
+            return !(cannotGo && note.text === cannotGo && stopped !== byHand) ? text : (
+              <div className="flex flex-col gap-3">
+                {text}
+                <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={tryAgain}>
+                  {t('Try again')}
+                </PillButton>
+              </div>
             );
           })()}
 
@@ -1511,9 +1576,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                   <p role="alert" data-testid="quote-outdated-option" className="bw-body-sm text-destructive">
                     {t('Option {letter} was priced at an older tax or deposit. Open the quote and save it to send it.', { letter: optionLetter(outdatedAt) })}
                   </p>
-                ) : linkError ? (
-                  <p role="alert" className="bw-body-sm text-destructive">{t('The client link could not be prepared. Check your connection and reopen this screen.')}</p>
-                ) : (
+                ) : linkError ? null : (
                   <>
                     {recipientNow && (
                       <div role="alert" data-testid="quote-recipient-changed" className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
@@ -1695,7 +1758,10 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
               icon={<Mail />}
               loading={emailing}
               disabled={!linkReady || !!emailWait}
-              onClick={() => void emailLink()}
+              onClick={() => {
+                fromListRef.current = false;
+                void emailLink();
+              }}
             />
           ) : main === 'whatsapp' ? (
             <BottomAction tells words={t('Share')} about={t('On WhatsApp')} spoken={t('Share on WhatsApp')} icon={<MessageCircle />} disabled={!linkReady} onClick={() => sendLinkVia('whatsapp')} />

@@ -302,6 +302,211 @@ describe('what is under the finger never becomes another way to send (Dec 27)', 
   });
 });
 
+describe('what the sheet says follows what went from it, not only the quote it was opened with (Dec 27)', () => {
+  const inBar = () => [...document.querySelector('[data-testid="quote-send-bar"]')!.querySelectorAll('button')].map((b) => b.textContent);
+  const STILL_SENT = 'jordan@brooklynevents.example has not received the email. The quote is still marked as sent.';
+  const byWhatsApp = async () => {
+    fireEvent.click(button('WhatsApp'));
+    await waitFor(() => expect(inBar()).toEqual(['Done']));
+  };
+
+  it('sent by WhatsApp, then the email is refused: marked as sent, never "still a draft"', async () => {
+    open();
+    await ready();
+    await byWhatsApp();
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    fireEvent.click(button('Email'));
+    const alert = await screen.findByTestId('quote-email-failed');
+    expect(alert.textContent).toContain(STILL_SENT);
+    expect(alert.textContent).not.toContain('draft');
+  });
+
+  it('the email is refused, then WhatsApp goes: the notice follows', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    open();
+    await ready();
+    fireEvent.click(email());
+    expect((await screen.findByTestId('quote-email-failed')).textContent).toContain('It is still a draft.');
+    await byWhatsApp();
+    expect(screen.getByTestId('quote-email-failed').textContent).toContain(STILL_SENT);
+  });
+
+  it('opened again from a page that still holds the draft: it is marked as sent all the same', async () => {
+    const sheet = (isOpen: boolean) => <QuoteShareModal isOpen={isOpen} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} />;
+    const { rerender } = render(sheet(true));
+    await ready();
+    await byWhatsApp();
+    rerender(sheet(false));
+    rerender(sheet(true));
+    await ready();
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    fireEvent.click(email());
+    expect((await screen.findByTestId('quote-email-failed')).textContent).toContain(STILL_SENT);
+  });
+
+  it('a link the client already has, on a quote this page holds as a draft: marked as sent', async () => {
+    mocks.state.mockResolvedValue({ data: { link: { id: 'l1', token: TOKEN_B, status: 'viewed', lang: 'en', revoked_at: null, version: 1 }, activity: [] }, error: null });
+    mocks.publish.mockResolvedValue({ data: { token: TOKEN_B, status: 'viewed', version: 2, revoked: false }, error: null });
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    open();
+    await ready();
+    fireEvent.click(email());
+    expect((await screen.findByTestId('quote-email-failed')).textContent).toContain(STILL_SENT);
+  });
+
+  it('sent by WhatsApp, then the PDF is shared: the quote is not written again (the client may have answered by then)', async () => {
+    open();
+    await ready();
+    await byWhatsApp();
+    fireEvent.click(button('Share PDF document'));
+    await waitFor(() => expect(mocks.shareFile).toHaveBeenCalledTimes(1));
+    await screen.findByText('Quote shared');
+    expect(mocks.sendQuote).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('quote-not-marked')).toBeNull();
+  });
+
+  it('shared but not marked, then it goes by WhatsApp: marked, so that notice is over', async () => {
+    mocks.sendQuote.mockResolvedValue({ data: null, error: new Error('network') });
+    open();
+    await ready();
+    fireEvent.click(button('Share PDF document'));
+    await screen.findByTestId('quote-not-marked');
+    await byWhatsApp();
+    expect(screen.queryByTestId('quote-not-marked')).toBeNull();
+  });
+
+  it('a quote with no number is "Draft" at the top only until it goes', async () => {
+    open({}, { ...quote, quoteNumber: '' });
+    await ready();
+    expect(screen.getByRole('dialog').textContent).toContain('Draft · Official quote');
+    await byWhatsApp();
+    expect(screen.getByRole('dialog').textContent).not.toContain('Draft');
+  });
+
+  it('"Pro is on" for the update of a sent quote: never "not sent yet"', async () => {
+    mocks.markSent.mockResolvedValueOnce({ data: null, error: LIMIT });
+    open({ kind: 'updated' }, { ...quote, status: 'SENT' });
+    await ready();
+    fireEvent.click(button('WhatsApp'));
+    await waitFor(() => expect(mocks.markSent).toHaveBeenCalledTimes(1));
+    act(() => void announceTrialStarted({ bandId: BAND, key: 'client_events_month' }));
+    expect((await screen.findByTestId('quote-pro-on')).textContent).toBe('Pro is on');
+  });
+});
+
+describe('"Send quote" that could not go by itself: what the person can do, in each case (Dec 27)', () => {
+  const inBar = () => [...document.querySelector('[data-testid="quote-send-bar"]')!.querySelectorAll('button')].map((b) => b.textContent);
+  const note = () => screen.queryByTestId('quote-email-note');
+  const LINK = 'The client link could not be prepared. Check your connection and try again.';
+  const PDF = 'The PDF could not be created. Try again to send the quote.';
+
+  it('the link could not be read: no Send, so Try again, and then it goes', async () => {
+    mocks.state.mockResolvedValueOnce({ data: null, error: new Error('network') });
+    open({ autoSendEmail: true });
+    await waitFor(() => expect(note()?.textContent).toContain(LINK), { timeout: 20_000 });
+    expect(note()!.textContent).toContain('Not sent yet.');
+    expect(screen.queryByText(/Send it from here/)).toBeNull();
+    expect(inBar()).toEqual(['Done']);
+    fireEvent.click(button('Try again'));
+    await screen.findByTestId('quote-sent-hero', {}, { timeout: 20_000 });
+    expect(mocks.email).toHaveBeenCalledTimes(1);
+  });
+
+  it('opened to choose how to send it: the same words and Try again, without "Not sent yet"', async () => {
+    mocks.state.mockResolvedValueOnce({ data: null, error: new Error('network') });
+    open();
+    await waitFor(() => expect(note()?.textContent).toContain(LINK), { timeout: 20_000 });
+    expect(note()!.textContent).not.toContain('Not sent yet');
+    fireEvent.click(button('Try again'));
+    await ready();
+    expect(note()).toBeNull();
+    expect(mocks.email).not.toHaveBeenCalled();
+  });
+
+  it('the link could not be read, the PDF was shared instead: Try again sends nothing by itself', async () => {
+    mocks.state.mockResolvedValueOnce({ data: null, error: new Error('network') });
+    open({ autoSendEmail: true });
+    await waitFor(() => expect(note()?.textContent).toContain(LINK), { timeout: 20_000 });
+    await waitFor(() => expect(button('Share PDF document').disabled).toBe(false));
+    fireEvent.click(button('Share PDF document'));
+    await waitFor(() => expect(mocks.sendQuote).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(note()!.textContent).not.toContain('Not sent yet'));
+    fireEvent.click(button('Try again'));
+    await ready();
+    expect(mocks.email).not.toHaveBeenCalled();
+    expect(note()).toBeNull();
+  });
+
+  it('the PDF could not be made: Send stays off, so the reason and Try again are at the top, and then it goes', async () => {
+    mocks.generate.mockRejectedValueOnce(new Error('canvas'));
+    open({ autoSendEmail: true });
+    await waitFor(() => expect(note()?.textContent).toContain(PDF), { timeout: 20_000 });
+    expect(note()!.textContent).toContain('Not sent yet.');
+    expect(email().disabled).toBe(true);
+    fireEvent.click(note()!.parentElement!.querySelector('button')!);
+    await screen.findByTestId('quote-sent-hero', {}, { timeout: 20_000 });
+  });
+
+  it('a quote with no client page: it says to share the PDF, the button at the bottom', async () => {
+    open({ autoSendEmail: true, bandId: 'default' });
+    await waitFor(() => expect(note()?.textContent).toBe('Not sent yet. Share the PDF with the client yourself.'), { timeout: 20_000 });
+    await waitFor(() => expect(inBar()).toEqual(['Share PDF']));
+  });
+
+  it('the email was tried and refused: nothing says it is still being prepared', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    open({ autoSendEmail: true });
+    await screen.findByTestId('quote-email-failed', {}, { timeout: 20_000 });
+    expect(note()).toBeNull();
+  });
+
+  it('nothing can go (the date has passed): nothing says it is being prepared', async () => {
+    open({ autoSendEmail: true }, { ...quote, eventDate: '2020-06-12' });
+    await screen.findByTestId('quote-date-gone', {}, { timeout: 20_000 });
+    expect(note()).toBeNull();
+  });
+});
+
+describe('an email that fails from the list, far below: the notice comes into view and is said (Dec 27)', () => {
+  const seen: Element[] = [];
+  const real = Element.prototype.scrollIntoView;
+  beforeEach(() => {
+    seen.length = 0;
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this); };
+  });
+  afterEach(() => {
+    Element.prototype.scrollIntoView = real;
+  });
+
+  it('each time it fails: scrolled to and in focus', async () => {
+    open();
+    await ready();
+    fireEvent.click(button('WhatsApp'));
+    await screen.findByText('Email');
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    for (const time of [1, 2]) {
+      await waitFor(() => expect(button('Email').disabled).toBe(false));
+      fireEvent.click(button('Email'));
+      await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(time));
+      const alert = await screen.findByTestId('quote-email-failed');
+      expect(alert.getAttribute('role')).toBe('alert');
+      await waitFor(() => expect(seen).toHaveLength(time));
+      expect(seen[time - 1]).toBe(alert);
+      expect(document.activeElement).toBe(alert);
+    }
+  });
+
+  it('from the bar: in view too, but the finger’s button keeps its place', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    open();
+    await ready();
+    fireEvent.click(email());
+    const alert = await screen.findByTestId('quote-email-failed');
+    expect(seen).toEqual([alert]);
+    expect(document.activeElement).not.toBe(alert);
+  });
+});
+
 describe('#139: an email that does not go out', () => {
   it('says so, takes the send back (still a draft) and offers Try again and the mail app', async () => {
     const onSent = vi.fn();

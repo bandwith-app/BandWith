@@ -4550,7 +4550,9 @@ const dict: Dictionary = {
   "Copy message & link": "Copier le message et le lien",
   "A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.": "Un lien personnel où {name} peut accepter le devis, le refuser ou te poser des questions. Tu reçois une notification à chaque réponse.",
   "A personal link where the client can accept the quote, decline it or ask you questions. You get a notification for each answer.": "Un lien personnel où le client peut accepter le devis, le refuser ou te poser des questions. Tu reçois une notification à chaque réponse.",
-  "The client link could not be prepared. Check your connection and reopen this screen.": "Le lien client n’a pas pu être préparé. Vérifie ta connexion et rouvre cet écran.",
+  "The client link could not be prepared. Check your connection and try again.": "Le lien du client n’a pas pu être préparé. Vérifie ta connexion et réessaie.",
+  "The PDF could not be created. Try again to send the quote.": "Le PDF n’a pas pu être créé. Réessaie pour envoyer le devis.",
+  "Share the PDF with the client yourself.": "Partage toi-même le PDF avec le client.",
   "PDF only": "PDF seul",
   "Just a reminder: your quote from {band} for {event} is waiting for your answer.": "Petit rappel : le devis de {band} pour {event} attend votre réponse.",
   "{band} updated your quote for {event}. New total: {total}.": "{band} a mis à jour votre devis pour {event}. Nouveau total : {total}.",
@@ -4646,7 +4648,6 @@ const dict: Dictionary = {
   "Send quote": "Envoyer le devis",
   "Sending the quote to {email}…": "Envoi du devis à {email}…",
   "Preparing the quote…": "Préparation du devis…",
-  "The quote could not be sent automatically. Send it from here.": "Le devis n'a pas pu être envoyé automatiquement. Envoie-le d’ici.",
   // Chat thread: load and send errors, lost access
   "Could not load the messages": "Impossible de charger les messages",
   "Message not sent. Check your connection and try again.": "Message non envoyé. Vérifie ta connexion et réessaie.",

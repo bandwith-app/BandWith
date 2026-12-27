@@ -4550,7 +4550,9 @@ const dict: Dictionary = {
   "Copy message & link": "Copiar mensaje y enlace",
   "A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.": "Un enlace personal donde {name} puede aceptar el presupuesto, rechazarlo o hacerte preguntas. Recibes una notificación por cada respuesta.",
   "A personal link where the client can accept the quote, decline it or ask you questions. You get a notification for each answer.": "Un enlace personal donde el cliente puede aceptar el presupuesto, rechazarlo o hacerte preguntas. Recibes una notificación por cada respuesta.",
-  "The client link could not be prepared. Check your connection and reopen this screen.": "No se pudo preparar el enlace para el cliente. Revisa la conexión y vuelve a abrir esta pantalla.",
+  "The client link could not be prepared. Check your connection and try again.": "No se ha podido preparar el enlace para el cliente. Comprueba la conexión e inténtalo de nuevo.",
+  "The PDF could not be created. Try again to send the quote.": "No se ha podido crear el PDF. Inténtalo de nuevo para enviar el presupuesto.",
+  "Share the PDF with the client yourself.": "Comparte tú el PDF con el cliente.",
   "PDF only": "Solo PDF",
   "Just a reminder: your quote from {band} for {event} is waiting for your answer.": "Te recordamos que el presupuesto de {band} para {event} está esperando tu respuesta.",
   "{band} updated your quote for {event}. New total: {total}.": "{band} ha actualizado tu presupuesto para {event}. Nuevo total: {total}.",
@@ -4646,7 +4648,6 @@ const dict: Dictionary = {
   "Send quote": "Enviar presupuesto",
   "Sending the quote to {email}…": "Enviando el presupuesto a {email}…",
   "Preparing the quote…": "Preparando el presupuesto…",
-  "The quote could not be sent automatically. Send it from here.": "No se pudo enviar el presupuesto automáticamente. Envíalo desde aquí.",
   // Chat thread: load and send errors, lost access
   "Could not load the messages": "No se pudieron cargar los mensajes",
   "Message not sent. Check your connection and try again.": "Mensaje no enviado. Comprueba tu conexión e inténtalo de nuevo.",
