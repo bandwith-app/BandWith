@@ -1348,7 +1348,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           countUi.startFor(song);
           return true;
         },
-        stop: stopSong,
+        stop: live.isLeader ? stopSong : undefined,
         counting: countUi.counting,
         // Rehearsals: Pause and Resume, as in Live.
         pause: canPause && !countUi.counting && !songEnded ? pauseSong : undefined,
@@ -1357,6 +1357,16 @@ export const StageMode: React.FC<StageModeProps> = ({
         songId: live.playhead?.state?.on && !(songEnded && regia?.status === 'ended') ? live.playhead.state.songId ?? null : null,
       }
     : undefined;
+  // The lead taken for a Play that waited for it: started as any other, counted in for everyone (useStageRegia).
+  const startWith = regia?.startWith;
+  const startNow = regiaSync?.play;
+  useLayoutEffect(() => {
+    if (!startWith) return;
+    startWith.current = startNow ?? null;
+    return () => {
+      startWith.current = null;
+    };
+  });
   // Away from the band (peeking, on their own) the bar says how to come back, as for anyone; Stop stays in reach.
   const regiaRuns = regiaOn && !!live && (live.isLeader || transport.kind === 'following' || transport.kind === 'alone' || !!regia!.silenced);
   const followRow =

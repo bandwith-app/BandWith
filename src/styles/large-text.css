@@ -918,16 +918,30 @@
     }
   }
 
-  /* ── The setlist's rows on stage: in a narrow list the number goes over the name, and Play stays beside it ── */
-  .bw-large-text [data-setlist-row] > .flex {
-    flex-wrap: nowrap;
-  }
+  /* ── The setlist's rows on stage: in a narrow list the number is over the name, Play beside the number, and the name has the whole row ── */
   @container (max-width: 400px) {
+    .bw-large-text [data-setlist-row] > div {
+      position: relative;
+    }
     .bw-large-text [data-setlist-row] [data-row-tap] {
       flex-direction: column;
       align-items: stretch;
       gap: 0;
       padding-block: 6px;
+    }
+    .bw-large-text [data-setlist-row] [data-row-tap]:not(:only-child) > .bw-num {
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+    }
+    .bw-large-text [data-setlist-row] [data-row-tap] ~ * {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: #000;
+    }
+    .bw-large-text [data-setlist-row] [data-row-tap] ~ [aria-hidden] {
+      display: none;
     }
   }
 

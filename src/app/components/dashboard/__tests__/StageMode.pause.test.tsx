@@ -446,7 +446,16 @@ describe('a song with a tempo and nothing to read', () => {
     expect(last().on).toBe(false);
     cleanup();
     render(<Live start={playing(IN_CHORUS_2)} regia={regia()} list={list} />);
-    fireEvent.click(layer().getByRole('button', { name: 'Stop the song for everyone' }));
+    const stop = layer().getByRole('button', { name: 'Stop · Hold to stop' });
+    // Held: a stray tap ends nothing.
+    fireEvent.pointerDown(stop);
+    wait(200);
+    fireEvent.pointerUp(stop);
+    wait(900);
+    // (Nothing to read in it, so no Pause: at a rehearsal too it only says it plays.)
+    expect(big()).toHaveAttribute('data-state', 'going');
+    fireEvent.pointerDown(stop);
+    wait(800);
     expect(last().on).toBe(false);
   });
 
@@ -729,9 +738,11 @@ describe('the stage manager’s full screen in a rehearsal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pause the song for everyone' }));
     expect(last()).toMatchObject({ paused: true, bar: 5 });
   });
-  it('on a gig: Stop, as today', () => {
+  it('on a gig: Stop, held', () => {
     render(<Live start={playing(IN_CHORUS_2)} regia={regia()} kind="gig" />);
-    fireEvent.click(layer().getByRole('button', { name: 'Stop the song for everyone' }));
+    fireEvent.pointerDown(layer().getByRole('button', { name: 'Stop · Hold to stop' }));
+    wait(800);
+    expect(last().on).toBe(false);
     expect(last().paused).toBeUndefined();
   });
 });

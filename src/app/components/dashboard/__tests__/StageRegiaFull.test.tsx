@@ -87,6 +87,7 @@ const layer = () => screen.getByRole('dialog', { name: 'Stage manager' });
 /** The song's name, where Live has it. */
 const heading = () => layer().querySelector<HTMLElement>('[data-v2-title-row], [data-v2-strip]')!;
 const list = () => within(layer()).getByRole('list', { name: 'Setlist' });
+const views = () => within(within(layer()).getByRole('tablist', { name: 'Song view' })).getAllByRole('tab');
 const options = () => {
   fireEvent.click(within(layer()).getByRole('button', { name: 'Options' }));
   return screen.getByRole('dialog', { name: 'Options' });
@@ -161,18 +162,17 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
       expect(said).toHaveTextContent('The band is playing Harbor LightsPlay in sync sends everyone here. Hold Stop to end Harbor Lights.');
       expect(within(layer()).getByRole('button', { name: 'Stop · Hold to stop' })).toBeTruthy();
       const words = layer().querySelector('[data-regia-song]')!;
-      // In the head's own place on a tablet upright (the chords keep it), under the words everywhere else.
-      if (w === 820) expect(said.closest('[data-v2-top-deck] .absolute')).toBeTruthy();
-      else expect(words.compareDocumentPosition(said) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      // Under the words on every screen.
+      expect(words.compareDocumentPosition(said) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     } finally {
       Object.assign(window, { innerWidth: was[0], innerHeight: was[1] });
     }
   });
 
-  it.each(['ready', 'ended', 'paused', 'error'] as const)('nothing plays (%s), a song cued: no Stop, and it says what the band sees', (status) => {
+  it.each(['ready', 'ended', 'paused', 'error'] as const)('nothing plays (%s), a song cued: Stop is off, and it says what the band sees', (status) => {
     render(stage(regia({ status, loadedId: 'r1', nextIndex: null })));
     fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Coney Island Nights' }));
-    expect(within(layer()).queryByRole('button', { name: /^Stop/ })).toBeNull();
+    expect(within(layer()).getByRole('button', { name: /^Stop/ })).toBeDisabled();
     expect(layer().querySelector('[data-regia-cue]')).toHaveTextContent('The band still sees Harbor LightsPlay in sync sends everyone here.');
   });
 
@@ -263,16 +263,26 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(r.play).toHaveBeenCalledWith(1);
   });
 
-  // Eleven buttons that started a song for everyone, each beside a tap that doesn't: one Play, at the bottom.
-  it('no row starts a song: a tap cues it, Play in sync plays it', () => {
+  // Gianluca, Dec 27: every song its own Play, outlined; lime is only the main one.
+  it('every song that can play has its own Play: outlined, 44 px and more; a tap on the row only cues', () => {
     const r = regia();
     render(stage(r));
-    expect(within(list()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Cue Harbor Lights', 'Cue Low Tide in Red Hook', 'Cue Coney Island Nights', null]);
+    expect(within(list()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Cue Harbor Lights', 'Play Harbor Lights', 'Cue Low Tide in Red Hook', 'Play Low Tide in Red Hook', 'Cue Coney Island Nights', null]);
     expect(within(layer()).getAllByRole('button', { name: /^Play in sync/ })).toHaveLength(1);
+    const play = within(list()).getByRole('button', { name: 'Play Low Tide in Red Hook' });
+    expect(play.className).toMatch(/w-12.*h-12/);
+    expect(play.className).toContain('border-white');
+    expect(play.className).not.toContain('bg-accent');
+    expect(play.style.backgroundColor).toBe('');
+    // No recording: no Play, in words.
+    expect(within(list()).getByRole('button', { name: 'Cue Coney Island Nights' })).toHaveTextContent('No audio');
+    fireEvent.click(within(list()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
     expect(r.play).not.toHaveBeenCalled();
+    fireEvent.click(play);
+    expect(r.play).toHaveBeenCalledWith(1);
   });
 
-  it('what the row ▶ did is in Options: the recording of the song shown, at once, with no count-in', async () => {
+  it('with no count-in, from Options: the recording of the song shown, at once, with no count-in', async () => {
     const r = regia();
     render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={live({ v2: true, followMode: 'following' })} regia={r} onClose={vi.fn()} />);
     fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
@@ -327,19 +337,49 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(within(layer()).queryByText('Send to band')).toBeNull();
   });
 
-  it('the views are where Live has them: in Options, the ones the song has', () => {
-    render(stage(regia()));
-    const views = () => within(screen.getByRole('radiogroup', { name: 'Song view' })).getAllByRole('radio');
-    options();
-    expect(views().map((v) => v.textContent)).toEqual(['Lyrics', 'Lyrics & chords', 'Chord chart']);
-    fireEvent.click(views()[1]);
-    expect(views()[1]).toBeChecked();
-    cleanup();
-    // Coney Island Nights has words only.
-    render(stage(regia()));
-    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Coney Island Nights' }));
-    options();
-    expect(screen.queryByRole('radiogroup', { name: 'Song view' })).toBeNull();
+  it.each([[1180, 820], [820, 1180]])('%i × %i: the views are over the words, and not in Options too', (innerWidth, innerHeight) => {
+    const was = [window.innerWidth, window.innerHeight];
+    Object.assign(window, { innerWidth, innerHeight });
+    try {
+      render(stage(regia()));
+      expect(views().map((v) => v.textContent)).toEqual(['Lyrics', 'Lyrics & chords', 'Chord chart']);
+      fireEvent.click(views()[1]);
+      expect(views()[1]).toHaveAttribute('aria-selected', 'true');
+      options();
+      expect(screen.queryByRole('radiogroup', { name: 'Song view' })).toBeNull();
+      cleanup();
+      // Coney Island Nights has words only: the others keep their place, off.
+      render(stage(regia()));
+      fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Coney Island Nights' }));
+      expect(views().map((v) => (v as HTMLButtonElement).disabled)).toEqual([false, true, true]);
+    } finally {
+      Object.assign(window, { innerWidth: was[0], innerHeight: was[1] });
+    }
+  });
+
+  it('on a phone the views are the first thing in Options', () => {
+    const was = [window.innerWidth, window.innerHeight];
+    Object.assign(window, { innerWidth: 393, innerHeight: 852 });
+    try {
+      render(stage(regia()));
+      expect(screen.queryByRole('tablist', { name: 'Song view' })).toBeNull();
+      options();
+      expect(within(screen.getByRole('radiogroup', { name: 'Song view' })).getAllByRole('radio').map((v) => v.textContent)).toEqual(['Lyrics', 'Lyrics & chords', 'Chord chart']);
+    } finally {
+      Object.assign(window, { innerWidth: was[0], innerHeight: was[1] });
+    }
+  });
+
+  it.each([[1180, 820], [820, 1180]])('%i × %i: the setlist is beside the words', (innerWidth, innerHeight) => {
+    const was = [window.innerWidth, window.innerHeight];
+    Object.assign(window, { innerWidth, innerHeight });
+    try {
+      render(stage(regia()));
+      expect(list().closest('[data-v2-rail]')!.parentElement!.nextElementSibling).toBe(layer().querySelector('section'));
+      expect(layer().querySelector('section [data-regia-song]')).toBeTruthy();
+    } finally {
+      Object.assign(window, { innerWidth: was[0], innerHeight: was[1] });
+    }
   });
 
   it('one language with Live: the song on is filled in lime, the next one outlined, its name whole', () => {
@@ -379,12 +419,9 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
 
   it('number keys switch the song view (laptops, pedals with keys)', () => {
     render(stage(regia()));
-    const which = () => within(screen.getByRole('radiogroup', { name: 'Song view' })).getAllByRole('radio').findIndex((v) => (v as HTMLElement).getAttribute('aria-checked') === 'true');
-    options();
+    const which = () => views().findIndex((v) => v.getAttribute('aria-selected') === 'true');
     const off = which() === 0 ? 1 : 0;
-    fireEvent.keyDown(document.activeElement ?? window, { key: 'Escape' });
     fireEvent.keyDown(window, { key: String(off + 1) });
-    options();
     expect(which()).toBe(off);
   });
 });

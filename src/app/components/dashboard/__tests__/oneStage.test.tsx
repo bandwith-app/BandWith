@@ -76,16 +76,17 @@ describe('Live and the stage manager’s screen are one stage', () => {
     ['a computer', 1440, 900, 'rail'],
     ['an iPad upright', 820, 1180, 'topDeck'],
     ['a phone', 393, 852, 'strip'],
-  ])('%s: the same layout, rows, title, bar and Options', (_, w, h, layout) => {
+  ])('%s: the same layout, title, bar and Options', (_, w, h, layout) => {
     Object.assign(window, { innerWidth: w, innerHeight: h });
     const band = show(false);
     const manager = show(true);
     expect(band.layout).toBe(layout);
     expect(manager.layout).toBe(layout);
     if (layout === 'rail') expect(band.rows).toHaveLength(3);
-    expect(manager.rows).toEqual(band.rows);
-    expect(band.bar.map(([name]) => name)).toContain('play');
-    expect(manager.bar).toEqual(band.bar);
+    expect(manager.rows).toHaveLength(layout === 'strip' ? 0 : 3);
+    const names = (bar: (string | null)[][]) => bar.map(([name]) => name).filter((n) => n !== 'Stop · Hold to stop');
+    expect(names(band.bar)).toContain('play');
+    expect(names(manager.bar)).toEqual(names(band.bar));
     expect(band.title).not.toEqual([]);
     expect(manager.title).toEqual(band.title);
     expect(manager.options).toEqual(band.options);
@@ -116,7 +117,9 @@ describe('Live and the stage manager’s screen are one stage', () => {
       // The one row that isn't there: Full screen where no browser can give it (the apps, an iPhone's Safari). In the
       // apps the stage manager's screen is always the whole one (useStageFullScreen), so the switch would do nothing.
       const full = (s: string | null) => !browser && !!s?.startsWith('Full screen');
-      expect(rows(true)).toEqual(band.filter((s) => !full(s)));
+      // The views are over the words there, where there is room.
+      const view = (s: string | null) => ['Lyrics', 'Lyrics & chords', 'Chord chart', 'Big chords'].includes(s!);
+      expect(rows(true)).toEqual(band.filter((s) => !full(s) && !view(s)));
     } finally {
       delete el.requestFullscreen;
     }
@@ -162,7 +165,9 @@ describe('Live and the stage manager’s screen are one stage', () => {
     for (let e = root.querySelector('[data-v2-transport]')!.parentElement!; e !== root; e = e.parentElement!) expect(e.className).not.toContain('overflow-y-auto');
     expect(root.querySelector('.bw-regia-dock')!.className).toContain('shrink-0');
     // "SYNCHRON ABSPIELEN" beside Stop: whole, or Stop goes over it.
-    expect(within(root).getByRole('button', { name: /^Stop/ }).parentElement!.className).toMatch(/flex-wrap-reverse.*min-w-min/);
+    const stop = within(root).getByRole('button', { name: /^Stop/ });
+    expect(stop.parentElement!.className).toContain('flex-wrap-reverse');
+    expect(stop.previousElementSibling!.className).toContain('min-w-min');
     expect(root.querySelector('[data-play-words]')).toHaveTextContent('Play in sync');
   });
 

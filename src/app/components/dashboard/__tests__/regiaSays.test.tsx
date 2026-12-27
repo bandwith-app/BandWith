@@ -346,7 +346,8 @@ describe('a second tap never pauses or stops the band', () => {
   const wait = (ms: number) => act(() => void vi.advanceTimersByTime(ms));
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
-  const tapAt = (el: Element) => fireEvent.click(el);
+  // (A finger's: a click with no press behind it is a screen reader's.)
+  const tapAt = (el: Element) => fireEvent.click(el, { detail: 1 });
   /** Its main button, and the first one: the song before, or Pause while the sound is away. */
   const main = () => bar().querySelector('[data-state]')!;
   const first = () => bar().querySelector('button')!;
@@ -399,15 +400,14 @@ describe('a second tap never pauses or stops the band', () => {
     bar().querySelectorAll('button').forEach(tapAt);
     wait(600);
     // Later too, for as long as a finger may still be there: Stop is where it was, and held.
-    expect(within(bar()).queryByRole('button', { name: 'Stop the song for everyone' })).toBeNull();
-    expect(within(bar()).getByRole('button', { name: 'Stop · Hold to stop' })).toBeInTheDocument();
+    const stop = () => within(bar()).getByRole('button', { name: 'Stop · Hold to stop' });
     expect(sync.stop).not.toHaveBeenCalled();
     wait(1_500);
-    // The big Stop is back; not for a tap already on its way.
-    tapAt(within(bar()).getByRole('button', { name: 'Stop the song for everyone' }));
+    expect(bar()).toHaveTextContent('Playing');
+    bar().querySelectorAll('button').forEach(tapAt);
     expect(sync.stop).not.toHaveBeenCalled();
-    wait(500);
-    tapAt(within(bar()).getByRole('button', { name: 'Stop the song for everyone' }));
+    fireEvent.pointerDown(stop());
+    wait(800);
     expect(sync.stop).toHaveBeenCalledTimes(1);
   });
 
@@ -418,7 +418,9 @@ describe('a second tap never pauses or stops the band', () => {
     tapAt(within(bar()).getByRole('button', { name: /^Play in sync/ }));
     expect(sync.play).toHaveBeenCalledTimes(1);
     view.rerender(gig(at(), { ...sync, songId: 'r1' }));
-    tapAt(within(bar()).getByRole('button', { name: 'Stop the song for everyone' }));
+    // In its place there is nothing to press.
+    expect(main().tagName).toBe('SPAN');
+    bar().querySelectorAll('button').forEach(tapAt);
     expect(sync.stop).not.toHaveBeenCalled();
   });
 
@@ -489,13 +491,12 @@ describe('Live v2: one button in lime at a time', () => {
   const transport = () => document.querySelector<HTMLElement>('[data-state]')!;
 
   // Two Plays at once, the card's and the bar's (Dec 27).
-  it.each([[390, 844], [466, 678], [834, 1194], [1194, 834]])('%i × %i: with the stage manager on, the one Play on screen is the bar’s, and it sends everyone', (w, h) => {
+  it.each([[390, 844], [466, 678], [834, 1194], [1194, 834]])('%i × %i: with the stage manager on, the one Play in lime is the bar’s, and it sends everyone', (w, h) => {
     screenOf(w, h);
     const l = v2();
     render(stage(regia(), l));
     expect(inLime()).toEqual(['Play in sync']);
-    expect(screen.getAllByRole('button', { name: /^(Play|Count in)/ })).toHaveLength(1);
-    expect(transport()).toHaveTextContent('Count-in · 104 BPM');
+    expect(transport()).toHaveTextContent(/^Play in sync$/);
     fireEvent.click(transport());
     expect(l.countIn!.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: 'r1' }));
   });

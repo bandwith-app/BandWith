@@ -112,15 +112,17 @@ describe('Live: the Regia (stage manager mode)', () => {
     expect(r.turnOn).toHaveBeenCalledOnce();
   });
 
-  it('on: the card with its readiness, no Play on the rows, and one Play at the bottom', () => {
+  it('on: the card with its readiness, each song’s own Play, and the main one at the bottom', () => {
     const r = regia({ on: true });
     renderStage(r);
     expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('Audio ready 2/2');
     const plays = screen.getAllByRole('button', { name: /^Play/ });
-    expect(plays.map((b) => b.getAttribute('aria-label'))).toEqual(['Play in sync']);
-    // …and it plays the current song.
-    fireEvent.click(plays[0]);
-    expect(r.play).toHaveBeenCalledWith(0);
+    expect(plays.map((b) => b.getAttribute('aria-label'))).toEqual(['Play Volare', 'Play Azzurro', 'Play in sync']);
+    // …which plays the current song; a row's, its own.
+    fireEvent.click(plays[2]);
+    expect(r.play).toHaveBeenLastCalledWith(0);
+    fireEvent.click(plays[1]);
+    expect(r.play).toHaveBeenLastCalledWith(1);
   });
 
   it('warns when the sound comes from the device’s speaker', () => {

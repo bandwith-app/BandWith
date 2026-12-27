@@ -138,11 +138,19 @@ const open = (kind: Kind, full = true) => {
   return member.result;
 };
 const layer = () => within(screen.getByRole('dialog', { name: 'Stage manager' }));
-const cue = (title: string) => fireEvent.click(layer().getByRole('button', { name: `Cue ${title}` }));
 /** A tap comes after the button it is meant for has shown (STRAY_MS). */
+const cue = (title: string) => {
+  wait(500);
+  fireEvent.click(layer().getByRole('button', { name: `Cue ${title}` }));
+};
 const press = (name: RegExp) => {
   wait(500);
   fireEvent.click(layer().getByRole('button', { name }));
+};
+/** Stop is held. */
+const holdStop = () => {
+  fireEvent.pointerDown(layer().getByRole('button', { name: /^Stop ·/ }));
+  wait(800);
 };
 /** Counted in and playing (two bars at 120 are 4 s). */
 const playFirst = () => {
@@ -192,7 +200,7 @@ describe.each<Kind>(['gig', 'rehearsal'])('Play on another song reaches the band
   it('full screen, song 1 stopped after its count-in had ended', () => {
     const member = open(kind);
     playFirst();
-    if (kind === 'gig') press(/^Stop the/);
+    if (kind === 'gig') holdStop();
     else press(/^Pause/);
     wait(2_000);
     expect(member.current.playhead.state?.on).toBe(false);
@@ -212,6 +220,17 @@ describe.each<Kind>(['gig', 'rehearsal'])('Play on another song reaches the band
     press(/^Play in sync/);
     expect(member.current.playhead.state).toMatchObject({ on: true, songId: 'r1' });
     expect(member.current.countIn.state).toMatchObject({ on: true, songId: 'r1' });
+  });
+
+  it('full screen, a row’s own Play while song 1 plays: the same, in one tap', () => {
+    const member = open(kind);
+    playFirst();
+    press(/^Play Low Tide in Red Hook$/);
+    onSongTwo(member);
+    // The one that is on has nothing to start, and a second tap in the list, that quick, is none.
+    expect(layer().queryByRole('button', { name: 'Play Low Tide in Red Hook' })).toBeNull();
+    fireEvent.click(layer().getByRole('button', { name: 'Play Canal Street' }));
+    expect(member.current.playhead.state).toMatchObject({ on: true, songId: 'r2' });
   });
 
   it('from the setlist and Live’s own Play, right after the tap', () => {
