@@ -503,7 +503,7 @@ const together: AreaText = {
           head: ["Fase", "Qué significa", "Quién la ve"],
           rows: [
             ["Propuesta (**Espera admin**)", "Un miembro ha pedido un ensayo.", "El miembro que la propuso y los admins."],
-            ["Encuesta (**Encuesta · Activa**)", "Un admin ha publicado fechas para votar.", "Los miembros invitados y los admins."],
+            ["Encuesta (**Encuesta de ensayo · Activa**)", "Un admin ha publicado fechas para votar.", "Los miembros invitados y los admins."],
             ["Confirmado (**Ensayo · Confirmado**)", "Se ha fijado una fecha; el ensayo está en el calendario.", "Todos los del ensayo."],
             ["Rechazada, caducada o borrada", "Cerrada sin ensayo (una propuesta caduca después del día de **Abierta hasta el**).", "Nadie: sale de las listas."],
           ],

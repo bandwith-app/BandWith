@@ -586,7 +586,7 @@ const together: AreaText = {
           head: ["Étape", "Ce que ça veut dire", "Qui la voit"],
           rows: [
             ["Proposition (**Attente admin**)", "Un membre a demandé une répétition.", "Le membre qui l’a proposée et les admins."],
-            ["Sondage (**Sondage · Actif**)", "Un admin a publié des dates à voter.", "Les membres invités et les admins."],
+            ["Sondage (**Sondage répétition · Actif**)", "Un admin a publié des dates à voter.", "Les membres invités et les admins."],
             ["Confirmée (**Répétition · Confirmée**)", "Une date a été validée ; la répétition est dans le calendrier.", "Toutes les personnes de la répétition."],
             ["Refusée, expirée ou supprimée", "Fermée sans répétition (une proposition expire après le jour de **Ouverte jusqu’au**).", "Personne : elle quitte les listes."],
           ],

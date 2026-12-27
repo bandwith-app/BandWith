@@ -1661,10 +1661,10 @@ const music: AreaText = {
           type: "list",
           title: "Para practicar, y el próximo ensayo",
           items: [
-            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar: …**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Te toca**, en el escritorio.",
+            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Te toca**, en el escritorio.",
             "En la página **Para practicar**, toca el ojo tachado de una canción para **Ocultar de Inicio**. La encuentras en **Oculto**; **Mostrar en Inicio** la devuelve. Solo lo ves tú, en todos tus dispositivos, y una nota nueva en la canción la vuelve a mostrar en Inicio.",
             "La página de la canción muestra **De los ensayos** encima de la canción, debajo de la nota de la banda. Una nota de **Tempo** o **Tono** que indica el valor (por ejemplo “Tempo: 96” o “Tono: Bb”) tiene un botón: los admins **Poner en la canción: …** (dice **Guardada: …** y la canción muestra el nuevo valor al momento), los miembros **Sugerir a la banda**.",
-            "La página del próximo ensayo muestra **DE LA ÚLTIMA VEZ**: las notas abiertas de ensayos anteriores sobre sus canciones. Los admins tocan **Hecho** cuando la banda ya lo tiene. En el Live una insignia en cada canción abre sus notas de la última vez.",
+            "En la página del próximo ensayo, las notas abiertas de ensayos anteriores están justo debajo de su canción. Los admins tocan **Hecho** cuando la banda ya lo tiene, y la nota se cierra para todos. En el Live, una insignia en la canción abre las mismas notas, en **De la última vez**.",
             "Cuando un admin crea un ensayo, **De las notas de ensayo abiertas** ofrece las canciones con notas abiertas: un toque en cada una para añadirla. Una nueva encuesta de ensayo ya las elige; quita las que no necesites.",
             "Cuando termina un ensayo, quien tenga canciones para practicar recibe una sola push con ellas (“Para practicar: …”), en su idioma; quien lo terminó ve el resumen. **Notificaciones push**, en **Banda** › **Notificaciones**, la desactiva.",
           ],
@@ -1718,7 +1718,7 @@ const music: AreaText = {
           type: "table",
           head: ["Estado en la setlist", "Significado"],
           rows: [
-            ["**Live**", "Estás dirigiendo (**La banda te sigue**): por internet o, sin internet, por Bluetooth (apps de móvil y tablet)."],
+            ["**Live**", "Estás dirigiendo: por internet o, sin internet, por Bluetooth (apps de móvil y tablet)."],
             ["**Desconectado**", "Sin internet y sin Bluetooth: ahora mismo no llega nada a la banda."],
             ["**Guardando…**, **Guardado**, **No guardado**", "Después de arrastrar: el nuevo orden se guarda poco después de tu último movimiento. **Guardado** aparece un momento y luego vuelve el estado."],
           ],

@@ -196,7 +196,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       `<div class="hs-card hs-inputs">${mark(2)}<p class="hs-m hs-dim">Input list · 9</p>` +
         [['1', 'Kick', 'Beta 52'], ['2', 'Snare', 'SM57'], ['3', 'OH L', 'C414'], ['4', 'OH R', 'C414']].map(([n, s, m]) => `<p class="hs-in"><span class="hs-m">${n}</span><span>${s}</span><span class="hs-m hs-dim" data-i18n-skip>${m}</span></p>`).join('') +
       `</div>` +
-      `<div class="hs-sent">${mark(3)}<span class="hs-tag">Sent to the venue ${monthDay(DEMO.riderSent)}</span><span class="hs-btn">${ico('globe')}Share link with the venue</span></div>`,
+      `<div class="hs-sent">${mark(3)}<span class="hs-tag">Sent to the venue ${monthDay(DEMO.riderSent)}</span><span class="hs-btn">${ico('globe')}Share link</span></div>`,
     notes: notes(
       ['Draw the stage', 'Drag the band on stage with a finger: drums, bass, keys, vocals.'],
       ['The input list fills in', 'Each player brings their channels, in desk order.'],

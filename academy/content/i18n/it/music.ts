@@ -1722,10 +1722,10 @@ const music: AreaText = {
           type: "list",
           title: "Da studiare, e la prova dopo",
           items: [
-            "Nella Home, l’elenco Tocca a te ha ogni brano con note aperte per te o per la band (**Da studiare: …**), dalla prova più recente; il suo pulsante apre la pagina del brano. **Da studiare** · **Vedi tutto** sotto l’elenco apre la pagina **Da studiare** (anche dal Repertorio e dalla pagina del brano), dove tocchi **Provato** su una nota per te. Su un telefono a doppio schermo piegato come un laptop, i brani sono in **Tocca a te** sulla scrivania.",
+            "Nella Home, l’elenco Tocca a te ha ogni brano con note aperte per te o per la band (**Da studiare**), dalla prova più recente; il suo pulsante apre la pagina del brano. **Da studiare** · **Vedi tutto** sotto l’elenco apre la pagina **Da studiare** (anche dal Repertorio e dalla pagina del brano), dove tocchi **Provato** su una nota per te. Su un telefono a doppio schermo piegato come un laptop, i brani sono in **Tocca a te** sulla scrivania.",
             "Nella pagina **Da studiare**, tocca l’occhio barrato su un brano per **Nascondi dalla Home**. Lo ritrovi sotto **Nascosto**; **Mostra nella Home** lo riporta. Lo vedi solo tu, su tutti i tuoi dispositivi, e una nuova nota sul brano lo rimette nella Home.",
             "La pagina del brano mostra **Dalle prove** sopra il brano, sotto la nota della band. Una nota **Tempo** o **Tonalità** che indica il valore (per esempio “Tempo: 96” o “Tonalità: Bb”) ha un pulsante: gli admin **Imposta sul brano: …** (dice **Salvata: …** e il brano mostra subito il nuovo valore), i membri **Suggerisci alla band**.",
-            "La pagina della prova successiva mostra **DALL’ULTIMA VOLTA**: le note aperte delle prove precedenti sui suoi brani. Gli admin toccano **Fatto** quando la band ci è arrivata. In Live un badge su ogni brano apre le sue note dall’ultima volta.",
+            "Nella pagina della prova successiva, le note aperte delle prove precedenti sono subito sotto il loro brano. Gli admin toccano **Fatto** quando la band ci è arrivata, e la nota si chiude per tutti. In Live, un badge sul brano apre le stesse note, sotto **Dall’ultima volta**.",
             "Quando un admin crea una prova, **Dalle note di prova aperte** propone i brani con note aperte: un tocco ciascuno per aggiungerli. Un nuovo sondaggio di prova li sceglie già; togli quelli che non servono.",
             "Quando finisce una prova, chi ha brani da studiare riceve una sola push con quei brani (“Da studiare: …”), nella sua lingua; chi l’ha chiusa vede invece il riepilogo. **Notifiche push**, in **Band** › **Notifiche**, la spegne.",
           ],
@@ -1779,7 +1779,7 @@ const music: AreaText = {
           type: "table",
           head: ["Stato nella scaletta", "Significato"],
           rows: [
-            ["**Live**", "Stai guidando (**La band ti segue**): via internet oppure, senza internet, via Bluetooth (app per telefono e tablet)."],
+            ["**Live**", "Stai guidando: via internet oppure, senza internet, via Bluetooth (app per telefono e tablet)."],
             ["**Offline**", "Niente internet e niente Bluetooth: in questo momento non arriva niente alla band."],
             ["**Salvataggio…**, **Salvato**, **Non salvato**", "Dopo un trascinamento: il nuovo ordine viene salvato poco dopo l’ultima mossa. **Salvato** compare per un attimo, poi torna lo stato."],
           ],

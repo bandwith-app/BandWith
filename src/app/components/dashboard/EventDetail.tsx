@@ -4048,8 +4048,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             type="button"
             onClick={handleOpenMaps}
             // The word on it first: who speaks to the phone says what they read.
-            aria-label={`${t('Directions')} · ${t('Open {place} in Maps', { place: fullLocationQuery })}`}
-            title={t('Open {place} in Maps', { place: fullLocationQuery })}
+            aria-label={t('Directions to {place}', { place: fullLocationQuery })}
+            title={t('Directions to {place}', { place: fullLocationQuery })}
             // 44 px to touch, more under it than over it: the place's name is right above, the pencil right beside.
             className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-left-2 after:right-0 after:-top-1 after:-bottom-3 after:content-['']"
           >

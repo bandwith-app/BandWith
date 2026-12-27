@@ -254,7 +254,8 @@ export function PendingInvitesPrompt({ userId, onJoined, onToast, hidden }: Pend
               </h2>
               {problem.kind === 'expired' && <p className="bw-body-sm text-sheet-foreground/70">{t('Ask the band for a new one.')}</p>}
             </div>
-            <IconButton label={t('Close')} variant="ghost" size="sm" icon={<X />} onClick={() => setProblem(null)} className="text-sheet-foreground -mr-1 -mt-1" />
+            {/* The others have Close as their button: once is enough. */}
+            {problem.kind === 'failed' && <IconButton label={t('Close')} variant="ghost" size="sm" icon={<X />} onClick={() => setProblem(null)} className="text-sheet-foreground -mr-1 -mt-1" />}
           </div>
           {problem.kind === 'failed' ? (
             <PillButton size="md" onClick={() => void retryNotice()} loading={retrying}>

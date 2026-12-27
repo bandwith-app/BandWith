@@ -45,7 +45,7 @@ describe('band invite notice (203)', () => {
     await tapNotice();
     const card = await screen.findByRole('dialog', { name: 'This invite expired' });
     expect(card.textContent).toContain('Ask the band for a new one.');
-    fireEvent.click(within(card).getAllByRole('button', { name: 'Close' }).slice(-1)[0]);
+    fireEvent.click(within(card).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'This invite expired' })).toBeNull());
   });
 
