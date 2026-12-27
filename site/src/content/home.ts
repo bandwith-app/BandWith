@@ -90,13 +90,13 @@ export const footTools = () => MENU.map((g) => `<section><h2>${esc(g.name)}</h2>
 /** What 2.0 brings, one card each: what you can do now, and the page that explains it. */
 const NEW: [icon: string, title: string, line: string, href: string, lineLive?: string][] = [
   ['note', 'Your own version of a song', 'Copy it into My songs and change the key, the words or the chords. Only you see it.', '/features/songs/'],
-  ['doc', 'Sheet music on the song', 'PDFs and photos, with pages that follow the music and a pencil only you see.', '/sheet-music-app/'],
+  ['doc', 'Sheet music on the song', 'PDFs and photos, and a pencil only you see. With the words or chart in BandWith too, the pages follow the music.', '/sheet-music-app/'],
   ['mic', 'A key for Saturday’s singer', 'Play a song higher or lower in one setlist. Every other setlist stays as it was.', '/guides/transpose-a-song/'],
   ['cal', 'What to do next', 'The calendar opens on this week, and a gig shows its admin the one next step.', '/features/calendar-gigs/'],
   ['cash', 'Whose turn is it?', 'Quotes that wait for you, quotes that wait for the client. The list says which.', '/features/quotes-contracts/'],
-  ['play', 'No calls in the middle of a song', 'In the Android app, allow it once and Do Not Disturb turns on with Live. Alarms still ring.', '/features/stage/',
+  ['play', 'No calls in the middle of a song', 'In the Android app, allow it once and Do Not Disturb turns on with Live. Alarms still ring and, on Android 10 to 14, so do the apps you let through.', '/features/stage/',
     // Once the Apple app is in the App Store: it is the one that shows the steps on Apple devices.
-    'Set your phone up once and it stays quiet in Live. The app shows you how.'],
+    'Set your phone up once and it goes quiet in Live. The app shows you how. Alarms still ring and, on Android 10 to 14, so do the apps you let through.'],
 ];
 export const homeNew = () => `<section class="newin" id="new"><div class="in"><h2 data-split>New in 2.0</h2><ul>${NEW.map(([ic, t, l, href, live]) => `<li><a href="${href}">${i(ic)}<b>${esc(t)}</b>${live ? byIos(l, live) : `<span>${esc(l)}</span>`}<i data-i="right"></i></a></li>`).join('')}</ul></div></section>`;
 

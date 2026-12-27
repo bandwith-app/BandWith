@@ -21,11 +21,11 @@ export const initialPeople = (): PeopleState => ({ sheet: false, req: null, note
 
 /** What Leo reads under Ivo's name (DEPUTY_STATUS_LABEL). */
 export const LEO_STATUS: Record<ReqStatus, string> = {
-  pending: 'Asked · no answer yet', available: 'Available', maybe: 'Will confirm later', unavailable: 'Can’t make it', cancelled: 'Request canceled',
+  pending: 'Asked · no answer yet', available: 'Accepted', maybe: 'Will confirm later', unavailable: 'Can’t make it', cancelled: 'Request canceled',
 };
 /** What Ivo reads on his request. */
 export const IVO_STATUS: Record<ReqStatus, string> = {
-  pending: 'Waiting for your answer', available: 'You said yes', maybe: 'You’ll confirm later', unavailable: 'You said you can’t', cancelled: 'Request withdrawn',
+  pending: 'Waiting for your answer', available: 'You’re booked', maybe: 'You’ll confirm later', unavailable: 'You said you can’t', cancelled: 'Request withdrawn',
 };
 /** The admins' notification title (084). */
 export const ADMIN_PUSH: Record<Answer, string> = { available: 'Ivo M. is available', maybe: 'Ivo M. will confirm later', unavailable: 'Ivo M. can’t make it' };

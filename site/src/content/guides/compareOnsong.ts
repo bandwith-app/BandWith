@@ -18,7 +18,7 @@ const ROWS: [string, string, string][] = [
   ['Same song on every screen', 'Yes, over the internet, or Bluetooth in the phone app', 'Yes, over local Wi-Fi or Bluetooth, on Premium'],
   ['Page-turner pedals', 'Yes, from song to song, and from section to section while the band plays', 'Yes'],
   ['MIDI and lights', 'No', 'Yes, on Premium'],
-  ['Backing tracks and click', 'One device plays the songs’ audio. The click is only for the count-in, in headphones', 'Multitracks, click tracks and vocal cues, on Premium'],
+  ['Backing tracks and click', 'One device plays the songs’ audio. The click is only for the count-in', 'Multitracks, click tracks and vocal cues, on Premium'],
   ['Lyrics on a big screen', 'No', 'Yes, on Premium'],
   ['Dates and availability', 'One calendar for the band, with polls to pick a date', 'Sets have a date and a place. Availability isn’t on its list of features'],
   ['Quotes, contracts, invoices', 'Yes, without online payments', 'Not on its list of features'],
@@ -29,7 +29,7 @@ const ROWS: [string, string, string][] = [
 const list = (items: string[]) => `<ul class="gy">${items.map((x) => `<li><i data-i="check"></i><span>${x}</span></li>`).join('')}</ul>`;
 
 const STEPS: [string, string][] = [
-  ['Export from OnSong', 'With Essentials or Premium, export your songs as ChordPro or as text. Both keep the chords next to the words.'],
+  ['Export from OnSong', `With Essentials or Premium, ${src('docs/interface/menubar/share-menu/export/', 'export your songs as ChordPro or as text')}. Both keep the chords next to the words.`],
   ['Make the list first', 'Write the titles in a spreadsheet, one per row, and save it as CSV. In BandWith, open Repertoire, tap Options and choose Import song list.'],
   ['Add the charts one by one', 'Edit a song and import its ChordPro file, or add its PDF as pages. There’s no way to bring them all in at once, so start with the next gig’s set.'],
   ['Leave the drawings where they are', 'Drawings and sticky notes don’t come along. Mark the ones you need again with My pencil, or add the marked PDF as pages.'],

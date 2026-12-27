@@ -13,9 +13,9 @@ const FORSCORE = 'https://forscore.co/kb/minimum-requirements/', READ_ON = 'Dece
 
 const STEPS: [string, string][] = [
   ['Add the pages', 'A PDF or photos, up to 40 pages a song and 20 MB a file. Turn a page, move it or take it out until the order is right.'],
-  ['Show where each part starts', 'Tap the place where the verse begins, then the chorus. You do it once: a part that comes back is read in the same place.'],
+  ['Show where each part starts', 'The parts come from the song’s words or chart in BandWith. Tap the place where the verse begins, then the chorus. You do it once: a part that comes back is read in the same place.'],
   ['Write on it', 'My pencil has a marker in three colors, circles, signs and text, and draws with a finger. Only you see what you write.'],
-  ['Press Play', 'The part being played lights up and the page moves to it, at home and in Live.'],
+  ['Press Play', 'The part being played lights up and the page moves to it, at home and in Live. A PDF on its own, on a song with no words and no chart, stays still: you scroll it.'],
 ];
 
 /** One page as the app shows it: staves, the part being played lit, a player's marks. Drawn, no real music on it. */
@@ -50,7 +50,7 @@ const stand = `<div class="gsd">${page}<div>${list([
 const formats = (scores: boolean) => table('What a song can hold', ['Format', 'Good for', 'Follows the song', 'Can change key'], [
   { cells: ['Words with chords', 'Singers and guitarists', 'Yes, line by line', 'Yes'] },
   { cells: ['Chord chart', 'Rhythm sections', 'Yes, bar by bar', 'Yes'] },
-  { cells: ['PDF or photos', 'Printed scores, handwritten charts, horn parts', 'Yes, part by part', 'No, it stays as printed'] },
+  { cells: ['PDF or photos', 'Printed scores, handwritten charts, horn parts', 'Part by part, if the song’s words or chart are in BandWith too. On its own, you scroll it', 'No, it stays as printed'] },
   ...(scores ? [{ cells: ['MusicXML score', 'Arrangements with a part for each player', 'Yes, bar by bar', 'Yes'] }] : []),
 ], 'gt-5');
 
@@ -62,7 +62,7 @@ const PARTS: [string, string][] = [
 ];
 
 const NOT: [string, string][] = [
-  ['It doesn’t read a photo into notes', 'A photo stays a photo. BandWith shows it, follows it and lets you write on it.'],
+  ['It doesn’t read a photo into notes', 'A photo stays a photo. BandWith shows it and lets you write on it. It’s the song’s words or chart that move the pages, not the notes on them.'],
   ['It doesn’t write music', 'There’s no staff to put notes on. Write in the program you know and bring the file.'],
   ['It doesn’t change a PDF’s key', 'The chords inside a PDF or a photo stay as they are. Add them as text and they can move.'],
   ['It doesn’t sell sheet music', 'There’s no store in it. You add the files you already have the right to use.'],
@@ -73,7 +73,7 @@ const QA = (scores: boolean): [string, string][] => [
     'Yes. BandWith is on Google Play for Android phones and tablets. On Apple phones and tablets and on a computer it runs in the browser, with the same songs and the same account.',
     'Yes. BandWith is on Google Play for Android phones and tablets, and in the App Store for Apple ones. On a computer it runs in the browser, with the same songs and the same account.', 'p')],
   ['Is there a forScore for Android?', `No. forScore’s makers say they <a href="${FORSCORE}" rel="noopener">don’t make apps for Windows or Android</a> (read on ${READ_ON}). BandWith runs on both kinds of tablet, but it isn’t a copy of forScore: it’s an app for a whole band, where the score sits next to the words, the setlist and the gig.`],
-  ['Do the pages turn by themselves?', 'Yes, when the song plays and somebody has shown where each part starts. Until then the pages stay still, and you scroll them.'],
+  ['Do the pages turn by themselves?', 'They move with Play when the song’s words or chart are in BandWith and somebody has shown where each part starts. A PDF on its own stays still, and you scroll it. A pedal doesn’t turn its pages: in Live it goes to the next song.'],
   ['Can two players write on the same score?', 'Yes. Everyone has their own pencil on the same pages, and nobody sees the others’ marks, admins included.'],
   scores
     ? ['Can it open MusicXML files?', 'Yes. Add a .musicxml or .mxl file to a song and every player gets their own part. The files of the programs themselves, such as .mscz and .sib, don’t open: export MusicXML first.']
@@ -83,7 +83,7 @@ const QA = (scores: boolean): [string, string][] => [
 
 export const sheetMusicApp = (scores: boolean = SCORES_LIVE) => hero({
   lines: ['A sheet music app', 'for the whole band'],
-  lead: 'Put a PDF or photos of your charts on a song. The pages move with the music, you write on them, and they’re there on stage. On phone, tablet and computer.',
+  lead: 'Put a PDF or photos of your charts on a song, write on them, and find them on stage. With the song’s words or chart in BandWith too, the pages move with the music. On phone, tablet and computer.',
   to: ['#how', 'See how it works'],
 }) +
   sheet('b', 'how', 'From paper to the stand', '', steps(STEPS)) +

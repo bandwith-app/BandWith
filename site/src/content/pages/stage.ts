@@ -21,7 +21,7 @@ export const page: ChannelPage = {
     steps: [
       { title: 'Go live', body: 'Open the gig and tap Open Live, or tap Live on the gig’s card on Home. Live opens on the song: a strip on top says where the band is in the setlist and what comes next. Tap the strip for the whole setlist.', shot: 'live-v2-screen', region: [0, 0.4], badge: 'Live' },
       { title: 'The band follows you', body: 'As admin you lead: tap Next, Prev or a song in the setlist and every phone moves with you, on the lyrics, the chords or the chord chart. A member can look at another song: after 8 seconds the screen goes back to the band by itself, or they tap Back now.', shot: 'live-v2-screen', region: [0.6, 1], badge: 'Following' },
-      { title: 'Count it in', body: 'As leader, tap Play: every phone shows the count-in on the same beat, then the song starts on bar 1 for everyone and the chord to play now lights up on its beat. Stop ends it for the whole band; in a rehearsal, Pause keeps the place. The phones stay within about 20–40 ms of each other.', shot: 'live-v2-chords-lit', region: [0, 0.4], badge: 'Count-in · 100 BPM' },
+      { title: 'Count it in', body: 'As leader, tap Play: every phone shows the count-in on the same beat, then the song starts on bar 1 for everyone and the chord to play now lights up on its beat. Stop ends it for the whole band; in a rehearsal, Pause keeps the place. On a good connection each phone stays within about 20–40 ms of the leader’s.', shot: 'live-v2-chords-lit', region: [0, 0.4], badge: 'Count-in · 100 BPM' },
       { title: 'No signal? Still in sync.', body: 'Say yes once and the phone apps download the setlists of your next 7 days: lyrics, chords, your notes and the gig’s Bluetooth key. In a basement with no signal, the leader’s phone keeps the band on the same song, the same count-in and the same beat light over Bluetooth. No pairing.', shot: 'live-offline-ready', region: [0.04, 0.44], badge: 'Bluetooth' },
     ],
   },
@@ -65,7 +65,7 @@ export const page: ChannelPage = {
       {
         title: 'The stage manager plays the songs',
         tag: 'Admin or named member',
-        body: 'One device cabled to the mixer plays each recording with no internet. Every screen jumps to the song. Phones never make a sound.',
+        body: 'One device cabled to the mixer plays each song and moves every screen. With no internet only the phone and tablet apps follow. Phones never play the recording.',
         ui: { fragment: 'stage-manager' },
       },
     ],
@@ -82,7 +82,7 @@ export const page: ChannelPage = {
         items: [
           { title: 'Your lines, lit', line: '2nd voice, Backing, All and Spoken each look their own way. My part dims the rest; Everyone shows it all.' },
           { title: 'Your key, your screen', line: 'Move My key in Options, up or down. Nobody else’s chart changes.' },
-          { title: 'Sheet music on stage', line: 'The pages of a PDF or your photos move with the song, dark if you like. What you wrote on them is there.' },
+          { title: 'Sheet music on stage', line: 'A PDF or your photos, dark if you like, with what you wrote. They move with the song’s words or chart.' },
           { title: 'Chords from across the stage', line: 'Big chords shows the chord to play now and the next one, in very large type, instead of the song.' },
           { title: 'Full screen, same screen', line: 'Full screen gives Live the whole display. The strip and the three buttons stay.' },
           { title: 'Hands on the instrument', line: 'Prev, Play or Following, Next: three big buttons. Or a page-turner pedal: the leader’s steps the sections too.' },
@@ -92,7 +92,7 @@ export const page: ChannelPage = {
         label: 'Running the set',
         items: [
           { title: 'Skip a song tonight', line: 'Tap Skip a song in the setlist, then the song. Every phone jumps over it; the gig’s setlist keeps it.' },
-          { title: 'Awake, and quiet', line: 'The screen stays on while Live is open, and BandWith’s notifications wait. Android silences calls too once you allow it.' },
+          { title: 'Awake, and quiet', line: 'While Live is on it, the screen stays awake and BandWith’s notifications wait. Android silences calls once you allow it.' },
           { title: 'A secret key per gig', line: 'Only the band’s active members get it, and only their phones find the leader over Bluetooth.' },
           { title: 'Rehearsals too', line: 'On a rehearsal Live has the rehearsal’s songs, chords and the beat light, plus the timer and notes.' },
         ],

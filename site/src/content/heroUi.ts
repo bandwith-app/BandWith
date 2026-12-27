@@ -99,7 +99,7 @@ export const HERO_UI: Record<string, HeroUi> = {
         `<span class="hs-btn hs-btn--lime hs-btn--wide">${ico('message-circle')}Reply</span>` +
       `</div>` +
       `<div class="hs-card hs-log">${mark(1)}<p class="hs-m hs-dim">What happened</p>` +
-        [['Opened by the client', 'Nov 14'], ['Sent by WhatsApp', 'Nov 13']].map(([w, d]) => `<p><span>${w}</span><span class="hs-m hs-dim">${d}</span></p>`).join('') +
+        [['Opened by the client', 'Nov 14'], ['Sent via WhatsApp', 'Nov 13']].map(([w, d]) => `<p><span>${w}</span><span class="hs-m hs-dim">${d}</span></p>`).join('') +
       `</div>`,
     notes: notes(
       ['A link, sent your way', 'WhatsApp, text or email: the client opens it with no account.'],
