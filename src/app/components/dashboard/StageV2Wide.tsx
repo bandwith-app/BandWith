@@ -30,7 +30,7 @@ import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { placeText, useFollowFrame, statusText, type FollowTempo } from './StageFollow';
 import { LiveStatus, type StripStatus, type V2Facts } from './StageV2';
 import { useWholeOrHidden } from './wholeOrHidden';
-import { useStartCue, type CrewMember } from './StageSetlist';
+import { ArtistKey, useStartCue, type CrewMember } from './StageSetlist';
 import { watchSize } from '@/lib/watchSize';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
@@ -344,14 +344,16 @@ export interface SetlistRowsProps {
   accent: string;
   /** Said for the row's tap, when it isn't "go there". */
   label?: (song: WideSong, i: number) => string;
-  /** Before the artist, when there is something to say: "Cued", "No audio", "Downloading 40%". */
+  /** Before the artist, when there is something to say: "Up next", "Cued", "No audio", "Downloading 40%". */
   says?: (song: WideSong, i: number) => string | null;
-  /** How long it is, under the key (the stage manager times the night). */
+  /** How long it is, at the right (the stage manager times the night): the key then goes with the artist, and the row's end is for `beside`. */
   length?: (song: WideSong) => string | null;
-  /** Beside the row, with its own tap: why the song can't play here. */
+  /** Beside the row, with its own tap: Play, or why the song can't play here. */
   beside?: (song: WideSong, i: number) => React.ReactNode;
   /** After the last song. */
   last?: React.ReactNode;
+  /** Before any tap on the list counts (one that is meant for a list that has just moved). */
+  guard?: (e: React.MouseEvent) => void;
   className?: string;
 }
 
@@ -359,7 +361,7 @@ export interface SetlistRowsProps {
  * The setlist's rows, one look for everyone on stage (Dec 27: Live's rail and the stage manager's list were two):
  * the song on is filled in lime, the next outlined; title, artist, then the key; a name is never cut.
  */
-export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cue, skipped, onSelect, accent, label, says, length, beside, last, className }) => {
+export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cue, skipped, onSelect, accent, label, says, length, beside, last, guard, className }) => {
   const t = useT();
   const list = useRef<HTMLOListElement>(null);
   // The song on is in sight as the night goes on (the list scrolls, never what is around it).
@@ -374,13 +376,14 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
     else if (by.bottom + by.height > at.bottom) box.scrollTop += by.bottom + by.height - at.bottom + 4;
   }, [index]);
   return (
-    <ol ref={list} aria-label={t('Setlist')} className={cn('flex flex-col gap-1', className)}>
+    <ol ref={list} onClickCapture={guard} aria-label={t('Setlist')} className={cn('@container flex flex-col gap-1', className)}>
       {songs.map((s, i) => {
         const current = i === index;
         const after = i === next && !current;
         const struck = !!s.id && !!skipped?.has(s.id);
-        const facts = [says?.(s, i), s.artist].filter(Boolean).join(' · ');
+        const said = says?.(s, i);
         const long = length?.(s);
+        const facts = [said, s.artist].filter(Boolean).join(' · ');
         return (
           <li key={s.id ?? i} data-setlist-row={current ? 'now' : after ? 'next' : ''}>
             <div className="flex items-center gap-1">
@@ -392,6 +395,7 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
                   haptic.tap();
                   onSelect(i);
                 }}
+                data-row-tap
                 className={cn('flex-1 min-w-0 min-h-14 flex items-center gap-3 px-3 rounded-[16px] text-left border', current ? 'text-black border-transparent' : after ? 'border-current' : 'border-transparent', i < index && !after && 'text-white/45')}
                 style={current ? { backgroundColor: accent } : after ? { color: accent } : undefined}
               >
@@ -399,14 +403,29 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span data-setlist-words className={cn('flex-1 min-w-0 py-1 text-lg leading-tight font-semibold [overflow-wrap:anywhere]', !current && !after && 'text-white', struck && 'line-through text-white/40')}>
-                  {s.title}
+                  <span className="bw-whole-words">{s.title}</span>
                   {struck && <span className="sr-only"> · {t('struck off')}</span>}
-                  {facts && !struck && <span className="block bw-body-sm font-normal opacity-70">{facts}</span>}
+                  {length ? (
+                    !struck && (
+                      <span className="flex items-baseline gap-3 bw-body-sm font-normal">
+                        {/* In a narrow list (an iPad upright, a phone) what is said has its own line. */}
+                        <span className="flex-1 min-w-0">
+                          {said && <span className="font-semibold @max-[400px]:block">{said}</span>}
+                          <span className="opacity-70">
+                            {said && (s.artist || s.key) ? <span className="@max-[400px]:hidden"> · </span> : ''}
+                            <ArtistKey song={s} />
+                          </span>
+                        </span>
+                        {long && <span data-row-length className="bw-label-xs shrink-0 opacity-70" style={MONO}>{long}</span>}
+                      </span>
+                    )
+                  ) : (
+                    facts && !struck && <span className="block bw-body-sm font-normal opacity-70">{facts}</span>
+                  )}
                 </span>
-                {(keyText(s.key) || long) && (
-                  <span className="flex flex-col items-end gap-0.5 bw-label-xs normal-case shrink-0 opacity-70" style={MONO}>
-                    {keyText(s.key) && <span><KeyTag own={s.ownKey ?? s.key!} inSet={s.key} /></span>}
-                    {long && <span data-row-length>{long}</span>}
+                {!length && keyText(s.key) && (
+                  <span className="bw-label-xs normal-case shrink-0 opacity-70" style={MONO}>
+                    <KeyTag own={s.ownKey ?? s.key!} inSet={s.key} />
                   </span>
                 )}
               </button>
@@ -439,7 +458,7 @@ export const StageV2Rail: React.FC<{
   chordSource?: ChordSource;
   /** The stage manager: the row outlined (the song cued, else the next), and what its rows say more. */
   next?: number;
-  rows?: Pick<SetlistRowsProps, 'label' | 'says' | 'length' | 'beside' | 'last'>;
+  rows?: Pick<SetlistRowsProps, 'label' | 'says' | 'length' | 'beside' | 'last' | 'guard'>;
   /** Under the setlist's name. */
   says?: React.ReactNode;
   className?: string;
@@ -497,28 +516,18 @@ export const StageV2TopDeck: React.FC<{
   removed?: boolean;
   facts?: V2Facts | null;
   onSetlist?: () => void;
-  /** The stage manager: the song whose name is shown, when it isn't the one on (`index`); it is the one outlined. */
-  shown?: number;
-  status?: StripStatus;
-  /** What is to know of a song that isn't the one playing (`status.elsewhere`), in the chords' place. */
-  says?: React.ReactNode;
-  /** At the right end of its first line: the stage manager's way back. */
-  aside?: React.ReactNode;
   className?: string;
-}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, removed, facts, onSetlist, shown = index, status, says, aside, className }) => {
+}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, removed, facts, onSetlist, className }) => {
   const t = useT();
   const where = useWhere(follow, t);
   const line = setlistLine(songs, index, skipped);
-  const nextIndex = shown !== index ? shown : line?.next?.index ?? -1;
+  const nextIndex = line?.next?.index ?? -1;
   return (
     <section data-v2-top-deck aria-label={t('Now playing')} className={cn('flex-none flex flex-col gap-3 rounded-b-[28px] bg-[#0E0E0E] -mx-4 px-5 pb-4 pt-1', className)}>
-      {(place || aside) && (
-        <div className={cn(aside && 'flex items-center justify-between gap-3')}>
-          <p className={cn('bw-label-xs text-white/60', aside ? 'min-w-0' : 'truncate')} style={MONO}>
-            {place}
-          </p>
-          {aside}
-        </div>
+      {place && (
+        <p className="bw-label-xs text-white/60 truncate" style={MONO}>
+          {place}
+        </p>
       )}
       <ol aria-label={t('Setlist')} className="flex items-center gap-1 overflow-x-auto -mx-1 px-1">
         {songs.map((s, i) => {
@@ -555,25 +564,18 @@ export const StageV2TopDeck: React.FC<{
           );
         })}
       </ol>
-      <StageV2TitleRow songs={songs} index={shown} status={status} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} removed={removed} facts={facts} onSetlist={onSetlist} skipped={skipped} />
-      {/* Another song's name over them: the chords of the one playing keep their room (the words under it stay
-          still), and what is to know about the name shown is said there. */}
-      <div className="relative flex flex-col gap-3 min-h-0">
-        <div className={cn('flex flex-col gap-3', status?.elsewhere && 'invisible')}>
-          <div className="flex items-end justify-between gap-4 min-h-0">
-            <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always />
-            {where && (
-              <p className="bw-label-xs text-right shrink-0" style={MONO}>
-                <span className="block"><NoteText text={where.here} /></span>
-                <span className="block text-white/60"><NoteText text={where.then} /></span>
-              </p>
-            )}
-          </div>
-          <SectionMap follow={follow} accent={accent} />
-          <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
-        </div>
-        {status?.elsewhere && says && <div className="absolute inset-0 flex items-center">{says}</div>}
+      <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} removed={removed} facts={facts} onSetlist={onSetlist} skipped={skipped} />
+      <div className="flex items-end justify-between gap-4 min-h-0">
+        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always />
+        {where && (
+          <p className="bw-label-xs text-right shrink-0" style={MONO}>
+            <span className="block"><NoteText text={where.here} /></span>
+            <span className="block text-white/60"><NoteText text={where.then} /></span>
+          </p>
+        )}
       </div>
+      <SectionMap follow={follow} accent={accent} />
+      <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
     </section>
   );
 };
