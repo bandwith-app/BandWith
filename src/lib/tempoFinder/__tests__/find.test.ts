@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { tempoLines } from '../../songClock';
 import { msForBeats } from '../../tempoMap';
-import { findTempo, tempoOf, type FoundTempo } from '../find';
+import { findTempo, offeredBeside, tempoOf, type FoundTempo } from '../find';
 import { LISTEN_RATE } from '../hear';
 import { changesAt, segmentsOf, unslipped } from '../lines';
 import { mastered, Tape } from '../synth.testkit';
@@ -373,5 +373,15 @@ describe('findTempo: bar 1', () => {
     near(f.bar1.ms, one * 1000, 50);
     expect(f.bar1.countIn).toBe(4);
     expect(f.bar1.sure).toBe(true);
+  });
+});
+
+describe('the tempos to choose from', () => {
+  it('its double is always one of them, or its half, whatever else was heard', () => {
+    expect(offeredBeside(62, [77, 155])).toEqual([77, 124]);
+    expect(offeredBeside(130, [98, 173])).toEqual([98, 65]);
+    expect(offeredBeside(62, [124, 93])).toEqual([124, 93]);
+    expect(offeredBeside(62, [])).toEqual([124]);
+    expect(offeredBeside(110, [])).toEqual([55, 220]);
   });
 });

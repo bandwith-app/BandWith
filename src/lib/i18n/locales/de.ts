@@ -9546,6 +9546,7 @@ const dict: Dictionary = {
   "Short change at {time}: {bpm} BPM": "Kurzer Wechsel bei {time}: {bpm} BPM",
   "That is already the tempo there. A change needs at least {n} BPM more or less.": "Das ist dort schon das Tempo. Ein Wechsel braucht mindestens {n} BPM mehr oder weniger.",
   "From {time} it already goes at {bpm}. A change needs at least {n} BPM more or less.": "Ab {time} sind es schon {bpm}. Ein Wechsel braucht mindestens {n} BPM mehr oder weniger.",
+  "Too soon after the start: the song would be counted in at {bpm}. Put the change at {time} or later.": "Zu früh nach dem Anfang: Eingezählt würde mit {bpm}. Setz den Wechsel auf {time} oder später.",
   "Steady: the same tempo all through.": "Gleichmäßig: durchgehend dasselbe Tempo.",
   "None yet. Find the tempo and the app writes them here.": "Noch keine. Lass das Tempo finden, dann stehen sie hier.",
   "None: the song goes at one tempo.": "Keine: Der Song hat ein einziges Tempo.",

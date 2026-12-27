@@ -123,12 +123,16 @@ export function* finding(samples: Float32Array, rate: number, known: Known = {})
   const rivals = agrees ? [] : [bpm * 1.5, bpm / 1.5].filter((x) => x >= 45 && x <= 210 && strength(curves, x) > own);
   if (!agrees && bpm > 100 && strength(curves, bpm / 2) > own + 0.08) rivals.push(bpm / 2);
   const sure = agrees || (!rivals.length && other.every((o) => same(o, free)));
-  // At most two: with the one found, three to hear.
-  const others = [...rivals, ...other.filter((o) => !same(o, bpm)).map((o) => nearestRatio(o, bpm)), bpm > 100 ? bpm / 2 : bpm * 2, bpm > 100 ? bpm * 2 : bpm / 2]
-    .filter((x, i, all) => x >= 40 && x <= 240 && all.findIndex((y) => same(x, y)) === i)
-    .slice(0, 2);
+  const others = offeredBeside(bpm, [...rivals, ...other.filter((o) => !same(o, bpm)).map((o) => nearestRatio(o, bpm))]);
   const bar1 = findBar1(h, at.slice(at.length - beats.length), beats, beatsInBar(known.time), samples, rate, bpm);
   return { bpm, sure, others, beats, segments, bar1 };
+}
+
+/** At most two: with the one found, three to hear. One is always its half or its double, the slip a tempo is taken with most. */
+export function offeredBeside(bpm: number, heard: number[]): number[] {
+  const twin = bpm > 100 ? bpm / 2 : bpm * 2;
+  const [one, two, ...more] = [...heard, twin, bpm > 100 ? bpm * 2 : bpm / 2].filter((x, i, all) => x >= 40 && x <= 240 && all.findIndex((y) => same(x, y)) === i);
+  return [one, more.some((x) => same(x, twin)) ? twin : two].filter((x) => x != null);
 }
 
 /** All the steps at once. */

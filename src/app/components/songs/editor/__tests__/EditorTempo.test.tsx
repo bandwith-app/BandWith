@@ -110,6 +110,15 @@ describe('a song that opens slower than it goes', () => {
     expect(w.bpm).toBe(45);
     expect(w.tempo_map.segments).toEqual(half.segments);
   });
+  it('heard better once it is known: a few BPM off the button, what is heard wins', async () => {
+    const wrong = { ...found, bpm: 63, heard: 64, sure: false, others: [94.5, 126], segments: [{ at: 300, bpm: 63 }, { at: 20_000, bpm: 66 }], bar1: { ms: 300, sure: false, countIn: 0 } };
+    ear.found = (known: { bpm: number | null }) => (known.bpm === 96 ? { ...found, bpm: 97.8, segments: [{ at: 700, bpm: 97.8 }], bar1: { ms: 700, sure: false, countIn: 0 } } : wrong);
+    const at = await open({ bpm: null });
+    await tap(at.getByRole('button', { name: 'Find the tempo' }));
+    await tap(at.getByRole('button', { name: 'Use 95 BPM' }));
+    const w = await save();
+    expect([w.bpm, w.first_downbeat_ms, w.tempo_map.segments]).toEqual([98, 700, [{ at: 700, bpm: 97.8 }]]);
+  });
   it('not heard that way: the beats there are, counted so, never one flat tempo', async () => {
     ear.found = opening;
     const at = await open({ bpm: null });
@@ -292,6 +301,67 @@ describe('what it has', () => {
     await type('0:50', '123');
     const w = await save();
     expect(w.tempo_map.segments).toEqual([{ at: 0, bpm: 120 }, { at: 50_000, bpm: 123 }, { at: 90_000, bpm: 200 }]);
+  });
+
+  describe('a change too soon after the start, which would count the song in at its tempo', () => {
+    const soon = /^Too soon after the start: the song would be counted in at (\d+)\. Put the change at (\d:\d\d) or later\.$/;
+    const form = () => screen.getByRole('textbox', { name: 'From minute (minutes:seconds)' }).closest('form')!;
+    const type = async (time: string, bpm: string) => {
+      fireEvent.change(within(form()).getByRole('textbox', { name: 'From minute (minutes:seconds)' }), { target: { value: time } });
+      fireEvent.change(within(form()).getByRole('textbox', { name: 'BPM' }), { target: { value: bpm } });
+      await tap(within(form()).getByRole('button', { name: 'Done' }));
+    };
+    const steady = (bpm: number) => open({ bpm, first_downbeat_ms: 0, tempo_map: { ...MAP, segments: [{ at: 0, bpm }] } });
+    it.each([[120, '0:10', 126], [120, '0:10', 114], [93, '0:14', 90], [120, '0:02', 180]])('%i, then from %s %i: said, with from when it can be', async (song, time, bpm) => {
+      const at = await steady(song);
+      await tap(at.getByRole('button', { name: 'Add a change' }));
+      await type(time, String(bpm));
+      const [, counted, from] = soon.exec(at.getByRole('alert').textContent!)!;
+      expect(Number(counted)).toBe(bpm);
+      expect(at.queryByRole('button', { name: /^Change: / })).toBeNull();
+      // From the moment it says, it is taken.
+      await type(from, String(bpm));
+      expect(at.queryByRole('alert')).toBeNull();
+      expect(at.getByRole('button', { name: `Change: From the start, ${song} BPM` })).toBeTruthy();
+      expect(at.getByRole('button', { name: `Change: From ${from}, ${bpm} BPM` })).toBeTruthy();
+      expect(document.querySelector('[data-short-changes]')).toBeNull();
+    });
+    it('later it is taken; moved there, it is said', async () => {
+      const at = await steady(120);
+      await tap(at.getByRole('button', { name: 'Add a change' }));
+      await type('0:20', '126');
+      await tap(at.getByRole('button', { name: 'Change: From 0:20, 126 BPM' }));
+      await type('0:10', '126');
+      expect(at.getByRole('alert').textContent).toMatch(soon);
+      await tap(within(form()).getByRole('button', { name: 'Cancel' }));
+      expect((await save()).tempo_map.segments).toEqual([{ at: 0, bpm: 120 }, { at: 20_000, bpm: 126 }]);
+    });
+  });
+
+  it('the first tempo changed to one the next would swallow: said too', async () => {
+    const at = await open({ bpm: 90, first_downbeat_ms: 0, tempo_map: { ...MAP, segments: [{ at: 0, bpm: 90 }, { at: 10_000, bpm: 126 }] } });
+    await tap(at.getByRole('button', { name: 'Change: From the start, 90 BPM' }));
+    const box = at.getByRole('textbox', { name: 'BPM' });
+    const done = () => tap(within(box.closest('form')!).getByRole('button', { name: 'Done' }));
+    fireEvent.change(box, { target: { value: '120' } });
+    await done();
+    expect(at.getByRole('alert').textContent).toMatch(/^Too soon after the start: the song would be counted in at 126\./);
+    fireEvent.change(box, { target: { value: '100' } });
+    await done();
+    expect((await save()).tempo_map.segments).toEqual([{ at: 0, bpm: 100 }, { at: 10_000, bpm: 126 }]);
+  });
+
+  it('a recording that opens on another tempo and settles stays as it is: a change later on is taken', async () => {
+    const segments = [{ at: 0, bpm: 126 }, { at: 8_000, bpm: 120 }];
+    const at = await open({ bpm: 120, first_downbeat_ms: 0, tempo_map: { ...MAP, segments } });
+    expect(at.getByText('Short change at 0:00: 126 BPM')).toBeTruthy();
+    await tap(at.getByRole('button', { name: 'Add a change' }));
+    const form = at.getByRole('textbox', { name: 'From minute (minutes:seconds)' }).closest('form')!;
+    fireEvent.change(within(form).getByRole('textbox', { name: 'From minute (minutes:seconds)' }), { target: { value: '1:00' } });
+    fireEvent.change(within(form).getByRole('textbox', { name: 'BPM' }), { target: { value: '130' } });
+    await tap(within(form).getByRole('button', { name: 'Done' }));
+    expect(at.queryByRole('alert')).toBeNull();
+    expect(at.getByRole('button', { name: 'Change: From 1:00, 130 BPM' })).toBeTruthy();
   });
 
   it('half of it typed in Details, over a map that can’t be halved: said there, with the two ways out', async () => {

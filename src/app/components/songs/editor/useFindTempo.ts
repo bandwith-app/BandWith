@@ -83,7 +83,8 @@ export function useFindTempo(clock: SongClock, sound: SongSound) {
             const by = bpm / first.bpm;
             const its = (first.heard ?? first.bpm) * by;
             const again = await findIn(heard, { known: { time: meter.time, bpm: its } }).catch(() => null);
-            if (again && sameBpm(again.heard ?? again.bpm, its) && sameBpm(again.bpm, bpm)) return timeOfFound(again);
+            // Heard so, and from its start: a few BPM off the button is the finder hearing it better, now that it knows.
+            if (again && sameBpm(again.heard ?? again.bpm, its) && Math.abs(again.bpm / bpm - 1) < 0.05) return timeOfFound(again);
             // Not heard that way: the beats there are, counted so.
             const time = { segments: first.segments, source: 'audio' as const, bar1: first.bar1.ms };
             return rounded(scaledTime(time, by * notes) ?? { ...time, segments: [{ at: 0, bpm: bpm * notes }] });
