@@ -1195,13 +1195,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No repertório, toque na música, abra o menu, depois **Opções** e **Sugerir uma alteração**.",
-            "Escolha **Letra ou cifras**, **Tom, andamento ou duração** ou **Nota para a banda**. Você pode preencher mais de uma: cada aba preenchida mostra um número no botão, como **Nota para a banda · 1**.",
-            "Para um novo tom, andamento ou duração, ajuste **Tom**, **BPM** ou **Duração**: a linha embaixo diz o que muda, por exemplo “BPM: de 96 para 104”. O admin vê os novos valores e os aplica com **Aplicar em Informações da música**.",
-            "Para letra ou cifras, mude o texto em **Letra com cifras**. Os acordes vão entre colchetes antes da palavra: [Am]palavra. A linha embaixo da caixa diz o que você mudou, por exemplo “Acordes alterados em 2 linhas”.",
-            "Adicione uma **Mensagem para o admin (opcional)** se ajudar.",
-            "Para uma nota, digite-a em **Nota para toda a banda**.",
-            "Toque em **Enviar sugestão**. Com mais de uma aba preenchida, o botão diz **Enviar 2 alterações** e envia todas juntas; cada uma chega como uma sugestão separada. A janela diz **Enviada ao admin** e fecha.",
+            "No repertório, toque na música, abra o menu, depois **Opções** e **Sugerir uma alteração**. A música abre no editor como está agora, com **Sua sugestão** embaixo do título.",
+            "Em **Letra e acordes**, toque em uma palavra, depois em **Acorde**, e escolha o acorde. A letra e as seções também mudam ali, como em [[chord-editor]].",
+            "Em **Grade**, mude os compassos. Uma sugestão pode mudar a grade da banda, não tirá-la.",
+            "Em **Detalhes**, defina **Tom**, **BPM** ou **Duração**. Há também uma **Nota para toda a banda** e, se ajudar, uma **Mensagem para o admin (opcional)**.",
+            "Toque em **Enviar ao admin** (**Enviar** no celular). O app diz “Enviado. A música da banda muda quando um admin aceitar.”",
           ],
         },
         {
@@ -1211,7 +1209,11 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Fechar a janela com algo escrito pergunta **Enviar sua sugestão?**: **Enviar 2 alterações** (ou **Enviar sugestão**), **Manter como rascunho** ou **Descartar**. O rascunho fica neste dispositivo e volta na próxima vez que você sugerir uma alteração nessa música. Se a música mudou desde então, a janela avisa e mostra o rascunho, com **Usar meu rascunho** ou **Excluir o rascunho**.",
+          text: "Quem canta cada linha aqui é só para ler: “Para mudar quem canta uma linha, escreva na mensagem para o admin.” Gravações, páginas da partitura e cores também não podem ir numa sugestão.",
+        },
+        {
+          type: "p",
+          text: "Se você sair sem enviar, o app mantém um rascunho neste dispositivo: “Rascunho mantido. Ainda não enviado.” Ele volta na próxima vez que você sugerir uma alteração nessa música, com **Descartar** para jogá-lo fora. Se a banda mudou a música desde então, o app avisa: enviada assim, a sua versão toma o lugar da nova.",
         },
         {
           type: "p",
@@ -1219,7 +1221,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Os admins recebem um push com o nome do tipo: “Correção da letra · …”, “Correção das cifras · …” ou “Nota para a banda · …”.",
+          text: "A letra e a grade chegam como uma só sugestão; tom, andamento e duração, como outra; a nota, à parte. Os admins recebem um push com o nome do tipo: “Correção da letra · …”, “Correção das cifras · …” ou “Nota para a banda · …”.",
         },
       ],
     },
@@ -1272,7 +1274,7 @@ const music: AreaText = {
           items: [
             "No Repertório, em **Músicas**, toque em **Sugestões dos membros** (mostra “… para revisar”). Você também pode tocar no push que recebeu.",
             "Em **Pendentes**, toque numa sugestão. Ela diz quem sugeriu e quando, com a mensagem da pessoa.",
-            "Veja **Alterações** (linhas adicionadas e removidas), **Antes** e **Depois**. Para uma música nova, uma lista mostra o que ela traz, para conferir antes de decidir: **Letra**, **Grade de acordes** e **Partitura** abrem com **Abrir**, e **Gravação** toca com **Tocar 2:58** (a duração dela).",
+            "Veja **Alterações**: a música como ela é lida, com o que é novo marcado e o que sai riscado, e os compassos que mudam na grade. **Antes** e **Depois** mostram cada versão inteira. Para uma música nova, uma lista mostra o que ela traz, para conferir antes de decidir: **Letra**, **Grade de acordes** e **Partitura** abrem com **Abrir**, e **Gravação** toca com **Tocar 2:58** (a duração dela).",
             "Se quiser, escreva um **Motivo (opcional, … vai ver)**.",
             "Toque em **Aceitar**, **Aceitar com alterações** ou **Recusar**. O app diz o que aconteceu (“Aceito. Agora a banda toda tem.”) e leva você de volta para onde estava.",
           ],
@@ -1282,7 +1284,7 @@ const music: AreaText = {
           head: ["Botão", "O que acontece"],
           rows: [
             ["**Aceitar**", "A alteração é aplicada à música da banda. Uma música nova passa para Aprendendo."],
-            ["**Aceitar com alterações**", "Você edita o texto antes e toca em **Aceitar com estas alterações**; se tocar em **Voltar** com alterações, pergunta **Manter suas alterações?**, com **Manter** e **Descartar**. Para uma música nova, abre a janela **Informações da música**: mude o que precisar e toque em **Salvar**, e a música é aceita como você a editou."],
+            ["**Aceitar com alterações**", "A sugestão abre no editor da música: corrija a letra, os acordes ou a grade e toque em **Aceitar com estas alterações** (**Aceitar** no celular); se tocar em **Voltar** com alterações, pergunta **Manter suas alterações?**, com **Manter** e **Descartar**. Uma nota abre como texto. Para uma música nova, abre a janela **Informações da música**: mude o que precisar e toque em **Salvar**, e a música é aceita como você a editou."],
             ["**Recusar**", "Nada muda. Uma música nova sugerida é apagada, com os arquivos dela."],
           ],
         },
@@ -1291,7 +1293,7 @@ const music: AreaText = {
           items: [
             "O membro recebe um push com o resultado e o seu motivo.",
             "Se a música mudou depois da sugestão, a tela avisa que você está comparando com a versão atual. Se alguém salvou a música depois que você abriu a sugestão, ao aceitar uma mudança na letra ou nos acordes nada é aceito: **A música mudou nesse meio-tempo** mostra as duas versões. Toque em **Manter** (a sugestão continua esperando) ou em **Usar a sugestão** (**Usar a sua versão** se você estava aceitando com alterações).",
-            "Uma nota para a banda é adicionada às notas da música. Um novo tom, andamento ou duração mostra os valores, com **Aplicar em Informações da música** e **Recusar**: **Aplicar em Informações da música** abre **Informações da música** com os novos valores, e salvar ali aceita a sugestão. Nada é adicionado às notas.",
+            "Uma nota para a banda é adicionada às notas da música. Um novo tom, andamento ou duração mostra os valores, e **Aceitar** os coloca na música. Para um novo andamento numa música com mapa de tempo ou gravação, o botão é **Aplicar em Informações da música** e a linha acima diz por quê: ele abre **Informações da música** com os novos valores, para conferir, e salvar ali aceita a sugestão.",
             "Uma sugestão que inclui uma grade de acordes também substitui a grade da música.",
             "As sugestões revisadas ficam em **Revisadas**. Uma lista longa mostra primeiro as mais recentes: toque em **Carregar sugestões anteriores** no fim para ver o resto.",
             "Enquanto a lista carrega, ela avisa. Se não carregar, diz “Não foi possível carregar as sugestões” com **Tentar de novo**, nunca que não há nada para revisar.",

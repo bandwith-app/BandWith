@@ -1195,13 +1195,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le répertoire, touche le morceau, ouvre le menu, puis **Options** et **Suggérer une modification**.",
-            "Choisis **Paroles ou accords**, **Tonalité, tempo ou durée** ou **Note pour le groupe**. Tu peux en remplir plusieurs : chaque onglet rempli affiche un chiffre sur son bouton, comme **Note pour le groupe · 1**.",
-            "Pour une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, règle **Tonalité**, **BPM** ou **Durée** : la ligne en dessous résume ce qui change, par exemple « BPM : de 96 à 104 ». L’admin voit les nouvelles valeurs et les applique avec **Appliquer dans Infos du morceau**.",
-            "Pour les paroles ou les accords, modifie le texte dans **Paroles avec accords**. Les accords se mettent entre crochets avant le mot : [Am]mot. La ligne sous la zone résume ce que tu as changé, par exemple « Accords modifiés sur 2 lignes ».",
-            "Ajoute un **Message pour l’admin (facultatif)** si ça peut aider.",
-            "Pour une note, écris-la dans **Note pour tout le groupe**.",
-            "Touche **Envoyer la suggestion**. Avec plusieurs onglets remplis, le bouton affiche **Envoyer 2 modifications** et les envoie ensemble ; chacune arrive comme une suggestion à part. La feuille affiche **Envoyée à l’admin** et se ferme.",
+            "Dans le répertoire, touche le morceau, ouvre le menu, puis **Options** et **Suggérer une modification**. Le morceau s’ouvre dans l’éditeur tel qu’il est maintenant, avec **Ta suggestion** sous son titre.",
+            "Dans **Paroles et accords**, touche un mot, puis **Accord**, et choisis l’accord. Les paroles et les sections se modifient là aussi, comme dans [[chord-editor]].",
+            "Dans **Grille**, modifie les mesures. Une suggestion peut modifier la grille du groupe, pas la retirer.",
+            "Dans **Détails**, règle **Tonalité**, **BPM** ou **Durée**. Il y a aussi une **Note pour tout le groupe** et, si ça peut aider, un **Message pour l’admin (facultatif)**.",
+            "Touche **Envoyer à l’admin** (**Envoyer** sur téléphone). L’app dit « Envoyé. Le morceau du groupe change quand un admin l’accepte. »",
           ],
         },
         {
@@ -1211,7 +1209,11 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Fermer la feuille avec quelque chose d’écrit demande **Envoyer ta suggestion ?** : **Envoyer 2 modifications** (ou **Envoyer la suggestion**), **Garder en brouillon** ou **Abandonner**. Un brouillon reste sur cet appareil et revient la prochaine fois que tu suggères une modification de ce morceau. Si le morceau a changé entre-temps, la feuille le dit et montre le brouillon, avec **Utiliser mon brouillon** ou **Supprimer le brouillon**.",
+          text: "Qui chante chaque ligne se lit seulement ici : « Pour changer qui chante une ligne, écris-le dans le message pour l’admin. » Les enregistrements, les pages de partition et les couleurs ne peuvent pas non plus faire partie d’une suggestion.",
+        },
+        {
+          type: "p",
+          text: "Si tu sors sans envoyer, l’app garde un brouillon sur cet appareil : « Brouillon conservé. Pas encore envoyé. » Il revient la prochaine fois que tu suggères une modification de ce morceau, avec **Abandonner** pour le jeter. Si le groupe a changé le morceau entre-temps, l’app le dit : envoyée comme ça, ta version prend la place de la nouvelle.",
         },
         {
           type: "p",
@@ -1219,7 +1221,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Les admins reçoivent un push nommé selon le type : « Correction des paroles · … », « Correction des accords · … » ou « Note pour le groupe · … ».",
+          text: "Les paroles et la grille arrivent comme une seule suggestion ; la tonalité, le tempo et la durée comme une autre ; la note à part. Les admins reçoivent un push nommé selon le type : « Correction des paroles · … », « Correction des accords · … » ou « Note pour le groupe · … ».",
         },
       ],
     },
@@ -1272,7 +1274,7 @@ const music: AreaText = {
           items: [
             "Dans le Répertoire, sur **Morceaux**, touche **Suggestions des membres** (elle affiche « … à examiner »). Tu peux aussi toucher le push reçu.",
             "Sur **En attente**, touche une suggestion. Elle indique qui l’a faite et quand, avec son message.",
-            "Regarde **Modifications** (lignes ajoutées et retirées), **Avant** et **Après**. Pour un nouveau morceau, une liste montre ce qu’il contient, à vérifier avant de décider : **Paroles**, **Grille d’accords** et **Partition** s’ouvrent avec **Ouvrir**, et **Enregistrement** se lit avec **Lire 2:58** (sa durée).",
+            "Regarde **Modifications** : le morceau tel qu’il se lit, avec ce qui est nouveau marqué et ce qui part barré, et les mesures qui changent dans la grille. **Avant** et **Après** montrent chaque version en entier. Pour un nouveau morceau, une liste montre ce qu’il contient, à vérifier avant de décider : **Paroles**, **Grille d’accords** et **Partition** s’ouvrent avec **Ouvrir**, et **Enregistrement** se lit avec **Lire 2:58** (sa durée).",
             "Écris si tu veux un **Motif (facultatif, … le verra)**.",
             "Touche **Accepter**, **Accepter avec des modifications** ou **Refuser**. L’app dit ce qui s’est passé (« Accepté. Tout le groupe l’a maintenant. ») et te ramène où tu étais.",
           ],
@@ -1282,7 +1284,7 @@ const music: AreaText = {
           head: ["Bouton", "Ce qui se passe"],
           rows: [
             ["**Accepter**", "La modification est appliquée au morceau du groupe. Un nouveau morceau passe À l’étude."],
-            ["**Accepter avec des modifications**", "Tu retouches d’abord le texte, puis tu touches **Accepter avec ces modifications** ; toucher **Retour** avec des modifications demande **Garder tes modifications ?**, avec **Garder** et **Abandonner**. Pour un nouveau morceau, la fiche **Infos du morceau** s’ouvre : change ce qu’il faut et touche **Enregistrer**, et le morceau est accepté tel que tu l’as modifié."],
+            ["**Accepter avec des modifications**", "La suggestion s’ouvre dans l’éditeur du morceau : corrige les paroles, les accords ou la grille, puis touche **Accepter avec ces modifications** (**Accepter** sur téléphone) ; toucher **Retour** avec des modifications demande **Garder tes modifications ?**, avec **Garder** et **Abandonner**. Une note s’ouvre comme du texte. Pour un nouveau morceau, la fiche **Infos du morceau** s’ouvre : change ce qu’il faut et touche **Enregistrer**, et le morceau est accepté tel que tu l’as modifié."],
             ["**Refuser**", "Rien ne change. Un nouveau morceau suggéré est supprimé, avec ses fichiers."],
           ],
         },
@@ -1291,7 +1293,7 @@ const music: AreaText = {
           items: [
             "Le membre reçoit un push avec le résultat et ton motif.",
             "Si le morceau a changé depuis la suggestion, l’écran prévient que tu compares avec sa version actuelle. Si quelqu’un a enregistré le morceau après que tu as ouvert la suggestion, accepter un changement des paroles ou des accords n’accepte rien : **Le morceau a changé entre-temps** montre les deux versions. Touche **Le garder** (la suggestion reste en attente) ou **Utiliser la suggestion** (**Utiliser ta version** si tu acceptais avec des modifications).",
-            "Une note pour le groupe est ajoutée aux notes du morceau. Une nouvelle tonalité, un nouveau tempo ou une nouvelle durée affiche ses valeurs, avec **Appliquer dans Infos du morceau** et **Refuser** : **Appliquer dans Infos du morceau** ouvre **Infos du morceau** avec les nouvelles valeurs, et enregistrer là l’accepte. Rien n’est ajouté aux notes.",
+            "Une note pour le groupe est ajoutée aux notes du morceau. Une nouvelle tonalité, un nouveau tempo ou une nouvelle durée affiche ses valeurs, et **Accepter** les met sur le morceau. Pour un nouveau tempo sur un morceau avec une carte de tempo ou un enregistrement, le bouton est **Appliquer dans Infos du morceau** et la ligne au-dessus dit pourquoi : il ouvre **Infos du morceau** avec les nouvelles valeurs, à vérifier, et enregistrer là l’accepte.",
             "Une suggestion qui contient une grille d’accords remplace aussi la grille du morceau.",
             "Les suggestions examinées restent sous **Examinées**. Une longue liste affiche d’abord les plus récentes : touche **Charger les suggestions plus anciennes** en bas pour voir les autres.",
             "Pendant le chargement, la liste l’indique. Si elle ne se charge pas, elle affiche « Impossible de charger les suggestions » avec **Réessayer**, jamais qu’il n’y a rien à examiner.",

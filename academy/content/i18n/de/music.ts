@@ -1195,13 +1195,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf den Song, öffne das Menü, dann **Optionen** und **Änderung vorschlagen**.",
-            "Wähle **Text oder Akkorde**, **Tonart, Tempo oder Länge** oder **Notiz für die Band**. Du kannst mehr als eins ausfüllen: Jeder ausgefüllte Tab zeigt eine Zahl auf seinem Button, etwa **Notiz für die Band · 1**.",
-            "Für eine neue Tonart, ein neues Tempo oder eine neue Länge stellst du **Tonart**, **BPM** oder **Dauer** ein: Die Zeile darunter sagt, was sich ändert, zum Beispiel „BPM: von 96 auf 104“. Der Admin sieht die neuen Werte und übernimmt sie mit **In Song-Infos übernehmen**.",
-            "Bei Text oder Akkorden änderst du den Text in **Text mit Akkorden**. Akkorde stehen in Klammern vor dem Wort: [Am]Wort. Die Zeile unter dem Feld sagt, was du geändert hast, zum Beispiel „Akkorde in 2 Zeilen geändert“.",
-            "Füge eine **Nachricht an den Admin (optional)** hinzu, wenn das hilft.",
-            "Eine Notiz schreibst du in **Notiz für die ganze Band**.",
-            "Tippe auf **Vorschlag senden**. Hast du mehr als einen Tab ausgefüllt, heißt der Button **2 Änderungen senden** und schickt sie zusammen; jede kommt als eigener Vorschlag an. Das Fenster zeigt **An den Admin gesendet** und schließt sich.",
+            "Tippe im Repertoire auf den Song, öffne das Menü, dann **Optionen** und **Änderung vorschlagen**. Der Song öffnet sich im Editor, so wie er jetzt ist, mit **Dein Vorschlag** unter dem Titel.",
+            "Tippe in **Text & Akkorde** auf ein Wort, dann auf **Akkord**, und wähle den Akkord. Auch den Text und die Abschnitte änderst du dort, wie in [[chord-editor]].",
+            "In **Chart** änderst du die Takte. Ein Vorschlag kann das Chart der Band ändern, aber nicht entfernen.",
+            "In **Details** stellst du **Tonart**, **BPM** oder **Dauer** neu ein. Dazu gibt es eine **Notiz für die ganze Band** und, wenn es hilft, eine **Nachricht an den Admin (optional)**.",
+            "Tippe auf **An den Admin senden** (auf dem Handy **Senden**). Die App sagt „Gesendet. Der Song der Band ändert sich, wenn ein Admin zustimmt.“",
           ],
         },
         {
@@ -1211,7 +1209,11 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Schließt du das Fenster, wenn schon etwas geschrieben ist, fragt es **Deinen Vorschlag senden?**: **2 Änderungen senden** (oder **Vorschlag senden**), **Als Entwurf behalten** oder **Verwerfen**. Ein Entwurf bleibt auf diesem Gerät und ist wieder da, wenn du das nächste Mal eine Änderung an diesem Song vorschlägst. Wurde der Song inzwischen geändert, sagt das Fenster das und zeigt den Entwurf, mit **Meinen Entwurf nutzen** oder **Den Entwurf löschen**.",
+          text: "Wer welche Zeile singt, steht hier nur zum Lesen: „Um zu ändern, wer eine Zeile singt, schreib es in die Nachricht an den Admin.“ Auch Aufnahmen, Notenseiten und Farben können nicht Teil eines Vorschlags sein.",
+        },
+        {
+          type: "p",
+          text: "Gehst du raus, ohne zu senden, behält die App einen Entwurf auf diesem Gerät: „Entwurf behalten. Noch nicht gesendet.“ Er ist wieder da, wenn du das nächste Mal eine Änderung an diesem Song vorschlägst, mit **Verwerfen**, um ihn wegzuwerfen. Hat die Band den Song inzwischen geändert, sagt die App es: So gesendet, nimmt deine Version den Platz der neuen ein.",
         },
         {
           type: "p",
@@ -1219,7 +1221,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Die Admins bekommen eine Push-Mitteilung, die nach der Art benannt ist: „Korrektur am Songtext · …“, „Korrektur an den Akkorden · …“ oder „Notiz für die Band · …“.",
+          text: "Text und Chart kommen als ein Vorschlag an; Tonart, Tempo und Länge als ein weiterer; die Notiz für sich. Die Admins bekommen eine Push-Mitteilung, die nach der Art benannt ist: „Korrektur am Songtext · …“, „Korrektur an den Akkorden · …“ oder „Notiz für die Band · …“.",
         },
       ],
     },
@@ -1272,7 +1274,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire bei **Songs** auf **Vorschläge der Mitglieder** (dort steht „… zu prüfen“). Du kannst auch auf die Push-Mitteilung tippen, die du bekommen hast.",
             "Tippe bei **Offen** auf einen Vorschlag. Er zeigt, wer ihn wann gemacht hat, mit der Nachricht.",
-            "Sieh dir **Änderungen** (hinzugefügte und entfernte Zeilen), **Vorher** und **Nachher** an. Bei einem neuen Song zeigt eine Liste, was er hat, zum Prüfen, bevor du entscheidest: **Songtext**, **Akkordchart** und **Noten** öffnen sich mit **Öffnen**, und **Aufnahme** spielt mit **Abspielen 2:58** (ihre Länge).",
+            "Sieh dir **Änderungen** an: den Song, wie er sich liest, das Neue markiert und das, was wegfällt, durchgestrichen, dazu die geänderten Takte im Chart. **Vorher** und **Nachher** zeigen jede Version ganz. Bei einem neuen Song zeigt eine Liste, was er hat, zum Prüfen, bevor du entscheidest: **Songtext**, **Akkordchart** und **Noten** öffnen sich mit **Öffnen**, und **Aufnahme** spielt mit **Abspielen 2:58** (ihre Länge).",
             "Schreib, wenn du magst, einen **Grund (optional, … sieht ihn)**.",
             "Tippe auf **Annehmen**, **Mit Änderungen annehmen** oder **Ablehnen**. Die App sagt, was passiert ist („Angenommen. Jetzt hat es die ganze Band.“), und bringt dich dorthin zurück, wo du warst.",
           ],
@@ -1282,7 +1284,7 @@ const music: AreaText = {
           head: ["Button", "Was passiert"],
           rows: [
             ["**Annehmen**", "Die Änderung wird auf den Song der Band angewendet. Ein neuer Song wechselt auf Wird geübt."],
-            ["**Mit Änderungen annehmen**", "Du bearbeitest zuerst den Text und tippst dann auf **Mit diesen Änderungen annehmen**; tippst du mit Änderungen auf **Zurück**, fragt es **Deine Änderungen behalten?**, mit **Behalten** und **Verwerfen**. Bei einem neuen Song öffnet sich das Fenster **Song-Infos**: Ändere, was du brauchst, und tippe auf **Speichern**, dann wird der Song so angenommen, wie du ihn bearbeitet hast."],
+            ["**Mit Änderungen annehmen**", "Der Vorschlag öffnet sich im Editor des Songs: Korrigiere Text, Akkorde oder Chart und tippe dann auf **Mit diesen Änderungen annehmen** (auf dem Handy **Annehmen**); tippst du mit Änderungen auf **Zurück**, fragt es **Deine Änderungen behalten?**, mit **Behalten** und **Verwerfen**. Eine Notiz öffnet sich als Text. Bei einem neuen Song öffnet sich das Fenster **Song-Infos**: Ändere, was du brauchst, und tippe auf **Speichern**, dann wird der Song so angenommen, wie du ihn bearbeitet hast."],
             ["**Ablehnen**", "Es ändert sich nichts. Ein vorgeschlagener neuer Song wird mit seinen Dateien gelöscht."],
           ],
         },
@@ -1291,7 +1293,7 @@ const music: AreaText = {
           items: [
             "Das Mitglied bekommt eine Push-Mitteilung mit dem Ergebnis und deiner Begründung.",
             "Hat sich der Song nach dem Vorschlag geändert, warnt der Bildschirm, dass du mit der aktuellen Version vergleichst. Hat jemand den Song gespeichert, nachdem du den Vorschlag geöffnet hast, wird beim Annehmen einer Änderung an Text oder Akkorden nichts übernommen: **Der Song wurde inzwischen geändert** zeigt beide Versionen. Tippe auf **Behalten** (der Vorschlag wartet weiter) oder auf **Den Vorschlag nutzen** (**Deine Version nutzen**, wenn du mit Änderungen annehmen wolltest).",
-            "Eine Notiz für die Band wird zu den Notizen des Songs hinzugefügt. Eine neue Tonart, ein neues Tempo oder eine neue Länge zeigt die Werte, mit **In Song-Infos übernehmen** und **Ablehnen**: **In Song-Infos übernehmen** öffnet **Song-Infos** mit den neuen Werten, und Speichern dort nimmt den Vorschlag an. Er kommt nicht in die Notizen.",
+            "Eine Notiz für die Band wird zu den Notizen des Songs hinzugefügt. Eine neue Tonart, ein neues Tempo oder eine neue Länge zeigt die Werte, und **Annehmen** setzt sie im Song. Bei einem neuen Tempo für einen Song mit Tempo-Map oder Aufnahme heißt der Button **In Song-Infos übernehmen**, und die Zeile darüber sagt, warum: Er öffnet **Song-Infos** mit den neuen Werten zum Prüfen, und Speichern dort nimmt den Vorschlag an.",
             "Ein Vorschlag mit Akkordchart ersetzt auch das Chart des Songs.",
             "Geprüfte Vorschläge bleiben unter **Geprüft**. Eine lange Liste zeigt die neuesten zuerst: Tippe unten auf **Ältere Vorschläge laden**, um die übrigen zu sehen.",
             "Während die Liste lädt, steht das da. Lädt sie nicht, zeigt sie „Die Vorschläge konnten nicht geladen werden“ mit **Erneut versuchen**, nie, dass es nichts zu prüfen gibt.",

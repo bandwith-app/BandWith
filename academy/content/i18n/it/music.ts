@@ -1195,13 +1195,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel repertorio, tocca il brano, apri il menu, poi **Opzioni** e **Suggerisci una modifica**.",
-            "Scegli **Testo o accordi**, **Tonalità, tempo o durata** oppure **Nota per la band**. Puoi compilarne più di uno: ogni scheda compilata mostra un numero sul suo pulsante, come **Nota per la band · 1**.",
-            "Per una nuova tonalità, un nuovo tempo o una nuova durata, imposta **Tonalità**, **BPM** o **Durata**: la riga sotto dice cosa cambia, per esempio “BPM: da 96 a 104”. L’admin vede i nuovi valori e li applica con **Applica in Info sul brano**.",
-            "Per testo o accordi, cambia il testo in **Testo con accordi**. Gli accordi vanno tra parentesi quadre prima della parola: [Am]parola. La riga sotto la casella dice cosa hai cambiato, per esempio “Accordi cambiati su 2 righe”.",
-            "Aggiungi un **Messaggio per l’admin (facoltativo)** se può aiutare.",
-            "Per una nota, scrivila in **Nota per tutta la band**.",
-            "Tocca **Invia suggerimento**. Con più di una scheda compilata, il pulsante dice **Invia 2 modifiche** e le invia insieme; ognuna arriva come suggerimento a sé. Il foglio dice **Inviato all’admin** e si chiude.",
+            "Nel repertorio, tocca il brano, apri il menu, poi **Opzioni** e **Suggerisci una modifica**. Il brano si apre nell’editor com’è adesso, con **Il tuo suggerimento** sotto il titolo.",
+            "In **Testo e accordi**, tocca una parola, poi **Accordo**, e scegli l’accordo. Lì si cambiano anche le parole e le parti del brano, come in [[chord-editor]].",
+            "In **Griglia**, cambia le battute. Un suggerimento può cambiare la griglia della band, non toglierla.",
+            "In **Dettagli**, imposta **Tonalità**, **BPM** o **Durata** nuovi. Ci sono anche la **Nota per tutta la band** e, se può aiutare, un **Messaggio per l’admin (facoltativo)**.",
+            "Tocca **Invia all’admin** (**Invia** sul telefono). L’app dice “Inviato. Il brano della band cambia quando un admin lo accetta.”",
           ],
         },
         {
@@ -1211,7 +1209,11 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se chiudi il foglio con qualcosa di scritto, ti chiede **Inviare il tuo suggerimento?**: **Invia 2 modifiche** (o **Invia suggerimento**), **Tieni come bozza** o **Scarta**. La bozza resta su questo dispositivo e la ritrovi la prossima volta che suggerisci una modifica a quel brano. Se intanto il brano è cambiato, il foglio lo dice e mostra la bozza, con **Usa la mia bozza** o **Elimina la bozza**.",
+          text: "Chi canta ogni riga qui si legge soltanto: “Per cambiare chi canta una riga, scrivilo nel messaggio per l’admin.” Nemmeno registrazioni, pagine dello spartito e colori possono far parte di un suggerimento.",
+        },
+        {
+          type: "p",
+          text: "Se esci senza inviare, l’app tiene una bozza su questo dispositivo: “Bozza conservata. Non ancora inviata.” La ritrovi la prossima volta che suggerisci una modifica a quel brano, con **Scarta** per buttarla. Se intanto la band ha cambiato il brano, l’app lo dice: inviata così, la tua versione prende il posto di quella nuova.",
         },
         {
           type: "p",
@@ -1219,7 +1221,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Gli admin ricevono una push che prende il nome dal tipo: “Correzione al testo · …”, “Correzione agli accordi · …” o “Nota per la band · …”.",
+          text: "Testo e griglia arrivano come un solo suggerimento; tonalità, tempo e durata nuovi come un altro; la nota a parte. Gli admin ricevono una push che prende il nome dal tipo: “Correzione al testo · …”, “Correzione agli accordi · …” o “Nota per la band · …”.",
         },
       ],
     },
@@ -1272,7 +1274,7 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, su **Brani**, tocca **Suggerimenti dei membri** (mostra “… da rivedere”). Puoi anche toccare la push che hai ricevuto.",
             "In **In attesa**, tocca un suggerimento. Mostra chi l’ha proposto e quando, con il suo messaggio.",
-            "Guarda **Modifiche** (righe aggiunte e tolte), **Prima** e **Dopo**. Per un nuovo brano, un elenco mostra cosa contiene, da controllare prima di decidere: **Testo**, **Griglia accordi** e **Spartito** si aprono con **Apri**, e **Registrazione** si ascolta con **Riproduci 2:58** (la sua durata).",
+            "Guarda **Modifiche**: il brano come si legge, con le novità evidenziate e ciò che va via barrato, e le battute che cambiano nella griglia. **Prima** e **Dopo** mostrano ogni versione intera. Per un nuovo brano, un elenco mostra cosa contiene, da controllare prima di decidere: **Testo**, **Griglia accordi** e **Spartito** si aprono con **Apri**, e **Registrazione** si ascolta con **Riproduci 2:58** (la sua durata).",
             "Se vuoi, scrivi un **Motivo (facoltativo, lo vedrà …)**.",
             "Tocca **Accetta**, **Accetta con modifiche** o **Rifiuta**. L’app dice cosa è successo (“Accettato. Ora ce l’ha tutta la band.”) e ti riporta dov’eri.",
           ],
@@ -1282,7 +1284,7 @@ const music: AreaText = {
           head: ["Pulsante", "Cosa succede"],
           rows: [
             ["**Accetta**", "La modifica viene applicata al brano della band. Un nuovo brano passa a In studio."],
-            ["**Accetta con modifiche**", "Prima modifichi il testo, poi tocchi **Accetta con queste modifiche**; se tocchi **Indietro** con delle modifiche, ti chiede **Tenere le tue modifiche?**, con **Tieni** e **Scarta**. Per un nuovo brano si apre il foglio **Info sul brano**: cambia quello che ti serve e tocca **Salva**, e il brano viene accettato come l’hai modificato."],
+            ["**Accetta con modifiche**", "Il suggerimento si apre nell’editor del brano: correggi parole, accordi o griglia, poi tocca **Accetta con queste modifiche** (**Accetta** sul telefono); se tocchi **Indietro** con delle modifiche, ti chiede **Tenere le tue modifiche?**, con **Tieni** e **Scarta**. Una nota si apre come testo. Per un nuovo brano si apre il foglio **Info sul brano**: cambia quello che ti serve e tocca **Salva**, e il brano viene accettato come l’hai modificato."],
             ["**Rifiuta**", "Non cambia nulla. Un nuovo brano suggerito viene eliminato, con i suoi file."],
           ],
         },
@@ -1291,7 +1293,7 @@ const music: AreaText = {
           items: [
             "Il membro riceve una push con l’esito e il tuo motivo.",
             "Se il brano è cambiato dopo il suggerimento, la schermata avvisa che stai confrontando con la sua versione attuale. Se qualcuno ha salvato il brano dopo che hai aperto il suggerimento, accettando una modifica al testo o agli accordi non si accetta niente: **Il brano è cambiato nel frattempo** mostra le due versioni. Tocca **Tienilo** (il suggerimento resta in attesa) o **Usa il suggerimento** (**Usa la tua versione** se stavi accettando con modifiche).",
-            "Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, con **Applica in Info sul brano** e **Rifiuta**: **Applica in Info sul brano** apre **Info sul brano** con i nuovi valori, e salvando lì il suggerimento è accettato. Non viene aggiunto alle note.",
+            "Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, e **Accetta** li imposta sul brano. Per un nuovo tempo su un brano con una mappa del tempo o una registrazione, il pulsante è **Applica in Info sul brano** e la riga sopra dice perché: apre **Info sul brano** con i nuovi valori, da controllare, e salvando lì il suggerimento è accettato.",
             "Un suggerimento che contiene una griglia sostituisce anche quella del brano.",
             "I suggerimenti rivisti restano in **Rivisti**. Un elenco lungo mostra prima i più recenti: tocca **Carica suggerimenti precedenti** in fondo per vedere gli altri.",
             "Mentre l’elenco si carica, lo dice. Se non si carica, dice “Impossibile caricare i suggerimenti” con **Riprova**, mai che non c’è nulla da rivedere.",

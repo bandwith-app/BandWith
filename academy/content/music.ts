@@ -1200,13 +1200,11 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song, open the menu, then **Options** and **Suggest a change**.",
-            "Choose **Lyrics or chords**, **Key, tempo or length** or **Note for the band**. You can fill in more than one: each tab you filled shows a count on its button, like **Note for the band · 1**.",
-            "For a new key, tempo or length, set **Key**, **BPM** or **Duration**: the line under them says what changes, for example “BPM: 96 to 104”. The admin sees the new values and taps **Apply in Song info** to set them.",
-            "For lyrics or chords, change the text in **Lyrics with chords**. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example “Chords changed on 2 lines”.",
-            "Add a **Message for the admin (optional)** if it helps.",
-            "For a note, type it in **Note for the whole band**.",
-            "Tap **Send suggestion**. With more than one tab filled, the button reads **Send 2 changes** and sends them together; each arrives as its own suggestion. The sheet says **Sent to the admin** and closes.",
+            "In the Repertoire, tap the song, open the menu, then **Options** and **Suggest a change**. The song opens in the editor as it is now, with **Your suggestion** under its title.",
+            "In **Lyrics & chords**, tap a word, then **Chord**, and pick the chord. The words and the sections change there too, as in [[chord-editor]].",
+            "In **Chart**, change the bars. A suggestion can change the band’s chart, not take it away.",
+            "In **Details**, set a new **Key**, **BPM** or **Length**. There is also a **Note for the whole band** and, if it helps, a **Message for the admin (optional)**.",
+            "Tap **Send to the admin** (**Send** on a phone). The app says “Sent. The band’s song changes when an admin accepts it.”",
           ],
         },
         {
@@ -1216,7 +1214,11 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "Closing the sheet with something written asks **Send your suggestion?**: **Send 2 changes** (or **Send suggestion**), **Keep as a draft** or **Discard**. A draft stays on this device and is back the next time you suggest a change to that song. If the song changed since, the sheet says so and shows the draft, with **Use my draft** or **Delete the draft**.",
+          text: "Who sings each line is only shown here: “To change who sings a line, write it in the message for the admin.” Recordings, score pages and colors can’t go in a suggestion either.",
+        },
+        {
+          type: "p",
+          text: "Leave without sending and the app keeps a draft on this device: “Draft kept. Not sent yet.” It is back the next time you suggest a change to that song, with **Discard** to throw it away. If the band changed the song since, the app says so: sent like this, your version takes the place of the new one.",
         },
         {
           type: "p",
@@ -1224,7 +1226,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "The admins get a push named after the kind: “Lyrics correction · …”, “Chords correction · …” or “Note for the band · …”.",
+          text: "The words and the chart arrive as one suggestion; a new key, tempo and length as another; the note as its own. The admins get a push named after the kind: “Lyrics correction · …”, “Chords correction · …” or “Note for the band · …”.",
         },
       ],
     },
@@ -1277,7 +1279,7 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, on **Songs**, tap **Suggestions from members** (it shows “… to review”). You can also tap the push you received.",
             "On **Waiting**, tap a suggestion. It says who suggested it and when, with their message.",
-            "Look at **Changes** (lines added and removed), **Before** and **After**. For a new song, a list shows what it has, to check before you decide: **Lyrics**, **Chord chart** and **Chart** each open with **Open**, and **Recording** plays with **Play 2:58** (its length).",
+            "Look at **Changes**: the song as it reads, with what is new marked and what goes struck through, and the bars that change on the chart. **Before** and **After** show each version whole. For a new song, a list shows what it has, to check before you decide: **Lyrics**, **Chord chart** and **Chart** each open with **Open**, and **Recording** plays with **Play 2:58** (its length).",
             "Optionally write a **Reason (optional, … will see it)**.",
             "Tap **Accept**, **Accept with changes** or **Reject**. The app says what happened (“Accepted. The whole band has it now.”) and takes you back where you were.",
           ],
@@ -1287,7 +1289,7 @@ const music: AreaModule = {
           head: ["Button", "What happens"],
           rows: [
             ["**Accept**", "The change is applied to the band song. A new song moves to Learning."],
-            ["**Accept with changes**", "You edit the text first, then tap **Accept with these changes**; going **Back** with edits asks **Keep your edits?**, with **Keep** and **Discard**. For a new song, the **Song info** sheet opens: change what you need and tap **Save**, and the song is accepted as you edited it."],
+            ["**Accept with changes**", "The suggestion opens in the song’s editor: correct the words, the chords or the chart, then tap **Accept with these changes** (**Accept** on a phone); going **Back** with edits asks **Keep your edits?**, with **Keep** and **Discard**. A note opens as text. For a new song, the **Song info** sheet opens: change what you need and tap **Save**, and the song is accepted as you edited it."],
             ["**Reject**", "Nothing changes. A suggested new song is deleted, with its files."],
           ],
         },
@@ -1296,7 +1298,7 @@ const music: AreaModule = {
           items: [
             "The member gets a push with the outcome and your reason.",
             "If the song changed after the suggestion, the screen warns that you are comparing with its current version. If someone saved the song after you opened the suggestion, accepting a change to the lyrics or chords accepts nothing: **The song changed meanwhile** shows both versions. Tap **Keep it** (the suggestion stays waiting) or **Use the suggestion** (**Use your version** when you were accepting with changes).",
-            "A note for the band is added to the song's notes. A new key, tempo or length shows its values, with **Apply in Song info** and **Reject**: **Apply in Song info** opens **Song info** with the new values, and saving there accepts it. It is not added to the notes.",
+            "A note for the band is added to the song's notes. A new key, tempo or length shows its values, and **Accept** sets them on the song. For a new tempo on a song with a tempo map or a recording, the button is **Apply in Song info** and the line above it says why: it opens **Song info** with the new values, to check them, and saving there accepts it.",
             "A suggestion that includes a chord chart also replaces the song's chart.",
             "Reviewed suggestions stay on **Reviewed**. A long list shows the newest first: tap **Load older suggestions** at the bottom for the rest.",
             "While the list loads, it says so. If it can't load, it says “Couldn’t load the suggestions” with **Try again**, never that there is nothing to review.",

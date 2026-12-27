@@ -1167,13 +1167,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el repertorio, toca la canción, abre el menú, luego **Opciones** y **Sugerir un cambio**.",
-            "Elige **Letra o acordes**, **Tonalidad, tempo o duración** o **Nota para la banda**. Puedes rellenar más de una: cada pestaña rellenada muestra un número en su botón, como **Nota para la banda · 1**.",
-            "Para un tono, tempo o duración nuevos, ajusta **Tono**, **BPM** o **Duración**: la línea de debajo dice qué cambia, por ejemplo «BPM: de 96 a 104». El admin ve los valores nuevos y los aplica con **Aplicar en Información de la canción**.",
-            "Para la letra o los acordes, cambia el texto en **Letra con acordes**. Los acordes van entre corchetes antes de la palabra: [Am]palabra. La línea debajo de la casilla indica qué has cambiado, por ejemplo «Acordes cambiados en 2 líneas».",
-            "Añade un **Mensaje para el admin (opcional)** si ayuda.",
-            "Para una nota, escríbela en **Nota para toda la banda**.",
-            "Toca **Enviar sugerencia**. Con más de una pestaña rellenada, el botón dice **Enviar 2 cambios** y las envía juntas; cada una llega como una sugerencia aparte. La hoja dice **Enviada al admin** y se cierra.",
+            "En el repertorio, toca la canción, abre el menú, luego **Opciones** y **Sugerir un cambio**. La canción se abre en el editor tal como está ahora, con **Tu sugerencia** debajo del título.",
+            "En **Letra y acordes**, toca una palabra, luego **Acorde**, y elige el acorde. Ahí también se cambian la letra y las secciones, como en [[chord-editor]].",
+            "En **Cuadro**, cambia los compases. Una sugerencia puede cambiar el cuadro de la banda, no quitarlo.",
+            "En **Detalles**, pon un nuevo **Tono**, **BPM** o **Duración**. También hay una **Nota para toda la banda** y, si ayuda, un **Mensaje para el admin (opcional)**.",
+            "Toca **Enviar al admin** (**Enviar** en el móvil). La app dice «Enviado. La canción de la banda cambia cuando un admin lo acepta.»",
           ],
         },
         {
@@ -1183,7 +1181,11 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Si cierras la hoja con algo escrito, pregunta **¿Enviar tu sugerencia?**: **Enviar 2 cambios** (o **Enviar sugerencia**), **Guardar como borrador** o **Descartar**. El borrador se queda en este dispositivo y vuelve la próxima vez que sugieras un cambio a esa canción. Si la canción ha cambiado desde entonces, la hoja lo dice y muestra el borrador, con **Usar mi borrador** o **Eliminar el borrador**.",
+          text: "Quién canta cada línea aquí solo se lee: «Para cambiar quién canta una línea, escríbelo en el mensaje para el admin.» Las grabaciones, las páginas de la partitura y los colores tampoco pueden ir en una sugerencia.",
+        },
+        {
+          type: "p",
+          text: "Si sales sin enviar, la app guarda un borrador en este dispositivo: «Borrador conservado. Aún no enviado.» Vuelve la próxima vez que sugieras un cambio a esa canción, con **Descartar** para tirarlo. Si la banda ha cambiado la canción desde entonces, la app lo dice: enviada así, tu versión ocupa el lugar de la nueva.",
         },
         {
           type: "p",
@@ -1191,7 +1193,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Los admins reciben una push con el nombre del tipo: «Corrección de la letra · …», «Corrección de acordes · …» o «Nota para la banda · …».",
+          text: "La letra y el cuadro llegan como una sola sugerencia; el tono, el tempo y la duración nuevos, como otra; la nota, aparte. Los admins reciben una push con el nombre del tipo: «Corrección de la letra · …», «Corrección de acordes · …» o «Nota para la banda · …».",
         },
       ],
     },
@@ -1240,7 +1242,7 @@ const music: AreaText = {
           items: [
             "En el Repertorio, en **Canciones**, toca **Sugerencias de los miembros** (muestra «… por revisar»). También puedes tocar la push que has recibido.",
             "En **Pendientes**, toca una sugerencia. Indica quién la sugirió y cuándo, con su mensaje.",
-            "Mira **Cambios** (líneas añadidas y quitadas), **Antes** y **Después**. Para una canción nueva, una lista muestra lo que tiene, para revisarlo antes de decidir: **Letra**, **Cuadro de acordes** y **Partitura** se abren con **Abrir**, y **Grabación** suena con **Reproducir 2:58** (su duración).",
+            "Mira **Cambios**: la canción tal como se lee, con lo nuevo marcado y lo que se va tachado, y los compases que cambian en el cuadro. **Antes** y **Después** muestran cada versión entera. Para una canción nueva, una lista muestra lo que tiene, para revisarlo antes de decidir: **Letra**, **Cuadro de acordes** y **Partitura** se abren con **Abrir**, y **Grabación** suena con **Reproducir 2:58** (su duración).",
             "Si quieres, escribe un **Motivo (opcional, lo verá …)**.",
             "Toca **Aceptar**, **Aceptar con cambios** o **Rechazar**. La app dice qué ha pasado («Aceptado. Ahora lo tiene toda la banda.») y te lleva a donde estabas.",
           ],
@@ -1250,7 +1252,7 @@ const music: AreaText = {
           head: ["Botón", "Qué pasa"],
           rows: [
             ["**Aceptar**", "El cambio se aplica a la canción de la banda. Una canción nueva pasa a Aprendiendo."],
-            ["**Aceptar con cambios**", "Primero editas el texto y luego tocas **Aceptar con estos cambios**; si tocas **Atrás** con cambios, pregunta **¿Conservar tus cambios?**, con **Conservar** y **Descartar**. Para una canción nueva, se abre la hoja **Información de la canción**: cambia lo que necesites y toca **Guardar**, y la canción se acepta tal como la editaste."],
+            ["**Aceptar con cambios**", "La sugerencia se abre en el editor de la canción: corrige la letra, los acordes o el cuadro y toca **Aceptar con estos cambios** (**Aceptar** en el móvil); si tocas **Atrás** con cambios, pregunta **¿Conservar tus cambios?**, con **Conservar** y **Descartar**. Una nota se abre como texto. Para una canción nueva, se abre la hoja **Información de la canción**: cambia lo que necesites y toca **Guardar**, y la canción se acepta tal como la editaste."],
             ["**Rechazar**", "No cambia nada. Una canción nueva sugerida se elimina, con sus archivos."],
           ],
         },
@@ -1259,7 +1261,7 @@ const music: AreaText = {
           items: [
             "El miembro recibe una push con el resultado y tu motivo.",
             "Si la canción ha cambiado después de la sugerencia, la pantalla avisa de que estás comparando con su versión actual. Si alguien guardó la canción después de que abrieras la sugerencia, al aceptar un cambio en la letra o los acordes no se acepta nada: **La canción cambió mientras tanto** muestra las dos versiones. Toca **Mantener** (la sugerencia sigue en espera) o **Usar la sugerencia** (**Usar tu versión** si estabas aceptando con cambios).",
-            "Una nota para la banda se añade a las notas de la canción. Un tono, tempo o duración nuevos muestran sus valores, con **Aplicar en Información de la canción** y **Rechazar**: **Aplicar en Información de la canción** abre **Información de la canción** con los valores nuevos, y al guardar allí se acepta. No se añade a las notas.",
+            "Una nota para la banda se añade a las notas de la canción. Un tono, tempo o duración nuevos muestran sus valores, y **Aceptar** los pone en la canción. Para un tempo nuevo en una canción con mapa de tempo o grabación, el botón es **Aplicar en Información de la canción** y la línea de arriba dice por qué: abre **Información de la canción** con los valores nuevos, para revisarlos, y al guardar allí se acepta.",
             "Una sugerencia que incluye un cifrado también sustituye el cifrado de la canción.",
             "Las sugerencias revisadas se quedan en **Revisadas**. Una lista larga muestra primero las más recientes: toca **Cargar sugerencias anteriores** al final para ver el resto.",
             "Mientras la lista se carga, lo dice. Si no se puede cargar, dice «No se pudieron cargar las sugerencias» con **Reintentar**, nunca que no hay nada que revisar.",
