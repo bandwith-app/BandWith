@@ -184,7 +184,9 @@ test.describe('admin edits a gig from its overview', () => {
     const setlistId = db.events.find((e) => e.id === EVENT_IDS.rooftop)?.setlist_id;
     const songs = db.setlist_songs.filter((s) => s.setlist_id === setlistId);
     expect(songs).toHaveLength(weddingCount);
-    await expect(detail.getByRole('button', { name: 'Reorder I Wish' })).toBeVisible();
+    // Saved: the list is read again, as in Setlists.
+    await expect(detail.getByText('I Wish', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(detail.getByRole('button', { name: 'Reorder I Wish' })).toHaveCount(0);
     await expect(app.page.getByRole('button', { name: app.t('Save'), exact: true })).toHaveCount(0);
   });
 

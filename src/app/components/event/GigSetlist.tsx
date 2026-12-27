@@ -160,7 +160,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
      * Play setlist, and Edit apart for who may (Done, back from editing). `head`: on the line of
      * the title (an open page on a wide screen), outlined: there the page's one lime is Live.
      */
-    const actions = ({ onEdit, onDone, head }: { onEdit?: () => void; onDone?: () => void; head?: boolean }) => {
+    const actions = ({ onEdit, editName, onDone, head }: { onEdit?: () => void; editName?: string; onDone?: () => void; head?: boolean }) => {
       const play = !!onOpenSong && !!setlistId && !dirty && !onDone && !!ordered[0]?.songId;
       if (!play && !onEdit && !onDone) return undefined;
       const buttons = (
@@ -171,7 +171,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
             </PillButton>
           )}
           {onEdit && (
-            <PillButton className={play && !head ? undefined : 'flex-1'} size={head ? 'md' : 'lg'} fullWidth={false} variant="outline" icon={<Pencil className="w-[18px] h-[18px]" />} onClick={onEdit}>
+            <PillButton className={play && !head ? undefined : 'flex-1'} size={head ? 'md' : 'lg'} fullWidth={false} variant="outline" spoken={editName} icon={<Pencil className="w-[18px] h-[18px]" />} onClick={onEdit}>
               {t('Edit')}
             </PillButton>
           )}

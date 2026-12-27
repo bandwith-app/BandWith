@@ -1092,15 +1092,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     return () => window.removeEventListener(LIVE_OUTBOX_EVENT, check);
   }, [event.setlistId, isPersonalGig, currentUserId, isStageOpen]);
 
+  // Taken off the gig while Live is open ("Remove setlist" elsewhere): Live keeps its songs until it is closed.
+  const lastSetlist = useRef(event.setlistId);
+  if (!isStageOpen || event.setlistId) lastSetlist.current = event.setlistId;
+  const shownSetlistId = lastSetlist.current;
   // Fetch setlist songs
   useEffect(() => {
     const waiting = async (songs: LiveSong[]) => {
-      const edited = await waitingGigSetlist(event.eventId, event.setlistId);
-      const shown = edited ? withWaitingSongs(songs, edited) : withWaitingOrder(songs, waitingLiveOrder(currentUserId, event.setlistId));
+      const edited = await waitingGigSetlist(event.eventId, shownSetlistId);
+      const shown = edited ? withWaitingSongs(songs, edited) : withWaitingOrder(songs, waitingLiveOrder(currentUserId, shownSetlistId));
       return withKeptSongs(shown, currentUserId, event.band_id);
     };
     let cancelled = false;
-    if (!event.setlistId || isPersonalGig) {
+    if (!shownSetlistId || isPersonalGig) {
       setSetlistSongs([]);
       setSetlistError(false);
       // Its first setlist, made with no signal: on this device until it is sent.
@@ -1112,7 +1116,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // A live reload keeps the songs on screen while it fetches.
     if (setlistReloadKey === 0) setSetlistLoading(true);
     const fetchSetlist = async () => {
-      const setlistId = event.setlistId!;
+      const setlistId = shownSetlistId!;
       // The live pack kept on the device comes first (Codex review 12-13
       // A12): at a venue the connection often hangs instead of failing, and
       // Stage mode must have the songs (and Bluetooth sync) at once. The
@@ -1197,7 +1201,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     };
     // packRow follows the event; the setlist reloads on its own keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event.setlistId, isPersonalGig, t, setlistReloadKey, currentUserId]);
+  }, [shownSetlistId, isPersonalGig, t, setlistReloadKey, currentUserId]);
 
   // Times of this gig on its day; `time` is a 19:00 default when none was set.
   const gigTimes = useMemo(
@@ -1602,7 +1606,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   const stageLive = useStageLive({
     eventId: isPersonalGig ? undefined : event.eventId,
-    setlistId: event.setlistId,
+    setlistId: shownSetlistId,
     songs: stageSongs,
     open: isStageOpen,
     isLeader: canLead,
@@ -1627,7 +1631,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     cue: regiaCue,
     eventId: isPersonalGig ? undefined : event.eventId,
     bandId: isPersonalGig ? undefined : event.band_id,
-    setlistId: event.setlistId,
+    setlistId: shownSetlistId,
     open: isStageOpen,
     isAdmin: canLead,
     myName: regiaName,
@@ -2732,7 +2736,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   /** The buttons of the setlist being read: Play setlist, and Edit for who may. */
   // A list that can't be edited here (a row with no song) is edited on the Edit page, as before.
   const editOnPage = !canEditSetlist && isAdmin && onEdit && !setlistError ? () => outOfSheet(onEdit) : undefined;
-  const setlistActions = (head?: boolean) => gigSetlist.actions({ onEdit: canEditSetlist ? () => setSetlistViewOnly(false) : editOnPage, head });
+  const setlistActions = (head?: boolean) => gigSetlist.actions({
+    onEdit: canEditSetlist ? () => setSetlistViewOnly(false) : editOnPage,
+    // The Edit page: the name the section's EDIT always had.
+    editName: canEditSetlist ? undefined : `${t('EDIT')}: ${t('SETLIST')}`,
+    head,
+  });
   // Not loaded and no copy on the device (233): the cards on this page say
   // what the sheet says, never "no songs" or a count of 0 (233 review, item 6).
   const setlistUnloaded = setlistError && previewSongs.length === 0 && !setlistLoading;

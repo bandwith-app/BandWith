@@ -52,7 +52,7 @@ vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: vi.fn() }))
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), pickUp: vi.fn(), dragTick: vi.fn(), drop: vi.fn() },
 }));
-vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: null, bands: [{ id: 'band-1', name: 'NY Band', members: [{ is_active: true }, { is_active: true }] }] }) }));
+vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => null, useBand: () => ({ selectedBand: null, bands: [{ id: 'band-1', name: 'NY Band', members: [{ is_active: true }, { is_active: true }] }] }) }));
 vi.mock('@/app/components/ui/WeatherWidget', () => ({ WeatherWidget: () => null }));
 vi.mock('@/app/components/event/useEventMembers', () => ({
   useEventMembers: () => ({ members: [], loading: false, error: null, paidSupported: false, markAllPaid: vi.fn(), markingPaid: false, markError: null }),
@@ -159,7 +159,7 @@ describe('the setlist of a gig, as in Setlists', { timeout: 30000 }, () => {
     h.noSong = true;
     const onEdit = vi.fn();
     await open(true, { onEdit });
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getAllByRole('button', { name: /^EDIT: SETLIST$/i }).pop()!);
     await waitFor(() => expect(onEdit).toHaveBeenCalled());
   });
 
@@ -196,5 +196,18 @@ describe('the setlist of a gig, as in Setlists', { timeout: 30000 }, () => {
     fireEvent.click(within(ask).getByRole('button', { name: 'Remove setlist' }));
     await waitFor(() => expect(onToast).toHaveBeenCalledWith('The gig’s setlist was changed meanwhile. Nothing was removed.', 'error'));
     expect(updated).toHaveBeenCalled();
+  });
+
+  it('taken off by another admin while Live is open: Live keeps its songs until it is closed', async () => {
+    const view = render(<EventDetail event={gig} onClose={vi.fn()} isAdmin={false} currentUserId="u-1" />);
+    await waitFor(() => expect(screen.getAllByText('Queens Express').length).toBeGreaterThan(0), { timeout: 15000 });
+    fireEvent.click(screen.getAllByRole('button', { name: /Live/ })[0]);
+    await waitFor(() => expect(screen.getAllByText(/Queens Express/).length).toBeGreaterThan(1), { timeout: 15000 });
+    const before = screen.getAllByText(/Queens Express/).length;
+    view.rerender(<EventDetail event={{ ...gig, setlistId: undefined }} onClose={vi.fn()} isAdmin={false} currentUserId="u-1" />);
+    await new Promise((r) => setTimeout(r, 300));
+    // The page under Live may empty; Live's own list stays.
+    expect(screen.queryAllByText(/Queens Express/).length).toBeGreaterThan(0);
+    expect(before).toBeGreaterThan(0);
   });
 });
