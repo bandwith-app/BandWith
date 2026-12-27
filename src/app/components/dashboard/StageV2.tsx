@@ -619,6 +619,8 @@ export interface OptionsSheetProps {
   follow: FollowTempo;
   /** "Internet", "Bluetooth": what links this phone to the band now. */
   connection: { internet: boolean; bluetooth: boolean };
+  /** What is wrong with the link to the band, whole, with its button. */
+  connectionSays?: React.ReactNode;
   /** Rehearsal tools: the click and the count-in options. */
   onClick?: (() => void) | null;
   onCountIn?: (() => void) | null;
@@ -818,6 +820,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
             <Dot on={p.connection.bluetooth} accent={p.accent} label={t('Bluetooth')} />
           </span>
         </div>
+        {p.connectionSays}
         {(p.onClick || p.onCountIn) && (
           <div data-step-row className={row}>
             <span className="bw-label-xs text-white/60" style={MONO}>

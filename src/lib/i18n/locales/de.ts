@@ -6016,6 +6016,7 @@ const dict: Dictionary = {
   "{n} songs played": "{n} Songs gespielt",
   "First chord": "Erster Akkord",
   "Offline · band via Bluetooth": "Offline · Band über Bluetooth",
+  "Offline · not following": "Offline · du folgst nicht",
   "Track + band": "Track + Band",
   "Controls": "Steuerung",
   // Live v2: arrangements (plan S3).
