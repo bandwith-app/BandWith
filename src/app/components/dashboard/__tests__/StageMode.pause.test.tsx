@@ -684,6 +684,12 @@ describe('the stage manager’s full screen in a rehearsal', () => {
     expect(layer().getByText('0:10')).toBeInTheDocument();
   });
 
+  it('the bar is over the song, and at large text what stands over the words scrolls with them (large-text.css)', () => {
+    render(<Live start={playing(IN_CHORUS_2)} />);
+    expect(document.querySelector('[data-v2-transport]')!.className).toMatch(/(^| )relative z-10( |$)/);
+    expect(document.querySelector('[data-live-words] [data-live-song] [data-stage-song-body]')).not.toBeNull();
+  });
+
   it('the same on its small card', () => {
     localStorage.setItem('bw-regia-full-v1', '0');
     render(<Live start={playing(IN_CHORUS_2)} regia={stopped()} />);

@@ -127,12 +127,47 @@ test.describe('Rehearsal: pause, and resume from there', () => {
             await page.waitForTimeout(4_000);
             await state(page, plays);
             expect(await stop(), `${size}, playing`).toEqual(stopped);
+            // At 200% nothing follows, and `largeText` sizes every word again at each change: a hold there says little.
+            if (size === '200%') return;
             await stopLive(app);
             // A tap right after a change is not taken.
             await page.waitForTimeout(700);
           }
         });
       }
+    });
+  }
+
+  // Dec 27: the timer, Pause timer, End and Mark took all the room, and the song was under the bar.
+  for (const lang of ['en', 'de'] as const) {
+    test.describe(`the words, in ${lang}`, () => {
+      test.use({ lang });
+      test('@smoke a rehearsal running, at 200%: the line sung is whole on the screen, From the top is tapped, Mark is a scroll away', async ({ app }) => {
+        test.slow();
+        const { page, t } = app;
+        await page.addInitScript(() => localStorage.setItem('bw-song-view', 'lyrics'));
+        await openLiveOn(app, WEEKLY);
+        await app.button('Start rehearsal', { exact: true }).last().click();
+        await largeText(app);
+        /** What of the lit line can't be read: its first and last pixels are its own, nothing is over them. */
+        const hidden = () =>
+          page.locator('[data-line][data-follow-now]').filter({ visible: true }).last().evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return [r.top + 4, (r.top + r.bottom) / 2, r.bottom - 4].filter((y) => !el.contains(document.elementFromPoint(r.left + 20, y))).map((y) => Math.round(y));
+          });
+        await big(page).click();
+        await state(page, 'going');
+        await state(page, 'pause');
+        await expect.poll(hidden, { message: 'the line sung, playing' }).toEqual([]);
+        await page.waitForTimeout(700);
+        await big(page).click();
+        await state(page, 'paused');
+        await expect.poll(hidden, { message: 'the line sung, paused' }).toEqual([]);
+        await app.button('Mark', { exact: true, vars: { context: 'note' } }).last().click({ trial: true });
+        await page.waitForTimeout(700);
+        await transport(page).getByRole('button', { name: t('From the top'), exact: true }).click();
+        await state(page, 'going');
+      });
     });
   }
 

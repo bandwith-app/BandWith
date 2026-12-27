@@ -1125,6 +1125,24 @@
     }
   }
 
+  /* ── Live, a song open on a phone upright or on the Duo (closed, open, as a book): a rehearsal's Start, timer and Mark left the words no room
+     ("Walking down to Canal Street" under the bar, or not there at all). They scroll with the words, and the line sung comes
+     up to where it is read: scrolled back, they are over the song. ── */
+  @media (min-height: 521px) and (max-width: 720px), (min-height: 521px) and (max-height: 720px) and (min-width: 900px) {
+    .bw-large-text [data-live-words] {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin-inline: -16px;
+      padding-inline: 16px;
+    }
+    .bw-large-text [data-live-words] :is([data-live-song], [data-stage-song-body]) {
+      flex: none;
+    }
+    .bw-large-text [data-live-words] [data-stage-song-body] {
+      overflow: visible;
+    }
+  }
+
   /* ── Welcome: Get started, Sign in and Join right under the title. They were under a whole screen of text,
      with no button in sight (320 px: the first at 831 of 640). The closed Duo and the Duo as a book too;
      turned, the closed Duo has its own arrangement (welcome-short.css). ── */
