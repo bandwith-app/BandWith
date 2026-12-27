@@ -114,11 +114,11 @@ test('@smoke an invited musician can paste the invite without making a band, and
   await asNewAccount(app);
   await startWith(app, 'I have an invite').click();
 
-  await expect(heading(app, 'Join my band')).toBeVisible();
+  await expect(heading(app, 'Join a band')).toBeVisible();
   await app.page.getByLabel(app.t('Invite code or link'), { exact: true }).fill('not a code');
-  await button(app, 'Join band').click();
+  await button(app, 'Join').click();
   await expect(app.page.getByRole('alert').first()).toBeVisible();
-  await app.check('Join my band, bad code');
+  await app.check('Join a band, bad code');
 
   await app.page.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
   await expect(howToStart(app)).toBeVisible();

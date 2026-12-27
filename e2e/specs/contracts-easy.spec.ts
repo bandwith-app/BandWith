@@ -184,7 +184,7 @@ test('@smoke @desktop Contracts: from a gig without a quote, what is missing is 
 test('@smoke @desktop Contracts: where each one stands, and the next thing to do', async ({ app }) => {
   await seed(app);
   await openHubPage(app, 'Contracts & docs');
-  await doc(app, 'Year-end gala agreement').click();
+  await doc(app, 'Spring gala agreement').click();
   await app.settle();
   const next = () => app.page.getByTestId('doc-next').filter({ visible: true }).last().locator('[data-variant="primary"]');
   // Its link hasn't been opened: not signed yet either, so the main button sends it again.
@@ -344,7 +344,7 @@ for (const lang of ['de', 'fr'] as const) {
       await expect(form(app)).toBeHidden();
       await app.page.keyboard.press('Escape');
       await app.settle();
-      await doc(app, 'Year-end gala agreement').click();
+      await doc(app, 'Spring gala agreement').click();
       await app.settle();
       await nothingCut(app, 'doc-actions', 'the actions');
       await nothingCut(app, 'doc-next', 'the next step');
@@ -364,7 +364,7 @@ for (const lang of ['en', 'de'] as const) {
         // A draft behind its gig, a sent one and a signed one.
         const gig = (db.events as Row[]).find((e) => e.title === SEED.gigToday)!;
         gig.venue_name = 'Brooklyn Navy Yard';
-        const like = (db.contracts as Row[]).find((c) => c.title === 'Year-end gala agreement')!;
+        const like = (db.contracts as Row[]).find((c) => c.title === 'Spring gala agreement')!;
         (db.contracts as Row[]).unshift({ ...like, id: '10001799-0000-4000-8000-000000000999', title: 'Rooftop agreement', event_id: gig.id, event_date: gig.event_date, status: 'draft', sent_at: null, view_token: null, content: 'When and where: Nov 16, 2026 · Pier 17 Loft.\n\nTwo sets of 45 minutes.' });
       });
       const part = (id: string) => app.page.getByTestId(id).filter({ visible: true }).last();
@@ -397,7 +397,7 @@ for (const lang of ['en', 'de'] as const) {
       await whole('a draft', sheet(), 'draft');
       await app.page.keyboard.press('Escape');
       await app.settle();
-      for (const [title, name] of [['Rooftop agreement', 'behind'], ['Year-end gala agreement', 'sent'], ['Wedding performance agreement', 'signed']] as const) {
+      for (const [title, name] of [['Rooftop agreement', 'behind'], ['Spring gala agreement', 'sent'], ['Wedding performance agreement', 'signed']] as const) {
         await doc(app, title).click();
         await whole(title, sheet(), name);
         await app.page.keyboard.press('Escape');

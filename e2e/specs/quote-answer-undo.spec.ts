@@ -9,7 +9,7 @@ import { SEED, eventOption, openEvent, quotePage } from '../support/flows';
  * quote" the server refuses says why.
  *
  * Demo data (src/lib/demo/seed.ts): Q-2026-0013 Northwind Conferences,
- * Year-end gala (negotiating, client page "discussing"); Hudson Valley Wedding
+ * Spring gala (negotiating, client page "discussing"); Hudson Valley Wedding
  * (confirmed gig, deposit paid).
  */
 
@@ -52,7 +52,7 @@ test('#142: Accepted, but the gig was cancelled: two steps, the reason, no Try a
   await app.editDb((db) => {
     const q = db.quotes.find((x) => x.id === GALA)!;
     db.events.push({
-      id: GALA_GIG, band_id: q.band_id, title: 'Year-end gala', event_type: 'corporate', status: 'cancelled',
+      id: GALA_GIG, band_id: q.band_id, title: 'Spring gala', event_type: 'corporate', status: 'cancelled',
       event_date: q.event_date, venue_name: 'Liberty Hall', venue_city: 'Jersey City', fee: 4700, currency: 'USD',
       client_name: 'Northwind Conferences', quote_id: GALA, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     });

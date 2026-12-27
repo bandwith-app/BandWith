@@ -166,7 +166,7 @@
     <li><b class="ui">Load-in (optional)</b> and <b class="ui">Soundcheck (optional)</b> are call times: they appear as <b class="ui">Load-in</b> and <b class="ui">Soundcheck</b> on the gig, on the member’s Home card and in Live. Nothing is invented: a time nobody set reads <b class="ui">TBD</b>.</li>
     <li><b class="ui">Place</b> on a new gig, <b class="ui">Venue / location</b> on one already there: pick a suggestion, with one tap even with the keyboard up. A named place fills in the venue and its street; a plain address becomes the venue itself. City, region, ZIP code and country are filled in too.</li>
     <li>The search finds venues by name (a club, a hotel, a restaurant) as well as addresses, through Google Maps: picking one fills in its address and its position on the map. Places near the last venue you picked come first. When Google can't be reached, the search uses OpenStreetMap, which finds mostly addresses. The list's header says which one answered: <b class="ui">Google Maps</b> or <b class="ui">OpenStreetMap</b>.</li>
-    <li>On the gig, the venue name (or <b class="ui">MAP</b>) opens the maps app; <b class="ui">Notes</b> has <b class="ui">Copy</b> for the full address and <b class="ui">Maps</b>.</li>
+    <li>On the gig, the venue name (or <b class="ui">Directions</b>) opens the maps app; <b class="ui">Notes</b> has <b class="ui">Copy</b> for the full address and <b class="ui">Directions</b>.</li>
     <li>Leave the venue empty or <b class="ui">TBD</b> when it isn’t known: the card warns <b class="ui">Missing venue</b>.</li>
     <li>For a gig in the next seven days with a city, the new gig shows <b class="ui">Forecast: {temp}° {sky}</b> and the sunset time; the gig’s header shows the weather until the day has passed.</li>
     <li><b class="ui">Setting</b>: <b class="ui">Indoor</b> or <b class="ui">Outdoor</b>; editing keeps the saved value (also <b class="ui">HYBRID</b>, from quotes) unless you change it.</li>
@@ -302,7 +302,7 @@
   <p class="steps-title">The top of the page</p>
   <ul>
     <li>How many days are left, the title, and <b class="ui">You're in</b> once you said yes.</li>
-    <li>The venue and its address: tap them (or <b class="ui">MAP</b>) for directions. The weather shows once the gig is near.</li>
+    <li>The venue and its address: tap them (or <b class="ui">Directions</b>) for directions. The weather shows once the gig is near.</li>
     <li>The times together: <b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b> and <b class="ui">End</b>. Admins tap them to change them.</li>
     <li>One tap to each part: <b class="ui">Setlist</b>, <b class="ui">Gear kit</b> (for a member, <b class="ui">You bring</b>), <b class="ui">Lineup</b>, <b class="ui">Rider &amp; stage</b> and <b class="ui">Money</b> (for a member, <b class="ui">Your fee</b>).</li>
     <li>At the top right, <b class="ui">Live</b> opens the gig in Live (<a data-ref="stage-mode">live</a>) and <b class="ui">Options</b> (…) has the rest. Once you scroll, Back stays at the top, with <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> and <b class="ui">MONEY</b> (admins) to jump to a part.</li>
@@ -364,7 +364,7 @@
   </ol>
   <p>Saving sends the lineup one notification, for example "2 songs moved, 1 added". Leaving with unsaved changes asks <b class="ui">Save the setlist changes?</b>. If someone else changed the setlist while you were editing, nothing is saved over theirs: the app says so and your changes stay on screen.</p>
   <ul>
-    <li>Numbers that run across sets (01, 02…), title, artist, key, length, and <b class="ui">LYRICS</b> when there are lyrics or a chart.</li>
+    <li>Numbers that run across sets (01, 02…), title, artist, key, length, and <b class="ui">Lyrics</b> or <b class="ui">Chart</b> when there is one.</li>
     <li><b class="ui">SET FLOW · ENERGY</b>: a dot column per song, as tall as the song is long, from <b class="ui">OPENER → ENCORE</b> (2 to 24 songs); <b class="ui">{duration} TOTAL</b> for the set.</li>
     <li>In the overview the setlist is a read-only preview: the first 5 songs (with sets, each set's name, count and first songs), then <b class="ui">+ {count} more songs</b>, which opens <b class="ui">Setlist · {count}</b> in a sheet. No grips and no X there.</li>
     <li><b class="ui">EDIT</b> next to <b class="ui">SETLIST</b> (admins) opens the setlist editor in that sheet; read-only, the sheet has <b class="ui">Edit setlist</b>.</li>
@@ -565,7 +565,7 @@
   <p class="steps-title">What the band sees on the gig</p>
   <ul>
     <li>Admins get a notification, and a push when pushes are on, as soon as the venue answers.</li>
-    <li>The rider card shows <b class="ui">LOOKS GOOD</b> or <b class="ui">NEEDS CHANGES</b>; under <b class="ui">VENUE</b>, a line such as Looks good · Jane D., production manager · Dec 1, with the venue’s note. If the stage changes after the venue agreed, the card reads <b class="ui">NOT CONFIRMED</b> and offers <b class="ui">Send the new version</b>. A rider sent with no answer on its current version says <b class="ui">Waiting for the venue</b>.</li>
+    <li>The rider card shows <b class="ui">LOOKS GOOD</b> or <b class="ui">NEEDS CHANGES</b>; under it, a line such as Approved by Jane D., production manager, Dec 1, with the venue’s note. If the stage changes after the venue agreed, the card reads <b class="ui">NOT CONFIRMED</b> and offers <b class="ui">Send the new version</b>. A rider sent with no answer on its current version says <b class="ui">Waiting for the venue</b>.</li>
     <li>Show readiness reads <b class="ui">Rider v{version} · the venue says it looks good</b> or <b class="ui">Rider v{version} · the venue asks for changes</b>. After a change to a stage the venue had agreed to, it reads <b class="ui">Rider v{version} · changed after the venue agreed</b> until the venue answers again.</li>
     <li><b class="ui">Looks good</b> marks the venue’s agreement under <b class="ui">Who brings what</b> and settles the rider in show readiness; <b class="ui">Needs changes</b> clears it and puts the rider back on the list. A new version clears a <b class="ui">Looks good</b> given on the old one; a tick made by hand stays.</li>
   </ul>
@@ -732,7 +732,7 @@
   <h3 id="art-personal-gigs" data-roles="member,admin">Log a personal gig</h3>
   <p>An outside date only the person who logs it can see: it blocks the date for their bands and keeps track of what they earn.</p>
   <ol class="steps">
-    <li><b class="ui">Create</b> → <b class="ui">Add personal gig</b>.</li>
+    <li><b class="ui">Create</b> → <b class="ui">New personal gig</b>.</li>
     <li>Required: <b class="ui">Date</b>, <b class="ui">Starts</b>, <b class="ui">Ends</b>, <b class="ui">Name</b>; optional: <b class="ui">Place</b>, <b class="ui">Your fee</b>, <b class="ui">Notes</b>.</li>
     <li><b class="ui">Create</b>.</li>
   </ol>

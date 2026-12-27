@@ -2,11 +2,12 @@ import React from 'react';
 import { reportClientError } from '@/lib/crashReports';
 import { t } from '@/lib/i18n';
 import { isReloadingForNewBuild } from '@/lib/staleBuildReload';
+import { ErrorState } from './ErrorState';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
   /**
-   * What shows instead of the broken part. 'app': a full screen with Reload
+   * What shows instead of the broken part. 'app': the shared "Couldn't load this" screen with Reload
    * (the last resort around the whole app). Anything else is drawn in place.
    */
   fallback: React.ReactNode | 'app';
@@ -16,8 +17,13 @@ interface ErrorBoundaryProps {
 
 interface ErrorBoundaryState {
   failed: boolean;
+  /** The page's own file never arrived (no signal, a file gone): it did not load. Otherwise it broke. */
+  missing?: boolean;
   key: unknown;
 }
+
+/** How Chrome, Firefox, Safari, Vite and lazyScreen say that a file of the app did not arrive. */
+const NOT_ARRIVED = /dynamically imported module|importing a module script failed|unable to preload css|a file of the app did not load/i;
 
 /**
  * Catches a render error below it so one bad piece of data (a malformed
@@ -27,8 +33,8 @@ interface ErrorBoundaryState {
 export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { failed: false, key: this.props.resetKey };
 
-  static getDerivedStateFromError(): Partial<ErrorBoundaryState> {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): Partial<ErrorBoundaryState> {
+    return { failed: true, missing: NOT_ARRIVED.test(error instanceof Error ? error.message : String(error)) };
   }
 
   static getDerivedStateFromProps(props: ErrorBoundaryProps, state: ErrorBoundaryState): Partial<ErrorBoundaryState> | null {
@@ -48,18 +54,17 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
     if (this.props.fallback !== 'app') return this.props.fallback;
     return (
       <div
-        role="alert"
-        className="fixed inset-0 flex flex-col items-center justify-center gap-4 px-6 text-center bg-background text-foreground"
+        data-bw-app-stopped=""
+        className="bw-fold-message fixed inset-0 flex flex-col items-center justify-center overflow-y-auto bg-background text-foreground"
         style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
       >
-        <p className="bw-h2">{t('Something went wrong')}</p>
-        <button
-          type="button"
-          onClick={() => window.location.reload()}
-          className="min-h-11 px-5 rounded-full bg-surface-inverse text-surface-inverse-foreground bw-button-md"
-        >
-          {t('Reload')}
-        </button>
+        {/* No signal: it says so, and reloads by itself once it is back. */}
+        <ErrorState
+          {...(!this.state.missing && { title: t('Something went wrong'), body: t('Reload to try again.'), anySignal: true })}
+          retryLabel={t('Reload')}
+          onRetry={() => window.location.reload()}
+          className="my-auto"
+        />
       </div>
     );
   }

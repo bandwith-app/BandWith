@@ -7,8 +7,8 @@ import { test, expect, type App } from '../fixtures';
  * screen, nothing under the camera.
  *
  * Owner report 12-17: on the closed Duo (cover display 466×678, home
- * indicator 34 below) Welcome was taller than the screen, so "Join my band
- * (invite or email)" sat cut off at the bottom edge. The page scrolled, but
+ * indicator 34 below) Welcome was taller than the screen, so "Join a
+ * band" sat cut off at the bottom edge. The page scrolled, but
  * nothing said so: it looked broken. The Duo as a book and the closed Duo
  * turned had the same problem.
  *
@@ -33,7 +33,7 @@ async function openWelcome(app: App) {
     }
   });
   await app.page.goto('/');
-  await expect(app.page.getByRole('button', { name: app.t('Join my band (invite or email)'), exact: true })).toBeVisible();
+  await expect(app.page.getByRole('button', { name: app.t('Join a band'), exact: true })).toBeVisible();
   await app.settle();
 }
 
@@ -118,7 +118,7 @@ async function expectEverythingFits(app: App, where: string) {
     lede: true,
     features: true,
   });
-  expect(m.buttons.length, `${where}: Get started, Sign in, Join my band (and Enter demo here)`).toBeGreaterThanOrEqual(3);
+  expect(m.buttons.length, `${where}: Get started, Sign in, Join a band (and Enter demo here)`).toBeGreaterThanOrEqual(3);
   for (const b of m.buttons) {
     expect(b.top, `${where}: "${b.name}" starts on the screen`).toBeGreaterThanOrEqual(0);
     expect(b.bottom, `${where}: "${b.name}" ends above the bottom edge (${m.vh} − ${m.safeBottom})`).toBeLessThanOrEqual(

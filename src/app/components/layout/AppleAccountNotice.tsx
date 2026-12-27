@@ -25,7 +25,7 @@ export const AppleAccountNotice: React.FC = () => {
       tone="light"
       zIndex={1010}
       portal
-      footer={<PillButton onClick={close}>{t('Got it')}</PillButton>}
+      footer={<PillButton onClick={close}>{t('Close')}</PillButton>}
     >
       <p className="bw-body-md text-muted-foreground">
         {t('BandWith may still be in your Apple Account. To remove it, go to account.apple.com › Sign-In & Security › Sign in with Apple.')}

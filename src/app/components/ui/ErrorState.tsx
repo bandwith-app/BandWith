@@ -22,6 +22,8 @@ export interface ErrorStateProps {
   /** More ways on, between Try again and Back ("Message the admin", "Remove notice"). */
   actions?: { label: string; onClick: () => void; busy?: boolean }[];
   icon?: React.ReactNode;
+  /** Nothing to do with the signal (the page broke): its own words with or without it. */
+  anySignal?: boolean;
   className?: string;
 }
 
@@ -52,11 +54,13 @@ export const ErrorState: React.FC<ErrorStateProps> = (props) => {
   const retryRef = useRef(props.onRetry);
   retryRef.current = props.onRetry;
   useEffect(() => {
+    // Broken, not missing: the signal coming back changes nothing, and what was on the page would be lost.
+    if (props.anySignal) return;
     const again = () => retryRef.current?.();
     window.addEventListener('online', again);
     return () => window.removeEventListener('online', again);
-  }, []);
-  if (!online && props.onRetry) {
+  }, [props.anySignal]);
+  if (!online && props.onRetry && !props.anySignal) {
     return (
       <ErrorStateView
         {...props}

@@ -150,7 +150,7 @@ export const DeputyGigsScreen: React.FC<{
           <p className="bw-h2 [overflow-wrap:anywhere]">{message.title}</p>
           <p className="bw-body-md opacity-90">{message.body}</p>
           <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px] self-start" onClick={dismiss}>
-            {t('OK')}
+            {t('Close')}
           </button>
         </section>
       )}

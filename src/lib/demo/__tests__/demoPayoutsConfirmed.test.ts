@@ -42,7 +42,7 @@ describe('demo client: payouts paid and confirmed (221)', () => {
     localStorage.clear();
     c = createDemoClient();
     weddingId = (await c.from('events').select('id').eq('title', 'Hudson Valley Wedding').single()).data.id;
-    festId = (await c.from('events').select('id').eq('title', 'Summer Fest Opening').single()).data.id;
+    festId = (await c.from('events').select('id').eq('title', 'Uptown Fest Opening').single()).data.id;
     me = DEMO_USER.id;
     sam = (await c.from('profiles').select('id').eq('full_name', 'Sam O.').single()).data.id;
   });
@@ -197,7 +197,7 @@ describe('demo client: member stats count only confirmed payouts (223)', () => {
   beforeEach(async () => {
     localStorage.clear();
     c = createDemoClient();
-    const fest = (await c.from('events').select('id, band_id').eq('title', 'Summer Fest Opening').single()).data;
+    const fest = (await c.from('events').select('id, band_id').eq('title', 'Uptown Fest Opening').single()).data;
     festId = fest.id;
     bandId = fest.band_id;
     sam = (await c.from('profiles').select('id').eq('full_name', 'Sam O.').single()).data.id;

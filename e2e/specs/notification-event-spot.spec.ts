@@ -79,7 +79,7 @@ test('@smoke to-do, answer, payout and sections: the page opens on each', async 
   await opensOn(app, SEED.wedding, { kind: 'readiness' }, 'readiness', app.t('Lyrics & charts'));
   await opensOn(app, SEED.wedding, { kind: 'details', parts: ['venue'] }, 'details/venue', 'Glenwood Manor');
   await opensOn(app, SEED.wedding, { kind: 'fee' }, 'fee', app.t('Band fund'));
-  await opensOn(app, 'Summer Fest Opening', { kind: 'payout', id: sam }, `payout:${sam}`, 'Sam');
+  await opensOn(app, 'Uptown Fest Opening', { kind: 'payout', id: sam }, `payout:${sam}`, 'Sam');
   await app.check('Payout from a notification');
 });
 
@@ -107,15 +107,15 @@ test.describe('as a member', () => {
 
   test('@smoke my payout sent: Received is there', async ({ app }) => {
     await app.editDb((db, { me }) => {
-      const fest = db.events.find((e) => e.title === 'Summer Fest Opening')!;
+      const fest = db.events.find((e) => e.title === 'Uptown Fest Opening')!;
       for (const m of db.event_members) if (m.event_id === fest.id && m.user_id === me) Object.assign(m, { paid_at: new Date().toISOString(), paid_method: 'zelle', received_at: null });
     });
     const me = (await userId(app, 'Leo'));
-    const row = await opensOn(app, 'Summer Fest Opening', { kind: 'fee' }, `payout:${me}`, app.t('Received'));
+    const row = await opensOn(app, 'Uptown Fest Opening', { kind: 'fee' }, `payout:${me}`, app.t('Received'));
     await row.getByRole('button', { name: app.t('Received') }).click();
     await expect.poll(async () => ((await app.readDb()) as Rows).event_members.some((m) => m.user_id === me && m.paid_method === 'zelle' && m.received_at)).toBe(true);
     // The page is open, and the old invitation is tapped: nothing left to answer, the date is lit.
-    await opensOn(app, 'Summer Fest Opening', { kind: 'answer' }, 'details/date', /10/);
+    await opensOn(app, 'Uptown Fest Opening', { kind: 'answer' }, 'details/date', /10/);
     await expect(app.page.getByText(app.t('What this notification was about is no longer there.'))).toHaveCount(0);
   });
 });

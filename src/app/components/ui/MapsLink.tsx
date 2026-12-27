@@ -10,7 +10,7 @@ import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 
 /**
- * Tappable addresses → "Open in Maps" chooser (Apple Maps / Google Maps / Waze / Copy).
+ * Tappable addresses → "Directions" chooser (Apple Maps / Google Maps / Waze / Copy).
  *
  * The links are universal links, so on iOS/Android they open the installed app
  * (Capacitor hands external window.open URLs to the OS); otherwise the website.
@@ -40,11 +40,12 @@ const closeMaps = () => {
 // Its account left: the next one never finds it open.
 onDeviceAccountLeaves(closeMaps);
 
+/** The way to a place, from where the person is. */
 export const mapsUrls = (query: string) => {
   const q = encodeURIComponent(query);
   return {
-    apple: `https://maps.apple.com/?q=${q}`,
-    google: `https://www.google.com/maps/search/?api=1&query=${q}`,
+    apple: `https://maps.apple.com/?daddr=${q}`,
+    google: `https://www.google.com/maps/dir/?api=1&destination=${q}`,
     waze: `https://waze.com/ul?q=${q}&navigate=yes`,
   };
 };
@@ -98,7 +99,7 @@ const ChooserSheet: React.FC<{ query: string }> = ({ query }) => {
         key="maps-sheet"
         role="dialog"
         aria-modal="true"
-        aria-label={tr('Open in Maps')}
+        aria-label={tr('Directions')}
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
@@ -116,7 +117,7 @@ const ChooserSheet: React.FC<{ query: string }> = ({ query }) => {
       >
         <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-muted-foreground/55 cursor-grab" aria-hidden />
         <div className="flex flex-col gap-1">
-          <span className="bw-label-sm text-muted-foreground">{tr('Open in Maps')}</span>
+          <span className="bw-label-sm text-muted-foreground">{tr('Directions')}</span>
           <span className="flex items-start gap-2 bw-label-md [overflow-wrap:anywhere]">
             <MapPin className="w-4 h-4 mt-[2px] shrink-0" aria-hidden />
             {query}
@@ -173,14 +174,14 @@ interface MapsLinkProps {
   query: string | null | undefined;
   children: React.ReactNode;
   className?: string;
-  /** Show the small "MAP ↗" cue (default true). */
+  /** Show the small "Directions ↗" cue (default true). */
   cue?: boolean;
   /** Render the leading pin icon. */
   pin?: boolean;
 }
 
 /**
- * An address the user can tap to open Maps. Shows a pin + a small "MAP ↗" cue so
+ * An address the user can tap to open Maps. Shows a pin + a small "Directions ↗" cue so
  * it reads as tappable; falls back to plain text when there's nothing to search.
  */
 export const MapsLink: React.FC<MapsLinkProps> = ({ query, children, className, cue = true, pin = false }) => {
@@ -201,8 +202,8 @@ export const MapsLink: React.FC<MapsLinkProps> = ({ query, children, className, 
         e.stopPropagation();
         openMaps(q);
       }}
-      aria-label={tr('Open {place} in Maps', { place: q })}
-      title={tr('Open {place} in Maps', { place: q })}
+      aria-label={tr('Directions to {place}', { place: q })}
+      title={tr('Directions to {place}', { place: q })}
       className={cn(
         'group inline-flex items-center gap-1.5 min-w-0 max-w-full text-left active:opacity-70',
         className,
@@ -212,7 +213,7 @@ export const MapsLink: React.FC<MapsLinkProps> = ({ query, children, className, 
       <span className="truncate underline decoration-dotted decoration-1 underline-offset-[3px]">{children}</span>
       {cue && (
         <span className="inline-flex items-center gap-0.5 shrink-0 px-1.5 h-[18px] rounded-full border border-current/40 bw-label-xs opacity-80">
-          {tr('MAP')}
+          {tr('Directions')}
           <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
         </span>
       )}

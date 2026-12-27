@@ -778,7 +778,7 @@ const music: AreaText = {
           items: [
             "Abra uma música com partes de voz, na página dela ou no Live.",
             "**Minha parte**, acima da letra, está ligado: as suas linhas ficam bem visíveis e as outras um pouco esmaecidas.",
-            "Na primeira vez, uma dica diz “As linhas que você não canta ficam esmaecidas. Toque em Todos para ver todas.” Toque em **Entendi**.",
+            "Na primeira vez, uma dica diz “As linhas que você não canta ficam esmaecidas. Toque em Todos para ver todas.” Toque em **Fechar**.",
             "Para ver todas as linhas iguais, toque em **Todos**. Toque em **Minha parte** para esmaecer as outras de novo.",
           ],
         },
@@ -1034,7 +1034,7 @@ const music: AreaText = {
           title: "Adicionar uma nota",
           items: [
             "Abra a página da música ou o Live. Segure uma linha, ou um compasso da grade, por meio segundo e toque em **Nota para mim**.",
-            "Ou toque em **Adicionar nota**: fica em **Meus ajustes**, no menu da música (no Live o botão é **Nota**). **Minhas notas** ligam sozinhas; na primeira vez uma folha explica o que são: toque em **Entendi**.",
+            "Ou toque em **Adicionar nota**: fica em **Meus ajustes**, no menu da música (no Live o botão é **Nota**). **Minhas notas** ligam sozinhas; na primeira vez uma folha explica o que são: toque em **Continuar**.",
             "Uma barra embaixo da tela diz **Toque na linha onde você quer a nota**: toque na linha que você quer, ou em **Música inteira** para uma nota na música toda. **Cancelar** sai.",
             "Enquanto você conduz uma música no Live, segurar uma linha pergunta se quer mover a banda: toque em **Opções** e depois em **Nota**.",
             "O mesmo menu copia a letra: **Copiar a linha** ou **Copiar toda a letra** (com Minhas notas ativadas, segurar uma linha abre este menu em vez de selecionar o texto).",
@@ -1713,7 +1713,7 @@ const music: AreaText = {
             "Qualquer nota sobre uma música pode dizer **Onde na música**: uma seção e, se você quiser, uma das linhas dela (**Linha (opcional)**).",
             "No Live, você também pode segurar uma linha da letra e tocar em **Nota para a banda**: a nota já abre nessa música, seção e linha. Enquanto você conduz uma música, segurar uma linha pergunta se é para mover a banda: toque em **Notas** e depois em **Nova nota**.",
             "Admins escrevem para a banda toda ou para qualquer membro; membros, para a banda ou para si mesmos. A banda toda lê todas as notas.",
-            "Quem recebe a nota toca em **Praticado** depois de trabalhar nela; um admin toca em **OK** quando a banda já tem (o autor também, numa nota para membros).",
+            "Quem recebe a nota toca em **Praticado** depois de trabalhar nela; um admin toca em **Feito** quando a banda já tem (o autor também, numa nota para membros).",
             "**Editar** abre a nota; **Excluir** a remove para a banda com **Nota excluída** e **Desfazer** por 10 segundos. Fechá-la com alterações pergunta antes “Salvar as alterações?”.",
             "A página do ensaio lista as notas em **NOTAS DO ENSAIO**, por música. As notas chegam na hora aos outros celulares no Live; sem internet ficam no celular e vão quando a conexão voltar. Num celular de duas telas dobrado como notebook, a tela no chão tem um bloco de notas: **Marcar**, um preset com um toque, ou **Escrever…**.",
           ],
@@ -1722,10 +1722,10 @@ const music: AreaText = {
           type: "list",
           title: "Para praticar, e o próximo ensaio",
           items: [
-            "Na tela Início, a lista Sua vez traz cada música com notas em aberto para você ou para a banda (**Para praticar: …**), do ensaio mais recente para o mais antigo; o botão dela abre a página da música. **Para praticar** · **Ver tudo**, abaixo da lista, abre a página **Para praticar** (também pelo Repertório e pela página da música), onde você toca em **Praticado** numa nota para você. Num celular de duas telas dobrado como notebook, as músicas ficam em **Sua vez**, na mesa.",
+            "Na tela Início, a lista Sua vez traz cada música com notas em aberto para você ou para a banda (**Para praticar**), do ensaio mais recente para o mais antigo; o botão dela abre a página da música. **Para praticar** · **Ver tudo**, abaixo da lista, abre a página **Para praticar** (também pelo Repertório e pela página da música), onde você toca em **Praticado** numa nota para você. Num celular de duas telas dobrado como notebook, as músicas ficam em **Sua vez**, na mesa.",
             "Na página **Para praticar**, toque no olho riscado de uma música para **Ocultar do Início**. Ela fica esperando em **Oculto**; **Mostrar no Início** a traz de volta. Só você vê isso, em todos os seus dispositivos, e uma nota nova na música volta a mostrá-la na tela Início.",
             "A página da música mostra **Dos ensaios** acima da música, embaixo da nota da banda. Uma nota de **Andamento** ou **Tom** que indica o valor (por exemplo “Andamento: 96” ou “Tom: Bb”) ganha um botão: para os admins **Definir na música: …** (diz **Salva: …** e a música mostra o novo valor na hora), para os membros **Sugerir à banda**.",
-            "A página do próximo ensaio mostra **DA ÚLTIMA VEZ**: as notas em aberto de ensaios anteriores sobre as músicas dele. Os admins tocam em **OK** quando a banda já tem. No Live, um selo em cada música abre as notas dela da última vez.",
+            "Na página do próximo ensaio, as notas em aberto de ensaios anteriores ficam logo abaixo da música delas. Os admins tocam em **Feito** quando a banda já tem, e a nota se fecha para todos. No Live, um selo na música abre as mesmas notas, em **Da última vez**.",
             "Quando um admin cria um ensaio, **Das notas de ensaio em aberto** oferece as músicas com notas em aberto: um toque em cada uma para adicioná-la. Uma nova enquete de ensaio já vem com elas escolhidas; tire as que você não precisa.",
             "Quando um ensaio termina, quem tem músicas para praticar recebe um único push com elas (“Para praticar: …”), no próprio idioma; quem encerrou o ensaio vê o resumo. **Notificações push**, em **Banda** › **Notificações**, desliga esse aviso.",
           ],
@@ -1779,7 +1779,7 @@ const music: AreaText = {
           type: "table",
           head: ["Status na setlist", "Significado"],
           rows: [
-            ["**Live**", "Você está conduzindo (**A banda segue você**): pela internet ou, sem internet, por Bluetooth (apps de celular e tablet)."],
+            ["**Live**", "Você está conduzindo: pela internet ou, sem internet, por Bluetooth (apps de celular e tablet)."],
             ["**Offline**", "Sem internet e sem Bluetooth: nada chega à banda neste momento."],
             ["**Salvando…**, **Salvo**, **Não salvo**", "Depois de arrastar: a nova ordem é salva logo depois do seu último movimento. **Salvo** aparece por um instante e depois o status volta."],
           ],

@@ -27,8 +27,8 @@ const basics: AreaModule = {
       keywords: ["sign up", "register", "new account", "get started", "welcome"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "The welcome screen is the first thing you see. It has three ways in: **Get started** (a new account), **Sign in** (an account you already have) and **Join my band (invite or email)** (a band asked you to join)." },
-        { type: "shot", id: "basics-welcome", caption: "The welcome screen: Get started, Sign in and Join my band (invite or email)." },
+        { type: "p", text: "The welcome screen is the first thing you see. It has three ways in: **Get started** (a new account), **Sign in** (an account you already have) and **Join a band** (a band asked you to join)." },
+        { type: "shot", id: "basics-welcome", caption: "The welcome screen: Get started, Sign in and Join a band." },
         {
           type: "steps",
           items: [
@@ -320,7 +320,7 @@ const basics: AreaModule = {
           head: ["", "Solo schedule", "In a band"],
           rows: [
             ["Home", "Your personal gigs, no band quick actions", "Band cards, Your turn, quick actions"],
-            ["Create menu", "**Add personal gig**", "Admin: **New gig**, **New rehearsal**, **New quote**, **Add personal gig**. Member: **Add personal gig**, **Propose rehearsal**"],
+            ["Create menu", "**New personal gig**", "Admin: **New gig**, **New rehearsal**, **New quote**, **New personal gig**. Member: **New personal gig**, **Propose rehearsal**"],
             ["Last tab", "**My calendar** with the tag **Solo schedule**", "Your band, its members and assets"],
             ["Chat tab", "Only while you still have a chat (there is no band to chat with)", "Band and private chats"],
           ],
@@ -341,16 +341,16 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the invite link in the email your band admin sent. Or, on the welcome screen, tap **Join my band (invite or email)**, paste it into **Invite code or link** and tap **Join**.",
+            "Open the invite link in the email your band admin sent. Or, on the welcome screen, tap **Join a band**, paste it into **Invite code or link** and tap **Join**.",
             "Wait for **Checking invite code…**. The invite shows **You're invited**, the band, its members and gigs this year, and who invited you and as what role.",
             "Tap **Accept**. To refuse it, tap **Decline invitation**.",
-            "On **Join band**, sign up with Google, Apple or your email and a password. If the address already has an account, type its password: the app signs you in.",
+            "On **Join a band**, sign up with Google, Apple or your email and a password. If the address already has an account, type its password: the app signs you in.",
             "On **Tell us about you**, check your name (tap **Change** to edit it) and pick your instruments, then tap **Continue**.",
             "On **You’re joining**, tap **Join** followed by the band's name. The app opens on the band.",
           ],
         },
         { type: "note", tone: "tip", text: "Use the address the invite was sent to. Signed in with another address (Apple's Hide My Email, for example)? From the invite link, ask to join with the address you use: the band's admins get a **Join request**, you see **Waiting for an admin to approve**, and you are in once one of them taps **Approve**. Or sign out and use the invited address." },
-        { type: "p", text: "Signed up without the link? On **How do you start?**, tap **I have an invite**. Paste the code or link into **Invite code or link** and tap **Join band**. No invite yet: tap **Ask my bandleader** to send them your email, then **Check again** once they have invited you." },
+        { type: "p", text: "Signed up without the link? On **How do you start?**, tap **I have an invite**. Paste the code or link into **Invite code or link** and tap **Join**. No invite yet: tap **Ask my bandleader** to send them your email, then **Check again** once they have invited you." },
         { type: "note", tone: "tip", text: "You are in the band as soon as your account is ready. If you close the app before the last screen, the band is already there when you open it again." },
         { type: "p", text: "If joining fails (an expired invite, no connection), the app stays on the last screen and says why. The button becomes **Try again**." },
         { type: "p", text: "Admins can share an invite code instead of an email: on **Members**, the invite shows **Copy code** and **Share invite**. The person installs BandWith, signs up and pastes the code." },
@@ -368,10 +368,10 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "On the welcome screen, tap **Join my band (invite or email)**, then **No code? Find my invite by email**.",
+            "On the welcome screen, tap **Join a band**, then **No code? Find my invite by email**.",
             "On **Find your invite**, type the **Email** where the invitation was sent and tap **Find invite**.",
             "If the app shows **Invite found**, tap **Create account**, or **I already have an account** to sign in. Use that same address.",
-            "Once you are in, the invite shows the band: tap **Join band** ([[accept-a-band-invite]]).",
+            "Once you are in, the invite shows the band: tap **Join** ([[accept-a-band-invite]]).",
           ],
         },
         { type: "note", tone: "privacy", text: "Anyone can type an address here, so the lookup only says whether an invite is waiting. Which band sent it appears only after you sign in with that address." },
@@ -401,7 +401,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Tap **Join band**. The app shows **You joined** with the band's name and switches to it.",
+            "Tap **Join**. The app shows **You joined** with the band's name and switches to it.",
             "Or tap **Decline**, then **Decline invite** (**Keep the invite** goes back). The admin who invited you is told. To join later you need a new invite.",
             "Or tap the close button (**Decide later**). The card comes back the next time the app starts.",
           ],
@@ -426,7 +426,7 @@ const basics: AreaModule = {
             "In **Your bands**, tap the band. The active one is marked **Active**; each row shows your role and the number of members.",
           ],
         },
-        { type: "p", text: "On the **Band** page (the last tab), **Switch band** under the band's name does the same. Got an invite code from another band? In **Switch band**, tap **Join with a code**, paste the code or the invite link and tap **Join**." },
+        { type: "p", text: "On the **Band** page (the last tab), **Switch band** under the band's name does the same. Got an invite code from another band? In **Switch band**, tap **Join a band**, paste the code or the invite link and tap **Join**." },
         {
           type: "steps",
           title: "Create another band",
@@ -498,8 +498,8 @@ const basics: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Create** offers **New gig**, **New rehearsal** (or ask the band which day), **New quote** and **Add personal gig**." },
-            { role: "member", text: "**Create** offers **Add personal gig** and **Propose rehearsal** (suggest a date or topic to the band admin)." },
+            { role: "admin", text: "**Create** offers **New gig**, **New rehearsal** (or ask the band which day), **New quote** and **New personal gig**." },
+            { role: "member", text: "**Create** offers **New personal gig** and **Propose rehearsal** (suggest a date or topic to the band admin)." },
           ],
         },
         { type: "p", text: "The header at the top of Home shows your role, the band name and, for everyone in a band, **Switch band**. On the right are the bell (**Notifications**, with the unread count) and your photo or initials, which also opens the **Band** page. The Calendar header has **Search events**; the Chat header has **New chat**." },
@@ -543,7 +543,7 @@ const basics: AreaModule = {
           head: ["Line", "Who sees it", "What you tap"],
           rows: [
             ["**Accepted, no gig yet**, **Accepted, gig not confirmed**", "Admins, when a client accepts a quote, until its gig is confirmed", "**Create gig** or **Confirm gig** opens the quote"],
-            ["**Date confirmed**", "Members not on its lineup, when a quote's gig is confirmed: the band, the day, the time and the place", "**Got it** takes the line away, on all your devices"],
+            ["**Date confirmed**", "Members not on its lineup, when a quote's gig is confirmed: the band, the day, the time and the place", "**Close** takes the line away, on all your devices"],
             ["**Are you in?**", "Everyone on the line-up who hasn't answered yet", "**I'm in** or **I can't**. A tap on the words only opens the details. A residency has **Answer**, which opens its nights first"],
             ["**Possible gig**", "Musicians asked to keep a date free who haven't answered", "**I'm free** or **I can't**"],
             ["**Payouts due**", "Admins, once the client has paid in full", "**Mark as sent** opens the gig's fee and payouts"],
@@ -558,7 +558,7 @@ const basics: AreaModule = {
             ["**{name} hasn't answered**", "Admins, for band events in the next 14 days", "**Open** opens the event"],
             ["Any other quote under **Your turn** in Quotes: a question, a change the client was not told about, a gig on another date or time, a quote that expired, a link turned off, a balance to ask for", "Admins, with the same words and the same button as in Quotes ([[quotes-overview]])", "Opens the quote"],
             ["**Sent, not opened yet**, **Opened, no answer yet**", "Admins, when a client has been quiet for 3 days", "**Remind** opens the quote"],
-            ["**To practice: …**", "Everyone with open rehearsal notes", "**Open** opens the song's page"],
+            ["**To practice**", "Everyone with open rehearsal notes", "**Open** opens the song's page"],
           ],
         },
         {
@@ -592,7 +592,7 @@ const basics: AreaModule = {
             { devices: ["tablet"], text: "When Home has the window to itself (a tablet in portrait, for example), it has two columns: **Your turn** and **Coming up** on the left, **Next up** and **Numbers** on the right, and **Your turn** shows every line. Where the window has two panes (a tablet on its side, a computer), Home keeps one column and the right side is about the next date: its times in order, its address, and for admins **Lineup** (who can’t be there, who hasn’t answered) and **Still missing**; members see **For you**, with their answer, their fee and the songs to practice. Below come **What changed** in the last 7 days and **Numbers**. What you tap opens there; close it and the next date is back." },
             { devices: ["duoBook", "duoLand"], text: "With two pages, Home keeps one column on the left page and the right page is about the next date, as on a wide tablet: its times, who is in, what is still missing, what changed and the numbers. When the open display counts as one page, Home has the two columns." },
             { devices: ["duoClosed"], text: "Closed, Home is the same as on a phone: one column and the first 5 lines of **Your turn**." },
-            { devices: ["duoLaptop"], text: "Home becomes the Band desk: the next gig as a poster on the upper half (or the next rehearsal when no gig is confirmed), and on the lower half the same **Your turn** list as Home (with its buttons, such as **Confirm** or **Got it**) plus the create buttons. Members get **Personal gig** and **Propose**. Admins also find **View Analytics** there." },
+            { devices: ["duoLaptop"], text: "Home becomes the Band desk: the next gig as a poster on the upper half (or the next rehearsal when no gig is confirmed), and on the lower half the same **Your turn** list as Home (with its buttons, such as **Confirm** or **Close**) plus the create buttons. Members get **Personal gig** and **Propose**. Admins also find **View Analytics** there." },
           ],
         },
       ],
@@ -714,12 +714,12 @@ const basics: AreaModule = {
         { type: "p", text: "A notification from another band asks whether to switch band first ([[several-bands]])." },
         {
           type: "list",
-          title: "Money news gets a card of its own (admins)",
+          title: "An accepted quote gets a card of its own (admins)",
           items: [
-            "When a client accepts a quote, or another admin records a payment, admins see a lime card the next time they open the app: **QUOTE ACCEPTED** or **PAYMENT RECEIVED**, what happened (for example “Emma Parker accepted the quote”), the amount, the gig and the quote number.",
-            "Tap **Open the quote** (**Open finance** for a payment) to go straight there, or **Later** to close the card and leave the notification in the inbox.",
+            "When a client accepts a quote, admins see a lime card the next time they open the app: **QUOTE ACCEPTED**, what happened (for example “Emma Parker accepted the quote”), the amount, the gig and the quote number.",
+            "Tap **Open the quote** to go straight there, or **Later** to close the card and leave the notification in the inbox.",
             "Several at once share one card, **While you were away**: tap a line to open it. Beyond four, the card says how many more are in your inbox.",
-            "Each card shows once per person on each device, and not at all once you have read the notification in the inbox. Smaller news, such as the client opening the quote or sending a message, stays in the inbox only.",
+            "Each card shows once per person on each device, and not at all once you have read the notification in the inbox. Other news, such as the client opening the quote or sending a message, or another admin recording a payment, stays in the inbox only.",
           ],
         },
         {
@@ -1406,8 +1406,8 @@ const basics: AreaModule = {
     { q: "I signed up but can't sign in.", a: "A new account may need its address confirmed first. On **Check your email**, type the 6-digit code from the email; or open the link in that email on the device where you created the account, then sign in. See [[confirm-your-email]]." },
     { q: "Face ID (or fingerprint) stopped working.", a: "Sign in with your password once to turn quick sign-in back on. This happens after a password change or when the saved sign-in expires. See [[quick-sign-in]]." },
     { q: "Why does the app ask for Face ID every time it starts?", a: "That is app lock. In the phone and tablet apps it asks when the app starts after being closed. Turn it off in **Band › Privacy & account › App lock**. See [[app-lock]]." },
-    { q: "How do I join my band?", a: "Open the invite link from the email your band admin sent, or tap **Join my band (invite or email)** on the welcome screen and paste it. See [[join-with-an-invite]]." },
-    { q: "I don't have an invite code.", a: "Tap **Join my band (invite or email)**, then **No code? Find my invite by email**. Then create your account or sign in with the address the invite was sent to: the invite appears there. See [[find-my-invite-by-email]]." },
+    { q: "How do I join my band?", a: "Open the invite link from the email your band admin sent, or tap **Join a band** on the welcome screen and paste it. See [[join-with-an-invite]]." },
+    { q: "I don't have an invite code.", a: "Tap **Join a band**, then **No code? Find my invite by email**. Then create your account or sign in with the address the invite was sent to: the invite appears there. See [[find-my-invite-by-email]]." },
     { q: "My invite is not found, or it has expired.", a: "Check your spam folder and the address you typed. If it still isn't there, ask your band admin to send it again." },
     { q: "I opened the invite but it says it is for another address.", a: "You are signed in with a different account. Tap **Sign out**, then open the invite again and sign in or sign up with the address it was sent to. See [[accept-a-band-invite]]." },
     { q: "How do I switch between my bands?", a: "On Home, tap **Switch band** under the band name and pick the band. Members who are in one band only don't have the button. See [[several-bands]]." },

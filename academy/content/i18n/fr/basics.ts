@@ -20,8 +20,8 @@ const basics: AreaText = {
       keywords: ["inscription", "s’inscrire", "nouveau compte", "créer un compte", "commencer", "accueil"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "L’écran d’accueil est la première chose que tu vois. Il propose trois entrées : **Commencer** (un nouveau compte), **Se connecter** (un compte que tu as déjà) et **Rejoindre mon groupe (invitation ou e-mail)** (un groupe t’a invité à le rejoindre)." },
-        { type: "shot", id: "basics-welcome", caption: "L’écran d’accueil : Commencer, Se connecter et Rejoindre mon groupe (invitation ou e-mail)." },
+        { type: "p", text: "L’écran d’accueil est la première chose que tu vois. Il propose trois entrées : **Commencer** (un nouveau compte), **Se connecter** (un compte que tu as déjà) et **Rejoins un groupe** (un groupe t’a invité à le rejoindre)." },
+        { type: "shot", id: "basics-welcome", caption: "L’écran d’accueil : Commencer, Se connecter et Rejoins un groupe." },
         {
           type: "steps",
           items: [
@@ -313,7 +313,7 @@ const basics: AreaText = {
           head: ["Écran", "Agenda solo", "Dans un groupe"],
           rows: [
             ["Accueil", "Tes concerts perso, sans raccourcis de groupe", "Cartes du groupe, À toi, raccourcis"],
-            ["Menu Créer", "**Ajouter un concert perso**", "Admin : **Nouveau concert**, **Répétition**, **Nouveau devis**, **Ajouter un concert perso**. Membre : **Ajouter un concert perso**, **Proposer une répétition**"],
+            ["Menu Créer", "**Nouveau concert perso**", "Admin : **Nouveau concert**, **Nouvelle répétition**, **Nouveau devis**, **Nouveau concert perso**. Membre : **Nouveau concert perso**, **Proposer une répétition**"],
             ["Dernier onglet", "**Mon calendrier** avec l’étiquette **Agenda solo**", "Ton groupe, ses membres et ses ressources"],
             ["Onglet Chat", "Seulement s’il te reste une discussion (il n’y a pas de groupe avec qui discuter)", "Discussions du groupe et privées"],
           ],
@@ -334,10 +334,10 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le lien d’invitation dans l’e-mail envoyé par l’admin de ton groupe. Ou, sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, colle-le dans **Code ou lien d’invitation** et touche **Rejoindre**.",
+            "Ouvre le lien d’invitation dans l’e-mail envoyé par l’admin de ton groupe. Ou, sur l’écran d’accueil, touche **Rejoins un groupe**, colle-le dans **Code ou lien d’invitation** et touche **Rejoindre**.",
             "Attends **Vérification du code…**. L’invitation affiche **Tu es invité**, le groupe, ses membres et ses concerts de l’année, ainsi que qui t’a invité et avec quel rôle.",
             "Touche **Accepter**. Pour refuser, touche **Refuser l’invitation**.",
-            "Sur **Rejoindre**, inscris-toi avec Google, Apple ou ton e-mail et un mot de passe. Si l’adresse a déjà un compte, saisis son mot de passe : l’app te connecte.",
+            "Sur **Rejoins un groupe**, inscris-toi avec Google, Apple ou ton e-mail et un mot de passe. Si l’adresse a déjà un compte, saisis son mot de passe : l’app te connecte.",
             "Sur **Parle-nous de toi**, vérifie ton nom (touche **Changer** pour le modifier) et choisis tes instruments, puis touche **Continuer**.",
             "Sur **Tu rejoins**, touche **Rejoindre** suivi du nom du groupe. L’app s’ouvre sur le groupe.",
           ],
@@ -361,7 +361,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, puis **Pas de code ? Chercher par e-mail**.",
+            "Sur l’écran d’accueil, touche **Rejoins un groupe**, puis **Pas de code ? Chercher par e-mail**.",
             "Sur **Trouve ton invitation**, saisis l’**E-mail** auquel l’invitation a été envoyée et touche **Trouver l’invitation**.",
             "Si l’app affiche **Invitation trouvée**, touche **Créer un compte**, ou **J’ai déjà un compte** pour te connecter. Utilise cette même adresse.",
             "Une fois connecté, l’invitation montre le groupe : touche **Rejoindre** ([[accept-a-band-invite]]).",
@@ -419,7 +419,7 @@ const basics: AreaText = {
             "Dans **Tes groupes**, touche le groupe. Le groupe actif est marqué **Actif** ; chaque ligne montre ton rôle et le nombre de membres.",
           ],
         },
-        { type: "p", text: "Dans la page **Groupe** (le dernier onglet), **Changer de groupe** sous le nom du groupe fait la même chose. Tu as un code d’invitation d’un autre groupe ? Dans **Changer de groupe**, touche **Rejoindre avec un code**, colle le code ou le lien et touche **Rejoindre**." },
+        { type: "p", text: "Dans la page **Groupe** (le dernier onglet), **Changer de groupe** sous le nom du groupe fait la même chose. Tu as un code d’invitation d’un autre groupe ? Dans **Changer de groupe**, touche **Rejoins un groupe**, colle le code ou le lien et touche **Rejoindre**." },
         {
           type: "steps",
           title: "Créer un autre groupe",
@@ -491,8 +491,8 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Créer** propose **Nouveau concert**, **Répétition** (ou demande au groupe quel jour), **Nouveau devis** et **Ajouter un concert perso**." },
-            { role: "member", text: "**Créer** propose **Ajouter un concert perso** et **Proposer une répétition** (suggérer une date ou un sujet à l’admin du groupe)." },
+            { role: "admin", text: "**Créer** propose **Nouveau concert**, **Nouvelle répétition** (ou demande au groupe quel jour), **Nouveau devis** et **Nouveau concert perso**." },
+            { role: "member", text: "**Créer** propose **Nouveau concert perso** et **Proposer une répétition** (suggérer une date ou un sujet à l’admin du groupe)." },
           ],
         },
         { type: "p", text: "L’en-tête de l’accueil montre ton rôle, le nom du groupe et, pour tous ceux qui font partie d’un groupe, **Changer de groupe**. À droite se trouvent la cloche (**Notifications**, avec le nombre de non lues) et ta photo ou tes initiales, qui ouvrent aussi la page **Groupe**. L’en-tête du calendrier a **Rechercher des événements** ; celui du chat a **Nouvelle discussion**." },
@@ -536,7 +536,7 @@ const basics: AreaText = {
           head: ["Ligne", "Qui la voit", "Ce que tu touches"],
           rows: [
             ["**Accepté, pas encore de concert**, **Accepté, concert pas confirmé**", "Les admins, quand un client accepte un devis, jusqu’à ce que le concert soit confirmé", "**Créer le concert** ou **Confirmer le concert** ouvre le devis"],
-            ["**Date confirmée**", "Les membres hors de sa formation, quand le concert d’un devis est confirmé : le groupe, le jour, l’heure et le lieu", "**Compris** retire la ligne, sur tous tes appareils"],
+            ["**Date confirmée**", "Les membres hors de sa formation, quand le concert d’un devis est confirmé : le groupe, le jour, l’heure et le lieu", "**Fermer** retire la ligne, sur tous tes appareils"],
             ["**Tu viens ?**", "Les musiciens prévus qui n’ont pas encore répondu", "**Je viens** ou **Je ne peux pas**. Toucher les mots ouvre seulement les détails. Une résidence a **Répondre**, qui ouvre d’abord ses soirées"],
             ["**Concert possible**", "Les musiciens à qui on a demandé de garder une date libre et qui n’ont pas répondu", "**Je suis libre** ou **Je ne peux pas**"],
             ["**Paiements à faire**", "Les admins, une fois que le client a tout payé", "**Marquer comme envoyé** ouvre le cachet et les paiements du concert"],
@@ -551,7 +551,7 @@ const basics: AreaText = {
             ["**{name} n’a pas répondu**", "Admins, pour les événements du groupe des 14 prochains jours", "**Ouvrir** ouvre l’événement"],
             ["Tout autre devis sous **À toi** dans Devis : une question, un changement que le client ignore, un concert à une autre date ou heure, un devis expiré, un lien désactivé, un solde à demander", "Admins, avec les mêmes mots et le même bouton que dans Devis ([[quotes-overview]])", "Ouvre le devis"],
             ["**Envoyé, pas encore ouvert**, **Ouvert, pas encore de réponse**", "Admins, quand un client ne dit rien depuis 3 jours", "**Relancer** ouvre le devis"],
-            ["**À travailler : …**", "Toute personne avec des notes de répétition ouvertes", "**Ouvrir** ouvre la page du morceau"],
+            ["**À travailler**", "Toute personne avec des notes de répétition ouvertes", "**Ouvrir** ouvre la page du morceau"],
           ],
         },
         {
@@ -585,7 +585,7 @@ const basics: AreaText = {
             { devices: ["tablet"], text: "Quand l’accueil a la fenêtre pour lui seul (sur une tablette en portrait, par exemple), il a deux colonnes : **À toi** et **À venir** à gauche, **À suivre** et **Chiffres** à droite, et **À toi** affiche toutes les lignes. Quand la fenêtre a deux volets (une tablette en paysage, un ordinateur), l’accueil reste sur une colonne et le côté droit est consacré à la prochaine date : ses horaires dans l’ordre, son adresse et, pour les admins, **Formation** (qui ne peut pas venir, qui n’a pas répondu) et **Il manque encore** ; les membres voient **Pour toi**, avec leur réponse, leur cachet et les morceaux à travailler. En dessous, **Ce qui a changé** ces 7 derniers jours et **Chiffres**. Ce que tu touches s’ouvre là ; quand tu le fermes, la prochaine date revient." },
             { devices: ["duoBook", "duoLand"], text: "Avec deux pages, l’accueil reste sur une colonne sur la page de gauche et la page de droite est consacrée à la prochaine date, comme sur une tablette large : ses horaires, qui est là, ce qu’il manque encore, ce qui a changé et les chiffres. Quand l’écran ouvert compte pour une seule page, l’accueil a les deux colonnes." },
             { devices: ["duoClosed"], text: "Fermé, l’accueil est le même que sur un téléphone : une colonne et les 5 premières lignes de **À toi**." },
-            { devices: ["duoLaptop"], text: "L’accueil devient le bureau du groupe : le prochain concert en affiche sur la moitié haute (ou la prochaine répétition quand aucun concert n’est confirmé) et, sur la moitié basse, la même liste **À toi** que sur l’accueil (avec ses boutons, comme **Confirmer** ou **Compris**) plus les boutons de création. Les membres ont **Concert perso** et **Proposer**. Les admins y trouvent aussi **Voir les stats**." },
+            { devices: ["duoLaptop"], text: "L’accueil devient le bureau du groupe : le prochain concert en affiche sur la moitié haute (ou la prochaine répétition quand aucun concert n’est confirmé) et, sur la moitié basse, la même liste **À toi** que sur l’accueil (avec ses boutons, comme **Confirmer** ou **Fermer**) plus les boutons de création. Les membres ont **Concert perso** et **Proposer**. Les admins y trouvent aussi **Voir les stats**." },
           ],
         },
       ],
@@ -707,12 +707,12 @@ const basics: AreaText = {
         { type: "p", text: "Une notification d’un autre groupe demande d’abord s’il faut changer de groupe ([[several-bands]])." },
         {
           type: "list",
-          title: "Les nouvelles d’argent ont leur propre carte (admins)",
+          title: "Un devis accepté a sa propre carte (admins)",
           items: [
-            "Quand un client accepte un devis, ou qu’un autre admin enregistre un paiement, les admins voient une carte vert citron à la prochaine ouverture de l’app : **DEVIS ACCEPTÉ** ou **PAIEMENT REÇU**, ce qui s’est passé (par exemple « Emma Parker a accepté le devis »), le montant, le concert et le numéro du devis.",
-            "Touche **Ouvrir le devis** (**Ouvrir les finances** pour un paiement) pour y aller directement, ou **Plus tard** pour fermer la carte et laisser la notification dans les alertes.",
+            "Quand un client accepte un devis, les admins voient une carte vert citron à la prochaine ouverture de l’app : **DEVIS ACCEPTÉ**, ce qui s’est passé (par exemple « Emma Parker a accepté le devis »), le montant, le concert et le numéro du devis.",
+            "Touche **Ouvrir le devis** pour y aller directement, ou **Plus tard** pour fermer la carte et laisser la notification dans les alertes.",
             "S’il y en a plusieurs, elles partagent une seule carte, **Pendant ton absence** : touche une ligne pour l’ouvrir. Au-delà de quatre, la carte indique combien d’autres t’attendent dans les alertes.",
-            "Chaque carte s’affiche une seule fois par personne sur chaque appareil, et pas du tout si tu as déjà lu la notification dans les alertes. Les nouvelles mineures, comme le client qui ouvre le devis ou envoie un message, restent uniquement dans les alertes.",
+            "Chaque carte s’affiche une seule fois par personne sur chaque appareil, et pas du tout si tu as déjà lu la notification dans les alertes. Les autres nouvelles, comme le client qui ouvre le devis ou envoie un message, ou un autre admin qui enregistre un paiement, restent uniquement dans les alertes.",
           ],
         },
         {
@@ -1399,8 +1399,8 @@ const basics: AreaText = {
     { q: "Je me suis inscrit mais je n’arrive pas à me connecter.", a: "Un nouveau compte peut devoir confirmer son adresse d’abord. Sur **Consulte tes e-mails**, saisis le code à 6 chiffres reçu par e-mail ; ou ouvre le lien de cet e-mail sur l’appareil où tu as créé le compte, puis connecte-toi. Voir [[confirm-your-email]]." },
     { q: "Face ID (ou l’empreinte) ne marche plus.", a: "Connecte-toi une fois avec ton mot de passe pour réactiver la connexion rapide. Cela arrive après un changement de mot de passe ou quand la connexion enregistrée expire. Voir [[quick-sign-in]]." },
     { q: "Pourquoi l’app demande-t-elle Face ID à chaque démarrage ?", a: "C’est le verrouillage de l’app. Dans les apps pour téléphone et tablette, il se déclenche quand l’app démarre après avoir été fermée. Désactive-le dans **Groupe › Confidentialité et compte › Verrouillage de l’app**. Voir [[app-lock]]." },
-    { q: "Comment rejoindre mon groupe ?", a: "Ouvre le lien d’invitation de l’e-mail envoyé par l’admin de ton groupe, ou touche **Rejoindre mon groupe (invitation ou e-mail)** sur l’écran d’accueil et colle le code. Voir [[join-with-an-invite]]." },
-    { q: "Je n’ai pas de code d’invitation.", a: "Touche **Rejoindre mon groupe (invitation ou e-mail)**, puis **Pas de code ? Chercher par e-mail**. Crée ensuite ton compte ou connecte-toi avec l’adresse à laquelle l’invitation a été envoyée : l’invitation y apparaît. Voir [[find-my-invite-by-email]]." },
+    { q: "Comment rejoindre mon groupe ?", a: "Ouvre le lien d’invitation de l’e-mail envoyé par l’admin de ton groupe, ou touche **Rejoins un groupe** sur l’écran d’accueil et colle le code. Voir [[join-with-an-invite]]." },
+    { q: "Je n’ai pas de code d’invitation.", a: "Touche **Rejoins un groupe**, puis **Pas de code ? Chercher par e-mail**. Crée ensuite ton compte ou connecte-toi avec l’adresse à laquelle l’invitation a été envoyée : l’invitation y apparaît. Voir [[find-my-invite-by-email]]." },
     { q: "Mon invitation est introuvable, ou elle a expiré.", a: "Regarde dans tes spams et vérifie l’adresse saisie. Si elle n’y est toujours pas, demande à l’admin de ton groupe de la renvoyer." },
     { q: "J’ai ouvert l’invitation, mais elle indique qu’elle est pour une autre adresse.", a: "Tu es connecté avec un autre compte. Touche **Se déconnecter**, puis rouvre l’invitation et connecte-toi ou inscris-toi avec l’adresse à laquelle elle a été envoyée. Voir [[accept-a-band-invite]]." },
     { q: "Comment passer d’un groupe à l’autre ?", a: "Sur l’accueil, touche **Changer de groupe** sous le nom du groupe et choisis le groupe. Les membres qui ne sont que dans un groupe n’ont pas le bouton. Voir [[several-bands]]." },

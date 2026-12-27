@@ -125,7 +125,7 @@ const people: AreaModule = {
           title: 'You already use BandWith',
           items: [
             'Open BandWith. A **Band invite** card shows who invited you, the band, its size and your role (**as member** or **as admin**).',
-            'Tap **Join band**. You see “You joined {band}” and the band appears in your band switcher.',
+            'Tap **Join**. You see “You joined {band}” and the band appears in your band switcher.',
             'Or tap **Decline**: the card asks first, then **Decline invite** or **Keep the invite**; whoever invited you is told. To decide later, tap the X (**Decide later**); the card comes back next time.',
           ],
         },
@@ -133,7 +133,7 @@ const people: AreaModule = {
           type: 'steps',
           title: 'You are new to BandWith',
           items: [
-            'Open the invite link from the message or email. Or, on the welcome screen, tap **Join my band (invite or email)**, paste the code or link in **Invite code or link** and tap **Join**.',
+            'Open the invite link from the message or email. Or, on the welcome screen, tap **Join a band**, paste the code or link in **Invite code or link** and tap **Join**.',
             'Check the band card and tap **Accept** (or **Decline invitation**).',
             'Create your account or sign in with the email address the invite was sent to. You are in the band as soon as the account is ready.',
           ],
@@ -513,7 +513,7 @@ const people: AreaModule = {
             'Open the reply link a band sent you and tap **Get BandWith**.',
             'In the app, create an account or sign in. The welcome screen says “{band} calls you as a sub.”',
             'Wait for “Linking your account to the band…”. Then you see “You’re on {band}’s sub list”.',
-            'Tap **OK**. Your requests from that band are listed in **Sub gigs**.',
+            'Tap **Close**. Your requests from that band are listed in **Sub gigs**.',
           ],
         },
         {
@@ -556,7 +556,7 @@ const people: AreaModule = {
             'Date, load-in, soundcheck, show, venue, city, role and **Fee offered**. The address appears after a yes.',
             'To answer: **I\'m in**, **Not sure yet** or **I can\'t**, with an optional message. Later, **Change your answer**.',
             'If the gig changed: **Something changed**, then **Still OK** or **I can\'t anymore**.',
-            'After a yes: **Open in Maps**, **Add to calendar**, **Google Calendar** and **Subscribe to my gigs**.',
+            'After a yes: **Directions**, **Add to calendar**, **Google Calendar** and **Subscribe to my gigs**.',
           ],
         },
         { type: 'p', text: 'Open requests come first; closed ones are under **Past and closed**. Requests show from 30 days ago on. The line at the top lists “Bands that call you as a sub”.' },

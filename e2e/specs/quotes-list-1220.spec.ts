@@ -13,7 +13,7 @@ import { openHub } from '../support/hub';
  * - #126: Duplicate opens the copy at once, valid from today, waiting for its date.
  * - #137: Pricing › Sets & add-ons: tapping a service changes everything, its description too.
  *
- * Demo quotes (src/lib/demo/seed.ts): 40th birthday party (draft, $1,900), Year-end gala
+ * Demo quotes (src/lib/demo/seed.ts): 40th birthday party (draft, $1,900), Spring gala
  * (discussing, $4,700), Hudson Valley Wedding (accepted, $3,200). The spec adds one quote
  * in euros (sent, €1,000), as e2e/support/abroad.ts does for a gig: the demo stays in dollars.
  */
@@ -63,7 +63,7 @@ test('@smoke Quotes: one total per currency, gig dates, search and filters (#150
   await app.check('Quotes: pipeline in dollars and in euros');
 
   // #150: the gig's date and when it was sent.
-  await expect(quoteRow(app, 'Year-end gala').getByTestId('quote-card-dates')).toContainText(/\w{3}\s*\d{1,2}/);
+  await expect(quoteRow(app, 'Spring gala').getByTestId('quote-card-dates')).toContainText(/\w{3}\s*\d{1,2}/);
   // Once the client has written, that is what the row says; the one still waiting says when it was sent.
   await expect(quoteRow(app, 'Festival Lyon')).toContainText(/sent \w{3} \d{1,2}/);
 
@@ -72,14 +72,14 @@ test('@smoke Quotes: one total per currency, gig dates, search and filters (#150
   const search = app.page.getByRole('searchbox', { name: app.t('Search quotes') }).filter({ visible: true }).first();
   await search.fill('parker');
   await expect(list(app).getByText('Hudson Valley Wedding')).toBeVisible();
-  await expect(list(app).getByText('Year-end gala')).toHaveCount(0);
+  await expect(list(app).getByText('Spring gala')).toHaveCount(0);
   await search.fill('');
 
   await app.page.getByRole('tab', { name: new RegExp(`^${escapeRe(app.t('Accepted'))}`) }).filter({ visible: true }).first().click();
   await expect(list(app).getByText('Hudson Valley Wedding')).toBeVisible();
-  await expect(list(app).getByText('Year-end gala')).toHaveCount(0);
+  await expect(list(app).getByText('Spring gala')).toHaveCount(0);
   await app.page.getByRole('tab', { name: new RegExp(`^${escapeRe(app.t('Sent'))}`) }).filter({ visible: true }).first().click();
-  await expect(list(app).getByText('Year-end gala')).toBeVisible();
+  await expect(list(app).getByText('Spring gala')).toBeVisible();
   await expect(list(app).getByText('Festival Lyon').first()).toBeVisible();
   await expect(list(app).getByText('Hudson Valley Wedding')).toHaveCount(0);
   await app.check('Quotes: Sent filter');
@@ -130,7 +130,7 @@ test('Duplicate opens the copy at once, valid from today, waiting for its date (
   await app.check('Duplicate: the copy in the editor');
   const db = await app.readDb();
   expect(db.quotes.length).toBe(before + 1);
-  const copy = db.quotes.find((q) => q.event_name === app.t('{name} (copy)', { name: 'Year-end gala' }))!;
+  const copy = db.quotes.find((q) => q.event_name === app.t('{name} (copy)', { name: 'Spring gala' }))!;
   expect(copy).toBeTruthy();
   expect(copy.status).toBe('draft');
   expect(copy.event_date ?? null).toBeNull();

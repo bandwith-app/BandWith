@@ -239,7 +239,8 @@ export const WhoIsFreeSheet: React.FC<WhoIsFreeSheetProps> = ({ open, onClose, b
                           tabIndex={-1}
                           aria-hidden="true"
                           onClick={() => setPicked((p) => (p === days[i] ? null : days[i]))}
-                          className="w-full cursor-pointer"
+                          // 44 px to touch, up over the last row, which is only to read.
+                          className="relative w-full cursor-pointer after:absolute after:inset-x-0 after:-top-[29px] after:bottom-0 after:content-['']"
                         >
                           {n.free}/{n.total}
                         </button>

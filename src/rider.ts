@@ -7,7 +7,6 @@
 
 import { asStageData, channelLabel, channelNumbers, mixBadge, mixBadgeSide, type PlotItem, type StageData, type StagePlot } from './lib/stagePlot';
 import { placePlotText, type PlotMarkBox, type PlotTextPlaces, type Rect } from './lib/plotText';
-import { crowdedNumbers } from './rider/crowded';
 import { stageSizeIn, unitsFromLocale, type StageUnits } from './lib/stageUnits';
 import { detailOf, inputListCsv } from './lib/inputDetails';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from './lib/showSchedule';
@@ -245,7 +244,6 @@ function placeWords(box: HTMLElement, under: HTMLElement, marks: Map<HTMLElement
       // Its own padding and border are counted apart.
       { width: (badgeRuler.offsetWidth - 10) / RULER.length, height: badgeRuler.offsetHeight - 2 },
     );
-    const crowded = crowdedNumbers(drawn, words.badges);
     const left: string[] = [];
     for (const [el, m] of marks) {
       const from = at.get(el)!;
@@ -255,8 +253,8 @@ function placeWords(box: HTMLElement, under: HTMLElement, marks: Map<HTMLElement
         word.hidden = r === null;
         if (r) word.style.cssText = `left:${r.left - from.left - edge}px;top:${r.top - from.top - edge}px;right:auto;bottom:auto;margin:0;transform:none`;
       };
-      const away = crowded.has(m.it.id);
-      put(m.badge, away ? null : words.badges[m.it.id]);
+      const away = words.badges[m.it.id] === null;
+      put(m.badge, words.badges[m.it.id]);
       put(m.caption, words.captions[m.it.id]);
       const unread = words.captions[m.it.id] === null;
       if (unread || away) left.push([m.name, unread && m.caption?.textContent, away && m.badge?.textContent].filter(Boolean).join(' '));

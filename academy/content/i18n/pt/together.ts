@@ -251,7 +251,7 @@ const together: AreaText = {
           items: [
             "**Você vem?** na barra de baixo, até você responder; depois **Sua resposta**, com **Trocar** ([[answer-a-rehearsal-invite]]).",
             "**Live**, no alto à direita: as músicas com letra, acordes e luz do tempo, com o admin conduzindo ([[stage-mode]]). No dia do ensaio, **Live** é o botão grande de baixo; sem músicas ainda, o admin vê ali **Escolher músicas**.",
-            "O dia, os horários e a duração, juntos. Os admins tocam para mudar. O lugar fica sob o título, com **MAPA**.",
+            "O dia, os horários e a duração, juntos. Os admins tocam para mudar. O lugar fica sob o título, com **Como chegar**.",
             "**Cabine**, sob as músicas (admins): um membro pode tocar o áudio e mover a tela de todos só neste ensaio ([[stage-manager]]).",
             "**Quem vai**, **Notas** e **Tarefas**: a um toque, quem vem e o que respondeu, as notas das músicas e o que preparar.",
             "As músicas do dia. Toque em uma para abrir e praticar; **EDITAR** (admins) ou **SETLIST** abre a lista toda.",
@@ -586,7 +586,7 @@ const together: AreaText = {
           head: ["Fase", "O que significa", "Quem vê"],
           rows: [
             ["Proposta (**Aguarda admin**)", "Um membro pediu um ensaio.", "O membro que propôs e os admins."],
-            ["Enquete (**Enquete · Ativa**)", "Um admin publicou datas para enquete.", "Os membros convidados e os admins."],
+            ["Enquete (**Enquete de ensaio · Ativa**)", "Um admin publicou datas para enquete.", "Os membros convidados e os admins."],
             ["Confirmado (**Ensaio · Confirmado**)", "Uma data foi fixada; o ensaio está no calendário.", "Todos que estão no ensaio."],
             ["Recusada, expirada ou excluída", "Fechada sem ensaio (uma proposta expira depois do dia em **Aberta até**).", "Ninguém: sai das listas."],
           ],

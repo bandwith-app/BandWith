@@ -63,27 +63,9 @@ const longDate = (v?: string | null) => {
 
 // Local development only: /contract.html?t=demo&state=signed|updating shows the page without a database.
 const demo = import.meta.env.DEV && token === 'demo';
-const DEMO: ContractView = {
-  title: 'Year-end gala agreement',
-  status: 'viewed',
-  band_name: 'Velvet Static',
-  client_name: 'Northwind Conferences',
-  event_name: 'Year-End Gala',
-  event_date: '2026-12-12',
-  expires_at: '2026-11-30',
-  content: 'Fee & payment: the fee is $3,600. A $1,080 deposit confirms the date; the balance is due on the night.\nVenue: Glenwood Manor, Tarrytown, NY.',
-  sent_at: '2026-11-20T15:00:00Z',
-  signed_at: null,
-  updated_at: '2026-11-20T15:00:00Z',
-  stage_units: 'imperial',
-};
 
 async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
-  if (import.meta.env.DEV && demo) {
-    const state = params.get('state') ?? '';
-    if (state === 'updating') return { updating: true, title: DEMO.title, band_name: DEMO.band_name } as T;
-    return (state === 'signed' ? { ...DEMO, status: 'signed', signed_at: '2026-11-25T12:00:00Z' } : DEMO) as T;
-  }
+  if (import.meta.env.DEV && demo) return (await import('./contract/demo')).demoContract(params.get('state') ?? '') as T;
   // Review 2 L1: a signed-in band member opening the link sends their session, so the server knows they
   // are the band (their own open never marks the contract Viewed). Anyone else sends none, as the client.
   const bearer = storedAccessToken();

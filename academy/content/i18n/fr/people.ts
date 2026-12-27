@@ -127,7 +127,7 @@ const people: AreaText = {
           type: "steps",
           title: "Tu es nouveau sur BandWith",
           items: [
-            "Ouvre le lien d’invitation reçu par message ou par e-mail. Ou, sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**.",
+            "Ouvre le lien d’invitation reçu par message ou par e-mail. Ou, sur l’écran d’accueil, touche **Rejoins un groupe**, colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**.",
             "Vérifie la carte du groupe et touche **Accepter** (ou **Refuser l’invitation**).",
             "Crée ton compte ou connecte-toi avec l’adresse e-mail à laquelle l’invitation a été envoyée. Tu es dans le groupe dès que le compte est prêt.",
           ],
@@ -507,7 +507,7 @@ const people: AreaText = {
             "Ouvre le lien de réponse qu’un groupe t’a envoyé et touche **Télécharger BandWith**.",
             "Dans l’app, crée un compte ou connecte-toi. L’écran d’accueil indique « {band} t'appelle comme remplaçant. »",
             "Attends « Liaison de ton compte au groupe… ». Tu vois ensuite « Tu es sur la liste des remplaçants de {band} ».",
-            "Touche **OK**. Les demandes de ce groupe sont listées dans **Remplacements**.",
+            "Touche **Fermer**. Les demandes de ce groupe sont listées dans **Remplacements**.",
           ],
         },
         {
@@ -550,7 +550,7 @@ const people: AreaText = {
             "Date, installation, balance, concert, salle, ville, rôle et **Cachet proposé**. L’adresse apparaît après un oui.",
             "Pour répondre : **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message facultatif. Plus tard, **Modifier ta réponse**.",
             "Si le concert a changé : **Quelque chose a changé**, puis **Toujours OK** ou **Je ne peux plus**.",
-            "Après un oui : **Ouvrir dans Plans**, **Ajouter au calendrier**, **Google Agenda** et **M'abonner à mes concerts**.",
+            "Après un oui : **Itinéraire**, **Ajouter au calendrier**, **Google Agenda** et **M'abonner à mes concerts**.",
           ],
         },
         { type: "p", text: "Les demandes en cours passent en premier ; les autres sont sous **Passées et clôturées**. Les demandes s’affichent à partir d’il y a 30 jours. La ligne du haut liste les « Groupes qui t'appellent comme remplaçant »." },

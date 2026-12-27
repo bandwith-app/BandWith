@@ -8,8 +8,8 @@ _The band's client on the public /quote.html page (demo token)_ · source: [clie
 
 ```mermaid
 flowchart LR
-  s0["Year-end gala ⌂<br/><small>Year-end gala</small>"]
-  s1["Year-end gala ⌂<br/><small>Year-end gala</small>"]
+  s0["Spring gala ⌂<br/><small>Spring gala</small>"]
+  s1["Spring gala ⌂<br/><small>Spring gala</small>"]
   s2["Accepted. Thank you! ⌂<br/><small>Accepted. Thank you!</small>"]
   s3["You declined this quote. ⌂<br/><small>You declined this quote.</small>"]
   s4["This quote expired on Novem… ⌂<br/><small>This quote expired on November 11, 2026.</small>"]

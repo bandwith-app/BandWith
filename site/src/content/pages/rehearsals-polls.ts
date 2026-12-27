@@ -58,7 +58,7 @@ export const page: ChannelPage = {
       {
         title: 'Songs to practice',
         tag: 'When it ends',
-        body: 'Each person gets one push with their songs. Home shows To practice, and the next rehearsal opens with FROM LAST TIME.',
+        body: 'Each person gets one push with their songs. Home shows To practice, and at the next rehearsal each open note sits under its song.',
         ui: { shot: 'home-to-practise', region: [0.3, 0.68], alt: 'Your turn on Home: To practice, Paper Boats, one note from the rehearsal, with Open' },
       },
       {

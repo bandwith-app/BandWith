@@ -778,7 +778,7 @@ const music: AreaText = {
           items: [
             "Öffne einen Song mit Stimmen, auf seiner Seite oder in Live.",
             "**Meine Stimme**, über dem Text, ist an: Deine Zeilen bleiben hell, die anderen werden etwas abgeblendet.",
-            "Beim ersten Mal sagt ein Hinweis „Zeilen, die du nicht singst, sind abgedunkelt. Tippe auf Alle, um alle zu sehen.“ Tippe auf **Verstanden**.",
+            "Beim ersten Mal sagt ein Hinweis „Zeilen, die du nicht singst, sind abgedunkelt. Tippe auf Alle, um alle zu sehen.“ Tippe auf **Schließen**.",
             "Um alle Zeilen gleich zu sehen, tippe auf **Alle**. Tippe auf **Meine Stimme**, um die anderen wieder abzublenden.",
           ],
         },
@@ -1034,7 +1034,7 @@ const music: AreaText = {
           title: "Eine Notiz hinzufügen",
           items: [
             "Öffne die Seite des Songs oder Live. Halte eine Zeile oder einen Takt im Chart eine halbe Sekunde gedrückt und tippe auf **Notiz für mich**.",
-            "Oder tippe auf **Notiz hinzufügen**: Es steht in **Meine Ansicht**, im Menü des Songs (in Live heißt der Button **Notiz**). **Meine Notizen** gehen von selbst an; beim ersten Mal erklärt ein Blatt, was sie sind: Tippe auf **Verstanden**.",
+            "Oder tippe auf **Notiz hinzufügen**: Es steht in **Meine Ansicht**, im Menü des Songs (in Live heißt der Button **Notiz**). **Meine Notizen** gehen von selbst an; beim ersten Mal erklärt ein Blatt, was sie sind: Tippe auf **Weiter**.",
             "Eine Leiste unten am Bildschirm sagt **Tippe auf die Zeile für deine Notiz**: Tippe auf die gewünschte Zeile oder auf **Ganzer Song** für eine Notiz zum ganzen Song. **Abbrechen** beendet das.",
             "Wenn du in Live einen Song führst, fragt das Halten einer Zeile stattdessen, ob die Band dorthin springt: Tippe auf **Optionen**, dann auf **Notiz**.",
             "Dasselbe Menü kopiert den Text: **Zeile kopieren** oder **Ganzen Text kopieren** (mit eingeschalteten Meine Notizen öffnet das Halten einer Zeile dieses Menü, statt den Text zu markieren).",
@@ -1713,7 +1713,7 @@ const music: AreaText = {
             "Jede Notiz zu einem Song kann **Wo im Song** angeben: einen Teil und, wenn du willst, eine seiner Zeilen (**Zeile (optional)**).",
             "In Live kannst du auch eine Zeile des Songtexts gedrückt halten und auf **Notiz für die Band** tippen: Die Notiz öffnet sich direkt mit diesem Song, Teil und dieser Zeile. Während du einen Song leitest, fragt das Halten einer Zeile stattdessen, ob die Band dorthin springen soll: Tippe auf **Notizen**, dann auf **Neue Notiz**.",
             "Admins schreiben für die ganze Band oder für jedes Mitglied; Mitglieder für die Band oder für sich selbst. Die ganze Band liest alle Notizen.",
-            "Wer eine Notiz bekommt, tippt nach dem Üben auf **Geübt**; ein Admin tippt auf **OK**, wenn die Band es kann (bei einer Notiz an Mitglieder auch die Person, die sie geschrieben hat).",
+            "Wer eine Notiz bekommt, tippt nach dem Üben auf **Geübt**; ein Admin tippt auf **Erledigt**, wenn die Band es kann (bei einer Notiz an Mitglieder auch die Person, die sie geschrieben hat).",
             "**Ändern** öffnet die Notiz; **Löschen** entfernt sie für die Band, mit **Notiz gelöscht** und **Rückgängig** für 10 Sekunden. Schließt du sie mit Änderungen, fragt die App zuerst „Änderungen speichern?“.",
             "Die Seite der Probe zeigt die Notizen unter **PROBENNOTIZEN**, nach Song. Notizen erscheinen sofort auf den anderen Handys in Live; ohne Internet warten sie auf dem Handy und gehen raus, sobald es wieder online ist. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, hat der Bildschirm am Boden einen Notizblock: **Markieren**, ein Preset mit einem Tipp, oder **Schreiben…**.",
           ],
@@ -1722,10 +1722,10 @@ const music: AreaText = {
           type: "list",
           title: "Zum Üben, und die nächste Probe",
           items: [
-            "Auf Start hat die Liste Du bist dran jeden Song mit offenen Notizen für dich oder die Band (**Zum Üben: …**), neueste Probe zuerst; sein Button öffnet die Seite des Songs. **Zum Üben** · **Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Geübt** tippst. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, stehen die Songs unter **Du bist dran** auf dem Schreibtisch.",
+            "Auf Start hat die Liste Du bist dran jeden Song mit offenen Notizen für dich oder die Band (**Zum Üben**), neueste Probe zuerst; sein Button öffnet die Seite des Songs. **Zum Üben** · **Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Geübt** tippst. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, stehen die Songs unter **Du bist dran** auf dem Schreibtisch.",
             "Tippe auf der Seite **Zum Üben** bei einem Song auf das durchgestrichene Auge (**Auf der Startseite ausblenden**). Er wartet unter **Ausgeblendet**; **Auf der Startseite zeigen** holt ihn zurück. Nur du siehst das, auf all deinen Geräten, und eine neue Notiz zum Song zeigt ihn wieder auf der Startseite.",
             "Die Seite des Songs zeigt **Aus den Proben** über dem Song, unter der Notiz der Band. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …** (dann steht dort **Gespeichert: …** und der Song zeigt den neuen Wert sofort), Mitglieder **Der Band vorschlagen**.",
-            "Die Seite der nächsten Probe zeigt **VOM LETZTEN MAL**: offene Notizen aus früheren Proben zu ihren Songs. Admins tippen **OK**, wenn die Band es kann. In Live öffnet ein Abzeichen an jedem Song seine Notizen vom letzten Mal.",
+            "Auf der Seite der nächsten Probe stehen die offenen Notizen aus früheren Proben direkt unter ihrem Song. Admins tippen **Erledigt**, wenn die Band es kann, und die Notiz ist für alle geschlossen. In Live öffnet ein Abzeichen am Song dieselben Notizen, unter **Vom letzten Mal**.",
             "Wenn ein Admin eine Probe anlegt, bietet **Aus offenen Probennotizen** die Songs mit offenen Notizen an: ein Tipp pro Song fügt ihn hinzu. Eine neue Probenumfrage wählt sie schon vor; entferne die, die du nicht brauchst.",
             "Wenn eine Probe endet, bekommt jeder mit Songs zum Üben eine einzige Push-Mitteilung mit ihnen („Zum Üben: …“), in seiner Sprache; wer sie beendet hat, sieht stattdessen die Zusammenfassung. **Push-Mitteilungen** unter **Band** › **Mitteilungen** schaltet das aus.",
           ],
@@ -1779,7 +1779,7 @@ const music: AreaText = {
           type: "table",
           head: ["Status in der Setlist", "Bedeutung"],
           rows: [
-            ["**Live**", "Du leitest (**Die Band folgt dir**): über das Internet oder, ohne Internet, per Bluetooth (Apps für Handy und Tablet)."],
+            ["**Live**", "Du leitest: über das Internet oder, ohne Internet, per Bluetooth (Apps für Handy und Tablet)."],
             ["**Offline**", "Kein Internet und kein Bluetooth: Gerade erreicht nichts die Band."],
             ["**Speichern…**, **Gespeichert**, **Nicht gespeichert**", "Nach dem Ziehen: Die neue Reihenfolge wird kurz nach deiner letzten Bewegung gespeichert. **Gespeichert** erscheint kurz, dann kehrt der Status zurück."],
           ],

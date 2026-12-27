@@ -31,7 +31,7 @@ describe('demo client: money overview (212)', () => {
     expect(error).toBeNull();
     const rows = parseOverviewRows(data);
     const titles = rows.gigs.map((g) => g.title);
-    expect(titles).toEqual(expect.arrayContaining(['Hudson Valley Wedding', 'Summer Fest Opening', 'Private party — Montauk', 'Tech Summit Afterparty']));
+    expect(titles).toEqual(expect.arrayContaining(['Hudson Valley Wedding', 'Uptown Fest Opening', 'Private party — Montauk', 'Tech Summit Afterparty']));
     expect(titles).not.toContain('Weekly rehearsal');
     expect(titles).not.toContain('Vocal lesson');
     const wedding = rows.gigs.find((g) => g.title === 'Hudson Valley Wedding')!;

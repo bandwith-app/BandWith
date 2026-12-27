@@ -166,7 +166,7 @@
     <li><b class="ui">Load-in (optional)</b> e <b class="ui">Soundcheck (optional)</b> sono convocazioni: appaiono come <b class="ui">Load-in</b> e <b class="ui">Soundcheck</b> nel gig, nella scheda Home del membro e in Live. Nulla viene inventato: un orario non impostato è <b class="ui">TBD</b>.</li>
     <li><b class="ui">Place</b> su un gig nuovo, <b class="ui">Venue / location</b> su uno già creato: si sceglie un suggerimento, con un solo tocco anche a tastiera aperta. Un luogo con nome compila locale e via; un indirizzo semplice diventa il locale. Si compilano anche città, regione, CAP e paese.</li>
     <li>La ricerca trova i locali per nome (un club, un hotel, un ristorante) oltre agli indirizzi, tramite Google Maps: scegliendone uno si compilano l'indirizzo e la posizione sulla mappa. I luoghi vicini all'ultimo locale scelto vengono per primi. Quando Google non è raggiungibile, la ricerca usa OpenStreetMap, che trova soprattutto indirizzi. L'intestazione dell'elenco dice chi ha risposto: <b class="ui">Google Maps</b> o <b class="ui">OpenStreetMap</b>.</li>
-    <li>Nel gig il nome del locale (o <b class="ui">MAP</b>) apre l'app mappe; <b class="ui">Notes</b> offre <b class="ui">Copy</b> per l'indirizzo completo e <b class="ui">Maps</b>.</li>
+    <li>Nel gig il nome del locale (o <b class="ui">Directions</b>) apre l'app mappe; <b class="ui">Notes</b> offre <b class="ui">Copy</b> per l'indirizzo completo e <b class="ui">Directions</b>.</li>
     <li>Locale vuoto o <b class="ui">TBD</b> se non è noto: la scheda avvisa <b class="ui">Missing venue</b>.</li>
     <li>Per un gig nei prossimi sette giorni con città, il nuovo gig mostra <b class="ui">Forecast: {temp}° {sky}</b> e l'ora del tramonto; l'intestazione del gig mostra il meteo fino a quando il giorno è passato.</li>
     <li><b class="ui">Setting</b>: <b class="ui">Indoor</b> o <b class="ui">Outdoor</b>; in modifica resta il valore salvato (anche <b class="ui">HYBRID</b>, dai preventivi) se non lo si cambia.</li>
@@ -302,7 +302,7 @@
   <p class="steps-title">La parte alta della pagina</p>
   <ul>
     <li>Quanti giorni mancano, il titolo, e <b class="ui">You're in</b> dopo aver detto sì.</li>
-    <li>Il locale e l’indirizzo: un tocco (anche su <b class="ui">MAP</b>) apre le indicazioni. Il meteo compare quando il gig è vicino.</li>
+    <li>Il locale e l’indirizzo: un tocco (anche su <b class="ui">Directions</b>) apre le indicazioni. Il meteo compare quando il gig è vicino.</li>
     <li>Gli orari insieme: <b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b> e <b class="ui">End</b>. Gli admin li toccano per cambiarli.</li>
     <li>Ogni parte a un tocco: <b class="ui">Setlist</b>, <b class="ui">Gear kit</b> (per un membro, <b class="ui">You bring</b>), <b class="ui">Lineup</b>, <b class="ui">Rider &amp; stage</b> e <b class="ui">Money</b> (per un membro, <b class="ui">Your fee</b>).</li>
     <li>In alto a destra, <b class="ui">Live</b> apre il gig in Live (<a data-ref="stage-mode">live</a>) e <b class="ui">Options</b> (…) ha il resto. Scorrendo, Indietro resta in alto, con <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> e <b class="ui">MONEY</b> (admin) per saltare a una parte.</li>
@@ -364,7 +364,7 @@
   </ol>
   <p>Il salvataggio invia alla formazione una sola notifica, es. "2 songs moved, 1 added". Uscendo con modifiche in sospeso compare <b class="ui">Save the setlist changes?</b>. Se qualcun altro ha cambiato la scaletta durante la modifica, nulla viene salvato sopra le sue modifiche: l'app lo dice e le proprie restano sullo schermo.</p>
   <ul>
-    <li>Numerazione continua tra i set (01, 02…), titolo, artista, tonalità, durata, <b class="ui">LYRICS</b> se c'è testo o accordi.</li>
+    <li>Numerazione continua tra i set (01, 02…), titolo, artista, tonalità, durata, <b class="ui">Lyrics</b> o <b class="ui">Chart</b> se il brano li ha.</li>
     <li><b class="ui">SET FLOW · ENERGY</b>: una colonna di punti per brano, alta quanto la sua durata, da <b class="ui">OPENER → ENCORE</b> (da 2 a 24 brani); <b class="ui">{duration} TOTAL</b> per il set.</li>
     <li>Nella panoramica la scaletta è un'anteprima in sola lettura: i primi 5 brani (con più set, nome, numero di brani e primi brani di ogni set), poi <b class="ui">+ {count} more songs</b>, che apre <b class="ui">Setlist · {count}</b> in un pannello. Lì niente maniglie né X.</li>
     <li><b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b> (admin) apre la modifica della scaletta in quel pannello; in sola lettura il pannello ha <b class="ui">Edit setlist</b>.</li>
@@ -565,7 +565,7 @@
   <p class="steps-title">Cosa vede la band sul gig</p>
   <ul>
     <li>Gli admin ricevono una notifica, e una push se le push sono attive, appena il locale risponde.</li>
-    <li>La scheda del rider mostra <b class="ui">LOOKS GOOD</b> o <b class="ui">NEEDS CHANGES</b>; sotto <b class="ui">VENUE</b>, una riga come Looks good · Jane D., production manager · Dec 1, con la nota del locale. Se il palco cambia dopo l'approvazione del locale, la scheda dice <b class="ui">NOT CONFIRMED</b> e propone <b class="ui">Send the new version</b>. Un rider inviato senza risposta sulla versione attuale dice <b class="ui">Waiting for the venue</b>.</li>
+    <li>La scheda del rider mostra <b class="ui">LOOKS GOOD</b> o <b class="ui">NEEDS CHANGES</b>; sotto, una riga come Approved by Jane D., production manager, Dec 1, con la nota del locale. Se il palco cambia dopo l'approvazione del locale, la scheda dice <b class="ui">NOT CONFIRMED</b> e propone <b class="ui">Send the new version</b>. Un rider inviato senza risposta sulla versione attuale dice <b class="ui">Waiting for the venue</b>.</li>
     <li>La preparazione dello show dice <b class="ui">Rider v{version} · the venue says it looks good</b> oppure <b class="ui">Rider v{version} · the venue asks for changes</b>. Dopo una modifica a un palco approvato, dice <b class="ui">Rider v{version} · changed after the venue agreed</b> finché il locale non risponde di nuovo.</li>
     <li><b class="ui">Looks good</b> segna la conferma del locale sotto <b class="ui">Who brings what</b> e chiude la voce del rider nella preparazione dello show; <b class="ui">Needs changes</b> la toglie e rimette il rider tra le cose da fare. Una nuova versione toglie un <b class="ui">Looks good</b> dato su quella vecchia; una spunta messa a mano resta.</li>
   </ul>
@@ -732,7 +732,7 @@
   <h3 id="art-personal-gigs" data-roles="member,admin">Gig personali</h3>
   <p>Un impegno esterno visibile solo a chi lo registra: blocca la data per le proprie band e tiene traccia dei guadagni.</p>
   <ol class="steps">
-    <li><b class="ui">Create</b> → <b class="ui">Add personal gig</b>.</li>
+    <li><b class="ui">Create</b> → <b class="ui">New personal gig</b>.</li>
     <li>Obbligatori <b class="ui">Date</b>, <b class="ui">Starts</b>, <b class="ui">Ends</b>, <b class="ui">Name</b>; facoltativi <b class="ui">Place</b>, <b class="ui">Your fee</b>, <b class="ui">Notes</b>.</li>
     <li><b class="ui">Create</b>.</li>
   </ol>

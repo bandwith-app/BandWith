@@ -2863,6 +2863,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (event.performanceMinutes != null) notesRows.push({ label: t('Performance'), value: durationLabel(event.performanceMinutes, t) });
   }
   const showNotesSection = !isRehearsal && !isQuote;
+  // The same pencil for whoever may write them: the band's admins in their card, a personal gig's owner on its Edit page.
+  const editNotes = canEditOverview ? () => openEdit('notes') : isPersonalGig ? onEdit : undefined;
 
   // The fee's pencil: its card editor (band gigs), else the Edit page.
   const editFee = canEditOverview ? (lineupReady ? () => openEdit('fee') : undefined) : onEdit;
@@ -3785,9 +3787,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className="flex flex-col gap-6" {...spot('notes')} data-spot-around>
             <SectionTitle
               title={notesTitle}
-              action={canEditOverview ? 'edit' : 'open'}
-              actionLabel={canEditOverview ? t('EDIT') : t('DETAILS')}
-              onAction={canEditOverview ? () => openEdit('notes') : () => setActiveSheet('notes')}
+              action={editNotes ? 'edit' : 'open'}
+              actionLabel={editNotes ? t('EDIT') : t('DETAILS')}
+              onAction={editNotes ?? (() => setActiveSheet('notes'))}
             />
             <button
               {...spot('details', null, 'notes')}
@@ -4045,12 +4047,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             type="button"
             onClick={handleOpenMaps}
             // The word on it first: who speaks to the phone says what they read.
-            aria-label={`${t('MAP')} · ${t('Open {place} in Maps', { place: fullLocationQuery })}`}
-            title={t('Open {place} in Maps', { place: fullLocationQuery })}
+            aria-label={t('Directions to {place}', { place: fullLocationQuery })}
+            title={t('Directions to {place}', { place: fullLocationQuery })}
             // 44 px to touch, more under it than over it: the place's name is right above, the pencil right beside.
             className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-left-2 after:right-0 after:-top-1 after:-bottom-3 after:content-['']"
           >
-            {t('MAP')}
+            {t('Directions')}
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
           </button>
         )}
@@ -4971,7 +4973,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         {copiedAddress ? t('Copied') : t('Copy')}
                       </PillButton>
                       <PillButton variant="primary" size="sm" onClick={handleOpenMaps}>
-                        {t('Maps')}
+                        {t('Directions')}
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </PillButton>
                     </div>

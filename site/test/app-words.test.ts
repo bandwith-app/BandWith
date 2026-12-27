@@ -46,7 +46,7 @@ const OTHER: Record<string, string> = {
   light: 'the weather in a drawing', rain: 'the weather in a drawing', Free: 'the plan’s name',
   Lead: 'a verb: who leads Live', 'Lead vox': 'a musician on the plot, not a part', Source: 'a column of the input list', View: 'what the tabs are, read aloud',
   Go: 'the count-in’s last beat', Busy: 'more than one band', Out: 'who is not in', Check: 'the soundcheck, on a pad', Hold: 'a date kept, on a pad',
-  Answer: 'the answer, not the button', Booked: 'money agreed for a gig', Unread: 'chat messages', 'Got it': 'the venue has the rider', Yours: 'your data',
+  Answer: 'the answer, not the button', Booked: 'money agreed for a gig', Unread: 'chat messages', Yours: 'your data',
   Set: 'a part of the show', Duo: 'the phone that folds', Confirmed: 'a rehearsal, not a gig', Active: 'a poll, not a rehearsal', On: 'the demo’s Wi‑Fi', Time: 'a gig’s hours, start and end', Waiting: 'one answer, on a pad',
   'Pick a date': 'a step’s title',
   // The guides and their papers.

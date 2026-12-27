@@ -258,7 +258,7 @@ const together: AreaModule = {
           items: [
             '**Are you coming?** in the bar at the bottom, until you answer; then **Your answer**, with **Change** ([[answer-a-rehearsal-invite]]).',
             '**Live**, at the top right: the songs with lyrics, chords and the beat light, the admin leading ([[stage-mode]]). On the rehearsal day, **Live** is the big button at the bottom; with no songs yet, an admin sees **Pick songs** there.',
-            'The day, the hours and how long it lasts, together. Admins tap them to change them. The place is under the title, with **MAP**.',
+            'The day, the hours and how long it lasts, together. Admins tap them to change them. The place is under the title, with **Directions**.',
             '**Stage manager**, under the songs (admins): one member can play the audio and move everyone’s screen for this rehearsal only ([[stage-manager]]).',
             '**Going**, **Notes** and **To-dos**: one tap to who comes and what they answered, to the notes from the songs, and to what to prepare.',
             'The songs for the day. Tap one to open it and practice; **EDIT** (admins) or **SETLIST** opens the whole list.',
@@ -593,7 +593,7 @@ const together: AreaModule = {
           head: ['Stage', 'What it means', 'Who sees it'],
           rows: [
             ['Proposal (**Pending admin**)', 'A member asked for a rehearsal.', 'The member who proposed it and the admins.'],
-            ['Poll (**Poll · Active**)', 'An admin published dates to vote on.', 'Invited members and the admins.'],
+            ['Poll (**Rehearsal poll · Active**)', 'An admin published dates to vote on.', 'Invited members and the admins.'],
             ['Confirmed (**Rehearsal · Confirmed**)', 'A date was locked in; the rehearsal is in the calendar.', 'Everyone on the rehearsal.'],
             ['Declined, expired or deleted', 'Closed without a rehearsal (a proposal expires after the day in **Open until**).', 'Nobody: it leaves the lists.'],
           ],

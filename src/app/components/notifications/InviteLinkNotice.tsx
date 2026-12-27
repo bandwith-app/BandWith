@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X } from '@/app/components/icons';
-import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { useAuth } from '@/lib/AuthContext';
 import { InviteError, inviteErrorMessage, previewInvitation, requestJoinWithInvite } from '@/lib/services/invitations';
@@ -121,7 +119,6 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
                     : null}
               </p>
             </div>
-            <IconButton label={t('Close')} variant="ghost" size="sm" icon={<X />} onClick={onDone} className="text-sheet-foreground -mr-1 -mt-1" />
           </div>
           {askError && (
             <p role="alert" className="bw-body-sm font-medium text-destructive">{askError}</p>
@@ -142,7 +139,7 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
             </div>
           ) : (
             <PillButton size="md" onClick={onDone}>
-              {t('OK')}
+              {t('Close')}
             </PillButton>
           )}
         </motion.section>

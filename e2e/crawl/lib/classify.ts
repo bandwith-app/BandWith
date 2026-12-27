@@ -63,7 +63,7 @@ export const isBackControl = (c: ControlInfo) => BACK_RE.test(c.name.trim());
  * Privacy (plan 11-13): a member (or a deputy) sees only their own fee and
  * the logistics. Never a client, the client's contacts, a gig price, a quote
  * total or the other musicians' fees. Strings from the demo seed
- * (src/lib/demo/seed.ts): Leo is paid €300, everyone else €250.
+ * (src/lib/demo/seed.ts): Leo is paid 300 a gig, everyone else 250.
  */
 export const PRIVATE_WORDS: { word: string; what: string }[] = [
   { word: 'Aurora Events', what: 'client name' },
@@ -74,22 +74,35 @@ export const PRIVATE_WORDS: { word: string; what: string }[] = [
   { word: 'rachel.kim@example.com', what: 'client e-mail' },
   { word: 'ops@northwind.example', what: 'client e-mail' },
   { word: 'events@villanecchi.example', what: 'venue contact e-mail' },
-  { word: '€1,800', what: 'gig price' },
-  { word: '€1.8k', what: 'gig price' },
-  { word: '€3,200', what: 'gig price' },
-  { word: '€3.2k', what: 'gig price' },
-  { word: '€4,500', what: 'gig price' },
-  { word: '€4.5k', what: 'gig price' },
-  { word: '€1,600', what: 'quote total' },
-  { word: '€3,800', what: 'quote total' },
-  { word: 'Q-2026-00', what: 'quote number' },
-  { word: '€250', what: "another musician's fee" },
-  { word: '€1,300', what: 'band payouts' },
-  { word: '€1.3k', what: 'band payouts' },
+  // The demo numbers a quote with the year it was made in: this one, or the last in January.
+  { word: `Q-${new Date().getFullYear()}-00`, what: 'quote number' },
+  { word: `Q-${new Date().getFullYear() - 1}-00`, what: 'quote number' },
   { word: 'Revenue', what: 'band revenue' },
 ];
 
+/**
+ * The demo's private amounts, as numbers: the band can be in dollars or in euros and the app writes "$3,200",
+ * "$3,200.00" or "$3.2k" (src/lib/currency.ts). scripts/crawl-private-amounts.test.ts holds this list to the seed.
+ * Not here: 1,200 and 1,500, the prices of two past shows, because four and five of Leo's own fees make the same.
+ */
+export const PRIVATE_AMOUNTS: [amount: number, what: string][] = [
+  [1800, 'gig price'], [3200, 'gig price'], [1400, 'gig price'], [4500, 'gig price'], [2200, 'gig price'],
+  [1600, 'quote amount'], [1900, 'quote amount'], [3800, 'quote amount'], [4700, 'quote amount'], [2800, 'quote amount'],
+  [960, 'deposit'], [700, 'deposit'],
+  [250, "another musician's fee"], [1300, 'band payouts'],
+];
+
+/** An amount as the app writes it in English, whole: "$250" is not in "$250,000", "$2,250" or "$250.50". */
+const amountRe = (n: number) => {
+  const long = `${n.toLocaleString('en-US').replace(',', ',?')}(?:\\.00)?`;
+  const short = n >= 1000 ? `|${String(n / 1000).replace('.', '\\.')}k` : '';
+  return new RegExp(`[$€]\\s?(?:${long}${short})(?![\\dk]|[.,]\\d)`, 'i');
+};
+const AMOUNTS = PRIVATE_AMOUNTS.map(([n, what]) => ({ re: amountRe(n), what }));
+
 export function privacyLeaks(fullText: string): string[] {
   const t = fullText.toLowerCase();
-  return PRIVATE_WORDS.filter((w) => t.includes(w.word.toLowerCase())).map((w) => `${w.what}: "${w.word}"`);
+  const words = PRIVATE_WORDS.filter((w) => t.includes(w.word.toLowerCase())).map((w) => `${w.what}: "${w.word}"`);
+  const amounts = AMOUNTS.flatMap(({ re, what }) => { const hit = re.exec(fullText); return hit ? [`${what}: "${hit[0]}"`] : []; });
+  return [...words, ...amounts];
 }

@@ -20,8 +20,8 @@ const basics: AreaText = {
       keywords: ["registrazione", "registrarsi", "nuovo account", "iniziare", "benvenuto", "iscriversi"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "La schermata di benvenuto è la prima cosa che vedi. Offre tre strade: **Inizia** (un nuovo account), **Accedi** (un account che hai già) e **Entra nella mia band (invito o email)** (una band ti ha invitato)." },
-        { type: "shot", id: "basics-welcome", caption: "La schermata di benvenuto: Inizia, Accedi e Entra nella mia band (invito o email)." },
+        { type: "p", text: "La schermata di benvenuto è la prima cosa che vedi. Offre tre strade: **Inizia** (un nuovo account), **Accedi** (un account che hai già) e **Entra in una band** (una band ti ha invitato)." },
+        { type: "shot", id: "basics-welcome", caption: "La schermata di benvenuto: Inizia, Accedi e Entra in una band." },
         {
           type: "steps",
           items: [
@@ -313,7 +313,7 @@ const basics: AreaText = {
           head: ["Dove", "Agenda solista", "In una band"],
           rows: [
             ["Home", "I tuoi gig personali, senza azioni rapide della band", "Schede della band, Tocca a te, azioni rapide"],
-            ["Menu Crea", "**Aggiungi gig personale**", "Admin: **Nuovo gig**, **Nuova prova**, **Nuovo preventivo**, **Aggiungi gig personale**. Membro: **Aggiungi gig personale**, **Proponi prova**"],
+            ["Menu Crea", "**Nuovo gig personale**", "Admin: **Nuovo gig**, **Nuova prova**, **Nuovo preventivo**, **Nuovo gig personale**. Membro: **Nuovo gig personale**, **Proponi prova**"],
             ["Ultima scheda", "**Il mio calendario** con l’etichetta **Agenda solista**", "La tua band, i suoi membri e le sue risorse"],
             ["Scheda Chat", "Solo se hai ancora una chat (non c’è una band con cui chattare)", "Chat della band e chat private"],
           ],
@@ -334,16 +334,16 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il link d’invito nell’email che ti ha mandato l’admin della band. Oppure, nella schermata di benvenuto, tocca **Entra nella mia band (invito o email)**, incollalo in **Codice o link d’invito** e tocca **Entra**.",
+            "Apri il link d’invito nell’email che ti ha mandato l’admin della band. Oppure, nella schermata di benvenuto, tocca **Entra in una band**, incollalo in **Codice o link d’invito** e tocca **Entra**.",
             "Aspetta **Verifica del codice invito…**. L’invito mostra **Sei invitato**, la band, i suoi membri e i gig di quest’anno, e chi ti ha invitato e con quale ruolo.",
             "Tocca **Accetta**. Per rifiutarlo, tocca **Rifiuta invito**.",
-            "In **Entra nella band**, registrati con Google, Apple o con email e password. Se l’indirizzo ha già un account, scrivi la sua password: l’app ti fa accedere.",
+            "In **Entra in una band**, registrati con Google, Apple o con email e password. Se l’indirizzo ha già un account, scrivi la sua password: l’app ti fa accedere.",
             "In **Parlaci di te**, controlla il tuo nome (tocca **Cambia** per modificarlo) e scegli i tuoi strumenti, poi tocca **Continua**.",
             "In **Stai entrando in**, tocca **Entra** seguito dal nome della band. L’app si apre sulla band.",
           ],
         },
         { type: "note", tone: "tip", text: "Usa l’indirizzo a cui è stato inviato l’invito. Hai fatto l’accesso con un altro indirizzo (per esempio Hide My Email di Apple)? Dal link d’invito chiedi di entrare con l’indirizzo che usi: gli admin della band ricevono una **Richiesta di ingresso**, tu vedi **In attesa dell’approvazione di un admin**, e sei dentro appena uno di loro tocca **Approva**. Oppure esci e usa l’indirizzo invitato." },
-        { type: "p", text: "Ti sei registrato senza il link? In **Come inizi?** tocca **Ho un invito**. Incolla il codice o il link in **Codice o link d’invito** e tocca **Entra nella band**. Non hai ancora un invito: tocca **Chiedi al leader** per mandargli la tua email, poi **Controlla di nuovo** quando ti ha invitato." },
+        { type: "p", text: "Ti sei registrato senza il link? In **Come inizi?** tocca **Ho un invito**. Incolla il codice o il link in **Codice o link d’invito** e tocca **Entra**. Non hai ancora un invito: tocca **Chiedi al leader** per mandargli la tua email, poi **Controlla di nuovo** quando ti ha invitato." },
         { type: "note", tone: "tip", text: "Sei nella band appena l’account è pronto. Se chiudi l’app prima dell’ultima schermata, quando la riapri la band è già lì." },
         { type: "p", text: "Se l’ingresso non riesce (invito scaduto, nessuna connessione), l’app resta sull’ultima schermata e spiega il motivo. Il pulsante diventa **Riprova**." },
         { type: "p", text: "Gli admin possono condividere un codice invito al posto dell’email: in **Membri**, l’invito mostra **Copia codice** e **Condividi**. La persona installa BandWith, si registra e incolla il codice." },
@@ -361,10 +361,10 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella schermata di benvenuto, tocca **Entra nella mia band (invito o email)**, poi **Niente codice? Trova l’invito via email**.",
+            "Nella schermata di benvenuto, tocca **Entra in una band**, poi **Niente codice? Trova l’invito via email**.",
             "In **Trova il tuo invito**, scrivi l’**Email** a cui è arrivato l’invito e tocca **Trova invito**.",
             "Se l’app mostra **Invito trovato**, tocca **Crea account**, oppure **Ho già un account** per accedere. Usa lo stesso indirizzo.",
-            "Una volta dentro, l’invito mostra la band: tocca **Entra nella band** ([[accept-a-band-invite]]).",
+            "Una volta dentro, l’invito mostra la band: tocca **Entra** ([[accept-a-band-invite]]).",
           ],
         },
         { type: "note", tone: "privacy", text: "Chiunque può scrivere un indirizzo qui, quindi la ricerca dice solo se c’è un invito in attesa. Quale band l’ha mandato si vede solo dopo che hai fatto l’accesso con quell’indirizzo." },
@@ -394,7 +394,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Tocca **Entra nella band**. L’app mostra **Sei entrato in** con il nome della band e passa a quella band.",
+            "Tocca **Entra**. L’app mostra **Sei entrato in** con il nome della band e passa a quella band.",
             "Oppure tocca **Rifiuta**, poi **Rifiuta l’invito** (**Tieni l’invito** torna indietro). L’admin che ti ha invitato viene avvisato. Per entrare più avanti serve un nuovo invito.",
             "Oppure tocca il pulsante di chiusura (**Decidi dopo**). La scheda ricompare al prossimo avvio dell’app.",
           ],
@@ -419,7 +419,7 @@ const basics: AreaText = {
             "In **Le tue band**, tocca la band. Quella attiva è segnata come **Attiva**; ogni riga mostra il tuo ruolo e il numero di membri.",
           ],
         },
-        { type: "p", text: "Nella pagina **Band** (l’ultima scheda), **Cambia band** sotto il nome della band fa lo stesso. Hai un codice d’invito di un’altra band? In **Cambia band**, tocca **Entra con un codice**, incolla il codice o il link d’invito e tocca **Entra**." },
+        { type: "p", text: "Nella pagina **Band** (l’ultima scheda), **Cambia band** sotto il nome della band fa lo stesso. Hai un codice d’invito di un’altra band? In **Cambia band**, tocca **Entra in una band**, incolla il codice o il link d’invito e tocca **Entra**." },
         {
           type: "steps",
           title: "Creare un’altra band",
@@ -491,8 +491,8 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Crea** propone **Nuovo gig**, **Nuova prova** (o chiedi alla band quale giorno), **Nuovo preventivo** e **Aggiungi gig personale**." },
-            { role: "member", text: "**Crea** offre **Aggiungi gig personale** e **Proponi prova** (suggerisci una data o un argomento all’admin della band)." },
+            { role: "admin", text: "**Crea** propone **Nuovo gig**, **Nuova prova** (o chiedi alla band quale giorno), **Nuovo preventivo** e **Nuovo gig personale**." },
+            { role: "member", text: "**Crea** offre **Nuovo gig personale** e **Proponi prova** (suggerisci una data o un argomento all’admin della band)." },
           ],
         },
         { type: "p", text: "L’intestazione in cima alla Home mostra il tuo ruolo, il nome della band e, per tutti quelli che sono in una band, **Cambia band**. A destra ci sono la campanella (**Notifiche**, con il numero di non lette) e la tua foto o le tue iniziali, che aprono anche la pagina **Band**. L’intestazione del Calendario ha **Cerca eventi**; quella della Chat ha **Nuova chat**." },
@@ -536,7 +536,7 @@ const basics: AreaText = {
           head: ["Riga", "Chi la vede", "Cosa tocchi"],
           rows: [
             ["**Accettato, il gig non c’è ancora**, **Accettato, gig da confermare**", "Gli admin, quando un cliente accetta un preventivo, finché il gig non è confermato", "**Crea gig** o **Conferma gig** apre il preventivo"],
-            ["**Data confermata**", "I membri fuori dalla sua formazione, quando il gig di un preventivo è confermato: la band, il giorno, l’orario e il luogo", "**Ho capito** toglie la riga, su tutti i tuoi dispositivi"],
+            ["**Data confermata**", "I membri fuori dalla sua formazione, quando il gig di un preventivo è confermato: la band, il giorno, l’orario e il luogo", "**Chiudi** toglie la riga, su tutti i tuoi dispositivi"],
             ["**Ci sei?**", "Chi è in formazione e non ha ancora risposto", "**Ci sono** o **Non posso**. Un tocco sulle parole apre solo i dettagli. Le serate fisse hanno **Rispondi**, che apre prima le date"],
             ["**Possibile gig**", "I musicisti a cui è stato chiesto di tenere libera una data e che non hanno risposto", "**Sono libero** o **Non posso**"],
             ["**Pagamenti da fare**", "Gli admin, quando il cliente ha pagato tutto", "**Segna come inviato** apre compensi e pagamenti del gig"],
@@ -551,7 +551,7 @@ const basics: AreaText = {
             ["**{name} non ha risposto**", "Admin, per gli eventi della band nei prossimi 14 giorni", "**Apri** apre l’evento"],
             ["Ogni altro preventivo sotto **Tocca a te** in Preventivi: una domanda, una modifica che il cliente non sa, un gig con un’altra data o ora, un preventivo scaduto, un link disattivato, un saldo da chiedere", "Admin, con le stesse parole e lo stesso pulsante di Preventivi ([[quotes-overview]])", "Apre il preventivo"],
             ["**Inviato, non ancora aperto**, **Aperto, ancora nessuna risposta**", "Admin, quando un cliente non dice nulla da 3 giorni", "**Ricorda** apre il preventivo"],
-            ["**Da studiare: …**", "Chi ha note di prova aperte", "**Apri** apre la pagina del brano"],
+            ["**Da studiare**", "Chi ha note di prova aperte", "**Apri** apre la pagina del brano"],
           ],
         },
         {
@@ -585,7 +585,7 @@ const basics: AreaText = {
             { devices: ["tablet"], text: "Quando la Home ha la finestra tutta per sé (per esempio su un tablet in verticale), ha due colonne: **Tocca a te** e **In arrivo** a sinistra, **A seguire** e **Numeri** a destra, e **Tocca a te** mostra tutte le righe. Quando la finestra ha due riquadri (un tablet in orizzontale, un computer), la Home resta su una colonna e la parte destra è dedicata alla prossima data: gli orari in ordine, l’indirizzo e, per gli admin, **Formazione** (chi non può esserci, chi non ha risposto) e **Manca ancora**; i membri vedono **Per te**, con la loro risposta, il loro compenso e i brani da provare. Sotto ci sono **Cosa è cambiato** negli ultimi 7 giorni e **Numeri**. Quello che tocchi si apre lì; quando lo chiudi torna la prossima data." },
             { devices: ["duoBook", "duoLand"], text: "Con due pagine, la Home resta su una colonna nella pagina sinistra e la pagina destra è dedicata alla prossima data, come su un tablet largo: gli orari, chi c’è, cosa manca ancora, cosa è cambiato e i numeri. Quando lo schermo aperto conta come una pagina sola, la Home ha le due colonne." },
             { devices: ["duoClosed"], text: "Da chiuso, la Home è come su un telefono: una colonna e le prime 5 righe di **Tocca a te**." },
-            { devices: ["duoLaptop"], text: "La Home diventa la scrivania della band: il prossimo gig come una locandina nella metà alta (o la prossima prova se non c’è un gig confermato) e, nella metà bassa, lo stesso elenco **Tocca a te** della Home (con i suoi pulsanti, come **Conferma** o **Ho capito**) più i pulsanti per creare. I membri hanno **Gig personale** e **Proponi**. Gli admin ci trovano anche **Vedi statistiche**." },
+            { devices: ["duoLaptop"], text: "La Home diventa la scrivania della band: il prossimo gig come una locandina nella metà alta (o la prossima prova se non c’è un gig confermato) e, nella metà bassa, lo stesso elenco **Tocca a te** della Home (con i suoi pulsanti, come **Conferma** o **Chiudi**) più i pulsanti per creare. I membri hanno **Gig personale** e **Proponi**. Gli admin ci trovano anche **Vedi statistiche**." },
           ],
         },
       ],
@@ -707,12 +707,12 @@ const basics: AreaText = {
         { type: "p", text: "Una notifica da un’altra band ti chiede prima se vuoi cambiare band ([[several-bands]])." },
         {
           type: "list",
-          title: "Le notizie sui soldi hanno una scheda tutta loro (admin)",
+          title: "Un preventivo accettato ha una scheda tutta sua (admin)",
           items: [
-            "Quando un cliente accetta un preventivo, o un altro admin registra un pagamento, gli admin vedono una scheda color lime alla prossima apertura dell’app: **PREVENTIVO ACCETTATO** o **PAGAMENTO RICEVUTO**, che cosa è successo (per esempio “Emma Parker ha accettato il preventivo”), l’importo, il gig e il numero del preventivo.",
-            "Tocca **Apri il preventivo** (**Apri finanze** per un pagamento) per andarci subito, oppure **Più tardi** per chiudere la scheda e lasciare la notifica nell’elenco.",
+            "Quando un cliente accetta un preventivo, gli admin vedono una scheda color lime alla prossima apertura dell’app: **PREVENTIVO ACCETTATO**, che cosa è successo (per esempio “Emma Parker ha accettato il preventivo”), l’importo, il gig e il numero del preventivo.",
+            "Tocca **Apri il preventivo** per andarci subito, oppure **Più tardi** per chiudere la scheda e lasciare la notifica nell’elenco.",
             "Se sono più di una condividono un’unica scheda, **Mentre eri via**: tocca una riga per aprirla. Oltre le quattro, la scheda dice quante altre ce ne sono nelle notifiche.",
-            "Ogni scheda compare una volta sola per persona su ogni dispositivo, e non compare se hai già letto la notifica nell’elenco. Le notizie minori, come il cliente che apre il preventivo o manda un messaggio, restano solo nelle notifiche.",
+            "Ogni scheda compare una volta sola per persona su ogni dispositivo, e non compare se hai già letto la notifica nell’elenco. Le altre notizie, come il cliente che apre il preventivo o manda un messaggio, o un altro admin che registra un pagamento, restano solo nelle notifiche.",
           ],
         },
         {
@@ -1399,8 +1399,8 @@ const basics: AreaText = {
     { q: "Mi sono registrato ma non riesco ad accedere.", a: "Un nuovo account può richiedere prima la conferma dell’indirizzo. In **Controlla la tua email** scrivi il codice di 6 cifre ricevuto per email; oppure apri il link di quell’email sul dispositivo con cui hai creato l’account, poi accedi. Vedi [[confirm-your-email]]." },
     { q: "Face ID (o l’impronta) non funziona più.", a: "Accedi una volta con la password per riattivare l’accesso rapido. Succede dopo un cambio di password o quando l’accesso salvato scade. Vedi [[quick-sign-in]]." },
     { q: "Perché l’app chiede Face ID a ogni avvio?", a: "È il blocco app. Nelle app per telefono e tablet lo chiede quando l’app si avvia dopo essere stata chiusa. Disattivalo in **Band › Privacy e account › Blocco app**. Vedi [[app-lock]]." },
-    { q: "Come entro nella mia band?", a: "Apri il link d’invito nell’email che ti ha mandato l’admin della band, oppure tocca **Entra nella mia band (invito o email)** nella schermata di benvenuto e incollalo. Vedi [[join-with-an-invite]]." },
-    { q: "Non ho un codice invito.", a: "Tocca **Entra nella mia band (invito o email)**, poi **Niente codice? Trova l’invito via email**. Poi crea il tuo account o accedi con l’indirizzo a cui è stato inviato l’invito: lo troverai lì. Vedi [[find-my-invite-by-email]]." },
+    { q: "Come entro nella mia band?", a: "Apri il link d’invito nell’email che ti ha mandato l’admin della band, oppure tocca **Entra in una band** nella schermata di benvenuto e incollalo. Vedi [[join-with-an-invite]]." },
+    { q: "Non ho un codice invito.", a: "Tocca **Entra in una band**, poi **Niente codice? Trova l’invito via email**. Poi crea il tuo account o accedi con l’indirizzo a cui è stato inviato l’invito: lo troverai lì. Vedi [[find-my-invite-by-email]]." },
     { q: "Il mio invito non si trova, oppure è scaduto.", a: "Controlla la cartella spam e l’indirizzo che hai scritto. Se ancora non c’è, chiedi all’admin della band di inviarlo di nuovo." },
     { q: "Ho aperto l’invito ma dice che è per un altro indirizzo.", a: "Hai fatto l’accesso con un altro account. Tocca **Esci**, poi riapri l’invito e accedi o registrati con l’indirizzo a cui è stato inviato. Vedi [[accept-a-band-invite]]." },
     { q: "Come passo da una band all’altra?", a: "Nella Home, tocca **Cambia band** sotto il nome della band e scegli la band. I membri che sono in una sola band non hanno il pulsante. Vedi [[several-bands]]." },

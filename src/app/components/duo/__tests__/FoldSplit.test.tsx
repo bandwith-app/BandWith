@@ -132,7 +132,7 @@ describe('Laptop pose modes render with real-shaped data and empty states', () =
     const onGig = vi.fn();
     const onReh = vi.fn();
     render(<BandDeskMode nextGig={null} isAdmin={false} gigIsPersonal rehearsalIsProposal turn={null} onCreateGig={onGig} onCreateRehearsal={onReh} />);
-    screen.getByLabelText('Add personal gig').click();
+    screen.getByLabelText('New personal gig').click();
     screen.getByLabelText('Propose rehearsal').click();
     expect(onGig).toHaveBeenCalled();
     expect(onReh).toHaveBeenCalled();

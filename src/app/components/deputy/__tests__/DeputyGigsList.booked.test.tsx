@@ -98,8 +98,8 @@ describe('the day of the gig', () => {
     expect(within(card).getAllByText(/in 2 h/i).length).toBeGreaterThan(0);
     expect(within(card).getByRole('heading', { name: /LOAD-IN 5\sPM/i })).toBeTruthy();
     expect(within(card).getByText('1301 Sinatra Dr, Hoboken')).toBeTruthy();
-    expect(within(card).getByRole('button', { name: /Directions/ })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Open in Maps/ })).toBeNull();
+    // The way there once, in the card.
+    expect(screen.getAllByRole('button', { name: /^Directions/ })).toEqual([within(card).getByRole('button', { name: /Directions/ })]);
     expect(screen.getByText('$250')).toBeTruthy();
     vi.useRealTimers();
   });
@@ -108,7 +108,7 @@ describe('the day of the gig', () => {
     vi.setSystemTime(new Date(2026, 11, 11, 15, 0));
     render(<DeputyGigsList gigs={[gig(day)]} onChanged={() => {}} />);
     expect(screen.queryByTestId('gig-day-card')).toBeNull();
-    expect(screen.getByRole('button', { name: /Open in Maps/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Directions/ })).toBeTruthy();
     vi.setSystemTime(new Date(2026, 11, 12, 15, 0));
     render(<DeputyGigsList gigs={[gig({ ...day, id: 'g2', status: 'pending' })]} onChanged={() => {}} />);
     expect(screen.queryByTestId('gig-day-card')).toBeNull();

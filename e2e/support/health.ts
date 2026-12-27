@@ -76,8 +76,9 @@ export async function readHealth(page: Page, opts: HealthOptions = {}): Promise<
       });
 
       const text = document.body.innerText || '';
-      let badText: string | null = null;
-      for (const w of badWords) {
+      // The whole app gave its place to "Couldn't load this" (ErrorBoundary): never a page to pass on.
+      let badText: string | null = document.querySelector('[data-bw-app-stopped]') ? 'the app stopped: its error screen is up' : null;
+      for (const w of badText ? [] : badWords) {
         const re = new RegExp(`(^|[^A-Za-z])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^A-Za-z])`);
         const m = re.exec(text);
         if (m) {

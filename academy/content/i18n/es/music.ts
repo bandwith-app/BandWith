@@ -766,7 +766,7 @@ const music: AreaText = {
           items: [
             "Abre una canción con partes de voz, en su página o en Live.",
             "**Mi parte**, sobre la letra, está activado: tus líneas se quedan brillantes y las demás se atenúan un poco.",
-            "La primera vez, un aviso dice «Las líneas que no cantas se atenúan. Toca Todos para verlas todas.» Toca **Entendido**.",
+            "La primera vez, un aviso dice «Las líneas que no cantas se atenúan. Toca Todos para verlas todas.» Toca **Cerrar**.",
             "Para ver todas las líneas igual, toca **Todos**. Toca **Mi parte** para atenuar otra vez las demás.",
           ],
         },
@@ -1011,7 +1011,7 @@ const music: AreaText = {
           title: "Añade una nota",
           items: [
             "Abre la página de la canción o Live. Mantén pulsada una línea, o un compás del cuadro, medio segundo y toca **Nota para mí**.",
-            "O toca **Añadir nota**: está en **Mis ajustes**, en el menú de la canción (en Live el botón es **Nota**). **Mis notas** se activan solas; la primera vez una hoja explica qué son: toca **Entendido**.",
+            "O toca **Añadir nota**: está en **Mis ajustes**, en el menú de la canción (en Live el botón es **Nota**). **Mis notas** se activan solas; la primera vez una hoja explica qué son: toca **Continuar**.",
             "Una barra abajo de la pantalla dice **Toca la línea donde quieres la nota**: toca la línea que quieras, o **Toda la canción** para una nota sobre toda la canción. **Cancelar** para salir.",
             "Mientras diriges una canción en Live, mantener pulsada una línea pide mover a la banda: toca **Opciones** y luego **Nota**.",
             "El mismo menú copia las palabras: **Copiar la línea** o **Copiar toda la letra** (con Mis notas activadas, mantener pulsada una línea abre este menú en lugar de seleccionar el texto).",
@@ -1652,7 +1652,7 @@ const music: AreaText = {
             "Cualquier nota sobre una canción puede indicar **Dónde en la canción**: una sección y, si quieres, una de sus líneas (**Línea (opcional)**).",
             "En el Live también puedes mantener pulsada una línea de la letra y tocar **Nota para la banda**: la nota se abre ya en esa canción, sección y línea. Mientras diriges una canción, mantener pulsada una línea pregunta en cambio si mover a la banda: toca **Notas** y luego **Nueva nota**.",
             "Los admins escriben para toda la banda o para cualquier miembro; los miembros, para la banda o para sí mismos. Toda la banda lee todas las notas.",
-            "A quien va dirigida una nota toca **Practicado** tras trabajarla; un admin toca **OK** cuando la banda la tiene (también el autor, en una nota para miembros).",
+            "A quien va dirigida una nota toca **Practicado** tras trabajarla; un admin toca **Hecho** cuando la banda la tiene (también el autor, en una nota para miembros).",
             "**Editar** abre la nota; **Eliminar** la quita para la banda con **Nota eliminada** y **Deshacer** durante 10 segundos. Cerrarla con cambios pregunta antes “¿Guardar los cambios?”.",
             "La página del ensayo lista las notas en **NOTAS DEL ENSAYO**, por canción. Las notas llegan al momento a los demás teléfonos en el Live; sin internet esperan en el teléfono y se envían al volver la conexión. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo tiene un bloc de notas: **Marcar**, un preset con un toque, o **Escribir…**.",
           ],
@@ -1661,10 +1661,10 @@ const music: AreaText = {
           type: "list",
           title: "Para practicar, y el próximo ensayo",
           items: [
-            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar: …**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Te toca**, en el escritorio.",
+            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Te toca**, en el escritorio.",
             "En la página **Para practicar**, toca el ojo tachado de una canción para **Ocultar de Inicio**. La encuentras en **Oculto**; **Mostrar en Inicio** la devuelve. Solo lo ves tú, en todos tus dispositivos, y una nota nueva en la canción la vuelve a mostrar en Inicio.",
             "La página de la canción muestra **De los ensayos** encima de la canción, debajo de la nota de la banda. Una nota de **Tempo** o **Tono** que indica el valor (por ejemplo “Tempo: 96” o “Tono: Bb”) tiene un botón: los admins **Poner en la canción: …** (dice **Guardada: …** y la canción muestra el nuevo valor al momento), los miembros **Sugerir a la banda**.",
-            "La página del próximo ensayo muestra **DE LA ÚLTIMA VEZ**: las notas abiertas de ensayos anteriores sobre sus canciones. Los admins tocan **OK** cuando la banda ya lo tiene. En el Live una insignia en cada canción abre sus notas de la última vez.",
+            "En la página del próximo ensayo, las notas abiertas de ensayos anteriores están justo debajo de su canción. Los admins tocan **Hecho** cuando la banda ya lo tiene, y la nota se cierra para todos. En el Live, una insignia en la canción abre las mismas notas, en **De la última vez**.",
             "Cuando un admin crea un ensayo, **De las notas de ensayo abiertas** ofrece las canciones con notas abiertas: un toque en cada una para añadirla. Una nueva encuesta de ensayo ya las elige; quita las que no necesites.",
             "Cuando termina un ensayo, quien tenga canciones para practicar recibe una sola push con ellas (“Para practicar: …”), en su idioma; quien lo terminó ve el resumen. **Notificaciones push**, en **Banda** › **Notificaciones**, la desactiva.",
           ],
@@ -1718,7 +1718,7 @@ const music: AreaText = {
           type: "table",
           head: ["Estado en la setlist", "Significado"],
           rows: [
-            ["**Live**", "Estás dirigiendo (**La banda te sigue**): por internet o, sin internet, por Bluetooth (apps de móvil y tablet)."],
+            ["**Live**", "Estás dirigiendo: por internet o, sin internet, por Bluetooth (apps de móvil y tablet)."],
             ["**Desconectado**", "Sin internet y sin Bluetooth: ahora mismo no llega nada a la banda."],
             ["**Guardando…**, **Guardado**, **No guardado**", "Después de arrastrar: el nuevo orden se guarda poco después de tu último movimiento. **Guardado** aparece un momento y luego vuelve el estado."],
           ],

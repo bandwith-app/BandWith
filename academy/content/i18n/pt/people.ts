@@ -119,7 +119,7 @@ const people: AreaText = {
           title: 'Você já usa o BandWith',
           items: [
             'Abra o BandWith. Um cartão **Convite de banda** mostra quem convidou você, a banda, o tamanho dela e a sua função (**como membro** ou **como admin**).',
-            'Toque em **Entrar na banda**. Você vê “Você entrou em {band}” e a banda aparece no seletor de bandas.',
+            'Toque em **Entrar**. Você vê “Você entrou em {band}” e a banda aparece no seletor de bandas.',
             'Ou toque em **Recusar**: o cartão pergunta antes, depois **Recusar o convite** ou **Manter o convite**; quem convidou você fica sabendo. Para decidir depois, toque no X (**Decidir depois**); o cartão volta na próxima vez.',
           ],
         },
@@ -127,7 +127,7 @@ const people: AreaText = {
           type: 'steps',
           title: 'Você é novo no BandWith',
           items: [
-            'Abra o link do convite na mensagem ou no e-mail. Ou, na tela de boas-vindas, toque em **Entrar na minha banda (convite ou email)**, cole o código ou o link em **Código ou link de convite** e toque em **Entrar**.',
+            'Abra o link do convite na mensagem ou no e-mail. Ou, na tela de boas-vindas, toque em **Entre em uma banda**, cole o código ou o link em **Código ou link de convite** e toque em **Entrar**.',
             'Confira o cartão da banda e toque em **Aceitar** (ou **Recusar convite**).',
             'Crie a sua conta ou entre com o endereço de e-mail para o qual o convite foi enviado. Você entra na banda assim que a conta estiver pronta.',
           ],
@@ -507,7 +507,7 @@ const people: AreaText = {
             'Abra o link de resposta que uma banda enviou para você e toque em **Baixar o BandWith**.',
             'No app, crie uma conta ou entre. A tela de boas-vindas diz “{band} chama você como substituto.”',
             'Espere “Vinculando sua conta à banda…”. Depois você vê “Você está na lista de substitutos de {band}”.',
-            'Toque em **OK**. Os seus pedidos dessa banda aparecem em **Shows como substituto**.',
+            'Toque em **Fechar**. Os seus pedidos dessa banda aparecem em **Shows como substituto**.',
           ],
         },
         {
@@ -550,7 +550,7 @@ const people: AreaText = {
             'Data, montagem, passagem de som, show, local, cidade, função e **Cachê oferecido**. O endereço aparece depois de um sim.',
             'Para responder: **Estou dentro**, **Ainda não sei** ou **Não posso**, com uma mensagem opcional. Depois, **Mudar sua resposta**.',
             'Se o show mudou: **Algo mudou**, depois **Ainda posso** ou **Não posso mais**.',
-            'Depois de um sim: **Abrir no Mapas**, **Adicionar ao calendário**, **Google Agenda** e **Assinar meus shows**.',
+            'Depois de um sim: **Como chegar**, **Adicionar ao calendário**, **Google Agenda** e **Assinar meus shows**.',
           ],
         },
         { type: 'p', text: 'Os pedidos abertos vêm primeiro; os encerrados ficam em **Passados e encerrados**. Aparecem os pedidos dos últimos 30 dias em diante. A linha no alto lista as “Bandas que chamam você como substituto”.' },

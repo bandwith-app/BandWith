@@ -20,8 +20,8 @@ const basics: AreaText = {
       keywords: ["registrieren", "anmelden", "neues Konto", "Konto erstellen", "loslegen", "willkommen", "sign up"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "Der Willkommensbildschirm ist das Erste, was du siehst. Er bietet drei Wege: **Loslegen** (ein neues Konto), **Anmelden** (ein Konto, das du schon hast) und **Meiner Band beitreten (Einladung oder E-Mail)** (eine Band hat dich eingeladen)." },
-        { type: "shot", id: "basics-welcome", caption: "Der Willkommensbildschirm: Loslegen, Anmelden und Meiner Band beitreten (Einladung oder E-Mail)." },
+        { type: "p", text: "Der Willkommensbildschirm ist das Erste, was du siehst. Er bietet drei Wege: **Loslegen** (ein neues Konto), **Anmelden** (ein Konto, das du schon hast) und **Tritt einer Band bei** (eine Band hat dich eingeladen)." },
+        { type: "shot", id: "basics-welcome", caption: "Der Willkommensbildschirm: Loslegen, Anmelden und Tritt einer Band bei." },
         {
           type: "steps",
           items: [
@@ -313,7 +313,7 @@ const basics: AreaText = {
           head: ["Bereich", "Solo-Kalender", "In einer Band"],
           rows: [
             ["Start", "Deine privaten Gigs, keine Band-Schnellaktionen", "Bandkarten, Du bist dran, Schnellaktionen"],
-            ["Erstellen-Menü", "**Privaten Gig hinzufügen**", "Admin: **Neuer Gig**, **Neue Probe**, **Neues Angebot**, **Privaten Gig hinzufügen**. Mitglied: **Privaten Gig hinzufügen**, **Probe vorschlagen**"],
+            ["Erstellen-Menü", "**Neuer privater Gig**", "Admin: **Neuer Gig**, **Neue Probe**, **Neues Angebot**, **Neuer privater Gig**. Mitglied: **Neuer privater Gig**, **Probe vorschlagen**"],
             ["Letzter Tab", "**Mein Kalender** mit dem Tag **Solo-Kalender**", "Deine Band, ihre Mitglieder und Ressourcen"],
             ["Chat-Tab", "Nur solange du noch einen Chat hast (es gibt keine Band zum Chatten)", "Band- und Privatchats"],
           ],
@@ -334,10 +334,10 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne den Einladungslink in der E-Mail deines Band-Admins. Oder tippe auf dem Willkommensbildschirm auf **Meiner Band beitreten (Einladung oder E-Mail)**, füge ihn bei **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
+            "Öffne den Einladungslink in der E-Mail deines Band-Admins. Oder tippe auf dem Willkommensbildschirm auf **Tritt einer Band bei**, füge ihn bei **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
             "Warte auf **Einladungscode wird geprüft…**. Die Einladung zeigt **Du bist eingeladen**, die Band, ihre Mitglieder und Gigs in diesem Jahr sowie, wer dich in welcher Rolle eingeladen hat.",
             "Tippe auf **Annehmen**. Zum Ablehnen tippe auf **Einladung ablehnen**.",
-            "Registriere dich bei **Beitreten** mit Google, Apple oder deiner E-Mail und einem Passwort. Hat die Adresse schon ein Konto, gib dessen Passwort ein: Die App meldet dich an.",
+            "Registriere dich bei **Tritt einer Band bei** mit Google, Apple oder deiner E-Mail und einem Passwort. Hat die Adresse schon ein Konto, gib dessen Passwort ein: Die App meldet dich an.",
             "Prüfe bei **Erzähl uns von dir** deinen Namen (mit **Ändern** passt du ihn an), wähle deine Instrumente und tippe auf **Weiter**.",
             "Tippe bei **Du trittst bei** auf **Beitreten** mit dem Namen der Band. Die App öffnet die Band.",
           ],
@@ -361,7 +361,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe auf dem Willkommensbildschirm auf **Meiner Band beitreten (Einladung oder E-Mail)** und dann auf **Kein Code? Per E-Mail suchen**.",
+            "Tippe auf dem Willkommensbildschirm auf **Tritt einer Band bei** und dann auf **Kein Code? Per E-Mail suchen**.",
             "Gib bei **Finde deine Einladung** die **E-Mail** ein, an die die Einladung ging, und tippe auf **Einladung finden**.",
             "Zeigt die App **Einladung gefunden**, tippe auf **Konto erstellen** oder auf **Ich habe schon ein Konto**, um dich anzumelden. Nutze dieselbe Adresse.",
             "Bist du drin, zeigt die Einladung die Band: Tippe auf **Beitreten** ([[accept-a-band-invite]]).",
@@ -419,7 +419,7 @@ const basics: AreaText = {
             "Tippe bei **Deine Bands** auf die Band. Die aktive ist mit **Aktiv** markiert; jede Zeile zeigt deine Rolle und die Zahl der Mitglieder.",
           ],
         },
-        { type: "p", text: "Auf der Seite **Band** (der letzte Tab) geht es auch mit **Band wechseln** unter dem Namen der Band. Du hast einen Einladungscode einer anderen Band? Tippe in **Band wechseln** auf **Mit Code beitreten**, füge den Code oder Link ein und tippe auf **Beitreten**." },
+        { type: "p", text: "Auf der Seite **Band** (der letzte Tab) geht es auch mit **Band wechseln** unter dem Namen der Band. Du hast einen Einladungscode einer anderen Band? Tippe in **Band wechseln** auf **Tritt einer Band bei**, füge den Code oder Link ein und tippe auf **Beitreten**." },
         {
           type: "steps",
           title: "Eine weitere Band gründen",
@@ -491,8 +491,8 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Erstellen** bietet **Neuer Gig**, **Neue Probe** (oder frag die Band nach dem Tag), **Neues Angebot** und **Privaten Gig hinzufügen**." },
-            { role: "member", text: "**Erstellen** bietet **Privaten Gig hinzufügen** und **Probe vorschlagen** (dem Band-Admin einen Termin oder ein Thema vorschlagen)." },
+            { role: "admin", text: "**Erstellen** bietet **Neuer Gig**, **Neue Probe** (oder frag die Band nach dem Tag), **Neues Angebot** und **Neuer privater Gig**." },
+            { role: "member", text: "**Erstellen** bietet **Neuer privater Gig** und **Probe vorschlagen** (dem Band-Admin einen Termin oder ein Thema vorschlagen)." },
           ],
         },
         { type: "p", text: "Die Kopfzeile oben auf Start zeigt deine Rolle, den Bandnamen und, für alle, die in einer Band sind, **Band wechseln**. Rechts sind die Glocke (**Mitteilungen**, mit der Zahl der ungelesenen) und dein Foto oder deine Initialen, die ebenfalls die Seite **Band** öffnen. Die Kopfzeile im Kalender hat **Termine suchen**, die im Chat **Neuer Chat**." },
@@ -536,7 +536,7 @@ const basics: AreaText = {
           head: ["Zeile", "Wer sie sieht", "Was du antippst"],
           rows: [
             ["**Angenommen, noch kein Gig**, **Angenommen, Gig nicht bestätigt**", "Admins, wenn ein Kunde ein Angebot annimmt, bis der Gig bestätigt ist", "**Gig erstellen** oder **Gig bestätigen** öffnet das Angebot"],
-            ["**Termin bestätigt**", "Mitglieder außerhalb seiner Besetzung, wenn der Gig eines Angebots bestätigt ist: Band, Tag, Uhrzeit und Ort", "**Verstanden** nimmt die Zeile weg, auf all deinen Geräten"],
+            ["**Termin bestätigt**", "Mitglieder außerhalb seiner Besetzung, wenn der Gig eines Angebots bestätigt ist: Band, Tag, Uhrzeit und Ort", "**Schließen** nimmt die Zeile weg, auf all deinen Geräten"],
             ["**Bist du dabei?**", "Alle in der Besetzung, die noch nicht geantwortet haben", "**Bin dabei** oder **Ich kann nicht**. Ein Tipp auf die Wörter öffnet nur die Details. Eine Residency hat **Antworten**, das zuerst ihre Abende öffnet"],
             ["**Möglicher Gig**", "Musiker, die sich einen Termin freihalten sollen und noch nicht geantwortet haben", "**Ich habe Zeit** oder **Ich kann nicht**"],
             ["**Offene Auszahlungen**", "Admins, sobald der Kunde alles bezahlt hat", "**Als gesendet markieren** öffnet Gage und Auszahlungen des Gigs"],
@@ -551,7 +551,7 @@ const basics: AreaText = {
             ["**{name} hat nicht geantwortet**", "Admins, für Band-Termine in den nächsten 14 Tagen", "**Öffnen** öffnet den Termin"],
             ["Jedes andere Angebot unter **Du bist dran** in den Angeboten: eine Frage, eine Änderung, von der der Kunde nichts weiß, ein Gig mit anderem Datum oder anderer Uhrzeit, ein abgelaufenes Angebot, ein deaktivierter Link, ein Restbetrag, den du anfordern kannst", "Admins, mit denselben Worten und demselben Button wie in den Angeboten ([[quotes-overview]])", "Öffnet das Angebot"],
             ["**Gesendet, noch nicht geöffnet**, **Geöffnet, noch keine Antwort**", "Admins, wenn ein Kunde seit 3 Tagen still ist", "**Erinnern** öffnet das Angebot"],
-            ["**Zum Üben: …**", "Alle mit offenen Probennotizen", "**Öffnen** öffnet die Seite des Songs"],
+            ["**Zum Üben**", "Alle mit offenen Probennotizen", "**Öffnen** öffnet die Seite des Songs"],
           ],
         },
         {
@@ -585,7 +585,7 @@ const basics: AreaText = {
             { devices: ["tablet"], text: "Hat Start das Fenster für sich (zum Beispiel auf einem Tablet im Hochformat), gibt es zwei Spalten: links **Du bist dran** und **Demnächst**, rechts **Als Nächstes** und **Zahlen**, und **Du bist dran** zeigt alle Zeilen. Hat das Fenster zwei Bereiche (ein Tablet im Querformat, ein Computer), bleibt Start einspaltig und die rechte Seite gehört dem nächsten Termin: die Zeiten der Reihe nach, die Adresse und für Admins **Besetzung** (wer nicht kann, wer nicht geantwortet hat) und **Fehlt noch**; Mitglieder sehen **Für dich** mit ihrer Antwort, ihrer Gage und den Songs zum Üben. Darunter stehen **Was sich geändert hat** in den letzten 7 Tagen und **Zahlen**. Was du antippst, öffnet sich dort; schließt du es, ist der nächste Termin wieder da." },
             { devices: ["duoBook", "duoLand"], text: "Mit zwei Seiten bleibt Start auf der linken Seite einspaltig und die rechte Seite gehört dem nächsten Termin, wie auf einem breiten Tablet: die Zeiten, wer dabei ist, was noch fehlt, was sich geändert hat und die Zahlen. Zählt das offene Display als eine Seite, hat Start die zwei Spalten." },
             { devices: ["duoClosed"], text: "Zugeklappt ist Start wie auf einem Handy: eine Spalte und die ersten 5 Zeilen von **Du bist dran**." },
-            { devices: ["duoLaptop"], text: "Start wird zum Band-Pult: oben der nächste Gig als Plakat (oder die nächste Probe, wenn kein Gig bestätigt ist), unten dieselbe Liste **Du bist dran** wie auf Start (mit ihren Buttons, etwa **Bestätigen** oder **Verstanden**) und die Erstellen-Buttons. Mitglieder bekommen **Privater Gig** und **Vorschlagen**. Admins finden dort auch **Statistiken ansehen**." },
+            { devices: ["duoLaptop"], text: "Start wird zum Band-Pult: oben der nächste Gig als Plakat (oder die nächste Probe, wenn kein Gig bestätigt ist), unten dieselbe Liste **Du bist dran** wie auf Start (mit ihren Buttons, etwa **Bestätigen** oder **Schließen**) und die Erstellen-Buttons. Mitglieder bekommen **Privater Gig** und **Vorschlagen**. Admins finden dort auch **Statistiken ansehen**." },
           ],
         },
       ],
@@ -707,12 +707,12 @@ const basics: AreaText = {
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst, ob du die Band wechseln möchtest ([[several-bands]])." },
         {
           type: "list",
-          title: "Neuigkeiten ums Geld bekommen eine eigene Karte (Admins)",
+          title: "Ein angenommenes Angebot bekommt eine eigene Karte (Admins)",
           items: [
-            "Wenn ein Kunde ein Angebot annimmt oder ein anderer Admin eine Zahlung erfasst, sehen Admins beim nächsten Öffnen der App eine limettengrüne Karte: **ANGEBOT ANGENOMMEN** oder **ZAHLUNG ERHALTEN**, was passiert ist (zum Beispiel „Emma Parker hat das Angebot angenommen“), den Betrag, den Gig und die Angebotsnummer.",
-            "Tippe auf **Angebot öffnen** (bei einer Zahlung **Finanzen öffnen**), um direkt dorthin zu gehen, oder auf **Später**, um die Karte zu schließen und die Mitteilung im Posteingang zu lassen.",
+            "Wenn ein Kunde ein Angebot annimmt, sehen Admins beim nächsten Öffnen der App eine limettengrüne Karte: **ANGEBOT ANGENOMMEN**, was passiert ist (zum Beispiel „Emma Parker hat das Angebot angenommen“), den Betrag, den Gig und die Angebotsnummer.",
+            "Tippe auf **Angebot öffnen**, um direkt dorthin zu gehen, oder auf **Später**, um die Karte zu schließen und die Mitteilung im Posteingang zu lassen.",
             "Mehrere auf einmal teilen sich eine Karte, **Während du weg warst**: Tippe auf eine Zeile, um sie zu öffnen. Ab der fünften sagt die Karte, wie viele weitere im Posteingang liegen.",
-            "Jede Karte erscheint einmal pro Person auf jedem Gerät, und gar nicht, wenn du die Mitteilung schon im Posteingang gelesen hast. Kleinere Neuigkeiten, etwa wenn der Kunde das Angebot öffnet oder eine Nachricht schickt, bleiben nur im Posteingang.",
+            "Jede Karte erscheint einmal pro Person auf jedem Gerät, und gar nicht, wenn du die Mitteilung schon im Posteingang gelesen hast. Andere Neuigkeiten, etwa wenn der Kunde das Angebot öffnet oder eine Nachricht schickt oder ein anderer Admin eine Zahlung erfasst, bleiben nur im Posteingang.",
           ],
         },
         {
@@ -1399,8 +1399,8 @@ const basics: AreaText = {
     { q: "Ich habe mich registriert, kann mich aber nicht anmelden.", a: "Bei einem neuen Konto muss eventuell erst die Adresse bestätigt werden. Gib bei **Sieh in dein Postfach** den 6-stelligen Code aus der E-Mail ein; oder öffne den Link in dieser E-Mail auf dem Gerät, auf dem du das Konto erstellt hast, und melde dich dann an. Siehe [[confirm-your-email]]." },
     { q: "Face ID (oder Fingerabdruck) funktioniert nicht mehr.", a: "Melde dich einmal mit deinem Passwort an, um die Schnellanmeldung wieder einzuschalten. Das passiert nach einer Passwortänderung oder wenn die gespeicherte Anmeldung abläuft. Siehe [[quick-sign-in]]." },
     { q: "Warum fragt die App bei jedem Start nach Face ID?", a: "Das ist die App-Sperre. In den Apps für Handy und Tablet fragt sie, wenn die App nach dem Schließen neu startet. Ausschalten kannst du sie unter **Band › Datenschutz & Konto › App-Sperre**. Siehe [[app-lock]]." },
-    { q: "Wie trete ich meiner Band bei?", a: "Öffne den Einladungslink aus der E-Mail deines Band-Admins oder tippe auf dem Willkommensbildschirm auf **Meiner Band beitreten (Einladung oder E-Mail)** und füge den Code ein. Siehe [[join-with-an-invite]]." },
-    { q: "Ich habe keinen Einladungscode.", a: "Tippe auf **Meiner Band beitreten (Einladung oder E-Mail)** und dann auf **Kein Code? Per E-Mail suchen**. Erstelle danach dein Konto oder melde dich mit der Adresse an, an die die Einladung ging: Dort erscheint sie. Siehe [[find-my-invite-by-email]]." },
+    { q: "Wie trete ich meiner Band bei?", a: "Öffne den Einladungslink aus der E-Mail deines Band-Admins oder tippe auf dem Willkommensbildschirm auf **Tritt einer Band bei** und füge den Code ein. Siehe [[join-with-an-invite]]." },
+    { q: "Ich habe keinen Einladungscode.", a: "Tippe auf **Tritt einer Band bei** und dann auf **Kein Code? Per E-Mail suchen**. Erstelle danach dein Konto oder melde dich mit der Adresse an, an die die Einladung ging: Dort erscheint sie. Siehe [[find-my-invite-by-email]]." },
     { q: "Meine Einladung wird nicht gefunden oder ist abgelaufen.", a: "Schau in deinen Spam-Ordner und prüfe die eingegebene Adresse. Ist sie immer noch nicht da, bitte deinen Band-Admin, sie noch einmal zu schicken." },
     { q: "Ich habe die Einladung geöffnet, aber sie ist für eine andere Adresse.", a: "Du bist mit einem anderen Konto angemeldet. Tippe auf **Abmelden**, öffne die Einladung erneut und melde dich mit der Adresse an (oder registriere dich), an die sie ging. Siehe [[accept-a-band-invite]]." },
     { q: "Wie wechsle ich zwischen meinen Bands?", a: "Tippe auf Start unter dem Bandnamen auf **Band wechseln** und wähle die Band. Mitglieder, die nur in einer Band sind, haben den Button nicht. Siehe [[several-bands]]." },

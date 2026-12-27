@@ -7,11 +7,11 @@ import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
  *  - 'create_gig' (admins): "Accepted, no gig yet", until the gig
  *    made from the quote is confirmed, or the quote is no longer accepted.
  *  - 'date_confirmed' (members): "Date confirmed" with the day, the time and
- *    the place only (never the client or money), until they tap Got it
+ *    the place only (never the client or money), until they tap Close
  *    (stored per account, so every device agrees), the date ends, or the
  *    quote is no longer accepted. An acked one is still listed: Home drops
  *    the "Possible gig" row of the same date.
- * Everything comes from bw_my_quote_reminders(); "Got it" is
+ * Everything comes from bw_my_quote_reminders(); "Close" is
  * bw_quote_reminder_ack(quote).
  */
 
@@ -79,7 +79,7 @@ export async function fetchMyQuoteReminders(): Promise<{ data: QuoteReminder[]; 
   return { data: rows.map((r) => toQuoteReminder(r as Record<string, unknown>)).filter((r): r is QuoteReminder => !!r), error: null };
 }
 
-/** "Got it" on a member's card. Every list on screen reloads after it. */
+/** "Close" on a member's card. Every list on screen reloads after it. */
 export async function ackQuoteReminder(quoteId: string): Promise<{ error: string | null }> {
   const { error } = await supabase.rpc('bw_quote_reminder_ack', { p_quote_id: quoteId });
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));

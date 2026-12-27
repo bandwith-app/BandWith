@@ -103,14 +103,14 @@ describe('Home, 12-15', () => {
     expect(screen.queryByText(/The band hasn’t added/)).toBeNull();
     expect(screen.queryByText('Numbers')).toBeNull();
     expect(screen.queryByTestId('home-numbers')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Add personal gig' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New personal gig' }));
     expect(onCreateGig).toHaveBeenCalledTimes(1);
   });
 
   it('alone under "Start here": the first date is asked once, no empty Next up under it (2.0)', () => {
     renderHome({ isAdmin: false, isSolo: true, startHere: true, onCreateGig: () => {}, dashboardData: { upcomingEvents: [], recentQuotes: [], memberStats: { totalEarned: 0, confirmedFee: 0, pendingFee: 0, confirmedCount: 0, year: 2026 } } });
     expect(screen.queryByText('Next up')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Add personal gig' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'New personal gig' })).toBeNull();
   });
 
   it('gig day: Next up comes before Your turn on one column', () => {

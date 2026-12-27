@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openPollBuilder } from '../support/flows';
-import { openSongEditor } from '../support/songs';
+import { openRepertoire, openSongEditor } from '../support/songs';
 
 /**
  * The first event of the on-screen keyboard comes half a second before the
@@ -36,7 +36,10 @@ const fieldTop = (app: App) => app.page.evaluate(() => document.activeElement!.g
 
 const PAGES: [string, (app: App) => Promise<unknown>][] = [
   ['Ask the band', openPollBuilder],
-  ['a song’s details', (app) => openSongEditor(app, 'Paper Boats')],
+  ['a song’s details', async (app) => {
+    await openRepertoire(app);
+    await openSongEditor(app, 'Paper Boats');
+  }],
 ];
 
 for (const [name, open] of PAGES) {

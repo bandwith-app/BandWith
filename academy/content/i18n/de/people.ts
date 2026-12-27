@@ -127,7 +127,7 @@ const people: AreaText = {
           type: "steps",
           title: "Du bist neu bei BandWith",
           items: [
-            "Öffne den Einladungslink aus der Nachricht oder E-Mail. Oder tippe auf dem Willkommensbildschirm auf **Meiner Band beitreten (Einladung oder E-Mail)**, füg Code oder Link in **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
+            "Öffne den Einladungslink aus der Nachricht oder E-Mail. Oder tippe auf dem Willkommensbildschirm auf **Tritt einer Band bei**, füg Code oder Link in **Einladungscode oder -link** ein und tippe auf **Beitreten**.",
             "Prüfe die Karte der Band und tippe auf **Annehmen** (oder **Einladung ablehnen**).",
             "Erstelle dein Konto oder melde dich mit der E-Mail-Adresse an, an die die Einladung ging. Du bist in der Band, sobald das Konto bereit ist.",
           ],
@@ -507,7 +507,7 @@ const people: AreaText = {
             "Öffne den Antwortlink, den dir eine Band geschickt hat, und tippe auf **BandWith holen**.",
             "Erstelle in der App ein Konto oder melde dich an. Der Willkommensbildschirm sagt „{band} fragt dich als Vertretung an.“",
             "Warte auf „Dein Konto wird mit der Band verknüpft…“. Dann siehst du „Du bist auf der Vertretungsliste von {band}“.",
-            "Tippe auf **OK**. Deine Anfragen von dieser Band stehen in **Vertretungs-Gigs**.",
+            "Tippe auf **Schließen**. Deine Anfragen von dieser Band stehen in **Vertretungs-Gigs**.",
           ],
         },
         {
@@ -550,7 +550,7 @@ const people: AreaText = {
             "Datum, Load-in, Soundcheck, Show, Location, Stadt, Rolle und **Angebotene Gage**. Die Adresse erscheint nach einer Zusage.",
             "Zum Antworten: **Bin dabei**, **Noch unsicher** oder **Ich kann nicht**, mit optionaler Nachricht. Später **Antwort ändern**.",
             "Hat sich der Gig geändert: **Etwas hat sich geändert**, dann **Passt weiterhin** oder **Ich kann nicht mehr**.",
-            "Nach einer Zusage: **In Karten öffnen**, **Zum Kalender hinzufügen**, **Google Kalender** und **Meine Gigs abonnieren**.",
+            "Nach einer Zusage: **Route**, **Zum Kalender hinzufügen**, **Google Kalender** und **Meine Gigs abonnieren**.",
           ],
         },
         { type: "p", text: "Offene Anfragen stehen oben; geschlossene unter **Vergangen und geschlossen**. Angezeigt werden Anfragen ab 30 Tagen zurück. Die Zeile oben nennt die „Bands, die dich als Vertretung anfragen“." },

@@ -78,7 +78,7 @@ test.describe('voice parts in Live mode', () => {
     // The "?" beside the chips explains them (Academy).
     await expectHelp(app, legend, 'highlight-my-part', true);
     await app.check('live mode, voice parts');
-    await hint.getByRole('button', { name: app.t('Got it') }).click();
+    await hint.getByRole('button', { name: app.t('Close') }).click();
     await expect(hint).toHaveCount(0);
 
     await everyone.click();

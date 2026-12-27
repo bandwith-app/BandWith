@@ -788,7 +788,7 @@ const music: AreaModule = {
           items: [
             "Open a song with voice parts, on its page or in Live.",
             "**My part**, over the words, is on: your lines stay bright and the others are dimmed a little.",
-            "The first time, a hint says “Lines you don’t sing are dimmed. Tap Everyone to see them all.” Tap **Got it**.",
+            "The first time, a hint says “Lines you don’t sing are dimmed. Tap Everyone to see them all.” Tap **Close**.",
             "To see every line the same, tap **Everyone**. Tap **My part** to dim the others again.",
           ],
         },
@@ -1039,7 +1039,7 @@ const music: AreaModule = {
           title: "Add a note",
           items: [
             "Open the song's page or Live. Hold a line, or a bar of the chart, for half a second, then tap **Note for me**.",
-            "Or tap **Add note**: in **My setup**, in the song's menu (in Live the button is **Note**). **My notes** turn on by themselves; the first time a sheet explains what they are: tap **Got it**.",
+            "Or tap **Add note**: in **My setup**, in the song's menu (in Live the button is **Note**). **My notes** turn on by themselves; the first time a sheet explains what they are: tap **Continue**.",
             "A bar at the bottom of the screen says **Tap the line for your note**: tap the line you want, or **Whole song** for a note on the whole song. **Cancel** stops.",
             "While you lead a song in Live, holding a line asks to move the band instead: tap **Options**, then **Note**.",
             "The same menu copies the words: **Copy line** or **Copy all lyrics** (with My notes on, holding a line opens this menu instead of selecting the text).",
@@ -1716,7 +1716,7 @@ const music: AreaModule = {
             "Any note on a song can say **Where in the song**: a section and, if you want, one of its lines (**Line (optional)**).",
             "In Live you can also hold a line of the lyrics and tap **Note for the band**: the note opens already on that song, section and line. While you lead a song, holding a line asks to move the band instead: tap **Notes**, then **New note**.",
             "Admins write for the whole band or for any member; members write for the band or for themselves. The whole band reads every note.",
-            "Whoever a note is for taps **Practiced** after working on it; an admin taps **OK** when the band has it (the author can too, on a note to members).",
+            "Whoever a note is for taps **Practiced** after working on it; an admin taps **Done** when the band has it (the author can too, on a note to members).",
             "**Edit** opens the note; **Delete** removes it for the band with **Note deleted** and **Undo** for 10 seconds. Closing it with changes asks “Save your changes?” first.",
             "The rehearsal's page lists the notes under **REHEARSAL NOTES**, by song. Notes reach the other phones in Live at once; without internet they wait on the phone and go when back online. On a dual-screen phone folded like a laptop, the floor screen has a notes pad: **Mark**, a preset in one tap, or **Write…**.",
           ],
@@ -1725,10 +1725,10 @@ const music: AreaModule = {
           type: "list",
           title: "To practice, and the next rehearsal",
           items: [
-            "On Home, the Your turn list has each song with open notes for you or the band (**To practice: …**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in **Your turn** on the desk.",
+            "On Home, the Your turn list has each song with open notes for you or the band (**To practice**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in **Your turn** on the desk.",
             "On the **To practice** page, tap the crossed-out eye on a song to **Hide from Home**. It waits under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
             "The song's page shows **From rehearsals** above the song, under the band's note. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …** (it says **Saved: …** and the song shows the new value at once), members **Suggest to the band**.",
-            "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live a badge on each song opens its notes from last time.",
+            "On the next rehearsal's page, the open notes from earlier rehearsals are right under their song. Admins tap **Done** when the band has it, and the note closes for everyone. In Live, a badge on the song opens the same notes, under **From last time**.",
             "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes, one tap each to add them. A new rehearsal poll picks them in advance; remove the ones you don't need.",
             "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications**, under **Band** › **Notifications**, turns it off.",
           ],
@@ -1782,7 +1782,7 @@ const music: AreaModule = {
           type: "table",
           head: ["Status in the setlist", "Meaning"],
           rows: [
-            ["**Live**", "You are leading (**Band follows you**): over the internet or, with no internet, over Bluetooth (phone and tablet apps)."],
+            ["**Live**", "You are leading: over the internet or, with no internet, over Bluetooth (phone and tablet apps)."],
             ["**Offline**", "No internet and no Bluetooth: nothing reaches the band right now."],
             ["**Saving…**, **Saved**, **Not saved**", "After a drag: the new order is saved shortly after your last move. **Saved** shows for a moment, then the status returns."],
           ],

@@ -399,7 +399,7 @@ const FORMS: Record<string, { title: string; open: (app: App) => Promise<Locator
   'a personal gig': {
     title: 'Save as a draft?',
     open: async (app) => {
-      await openCreate(app, 'Add personal gig');
+      await openCreate(app, 'New personal gig');
       return app.page.getByPlaceholder(app.t('e.g. Solo acoustic set @ The Blue Room'), { exact: true });
     },
   },
