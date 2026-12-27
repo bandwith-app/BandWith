@@ -1649,7 +1649,7 @@ const music: AreaText = {
           items: [
             "Live si apre sul brano corrente. Una striscia in alto mostra chi guida, il posto del brano in scaletta e il titolo, la tonalità e i BPM, poi **Avanti** con il titolo del brano dopo, o **Ultimo brano**.",
             "Il brano occupa il centro, nella vista che hai scelto. Segue la band quando il brano cambia.",
-            "In basso ci sono tre pulsanti: **Indietro**, **Avanti** e, in mezzo, uno che cambia secondo il tuo ruolo. L’admin che guida vede **Play**, **Stop** (in prova, **Pausa**), oppure **Guidi tu** su un brano senza BPM. Un membro vede **Stai seguendo**, **Torna ora** oppure **Segui**.",
+            "In basso ci sono **Indietro**, **Avanti** e, in mezzo, un pulsante che cambia secondo il tuo ruolo. L’admin che guida vede **Play** (in prova, poi **Pausa**), oppure **Guidi tu** su un brano senza BPM, con **Stop** sempre accanto. Un membro vede **Stai seguendo**, **Torna ora** oppure **Segui**.",
             "Sulla striscia ci sono due pulsanti rotondi: **Opzioni**, con tutto quello che non ti serve a ogni battuta, e X (**Esci da Live**).",
             "Anche scorrendo il brano di lato vai al brano successivo o al precedente; lo fanno anche le frecce e Pagina su/giù, per le pedaliere voltapagina. Mentre il brano suona o è in pausa, il pedale di chi guida sposta invece tutta la band di una parte.",
           ],
@@ -1660,9 +1660,9 @@ const music: AreaText = {
           items: [
             "Tocca la striscia per aprire la scaletta. Mostra **Live · …** con la data, il titolo del gig, il locale e la città.",
             "Il programma della serata: Carico, Soundcheck, Show e Fine con i loro orari, nel formato della tua lingua (“21:00”). Il prossimo è evidenziato come **A seguire · …**; quelli passati sbiadiscono.",
-            "La **Scaletta** con numeri, titoli, tonalità e durata. Il brano corrente è evidenziato. I brani saltati stasera sono barrati.",
-            "**Indietro** e **Avanti** sono in basso, con il pulsante **Luce del tempo** in mezzo e, per l’admin che guida, **Play**.",
-            "Per tornare al brano, tocca la scheda con il nome della tua vista del brano (**Testo**, **Testo e accordi** o **Griglia accordi**), accanto a **Scaletta**.",
+            "La **Scaletta**: ogni brano ha numero e titolo, sotto l’artista e la tonalità con i semitoni, e la durata a destra. Il brano corrente è evidenziato, il successivo dice **Dopo**. I brani saltati stasera sono barrati. Solo il dispositivo della regia ha **Play** su ogni riga (vedi [[stage-manager]]).",
+            "I pulsanti in basso sono quelli del brano, nello stesso posto. **Luce del tempo** e **Conteggio** sono in **Opzioni**.",
+            "Per tornare al brano, tocca la scheda **Brano**, accanto a **Scaletta**.",
             "Su uno schermo in orizzontale largo almeno 1000 px, e su un dispositivo a doppio schermo aperto a libro, la scaletta resta invece in una colonna accanto al brano. Tocca lì un brano per andarci. Un telefono in orizzontale ha solo la striscia.",
           ],
         },
@@ -1675,6 +1675,7 @@ const music: AreaText = {
             "**La mia tonalità**: − e + spostano gli accordi di un semitono, solo per te.",
             "**Evidenziazione mobile**: mentre la band suona, l’accordo da suonare ora e la riga cantata si accendono. All’inizio è attiva; disattivala per nasconderla su questo dispositivo (vedi [[follow-the-tempo]]).",
             "**Luce del tempo** e **Conteggio**, sotto **Per le prove** (vedi [[stage-click]] e [[count-in]]).",
+            "**Ferma il brano per tutti**, che c’è mentre suona un brano o c’è il conteggio, per chi guida: lo ferma con un tocco, se tenere premuto **Stop** è scomodo.",
             "**Le mie note** mostra le tue note private sopra la versione della band.",
             "**Schermo intero** dà a Live tutto lo schermo: sparisce la barra di stato del telefono e, in un browser, le barre del browser dove lo permette. La striscia e i pulsanti restano.",
             "**Esci da Live** chiude Live.",
@@ -1768,8 +1769,8 @@ const music: AreaText = {
           items: [
             "Apri Live sul gig. Si apre sul primo brano, o su quello dov’eri se stasera hai chiuso Live: **Ricomincia dall’inizio** riporta la band al primo. Il tuo pulsante centrale in basso dice **Play**.",
             "Tocca **Avanti** o **Indietro**, oppure scorri il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento, **Band spostata su … · Annulla** resta visibile per 3 secondi. Mentre un brano suona, uno scorrimento non sposta la band.",
-            "Tocca **Play** per avviare il brano: ogni telefono fa il conteggio, poi segue il brano dalla battuta 1. Il pulsante diventa **Stop** (vedi [[count-in]] e [[follow-the-tempo]]).",
-            "In prova il pulsante diventa invece **Pausa**. Ferma il brano per tutti, anche l’audio della regia, e lascia accesa la riga: i membri leggono **In pausa**. **Riprendi** dà il conteggio alla band e riparte dall’inizio di quella battuta, scritta sotto il pulsante (“Ritornello · Battuta 2”); **Dall’inizio** ricomincia dalla battuta 1. Per riprendere da un altro punto, tieni premuta quella riga e tocca **Sì, da qui**. Una sezione in **Ripeti** continua a ripetersi dopo **Riprendi**. Un altro brano, o chiudere Live, dimentica la pausa. A un gig c’è solo **Stop**.",
+            "Tocca **Play** per avviare il brano: ogni telefono fa il conteggio, poi segue il brano dalla battuta 1. Per fermarlo per tutti, tieni premuto **Stop**, accanto al pulsante al centro; durante il conteggio basta un tocco (vedi [[count-in]] e [[follow-the-tempo]]).",
+            "In prova il pulsante al centro diventa **Pausa** mentre il brano suona. Ferma il brano per tutti, anche l’audio della regia, e lascia accesa la riga: i membri leggono **In pausa**. **Riprendi** dà il conteggio alla band e riparte dall’inizio di quella battuta, scritta sotto il pulsante (“Ritornello · Battuta 2”); **Dall’inizio** ricomincia dalla battuta 1. Per riprendere da un altro punto, tieni premuta quella riga e tocca **Sì, da qui**. Una sezione in **Ripeti** continua a ripetersi dopo **Riprendi**. Un altro brano, o chiudere Live, dimentica la pausa. A un gig c’è solo **Stop**.",
             "Per saltare a un brano qualsiasi, tocca la striscia in alto per aprire la scaletta e tocca il brano (**Vai a …**).",
             "Per cambiare l’ordine, tieni premuto un brano nella scaletta finché si solleva, trascinalo nel nuovo posto e lascialo. Uno scorrimento veloce fa comunque scorrere l’elenco, e un tocco rende comunque corrente il brano.",
             "Per saltare un brano stasera, tocca **Salta un brano** sopra la scaletta, poi **Salta** accanto al brano. Il titolo viene barrato e **Indietro** / **Avanti** lo scavalcano. **Rimetti** lì accanto lo rimette. Dopo l’uno o l’altro, **Annulla** resta sullo schermo per 8 secondi.",
@@ -1855,7 +1856,7 @@ const music: AreaText = {
           items: [
             "In Live, tocca **Opzioni**. Sotto **Per le prove**, tocca **Luce del tempo** (**Avvia la luce del tempo**).",
             "Un bagliore lampeggia lungo il bordo dello schermo a ogni battito, più forte sul primo della battuta.",
-            "Tocca di nuovo **Luce del tempo** (**Ferma la luce del tempo**) per fermarla. Nella scaletta (tocca la striscia), lo stesso pulsante sta tra **Indietro** e **Avanti** e mostra il BPM del brano.",
+            "Tocca di nuovo **Luce del tempo** (**Ferma la luce del tempo**) per fermarla. Anche nella scaletta (tocca la striscia) è in **Opzioni**, con il BPM del brano.",
           ],
         },
         {
@@ -1934,10 +1935,10 @@ const music: AreaText = {
           title: "Guida il conteggio",
           items: [
             "In Live, vai al brano.",
-            "Tocca **Play**, il pulsante centrale in basso. Sotto leggi il tempo del conteggio, per esempio “Conteggio · 100 BPM”.",
+            "Tocca **Play**, il pulsante centrale in basso. Sotto il titolo del brano leggi il tempo del conteggio, per esempio “Conteggio · 100 BPM”.",
             "Dopo 1,5 secondi, ogni telefono in Live conta nel tempo del brano, in una striscia in alto: un numero grande a ogni movimento e una linea che si riempie battuta dopo battuta. Sotto, il brano resta leggibile, con la prima riga già accesa. Se non c’è testo né griglia da leggere, il numero è ancora più grande.",
             "La band entra sul **VIA**. Sull’ultimo movimento lo schermo mostra **Primo accordo** con l’accordo da cui partire. Il conto alla rovescia sparisce da solo e ogni schermo segue il brano dalla battuta 1.",
-            "Per fermarlo prima della fine, tocca **Stop**. Si ferma su tutti i telefoni.",
+            "Per fermarlo prima della fine, tocca **Stop**, accanto al pulsante al centro: durante il conteggio basta un tocco. Si ferma su tutti i telefoni.",
           ],
         },
         {
@@ -1966,7 +1967,7 @@ const music: AreaText = {
           type: "list",
           title: "Sul tuo telefono (facoltativo)",
           items: [
-            "In Live, tocca **Opzioni**, poi **Conteggio** sotto **Per le prove**, per aprire le opzioni. Nella scaletta (tocca la striscia), **Conteggio** è sulla stessa riga di **Scaletta**. Le opzioni restano salvate su questo dispositivo.",
+            "In Live, tocca **Opzioni**, poi **Conteggio** sotto **Per le prove**, per aprire le opzioni. Anche nella scaletta (tocca la striscia) **Conteggio** è in **Opzioni**. Le opzioni restano salvate su questo dispositivo.",
             "**Vibra a ogni tempo**: più forte sul primo movimento della battuta, per chi non può guardare lo schermo.",
             "**Suono in cuffia**: **No** o **Click**. Il click suona solo in cuffia o negli in-ear. Per sentirlo ad alta voce, attiva **Anche dall’altoparlante del telefono**; in un browser serve questo interruttore per sentirlo.",
           ],
@@ -2049,7 +2050,7 @@ const music: AreaText = {
             "Se la band allunga o accorcia una parte, tieni premuta la battuta, la riga o la sezione dove siete, poi tocca **Sincronizza la band qui**: tutti saltano lì, sul movimento più vicino. Un tocco semplice non sposta nessuno, così un tocco per sbaglio non può spostare la band.",
             "Per ripetere la sezione corrente (un vamp, un assolo), tocca **Opzioni**, poi **Ripeti** sotto **Mentre suona il brano**. Tocca **Lascia** per andare avanti.",
             "Su una corona il brano aspetta e la riga dice **In attesa del leader**: tocca **Prosegui**.",
-            "Tocca **Stop** per finire; in prova, **Pausa** lo ferma e tiene il punto. Anche passare a un altro brano lo ferma, e così chiudere Live.",
+            "Tieni premuto **Stop** per finire: un tocco per sbaglio non ferma il brano. In prova, **Pausa** lo ferma e tiene il punto. Anche passare a un altro brano lo ferma, e così chiudere Live.",
           ],
         },
         {
@@ -2431,7 +2432,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone", "phoneLand", "duoClosed"], text: "Una colonna: la striscia in alto, il brano, e **Indietro**, il pulsante centrale e **Avanti** in basso. Su uno schermo stretto **Indietro** e **Avanti** sono solo frecce. Tocca la striscia per la scaletta e il programma della serata." },
-            { devices: ["tablet", "web", "duoBook"], text: "Su uno schermo largo in orizzontale e su un dispositivo a doppio schermo aperto a libro, Live prende tutto lo schermo. Una colonna accanto al brano contiene il locale, **Scaletta** con tutti i brani (quello in corso evidenziato), l’accordo da suonare ora e il successivo in grande, il punto in cui è la band e una mappa delle sezioni del brano. Tocca un brano nella colonna per andarci. **Opzioni** si sposta in fondo alla riga in basso." },
+            { devices: ["tablet", "web", "duoBook"], text: "Su uno schermo largo in orizzontale e su un dispositivo a doppio schermo aperto a libro, Live prende tutto lo schermo. Una colonna accanto al brano contiene il locale, **Scaletta** con tutti i brani (quello in corso evidenziato, il successivo con **Dopo**), l’accordo da suonare ora e il successivo in grande, il punto in cui è la band e una mappa delle sezioni del brano. Tocca un brano nella colonna per andarci. **Opzioni** si sposta in fondo alla riga in basso." },
             { devices: ["tablet"], text: "In verticale, un deck sopra il brano contiene un punto per ogni brano della scaletta, l’accordo di adesso e il successivo in grande, il punto in cui è la band, le sezioni per nome e l’attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo." },
             { devices: ["duoClosed"], text: "**Apri Live** si trova nella barra laterale; il giorno del gig è **Live**, il pulsante grande in basso. Live stesso nasconde la barra." },
             { devices: ["duoLaptop"], text: "Spia da palco: appoggia il dispositivo sul pavimento del palco come un monitor. Il brano è sulla metà verticale. La metà piana contiene l’accordo di adesso e il successivo, il punto in cui è la band, la mappa delle sezioni, l’attacco del brano successivo e i pulsanti. Anche le frecce e Pagina su/giù fanno avanzare, quindi funzionano i pedali voltapagine Bluetooth." },

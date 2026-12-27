@@ -5,8 +5,8 @@
   <h2>La schermata</h2>
 
   <h3 id="art-live-v2-screen" data-roles="admin,member">La schermata Live: striscia, brano e pulsanti</h3>
-  <p>Live si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e tre grandi pulsanti stanno in basso. Tutto il resto è in <b class="ui">Options</b> (vedi <a data-ref="live-v2-options">Options in Live: viste, dimensione del testo e strumenti</a>).</p>
-  <figure class="shot" data-shot="live-v2-screen" data-device="tablet"><figcaption>Live prima del primo brano: la scaletta accanto, il brano con le sue righe di accordi, e Play con il tempo del count-in.</figcaption></figure>
+  <p>Live si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e i pulsanti grandi stanno in basso. Tutto il resto è in <b class="ui">Options</b> (vedi <a data-ref="live-v2-options">Options in Live: viste, dimensione del testo e strumenti</a>).</p>
+  <figure class="shot" data-shot="live-v2-screen" data-device="tablet"><figcaption>Live prima del primo brano: la scaletta accanto, il brano con le sue righe di accordi, il tempo del count-in accanto alla tonalità, e Play.</figcaption></figure>
   <p class="steps-title">La striscia in alto</p>
   <ul>
     <li>In alto, in piccolo, chi guida: <b class="ui">Leading</b> per l’admin, <b class="ui">Following</b> e il nome del leader per un membro. Sotto, il posto del brano in scaletta e il titolo, per esempio 04/12 Superstition. Un brano saltato stasera è barrato.</li>
@@ -19,7 +19,8 @@
   <p class="steps-title">I pulsanti in basso</p>
   <ul>
     <li><b class="ui">Prev</b> e <b class="ui">Next</b> portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce.</li>
-    <li>Il pulsante al centro cambia secondo il momento. Per l'admin che guida è <b class="ui">Play</b>, <b class="ui">Stop</b> (in prova, <b class="ui">Pause</b>), oppure <b class="ui">Leading</b> su un brano senza BPM (vedi <a data-ref="live-v2-lead-a-song">Guidare un brano: Play, Sync here e tap tempo</a>).</li>
+    <li>Il pulsante al centro cambia secondo il momento. Per l'admin che guida è <b class="ui">Play</b>. Mentre il brano suona dice <b class="ui">Playing</b>; in prova è <b class="ui">Pause</b>, poi <b class="ui">Resume</b>. Su un brano senza BPM dice <b class="ui">Leading</b> (vedi <a data-ref="live-v2-lead-a-song">Guidare un brano: Play, Sync here e tap tempo</a>).</li>
+    <li><b class="ui">Stop</b> ha il suo posto lì accanto, per l'admin che guida, ed è spento quando non suona niente. Va tenuto premuto per fermare il brano per tutti; durante il count-in basta un tocco.</li>
     <li>Per un membro è <b class="ui">Following</b>, <b class="ui">Back now</b> oppure <b class="ui">Follow</b> (vedi <a data-ref="live-v2-follow-the-leader">Seguire il leader, guardare avanti e tornare</a>).</li>
   </ul>
   <p class="steps-title">Sopra il brano</p>
@@ -37,11 +38,11 @@
     <li>La riga compare prima del primo brano, mai sopra uno già iniziato. Una volta chiusa, si trova in <b class="ui">Band</b> › <b class="ui">Notifications</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Guida. Il pulsante al centro è <b class="ui">Play</b> o <b class="ui">Stop</b> (in prova, <b class="ui">Pause</b>), e passare a un altro brano sposta tutta la band.</div>
+    <div data-role="admin">Guida. Il pulsante al centro è <b class="ui">Play</b> (in prova, poi <b class="ui">Pause</b>), con <b class="ui">Stop</b> accanto, e passare a un altro brano sposta tutta la band.</div>
     <div data-role="member">Segue. Il pulsante al centro è <b class="ui">Following</b>, e passare a un altro brano è un'occhiata che torna da sola al brano del leader.</div>
   </div>
   <div class="devnote" data-devices="phone,phoneLand,duoClosed">La striscia, il brano e i pulsanti, come descritto sopra.</div>
-  <div class="devnote" data-devices="tablet,web,duoBook">Su uno schermo largo in orizzontale e su un telefono a doppio schermo aperto a libro, una colonna accanto al brano contiene il locale, <b class="ui">Setlist</b> con tutti i brani (quello in corso evidenziato, il successivo cerchiato con il suo attacco sotto), l'accordo da suonare ora e il successivo in grande, il punto in cui è la band (“Verse 1 · Bar 7”) e una mappa delle sezioni. Toccando un brano nella colonna ci si va. Una riga del titolo sopra il brano indica <b class="ui">Leading</b>, <b class="ui">Following</b>, <b class="ui">Looking</b> oppure <b class="ui">On your own</b>. <b class="ui">Options</b> si sposta in fondo alla riga in basso.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook">Su uno schermo largo in orizzontale e su un telefono a doppio schermo aperto a libro, una colonna accanto al brano contiene il locale, <b class="ui">Setlist</b> con tutti i brani (quello in corso evidenziato, il successivo con un contorno, <b class="ui">Up next</b> e il suo attacco), l'accordo da suonare ora e il successivo in grande, il punto in cui è la band (“Verse 1 · Bar 7”) e una mappa delle sezioni. Toccando un brano nella colonna ci si va. Una riga del titolo sopra il brano indica <b class="ui">Leading</b>, <b class="ui">Following</b>, <b class="ui">Looking</b> oppure <b class="ui">On your own</b>. <b class="ui">Options</b> si sposta in fondo alla riga in basso.</div>
   <div class="devnote" data-devices="tablet">Su un tablet in verticale, un deck sopra il brano contiene un punto per ogni brano della scaletta, la riga del titolo, l'accordo di ora e il successivo in grande, il punto in cui è la band, le sezioni con il loro nome e l'attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo.</div>
   <div class="devnote" data-devices="duoLaptop">Il brano è sulla metà verticale. La metà piana contiene l'accordo di ora e il successivo, il punto in cui è la band, la mappa delle sezioni, l'attacco del brano successivo e i pulsanti.</div>
 
@@ -50,6 +51,7 @@
   <table class="grid">
     <thead><tr><th>Riga</th><th>Cosa fa</th></tr></thead>
     <tbody>
+      <tr><td><b class="ui">Stop the song for everyone</b></td><td>C'è mentre suona un brano o c'è il count-in, per chi guida: lo ferma con un tocco, se tenere premuto <b class="ui">Stop</b> è scomodo.</td></tr>
       <tr><td><b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b>, <b class="ui">Big chords</b></td><td>La vista del brano. Vengono proposte solo le viste che il brano ha. <b class="ui">Big chords</b> mostra l'accordo da suonare ora e il successivo in caratteri molto grandi al posto del brano. È proposta per un brano con accordi e BPM, e la scelta resta sul dispositivo.</td></tr>
       <tr><td><b class="ui">Text size</b></td><td>− e + rimpiccioliscono o ingrandiscono il testo del brano.</td></tr>
       <tr><td><b class="ui">My key</b></td><td>− e + abbassano o alzano gli accordi di un semitono, solo per chi li cambia. C’è quando il brano ha accordi.</td></tr>
@@ -73,12 +75,12 @@
   <p class="steps-title">Far partire un brano</p>
   <ol class="steps">
     <li>L'admin va al brano con <b class="ui">Next</b>, <b class="ui">Prev</b> o dalla scaletta.</li>
-    <li>Tocca <b class="ui">Play</b>. Sotto si legge il tempo del count-in, per esempio “Count-in · 100 BPM”.</li>
+    <li>Tocca <b class="ui">Play</b>. Sotto il titolo del brano si legge il tempo del count-in, per esempio “Count-in · 100 BPM”.</li>
     <li>Il count-in scorre su ogni telefono. Sull'ultimo movimento lo schermo mostra <b class="ui">First chord</b> con l'accordo su cui partire.</li>
-    <li>Il brano parte dalla battuta 1 per tutti. Il pulsante ora è <b class="ui">Stop</b>: toccandolo si ferma il count-in o il brano per tutta la band. In prova è <b class="ui">Pause</b>, poi <b class="ui">Resume</b> da quella battuta o <b class="ui">From the top</b>.</li>
+    <li>Il brano parte dalla battuta 1 per tutti. Per fermarlo per tutta la band si tiene premuto <b class="ui">Stop</b>, accanto al pulsante al centro: un tocco per sbaglio non ferma il brano. Durante il count-in basta un tocco. In prova il pulsante al centro è <b class="ui">Pause</b>, poi <b class="ui">Resume</b> da quella battuta o <b class="ui">From the top</b>.</li>
   </ol>
   <ul>
-    <li><b class="ui">Play</b> c'è su ogni brano con un BPM, anche con una base o mentre lo stage manager riproduce l'audio. Il file dello stage manager parte allineato alla battuta 1 della band, e sotto il pulsante si legge <b class="ui">Track + band</b> mentre quella traccia suona.</li>
+    <li><b class="ui">Play</b> c'è su ogni brano con un BPM, anche con una base o mentre lo stage manager riproduce l'audio. Il file dello stage manager parte allineato alla battuta 1 della band, e al centro si legge <b class="ui">Track + band</b> mentre quella traccia suona.</li>
     <li>Un brano senza BPM non può avere il count-in: il pulsante indica <b class="ui">Leading</b> e la band segue comunque l'admin da un brano all'altro. Per aggiungere il BPM vedi <a data-ref="song-live-settings">Preparare un brano per il count-in</a>.</li>
     <li>Come conta la band si imposta nelle opzioni del count-in (vedi <a data-ref="count-in">Contare l'attacco della band</a>).</li>
   </ul>

@@ -10,7 +10,7 @@ export const liveV2Articles: Article[] = [
   {
     id: "live-v2-screen",
     title: "The Live screen: strip, song and buttons",
-    summary: "What is on the Live screen: the strip at the top, the song, the three buttons at the bottom, and how it changes on wide screens.",
+    summary: "What is on the Live screen: the strip at the top, the song, the buttons at the bottom, and how it changes on wide screens.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["live screen", "strip", "transport", "prev", "next", "rail", "deck", "end of the setlist", "offline"],
@@ -18,15 +18,15 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "Live opens on the song. A strip at the top says where the band is in the setlist, the song fills the middle, and three big buttons sit at the bottom. Everything else is in **Options** (see [[live-v2-options]]).",
+        text: "Live opens on the song. A strip at the top says where the band is in the setlist, the song fills the middle, and the big buttons sit at the bottom. Everything else is in **Options** (see [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "Live before the first song: the song with its chord rows, and Play with the count-in's tempo." },
+      { type: "shot", id: "live-v2-screen", caption: "Live before the first song: the song with its chord rows, the count-in's tempo beside the key, and Play." },
       {
         type: "list",
         title: "The strip at the top",
         items: [
           "On top, in small type, who leads: **Leading** for the admin, **Following** and the leader’s name for a member. Below, the song’s place in the setlist and its title, for example 04/12 Superstition. A song skipped tonight is crossed out.",
-          "Under the title, the key and the BPM, then **Next** and the title of the next song, or **Last song**. Songs skipped tonight don’t count.",
+          "Under the title, the key and the BPM, then **Next** and the title of the next song, or **Last song**. For the admin who leads, the BPM is the count-in's, for example “Count-in · 100 BPM”. Songs skipped tonight don’t count.",
           "A thin bar with one piece per section of the song. While the band plays, the section being played is lit.",
           "Tap the strip to open the setlist. Following the leader goes on while you read it.",
           "At the right are two round buttons: **Options** and X (**Exit Live**). On a very narrow screen only **Options** shows, with the way out inside it.",
@@ -38,7 +38,8 @@ export const liveV2Articles: Article[] = [
         title: "The buttons at the bottom",
         items: [
           "**Prev** and **Next** go to the previous and the next song. On a narrow screen they are arrows only.",
-          "The button in the middle changes with the moment. For the admin who leads it is **Play**, **Stop** (in a rehearsal, **Pause**), or **Leading** on a song with no BPM (see [[live-v2-lead-a-song]]).",
+          "The button in the middle changes with the moment. For the admin who leads it is **Play**. While the song plays it says **Playing**; in a rehearsal it is **Pause**, then **Resume**. On a song with no BPM it says **Leading** (see [[live-v2-lead-a-song]]).",
+          "**Stop** has its own place beside it, for the admin who leads, and is off when nothing plays. Hold it to stop the song for everyone; during the count-in a tap is enough.",
           "For a member it is **Following**, **Back now** or **Follow** (see [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -65,7 +66,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Leads. The middle button is **Play** or **Stop** (in a rehearsal, **Pause**), and going to another song moves the whole band." },
+          { role: "admin", text: "Leads. The middle button is **Play** (in a rehearsal, then **Pause**), with **Stop** beside it, and going to another song moves the whole band." },
           { role: "member", text: "Follows. The middle button is **Following**, and going to another song is a look that goes back to the leader's song by itself." },
         ],
       },
@@ -75,7 +76,7 @@ export const liveV2Articles: Article[] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "The strip, the song and the buttons, as described above." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "On a wide screen in landscape and on a dual-screen phone open as a book, a column beside the song holds the venue, **Setlist** with every song (the current one highlighted, the next one ringed with its start cue under it), the chord to play now and the next one in big type, where the band is (“Verse 1 · Bar 7”) and a map of the sections. Tap a song in the column to go to it. A title row over the song says **Leading**, **Following**, **Looking** or **On your own**. **Options** moves to the end of the bottom row.",
+            text: "On a wide screen in landscape and on a dual-screen phone open as a book, a column beside the song holds the venue, **Setlist** with every song (the current one highlighted, the next one outlined, with **Up next** and its start cue), the chord to play now and the next one in big type, where the band is (“Verse 1 · Bar 7”) and a map of the sections. Tap a song in the column to go to it. A title row over the song says **Leading**, **Following**, **Looking** or **On your own**. **Options** moves to the end of the bottom row.",
           },
           {
             devices: ["tablet"],
@@ -106,6 +107,7 @@ export const liveV2Articles: Article[] = [
         type: "table",
         head: ["Row", "What it does"],
         rows: [
+          ["**Stop the song for everyone**", "Shown while a song or a count-in runs, for who leads: one tap stops it, if holding **Stop** is hard."],
           [
             "**Lyrics**, **Lyrics & chords**, **Chord chart**, **Big chords**",
             "The view of the song. Only the views this song has are offered. **Big chords** shows the chord to play now and the next one in very large type instead of the song. It is offered for a song with chords and a BPM, and the choice is kept on this device.",
@@ -145,15 +147,15 @@ export const liveV2Articles: Article[] = [
         title: "Start a song",
         items: [
           "Go to the song with **Next**, **Prev** or the setlist.",
-          "Tap **Play**. Under it you read the tempo of the count-in, for example “Count-in · 100 BPM”.",
+          "Tap **Play**. Under the song's title you read the tempo of the count-in, for example “Count-in · 100 BPM”.",
           "Watch the count-in: it runs on every phone. On its last beat the screen shows **First chord** with the chord to start on.",
-          "Play: the song starts on bar 1 for everyone. The button is now **Stop**. Tap it to stop the count-in or the song for the whole band. In a rehearsal it is **Pause**, then **Resume** from that bar or **From the top** (see [[stage-mode]]).",
+          "Play: the song starts on bar 1 for everyone. To stop it for the whole band, hold **Stop**, beside the middle button: a tap by mistake can't cut the song. During the count-in a tap is enough. In a rehearsal the middle button is **Pause**, then **Resume** from that bar or **From the top** (see [[stage-mode]]).",
         ],
       },
       {
         type: "list",
         items: [
-          "**Play** is there on every song with a BPM, also with a backing track or while the stage manager plays the audio. The stage manager's file starts lined up with the band's bar 1, and under the button you read **Track + band** while that track plays.",
+          "**Play** is there on every song with a BPM, also with a backing track or while the stage manager plays the audio. The stage manager's file starts lined up with the band's bar 1, and in the middle you read **Track + band** while that track plays.",
           "A song with no BPM can't be counted in: the button says **Leading** and the band still follows you from song to song. To add the BPM see [[song-live-settings]].",
           "How the band counts is set in the count-in options (see [[count-in]]).",
         ],

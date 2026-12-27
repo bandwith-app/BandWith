@@ -1652,7 +1652,7 @@ const music: AreaModule = {
           items: [
             "Live opens on the current song. A strip at the top shows who leads, the song’s place in the setlist and its title, the key and the BPM, then **Next** with the next song’s title, or **Last song**.",
             "The song fills the middle, in the view you picked. It follows the band as the song changes.",
-            "Three buttons sit at the bottom: **Prev**, **Next** and, between them, one that changes with your role. The admin who leads sees **Play**, **Stop** (in a rehearsal, **Pause**), or **Leading** on a song with no BPM. A member sees **Following**, **Back now** or **Follow**.",
+            "At the bottom are **Prev**, **Next** and, between them, a button that changes with your role. The admin who leads sees **Play** (in a rehearsal, then **Pause**), or **Leading** on a song with no BPM, with **Stop** always beside it. A member sees **Following**, **Back now** or **Follow**.",
             "Two round buttons are on the strip: **Options**, with everything you don't need on every beat, and X (**Exit Live**).",
             "Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals. While the song plays or is paused, the leader’s pedal moves the whole band by section instead.",
           ],
@@ -1663,9 +1663,9 @@ const music: AreaModule = {
           items: [
             "Tap the strip to open the setlist. It shows **Live · …** with the date, the gig title, venue and city.",
             "The run of show: Load-in, Soundcheck, Show and End with their times, on the clock of your language (in English, “9 PM”). The next one is highlighted as **Next · …**; past ones fade.",
-            "The **Setlist** with numbers, titles, key and duration. The current song is highlighted. Songs skipped tonight are crossed out.",
-            "**Prev** and **Next** are at the bottom, with the **Beat light** button between them and, for the admin who leads, **Play**.",
-            "To go back to the song, tap the tab named after your song view (**Lyrics**, **Lyrics & chords** or **Chord chart**), beside **Setlist**.",
+            "The **Setlist**: each song has its number and title, under it the artist and the key with its semitones, and the length at the right. The current song is highlighted, the next one says **Up next**. Songs skipped tonight are crossed out. Only the stage manager's device has a **Play** on each row (see [[stage-manager]]).",
+            "The buttons at the bottom are the song's own, in the same place. **Beat light** and **Count-in** are in **Options**.",
+            "To go back to the song, tap the **Song** tab, beside **Setlist**.",
             "On a screen at least 1000 px wide on its side, and on a dual-screen device open like a book, the setlist stays in a column beside the song instead. Tap a song there to go to it. A phone on its side has the strip only.",
           ],
         },
@@ -1678,6 +1678,7 @@ const music: AreaModule = {
             "**My key**: − and + move the chords a semitone, only for you.",
             "**Moving highlight**: while the band plays, the chord to play now and the line being sung light up. It is on to start with; turn it off to hide it on this device (see [[follow-the-tempo]]).",
             "**Beat light** and **Count-in**, under **For rehearsals** (see [[stage-click]] and [[count-in]]).",
+            "**Stop the song for everyone**, shown while a song or a count-in runs, for who leads: one tap stops it, if holding **Stop** is hard.",
             "**My notes** shows your private notes over the band's version.",
             "**Full screen** gives Live the whole screen: the phone's status bar goes and, in a browser, the browser's own bars where it allows it. The strip and the buttons stay.",
             "**Exit Live** closes Live.",
@@ -1771,8 +1772,8 @@ const music: AreaModule = {
           items: [
             "Open Live on the gig. It opens on the first song, or on the song where you were if you closed Live tonight: **Start from the top** takes the band back to the first one. Your middle button at the bottom says **Play**.",
             "Tap **Next** or **Prev**, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, **Moved the band to … · Undo** shows for 3 seconds. While a song is playing, a swipe doesn't move the band.",
-            "Tap **Play** to start the song: every phone counts in, then follows the song from bar 1. The button becomes **Stop** (see [[count-in]] and [[follow-the-tempo]]).",
-            "In a rehearsal the button becomes **Pause** instead. It stops the song for everyone, the stage manager's audio too, and keeps the line lit: members read **Paused**. **Resume** counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); **From the top** starts again from bar 1. To resume from another place, hold that line and tap **Yes, from here**. A section on **Hold** goes on repeating after **Resume**. Another song, or closing Live, forgets the pause. A gig has **Stop** only.",
+            "Tap **Play** to start the song: every phone counts in, then follows the song from bar 1. To stop it for everyone, hold **Stop**, beside the middle button; during the count-in a tap is enough (see [[count-in]] and [[follow-the-tempo]]).",
+            "In a rehearsal the middle button becomes **Pause** while the song plays. It stops the song for everyone, the stage manager's audio too, and keeps the line lit: members read **Paused**. **Resume** counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); **From the top** starts again from bar 1. To resume from another place, hold that line and tap **Yes, from here**. A section on **Hold** goes on repeating after **Resume**. Another song, or closing Live, forgets the pause. A gig has **Stop** only.",
             "To jump to any song, tap the strip at the top to open the setlist and tap the song (**Go to …**).",
             "To change the order, hold a song in the setlist until it lifts, drag it to its new place and let go. A quick swipe still scrolls the list, and a tap still makes the song current.",
             "To skip a song tonight, tap **Skip a song** above the setlist, then **Skip** next to the song. The title is crossed out and **Prev** / **Next** jump over it. **Bring back** next to it puts it back. After either one, **Undo** stays on the screen for 8 seconds.",
@@ -1858,7 +1859,7 @@ const music: AreaModule = {
           items: [
             "In Live, tap **Options**. Under **For rehearsals**, tap **Beat light** (**Start the beat light**).",
             "A glow flashes around the screen edge on every beat, brighter on the first beat of the bar.",
-            "Tap **Beat light** again (**Stop the beat light**) to stop. In the setlist (tap the strip), the same button sits between **Prev** and **Next** and shows the song's BPM.",
+            "Tap **Beat light** again (**Stop the beat light**) to stop. In the setlist (tap the strip) it is in **Options** too, with the song's BPM.",
           ],
         },
         {
@@ -1937,10 +1938,10 @@ const music: AreaModule = {
           title: "Lead the count-in",
           items: [
             "In Live, go to the song.",
-            "Tap **Play**, the middle button at the bottom. Under it you read the tempo of the count-in, for example “Count-in · 100 BPM”.",
+            "Tap **Play**, the middle button at the bottom. Under the song's title you read the tempo of the count-in, for example “Count-in · 100 BPM”.",
             "After 1.5 seconds, every phone in Live counts in the song's tempo, in a strip at the top: a big number on each beat and a line that fills bar by bar. The song stays readable under it, with its first line already lit. With no lyrics or chart to read, the number is bigger still.",
             "The band comes in on **GO**. On the last beat the screen shows **First chord** with the chord to start on. The countdown goes away by itself and every screen follows the song from bar 1.",
-            "To stop it before the end, tap **Stop**. It stops on every phone.",
+            "To stop it before the end, tap **Stop**, beside the middle button: during the count-in a tap is enough. It stops on every phone.",
           ],
         },
         {
@@ -1969,7 +1970,7 @@ const music: AreaModule = {
           type: "list",
           title: "On your own phone (optional)",
           items: [
-            "In Live, tap **Options**, then **Count-in** under **For rehearsals**, to open the options. In the setlist (tap the strip), **Count-in** is on the same row as **Setlist**. The options are kept on this device.",
+            "In Live, tap **Options**, then **Count-in** under **For rehearsals**, to open the options. In the setlist (tap the strip), **Count-in** is in **Options** too. The options are kept on this device.",
             "**Vibrate on every beat**: stronger on the first beat of the bar, for whoever can't look at the screen.",
             "**Sound in headphones**: **Off** or **Click**. The click plays in headphones or in-ear monitors only. To hear it out loud, turn on **Also through the phone’s speaker**; in a browser it needs that switch to be heard at all.",
           ],
@@ -2052,7 +2053,7 @@ const music: AreaModule = {
             "If the band plays a part longer or shorter, press and hold the bar, line or section where you are, then tap **Sync the band here**: everyone jumps there, on the nearest beat. A plain tap moves nobody, so a touch by mistake can't move the band.",
             "To repeat the current section (a vamp, a solo), tap **Options**, then **Hold** under **While the song plays**. Tap **Let go** to move on.",
             "At a fermata the song waits and the line says **Waiting for the leader**: tap **Go on**.",
-            "Tap **Stop** to end it; in a rehearsal, **Pause** stops it and keeps the place. Moving to another song stops it too, and so does closing Live.",
+            "Hold **Stop** to end it: a tap by mistake can't cut the song. In a rehearsal, **Pause** stops it and keeps the place. Moving to another song stops it too, and so does closing Live.",
           ],
         },
         {
@@ -2432,7 +2433,7 @@ const music: AreaModule = {
           type: "devices",
           rows: [
             { devices: ["phone", "phoneLand", "duoClosed"], text: "One column: the strip at the top, the song, and **Prev**, the middle button and **Next** at the bottom. On a narrow screen **Prev** and **Next** are arrows only. Tap the strip for the setlist and the run of show." },
-            { devices: ["tablet", "web", "duoBook"], text: "On a wide screen in landscape and on a dual-screen device open like a book, Live takes the whole screen. A column beside the song holds the venue, **Setlist** with every song (the current one highlighted), the chord to play now and the next one in big type, where the band is and a map of the song's sections. Tap a song in the column to go to it. **Options** moves to the end of the bottom row." },
+            { devices: ["tablet", "web", "duoBook"], text: "On a wide screen in landscape and on a dual-screen device open like a book, Live takes the whole screen. A column beside the song holds the venue, **Setlist** with every song (the current one highlighted, the next one with **Up next**), the chord to play now and the next one in big type, where the band is and a map of the song's sections. Tap a song in the column to go to it. **Options** moves to the end of the bottom row." },
             { devices: ["tablet"], text: "Held upright, a deck above the song holds one dot per song of the setlist, the chord now and the next one in big type, where the band is, the sections by name and the next song's start cue. The lyrics run in two columns when the screen is wide enough." },
             { devices: ["duoClosed"], text: "**Open Live** is in the rail; on the gig day it is **Live**, the big button at the bottom. Live itself hides the rail." },
             { devices: ["duoLaptop"], text: "Floor wedge: stand the device on the stage floor like a monitor. The song is on the upright half. The flat half holds the chord now and the next one, where the band is, the map of the sections, the next song's start cue and the buttons. Arrow keys and Page Up/Down also step, so Bluetooth page-turner pedals work." },

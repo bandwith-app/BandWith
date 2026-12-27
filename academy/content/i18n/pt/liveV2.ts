@@ -5,7 +5,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-screen",
     title: "A tela do Live: faixa, música e botões",
-    summary: "O que há na tela do Live: a faixa no alto, a música, os três botões embaixo, e como ela muda em telas largas.",
+    summary: "O que há na tela do Live: a faixa no alto, a música, os botões embaixo, e como ela muda em telas largas.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["tela do live", "faixa do alto", "transporte", "anterior", "próximo", "coluna", "deck", "fim da setlist", "offline"],
@@ -13,15 +13,15 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "O Live abre na música. Uma faixa no alto diz em que ponto da setlist a banda está, a música ocupa o centro e três botões grandes ficam embaixo. Todo o resto está em **Opções** (veja [[live-v2-options]]).",
+        text: "O Live abre na música. Uma faixa no alto diz em que ponto da setlist a banda está, a música ocupa o centro e os botões grandes ficam embaixo. Todo o resto está em **Opções** (veja [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "O Live antes da primeira música: a música com suas linhas de acordes, e Play com o andamento da contagem." },
+      { type: "shot", id: "live-v2-screen", caption: "O Live antes da primeira música: a música com suas linhas de acordes, o andamento da contagem ao lado do tom, e Play." },
       {
         type: "list",
         title: "A faixa no alto",
         items: [
           "No alto, em letra pequena, quem conduz: **Você conduz** para o admin, **Seguindo** e o nome do líder para um membro. Abaixo, a posição da música na setlist e o título, por exemplo 04/12 Superstition. Uma música pulada hoje aparece riscada.",
-          "Sob o título, o tom e o BPM, depois **Próximo** e o título da próxima música, ou **Última música**. Músicas puladas hoje não contam.",
+          "Sob o título, o tom e o BPM, depois **Próximo** e o título da próxima música, ou **Última música**. Para o admin que conduz, o BPM é o da contagem, por exemplo “Contagem · 100 BPM”. Músicas puladas hoje não contam.",
           "Uma barra fina com um trecho para cada seção da música. Enquanto a banda toca, a seção que está tocando fica acesa.",
           "Toque na faixa para abrir a setlist. Você continua seguindo o líder enquanto lê.",
           "À direita há dois botões redondos: **Opções** e X (**Sair do Live**). Numa tela muito estreita aparece só **Opções**, com a saída dentro.",
@@ -33,7 +33,8 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Os botões embaixo",
         items: [
           "**Anterior** e **Próximo** vão para a música anterior e para a próxima. Numa tela estreita são só setas.",
-          "O botão do meio muda conforme o momento. Para o admin que conduz é **Play**, **Parar** (no ensaio, **Pausar**), ou **Você conduz** numa música sem BPM (veja [[live-v2-lead-a-song]]).",
+          "O botão do meio muda conforme o momento. Para o admin que conduz é **Play**. Enquanto a música toca, diz **Tocando**; no ensaio é **Pausar**, depois **Retomar**. Numa música sem BPM diz **Você conduz** (veja [[live-v2-lead-a-song]]).",
+          "**Parar** tem o seu próprio lugar ao lado, para o admin que conduz, e fica apagado quando nada toca. Segure para parar a música para todos; durante a contagem basta um toque.",
           "Para um membro é **Seguindo**, **Voltar já** ou **Seguir** (veja [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -60,7 +61,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Conduz. O botão do meio é **Play** ou **Parar** (no ensaio, **Pausar**), e ir para outra música move a banda toda." },
+          { role: "admin", text: "Conduz. O botão do meio é **Play** (no ensaio, depois **Pausar**), com **Parar** ao lado, e ir para outra música move a banda toda." },
           { role: "member", text: "Segue. O botão do meio é **Seguindo**, e ir para outra música é uma olhada que volta sozinha para a música do líder." },
         ],
       },
@@ -70,7 +71,7 @@ export const liveV2Texts: AreaText['articles'] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "A faixa, a música e os botões, como descrito acima." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "Numa tela larga na horizontal e num celular de duas telas aberto como livro, uma coluna ao lado da música traz o local, **Setlist** com todas as músicas (a atual destacada, a próxima com um aro e a entrada dela embaixo), o acorde a tocar agora e o próximo em tamanho grande, o ponto em que a banda está (“Verso 1 · Compasso 7”) e um mapa das seções. Toque numa música da coluna para ir até ela. Uma linha de título acima da música diz **Você conduz**, **Seguindo**, **Espiando** ou **Por conta própria**. **Opções** passa para o fim da fileira de baixo.",
+            text: "Numa tela larga na horizontal e num celular de duas telas aberto como livro, uma coluna ao lado da música traz o local, **Setlist** com todas as músicas (a atual destacada, a próxima com um contorno, **A seguir** e a entrada dela), o acorde a tocar agora e o próximo em tamanho grande, o ponto em que a banda está (“Verso 1 · Compasso 7”) e um mapa das seções. Toque numa música da coluna para ir até ela. Uma linha de título acima da música diz **Você conduz**, **Seguindo**, **Espiando** ou **Por conta própria**. **Opções** passa para o fim da fileira de baixo.",
           },
           {
             devices: ["tablet"],
@@ -101,6 +102,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "table",
         head: ["Linha", "O que faz"],
         rows: [
+          ["**Parar a música para todos**", "Aparece enquanto toca uma música ou a contagem, para quem conduz: para com um toque, se segurar **Parar** for difícil."],
           [
             "**Letra**, **Letra e acordes**, **Grade de acordes**, **Acordes grandes**",
             "A visualização da música. Só são oferecidas as visualizações que esta música tem. **Acordes grandes** mostra o acorde a tocar agora e o próximo em tamanho muito grande no lugar da música. É oferecida numa música com acordes e BPM, e a escolha fica neste aparelho.",
@@ -140,15 +142,15 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Começar uma música",
         items: [
           "Vá até a música com **Próximo**, **Anterior** ou pela setlist.",
-          "Toque em **Play**. Embaixo você lê o andamento da contagem, por exemplo “Contagem · 100 BPM”.",
+          "Toque em **Play**. Sob o título da música você lê o andamento da contagem, por exemplo “Contagem · 100 BPM”.",
           "Acompanhe a contagem: ela corre em todos os celulares. No último tempo a tela mostra **Primeiro acorde** com o acorde em que começar.",
-          "Toque: a música começa no compasso 1 para todos. O botão agora é **Parar**. Toque nele para parar a contagem ou a música para a banda toda. No ensaio é **Pausar**, depois **Retomar** desse compasso ou **Do início** (veja [[stage-mode]]).",
+          "Toque: a música começa no compasso 1 para todos. Para parar para a banda toda, segure **Parar**, ao lado do botão do meio: um toque sem querer não corta a música. Durante a contagem basta um toque. No ensaio o botão do meio é **Pausar**, depois **Retomar** desse compasso ou **Do início** (veja [[stage-mode]]).",
         ],
       },
       {
         type: "list",
         items: [
-          "**Play** está em toda música com BPM, também com playback ou enquanto a cabine toca o áudio. O arquivo da cabine começa alinhado com o compasso 1 da banda, e embaixo do botão você lê **Faixa + banda** enquanto essa faixa toca.",
+          "**Play** está em toda música com BPM, também com playback ou enquanto a cabine toca o áudio. O arquivo da cabine começa alinhado com o compasso 1 da banda, e no meio você lê **Faixa + banda** enquanto essa faixa toca.",
           "Uma música sem BPM não pode ter contagem: o botão diz **Você conduz** e a banda segue você mesmo assim de uma música para outra. Para colocar o BPM veja [[song-live-settings]].",
           "Como a banda conta se define nas opções da contagem (veja [[count-in]]).",
         ],

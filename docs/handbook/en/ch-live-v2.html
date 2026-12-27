@@ -5,8 +5,8 @@
   <h2>The screen</h2>
 
   <h3 id="art-live-v2-screen" data-roles="admin,member">The Live screen: strip, song and buttons</h3>
-  <p>Live opens on the song. A strip at the top says where the band is in the setlist, the song fills the middle, and three big buttons sit at the bottom. Everything else is in <b class="ui">Options</b> (see <a data-ref="live-v2-options">Options in Live: views, text size and tools</a>).</p>
-  <figure class="shot" data-shot="live-v2-screen" data-device="tablet"><figcaption>Live before the first song: the setlist beside it, the song with its chord rows, and Play with the count-in's tempo.</figcaption></figure>
+  <p>Live opens on the song. A strip at the top says where the band is in the setlist, the song fills the middle, and the big buttons sit at the bottom. Everything else is in <b class="ui">Options</b> (see <a data-ref="live-v2-options">Options in Live: views, text size and tools</a>).</p>
+  <figure class="shot" data-shot="live-v2-screen" data-device="tablet"><figcaption>Live before the first song: the setlist beside it, the song with its chord rows, the count-in's tempo beside the key, and Play.</figcaption></figure>
   <p class="steps-title">The strip at the top</p>
   <ul>
     <li>On top, in small type, who leads: <b class="ui">Leading</b> for the admin, <b class="ui">Following</b> and the leader’s name for a member. Below, the song’s place in the setlist and its title, for example 04/12 Superstition. A song skipped tonight is crossed out.</li>
@@ -19,7 +19,8 @@
   <p class="steps-title">The buttons at the bottom</p>
   <ul>
     <li><b class="ui">Prev</b> and <b class="ui">Next</b> go to the previous and the next song. On a narrow screen they are arrows only.</li>
-    <li>The button in the middle changes with the moment. For the admin who leads it is <b class="ui">Play</b>, <b class="ui">Stop</b> (in a rehearsal, <b class="ui">Pause</b>), or <b class="ui">Leading</b> on a song with no BPM (see <a data-ref="live-v2-lead-a-song">Lead a song: Play, Sync here and tap tempo</a>).</li>
+    <li>The button in the middle changes with the moment. For the admin who leads it is <b class="ui">Play</b>. While the song plays it says <b class="ui">Playing</b>; in a rehearsal it is <b class="ui">Pause</b>, then <b class="ui">Resume</b>. On a song with no BPM it says <b class="ui">Leading</b> (see <a data-ref="live-v2-lead-a-song">Lead a song: Play, Sync here and tap tempo</a>).</li>
+    <li><b class="ui">Stop</b> has its own place beside it, for the admin who leads, and is off when nothing plays. Hold it to stop the song for everyone; during the count-in a tap is enough.</li>
     <li>For a member it is <b class="ui">Following</b>, <b class="ui">Back now</b> or <b class="ui">Follow</b> (see <a data-ref="live-v2-follow-the-leader">Follow the leader, look ahead and come back</a>).</li>
   </ul>
   <p class="steps-title">Over the song</p>
@@ -37,11 +38,11 @@
     <li>The row shows before the first song, never over one that has started. Once closed, it is in <b class="ui">Band</b> › <b class="ui">Notifications</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Leads. The middle button is <b class="ui">Play</b> or <b class="ui">Stop</b> (in a rehearsal, <b class="ui">Pause</b>), and going to another song moves the whole band.</div>
+    <div data-role="admin">Leads. The middle button is <b class="ui">Play</b> (in a rehearsal, then <b class="ui">Pause</b>), with <b class="ui">Stop</b> beside it, and going to another song moves the whole band.</div>
     <div data-role="member">Follows. The middle button is <b class="ui">Following</b>, and going to another song is a look that goes back to the leader's song by itself.</div>
   </div>
   <div class="devnote" data-devices="phone,phoneLand,duoClosed">The strip, the song and the buttons, as described above.</div>
-  <div class="devnote" data-devices="tablet,web,duoBook">On a wide screen in landscape and on a dual-screen phone open as a book, a column beside the song holds the venue, <b class="ui">Setlist</b> with every song (the current one highlighted, the next one ringed with its start cue under it), the chord to play now and the next one in big type, where the band is (“Verse 1 · Bar 7”) and a map of the sections. Tap a song in the column to go to it. A title row over the song says <b class="ui">Leading</b>, <b class="ui">Following</b>, <b class="ui">Looking</b> or <b class="ui">On your own</b>. <b class="ui">Options</b> moves to the end of the bottom row.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook">On a wide screen in landscape and on a dual-screen phone open as a book, a column beside the song holds the venue, <b class="ui">Setlist</b> with every song (the current one highlighted, the next one outlined, with <b class="ui">Up next</b> and its start cue), the chord to play now and the next one in big type, where the band is (“Verse 1 · Bar 7”) and a map of the sections. Tap a song in the column to go to it. A title row over the song says <b class="ui">Leading</b>, <b class="ui">Following</b>, <b class="ui">Looking</b> or <b class="ui">On your own</b>. <b class="ui">Options</b> moves to the end of the bottom row.</div>
   <div class="devnote" data-devices="tablet">On a tablet held upright, a deck above the song holds one dot per song of the setlist, the title row, the chord now and the next one in big type, where the band is, the sections by name and the next song's start cue. The lyrics run in two columns when the screen is wide enough.</div>
   <div class="devnote" data-devices="duoLaptop">The song is on the upright half. The flat half holds the chord now and the next one, where the band is, the map of the sections, the next song's start cue and the buttons.</div>
 
@@ -50,6 +51,7 @@
   <table class="grid">
     <thead><tr><th>Row</th><th>What it does</th></tr></thead>
     <tbody>
+      <tr><td><b class="ui">Stop the song for everyone</b></td><td>Shown while a song or a count-in runs, for who leads: one tap stops it, if holding <b class="ui">Stop</b> is hard.</td></tr>
       <tr><td><b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b>, <b class="ui">Big chords</b></td><td>The view of the song. Only the views this song has are offered. <b class="ui">Big chords</b> shows the chord to play now and the next one in very large type instead of the song. It is offered for a song with chords and a BPM, and the choice is kept on this device.</td></tr>
       <tr><td><b class="ui">Text size</b></td><td>− and + make the song's text smaller or bigger.</td></tr>
       <tr><td><b class="ui">My key</b></td><td>− and + move the chords down or up a semitone, only for you. Shown when the song has chords.</td></tr>
@@ -73,12 +75,12 @@
   <p class="steps-title">Start a song</p>
   <ol class="steps">
     <li>Go to the song with <b class="ui">Next</b>, <b class="ui">Prev</b> or the setlist.</li>
-    <li>Tap <b class="ui">Play</b>. Under it you read the tempo of the count-in, for example “Count-in · 100 BPM”.</li>
+    <li>Tap <b class="ui">Play</b>. Under the song's title you read the tempo of the count-in, for example “Count-in · 100 BPM”.</li>
     <li>Watch the count-in: it runs on every phone. On its last beat the screen shows <b class="ui">First chord</b> with the chord to start on.</li>
-    <li>Play: the song starts on bar 1 for everyone. The button is now <b class="ui">Stop</b>. Tap it to stop the count-in or the song for the whole band. In a rehearsal it is <b class="ui">Pause</b>, then <b class="ui">Resume</b> from that bar or <b class="ui">From the top</b>.</li>
+    <li>Play: the song starts on bar 1 for everyone. To stop it for the whole band, hold <b class="ui">Stop</b>, beside the middle button: a tap by mistake can't cut the song. During the count-in a tap is enough. In a rehearsal the middle button is <b class="ui">Pause</b>, then <b class="ui">Resume</b> from that bar or <b class="ui">From the top</b>.</li>
   </ol>
   <ul>
-    <li><b class="ui">Play</b> is there on every song with a BPM, also with a backing track or while the stage manager plays the audio. The stage manager's file starts lined up with the band's bar 1, and under the button you read <b class="ui">Track + band</b> while that track plays.</li>
+    <li><b class="ui">Play</b> is there on every song with a BPM, also with a backing track or while the stage manager plays the audio. The stage manager's file starts lined up with the band's bar 1, and in the middle you read <b class="ui">Track + band</b> while that track plays.</li>
     <li>A song with no BPM can't be counted in: the button says <b class="ui">Leading</b> and the band still follows you from song to song. To add the BPM see <a data-ref="song-live-settings">Set a song up for the count-in</a>.</li>
     <li>How the band counts is set in the count-in options (see <a data-ref="count-in">Count the band in</a>).</li>
   </ul>
