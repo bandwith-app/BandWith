@@ -906,7 +906,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
                 <Avatar initials={p.initials} />
                 <span className="min-w-0 flex flex-col">
                   <span className={cn(PERSON_NAME, on ? 'text-foreground' : 'text-muted-foreground')}>{p.name}</span>
-                  <span className={cn('bw-body-sm truncate', cant ? 'text-destructive' : 'text-muted-foreground')}>
+                  <span className={cn('bw-body-sm [overflow-wrap:anywhere]', cant ? 'text-destructive' : 'text-muted-foreground')}>
                     {cant ? answerWord(answer) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
@@ -1106,7 +1106,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
                   <Avatar initials={m.initials} />
                   <span className="min-w-0 flex-1 flex flex-col">
                     <span className={PERSON_NAME}>{m.name}</span>
-                    <span className="bw-body-sm text-muted-foreground truncate">{instrumentText(m.role)}</span>
+                    <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{instrumentText(m.role)}</span>
                   </span>
                   <FeeInput name={m.name} value={fees[m.userId] ?? ''} onChange={(val) => { edited(); setFees((prev) => ({ ...prev, [m.userId]: val })); }} />
                 </div>

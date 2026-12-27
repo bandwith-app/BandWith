@@ -125,12 +125,16 @@ describe('venue rider page, the venue answers', () => {
     await open();
     await vi.waitFor(() => expect(document.querySelector('.answer .said-so')?.textContent).toBe('Needs changes'));
     expect(button('Looks good')).toBeFalsy();
+    // One main action: the PDF while nothing is asked, Send while the answer is being changed.
+    const lime = () => [...document.querySelectorAll('.btn.lime')].map((b) => b.textContent);
+    expect(lime()).toEqual(['Download PDF']);
     button('Change answer')!.click();
     await vi.waitFor(() => expect(button('Looks good')).toBeTruthy());
     button('Looks good')!.click();
     await vi.waitFor(() => expect(field('Your name')).toBeTruthy());
     expect(field('Your name').value).toBe('Jane Doyle');
     expect(field('Your role').value).toBe('Production manager');
+    expect(lime()).toEqual(['Send answer']);
   });
 
   it('after the gig the answer is read-only, and without one there is nothing to answer', async () => {
