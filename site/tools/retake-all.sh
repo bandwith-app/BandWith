@@ -71,7 +71,10 @@ if [ "$FROM" -le 1 ]; then
         [ "$ID" != "$LAST" ] || stop 'the run never showed up on GitHub'
       else ID=${ACADEMY#run:}; fi
       echo "run $ID on GitHub"
-      gh run watch "$ID" --exit-status --interval 30 > "$LOGS/run.log" 2>&1 || stop "run $ID did not finish well: gh run view $ID --log-failed"
+      gh run watch "$ID" --exit-status --interval 30 > "$LOGS/run.log" 2>&1 || {
+        # A run that missed a few pictures fails too: its joined pictures and logs say which ones.
+        rm -rf "$LOGS/failed-$ID"; gh run download "$ID" -n academy-shots -D "$LOGS/failed-$ID" > /dev/null 2>&1 && grep -rhE 'BROKEN|NO RECIPE' "$LOGS/failed-$ID" --include='*.log'
+        stop "run $ID did not finish well (pictures it could not take above, if any): gh run view $ID --log-failed"; }
       SHA=$(gh run view "$ID" --json headSha -q .headSha) || stop 'gh does not answer'
       git cat-file -e "$SHA" 2>/dev/null || git fetch -q origin "$SHA" || stop "the run's commit $SHA is not here"
       DIFF=$(git diff --name-only "$SHA" HEAD -- src academy/scripts/capture.mjs ':!*__tests__*' ':!*.test.*')
