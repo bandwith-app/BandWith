@@ -517,6 +517,32 @@ export async function markContractSent(id: string, clientEmail?: string | null, 
   return { data: null, error: now_.error ?? new RefusedError(noRowsMessage()) };
 }
 
+/**
+ * The rider's link or PDF went out. Only a draft becomes Sent: a venue that opened it, or answered from the link,
+ * before this is written (or since this screen read it) has made it Viewed, and it stays so; what is missing then is
+ * only the day it was sent. It comes back as it is now.
+ */
+export async function markRiderSent(id: string, now = new Date()): Promise<Result<Contract>> {
+  const sent_at = now.toISOString();
+  const draft = await supabase.from('contracts').update({ status: 'sent', sent_at }).eq('id', id).eq('status', 'draft').select();
+  if (draft.error) return { data: null, error: asError(draft.error, t('Could not update the document.')) };
+  let row = (Array.isArray(draft.data) ? draft.data[0] : draft.data) as Contract | undefined;
+  if (!row) {
+    const opened = await supabase.from('contracts').update({ sent_at }).eq('id', id).neq('status', 'draft').is('sent_at', null).select();
+    if (opened.error) return { data: null, error: asError(opened.error, t('Could not update the document.')) };
+    row = (Array.isArray(opened.data) ? opened.data[0] : opened.data) as Contract | undefined;
+  }
+  if (row) {
+    keepWritten(row);
+    return { data: row, error: null };
+  }
+  const fresh = await fetchContract(id);
+  // Still a draft and not written: not this account's to change.
+  if (fresh.data?.status === 'draft') return { data: null, error: new RefusedError(noRowsMessage()) };
+  if (fresh.data) keepWritten(fresh.data);
+  return fresh;
+}
+
 export const markContractSigned = (id: string, now = new Date(), loaded?: Contract | null) =>
   updateContract(id, { status: 'signed', signed_at: now.toISOString() }, loaded);
 

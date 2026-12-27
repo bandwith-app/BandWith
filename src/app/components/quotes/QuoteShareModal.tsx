@@ -23,7 +23,7 @@ import {
   Smartphone,
   Link,
 } from '@/app/components/icons';
-import { Quote } from '@/app/data/quotes';
+import { Quote, type QuoteStatus } from '@/app/data/quotes';
 import {
   BandPricingSettings,
   DEFAULT_BAND_PRICING,
@@ -41,7 +41,8 @@ import { shareTotalLine } from './QuoteShareModal.parts';
 import { optionLetter } from './QuoteOptionsComparison';
 import { outdatedProposalOption, unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { currencySymbol } from '@/lib/currency';
-import { isUuid, sendQuote } from '@/lib/services/quotes';
+import { dbQuoteToAppQuote, isUuid, sendQuote } from '@/lib/services/quotes';
+import { clientAnswerNotice } from '@/lib/quoteAnswer';
 import { shareFile, openFile, openExternal } from '@/lib/nativeFiles';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
@@ -98,8 +99,11 @@ export interface QuoteShareModalProps {
   bandName?: string;
   onClose: () => void;
   onOpenBandSettings?: () => void;
-  /** Called after a draft quote is marked as sent (a share channel completed). */
-  onSent?: (quoteId: string) => void;
+  /**
+   * Called when a quote this sheet has as a draft went out (a share channel completed), with what it is now: Sent,
+   * or further on when the client was quicker than this copy.
+   */
+  onSent?: (quoteId: string, status: QuoteStatus) => void;
   /**
    * What the message with the client's link says (migration 099): the
    * first send, a reminder, or "the quote was updated".
@@ -116,6 +120,10 @@ export interface QuoteShareModalProps {
    */
   autoSendEmail?: boolean;
 }
+
+/** The quote's status from its client page's. */
+const quoteStatusOf = (page?: QuoteLinkStatus | null): QuoteStatus =>
+  page === 'accepted' ? 'ACCEPTED' : page === 'declined' ? 'DECLINED' : page === 'discussing' ? 'NEGOTIATING' : page === 'viewed' ? 'VIEWED' : 'SENT';
 
 const isIOS = () =>
   Capacitor.getPlatform() === 'ios' || (typeof navigator !== 'undefined' && /iPhone|iPad|iPod/.test(navigator.userAgent));
@@ -197,6 +205,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const later = (run: () => void, ms: number) => void timers.current.add(setTimeout(run, ms));
   const [shareFeedback, setShareFeedback] = useState<{ text: string; tone: 'ok' | 'error' } | null>(null);
   const sentRef = useRef(false);
+  /** The client page's status as the last recorded send found it. */
+  const linkStatusRef = useRef<QuoteLinkStatus | null>(null);
   // Language of the PDF and of the message the client receives.
   const clientKey = quote.clientEmail || quote.clientName;
   const [docLang, setDocLang] = useState<Locale>(() => docLanguageFor(clientKey));
@@ -477,7 +487,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const announceClosed = () => {
     setMarkedFor(String(quote.id));
     void notePlanUse(bandId, 'client_events_month');
-    if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(String(quote.id));
+    if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(String(quote.id), quoteStatusOf(linkStatusRef.current));
     onLinkChanged?.();
   };
   /** A recorded send whose email will not be sent now: taken back, or announced. */
@@ -687,6 +697,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       } else flash(t('The client page could not be updated. Try again.'), 'error');
       return false;
     }
+    linkStatusRef.current = sent.data;
     setLink((l) => (l ? { ...l, status: sent.data || l.status } : l));
     setPlanPaused(null);
     setProOn(false);
@@ -701,7 +712,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     setNotMarked(false);
     // It may have used the month's last client event: the admin's heads-up (planNudge).
     void notePlanUse(bandId, 'client_events_month');
-    if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(id);
+    if (String(quote.status || '').toUpperCase() === 'DRAFT' || !quote.status) onSent?.(id, quoteStatusOf(linkStatusRef.current));
     onLinkChanged?.();
   };
 
@@ -1012,8 +1023,12 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     setMarkedFor(String(id));
     // The bar is Done from here: a second tap on "Mark as sent" must not find "Send" there.
     itWent();
+    const now = dbQuoteToAppQuote(data);
+    // Nothing was written over an answer: the sheet says it instead of "sent".
+    const answer = clientAnswerNotice({ ...quote, status: 'DRAFT' } as Quote, { ...quote, status: now.status } as Quote, t, String);
+    if (answer) emailNote(answer, 'ok');
     void notePlanUse(bandId, 'client_events_month');
-    onSent?.(id);
+    onSent?.(id, now.status);
     return true;
   };
 
