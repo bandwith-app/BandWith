@@ -14,6 +14,7 @@ vi.mock('@/lib/BandContext', () => {
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/services/personalLayer', async (orig) => ({ ...(await orig<object>()), usePersonalLayer: () => ({ notes: [], files: [] }) }));
 vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<object>()), getSongUsage: vi.fn(async () => ({ setlists: [], gigs: [] })) }));
+vi.mock('@/lib/appFlags', async (orig) => { const real = await orig<{ useFlag: (k: string) => boolean }>(); return { ...real, useFlag: (k: string) => k === 'song_pages' || real.useFlag(k) }; });
 vi.mock('@/lib/pages/store', async (orig) => ({ ...(await orig<object>()), useSongPaper: () => ({ paper: h.paper, ready: true }), pageFile: async () => new Blob(['x']) }));
 vi.mock('@/lib/pages/draw', async (orig) => ({ ...(await orig<object>()), openPages: async () => ({ kind: 'picture', url: '', count: h.count, w: 100, h: 140, close: () => {} }), drawPage: () => ({ canvas: Promise.resolve(null), cancel: () => {} }) }));
 
@@ -180,6 +181,40 @@ describe('my pencil on a PDF or photos', () => {
     render(<PagesView score={score} songId="song-1" onFail={vi.fn()} />);
     await waitFor(() => expect(document.querySelector('[data-paper-page]')).toBeTruthy());
     expect(document.querySelector('[data-mark]')).toBeNull();
+  });
+});
+
+describe('pages of a song with no words and no chart', () => {
+  const say = 'These pages stay still while it plays. They can follow the music once the song has its words or a chart.';
+  /** With words and no pages yet the menu is there from the start. */
+  const menu = () => page().querySelector('[data-way-in]') && menus();
+  const setup = async () => {
+    menu();
+    fireEvent.click(within(page()).getByRole('button', { name: 'My setup' }));
+    await screen.findByRole('switch', { name: 'Dark pages' });
+  };
+  it('My setup says why they don’t follow; who edits the song goes from there to its words', async () => {
+    const onEdit = vi.fn();
+    await show({ isAdmin: true, onEdit });
+    await setup();
+    expect(screen.getByText(say)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add lyrics & chords' }));
+    await waitFor(() => expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe('words'));
+  });
+  it('a member reads why, with nothing to tap', async () => {
+    await show();
+    await setup();
+    expect(screen.getByText(say)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Add lyrics & chords' })).toBeNull();
+  });
+  it('nothing is said of a song that has its words', async () => {
+    const words = show({ song: { ...song, lyrics: '# Verse\nFerry lights' } as Song });
+    await waitFor(() => page());
+    menu();
+    fireEvent.click(await within(page()).findByRole('tab', { name: 'Score' }));
+    await words;
+    await setup();
+    expect(screen.queryByText(say)).toBeNull();
   });
 });
 

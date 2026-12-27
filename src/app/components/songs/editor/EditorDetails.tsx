@@ -58,13 +58,15 @@ export interface EditorDetailsProps {
   isNew?: NewSongParts;
   /** The digital score, where the band has it. */
   scoreParts?: React.ReactNode;
+  /** To the Lyrics & chords tab. */
+  onWords?: () => void;
 }
 
 const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
 const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
 
 /** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
-export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts }) => {
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts, onWords }) => {
   const t = useT();
   const { draft, set, loaded } = edit;
   const clock = useSongClock(edit, !!isNew);
@@ -289,7 +291,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           {scoreLinkToAdd && add(t('Score link'), <LinkIcon className="w-4 h-4" />, () => openWay('scoreLink'))}
         </div>
       )}
-      {withPages && !draft.score.link.trim() ? <PagesBox edit={edit} /> : (slotRow('score') ?? (!draft.score.link.trim() && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />))}
+      {withPages && !draft.score.link.trim() ? <PagesBox edit={edit} onWords={onWords} /> : (slotRow('score') ?? (!draft.score.link.trim() && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />))}
       {scoreLink && linkField('score')}
       {replacing(draft.score)}
       {scoreParts}

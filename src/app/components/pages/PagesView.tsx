@@ -7,6 +7,7 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { BarsDrawnContext } from '@/lib/songPage/drawnCell';
 import { heightOf, ownPages, pointIn, runOf, startsOn, stripsOf, type Page, type Run, type Start } from '@/lib/pages/paper';
 import { useSongPaper } from '@/lib/pages/store';
+import { usePageTurns } from '@/lib/pages/turn';
 import { sheetOf } from '@/lib/songPage/paperMarks';
 import { PAGE_SIZE, pageSizeOf, setPageSize, useDarkPages, usePageSize } from '@/lib/songPage/pageLook';
 import { useWritesOnPages } from '@/lib/songPage/pagesShown';
@@ -185,6 +186,8 @@ export const PagesView: React.FC<{
     if (laid) drawn?.();
   }, [laid, drawn]);
 
+  usePageTurns(root, shown, scrollerOf);
+
   // ── My pencil on them ──
   const sheets = React.useMemo(() => pages?.map((p) => sheetOf(p, score)) ?? null, [pages, score]);
   const mine = usePagesPencil(sheets);
@@ -213,7 +216,7 @@ export const PagesView: React.FC<{
           )}
         </div>
       )}
-      <div ref={side} className="w-full overflow-x-auto overflow-y-hidden scrollbar-hide" style={{ overscrollBehaviorX: 'contain' }}>
+      <div ref={side} className="w-full overflow-x-auto overflow-y-hidden scrollbar-hide" style={{ overscrollBehaviorX: 'contain', /* As wide as the screen there is nothing to pan: a swipe is the screen's (the next song in Live). */ touchAction: zoom > 1 ? undefined : 'pan-y' }}>
         <div className="flex flex-col" style={{ gap: GAP, width: `${zoom * 100}%` }}>
           {pages.map((p, i) => {
             const label = total > 1 ? t('Page {n} of {total}', { n: i + 1, total }) : title ? t('Score · {title}', { title }) : t('Score');

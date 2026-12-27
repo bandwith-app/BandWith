@@ -117,6 +117,18 @@ describe('the pages of a score, in the editor', () => {
     expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
     expect(db.calls).toEqual([]);
   });
+  it('on a song with no words and no chart: why they stay still, and one tap to the words', async () => {
+    open({ lyrics: null });
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    expect(screen.queryByRole('button', { name: /^Follow Play/ })).toBeNull();
+    expect(screen.getByText('These pages stay still while it plays. They can follow the music once the song has its words or a chart.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add lyrics & chords' }));
+    expect(screen.getByRole('tab', { name: 'Lyrics & chords' }).getAttribute('aria-selected')).toBe('true');
+    cleanup();
+    open();
+    await screen.findByRole('button', { name: /^Follow Play/ });
+    expect(screen.queryByText(/^These pages stay still/)).toBeNull();
+  });
   it('the score that doesn’t open is asked for again with a tap', async () => {
     db.noFile = true;
     open({ chart_url: 'sb://song-files/band-1/chart/two.pdf' });

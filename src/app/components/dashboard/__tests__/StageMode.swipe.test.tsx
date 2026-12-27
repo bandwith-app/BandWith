@@ -64,6 +64,10 @@ const swipeLeft = (el: HTMLElement, { from = 300, to = 150, dy = 0 } = {}) => {
 };
 
 describe('Stage mode, live v2: swipe and pedals (plan L6)', () => {
+  it('sideways is the app’s, not the browser’s scroll: Android ended every swipe with a pointercancel', () => {
+    stage(live());
+    expect(body().style.touchAction).toBe('pan-y');
+  });
   it('a member’s clear swipe on the song steps it (a peek, L1)', () => {
     const l = live();
     stage(l);
@@ -74,6 +78,29 @@ describe('Stage mode, live v2: swipe and pedals (plan L6)', () => {
     expect(l.go).toHaveBeenCalledTimes(1);
     // No Undo for a member: it's their own peek.
     expect(document.querySelector('[data-swipe-undo]')).toBeNull();
+  });
+
+  it('what is wider than the screen, a control and the screen’s edge keep the finger', () => {
+    const l = live();
+    stage(l);
+    const inside = (html: string) => {
+      const d = document.createElement('div');
+      d.innerHTML = html;
+      body().appendChild(d);
+      return d.querySelector<HTMLElement>('i, button')!;
+    };
+    const wide = inside('<div style="overflow-x: auto"><i>Bar</i></div>');
+    Object.defineProperties(wide.parentElement!, { scrollWidth: { value: 900 }, clientWidth: { value: 340 } });
+    swipeLeft(wide);
+    // At its end too: nobody can tell an end from a middle with the band playing.
+    wide.parentElement!.scrollLeft = 560;
+    swipeLeft(wide);
+    swipeLeft(inside('<button type="button">Who sings what</button>'));
+    swipeLeft(body(), { from: 10, to: 200 });
+    swipeLeft(body(), { from: window.innerWidth - 10, to: 200 });
+    expect(l.go).not.toHaveBeenCalled();
+    swipeLeft(inside('<button type="button" data-chord="Am"><i>Am</i></button>'));
+    expect(l.go).toHaveBeenCalledTimes(1);
   });
 
   it('the leader’s swipe moves the band, with an Undo back to the song before', () => {
