@@ -61,6 +61,16 @@ describe('a title at the phone’s larger text', () => {
     expect(h.hasAttribute('data-whole')).toBe(false);
   });
 
+  // Dec 27: French writes the thousands with a narrow space, and "1 234 567,89 €" was three words.
+  it('a sum is one word, whatever stands between its thousands', () => {
+    for (const sum of ['1\u202f234\u202f567,89\u00a0€', 'US$\u00a01.234.567,89']) {
+      const h = title(sum);
+      stop = installWholeWords(SCALE);
+      expect(sum.length * written(h) * SCALE * 0.7, sum).toBeLessThanOrEqual(LINE);
+      stop();
+    }
+  });
+
   it('never too small to read: then the word wraps', () => {
     const h = title('Donaudampfschifffahrtsgesellschaft');
     stop = installWholeWords(SCALE);

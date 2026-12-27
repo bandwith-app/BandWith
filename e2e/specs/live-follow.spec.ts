@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { liveOptions, openEvent, SEED } from '../support/flows';
+import { holdStop } from '../support/live';
 import { ask, big, hold, member, state } from '../support/liveBand';
 
 /**
@@ -86,7 +87,7 @@ test.describe('Follow the leader on two devices, one clock', () => {
     await recordLines(lead);
     await recordLines(page);
     await big(lead).click();
-    await state(lead, 'stop');
+    await state(lead, 'going');
     // Two bars of count-in, then the verse; the chorus' first line, 4 bars later.
     await expect(lit(page, '1:0')).toBeVisible({ timeout: 25_000 });
     await expect(lit(lead, '1:0')).toBeVisible();
@@ -117,8 +118,8 @@ test.describe('Follow the leader on two devices, one clock', () => {
     await expect(lit(page, '1:0')).toBeVisible({ timeout: 25_000 });
     await lead.keyboard.press('Escape');
 
-    // Stop: gone on both, the member back to waiting for the leader.
-    await big(lead).click();
+    // Stop, held: gone on both, the member back to waiting for the leader.
+    await holdStop(app, lead);
     await state(lead, 'play');
     await expect(page.locator('[data-follow-now]')).toHaveCount(0, { timeout: 5_000 });
     await expect(lead.locator('[data-follow-now]')).toHaveCount(0);

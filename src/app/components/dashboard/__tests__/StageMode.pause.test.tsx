@@ -131,6 +131,14 @@ const show = (p: React.ComponentProps<typeof Live>) => {
 };
 const big = () => document.querySelector('[data-v2-transport] [data-state]') as HTMLElement;
 const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+/** Stop, beside the main button: in the count-in a tap is enough, then it is held. */
+const stopCount = () => fireEvent.click(within(document.querySelector('[data-v2-transport]') as HTMLElement).getByRole('button', { name: 'Stop the count-in' }), { detail: 1 });
+const holdStop = () => {
+  const stop = screen.getAllByRole('button', { name: 'Stop · Hold to stop' })[0];
+  fireEvent.pointerDown(stop);
+  wait(800);
+  fireEvent.pointerUp(stop);
+};
 const pause = () => {
   fireEvent.click(big());
   wait(700);
@@ -166,7 +174,7 @@ describe('a rehearsal: pause, and go on from there', () => {
     expect(count).toMatchObject({ on: true, songId: 'r1', bpm: 120 });
     expect(last()).toMatchObject({ on: true, bar: 5, startAt: count.startAt + countInPlan(count).endAt });
     expect(last()).not.toHaveProperty('paused');
-    expect(big()).toHaveTextContent('Stop');
+    expect(big()).toHaveTextContent('Count-in');
     wait(7_000);
     expect(big()).toHaveTextContent('Pause');
   });
@@ -196,8 +204,8 @@ describe('a rehearsal: pause, and go on from there', () => {
     show({ start: null });
     fireEvent.click(big());
     wait(1_000);
-    expect(big()).toHaveTextContent('Stop');
-    fireEvent.click(big());
+    expect(big()).toHaveTextContent('Count-in');
+    stopCount();
     expect(last()).toMatchObject({ on: false });
     expect(last().paused).toBeUndefined();
     expect(big()).toHaveTextContent('Play');
@@ -208,7 +216,7 @@ describe('a rehearsal: pause, and go on from there', () => {
     pause();
     fireEvent.click(big());
     wait(1_000);
-    fireEvent.click(big());
+    stopCount();
     expect(counts[counts.length - 1].on).toBe(false);
     expect(last()).toMatchObject({ on: false, paused: true, bar: 5 });
     expect(big()).toHaveTextContent('Chorus · Bar 2');
@@ -248,7 +256,7 @@ describe('a rehearsal: pause, and go on from there', () => {
     fireEvent.click(big());
     expect(last()).toMatchObject({ on: true, bar: 2 });
     wait(1_000);
-    fireEvent.click(big());
+    stopCount();
     wait(700);
     holdLine('1:0');
     wait(60_000);
@@ -290,7 +298,7 @@ describe('a rehearsal: pause, and go on from there', () => {
     fireEvent.click(big());
     expect(last()).toMatchObject({ on: true, bar: 5, hold: [4, 7] });
     wait(1_000);
-    fireEvent.click(big());
+    stopCount();
     expect(last()).toMatchObject({ paused: true, bar: 5, hold: [4, 7] });
     fireEvent.click(screen.getByRole('button', { name: 'Let go' }));
     expect(last()).toMatchObject({ on: false, paused: true, bar: 5, hold: null });
@@ -365,13 +373,14 @@ describe('a rehearsal: pause, and go on from there', () => {
     expect(last()).toMatchObject({ paused: true, bar: 0 });
     fireEvent.click(big());
     wait(1_000);
-    fireEvent.click(big());
+    stopCount();
     expect(last()).toMatchObject({ on: false, paused: true, bar: 0, hold: [0, 3] });
   });
 
-  it('over: at the end of the song the button is Stop, as today', () => {
+  it('over: at the end of the song no Pause, Stop is there as today', () => {
     show({ start: playing(30_000) });
-    expect(big()).toHaveTextContent('Stop');
+    expect(big()).toHaveAttribute('data-state', 'going');
+    expect(screen.getByRole('button', { name: 'Stop · Hold to stop' })).toBeEnabled();
   });
 
   it('a member reads one word, and has nothing to tap for it', () => {
@@ -432,16 +441,20 @@ describe('a song with a tempo and nothing to read', () => {
     ['rehearsal', 'in a setlist with none', [bare]],
   ] as ['gig' | 'rehearsal', string, StageSong[]][])('%s, %s: Stop stops it', (kind, _where, l) => {
     show({ start: playing(IN_CHORUS_2), kind, list: l });
-    fireEvent.click(stops()[0]);
+    // Held, wherever it is: a finger's tap ends nothing.
+    fireEvent.click(stops()[0], { detail: 1 });
+    expect(last()).toBeUndefined();
+    holdStop();
     expect(last()).toMatchObject({ on: false, songId: 'r1' });
-    expect(screen.queryByRole('button', { name: /^Stop/ })).toBeNull();
+    screen.queryAllByRole('button', { name: /^Stop/ }).forEach((b) => expect(b).toBeDisabled());
   });
 
   it('Stop in the count-in, and Stop from the stage manager’s screen', () => {
     show({ start: null, list });
     fireEvent.click(big());
-    wait(300);
-    fireEvent.click(big());
+    wait(600);
+    // Nothing sounds yet: a tap is enough.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Stop the count-in' })[0], { detail: 1 });
     expect(counts[counts.length - 1].on).toBe(false);
     expect(last().on).toBe(false);
     cleanup();
@@ -469,7 +482,8 @@ describe('a song with a tempo and nothing to read', () => {
   it('a rehearsal: no Pause, there is no bar to go back to', () => {
     show({ start: playing(IN_CHORUS_2), list });
     expect(screen.queryByRole('button', { name: /^Pause/ })).toBeNull();
-    expect(big()).toHaveTextContent('Stop');
+    expect(big()).toHaveAttribute('data-state', 'going');
+    expect(stops()[0]).toBeEnabled();
   });
 
   it('paused, and its words taken away meanwhile: no Resume; Play starts it from the top', () => {
@@ -501,7 +515,9 @@ describe('a song with words and no tempo', () => {
 
   it('no Play, Pause, Resume or Stop: the band has nothing to start on', () => {
     show({ start: null, list });
-    expect(screen.queryByRole('button', { name: /^(Play|Pause|Resume|Stop)/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^(Play|Pause|Resume)/ })).toBeNull();
+    // Stop keeps its place, off.
+    expect(screen.getByRole('button', { name: /^Stop/ })).toBeDisabled();
     expect(document.querySelector('[data-line]')).toHaveTextContent(/Walking/);
   });
 
@@ -534,15 +550,15 @@ describe('a gig is unchanged', () => {
     fireEvent.pointerUp(line);
     fireEvent.click(screen.getByRole('button', { name: 'Sync the band here' }));
     expect(last().bar).toBeGreaterThan(0);
-    fireEvent.click(big());
+    stopCount();
     expect(last()).toMatchObject({ on: false });
     expect(last().paused).toBeUndefined();
   });
 
   it('Stop, then Play from bar 1', () => {
     show({ start: playing(IN_CHORUS_2), kind: 'gig' });
-    expect(big()).toHaveTextContent('Stop');
-    fireEvent.click(big());
+    expect(big()).toHaveTextContent('Playing');
+    holdStop();
     expect(last()).toMatchObject({ on: false });
     expect(last().paused).toBeUndefined();
     expect(big()).toHaveTextContent('Play');
@@ -622,8 +638,8 @@ describe('paused while two lines are lit', () => {
     show({ start: playing(BOTH), kind: 'gig', list: duet });
     wait(100);
     expect(lit()).toEqual(['0:0', '0:1']);
-    expect(big()).toHaveTextContent('Stop');
-    fireEvent.click(big());
+    expect(big()).toHaveTextContent('Playing');
+    holdStop();
     expect(last()).toMatchObject({ on: false, hold: null });
     expect(last()).not.toHaveProperty('paused');
     expect(screen.queryByText(/Resume/)).toBeNull();

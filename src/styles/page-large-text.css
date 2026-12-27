@@ -25,6 +25,11 @@
 .bw-large-text :is(h2, .btn, .go) {
   overflow-wrap: anywhere;
 }
+/* The packages in a column, not a grid: turned upright, Safari kept the legend as wide as before, past the page. */
+.bw-large-text fieldset.opts {
+  display: flex;
+  flex-direction: column;
+}
 .bw-large-text p {
   overflow-wrap: break-word;
 }
@@ -94,6 +99,8 @@
   border-radius: 28px;
 }
 .bw-large-text .actionbar .what {
+  min-width: 0;
+  max-width: 100%;
   padding-left: 8px;
 }
 .bw-large-text .actionbar .go {

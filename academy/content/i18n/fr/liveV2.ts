@@ -5,7 +5,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-screen",
     title: "L’écran du Live : bandeau, morceau et boutons",
-    summary: "Ce qu’il y a sur l’écran du Live : le bandeau en haut, le morceau, les trois boutons en bas, et ce qui change sur les grands écrans.",
+    summary: "Ce qu’il y a sur l’écran du Live : le bandeau en haut, le morceau, les boutons en bas, et ce qui change sur les grands écrans.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["écran du live", "bandeau", "transport", "précédent", "suivant", "colonne", "deck", "fin de la setlist", "hors ligne"],
@@ -13,15 +13,15 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Le Live s’ouvre sur le morceau. Un bandeau en haut dit où en est le groupe dans la setlist, le morceau occupe le centre et trois gros boutons sont en bas. Tout le reste est dans **Options** (voir [[live-v2-options]]).",
+        text: "Le Live s’ouvre sur le morceau. Un bandeau en haut dit où en est le groupe dans la setlist, le morceau occupe le centre et les gros boutons sont en bas. Tout le reste est dans **Options** (voir [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "Live avant le premier morceau : le morceau avec ses lignes d’accords, et Play avec le tempo du décompte." },
+      { type: "shot", id: "live-v2-screen", caption: "Live avant le premier morceau : le morceau avec ses lignes d’accords, le tempo du décompte à côté de la tonalité, et Play." },
       {
         type: "list",
         title: "Le bandeau en haut",
         items: [
           "Tout en haut, en petit, qui mène : **Tu mènes** pour l’admin, **Tu suis** et le nom du leader pour un membre. Dessous, la place du morceau dans la setlist et son titre, par exemple 04/12 Superstition. Un morceau sauté ce soir est barré.",
-          "Sous le titre, la tonalité et le BPM, puis **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Les morceaux sautés ce soir ne comptent pas.",
+          "Sous le titre, la tonalité et le BPM, puis **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Pour l’admin qui mène, le BPM est celui du décompte, par exemple « Décompte · 100 BPM ». Les morceaux sautés ce soir ne comptent pas.",
           "Une barre fine avec un segment par section du morceau. Pendant que le groupe joue, la section en cours est allumée.",
           "Touche le bandeau pour ouvrir la setlist. Tu continues à suivre le leader pendant que tu la lis.",
           "À droite, il y a deux boutons ronds : **Options** et X (**Quitter Live**). Sur un écran très étroit, il n’y a qu’**Options**, avec la sortie dedans.",
@@ -33,7 +33,8 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Les boutons en bas",
         items: [
           "**Précédent** et **Suivant** vont au morceau précédent et au suivant. Sur un écran étroit, ce sont seulement des flèches.",
-          "Le bouton du milieu change selon le moment. Pour l’admin qui mène, c’est **Play**, **Arrêter** (en répétition, **Pause**), ou **Tu mènes** sur un morceau sans BPM (voir [[live-v2-lead-a-song]]).",
+          "Le bouton du milieu change selon le moment. Pour l’admin qui mène, c’est **Play**. Pendant le morceau il dit **En lecture** ; en répétition, c’est **Pause**, puis **Reprendre**. Sur un morceau sans BPM il dit **Tu mènes** (voir [[live-v2-lead-a-song]]).",
+          "**Arrêter** a sa propre place à côté, pour l’admin qui mène, et il est éteint quand rien ne joue. Maintiens-le pour arrêter le morceau pour tous ; pendant le décompte, un toucher suffit.",
           "Pour un membre, c’est **Tu suis**, **Revenir** ou **Suivre** (voir [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -60,7 +61,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Mène. Le bouton du milieu est **Play** ou **Arrêter** (en répétition, **Pause**), et passer à un autre morceau déplace tout le groupe." },
+          { role: "admin", text: "Mène. Le bouton du milieu est **Play** (en répétition, puis **Pause**), avec **Arrêter** à côté, et passer à un autre morceau déplace tout le groupe." },
           { role: "member", text: "Suit. Le bouton du milieu est **Tu suis**, et passer à un autre morceau est un coup d’œil qui revient tout seul au morceau du leader." },
         ],
       },
@@ -70,7 +71,7 @@ export const liveV2Texts: AreaText['articles'] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "Le bandeau, le morceau et les boutons, comme décrit ci-dessus." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "Sur un grand écran en paysage et sur un téléphone à double écran ouvert comme un livre, une colonne à côté du morceau contient le lieu, **Setlist** avec tous les morceaux (celui en cours en surbrillance, le suivant entouré avec son départ dessous), l’accord à jouer maintenant et le suivant en grand, l’endroit où en est le groupe (« Couplet 1 · Mesure 7 ») et une carte des sections. Touche un morceau dans la colonne pour y aller. Une ligne de titre au-dessus du morceau indique **Tu mènes**, **Tu suis**, **Aperçu** ou **En solo**. **Options** passe au bout de la rangée du bas.",
+            text: "Sur un grand écran en paysage et sur un téléphone à double écran ouvert comme un livre, une colonne à côté du morceau contient le lieu, **Setlist** avec tous les morceaux (celui en cours en surbrillance, le suivant entouré, avec **Ensuite** et son départ), l’accord à jouer maintenant et le suivant en grand, l’endroit où en est le groupe (« Couplet 1 · Mesure 7 ») et une carte des sections. Touche un morceau dans la colonne pour y aller. Une ligne de titre au-dessus du morceau indique **Tu mènes**, **Tu suis**, **Aperçu** ou **En solo**. **Options** passe au bout de la rangée du bas.",
           },
           {
             devices: ["tablet"],
@@ -101,6 +102,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "table",
         head: ["Ligne", "Ce qu’elle fait"],
         rows: [
+          ["**Arrêter le morceau pour tous**", "Affiché pendant un morceau ou un décompte, pour qui mène : un toucher l’arrête, si maintenir **Arrêter** est difficile."],
           [
             "**Paroles**, **Paroles et accords**, **Grille d’accords**, **Gros accords**",
             "La vue du morceau. Seules les vues que ce morceau possède sont proposées. **Gros accords** affiche l’accord à jouer maintenant et le suivant en très grand à la place du morceau. Elle est proposée pour un morceau avec des accords et un BPM, et le choix reste sur cet appareil.",
@@ -140,15 +142,15 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Lancer un morceau",
         items: [
           "Va au morceau avec **Suivant**, **Précédent** ou depuis la setlist.",
-          "Touche **Play**. Dessous tu lis le tempo du décompte, par exemple « Décompte · 100 BPM ».",
+          "Touche **Play**. Sous le titre du morceau, tu lis le tempo du décompte, par exemple « Décompte · 100 BPM ».",
           "Regarde le décompte : il défile sur tous les téléphones. Sur son dernier temps, l’écran affiche **Premier accord** avec l’accord sur lequel partir.",
-          "Joue : le morceau démarre à la mesure 1 pour tout le monde. Le bouton est maintenant **Arrêter**. Touche-le pour arrêter le décompte ou le morceau pour tout le groupe. En répétition, c’est **Pause**, puis **Reprendre** depuis cette mesure ou **Du début** (voir [[stage-mode]]).",
+          "Joue : le morceau démarre à la mesure 1 pour tout le monde. Pour l’arrêter pour tout le groupe, maintiens **Arrêter**, à côté du bouton du milieu : un toucher par erreur ne coupe pas le morceau. Pendant le décompte, un toucher suffit. En répétition, le bouton du milieu est **Pause**, puis **Reprendre** depuis cette mesure ou **Du début** (voir [[stage-mode]]).",
         ],
       },
       {
         type: "list",
         items: [
-          "**Play** est là sur tout morceau avec un BPM, aussi avec une bande ou pendant que la régie joue l’audio. Le fichier de la régie démarre calé sur la mesure 1 du groupe, et sous le bouton tu lis **Piste + groupe** pendant que cette piste joue.",
+          "**Play** est là sur tout morceau avec un BPM, aussi avec une bande ou pendant que la régie joue l’audio. Le fichier de la régie démarre calé sur la mesure 1 du groupe, et au milieu tu lis **Piste + groupe** pendant que cette piste joue.",
           "Un morceau sans BPM ne peut pas avoir de décompte : le bouton indique **Tu mènes** et le groupe te suit quand même d’un morceau à l’autre. Pour ajouter le BPM, voir [[song-live-settings]].",
           "La façon dont le groupe compte se règle dans les options du décompte (voir [[count-in]]).",
         ],

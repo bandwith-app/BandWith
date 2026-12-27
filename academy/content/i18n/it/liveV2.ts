@@ -5,7 +5,7 @@ export const liveV2Texts: AreaText['articles'] = [
   {
     id: "live-v2-screen",
     title: "La schermata Live: striscia, brano e pulsanti",
-    summary: "Cosa c’è nella schermata Live: la striscia in alto, il brano, i tre pulsanti in basso, e come cambia sugli schermi larghi.",
+    summary: "Cosa c’è nella schermata Live: la striscia in alto, il brano, i pulsanti in basso, e come cambia sugli schermi larghi.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["schermata live", "striscia", "trasporto", "indietro", "avanti", "colonna", "deck", "fine della scaletta", "offline"],
@@ -13,15 +13,15 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Live si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e tre grandi pulsanti stanno in basso. Tutto il resto è in **Opzioni** (vedi [[live-v2-options]]).",
+        text: "Live si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e i pulsanti grandi stanno in basso. Tutto il resto è in **Opzioni** (vedi [[live-v2-options]]).",
       },
-      { type: "shot", id: "live-v2-screen", caption: "Live prima del primo brano: il brano con le sue righe di accordi, e Play con il tempo del conteggio." },
+      { type: "shot", id: "live-v2-screen", caption: "Live prima del primo brano: il brano con le sue righe di accordi, il tempo del conteggio accanto alla tonalità, e Play." },
       {
         type: "list",
         title: "La striscia in alto",
         items: [
           "In alto, in piccolo, chi guida: **Guidi tu** per l’admin, **Stai seguendo** e il nome del leader per un membro. Sotto, il posto del brano in scaletta e il titolo, per esempio 04/12 Superstition. Un brano saltato stasera è barrato.",
-          "Sotto il titolo, la tonalità e i BPM, poi **Avanti** e il titolo del brano dopo, o **Ultimo brano**. I brani saltati stasera non contano.",
+          "Sotto il titolo, la tonalità e i BPM, poi **Avanti** e il titolo del brano dopo, o **Ultimo brano**. Per l’admin che guida, i BPM sono quelli del conteggio, per esempio “Conteggio · 100 BPM”. I brani saltati stasera non contano.",
           "Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.",
           "Tocca la striscia per aprire la scaletta. Mentre la leggi continui a seguire il leader.",
           "A destra ci sono due pulsanti rotondi: **Opzioni** e X (**Esci da Live**). Su uno schermo molto stretto c’è solo **Opzioni**, con l’uscita al suo interno.",
@@ -33,7 +33,8 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "I pulsanti in basso",
         items: [
           "**Indietro** e **Avanti** portano al brano precedente e al successivo. Su uno schermo stretto sono solo frecce.",
-          "Il pulsante al centro cambia secondo il momento. Per l’admin che guida è **Play**, **Stop** (in prova, **Pausa**), oppure **Guidi tu** su un brano senza BPM (vedi [[live-v2-lead-a-song]]).",
+          "Il pulsante al centro cambia secondo il momento. Per l’admin che guida è **Play**. Mentre il brano suona dice **In riproduzione**; in prova è **Pausa**, poi **Riprendi**. Su un brano senza BPM dice **Guidi tu** (vedi [[live-v2-lead-a-song]]).",
+          "**Stop** ha il suo posto lì accanto, per l’admin che guida, ed è spento quando non suona niente. Tienilo premuto per fermare il brano per tutti; durante il conteggio basta un tocco.",
           "Per un membro è **Stai seguendo**, **Torna ora** oppure **Segui** (vedi [[live-v2-follow-the-leader]]).",
         ],
       },
@@ -60,7 +61,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Guida. Il pulsante al centro è **Play** o **Stop** (in prova, **Pausa**), e passare a un altro brano sposta tutta la band." },
+          { role: "admin", text: "Guida. Il pulsante al centro è **Play** (in prova, poi **Pausa**), con **Stop** accanto, e passare a un altro brano sposta tutta la band." },
           { role: "member", text: "Segue. Il pulsante al centro è **Stai seguendo**, e passare a un altro brano è un’occhiata che torna da sola al brano del leader." },
         ],
       },
@@ -70,7 +71,7 @@ export const liveV2Texts: AreaText['articles'] = [
           { devices: ["phone", "phoneLand", "duoClosed"], text: "La striscia, il brano e i pulsanti, come descritto sopra." },
           {
             devices: ["tablet", "web", "duoBook"],
-            text: "Su uno schermo largo in orizzontale e su un telefono a doppio schermo aperto a libro, una colonna accanto al brano contiene il locale, **Scaletta** con tutti i brani (quello in corso evidenziato, il successivo cerchiato con il suo attacco sotto), l’accordo da suonare ora e il successivo in grande, il punto in cui è la band (“Strofa 1 · Battuta 7”) e una mappa delle sezioni. Tocca un brano nella colonna per andarci. Una riga del titolo sopra il brano dice **Guidi tu**, **Stai seguendo**, **Stai guardando** oppure **Per conto tuo**. **Opzioni** si sposta in fondo alla riga in basso.",
+            text: "Su uno schermo largo in orizzontale e su un telefono a doppio schermo aperto a libro, una colonna accanto al brano contiene il locale, **Scaletta** con tutti i brani (quello in corso evidenziato, il successivo con un contorno, **Dopo** e il suo attacco), l’accordo da suonare ora e il successivo in grande, il punto in cui è la band (“Strofa 1 · Battuta 7”) e una mappa delle sezioni. Tocca un brano nella colonna per andarci. Una riga del titolo sopra il brano dice **Guidi tu**, **Stai seguendo**, **Stai guardando** oppure **Per conto tuo**. **Opzioni** si sposta in fondo alla riga in basso.",
           },
           {
             devices: ["tablet"],
@@ -101,6 +102,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "table",
         head: ["Riga", "Cosa fa"],
         rows: [
+          ["**Ferma il brano per tutti**", "C’è mentre suona un brano o c’è il conteggio, per chi guida: lo ferma con un tocco, se tenere premuto **Stop** è scomodo."],
           [
             "**Testo**, **Testo e accordi**, **Griglia accordi**, **Accordi grandi**",
             "La vista del brano. Vengono proposte solo le viste che questo brano ha. **Accordi grandi** mostra l’accordo da suonare ora e il successivo in caratteri molto grandi al posto del brano. È proposta per un brano con accordi e BPM, e la scelta resta su questo dispositivo.",
@@ -140,15 +142,15 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Far partire un brano",
         items: [
           "Vai al brano con **Avanti**, **Indietro** o dalla scaletta.",
-          "Tocca **Play**. Sotto leggi il tempo del conteggio, per esempio “Conteggio · 100 BPM”.",
+          "Tocca **Play**. Sotto il titolo del brano leggi il tempo del conteggio, per esempio “Conteggio · 100 BPM”.",
           "Guarda il conteggio: scorre su ogni telefono. Sull’ultimo movimento lo schermo mostra **Primo accordo** con l’accordo su cui partire.",
-          "Suona: il brano parte dalla battuta 1 per tutti. Il pulsante ora è **Stop**. Toccalo per fermare il conteggio o il brano per tutta la band. In prova è **Pausa**, poi **Riprendi** da quella battuta o **Dall’inizio** (vedi [[stage-mode]]).",
+          "Suona: il brano parte dalla battuta 1 per tutti. Per fermarlo per tutta la band, tieni premuto **Stop**, accanto al pulsante al centro: un tocco per sbaglio non ferma il brano. Durante il conteggio basta un tocco. In prova il pulsante al centro è **Pausa**, poi **Riprendi** da quella battuta o **Dall’inizio** (vedi [[stage-mode]]).",
         ],
       },
       {
         type: "list",
         items: [
-          "**Play** c’è su ogni brano con un BPM, anche con una base o mentre la regia riproduce l’audio. Il file della regia parte allineato alla battuta 1 della band, e sotto il pulsante leggi **Traccia + band** mentre quella traccia suona.",
+          "**Play** c’è su ogni brano con un BPM, anche con una base o mentre la regia riproduce l’audio. Il file della regia parte allineato alla battuta 1 della band, e al centro leggi **Traccia + band** mentre quella traccia suona.",
           "Un brano senza BPM non può avere il conteggio: il pulsante dice **Guidi tu** e la band ti segue comunque da un brano all’altro. Per aggiungere il BPM vedi [[song-live-settings]].",
           "Come conta la band si imposta nelle opzioni del conteggio (vedi [[count-in]]).",
         ],

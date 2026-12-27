@@ -398,11 +398,12 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   const b = balanceOf(v);
   const accepted = v.status === 'accepted';
   const dep = q.deposit && q.deposit.amount > 0 ? q.deposit : null;
-  // The band asked for the balance without a deposit on record: the deposit step is gone.
+  // The balance asked with no deposit in: the deposit step is gone, also when something else came in (the sums
+  // say that by its own name). "Received" is only for a deposit that was.
   const got = cameIn(v);
   // Nor is it there when the band said that none of it came in: all of it is left.
   const none = got?.amount === 0;
-  const showDeposit = !!dep && !none && !(b && !v.deposit_paid && !b.received.length);
+  const showDeposit = !!dep && !none && !(b && !v.deposit_paid);
   const list = h('ol', { class: 'steps' });
   let n = 0;
   const step = (key: string, title: string, note: string | null, state: StepState, paid = false) => {
@@ -424,7 +425,7 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     accepted ? 'done' : v.status === 'declined' ? 'next' : 'now',
   );
   if (showDeposit && dep) {
-    const depDone = accepted && (!!v.deposit_paid || !!b);
+    const depDone = accepted && !!v.deposit_paid;
     step(
       'deposit',
       // What came in, not what was asked; not recorded: no amount.
@@ -647,7 +648,7 @@ function copyRow(dl: HTMLElement, key: string, label: string, value: string) {
     h(
       'dd',
       { class: 'copy-row' },
-      h('span', { 'data-copy': key }, groupIban(value)),
+      h('span', { 'data-copy': key, ...(/amount$/.test(key) ? { class: 'amt' } : {}) }, groupIban(value)),
       h(
         'button',
         { class: 'copy no-print', type: 'button', 'aria-label': fill(S.copyLabel, { label }), onclick: () => copyValue(key, value) },

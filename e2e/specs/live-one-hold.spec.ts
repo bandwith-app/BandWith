@@ -37,7 +37,7 @@ test.describe('Live: a line held has one answer', () => {
     await onlyNote(app, app.page);
 
     await big(app.page).click();
-    await state(app.page, 'stop');
+    await state(app.page, 'going');
     // Past the count-in.
     await expect(app.page.locator('[data-line="1:0"][data-follow-now]').first()).toBeAttached({ timeout: 20_000 });
     await hold(app, app.page, '1:1');

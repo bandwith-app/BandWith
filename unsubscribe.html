@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Unsubscribe · BandWith</title>
 <style>
@@ -72,6 +72,8 @@
   .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   [hidden] { display: none !important; }
   @media (max-width: 374px) { h1 { font-size: 32px; } .card { padding: 24px 18px; } dl { grid-template-columns: 1fr; gap: 2px 0; } dt { padding-top: 0; } dd { margin-bottom: 8px; } }
+  /* On paper: browsers print no backgrounds unless asked to, so a black card is black words on white. */
+  @media print { .card.ink { background: #fff; color: #000; --mute: #333333; --line: rgba(0,0,0,0.3); --bad: #C41414; } }
   /* The system ends. */
   body { align-items: center; }
   main { flex: none; }

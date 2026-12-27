@@ -57,7 +57,7 @@ test('@smoke scores off: song page, playing there and Live ask nothing of 320 an
   await expect(big(app.page)).toBeVisible();
   await expect(app.page.getByTestId('score-pane')).toHaveCount(0);
   await big(app.page).click();
-  await state(app.page, 'stop');
+  await state(app.page, 'going');
   await app.check('Live, scores off');
 
   await app.page.reload();

@@ -151,7 +151,7 @@ test.describe('Digital scores: Live', () => {
     await app.check('Live, my part');
 
     await big(app.page).click();
-    await state(app.page, 'stop');
+    await state(app.page, 'going');
     const lit = mine.locator('[data-cell][data-follow-now]');
     await expect(lit).toHaveAttribute('data-cell', '0:2', { timeout: 25_000 });
     await expect(lit).toHaveCount(1);
