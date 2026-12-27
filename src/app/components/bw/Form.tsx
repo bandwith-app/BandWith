@@ -344,6 +344,8 @@ export const Selector: React.FC<{
           {/* The dot stands before the date only beside the name: first on its line, it is out of the box. */}
           <span className="flex flex-wrap -ml-5">
             <span data-chip-name className="min-w-0 max-w-full pl-5 line-clamp-2 whitespace-normal [overflow-wrap:anywhere]">{children}</span>
+            {/* Read as two words, as its spoken name says them (no width: the row is a flex one). */}
+            {end && ' '}
             {end && <span className="relative shrink-0 pl-5 before:content-['·'] before:absolute before:left-0 before:w-5 before:text-center">{end}</span>}
           </span>
         </span>
