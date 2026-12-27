@@ -3,9 +3,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { saveStageOrder } from '@/lib/services/songs';
-import { keepOrderOffline } from '@/lib/services/liveOutboxApi';
+import { keepOrderOffline, liveOutboxApi } from '@/lib/services/liveOutboxApi';
+import { waitingLiveOrder } from '@/lib/offline/liveOrderKept';
 import { deviceAccount } from '@/lib/deviceAccount';
-import { dropLiveOrder, isSetlistConflict, keepRefused, queueLiveOp, type LiveOp } from '@/lib/liveOutbox';
+import { dropLiveOrder, flushLiveOutbox, isSetlistConflict, keepRefused, queueLiveOp, type LiveOp } from '@/lib/liveOutbox';
 import { showAppToast } from '@/lib/appToast';
 import { t } from '@/lib/i18n';
 import { sessionUserId } from '@/lib/sessionUser';
@@ -1511,6 +1512,13 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       // Its old set too, and every other song in its own.
       const rows = auto ? moved.map((r, i) => ({ ...r, set_number: (auto.sets.has(r.id) ? auto.sets.get(r.id) : inOrder[i].setNumber) ?? 1 })) : moved;
       const before = saved.map((s) => ({ id: s.id, songId: s.songId, setNumber: s.setNumber }));
+      // An order from before still waits here: this one takes its place, and goes the same way, over the setlist that one was made on.
+      const me = deviceAccount();
+      if (!auto && me && waitingLiveOrder(me, list) && queueLiveOp(me, { kind: 'order', setlistId: list, eventId: saveCtx.current.eventId, rows, before })) {
+        if (!closing) setSaveState('waiting');
+        if (typeof navigator === 'undefined' || navigator.onLine) void flushLiveOutbox(me, liveOutboxApi);
+        return;
+      }
       const out: NonNullable<typeof orderOut.current> = { op: { kind: 'order', setlistId: list, eventId: saveCtx.current.eventId, rows, before }, onDevice: false };
       orderOut.current = out;
       const owner = await sessionUserId(); // queued offline only for this account
