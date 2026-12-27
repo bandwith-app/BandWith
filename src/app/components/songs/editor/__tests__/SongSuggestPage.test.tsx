@@ -134,6 +134,17 @@ describe('Suggest a change is the editor, and it goes to the admins', () => {
     expect(screen.queryByText('Recording')).toBeNull();
   });
 
+  // The browser run, Duo half folded: the note for the band lay across the fold (y 426 to 498, the fold from 455 to 495).
+  it('Details in two parts, one for each half of the Duo half folded: the song’s numbers, then what is written', () => {
+    open({}, 'details' as SongStep);
+    fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
+    const [left, right] = ['left', 'right'].map((side) => root().querySelector<HTMLElement>(`[data-editor-columns] > [data-editor-${side}]`)!);
+    expect(left.querySelector('[data-numbers]')).toBeTruthy();
+    expect(left.querySelector('textarea')).toBeNull();
+    expect(right.contains(note())).toBe(true);
+    expect(right.querySelector('[data-editor-step="message"] input')).toBeTruthy();
+  });
+
   it('who sings is there to read only, and the message to ask for it is one tap away', async () => {
     open({}, 'lyrics');
     expect(root().querySelector('[data-voice-legend]')).toBeTruthy();

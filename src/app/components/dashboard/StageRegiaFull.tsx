@@ -580,11 +580,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   // The app's own tabs, on black.
   const tabsBar = (
-    // Three whole on a 360 px phone and on a page of the Duo, the picked one with its check: they give of their own air.
+    // Three whole on a phone and on a page of the Duo, the picked one with its check, whatever the letters measure:
+    // the words keep their size and share the air that is left, a longer language takes two lines.
     <div className="dark shrink-0 @container">
       <SegmentedTabs
         variant="chips"
-        className="@max-[380px]:gap-1 [&>button]:px-[clamp(8px,calc((100cqw-284px)/6),16px)]"
+        className="@max-[480px]:gap-1 @max-[480px]:[&>button]:grow @max-[480px]:[&>button]:shrink @max-[480px]:[&>button]:px-1.5 @max-[480px]:[&>button>span]:whitespace-normal @max-[480px]:[&>button>span]:overflow-visible @max-[480px]:[&>button>span]:leading-[1.15]"
         label={t('Song view')}
         value={(picked ?? '') as SongView | 'big'}
         onChange={pick}

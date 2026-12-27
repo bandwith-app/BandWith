@@ -10,7 +10,9 @@
    laid out beside / above it, so it never covers a row. `--bw-nav-left` and
    `--bw-nav-bottom` are the room it takes while it shows (0 while Stage, a
    composer or the keyboard puts it away); `--bw-nav-clear` is the room a
-   pane leaves at its bottom edge. */
+   pane leaves at its bottom edge. The room goes when the keys have taken the
+   foot of the view (`data-keyboard-covers`), never at their first event: a page
+   scrolled to its end dropped 90 px, then rose. */
 :root {
   --bw-nav-left: 0px;
   --bw-nav-bottom: 0px;
@@ -19,7 +21,7 @@
 [data-bw-wide][data-bw-nav-dock="left"][data-bw-tab-nav]:not([data-bw-stage-full]):not(:has(.bw-stage)) {
   --bw-nav-left: 84px;
 }
-[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-bw-song-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) {
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-bw-song-full]):not([data-keyboard-covers]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) {
   --bw-nav-bottom: calc(70px + max(18px, var(--safe-bottom, 0px)));
   --bw-nav-clear: 16px;
 }
@@ -27,7 +29,7 @@
    bar end above it, so nothing scrolls or rests under it (a row half under
    the bar took the tap). Not the slide-over detail and its scrim, which go
    over the bar (a/21). */
-[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-bw-song-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) :is(.fixed.inset-0, .bw-pane-detail):not(.bw-hub-scrim):not(.z-\[9999\]) {
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-bw-song-full]):not([data-keyboard-covers]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) :is(.fixed.inset-0, .bw-pane-detail):not(.bw-hub-scrim):not(.z-\[9999\]) {
   bottom: var(--bw-nav-bottom) !important;
   /* A layer that also says min-h-screen (the account hub) kept the window's
      full height and ran on under the bar: its band details form opened with
@@ -40,7 +42,7 @@
 /* The slide-over is the exception: full height, over the bar. Same selector
    as above plus body:has() and a doubled class, so it outweighs it (that
    rule's selector is 0,14,0; this one 0,14,1). */
-[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-bw-song-full]):not([data-keyboard="open"]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail.bw-pane-detail {
+[data-bw-wide][data-bw-nav-dock="bottom"][data-bw-tab-nav]:not([data-bw-stage-full]):not([data-bw-song-full]):not([data-keyboard-covers]):not(:has(.bw-stage)):not(:has(.bw-pane-detail[data-bw-composer])):not(:has(.bw-chat-detail)) body:has(.bw-hub-shell[data-bw-hub-shell="top"]) .bw-pane-detail.bw-pane-detail {
   bottom: 0 !important;
 }
 /* Landscape: the list column's content and every full-window layer start
