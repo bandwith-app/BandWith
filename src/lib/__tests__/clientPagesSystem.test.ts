@@ -82,6 +82,12 @@ describe('what stays readable on a narrow phone and on paper (Dec 27)', () => {
     expect(rule('body\\.has-bar')).toContain('var(--bar');
   });
 
+  // Dec 27, seen on a quote and a sub request sent by 1.1.0.
+  it('the last line’s link is the page’s own gray, never the browser’s blue; a poll’s dates stand clear of its button', () => {
+    expect(HTML['quote.html']).toMatch(/\.note a \{ color: inherit; \}/);
+    expect(HTML['deputy.html']).toMatch(/\.stack \+ \.btn \{ margin-top: 16px; \}/);
+  });
+
   it('the rider printed: the line over the contact is seen, on black and on white', () => {
     const print = HTML['rider.html'].slice(HTML['rider.html'].lastIndexOf('@media print'));
     const line = print.match(/\.contact \{ border-top-color: (#[0-9A-F]{6});/i)?.[1] ?? '';
