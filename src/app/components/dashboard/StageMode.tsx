@@ -1822,6 +1822,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           {live && songs.length > 0 && (
             <StageBleNoticeLine
               className="shrink-0 pb-2"
+              hold={showLyrics && !!lyricsSong}
               status={live.bluetooth}
               online={live.connected && !appOffline}
               isLeader={live.isLeader}
