@@ -5,6 +5,7 @@ import { createStage } from './stage'; import { SCREENS, COVER, ic } from './app
 import { more } from './home-more';
 import { t } from '../i18n/runtime';
 import { ownScroll } from '../core/ownScroll';
+import { initInstruments } from './instruments';
 import { pause } from '../core/pause';
 import { HERO_FACES, SRC_ON, patchRows, PLANS_HOME, priceSpans, planUnit } from '../content/homeData';
 // Starts in short pieces with a pause between them (core/pause.ts): one long task kept a slow phone from answering for seconds.
@@ -76,9 +77,9 @@ $$('.plan .pr', plans).forEach(p => { p.setAttribute('aria-label', p.textContent
 $$('.per button').forEach((b, y) => b.onclick = () => { $$('.per button').forEach((x, k) => x.setAttribute('aria-pressed', k === y)); unit(y); $$('.plan .pr').forEach((p, i) => { if (!i) return; p.setAttribute('aria-label', t(PL[i][2 + y])); if (still) { p.innerHTML = price(PL[i][2 + y]); return; } gsap.to(p.children, { yPercent: -110, stagger: .025, duration: .25, ease: 'power3.in', onComplete() { p.innerHTML = price(PL[i][2 + y]); gsap.from(p.children, { yPercent: 110, stagger: .04, duration: .7 }); } }); }); });
 
 /* ---------- the two who play ---------- */
-$('.keys').innerHTML = Array.from({ length: 14 }, (_, i) => `<i class="${[0, 1, 3, 4, 5, 7, 8, 10, 11, 12].includes(i) ? 'b' : ''}"></i>`).join(''); const kk = $$('.keys i'), press = i => { const k = kk[i]; if (!k) return; k.classList.add('on'); setTimeout(() => k.classList.remove('on'), 260); }; kk.forEach((k, i) => k.addEventListener('pointerenter', () => press(i)));
-$('.str').innerHTML = `<svg viewBox="0 0 600 200" preserveAspectRatio="none">${[0, 1, 2, 3, 4, 5].map(i => `<path stroke-width="${5 - i * .65}"/>`).join('')}</svg>`; const sp = $$('.str path'), sv = sp.map((_, i) => ({ a: 0, x: 300, y: 22 + i * 31 })); const pluck = (i, x = 300) => { sv[i].a = 17; sv[i].x = x; };
-const strs = t => sv.forEach((s, i) => { s.a *= .955; const o = s.a < .15 ? 0 : Math.sin(t * (46 + i * 7)) * s.a; sp[i].setAttribute('d', `M-10 ${s.y}Q${s.x} ${s.y + o * 2} 610 ${s.y}`); }); strs(0); $('.str').addEventListener('pointermove', e => { const b = $('.str').getBoundingClientRect(), y = (e.clientY - b.top) / b.height * 200; sv.forEach((s, i) => { if (Math.abs(s.y - y) < 9) pluck(i, (e.clientX - b.left) / b.width * 600); }); });
+// the sound of the pads turns theirs on too: silent until the visitor asks
+const note = (f, v, d) => { if (!on || !ac) return; const n = ac.currentTime, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.001, n + d); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + d); };
+const duo = initInstruments({ keys: $('.keys'), strings: $('.str'), note });
 
 /* ---------- scroll ---------- */
 let glue = null, keysT = [], cover = [], vhPx = innerHeight;
@@ -124,7 +125,7 @@ async function scenes() {
   await pause();
   if (!still) {
     gsap.from('.plan', { rotateX: -55, y: 160, opacity: 0, transformOrigin: '50% 100%', stagger: .12, duration: 1.2, scrollTrigger: { trigger: '#plans', start: 'top 82%' } });
-    ScrollTrigger.create({ trigger: '.two', start: 'top 60%', once: true, onEnter: () => { [0, 2, 4, 7, 9, 11, 9, 7, 4].forEach((k, i) => gsap.delayedCall(.4 + i * .13, () => press(k))); sv.forEach((_, i) => gsap.delayedCall(1.6 + i * .07, () => pluck(i, 380))); } });
+    ScrollTrigger.create({ trigger: '.two', start: 'top 60%', once: true, onEnter: () => { [0, 2, 4, 7, 9, 11, 9, 7, 4].forEach((k, i) => gsap.delayedCall(.4 + i * .13, () => duo.press(k))); for (let i = 0; i < duo.strings; i++) gsap.delayedCall(1.6 + i * .07, () => duo.pluck(i, 380)); } });
     gsap.from('.end .l>b', { yPercent: 105, stagger: .12, duration: 1.2, scrollTrigger: { trigger: '#end', start: 'top 40%' } }); gsap.from('.end .btn', { scale: .6, opacity: 0, duration: .8, ease: 'back.out(1.700)', scrollTrigger: { trigger: '#end', start: 'top 25%' } }); }
 }
 
@@ -136,7 +137,7 @@ async function run() {
   word.innerHTML = chars(word.textContent); if (stage) { stage.words(HERO_FACES, true); stage.groove = PAT;
     // over "Tap a pad" the pads show the tools (home-more.ts): away from it, the hero's words again
     let tools = false; stage.onStep = T => { api.kitT && api.kitT(T); if (T > 3.3 && T < 4.7) tools = true; else if (tools && (T > .5 || T < .02)) { tools = false; HERO_FACES.forEach((d, i) => stage.print(i, d)); } }; }
-  let seen = false; gsap.ticker.add((t) => { stage && stage.frame(performance.now()); if (sv.some(s => s.a > .15)) { strs(t); seen = true; } else if (seen) { strs(0); seen = false; } });
+  let seen = false; gsap.ticker.add((t) => { stage && stage.frame(performance.now()); if (duo.moving) { duo.draw(t); seen = true; } else if (seen) { duo.draw(t); seen = false; } });
   await pause(); addEventListener('scroll', onScroll, { passive: true }); ScrollTrigger.refresh(); onScroll();
   window.__bw = { stage, lenis, ScrollTrigger };
 }
