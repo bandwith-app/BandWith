@@ -97,7 +97,7 @@ if [ "$FROM" -le 3 ]; then
   export STORE_TOOLS
   echo 'the home and What is new'; touch "$LOGS/app.start"; run app pics site/tools/home-shots.sh app
   for f in home gig song live money quote; do for l in en it; do [ -n "$(find site/public/shots/app/$f.$l.webp -newer "$LOGS/app.start" 2>/dev/null)" ] || stop "site/public/shots/app/$f.$l.webp was not taken"; done; done
-  for ids in calendar-month,quote-client-confirmation,money-overview shot-poll-card,people-band-members,shot-event-chat music-setlist-editor,live-v2-screen,band-rider my-money,basics-home-admin; do
+  for ids in calendar-month,quote-client-confirmation,analytics shot-poll-card,people-band-members,shot-event-chat music-setlist-editor,live-v2-screen,band-rider my-money,basics-home-admin; do
     echo "Tap a pad: $ids"; export IDS=$ids; run "pads-${ids%%,*}" pics site/tools/home-shots.sh pads
   done
   unset IDS

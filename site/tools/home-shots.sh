@@ -14,7 +14,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 PORT=${PORT:-5195}
-PADS=calendar-month,quote-client-confirmation,money-overview,shot-poll-card,people-band-members,shot-event-chat,music-setlist-editor,live-v2-screen,band-rider,my-money,basics-home-admin
+PADS=calendar-month,quote-client-confirmation,analytics,shot-poll-card,people-band-members,shot-event-chat,music-setlist-editor,live-v2-screen,band-rider,my-money,basics-home-admin
 PARTS=${*:-app pads calendar cards}
 want() { [[ " $PARTS " == *" $1 "* ]]; }
 TMP=$(mktemp -d)

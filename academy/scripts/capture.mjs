@@ -90,7 +90,7 @@ const duoScripts = new Map();
  * Steps: 'click:<text>' (button/link/role=button whose aria-label or text starts
  * with it, case-insensitive), 'clickin:<css>|<text>' (same inside a selector),
  * 'scroll:<text>' (bring the element with that text to the top third),
- * 'top:<text>[|<px>]' (the label with exactly that text goes to the top of its scroll area, <px> below it: 16, or more under a fixed header),
+ * 'top:<text>[|<px>]' (the label with exactly that text, {year} being the page's year, goes to the top of its scroll area, <px> below it: 16, or more under a fixed header),
  * 'wait:<ms>', 'js:<expression>', 'until:<expression>' (waits until it is true),
  * 'fill:<css>|<text>' (types into the last visible match), 'offline' / 'online' (the network),
  * 'push:<event|live-pack|hold>|<event title>' (what tapping that event's push does: the gig opens,
@@ -381,8 +381,8 @@ const RECIPES = {
   'balance-invoice@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Final balance', 'wait:2500', NO_CLIPBOARD, 'click:Copy link', 'wait:3000', SHEET_TOP],
   // Plan F6: money in and out by payment date, and the clients who owe (Montauk is late).
   // Under the two lists the Analytics picture shows: the year's six numbers, open.
-  'money-overview': [TOOL('Analytics'), 'wait:2500', 'click:This year', 'wait:800', 'top:This year · 2026|90', 'wait:400'],
-  'money-overview@wide': ['click:Analytics', 'wait:2500', 'top:This year · 2026|90', 'wait:400'],
+  'money-overview': [TOOL('Analytics'), 'wait:2500', 'click:This year', 'wait:800', 'top:This year · {year}|90', 'wait:400'],
+  'money-overview@wide': ['click:Analytics', 'wait:2500', 'top:This year · {year}|90', 'wait:400'],
   // Plan F7: the exports sheet, with the year-end totals and W-9 on file.
   'exports-year-end': [TOOL('Analytics'), 'wait:2000', 'click:Exports & year-end', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
   'exports-year-end@wide': ['click:Analytics', 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
@@ -702,7 +702,7 @@ async function step(send, s) {
     // The label with exactly this text (in the layer on top, when there are several) goes to the top of its scroll area.
     const [text, gap = '16'] = arg.split('|');
     const ok = await evaluate(send, `(() => {
-      const want = ${JSON.stringify(text.toLowerCase())};
+      const want = ${JSON.stringify(text.toLowerCase())}.replace('{year}', new Date().getFullYear());
       const hits = [...document.querySelectorAll('body *')].filter((el) => {
         const r = el.getBoundingClientRect();
         return r.width > 0 && r.height > 0 && (el.innerText || '').trim().toLowerCase() === want;
