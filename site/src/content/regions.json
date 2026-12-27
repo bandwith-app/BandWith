@@ -75,8 +75,8 @@
 "shot": "quote-client-confirmation",
 "device": "phone",
 "region": [
-0.34,
-0.74
+0.35,
+0.75
 ]
 },
 "quotes-contracts/3": {
@@ -107,8 +107,8 @@
 "shot": "quote-client-confirmation",
 "device": "phone",
 "region": [
-0.2,
-0.56
+0.21,
+0.57
 ]
 },
 "money/0": {

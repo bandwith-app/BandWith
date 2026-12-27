@@ -17,7 +17,7 @@ const JOBS: Job[] = [
   ['Pay everyone what you agreed', 'Write down what each player gets. Mark a member’s pay as sent, and they confirm it arrived. Members see their own fee and nobody else’s.',
     'money', 'payouts-fee-sheet', [0.226, 0.8], 'A gig’s payouts in BandWith: each player, their fee, and who has been paid'],
   ['Look professional to the client', 'Send the quote as a link. The client reads it, asks a question, says yes or no, with no account to create. The contract, the balance and the receipt start from the same quote.',
-    'quotes-contracts', 'quote-client-confirmation', [0, 0.72], 'A quote in BandWith: under discussion, with the client’s question and when they opened it'],
+    'quotes-contracts', 'quote-client-confirmation', [0.009, 0.73], 'A quote in BandWith: under discussion, with the client’s question and when they opened it'],
 ];
 const jobs = `<ol class="gj">${JOBS.map(([t, x, slug, shot, part, alt]) =>
   `<li><div class="gj-t"><h3>${t}</h3><p>${x}</p><a class="allq" href="/features/${slug}/">${esc(bySlug(slug)!.name)}<i data-i="right"></i></a></div>${screen(shot, part, alt)}</li>`).join('')}</ol>`;

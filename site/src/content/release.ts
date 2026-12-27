@@ -7,7 +7,7 @@
  */
 import { SCORES_LIVE, SETLIST_HANDOFF_LIVE } from './site';
 
-export const V2 = { version: '2.0.0', day: '2026-12-28' };
+export const V2 = { version: '2.0.0', day: '2026-12-27' };
 
 /**
  * Does the store give 2.0 to who installs today? Turn each one on when its page says 2.0, then publish the site again.
