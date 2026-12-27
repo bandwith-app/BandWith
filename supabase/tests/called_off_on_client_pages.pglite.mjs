@@ -1,11 +1,11 @@
 // Migration 344: the client's quote page, the rider and the contract say that the gig was called off. On the whole
 // real schema. Checks:
-//   1. an accepted quote: `called_off` is null while the gig is on, says what had been paid once it is off (nothing,
-//      the deposit, less than the deposit, no amount, all of it), and goes away when the gig is back on;
+//   1. an accepted quote: `called_off` is false while the gig is on, true once it is off in either spelling (then how to
+//      pay and the balance are not there), with no sum whatever had been paid, and false when the gig is back on;
 //   2. a quote not accepted, a deleted gig: as before;
 //   3. the rider and the contract: true or false, with and without a gig;
 //   4. every other key of the three answers is what it was, for anon too, and opening them writes what it wrote;
-//   5. twice, the check, the rights, the undo, over a body without 342, without 338's columns, and the lines not found.
+//   5. twice, the check, the rights, the undo, over a body without 342, and the lines not found.
 // Failing first: with /dev/null as 344 the lines of 1 and 3 fail.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node called_off_on_client_pages.pglite.mjs <repo> [migration]
@@ -99,53 +99,22 @@ await db.exec(readFileSync(MIG, 'utf8'));
 // ── 1. an accepted quote ────────────────────────────────────────────────────
 const calledOff = async (b) => { const v = await page(b.token); return v?.error ?? v?.called_off; };
 {
-  const b = await booked();
-  same((await page(b.token)).called_off, MIG === '/dev/null' ? undefined : null, 'the gig is on: nothing said');
-  await off(b);
-  same(await calledOff(b), { paid: null, deposit: null, paid_at: null }, 'called off, nothing paid');
-  await off(b, 'canceled');
-  same(await calledOff(b), { paid: null, deposit: null, paid_at: null }, 'with the other spelling too');
-  await off(b, 'confirmed');
-  same((await page(b.token)).called_off ?? null, null, 'the gig back on: it goes away');
-}
-{
-  const b = await booked(DEPOSIT);
-  await off(b);
-  const v = await page(b.token);
-  same([v.called_off, v.deposit_paid, v.quote.pay ?? null], [{ paid: null, deposit: 720, paid_at: null }, true, null], 'the deposit received stays said, and how to pay is not there');
-}
-{
-  // Put off as the app does (gigStatus.ts, keepSaid): $300 had come in of the $720, and the band keeps $100 of it.
-  const b = await booked(DEPOSIT);
-  await set(b, { gig: { kept_amount: 300 } });
-  same((await page(b.token)).deposit_paid_amount, 300, 'an admin said that $300 of the deposit came in: the page says $300 (342)');
-  await off(b);
-  await set(b, { gig: { kept_amount: 100, internal_notes: 'Ask Sam about the van\nCame in of the deposit: 300, kept said' } });
-  const v = await page(b.token);
-  same(v.called_off?.deposit, 300, 'called off: it goes on saying $300, not the deposit asked, nor what the band kept');
-  ok(!JSON.stringify(v).includes('100'), 'what the band kept is nowhere');
-  await set(b, { gig: { kept_amount: 500 } });
-  same((await calledOff(b))?.deposit, 720, 'a line older than the answer doesn’t count (as in the app)');
-  ok(readFileSync(`${REPO}/src/lib/paidAmount.ts`, 'utf8').includes(`const CAME_IN = 'Came in of the deposit: ';`), 'the line is the one the app writes');
-}
-{
-  const b = await booked({ gig: { deposit_paid: true, deposit_amount: 720 } });
-  await off(b);
-  same([(await calledOff(b))?.deposit, (await page(b.token)).deposit_paid], [null, true], 'a deposit with no amount recorded: no amount');
-}
-{
-  const b = await booked({ link: { ...DEPOSIT.link, balance_sent: BALANCE, balance_sent_at: PAID_AT, balance_paid_at: PAID_AT }, gig: { ...DEPOSIT.gig, payment_status: 'paid', paid_amount: 2400 } });
-  same((await page(b.token)).balance_paid, true, 'paid in full, the gig on');
-  await off(b);
-  const v = await page(b.token);
-  same([v.called_off, v.balance], [{ paid: 2400, deposit: 720, paid_at: PAID_AT }, null], 'called off: the whole sum and its day are still there, the balance is not');
-  await set(b, { gig: { paid_amount: 2400, paid_later_amount: 2100 } });
-  same((await calledOff(b))?.deposit, 300, 'paid, with a part that came later: the deposit is what came before it (342’s sum)');
-}
-{
-  const b = await booked({ link: { ...DEPOSIT.link, balance_sent: BALANCE, balance_sent_at: PAID_AT }, gig: DEPOSIT.gig });
-  await off(b);
-  same(await calledOff(b), { paid: null, deposit: 720, paid_at: null }, 'a balance sent and not paid: only the deposit');
+  const full = { link: { ...DEPOSIT.link, balance_sent: BALANCE, balance_sent_at: PAID_AT, balance_paid_at: PAID_AT }, gig: { ...DEPOSIT.gig, payment_status: 'paid', paid_amount: 2000 } };
+  for (const [name, given] of [['nothing paid', {}], ['the deposit in', DEPOSIT], ['a balance sent', { ...full, link: { ...full.link, balance_paid_at: null }, gig: DEPOSIT.gig }], ['paid, $2,000 said by an admin', full]]) {
+    const b = await booked(given);
+    const on = await page(b.token);
+    if (MIG !== '/dev/null') same(on.called_off, false, `${name}, the gig on: false`);
+    const seen = [];
+    for (const spelling of ['cancelled', 'canceled']) {
+      await off(b, spelling);
+      const v = await page(b.token);
+      seen.push(v);
+      same([v.called_off, v.quote.pay ?? null, v.balance, v.balance_at, v.balance_paid, v.balance_paid_at], [true, null, null, null, false, null], `${name}, ${spelling}: true, nothing to pay, no balance`);
+    }
+    same(seen[1], seen[0], `${name}: the two spellings give the same page`);
+    await off(b, 'confirmed');
+    same(await page(b.token), on, `${name}, the gig back on: as it was`);
+  }
 }
 
 // ── 2. as before ────────────────────────────────────────────────────────────
@@ -153,10 +122,10 @@ const calledOff = async (b) => { const v = await page(b.token); return v?.error 
   const b = await booked({ status: 'sent' });
   await off(b);
   const v = await page(b.token);
-  same([v.unavailable, v.called_off ?? null], [true, null], 'not accepted: "unavailable", as before');
+  same([v.unavailable, v.called_off ?? false], [true, false], 'not accepted: "unavailable", as before');
   const d = await booked(DEPOSIT);
   await quietly(`DELETE FROM events WHERE id = $1`, [d.G]);
-  same((await page(d.token)).called_off ?? null, null, 'a gig deleted isn’t called off');
+  same((await page(d.token)).called_off ?? false, false, 'a gig deleted isn’t called off');
 }
 
 // ── 3. the rider and the contract ───────────────────────────────────────────
@@ -169,6 +138,11 @@ await quietly(`UPDATE events SET status = 'cancelled' WHERE id = $1`, [GIG]);
   const row = () => one(`SELECT jsonb_agg(to_jsonb(c) - 'updated_at' ORDER BY id) AS r FROM contracts c`);
   const at = await row();
   same([(await rider(RIDER)).called_off, (await contract(PAPER)).called_off, (await contract(LOOSE)).called_off], [true, true, false], 'their gig called off: true, and only theirs');
+  await quietly(`UPDATE contracts SET status = 'draft' WHERE id = $1`, [id(61)]);
+  same(await contract(PAPER), { title: 'Contract', updating: true, band_name: 'Velvet Static', called_off: true }, 'the contract being changed says it too');
+  await quietly(`UPDATE events SET status = 'confirmed' WHERE id = $1`, [GIG]);
+  same(await contract(PAPER), { title: 'Contract', updating: true, band_name: 'Velvet Static', called_off: false }, 'and false with the gig on');
+  await quietly(`UPDATE contracts SET status = 'viewed' WHERE id = $1`, [id(61)]);
   same(await row(), at, 'opening them writes no more than it did (the rider touches updated_at, as before)');
 }
 await quietly(`UPDATE events SET status = 'confirmed' WHERE id = $1`, [GIG]);
@@ -194,16 +168,14 @@ if (MIG !== '/dev/null') {
   await db.exec(text);
   const b = await booked(DEPOSIT);
   await off(b);
-  same((await calledOff(b))?.deposit, 720, 'over 187’s own body, without 342’s line: it goes in');
-  await db.exec(readFileSync(`${REPO}/supabase/migrations/342_client_wants_to_accept.sql`, 'utf8'));
-  const both = await q(readFileSync(`${REPO}/supabase/checks/344_called_off_on_client_pages.sql`, 'utf8'));
-  ok(both.every((c) => c.ok === true), '342 after it: both lines are there');
-  // 338 taken off: its columns go, the page still opens.
-  await db.exec(`BEGIN; ALTER TABLE events DISABLE TRIGGER USER; ALTER TABLE events DROP COLUMN kept_amount CASCADE, DROP COLUMN paid_amount CASCADE, DROP COLUMN paid_later_amount CASCADE`);
-  await db.exec(body);
-  await db.exec(text.replace(/^BEGIN;$/m, '').replace(/^COMMIT;$/m, ''));
-  same((await one(`SELECT bw_quote_link_view($1) AS v`, [b.token])).v.called_off?.deposit, 720, 'without 338’s columns the page still opens');
+  same(await calledOff(b), true, 'over 187’s own body, without 342’s line: it goes in');
+  const check = async () => (await q(readFileSync(`${REPO}/supabase/checks/344_called_off_on_client_pages.sql`, 'utf8'))).filter((c) => c.ok !== true).map((c) => c.what);
+  same(await check(), ['the lines of 187, and of 342 where it is, are still in the client\'s page'], 'the check sees that 342’s line is gone');
+  await db.exec(`BEGIN; DROP FUNCTION public.bw_342_lines()`);
+  same(await check(), [], 'where 342 isn’t there, the check is all true');
   await db.exec(`ROLLBACK`);
+  await db.exec(readFileSync(`${REPO}/supabase/migrations/342_client_wants_to_accept.sql`, 'utf8'));
+  same(await check(), [], '342 after it: both lines are there');
   await db.exec(undo);
   await db.exec(body.replace("'deposit_paid_currency', CASE", "'deposit_paid_currency',  CASE"));
   const e = await db.exec(text).then(() => null, (x) => x.message);

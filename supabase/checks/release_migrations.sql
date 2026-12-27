@@ -661,7 +661,7 @@ marker(m, f, txt) AS (VALUES
   ('342', 'bw_trg_quote_apart_forget', 'AND public.bw_quote_apart_state(q.id) IS NULL;'),
   ('342', 'bw_quote_no_again', 'AND n.type::text = ''quote_declined'' AND n.created_at >= l.responded_at'),
   ('343', 'bw_trg_quote_sent_kept', 'NEW.sent_at := OLD.sent_at;'),
-  ('344', 'bw_344_lines', '''called_off'', CASE WHEN v_gig_status IN (''cancelled'', ''canceled'') THEN (')
+  ('344', 'bw_344_lines', '''called_off'', coalesce(v_gig_status = ''cancelled'', false)')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
