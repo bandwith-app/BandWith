@@ -444,7 +444,7 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </button>}
-      <MainCell beside={beside}>
+      <MainCell beside={beside} room={play && state.kind !== 'play' ? play.label : undefined}>
       <StateButton state={state} onPlay={onPlay} onStop={onStop} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} />
       </MainCell>
       <button
@@ -468,12 +468,18 @@ export const StageV2Transport: React.FC<{
   );
 };
 
-/** The main button, and what stands beside it in the same place: the bar's columns stay where they are. Where its longest word doesn't fit beside it ("SYNCHRON" on a small phone at 200% text), that goes over it. */
-const MainCell: React.FC<{ beside?: React.ReactNode; children: React.ReactNode }> = ({ beside, children }) =>
+/** The main button, and what stands beside it in the same place: the bar's columns stay where they are. Where its longest word doesn't fit beside it ("SYNCHRON" on a small phone at 200% text), that goes over it. `room`: Play's words, while it says something else: their room is kept, so what is beside never moves. */
+const MainCell: React.FC<{ beside?: React.ReactNode; room?: string; children: React.ReactNode }> = ({ beside, room, children }) =>
   beside ? (
     <div className="min-w-0 flex flex-wrap-reverse items-stretch gap-2">
       <div data-main-room className="flex-[999_1_0%] min-w-min max-w-full flex flex-wrap items-stretch justify-center gap-2 [&>div]:flex-1 [&>*]:max-w-full [&>button]:grow @min-[560px]:[&>button]:grow-0 @min-[560px]:[&>button]:min-w-56 @min-[560px]:[&>button]:px-8">
         {children}
+        {room && (
+          <span aria-hidden data-play-room className="invisible basis-full h-0 -mt-2 overflow-hidden flex gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2">
+            <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
+            <span data-play-words className="bw-button-sm" style={MONO}>{room}</span>
+          </span>
+        )}
       </div>
       {beside}
     </div>

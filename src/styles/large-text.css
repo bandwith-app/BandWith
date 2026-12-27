@@ -906,6 +906,26 @@
     }
   }
 
+  /* What keeps Play's room while the button says something else (StageV2 MainCell). */
+  @media (max-width: 359px) {
+    .bw-large-text [data-play-room] > svg {
+      display: none;
+    }
+  }
+
+  /* ── The setlist's rows on stage: in a narrow list the number goes over the name, and Play stays beside it ── */
+  .bw-large-text [data-setlist-row] > .flex {
+    flex-wrap: nowrap;
+  }
+  @container (max-width: 400px) {
+    .bw-large-text [data-setlist-row] [data-row-tap] {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding-block: 6px;
+    }
+  }
+
   /* ── A band to choose: its name whole ── */
   .bw-large-text [data-band-name] {
     white-space: normal;

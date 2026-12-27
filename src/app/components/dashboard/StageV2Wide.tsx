@@ -395,6 +395,7 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
                   haptic.tap();
                   onSelect(i);
                 }}
+                data-row-tap
                 className={cn('flex-1 min-w-0 min-h-14 flex items-center gap-3 px-3 rounded-[16px] text-left border', current ? 'text-black border-transparent' : after ? 'border-current' : 'border-transparent', i < index && !after && 'text-white/45')}
                 style={current ? { backgroundColor: accent } : after ? { color: accent } : undefined}
               >
@@ -402,7 +403,7 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span data-setlist-words className={cn('flex-1 min-w-0 py-1 text-lg leading-tight font-semibold [overflow-wrap:anywhere]', !current && !after && 'text-white', struck && 'line-through text-white/40')}>
-                  {s.title}
+                  <span className="bw-whole-words">{s.title}</span>
                   {struck && <span className="sr-only"> · {t('struck off')}</span>}
                   {length ? (
                     !struck && (
