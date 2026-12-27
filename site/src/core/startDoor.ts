@@ -1,6 +1,6 @@
 /**
  * Where "Start free" leads, for the device in the visitor's hand: Google Play on an Android phone or tablet, the
- * App Store on an iPhone or iPad once `store_banner_ios` is on (until then the browser), the web app's sign-up
+ * App Store on an iPhone or iPad while `store_banner_ios` is on (the browser if it is turned off), the web app's sign-up
  * anywhere else, an Android without Google Play included.
  *
  * - The page is built with the web sign-up on every button, so it works without scripts; this changes the address

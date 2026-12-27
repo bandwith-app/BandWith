@@ -264,7 +264,7 @@ export const ANSWERS: Record<string, QA[]> = {
     {
       q: 'Is there a BandWith app for phones and tablets?',
       a: 'Yes. BandWith has an app for Android phones and tablets, on Google Play. The Apple app is on its way to the App Store: until it arrives, Apple phones and tablets use BandWith in the browser, with the same account.',
-      aLive: 'Yes. BandWith has apps for Android phones and tablets, on Google Play, and for Apple ones. The same account also works in any web browser.',
+      aLive: 'Yes. BandWith has apps for Android phones and tablets, on Google Play, and for Apple ones, in the App Store. The same account also works in any web browser.',
     },
     {
       q: 'Does BandWith work on tablets and dual-screen phones?',

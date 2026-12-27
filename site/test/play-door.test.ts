@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { englishPage, PAGES } from '../tools/pages';
 import { finalizePage } from '../tools/i18n';
+import { APP_STORE_URL } from '../../src/lib/storeBanner';
 import { PLAY_URL, playUrlFrom } from '../src/content/site';
 import { platformOf } from '../src/core/track';
 import { ALL_ANSWERS } from '../src/content/answers';
@@ -51,6 +52,23 @@ describe('the Android door is Google Play', () => {
       expect(a?.getAttribute('href')).toBe(playUrlFrom('get_page', 'android_button'));
     });
   }
+
+  it('wherever a page opens Google Play it opens the App Store too, and says no other way in for Apple', () => {
+    for (const lang of ['en', 'it', 'es'] as const) for (const rel of Object.values(PAGES)) {
+      const doc = new JSDOM(finalizePage(englishPage(rel), rel, lang)).window.document;
+      const to = (url: string) => doc.querySelectorAll(`a[href^="${url}"]`).length;
+      expect(to(APP_STORE_URL), `${lang} ${rel}`).toBe(to(PLAY_URL));
+      if (rel === 'get/index.html') {
+        expect(to(APP_STORE_URL)).toBe(1);
+        const [ios, android] = ['ios-store', 'android'].map((d) => doc.querySelector(`a[data-door="${d}"]`)!);
+        expect(ios.className).toBe(android.className);
+        expect(platformOf(ios.getAttribute('href')!)?.platform).toBe('ios');
+      }
+      const ld = doc.querySelector('script[type="application/ld+json"]')?.textContent ?? '';
+      expect(ld.includes(`"${APP_STORE_URL}"`), `${lang} ${rel}`).toBe(ld.includes(`"${PLAY_URL}"`));
+      expect(doc.documentElement.innerHTML, `${lang} ${rel}`).not.toMatch(/testflight|on its way to the App Store|Apple app on its way|Apple soon|Start in Safari|use the browser for now|sull.App Store: finché|arrivando sull|App Apple in arrivo|llegando a la App Store|en camino a la App Store|Apple en camino/i);
+    }
+  }, 60_000); // every page in three languages: slow on a busy runner
 
   it('the FAQ answer says Google Play', () => {
     const text = JSON.stringify(ALL_ANSWERS());
