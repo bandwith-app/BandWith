@@ -290,7 +290,7 @@ const music: AreaText = {
           type: "steps",
           title: "Öffnen und füllen",
           items: [
-            "Tippe im Repertoire oben neben dem Bandnamen auf **Meine Songs**. Es steht auch unter **Nur du** auf der Seite **Band**.",
+            "Tippe im Repertoire oben neben dem Bandnamen auf **Meine Songs**. Auf einem Tablet im Querformat und am Computer tippst du zuerst oben auf den Namen, dann auf **Meine Songs**. Es steht auch unter **Nur du** auf der Seite **Band**.",
             "Tippe auf **Song hinzufügen**, um einen neuen zu schreiben: siehe [[add-a-song]].",
             "Um Songs aus einer Band zu holen, tippe auf **Von einer Band übernehmen** (später in **Optionen**). Wähle die Band, hake die Songs an oder nimm eine ganze Setlist, dann hol sie. Ein Song, den du schon hast, sagt es und bleibt, wie er ist.",
             "Tippe bei einem Song einer Band auf **Optionen**, dann auf **Meine Version erstellen**.",

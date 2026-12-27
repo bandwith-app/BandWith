@@ -290,7 +290,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aprirlo e riempirlo",
           items: [
-            "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. C’è anche sotto **Solo tu** nella pagina **Band**.",
+            "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. Su un tablet in orizzontale e su un computer tocca prima il nome in alto, poi **I miei brani**. C’è anche sotto **Solo tu** nella pagina **Band**.",
             "Tocca **Aggiungi brano** per scriverne uno nuovo: vedi [[add-a-song]].",
             "Per prendere brani da una band, tocca **Porta da una band** (poi è in **Opzioni**). Scegli la band, spunta i brani o scegli una scaletta intera, poi portali. Un brano che hai già lo dice e resta com’è.",
             "Da un brano di una band, tocca **Opzioni**, poi **Crea la mia versione**.",

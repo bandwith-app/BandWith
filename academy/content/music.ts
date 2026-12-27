@@ -300,7 +300,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Open it and fill it",
           items: [
-            "In the Repertoire, tap **My songs** beside the band's name at the top. It is also under **Only you** on the **Band** page.",
+            "In the Repertoire, tap **My songs** beside the band's name at the top. On a tablet on its side and on a computer, tap the name at the top first, then **My songs**. It is also under **Only you** on the **Band** page.",
             "Tap **Add song** to write a new one: see [[add-a-song]].",
             "To take songs from a band, tap **Bring from a band** (later it is in **Options**). Pick the band, tick the songs or choose a whole setlist, then bring them in. A song you already have says so and stays as yours.",
             "From a band's song, tap **Options**, then **Make my version**.",

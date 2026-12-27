@@ -285,7 +285,7 @@ const music: AreaText = {
           type: "steps",
           title: "Ábrelo y llénalo",
           items: [
-            "En el repertorio, toca **Mis canciones** junto al nombre de la banda, arriba. También está en **Solo tú**, en la página **Banda**.",
+            "En el repertorio, toca **Mis canciones** junto al nombre de la banda, arriba. En una tablet en horizontal y en un ordenador, toca primero el nombre de arriba y luego **Mis canciones**. También está en **Solo tú**, en la página **Banda**.",
             "Toca **Añadir canción** para escribir una nueva: consulta [[add-a-song]].",
             "Para traer canciones de una banda, toca **Traer de una banda** (después está en **Opciones**). Elige la banda, marca las canciones o elige una setlist entera y tráelas. Una canción que ya tienes lo dice y se queda como está.",
             "Desde una canción de una banda, toca **Opciones** y luego **Crear mi versión**.",

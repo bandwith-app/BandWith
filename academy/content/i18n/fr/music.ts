@@ -290,7 +290,7 @@ const music: AreaText = {
           type: "steps",
           title: "L’ouvrir et le remplir",
           items: [
-            "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Il est aussi sous **Toi seulement** sur la page **Groupe**.",
+            "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Sur une tablette en paysage et sur un ordinateur, touche d’abord le nom en haut, puis **Mes morceaux**. Il est aussi sous **Toi seulement** sur la page **Groupe**.",
             "Touche **Ajouter le morceau** pour en écrire un nouveau : voir [[add-a-song]].",
             "Pour prendre des morceaux d’un groupe, touche **Importer d’un groupe** (ensuite, c’est dans **Options**). Choisis le groupe, coche les morceaux ou choisis une setlist entière, puis apporte-les. Un morceau que tu as déjà le dit et reste comme le tien.",
             "Depuis un morceau d’un groupe, touche **Options**, puis **Créer ma version**.",
