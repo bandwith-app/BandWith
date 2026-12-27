@@ -13,6 +13,7 @@ export type DemoDB = Record<string, Row[]>;
 const id = (n: number) => `${(0x10000000 + n).toString(16)}-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 import { demoPlanLimits, demoPlanSettings } from './planRows';
+import { springGalaDay } from './springGala';
 export const IDS = {
   me: id(1),
   marta: id(2),
@@ -383,7 +384,7 @@ export const buildSeed = (): DemoDB => {
   };
   const quotes: Row[] = [
     q(0, { status: 'draft', client_name: 'Rachel Kim', client_email: 'rachel.kim@example.com', event_name: '40th birthday party', event_type: 'private', event_date: day(40), venue_name: 'Greenpoint Loft', venue_city: 'Brooklyn', guest_count: 80, base_fee: 1600, travel_fee: 0, sound_included: true, sound_fee: 300, valid_until: day(20) }),
-    q(1, { status: 'negotiating', client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', event_name: 'Year-end gala', event_type: 'corporate', event_date: day(52), venue_name: 'Liberty Hall', venue_city: 'Jersey City', guest_count: 300, base_fee: 3800, travel_fee: 0, sound_included: true, sound_fee: 900, sent_at: ago(60 * 24 * 3), valid_until: day(14) }),
+    q(1, { status: 'negotiating', client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', event_name: 'Spring gala', event_type: 'corporate', event_date: springGalaDay(), venue_name: 'Liberty Hall', venue_city: 'Jersey City', guest_count: 300, base_fee: 3800, travel_fee: 0, sound_included: true, sound_fee: 900, sent_at: ago(60 * 24 * 3), valid_until: day(14) }),
     q(2, { status: 'accepted', client_name: 'Emma Parker', client_email: 'emma.parker@example.com', event_name: 'Hudson Valley Wedding', event_type: 'wedding', event_date: day(5), venue_name: 'Glenwood Manor', venue_city: 'Rhinebeck', guest_count: 140, base_fee: 2800, travel_fee: 0, sound_included: true, sound_fee: 400, created_at: ago(60 * 24 * 26), updated_at: weddingAccepted, sent_at: weddingSent, responded_at: weddingAccepted, response_type: 'accepted', converted_to_event_id: id(602) }),
   ];
 
@@ -463,7 +464,7 @@ export const buildSeed = (): DemoDB => {
     { id: id(1700), band_id: IDS.band, event_id: id(602), title: 'Wedding performance agreement', type: 'performance', status: 'signed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Emma Parker', client_email: 'emma.parker@example.com', content: `When and where: ${inFull(day(5))} · Glenwood Manor.\n\nFee & payment: the fee is $3,200. A deposit of $960 confirms the booking; the balance of $2,240 is due on the event date.\n\nPerformance: three 45-minute sets with 15-minute breaks.`, signed_at: ago(60 * 24 * 19), created_by: IDS.me, created_at: created, updated_at: created },
     // Rider linked to the wedding (093): v3, sent, seen by the venue.
     { id: id(1702), band_id: IDS.band, event_id: id(602), title: 'Stage & tech rider — Wedding', type: 'rider', version: 3, status: 'viewed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Glenwood Manor', client_email: 'events@glenwoodmanor.example', content: 'Power: 2 × 20 A circuits within 30 ft of the stage.\nStage: 20 × 13 ft, flat and covered if outdoors.\nGreen room and dinner for 6.', sent_at: ago(60 * 24 * 12), viewed_at: ago(60 * 24 * 11), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
-    { id: id(1701), band_id: IDS.band, event_id: null, title: 'Year-end gala agreement', type: 'performance', status: 'sent', event_name: 'Year-end gala', event_date: day(52), client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', content: `When and where: ${inFull(day(52))} · Liberty Hall.\n\nFee & payment: the fee is $4,700. A deposit of 30% ($1,410) confirms the booking; the balance of $3,290 is due on the event date.\n\nPerformance: three 45-minute sets with 15-minute breaks.`, view_token: 'd'.repeat(64), sent_at: ago(60 * 24 * 3), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(1701), band_id: IDS.band, event_id: null, title: 'Spring gala agreement', type: 'performance', status: 'sent', event_name: 'Spring gala', event_date: springGalaDay(), client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', content: `When and where: ${inFull(springGalaDay())} · Liberty Hall.\n\nFee & payment: the fee is $4,700. A deposit of 30% ($1,410) confirms the booking; the balance of $3,290 is due on the event date.\n\nPerformance: three 45-minute sets with 15-minute breaks.`, view_token: 'd'.repeat(64), sent_at: ago(60 * 24 * 3), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
   ];
   // The venue answered the wedding's rider v3 on its page (210): "Looks good".
   const rider_answers: Row[] = [
@@ -684,7 +685,7 @@ export const buildSeed = (): DemoDB => {
   const quote_links: Row[] = [
     {
       id: id(980), quote_id: id(901), band_id: IDS.band, token: 'd'.repeat(64), lang: 'en', version: 1, version_at: ago(60 * 24 * 3),
-      snapshot: { v: 1, ref: 'Q-2026-0013', title: 'Year-end gala' }, pdf_url: null, pdf_version: null, status: 'discussing',
+      snapshot: { v: 1, ref: 'Q-2026-0013', title: 'Spring gala' }, pdf_url: null, pdf_version: null, status: 'discussing',
       sent_at: ago(60 * 24 * 3), first_viewed_at: ago(60 * 24 * 2), responded_at: null, accepted_name: null, accepted_version: null,
       decline_reason: null, revoked_at: null, created_at: ago(60 * 24 * 3), updated_at: ago(60 * 5),
       balance: null, balance_version: 0, balance_at: null, balance_sent_at: null, balance_paid_at: null,

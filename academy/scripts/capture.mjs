@@ -475,8 +475,8 @@ const RECIPES = {
   'people-gear@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500'],
   'people-gear@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500'],
   // The quote's own page: what the client asked and what happened. Its card is in Your turn (Home, under it, names the quote too).
-  'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-turn]|Year-end gala', 'wait:1800'],
-  'quote-share': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-drafts]|40th birthday party', 'wait:1800', 'click:More', 'wait:800', 'click:Share quote', 'wait:2500', 'scroll:Client language'],
+  'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-turn]|Spring gala', 'wait:1800'],
+  'quote-share': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-drafts]|40th birthday party', 'wait:1800', `js:([...document.querySelectorAll('button')].filter((b) => b.innerText.trim().toLowerCase() === 'send' && b.getBoundingClientRect().width > 0).pop().click(), true)`, 'wait:4000'],
   // Rachel Kim, a Saturday of next month (no day is held until one is picked): the one page, with its total.
   'quote-wizard-review': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New quote', `until:!!document.querySelector('input[placeholder="Client full name"]')`, 'wait:800', 'fill:input[placeholder="Client full name"]|Rachel Kim', ...PICK_SATURDAY, 'wait:800', SCROLL_TOP],
   // Tablet and web keep the composer, with everything beside its preview.

@@ -7,7 +7,7 @@ import { escapeRe, openCreate, openRow, pickQuoteDate, quoteMore, quotePage } fr
  * price or the "valid until" date the user did not change.
  *
  * Demo quotes (src/lib/demo/seed.ts): Q-2026-0012 Rachel Kim, 40th birthday
- * party (draft); Q-2026-0013 Northwind Conferences, Year-end gala (sent, base
+ * party (draft); Q-2026-0013 Northwind Conferences, Spring gala (sent, base
  * fee $3,800 plus a separate sound fee of $900 = $4,700, saved before quotes
  * kept a production type, valid until 14 days from today).
  */
@@ -141,11 +141,11 @@ test.describe('293: a notification about another quote while one is being edited
     const birthday = await quoteRow(app, BIRTHDAY);
     expect([birthday.client_name, birthday.client_email, birthday.event_name, birthday.base_fee]).toEqual(['Rachel Kim', 'rachel.kim@example.com', '40th birthday party', 1600]);
     const gala = await quoteRow(app, GALA);
-    expect([gala.client_name, gala.client_email, gala.event_name, gala.base_fee]).toEqual(['Northwind Conferences', 'ops@northwind.example', 'Year-end gala', 3800]);
+    expect([gala.client_name, gala.client_email, gala.event_name, gala.base_fee]).toEqual(['Northwind Conferences', 'ops@northwind.example', 'Spring gala', 3800]);
     // Reopened, each quote shows its own data. (The test ends on a quote, not on
     // the list: on the Duo laptop pose the bare list already puts a row on the fold.)
     await openQuote(app, GALA);
-    await expect(app.page.getByText('Year-end gala').filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByText('Spring gala').filter({ visible: true }).first()).toBeVisible();
   });
 });
 
@@ -162,7 +162,7 @@ test.describe('293, review: every way to another quote goes through the same que
     const birthday = await quoteRow(app, BIRTHDAY);
     expect([birthday.client_name, birthday.event_name, birthday.base_fee]).toEqual(['Rachel Kim', 'My edited title', 1600]);
     const gala = await quoteRow(app, GALA);
-    expect([gala.client_name, gala.event_name, gala.base_fee]).toEqual(['Northwind Conferences', 'Year-end gala', 3800]);
+    expect([gala.client_name, gala.event_name, gala.base_fee]).toEqual(['Northwind Conferences', 'Spring gala', 3800]);
   });
 
   test('a notification about the quote already open: Keep editing leaves the editor as it is @smoke', async ({ app }) => {
@@ -195,7 +195,7 @@ test.describe('293, review: every way to another quote goes through the same que
     await expect(await titleField(app)).toHaveValue('My edited title');
     await expect(wizard(app)).toContainText('Q-2026-0013');
     // The open quote's own row: nothing to ask, the editor stays.
-    await app.page.locator('.bw-pane-hub').last().getByRole('button', { name: /Year-end gala.*Northwind Conferences/ }).first().click();
+    await app.page.locator('.bw-pane-hub').last().getByRole('button', { name: /Spring gala.*Northwind Conferences/ }).first().click();
     await app.settle();
     await expect(ask).toBeHidden();
     await expect(await titleField(app)).toHaveValue('My edited title');
@@ -246,11 +246,11 @@ test.describe('295 and 125: an edit that changes no price keeps the prices and t
     const before = await quoteRow(app, GALA);
     expect([before.base_fee, before.sound_fee, before.total, before.valid_until]).toEqual([3800, 900, 4700, await dayFromToday(app, 14)]);
     await editQuote(app, GALA);
-    await retitle(app, 'Year-end gala 2027');
+    await retitle(app, 'Spring gala 2027');
     await save(app, { sent: true });
 
     const after = await quoteRow(app, GALA);
-    expect(after.event_name).toBe('Year-end gala 2027');
+    expect(after.event_name).toBe('Spring gala 2027');
     expect([after.base_fee, after.sound_fee, after.total]).toEqual([3800, 900, 4700]);
     expect(after.valid_until).toBe(before.valid_until);
     // Review #5: and shown as before (the client page, the PDF).
@@ -265,7 +265,7 @@ test.describe('295 and 125: an edit that changes no price keeps the prices and t
       q.valid_until = expired;
     });
     await editQuote(app, GALA);
-    await retitle(app, 'Year-end gala!');
+    await retitle(app, 'Spring gala!');
     await save(app, { sent: true, keepExpired: true });
     expect((await quoteRow(app, GALA)).valid_until).toBe(expired);
 
@@ -293,7 +293,7 @@ test.describe('125, review: an expired quote is offered a renewal before it reac
     await renewToday.scrollIntoViewIfNeeded();
     await expect(renewToday).toBeVisible();
     await app.page.screenshot({ path: testInfo.outputPath('renew-today.png') });
-    await retitle(app, 'Year-end gala!');
+    await retitle(app, 'Spring gala!');
     await wizard(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Save'))}$`) }).last().click();
     const renew = app.page.getByRole('dialog', { name: app.t('Renew this quote?') });
     await expect(renew).toBeVisible();

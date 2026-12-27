@@ -1482,7 +1482,7 @@ const business: AreaModule = {
     },
     {
       id: 'quote-client-confirmation',
-      how: 'Home > tap Quotes under Numbers > tap "Year-end gala" (Northwind, Discussing). The client message in Conversation and the big Reply button in view.',
+      how: 'Home > tap Quotes under Numbers > tap "Spring gala" (Northwind, Discussing). The client message in Conversation and the big Reply button in view.',
       role: 'admin',
       viewport: 'phone',
     },
