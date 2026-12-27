@@ -73,6 +73,8 @@
   .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   [hidden] { display: none !important; }
   @media (max-width: 374px) { h1 { font-size: 32px; } .card { padding: 24px 18px; } dl { grid-template-columns: 1fr; gap: 2px 0; } dt { padding-top: 0; } dd { margin-bottom: 8px; } }
+  /* On paper: browsers print no backgrounds unless asked to, so a black card is black words on white. */
+  @media print { .card.ink { background: #fff; color: #000; --mute: #333333; --line: rgba(0,0,0,0.3); --bad: #C41414; } }
   /* The system ends. */
   main { max-width: 760px; }
   .answer .who { font-weight: 600; }
@@ -126,7 +128,7 @@
   ul.check li::before { content: ''; display: inline-block; width: 14px; height: 14px; margin-right: 10px; vertical-align: -1px; background: var(--mute); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5L9.5 17.5L19.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 12.5L9.5 17.5L19.5 6.5'/%3E%3C/svg%3E") center / contain no-repeat; }
   @media (max-width: 560px) { .cols { grid-template-columns: 1fr; } .tiles { grid-template-columns: 1fr; } .p { width: 34px; height: 34px; font-size: 13px; } }
   /* The line over the contact: seen on the black head, and on white when the browser prints no backgrounds. */
-  @media print { .contact { border-top-color: #8C8C8C; } body { background: #fff; padding: 0; } .card { break-inside: avoid; } .card:not(.ink) { background: #fff; } .noprint { display: none !important; } }
+  @media print { .p, .pw, .sp { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .contact { border-top-color: #8C8C8C; } body { background: #fff; padding: 0; } .card { break-inside: avoid; } .card:not(.ink) { background: #fff; } .noprint { display: none !important; } }
 </style>
 </head>
 <body>

@@ -94,6 +94,8 @@
   border-radius: 28px;
 }
 .bw-large-text .actionbar .what {
+  min-width: 0;
+  max-width: 100%;
   padding-left: 8px;
 }
 .bw-large-text .actionbar .go {

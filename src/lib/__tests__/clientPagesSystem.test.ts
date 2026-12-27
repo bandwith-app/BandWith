@@ -88,6 +88,16 @@ describe('what stays readable on a narrow phone and on paper (Dec 27)', () => {
     expect(HTML['deputy.html']).toMatch(/\.stack \+ \.btn \{ margin-top: 16px; \}/);
   });
 
+  // Dec 27: browsers print no backgrounds unless asked to, and the white words of the black cards came out pale gray.
+  it('on paper the black cards are black words on white, in all five; the drawing of the stage keeps its marks', () => {
+    for (const [page, text] of Object.entries(HTML)) {
+      const ink = text.slice(text.indexOf('@media print')).match(/\.card\.ink \{ background: #fff; color: #000; --mute: (#[0-9A-F]{6});/i);
+      expect(ink, page).toBeTruthy();
+      expect(contrast(ink![1], '#FFFFFF'), page).toBeGreaterThanOrEqual(7);
+    }
+    expect(HTML['rider.html']).toMatch(/@media print \{[^\n]*\.p, \.pw, \.sp \{ -webkit-print-color-adjust: exact; print-color-adjust: exact; \}/);
+  });
+
   it('the rider printed: the line over the contact is seen, on black and on white', () => {
     const print = HTML['rider.html'].slice(HTML['rider.html'].lastIndexOf('@media print'));
     const line = print.match(/\.contact \{ border-top-color: (#[0-9A-F]{6});/i)?.[1] ?? '';
