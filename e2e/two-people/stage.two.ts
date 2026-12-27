@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { openEvent, eventDetail, escapeRe } from '../support/flows';
 import { openRepertoire, openSong, openSongOptions } from '../support/songs';
 import { drawnScore } from '../support/scores';
-import { openSetlistView } from '../support/live';
+import { expectPlaying, liveMain, nextSong, openSetlistView, stopLive } from '../support/live';
 import { SMALL } from '../../src/lib/__fixtures__/siteSetlistCodes';
 import { BAND, BAND_ID, asToni, diary, notices, onServer, person, scoreFile, sql, type Person } from './people';
 
@@ -10,7 +10,7 @@ import { BAND, BAND_ID, asToni, diary, notices, onServer, person, scoreFile, sql
 const GIG = 'Score Night';
 const SONG = 'First Light';
 const btn = (p: Person, name: string | RegExp) => p.page.getByRole('button', { name: typeof name === 'string' ? p.t(name) : name, exact: typeof name === 'string' }).filter({ visible: true });
-const big = (p: Person) => p.page.locator('[data-v2-transport]').filter({ visible: true }).last().locator('[data-state]');
+const big = (p: Person) => liveMain(p.page);
 const lit = (p: Person) => p.page.locator('[data-cell][data-follow-now]').filter({ visible: true }).first();
 const order = () => sql<{ title: string }>(`select s.title from setlist_songs ss join songs s on s.id = ss.song_id where ss.setlist_id = 'c0000000-0000-4000-8000-000000000002' order by ss.position`).map((r) => r.title);
 
@@ -83,7 +83,7 @@ test('scores, Live and setlists on two phones', async () => {
   await step('L2 Toni plays: the same bar is lit on both', async () => {
     await expect(big(toni)).toBeVisible();
     await big(toni).click();
-    await expect(big(toni)).toHaveAttribute('data-state', 'stop', { timeout: 15_000 });
+    await expectPlaying(toni);
     await expect(big(gian)).toHaveAttribute('data-state', 'following', { timeout: 15_000 });
     await expect(lit(toni)).toBeAttached({ timeout: 25_000 });
     await expect(lit(gian)).toBeAttached({ timeout: 25_000 });
@@ -106,24 +106,21 @@ test('scores, Live and setlists on two phones', async () => {
     await expect.poll(async () => (await lit(toni).getAttribute('data-cell').catch(() => 'x')) === (await lit(gian).getAttribute('data-cell').catch(() => 'y')), { timeout: 20_000 }).toBe(true);
   });
   await step('L5 Toni stops: Gian stops', async () => {
-    await big(toni).click();
-    await expect(big(toni)).not.toHaveAttribute('data-state', 'stop', { timeout: 10_000 });
-    await expect(big(toni)).toHaveAttribute('data-state', 'play');
+    await stopLive(toni);
     for (const p of people) await expect(p.page.locator('[data-follow-now]')).toHaveCount(0, { timeout: 10_000 });
     // Gian is still with the leader, waiting for the next one.
     await expect(big(gian)).toHaveAttribute('data-state', 'following');
   });
   await step('L6 the next song, with words: the same line is lit on both', async () => {
-    await toni.page.locator('[data-v2-transport]').filter({ visible: true }).last().getByRole('button').last().click();
+    await nextSong(toni);
     for (const p of people) await expect(p.page.getByText('Last Train').filter({ visible: true }).first()).toBeVisible();
     await big(toni).click();
-    await expect(big(toni)).toHaveAttribute('data-state', 'stop', { timeout: 15_000 });
+    await expectPlaying(toni);
     const line = (p: Person) => p.page.locator('[data-line][data-follow-now]').filter({ visible: true }).first().getAttribute('data-line', { timeout: 1_000 }).catch(() => null);
     await expect.poll(async () => { const [a, b] = await Promise.all([line(toni), line(gian)]); return !!a && a === b; }, { timeout: 25_000 }).toBe(true);
     await toni.shot('words-playing');
     await gian.shot('words-playing');
-    await big(toni).click();
-    await expect(big(toni)).toHaveAttribute('data-state', 'play', { timeout: 10_000 });
+    await stopLive(toni);
   });
 
   await step('B5 no signal: Toni moves a song in the setlist', async () => {
@@ -233,7 +230,7 @@ test('scores, Live and setlists on two phones', async () => {
     await btn(gian, 'Open Live').first().click();
     await gian.settle();
     const says = gian.page.getByText(gian.t('The score doesn’t follow on this song. The words do.')).filter({ visible: true }).first();
-    if (!(await says.isVisible())) await gian.page.locator('[data-v2-transport]').filter({ visible: true }).last().getByRole('button').last().click();
+    if (!(await says.isVisible())) await nextSong(gian);
     await gian.shot('score-does-not-follow');
     await expect(says).toBeVisible();
     await btn(gian, 'Open the words').first().click();

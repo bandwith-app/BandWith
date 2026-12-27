@@ -167,8 +167,38 @@ export const liveTransport = (page: Page): Locator => page.locator('[data-v2-tra
 export const PLAY = 'Play: count in the band, then the song starts';
 
 /** The leader's Stop, beside the main button: a tap is harmless, so it is held as a finger does. */
-export const liveStop = (app: App, page: Page = app.page): Locator => liveTransport(page).getByRole('button', { name: `${app.t('Stop')} · ${app.t('Hold to stop')}`, exact: true });
+export const heldStop = (app: App, inside: Locator): Locator => inside.getByRole('button', { name: `${app.t('Stop')} · ${app.t('Hold to stop')}`, exact: true });
+export const liveStop = (app: App, page: Page = app.page): Locator => heldStop(app, liveTransport(page));
 export const holdStop = (app: App, page: Page = app.page) => liveStop(app, page).click({ delay: 1000 });
+
+/** What the leader's bar says, and Stop beside it (Play, Pause and Resume are the main button; Count-in and Playing only words). */
+export const liveMain = (page: Page): Locator => liveTransport(page).locator('[data-state]');
+const stopCount = (app: App): Locator => liveTransport(app.page).getByRole('button', { name: app.t('Stop the count-in'), exact: true });
+/** The count-in is on: Stop takes one tap. */
+export async function expectCounting(app: App, timeout = 15_000) {
+  await expect(liveMain(app.page), 'the bar: Count-in').toHaveAttribute('data-state', 'going', { timeout });
+  await expect(stopCount(app)).toBeEnabled({ timeout });
+}
+/** At a gig, the song goes: the count-in is over and Stop is held. */
+export async function expectPlaying(app: App, timeout = 25_000) {
+  await expect(liveMain(app.page), 'the bar: Playing').toHaveAttribute('data-state', 'going', { timeout });
+  await expect(liveStop(app)).toBeEnabled({ timeout });
+}
+/** Nothing plays: Play is back, Stop is off. */
+export async function expectStopped(app: App, timeout = 15_000) {
+  await expect(liveMain(app.page), 'the bar: Play').toHaveAttribute('data-state', 'play', { timeout });
+  await expect(liveStop(app)).toBeDisabled({ timeout });
+}
+/** The leader stops as a person does: one tap in the count-in, held while the song plays. */
+export async function stopLive(app: App) {
+  await expect(stopCount(app).or(liveStop(app))).toBeEnabled();
+  if (await stopCount(app).isVisible()) await stopCount(app).click();
+  else await holdStop(app);
+  await expectStopped(app);
+}
+/** The bar's arrows, by name: Stop and Options stand among them. */
+export const nextSong = (app: App) => liveTransport(app.page).getByRole('button', { name: app.t('Next song'), exact: true }).click();
+export const previousSong = (app: App) => liveTransport(app.page).getByRole('button', { name: app.t('Previous song'), exact: true }).click();
 
 /** Leave Live: the X beside Options on a phone, else in Options. */
 export async function exitLive(app: App) {

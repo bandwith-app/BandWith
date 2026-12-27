@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { escapeRe, openEvent } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
-import { backToSong, exitLive, expectSong, openSetlistView } from '../support/live';
+import { backToSong, exitLive, expectPlaying, expectSong, expectStopped, liveMain, nextSong, openSetlistView, stopLive } from '../support/live';
 import { openSong, openSongMenus, openSongOptions, pagePlay, pickPlace, playOnPage, songPage, turnTo } from '../support/songs';
 import { asPerson, asToni, BAND, BAND_ID, diary, notices, onServer, person, sql, type Person } from './people';
 import { closeInbox, openInbox, openNotice } from './sees';
@@ -64,9 +64,7 @@ const chordsOn = async (p: Person) => {
   await p.settle();
 };
 
-const transport = (p: Person) => p.page.locator('[data-v2-transport]').filter({ visible: true }).last();
-const big = (p: Person) => transport(p).locator('[data-state]');
-const says = (p: Person, state: string, timeout = 15_000) => expect(big(p), `${p.who}'s big button`).toHaveAttribute('data-state', state, { timeout });
+const big = (p: Person) => liveMain(p.page);
 const liveBody = (p: Person) => p.page.locator('[data-stage-song-body]').filter({ visible: true }).first();
 const liveChords = async (p: Person) => (await liveBody(p).locator('.bw-chord').filter({ visible: true }).allInnerTexts()).map((c) => c.trim());
 const live = async (p: Person, title: string) => {
@@ -472,7 +470,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     }
     await leo.shot('rehearsal-leo');
     // She turns the songs by herself.
-    await transport(marta).getByRole('button').last().click();
+    await nextSong(marta);
     await expectSong(marta.page, 'Slow Avenue');
     await marta.shot('second-song-no-signal');
     for (const p of [leo, gian, marta]) await exitLive(p);
@@ -536,20 +534,19 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
       await expect(marta.page.getByText(`${marta.t('My key')} E`).filter({ visible: true }).first()).toBeVisible();
       await expect(marta.page.locator('[data-my-marks] path').first()).toBeAttached();
       await expect(tablet.page.locator('[data-v2-now-next]').filter({ visible: true }).first()).toContainText('D');
-      await says(leo, 'play');
-      await says(marta, 'following');
+      await expectStopped(leo);
+      await expect(big(marta), 'Marta follows').toHaveAttribute('data-state', 'following');
       await big(leo).click();
-      await says(leo, 'stop', 25_000);
+      await expectPlaying(leo);
       const nowOn = async () => ({
         words: (await tablet.page.locator('[data-follow-chord="now"] .bw-chord').filter({ visible: true }).first().innerText({ timeout: 1_000 }).catch(() => '')).trim(),
         big: ((await tablet.page.locator('[data-v2-now-next] [aria-label^="Now:"]').filter({ visible: true }).first().getAttribute('aria-label', { timeout: 1_000 }).catch(() => '')) ?? '').replace('Now: ', '').trim(),
       });
       await expect.poll(async () => { const n = await nowOn(); return !!n.words && n.words === n.big && ['D', 'G', 'Bm', 'Em', 'A'].includes(n.big); }, { timeout: 30_000, message: 'NOW is the chord lit over the words' }).toBe(true);
       for (const p of [leo, marta, tablet]) await p.shot(`${p.who}-live-playing`);
-      await big(leo).click();
-      await says(leo, 'play');
+      await stopLive(leo);
       // The next song, for everybody; in its own key.
-      await transport(leo).getByRole('button').last().click();
+      await nextSong(leo);
       for (const p of [leo, marta, tablet]) await expectSong(p.page, 'Slow Avenue');
       expect((await liveChords(leo))[0]).toBe('G');
       await openSetlistView(leo);

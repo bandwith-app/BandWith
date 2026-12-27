@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { eventDetail, openEvent } from '../support/flows';
-import { backToSong, exitLive, expectSong, openSetlistView } from '../support/live';
+import { backToSong, exitLive, expectPlaying, expectSong, expectStopped, heldStop, liveMain, nextSong, openSetlistView, previousSong, stopLive } from '../support/live';
 import { openMoneyPage } from '../support/money';
 import { hubRow, openHub } from '../support/hub';
 import { openRepertoire, openSong, openSongMenus, songPage } from '../support/songs';
@@ -17,9 +17,7 @@ const LIST = 'c0000000-0000-4000-8000-000000000010';
 const SONGS = ['First Light', 'Paper Boats', 'Slow Avenue', 'Last Train'];
 const TODAY = "(now() at time zone 'America/New_York')::date";
 const btn = (p: Person, name: string | RegExp) => p.page.getByRole('button', { name: typeof name === 'string' ? p.t(name) : name, exact: typeof name === 'string' }).filter({ visible: true });
-const transport = (p: Person) => p.page.locator('[data-v2-transport]').filter({ visible: true }).last();
-const big = (p: Person) => transport(p).locator('[data-state]');
-const says = (p: Person, state: string, timeout = 15_000) => expect(big(p), `${p.who}'s big button`).toHaveAttribute('data-state', state, { timeout });
+const big = (p: Person) => liveMain(p.page);
 const line = (p: Person) => p.page.locator('[data-line][data-follow-now]').filter({ visible: true }).first().getAttribute('data-line', { timeout: 1_000 }).catch(() => null);
 const together = (all: Person[], what: string) =>
   expect.poll(async () => { const now = await Promise.all(all.map(line)); return !!now[0] && now.every((l) => l === now[0]); }, { message: `${what}: the same line on ${all.map((p) => p.who).join(', ')}`, timeout: 30_000 }).toBe(true);
@@ -41,7 +39,6 @@ const recorded = (page: Page) => page.evaluate(() => (window as unknown as { two
 const place = (l: string) => { const [s, n] = l.split(':').map(Number); return s * 1000 + n; };
 /** The chords a phone shows. */
 const chords = (p: Person) => p.page.locator('[data-stage-song-body]').filter({ visible: true }).first().innerText();
-const next = (p: Person) => transport(p).getByRole('button').last().click();
 const paid = () => sql<{ who: string; paid: boolean }>(`select split_part(p.email, '@', 1) as who, em.paid_at is not null as paid from event_members em join profiles p on p.id = em.user_id where em.event_id = '${EVENT}' and em.fee > 0 order by 1`);
 
 test('the evening of a gig, and the day after', async () => {
@@ -101,25 +98,25 @@ test('the evening of a gig, and the day after', async () => {
       await p.settle();
       await expectSong(p.page, SONGS[0]);
     }
-    await says(toni, 'play');
-    for (const p of [gian, marta]) await says(p, 'following');
+    await expectStopped(toni);
+    for (const p of [gian, marta]) await expect(big(p), `${p.who} follows`).toHaveAttribute('data-state', 'following');
   });
   await step('L2 Toni plays: the same line on the three', async () => {
     await big(toni).click();
-    await says(toni, 'stop');
+    await expectPlaying(toni);
     await together(people, 'First Light');
   });
   await step('L3 he opens the setlist while the song plays: it goes on for everybody, and doesn’t start again', async () => {
     for (const p of people) await record(p.page);
     await openSetlistView(toni);
     await toni.shot('setlist-while-playing');
-    // The one button there is still Stop: a Play here started the song again for the band.
-    if (await big(toni).count()) await says(toni, 'stop', 3_000);
+    // The setlist's own bar has the same Stop, held: a Play here started the song again for the band.
+    await expect(heldStop(toni, toni.page.locator('[data-bw-stage]')).filter({ visible: true })).toBeEnabled({ timeout: 3_000 });
     await expect(btn(toni, 'Play: count in the band, then the song starts')).toHaveCount(0);
     await toni.page.waitForTimeout(8_000);
     for (const p of [gian, marta]) await expectSong(p.page, SONGS[0]);
     await backToSong(toni);
-    await says(toni, 'stop', 5_000);
+    await expectPlaying(toni, 5_000);
     await together(people, 'back on the song');
     for (const p of [gian, marta]) {
       const seen = await recorded(p.page);
@@ -130,18 +127,16 @@ test('the evening of a gig, and the day after', async () => {
   });
   await step('L4 Marta loses the signal; two songs go by for the others', async () => {
     await marta.offline(true);
-    await big(toni).click();
-    await says(toni, 'play');
+    await stopLive(toni);
     for (const song of SONGS.slice(1, 3)) {
-      await next(toni);
+      await nextSong(toni);
       await expectSong(toni.page, song);
       await expectSong(gian.page, song);
       await big(toni).click();
-      await says(toni, 'stop');
+      await expectPlaying(toni);
       await together([toni, gian], song);
       if (song === SONGS[1]) {
-        await big(toni).click();
-        await says(toni, 'play');
+        await stopLive(toni);
       }
     }
     // She keeps the song she had, and nothing lies over it.
@@ -154,12 +149,11 @@ test('the evening of a gig, and the day after', async () => {
     await together(people, 'after the signal came back');
   });
   await step('L6 back to Paper Boats: Marta reads it in A, the others in G, on the same line', async () => {
-    await big(toni).click();
-    await says(toni, 'play');
-    await transport(toni).getByRole('button').first().click();
+    await stopLive(toni);
+    await previousSong(toni);
     for (const p of people) await expectSong(p.page, SONGS[1]);
     await big(toni).click();
-    await says(toni, 'stop');
+    await expectPlaying(toni);
     await together(people, 'Paper Boats');
     const has = async (p: Person, chord: string) => new RegExp(`(^|\\s)${chord}(\\s|$)`).test(await chords(p));
     expect(await has(marta, 'A'), 'Marta reads A').toBe(true);
@@ -167,8 +161,7 @@ test('the evening of a gig, and the day after', async () => {
     for (const p of [toni, gian]) expect(await has(p, 'G'), `${p.who} reads G`).toBe(true);
   });
   await step('L7 Toni stops and leaves; the two can leave too', async () => {
-    await big(toni).click();
-    await says(toni, 'play');
+    await stopLive(toni);
     for (const p of people) await exitLive(p);
     for (const p of people) await expect(p.page.locator('[data-bw-stage]').filter({ visible: true })).toHaveCount(0);
   });
