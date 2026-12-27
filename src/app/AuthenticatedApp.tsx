@@ -303,7 +303,7 @@ import { askWhenOpen } from '@/lib/askAboutChange';
 import { PaidPriceHost } from '@/app/components/money/PaidPriceSheet';
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
 import { named } from "@/lib/deleteImpact";
-import { dayBefore, nextNight, NIGHT_COLUMNS, type NightRow } from "@/lib/nextNight";
+import { dayBefore, lastNights, nextNight, NIGHT_COLUMNS, type NightRow } from "@/lib/nextNight";
 import { todoTargets } from "@/lib/todoTargets";
 import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
@@ -7078,7 +7078,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       },
       memberStats: computedMemberStats || (dashboardData?.memberStats || null),
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
-      lastNight: bandEvents.filter((e) => getNormDate(e.event_date) === dayBefore(now)),
+      lastNight: lastNights(bandEvents as NightRow[], now),
       // Until the quotes are read the first time, whether one was declined isn't known.
       possibleEvents: quotesLoading && !realQuotes ? [] : possibleGigs(upcomingQuoteEvents, realQuotes ?? [], todayStr),
       recentQuotes: isAdmin ? homeQuotes(realQuotes, dashboardData?.recentQuotes) : [],

@@ -6,7 +6,7 @@
  * that still have a night, on that night.
  */
 import { toLocalDateString } from './dates';
-import { occurrenceOn } from './recurrenceSkips';
+import { occurrenceOn, occursOn } from './recurrenceSkips';
 import { rowDay, stillOn, type UpcomingRow } from './upcomingList';
 
 export interface NightRow extends UpcomingRow {
@@ -36,6 +36,14 @@ export function nextNight(e: NightRow, at: Date | string = new Date()): string |
   if (last && (last >= today || stillOn({ ...e, event_date: last }, now))) return last;
   const next = from(today);
   return next && next >= today ? next : null;
+}
+
+/** What played last night, on that night: what repeats too, whose own date is its first. */
+export function lastNights<T extends NightRow>(rows: T[], at: Date | string = new Date()): T[] {
+  const night = dayBefore(asNow(at));
+  return rows
+    .filter((e) => occursOn({ date: rowDay(e), is_recurring: e.is_recurring, recurrence_rule: e.recurrence_rule }, night))
+    .map((e) => (rowDay(e) === night ? e : { ...e, event_date: night }));
 }
 
 /** For `.or()` on events: every row nextNight may keep (those with no day yet left out). */
