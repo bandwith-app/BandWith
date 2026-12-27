@@ -437,7 +437,7 @@
   "Your plots here": "Tus planos aquí",
   "Your band’s name": "El nombre de tu banda",
   "Event or date": "Evento o fecha",
-  "Sat, Jan 16 · Glenwood Manor": "Sáb 16 ene · Glenwood Manor",
+  "{d} · Glenwood Manor": "{d} · Glenwood Manor",
   "The stage, seen from above. The audience is at the bottom.": "El escenario visto desde arriba. El público está abajo.",
   "{x}. Drag it, or use the arrow keys, to move it.": "{x}. Arrastra, o usa las flechas, para mover.",
   "Wedge {n}": "Monitor {n}",

@@ -6,6 +6,7 @@
  * who-can-message-whom. Replies from the band are canned.
  */
 import { clock12 } from '../../core/time';
+import { dayLabel, DEMO } from '../../content/demoDates';
 
 type Who = 'sara' | 'leo' | 'nico' | 'tom';
 export type Status = 'sending' | 'sent' | 'delivered' | 'read';
@@ -119,7 +120,7 @@ export function initChatDemo(root: HTMLElement | null, reduce: boolean) {
     if (s.tab === 'event') {
       head.innerHTML = `<div class="cdp__top"><span class="cdp__back" aria-hidden="true">${ico('arrow-left')}</span><span class="cdp__av cdp__av--lime">${ico('music')}</span>` +
         `<span class="cdp__name"><b>Hudson Valley Wedding</b><span>4 members · ${online} online</span></span></div>` +
-        `<div class="cdp__strip"><span class="cdp__av cdp__av--lime">${ico('music')}</span><span><b>Sat, Nov 21 · Load-in 3:00 PM</b><span>Glenwood Manor, Rhinebeck, NY</span></span>${ico('arrow-up-right')}</div>`;
+        `<div class="cdp__strip"><span class="cdp__av cdp__av--lime">${ico('music')}</span><span><b>${dayLabel(DEMO.gig)} · Load-in 3:00 PM</b><span>Glenwood Manor, Rhinebeck, NY</span></span>${ico('arrow-up-right')}</div>`;
     } else if (!s.dm) {
       head.innerHTML = `<p class="cdp__over">Messages</p><p class="cdp__big">Direct</p>`;
     } else {

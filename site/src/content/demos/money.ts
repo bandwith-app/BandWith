@@ -6,6 +6,8 @@
  * fee-and-payouts-on-a-gig, what-members-see-of-money). The switch says whether
  * the client has paid in full: until then nobody can be marked as sent.
  */
+import { dayLabel, DEMO } from '../demoDates';
+
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 
 export const markup = () =>
@@ -19,7 +21,7 @@ export const markup = () =>
   `<button type="button" class="md__reset" data-md-reset>${ico('refresh')}Start over</button></div>` +
   `<div class="md__floor">` +
   `<div class="md__side">` +
-  `<p class="md__kick mono"><span class="md__dot"></span>Show over · Sat, Nov 21, 2026</p>` +
+  `<p class="md__kick mono"><span class="md__dot"></span>Show over · ${dayLabel(DEMO.gig)}</p>` +
   `<p class="md__gig">Hudson Valley Wedding</p>` +
   `<p class="md__venue mono">Glenwood Manor · Rhinebeck, NY</p>` +
   `<div class="md__sees" data-md-sees></div>` +

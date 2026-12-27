@@ -5,16 +5,18 @@
  * the quote on Leo's phone (Academy: client-quote-page, client-confirmation, quote-to-gig).
  * Amounts in dollars, no tax line: the total, $2,400, is the band fee the gig gets; the deposit is 25% of it.
  */
+import { dayLabel, DEMO, longDay } from '../demoDates';
+
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const arrow = `<svg class="ico qc__arr" aria-hidden="true"><use href="#i-arrow-right"/></svg>`;
 
 const hero =
   `<section class="qc qc--lime">` +
-  `<p class="qc__k">Velvet Static · Quote Q-2026-0014</p>` +
+  `<p class="qc__k">Velvet Static · Quote ${DEMO.quoteRef}</p>` +
   `<h3 class="qc__h1">Hudson Valley Wedding</h3>` +
   `<p class="qc__p" data-qd-hello>Hi Emma Parker, Velvet Static sent you this quote. Have a look, then accept it, decline it or ask a question.</p>` +
   `<dl class="qc__dl">` +
-  `<dt>Date</dt><dd>Saturday, November 21, 2026</dd>` +
+  `<dt>Date</dt><dd>${longDay(DEMO.gig)}</dd>` +
   `<dt>Time</dt><dd>8:30 PM–12:30 AM</dd>` +
   `<dt>Venue</dt><dd>Glenwood Manor</dd>` +
   `<dt>City</dt><dd>Rhinebeck, NY</dd>` +
@@ -30,7 +32,7 @@ const items =
   `</ul><div class="qc__tot">` +
   `<p class="qc__grand"><span>Total</span><span>$2,400.00</span></p>` +
   `<p><span>Deposit 25%</span><span>$600.00</span></p>` +
-  `<p><span>Valid until</span><span>Oct 31, 2026</span></p>` +
+  `<p><span>Valid until</span><span>${dayLabel(DEMO.quoteUntil)}</span></p>` +
   `</div></section>`;
 
 const answer =
@@ -38,7 +40,7 @@ const answer =
   `<label class="qc__k qc__lab" for="qd-name">Your full name</label>` +
   `<input class="qc__in" id="qd-name" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Emma Parker" data-qd-name />` +
   `<p class="qc__err" id="qd-name-err" data-qd-err="name" hidden>Type your full name to accept.</p>` +
-  `<div class="qc__check"><input type="checkbox" id="qd-check" data-qd-check /><label for="qd-check">I accept this quote (Q-2026-0014, version 1).</label></div>` +
+  `<div class="qc__check"><input type="checkbox" id="qd-check" data-qd-check /><label for="qd-check">I accept this quote (${DEMO.quoteRef}, version 1).</label></div>` +
   `<p class="qc__err" id="qd-check-err" data-qd-err="check" hidden>Tick the box to confirm.</p>` +
   `<button type="button" class="qc__btn" data-qd-act="accept">Accept the quote${arrow}</button>` +
   `<p class="qc__mute">Your name, the date and the time are saved as your acceptance of this quote. It is not a legal signature: if a contract is needed, Velvet Static will send it to you to sign separately.</p>` +
@@ -63,7 +65,7 @@ export const markup = () =>
   `<button type="button" class="qd__reset" data-qd-reset>${ico('refresh')}Start over</button></div>` +
   `<div class="qd__floor">` +
   `<div class="qd__client"><p class="qd__who"><span class="tag">Client</span>The personal link</p>` +
-  `<div class="qdb"><div class="qdb__chrome" aria-hidden="true"><i></i><i></i><i></i><span>${ico('lock')}Velvet Static · Quote Q-2026-0014</span></div>` +
+  `<div class="qdb"><div class="qdb__chrome" aria-hidden="true"><i></i><i></i><i></i><span>${ico('lock')}Velvet Static · Quote ${DEMO.quoteRef}</span></div>` +
   `<div class="qdb__page" tabindex="0" role="region" aria-label="Emma Parker’s quote page" data-qd-page>` +
   `<div data-qd-status></div><div class="qc__cols"><div class="qc__col">${hero}${items}</div><div class="qc__col">${answer}${chat}</div></div><p class="qc__foot">BandWith</p></div></div>` +
   `<p class="qd__echo" data-qd-echo aria-hidden="true"></p></div>` +

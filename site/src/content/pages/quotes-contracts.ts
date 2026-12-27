@@ -56,7 +56,7 @@ export const page: ChannelPage = {
         title: 'The band keeps it free',
         tag: 'Every member',
         body: 'Your turn shows Possible gig, with I’m free and I can’t right on the row. Tap it for the day, the time and the place. No client, no fee.',
-        ui: { shot: 'quote-hold-card', region: [0.12, 0.48], alt: 'The card a member opens from Home: Possible gig – keep the date free, Tue, Jan 5, 2027, 10 PM–1 AM at The Blue Room, New York, with I’m free and I can’t' },
+        ui: { shot: 'quote-hold-card', region: [0.12, 0.48], alt: 'The card a member opens from Home: Possible gig – keep the date free, the day, 10 PM–1 AM at The Blue Room, New York, with I’m free and I can’t' },
       },
       {
         title: 'A yes, then a signature',

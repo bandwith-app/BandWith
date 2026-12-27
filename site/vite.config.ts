@@ -18,6 +18,7 @@ import { GIG_PAGE, INDEXED, NOT_FOUND, seoFiles } from './tools/seo';
 import { publicEnvError, publicEnvProblems } from './tools/env';
 import { academyIndex } from './src/content/homeAcademy';
 import { oldCssPlugin } from './tools/oldCss';
+import { BUILD_DAY } from './src/content/demoDates';
 
 const root = __dirname;
 const SHOTS = path.resolve(root, '../academy/public/shots');
@@ -159,6 +160,8 @@ export default defineConfig({
   // The app's .env files (repo root): the site reads only VITE_SUPABASE_URL and
   // VITE_SUPABASE_PUBLISHABLE_KEY (public) for the beta counter and the waitlist.
   envDir: ENV_DIR,
+  // The demos' days are counted from the build's: the scripts get the same one the HTML was written with (content/demoDates.ts).
+  define: { __BW_BUILD_DAY__: JSON.stringify(BUILD_DAY) },
   plugins: [publicEnv(ENV_DIR), gigPage(), partials(), oldCssPlugin(), academyShots(), geoApi()],
   server: { port: 5180, host: '127.0.0.1' },
   preview: { port: 5181, host: '127.0.0.1' },

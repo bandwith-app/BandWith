@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import type { Clock } from '../motion/clock';
+import { dayLabel, DEMO } from '../content/demoDates';
 import { fitCrop, focusCrop, type Region } from './crop';
 
 /**
@@ -27,9 +28,9 @@ type Push = {
 
 export const PUSHES: Push[] = [
   {
-    kind: 'gig', chip: 'Gig', title: 'Gig confirmed', body: 'Hudson Valley Wedding · Sat, Dec 5 · 8:30 PM is on. Check your lineup and times.',
+    kind: 'gig', chip: 'Gig', title: 'Gig confirmed', body: `Hudson Valley Wedding · ${dayLabel(DEMO.gig)} · 8:30 PM is on. Check your lineup and times.`,
     shot: 'gig-workspace-admin', region: { y0: 0.262, y1: 0.497, top: true }, where: 'CH 01 · The gig',
-    alt: 'The gig page: Glenwood Manor, 14 Orchard Rd, Saturday, December 5, 8:30 PM, with the load-in, soundcheck and show times.',
+    alt: 'The gig page: Glenwood Manor, 14 Orchard Rd, 8:30 PM, with the load-in, soundcheck and show times.',
   },
   {
     kind: 'rehearsal', chip: 'Poll', title: 'Vote on “Extra rehearsal next week”', body: 'New availability poll. Tap to select your available dates!',
