@@ -41,12 +41,14 @@ import { DateHoldSheet } from '@/app/components/dashboard/DateHoldCard';
 import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
 import { ackQuoteReminder, confirmedEventIds, shownReminders } from '@/lib/quoteReminders';
 import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
-import { mayStillPlay, yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
+import { mayStillPlay, nextTurnChange, yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
 import { useMyTodos, useMyTodosUnread, useMyTodosWaiting } from '@/lib/services/myTodos';
 import { todosChanged } from '@/lib/todos';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
 import { BACK_MS, useBackInFront } from '@/app/hooks/useBackInFront';
+import { useNowUntil } from '@/app/hooks/useNowUntil';
+import { toLocalDateString } from '@/lib/dates';
 import type { QuoteTurn } from '@/lib/quoteTurn';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
@@ -736,10 +738,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }, [dashboardData?.upcomingEvents, upcomingGigsAndRehearsals, subDates, eventMembersMap, saidNo, t]);
 
   // ── Part U (U2.1): "Your turn", one list of what waits on me ──
-  const todayIso = (() => {
-    const n = new Date();
-    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
-  })();
   // To-dos given to me: read again whenever Home is.
   const myTodos = useMyTodos(currentUserId, isSolo ? null : contextBand?.id, dashboardData?.upcomingEvents);
   const todosUnread = useMyTodosUnread(currentUserId, isSolo ? null : contextBand?.id);
@@ -787,6 +785,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
   }, [newsKey, reloadMoney]);
   // Marked paid, or asked, by another admin meanwhile: at the pace of the quotes' own read, the two are one row.
   useBackInFront(reloadMoney, BACK_MS, !!asksOf);
+  // The list and "all caught up" go by the same time: new when a show ends, at noon after one with no hours, at midnight.
+  const shows = { events: dashboardData?.upcomingEvents || [], lastNight: dashboardData?.lastNight, quoteSignals };
+  const now = useNowUntil((at) => nextTurnChange(at, { ...shows, owing, quotes: turnQuotes }));
+  const todayIso = toLocalDateString(now);
+  const moneyDay = useRef(todayIso);
+  useEffect(() => {
+    // What is owed is read by its day: tonight's gig is to collect from tomorrow.
+    if (moneyDay.current !== todayIso) reloadMoney();
+    moneyDay.current = todayIso;
+  }, [todayIso, reloadMoney]);
   const { ask: askClient, layer: askClientLayer } = useAskClient({
     bandId: asksOf ?? '',
     bandName: contextBand?.name || '',
@@ -799,12 +807,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
     () =>
       yourTurn({
         today: todayIso,
-        now: new Date(),
+        now,
         userId: currentUserId,
         untold,
         isAdmin: !!isAdmin && !isSolo,
-        events: dashboardData?.upcomingEvents || [],
-        lastNight: dashboardData?.lastNight,
+        ...shows,
         possible: dashboardData?.possibleEvents,
         lineups: eventMembersMap,
         covered,
@@ -824,7 +831,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
         voting,
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
         quotes: turnQuotes,
-        quoteSignals,
         suggestions,
         owing,
         practise: practiseGroups,
@@ -837,7 +843,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.lastNight, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, owing, elsewhere, subGigs, covered],
+    [dueReminders, confirmedIds, now, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.lastNight, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, owing, elsewhere, subGigs, covered],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(
@@ -845,7 +851,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [allTurnItems, given],
   );
   // Money that comes on the list once the show is over: until then nobody is "all caught up".
-  const moneyToCome = !turnItems.length && !!owing?.some((c) => mayStillPlay(c, { now: new Date(), quoteSignals, events: dashboardData?.upcomingEvents || [], lastNight: dashboardData?.lastNight }));
+  const moneyToCome = !turnItems.length && !!owing?.some((c) => mayStillPlay(c, { ...shows, now }));
   const pollOf = (id: string) => activePolls.find((p) => p.id === id) ?? elsewhere?.polls.find((p) => p.id === id);
   const turnHandlers: YourTurnHandlers = {
     // Its page shows the answer given: sent before it opens.

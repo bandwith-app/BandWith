@@ -27,6 +27,10 @@ vi.mock('@/lib/supabase', () => ({
       return q;
     },
     rpc: async (name: string, args: unknown) => {
+      // The notes of the gig as it is now: read before the price's reason goes in them.
+      if (name === 'bw_event_private') {
+        return { data: (args as { p_event_ids: string[] }).p_event_ids.map((event_id) => ({ event_id, private: { internal_notes: mocks.db.internal_notes } })), error: null };
+      }
       mocks.rpc.push({ name, args });
       if (name !== 'bw_save_event_fees') return { data: 1, error: null };
       const a = args as any;
@@ -85,7 +89,7 @@ const members = [{ user_id: 'marta', expected: 300, fee: 300, name: 'Marta Ruiz'
 /** What the fee sheet queues: the gig from $1,000 to $1,050, Leo from $200 to $250. */
 const edit = (over: Record<string, unknown> = {}) => ({
   eventId: 'e1',
-  updates: { fee: 1050, payment_status: 'pending', internal_notes: 'mine', _isPendingSync: true },
+  updates: { fee: 1050, payment_status: 'pending', internal_notes: 'Fee vs quote: mine', _isPendingSync: true },
   feeSave: { requestId: REQ, expectedFee: 1000, members, symbol: '$' },
   ...over,
 });
@@ -102,7 +106,7 @@ describe('offline fee edit replay (bw_save_event_fees)', () => {
       args: {
         p_event_id: 'e1', p_request: REQ,
         p_save: {
-          expected_fee: 1000, fee: 1050, payment_status: 'pending', internal_notes: 'mine',
+          expected_fee: 1000, fee: 1050, payment_status: 'pending', internal_notes: 'Fee vs quote: mine',
           members: [{ user_id: 'marta', expected: 300, fee: 300 }, { user_id: 'leo', expected: 200, fee: 250 }],
         },
       },

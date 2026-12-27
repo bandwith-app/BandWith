@@ -5,10 +5,14 @@ import { cn } from './utils';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import { useT } from '@/lib/i18n';
 import { sendWaitingNow, useWaitingChanges } from '@/app/hooks/useLiveOutbox';
+import { useOwedCount } from '@/app/components/money/useMarkPaid';
+import { settleOwed } from '@/lib/services/gigPayment';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
 import { useHeldForPage } from '@/lib/stageSong';
 import { publishOfflineMark } from '@/lib/offlineMark';
-import { useSending } from '@/lib/sendingNow';
+import { retryingLater } from '@/lib/liveOutbox';
+import { oneWent, useSending, whileSending } from '@/lib/sendingNow';
+import { useTextScale } from '@/lib/textScale';
 import { WaitingOnPhoneSheet } from './WaitingOnPhoneSheet';
 import { watchSize } from '@/lib/watchSize';
 
@@ -69,7 +73,10 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   const [went, setWent] = useState(0);
   const before = useRef(pendingCount);
   useEffect(() => {
-    if (pendingCount < before.current) setWent((n) => n + 1);
+    if (pendingCount < before.current) {
+      setWent((n) => n + 1);
+      oneWent();
+    }
     before.current = pendingCount;
   }, [pendingCount]);
   useEffect(() => {
@@ -104,8 +111,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   if (waited !== waiting) setWaited(waiting);
   const sendNow = () => {
     setTapped(true);
-    const seen = new Promise((r) => setTimeout(r, TAPPED_MS));
-    void Promise.allSettled([Promise.resolve(onSyncNow?.()), seen]).then(() => setTapped(false));
+    setTimeout(() => setTapped(false), TAPPED_MS);
+    void whileSending(Promise.allSettled([onSyncNow?.()]));
   };
 
   // It comes and goes with the next page (in Live, once it closes): nothing moves under a finger
@@ -133,6 +140,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   // buttons step below the banner instead of sitting under it. The banner
   // itself pads by --safe-top-inset (the real status-bar inset), so it never
   // reacts to its own value.
+  const textScale = useTextScale();
   useEffect(() => {
     const root = document.documentElement;
     const el = bannerRef.current;
@@ -140,11 +148,19 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
       root.style.removeProperty('--offline-h');
       return;
     }
+    let width: string | null = null;
     const measure = () => {
-      const pt = parseFloat(getComputedStyle(el).paddingTop) || 0;
+      const now = getComputedStyle(el);
+      // Other room for the words: as high as they need there.
+      if (now.width !== width) el.style.minHeight = '';
+      width = now.width;
+      const pt = parseFloat(now.paddingTop) || 0;
       // paddingTop = inset + 12px; keep the 12px and everything below it.
-      const strip = Math.max(0, Math.round(el.offsetHeight - (pt - 12)));
-      root.style.setProperty('--offline-h', `${strip}px`);
+      root.style.setProperty('--offline-h', `${Math.max(0, Math.round(el.offsetHeight - (pt - 12)))}px`);
+      // While it shows, never lower again: a signal that comes and goes changes its words (one line or
+      // two), and the page under it would jump each time. The words' own height: the bar is content-box.
+      // Never from the rounded number above: with an inset of 36.5 the bar would grow by a pixel at each look.
+      el.style.minHeight = `${Math.max(0, el.offsetHeight - pt - (parseFloat(now.paddingBottom) || 0))}px`;
     };
     // The words wrap, so the bar can grow ("1 change" → "2 changes").
     const stop = watchSize(el, measure);
@@ -152,7 +168,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
       stop();
       root.style.removeProperty('--offline-h');
     };
-  }, [visible]);
+  }, [visible, textScale]);
 
   const changesOf = (count: number) => (count === 1 ? t('{count} change', { count }) : t('{count} changes', { count }));
   const changes = changesOf(pendingCount);
@@ -209,10 +225,10 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
             // Figma "State / Offline + toast" → Offline banner: full-width strip under the status bar.
             // iPhone Duo open: only on the trailing page (bw-pane-trailing-bar).
             // bw-offline-bar: Stage mode keeps it above its own layers (src/styles/stage.css).
-            'bw-offline-bar bw-rail-clear bw-pane-trailing-bar fixed inset-x-0 top-0 z-[120] flex items-center gap-3 px-4 pb-3 bw-status-clear',
+            'bw-offline-bar bw-rail-clear bw-pane-trailing-bar fixed inset-x-0 top-0 z-[120] flex flex-wrap items-center gap-3 px-4 pb-3 bw-status-clear',
             waits ? 'bg-black text-white' : 'bg-success text-success-foreground'
           )}
-          style={{ paddingTop: 'calc(var(--safe-top-inset, 0px) + 12px)' }}
+          style={{ paddingTop: 'calc(var(--safe-top-inset, 0px) + 12px)', boxSizing: 'content-box' }}
         >
           {!isOnline ? (
             <>
@@ -249,16 +265,17 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
           ) : waiting ? (
             <>
               <Clock className="w-[18px] h-[18px] shrink-0" aria-hidden />
+              {/* min-w-min: in large text a long word and Send now don't fit side by side, so the button goes under it. */}
               <button
                 type="button"
                 onClick={onOpenWaiting}
-                className="flex-1 min-w-0 bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
+                className="flex-1 min-w-min bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
               >
                 {t('Not sent yet: {changes}', { changes })}
               </button>
               {onSyncNow && (
                 // While it is being sent, its place shows that, and there is nothing to tap: the words don't move.
-                <span className="relative shrink-0 -my-4">
+                <span className="relative shrink-0 ml-auto -my-4">
                   <button
                     type="button"
                     onClick={sendNow}
@@ -291,28 +308,31 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
  * The app's bar, counting every change that waits on this phone: the offline
  * queue (gigs and rehearsals created, edited or deleted: `pendingCount`) and
  * the live outboxes (my notes, suggestions and the leader's order from Stage
- * mode, rehearsal notes: the count of the "waiting" tag). "Send now" sends
- * both. Chat messages are not counted: each one says "Waiting for connection"
- * in its own chat.
+ * mode, rehearsal notes: the count of the "waiting" tag), and what an admin
+ * said a client paid (gigPayment). "Send now" sends them all. Chat messages are
+ * not counted: each one says "Waiting for connection" in its own chat.
  */
 export const AppOfflineBanner: React.FC<OfflineBannerProps & { userId?: string | null }> = ({
   userId,
   pendingCount = 0,
+  retryLaterCount = 0,
   onSyncNow,
   ...rest
 }) => {
   const live = useWaitingChanges(userId);
+  const owed = useOwedCount();
   const lastSyncedAt = useLastSynced();
   const sendNow =
-    onSyncNow || (userId && live > 0)
-      ? () => Promise.allSettled([onSyncNow?.(), userId ? sendWaitingNow(userId) : undefined])
+    onSyncNow || owed > 0 || (userId && live > 0)
+      ? () => Promise.allSettled([onSyncNow?.(), settleOwed(), userId ? sendWaitingNow(userId) : undefined])
       : undefined;
   const [waitingOpen, setWaitingOpen] = useState(false);
   return (
     <>
       <OfflineBanner
         {...rest}
-        pendingCount={pendingCount + live}
+        pendingCount={pendingCount + live + owed}
+        retryLaterCount={retryLaterCount + (userId ? retryingLater(userId) : 0)}
         onSyncNow={sendNow}
         lastSyncedAt={lastSyncedAt}
         onOpenWaiting={() => setWaitingOpen(true)}

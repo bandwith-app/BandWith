@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { pageListeners } from '@/test/pageListeners';
 import type { ClientQuoteOption, QuoteLinkView } from '../types';
 import { QUOTE_STRINGS } from '../strings';
 
@@ -90,7 +91,9 @@ const pick = async (i: number) => {
   await vi.advanceTimersByTimeAsync(0);
 };
 
+let closePage: () => void;
 beforeEach(() => {
+  closePage = pageListeners();
   vi.useFakeTimers();
   vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co');
   vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'sb_publishable_test');
@@ -109,6 +112,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  closePage();
   vi.useRealTimers();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();

@@ -50,9 +50,9 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Ruhe während Live",
         items: [
-          "Solange Live offen ist, erscheinen die Mitteilungen von BandWith nicht und machen keinen Ton: Sie warten im Eingang mit der roten Zahl, und nach Live sagt eine Zeile, wie viele kamen. Dasselbe gilt außerhalb von Live, solange ein Song, ein Klick oder ein Einzähler läuft.",
-          "Unter Android tippst du einmal auf **Erlauben** neben **Anrufe und Mitteilungen während Live stummschalten** und schaltest den Zugriff für BandWith ein. Von da an geht Nicht stören mit Live an und danach wieder aus: Anrufe und andere Apps bleiben stumm. Auf einem älteren Handy kann ein Anruf trotzdem auf dem Bildschirm erscheinen, und wenn dein eigenes Nicht stören schon an ist, entscheidet es, wer klingeln darf. Wecker klingeln trotzdem.",
-          "Auf iPhone und iPad kann eine App Nicht stören nicht einschalten. Tippe auf **So geht’s** neben **Anrufe während Live stummschalten**: Mit diesen Schritten geht es von selbst an, sobald BandWith offen ist. Schalte auf einem iPad auch die Anrufe aus, die von deinem iPhone kommen.",
+          "Solange Live auf dem Bildschirm ist, erscheinen die Mitteilungen von BandWith nicht und machen keinen Ton: Sie warten im Eingang mit der roten Zahl, und nach Live sagt eine Zeile, wie viele kamen. Dasselbe gilt außerhalb von Live, solange ein Song, ein Klick oder ein Einzähler läuft.",
+          "Unter Android tippst du einmal auf **Erlauben** neben **Anrufe und Mitteilungen während Live stummschalten** und schaltest den Zugriff für BandWith ein. Von da an geht Nicht stören mit Live an und danach wieder aus: Anrufe und andere Apps bleiben stumm. Unter Android 10 bis 14 klingelt eine App, die du bei Nicht stören zulässt, trotzdem. Auf einem älteren Handy kann ein Anruf trotzdem auf dem Bildschirm erscheinen, und wenn dein eigenes Nicht stören schon an ist, entscheidet es, wer klingeln darf. Wecker klingeln trotzdem. Nach drei Stunden ohne Berührung, ohne neuen Song und ohne dass etwas spielt, klingeln Anrufe wieder, bis zur nächsten Berührung oder zum nächsten Song.",
+          "Auf iPhone und iPad kann eine App keine Anrufe stummschalten. Tippe auf **So geht’s** neben **Anrufe während Live stummschalten**: Mit diesen Schritten richtest du einmal einen Fokus nur für BandWith ein, der von selbst angeht, solange BandWith offen ist. Lass Dringliche Mitteilungen darin aus: Sind sie an, melden sich Erinnerungen und Lieferungen trotzdem. Dein eigenes Nicht stören bleibt, wie es ist.",
           "Auf einem Computer schaltest du Nicht stören selbst ein: Eine Webseite kann andere Programme nicht stummschalten.",
           "Die Zeile erscheint vor dem ersten Song, nie über einem, der schon läuft. Hast du sie geschlossen, findest du sie unter **Band** › **Mitteilungen**.",
         ],
@@ -296,7 +296,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Jeder Schritt bewegt die ganze Band. Nach einem Wischen erscheint 3 Sekunden lang **Band zu … bewegt · Rückgängig**: Tippe darauf, um die Band zum Song davor zurückzubringen. Während die Band einen Song spielt oder der Song pausiert ist, geht das Pedal stattdessen durch seine Teile (siehe [[live-v2-lead-a-song]]).",
+            text: "Jeder Schritt bewegt die ganze Band. Nach einem Wischen erscheint 3 Sekunden lang **Band zu … bewegt · Rückgängig**: Tippe darauf, um die Band zum Song davor zurückzubringen. Während ein Song läuft, wechselt dein Wischen den Song nicht: Nimm **Zurück**, **Weiter** oder die Setlist. Wenn nichts läuft oder in der Pause wechselt es ihn. Während die Band einen Song spielt oder der Song pausiert ist, geht das Pedal stattdessen durch seine Teile (siehe [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Ein Schritt ist ein Blick auf einen anderen Song: Dein Bildschirm geht von selbst zum Song des Leaders zurück (siehe [[live-v2-follow-the-leader]])." },
         ],

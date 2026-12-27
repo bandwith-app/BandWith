@@ -28,6 +28,9 @@ describe('quoteTermsByGig', () => {
     h.quotes.mockResolvedValue({ data: [quote('q-1', 'g-1', 3600)], error: null });
     h.priv.mockResolvedValue({ data: [{ event_id: 'g-1', private: { deposit_paid: true, deposit_amount: 900 } }], error: null });
     expect((await quoteTermsByGig('b-1'))['g-1'].deposit).toBe('25% · $900');
+    // Only $720 of it came in, as an admin said.
+    h.priv.mockResolvedValue({ data: [{ event_id: 'g-1', private: { deposit_paid: true, deposit_amount: 900, payment_status: 'partial', paid_amount: null, kept_amount: 720 } }], error: null });
+    expect((await quoteTermsByGig('b-1'))['g-1'].deposit).toBe('20% · $720');
   });
 
   it('not read: it throws', async () => {

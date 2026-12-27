@@ -16,7 +16,7 @@ import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
-import { HoldButton, outputSays, RegiaMessages, RegiaPlayPrevious, RegiaRowPlay, RegiaSheet, RegiaTryAgain, rowFailure, silencedSays, type RegiaSays } from './StageRegia';
+import { BackNow, HoldButton, outputSays, RegiaMessages, RegiaPlayPrevious, RegiaRowPlay, RegiaSheet, RegiaTryAgain, rowFailure, silencedSays, type RegiaSays, useJustBack, useNoStrayTaps } from './StageRegia';
 import { watchSize } from '@/lib/watchSize';
 import { QuietLiveRow } from './QuietLive';
 import { usePedals, useSwipeNav } from './useSwipeNav';
@@ -279,6 +279,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   });
 
   const [myKey] = useSongTranspose(shown?.songId);
+  const back = useJustBack(regia);
+  // (Not the song picked: the arrows are tapped fast.)
+  const noStray = useNoStrayTaps([regia.silenced, back, regia.status === 'loading', regia.status === 'playing', sync?.songId, !!sync?.pause, !!sync?.paused].join());
   if (!shown) return null;
 
   // ── the transport ─────────────────────────────
@@ -288,6 +291,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const pauseHere = playing && isShownLoaded;
   /** The song goes on for the band, and this device lost its sound: the big button brings it back. */
   const silent = !!regia.silenced && isShownLoaded && !cued;
+  /** Just back in sync: the row stays as it was, the big button only says so. */
+  const justBack = back && isShownLoaded && !cued;
+  const weak = silent && regia.comeback === 'weak';
   const resumeHere = regia.status === 'paused' && isShownLoaded;
   // Live v2: the band follows this song on the shared playhead. Like Live's
   // transport, the big button then stops it for everyone (a pause would leave
@@ -323,7 +329,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         : null;
   // As Live's own: white while there is something to stop, lime when it starts.
   const goes = !loading && !silent && !syncPaused && (syncHere || pauseHere);
-  const stops = goes && syncHere && !syncPause;
+  const stops = goes && syncHere && !syncPause && !justBack;
   const onPlay = () => {
     haptic.medium();
     if (loading) return;
@@ -501,7 +507,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const quietRow = <QuietLiveRow regia={regia} started={active || !!sync?.songId} />;
   const small = narrow || short;
   const noticeSays: RegiaSays | null = silent
-    ? silencedSays(t)
+    ? silencedSays(t, weak)
     : notice
     ? { alert: true, full: notice, short: regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: regia.error.title }) : notice }
     : null;
@@ -600,7 +606,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     <div className="bw-regia-head flex items-center gap-2 min-w-0 min-h-14 shrink-0">
       <div className="flex-1 min-w-0 flex flex-col">
         <LiveStatus text={state} offline={false} lit={!cued && pauseHere} accent={accent} />
-        <span className="flex items-baseline gap-2 min-w-0">
+        <span className="flex items-baseline gap-2 min-w-0 [.bw-large-text_&]:flex-col [.bw-large-text_&]:items-stretch [.bw-large-text_&]:gap-0">
           <span className="bw-num text-[15px] text-white/60 shrink-0" style={MONO}>
             {pad2(shownIndex + 1)}/{pad2(total)}
           </span>
@@ -668,8 +674,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           {durMs ? formatClock(durMs) : shown.duration ?? '—'}
         </span>
       </div>
-      <div className="flex items-stretch gap-2">
-        {silent && (syncPause || !syncHere) ? (
+      <div className="flex items-stretch gap-2" onClickCapture={noStray}>
+        {(silent || justBack) && (syncPause || !syncHere) ? (
           // The band still plays: Pause stays in reach, in the place of the song before.
           <button
             type="button"
@@ -694,22 +700,23 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             <ChevronLeft className="w-6 h-6" />
           </button>
         )}
-        <button
+        {justBack ? <BackNow /> : <button
           type="button"
           onClick={onPlay}
+          disabled={weak}
           // Counting in: this is the leader's Stop (StageCountIn, stopOnScreen). Not while it says "Loading…": it does nothing then.
           data-count-stop={stops ? '' : undefined}
-          aria-busy={loading || undefined}
+          aria-busy={loading || (silent && regia.comeback === 'going') || undefined}
           aria-label={playHint && cued ? `${playLabel} · ${playHint}` : playLabel}
-          className="flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-3 rounded-[20px] text-black"
+          className="flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-3 rounded-[20px] text-black disabled:opacity-40"
           style={{ backgroundColor: goes ? '#fff' : accent }}
         >
-          {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : silent ? (compactDock ? null : <Play className="w-6 h-6 shrink-0" aria-hidden />) : syncHere && !syncPause ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : syncPause || (pauseHere && !syncPaused) ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
+          {loading || (silent && regia.comeback === 'going' && !compactDock) ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : silent ? (compactDock ? null : <Play className="w-6 h-6 shrink-0" aria-hidden />) : syncHere && !syncPause ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : syncPause || (pauseHere && !syncPaused) ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
           <span className="min-w-0 flex flex-col items-start leading-tight">
-            <span data-play-words className={cn('bw-button-sm max-w-full', silent ? 'line-clamp-2 text-center leading-tight' : 'truncate')}>{playLabel}</span>
+            <span data-play-words className={cn('bw-button-sm max-w-full', silent ? 'line-clamp-2 [.bw-large-text_&]:line-clamp-3 text-center leading-tight' : 'truncate')}>{playLabel}</span>
             {playHint && (!compactDock || syncPaused) && <span className="bw-body-sm text-black/70 truncate max-w-full">{playHint}</span>}
           </span>
-        </button>
+        </button>}
         {syncPaused ? (
           // Nothing left to stop: From the top in its place.
           <button

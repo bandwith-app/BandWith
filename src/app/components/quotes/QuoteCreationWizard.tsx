@@ -350,6 +350,8 @@ export interface QuoteCreationWizardProps {
       base?: Partial<Quote>;
       /** "Ask the client about the change": once saved, the quote opens, its question ready to send. */
       ask?: boolean;
+      /** The client said yes while this was open and only what they never see changed: the day they did, said once saved. */
+      acceptedOn?: string;
     },
     // Resolves false when nothing was saved (the wizard stays open as typed); 'moved' when the quote is
     // no longer the one the edit started from: the wizard compares the two, and saves again or asks.
@@ -2607,6 +2609,7 @@ const QuoteWizardForm: React.FC<
     // The answer they chose to save over: remembered for the next save only once this one has held.
     let seen = keptOverRef.current;
     let overYes = false;
+    let acceptedOn: string | undefined;
     for (let tries = 0; savedQuote?.id && editCopyRef.current && tries < 3; tries++) {
       const now = await quoteSavedNow(String(savedQuote.id));
       if (!now) break;
@@ -2619,9 +2622,11 @@ const QuoteWizardForm: React.FC<
       const { quote, parts, answered } = editOnTop(now, typed, savedQuote, editCopyRef.current, seen);
       if (answered) {
         // Offered only when there is something to ask and a page to ask it on.
-        const ask = answered === 'ACCEPTED' ? await canAskClient(quote).catch(() => undefined) : null;
+        const ask = answered === 'ACCEPTED' ? await canAskClient(quote, now).catch(() => undefined) : null;
         if (ask === undefined) break;
-        if (!(await new Promise<boolean>((choose) => setAnsweredSince({ now, as: answered, ask, choose })))) return false;
+        // Only what the client never sees changed: there is nothing to choose, it is saved as it would have been.
+        acceptedOn = ask === 'same' ? now.respondedAt : undefined;
+        if (ask !== 'same' && !(await new Promise<boolean>((choose) => setAnsweredSince({ now, as: answered, ask, choose })))) return false;
         asks = ask === 'ask';
         overYes = !!ask;
         seen = now;
@@ -2640,7 +2645,7 @@ const QuoteWizardForm: React.FC<
         return false;
       }
       triedOn = now.updatedAt;
-      const r = await onCreate(quote, { ...opts, base: now, ...(asks ? { ask: true } : {}), ...(overYes ? { share: false, send: false } : {}) });
+      const r = await onCreate(quote, { ...opts, base: now, ...(asks ? { ask: true } : {}), ...(overYes ? { share: false, send: false } : {}), ...(acceptedOn ? { acceptedOn } : {}) });
       if (r === 'moved') continue;
       if (r !== false) keptOverRef.current = seen;
       if (asks && r !== false) askWhenOpen(String(savedQuote.id));
@@ -4732,11 +4737,11 @@ const QuoteWizardForm: React.FC<
         )}
         {answeredSince?.ask && answeredSince.ask !== 'ask' && (
           <p data-testid="quote-nothing-to-ask">
-            {answeredSince.ask === 'same'
-              ? t('You didn’t change anything the client accepted, so there’s nothing to ask them.')
-              : answeredSince.ask === 'linkOff'
-                ? t('The client’s link is turned off, so you can’t ask them there. If the change matters to them, tell them yourself.')
-                : t('The client didn’t accept on their page, so you can’t ask them there. If the change matters to them, tell them yourself.')}
+            {answeredSince.ask === 'linkOff'
+              ? t('The client’s link is turned off, so you can’t ask them there. If the change matters to them, tell them yourself.')
+              : answeredSince.ask === 'unlisted'
+              ? t('The client’s page can’t show this change, so you can’t ask them there. If the change matters to them, tell them yourself.')
+              : t('The client didn’t accept on their page, so you can’t ask them there. If the change matters to them, tell them yourself.')}
           </p>
         )}
         <p className="text-muted-foreground">

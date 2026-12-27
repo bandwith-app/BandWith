@@ -68,14 +68,23 @@ export function isGigOver(gig: GigTimes, now: Date = new Date()): boolean {
 }
 
 /**
- * The show has been played: nobody is asked for its money while the band may still be on stage. Over by its
- * end time (isGigOver); with no times to tell, from noon of the next day.
+ * From when the show has been played: nobody is asked for its money while the band may still be on stage. Over by
+ * its end time (isGigOver); with no times to tell, from noon of the next day. Null without a day.
  */
+export function playedFrom(gig: GigTimes): Date | null {
+  const next = dayAfter(gig.date);
+  if (!next) return null;
+  if (!gig.start || !gig.end) {
+    next.setHours(12);
+    return next;
+  }
+  const ends = gigEndsAt(gig.date, gig.start, gig.end);
+  return ends && ends > next ? ends : next;
+}
+
 export function hasPlayed(gig: GigTimes, now: Date = new Date()): boolean {
-  if (gig.start && gig.end) return isGigOver(gig, now);
-  const noon = dayAfter(gig.date);
-  noon?.setHours(12);
-  return !!noon && now >= noon;
+  const from = playedFrom(gig);
+  return !!from && now >= from;
 }
 
 /** Gig day: the event's date, and the hours after midnight while the show is still on. */

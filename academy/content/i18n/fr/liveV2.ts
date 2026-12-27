@@ -50,9 +50,9 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Silence pendant le Live",
         items: [
-          "Tant que le Live est ouvert, les notifications de BandWith ne s’affichent pas et ne sonnent pas : elles attendent dans Alertes avec leur nombre en rouge, et une ligne dit combien sont arrivées une fois le Live fermé. Hors du Live, c’est pareil pendant qu’un morceau, un clic ou un décompte joue.",
-          "Sur Android, touche **Autoriser** à côté de **Couper les appels et les notifications pendant le Live**, une seule fois, et active l’accès pour BandWith. Ensuite, Ne pas déranger s’active avec le Live et se désactive après : les appels et les autres apps restent muets. Sur un téléphone plus ancien, un appel peut quand même s’afficher à l’écran et, si ton propre mode Ne pas déranger est déjà activé, c’est lui qui décide qui peut sonner. Les alarmes sonnent quand même.",
-          "Sur iPhone et iPad, une app ne peut pas activer Ne pas déranger. Touche **Comment faire** à côté de **Couper les appels pendant le Live** : avec ces étapes, il s’active tout seul dès que BandWith est ouvert. Sur un iPad, désactive aussi les appels qui viennent de ton iPhone.",
+          "Tant que le Live est à l’écran, les notifications de BandWith ne s’affichent pas et ne sonnent pas : elles attendent dans Alertes avec leur nombre en rouge, et une ligne dit combien sont arrivées une fois le Live fermé. Hors du Live, c’est pareil pendant qu’un morceau, un clic ou un décompte joue.",
+          "Sur Android, touche **Autoriser** à côté de **Couper les appels et les notifications pendant le Live**, une seule fois, et active l’accès pour BandWith. Ensuite, Ne pas déranger s’active avec le Live et se désactive après : les appels et les autres apps restent muets. Sur Android 10 à 14, une app que tu laisses passer dans Ne pas déranger sonne quand même. Sur un téléphone plus ancien, un appel peut quand même s’afficher à l’écran et, si ton propre mode Ne pas déranger est déjà activé, c’est lui qui décide qui peut sonner. Les alarmes sonnent quand même. Après trois heures sans toucher l’écran, sans nouveau morceau et sans rien qui joue, les appels sonnent de nouveau jusqu’au prochain geste ou morceau.",
+          "Sur iPhone et iPad, une app ne peut pas couper les appels. Touche **Comment faire** à côté de **Couper les appels pendant le Live** : avec ces étapes, tu crées une fois un mode de concentration rien que pour BandWith, qui s’active tout seul tant que BandWith est ouvert. Laisse Notifications urgentes désactivé : sinon, les rappels et les livraisons sonnent quand même. Ton mode Ne pas déranger reste comme il est.",
           "Sur un ordinateur, active toi-même Ne pas déranger : une page web ne peut pas couper les autres programmes.",
           "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Groupe** › **Notifications**.",
         ],
@@ -296,7 +296,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Chaque pas déplace tout le groupe. Après un balayage, **Groupe déplacé sur … · Annuler** s’affiche 3 secondes : touche-le pour ramener le groupe au morceau d’avant. Pendant que le groupe joue un morceau, ou que le morceau est en pause, la pédale passe plutôt d’une section à l’autre (voir [[live-v2-lead-a-song]]).",
+            text: "Chaque pas déplace tout le groupe. Après un balayage, **Groupe déplacé sur … · Annuler** s’affiche 3 secondes : touche-le pour ramener le groupe au morceau d’avant. Pendant qu’un morceau joue, ton balayage ne change pas de morceau : utilise **Précédent**, **Suivant** ou la setlist. Quand rien ne joue, ou en pause, il le change. Pendant que le groupe joue un morceau, ou que le morceau est en pause, la pédale passe plutôt d’une section à l’autre (voir [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Un pas est un coup d’œil à un autre morceau : ton écran revient tout seul au morceau du leader (voir [[live-v2-follow-the-leader]])." },
         ],

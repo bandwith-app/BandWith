@@ -50,9 +50,9 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Silêncio durante o Live",
         items: [
-          "Enquanto o Live está aberto, as notificações do BandWith não aparecem nem tocam: elas esperam em Avisos com o número vermelho, e uma linha diz quantas chegaram quando você fecha o Live. Fora do Live é igual enquanto toca uma música, um clique ou uma contagem.",
-          "No Android, toque em **Permitir** ao lado de **Silencie ligações e notificações durante o Live**, uma vez só, e ative o acesso para o BandWith. A partir daí o Não perturbe liga com o Live e desliga depois: ligações e outros apps ficam mudos. Em um celular mais antigo, uma ligação ainda pode aparecer na tela e, se o seu próprio Não perturbe já estiver ligado, é ele que decide quem pode tocar. Os alarmes ainda tocam.",
-          "No iPhone e no iPad, um app não pode ligar o Não Perturbe. Toque em **Como** ao lado de **Silencie as ligações durante o Live**: com esses passos ele liga sozinho sempre que o BandWith está aberto. No iPad, desative também as ligações que vêm do seu iPhone.",
+          "Enquanto o Live está na tela, as notificações do BandWith não aparecem nem tocam: elas esperam em Avisos com o número vermelho, e uma linha diz quantas chegaram quando você fecha o Live. Fora do Live é igual enquanto toca uma música, um clique ou uma contagem.",
+          "No Android, toque em **Permitir** ao lado de **Silencie ligações e notificações durante o Live**, uma vez só, e ative o acesso para o BandWith. A partir daí o Não perturbe liga com o Live e desliga depois: ligações e outros apps ficam mudos. No Android 10 a 14, um app que você deixa passar no Não perturbe ainda toca. Em um celular mais antigo, uma ligação ainda pode aparecer na tela e, se o seu próprio Não perturbe já estiver ligado, é ele que decide quem pode tocar. Os alarmes ainda tocam. Depois de três horas sem um toque, sem música nova e sem nada tocando, as ligações voltam a tocar até o próximo toque ou música.",
+          "No iPhone e no iPad, um app não pode silenciar as ligações. Toque em **Como** ao lado de **Silencie as ligações durante o Live**: com esses passos você cria uma vez um Foco só para o BandWith, que liga sozinho enquanto o BandWith está aberto. Deixe as Notificações Relevantes desativadas: com elas ativadas, lembretes e entregas ainda tocam. O seu Não Perturbe fica como está.",
           "No computador, ative você o Não perturbe: uma página da web não consegue silenciar outros programas.",
           "A linha aparece antes da primeira música, nunca sobre uma que já começou. Se você fechar, ela está em **Banda** › **Notificações**.",
         ],
@@ -296,7 +296,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Cada passo move a banda toda. Depois de um deslize, **Banda movida para … · Desfazer** aparece por 3 segundos: toque para trazer a banda de volta para a música de antes. Enquanto a banda toca uma música, ou a música está em pausa, o pedal passa pelas seções dela (veja [[live-v2-lead-a-song]]).",
+            text: "Cada passo move a banda toda. Depois de um deslize, **Banda movida para … · Desfazer** aparece por 3 segundos: toque para trazer a banda de volta para a música de antes. Enquanto uma música toca, o seu deslize não troca de música: use **Anterior**, **Próximo** ou a setlist. Sem nada tocando, ou em pausa, ele troca. Enquanto a banda toca uma música, ou a música está em pausa, o pedal passa pelas seções dela (veja [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Um passo é uma olhada em outra música: a sua tela volta sozinha para a música do líder (veja [[live-v2-follow-the-leader]])." },
         ],

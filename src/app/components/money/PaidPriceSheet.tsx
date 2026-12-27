@@ -2,11 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
+import { onAppResume } from '@/lib/appResume';
 import { inLiveMode } from '@/lib/liveMode';
 import { answeredGap, paidGap, PRICE_SAVED, type PaidGap } from '@/lib/paidAmount';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
-import { clientMoneyOf, settleOwed } from '@/lib/services/gigPayment';
+import { clientMoneyOf, noteStillToCollect, settleOwed } from '@/lib/services/gigPayment';
 import { AmountChoice, useAmountChoice } from './AmountChoice';
 import { overviewMoney } from './MoneyOverviewCards';
 import { useMarkPaid } from './useMarkPaid';
@@ -64,7 +65,14 @@ const RestSheet: React.FC<AskProps> = ({ eventId, gap, title, open, onClose, mon
       title={t('{paid} was paid. Is the other {rest} still to collect?', { paid: money(gap.paid), rest: money(gap.owed) })}
       footer={
         <div className="flex flex-col gap-2">
-          <PillButton variant="primary" disabled={busy} onClick={onClose}>
+          <PillButton
+            variant="primary"
+            disabled={busy}
+            onClick={() => {
+              void noteStillToCollect(eventId, gap.price).catch(() => undefined);
+              onClose();
+            }}
+          >
             {t('Yes, still to collect')}
           </PillButton>
           <PillButton variant="outline" loading={busy} disabled={!payment.online} onClick={() => void payment.said(eventId, gap.price).then((ok) => ok && onClose())}>
@@ -132,12 +140,17 @@ export const PaidPriceHost: React.FC<{ gigOf?: (eventId: string) => { title?: st
   const last = useRef(0);
   const gigs = useRef(gigOf);
   gigs.current = gigOf;
-  // An answer that couldn't be written again (a gig marked paid, called off) goes as soon as it can.
+  // An answer that couldn't be written again (a gig marked paid, called off) goes as soon as it can: now, with the
+  // signal, and when the app comes back to the front.
   useEffect(() => {
     const settle = () => void settleOwed().catch(() => undefined);
     settle();
     window.addEventListener('online', settle);
-    return () => window.removeEventListener('online', settle);
+    const off = onAppResume(settle);
+    return () => {
+      window.removeEventListener('online', settle);
+      off();
+    };
   }, []);
   useEffect(() => {
     const saved = (e: Event) => {
@@ -152,6 +165,8 @@ export const PaidPriceHost: React.FC<{ gigOf?: (eventId: string) => { title?: st
         // An answer stays until another one is saved: here it is only asked about.
         const gap = answeredGap(client) ?? paidGap(client);
         if (turn !== last.current) return;
+        // Said already at this price, on any device.
+        if (gap?.owed && client.saidAt === gap.price) return;
         // Nothing opens over a gig being played; its page says it.
         if (!gap || !(gap.owed || gap.unsettled) || wasAsked(eventId, gap) || inLiveMode()) return;
         noteAsked(eventId, gap);

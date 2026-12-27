@@ -118,3 +118,51 @@ describe('pages in Live', () => {
     expect((await screen.findByRole('button', { name: 'Open the score' })).className).not.toMatch(/bg-accent/);
   });
 });
+
+describe('a song with only a PDF or photos is a song to read in Live', () => {
+  const pdf = (n: number, title: string) => ({ id: `r${n}`, songId: `s${n}`, title, score: `sb://song-files/b1/chart/${n}.pdf` });
+  const bare = { id: 'r9', songId: 's9', title: 'Canal Street' };
+  const at = (index: number, more: object = {}) => ({ ...controls, index, ...more }) as unknown as StageLiveControls;
+  const member = { isLeader: false, canReorder: false, canStrike: false, toggleSkip: undefined };
+  const show = (set: unknown[], live: StageLiveControls, more: object = {}) =>
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={set as StageSong[]} bandId="b1" live={live} onClose={vi.fn()} {...more} />);
+
+  beforeEach(() => localStorage.removeItem('bw-song-opens'));
+
+  it.each([['admin', {}], ['member', member]])('%s: Live opens on the pages, in a gig and in a rehearsal', async (_, who) => {
+    for (const kind of ['gig', 'rehearsal'] as const) {
+      show([pdf(1, 'Ferry Lights'), pdf(2, 'Harbor Lights')], at(0, who), { kind });
+      await waitFor(() => expect(pages()).toBeTruthy());
+      cleanup();
+    }
+  });
+  it('without the new Live too: the Score view is there to open', async () => {
+    show([pdf(1, 'Ferry Lights')], at(0, { v2: false }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Score' }));
+    await waitFor(() => expect(pages()).toBeTruthy());
+  });
+  it('the stage manager, on the card and full screen', async () => {
+    show([pdf(1, 'Ferry Lights'), pdf(2, 'Harbor Lights')], at(0), { regia });
+    const full = () => document.querySelector<HTMLElement>('[data-regia-full]')!;
+    await waitFor(() => expect(pages(full())).toBeTruthy());
+    fireEvent.click(within(full()).getByRole('button', { name: 'Back to admin' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Back to admin' }));
+    await waitFor(() => expect(document.querySelector('[data-live-song] [data-pages]')).toBeTruthy());
+  });
+  it('a setlist of words, a PDF and nothing: each song shows what it has', async () => {
+    const set = [{ ...songs[0], score: undefined }, pdf(2, 'Harbor Lights'), bare];
+    const { rerender } = show(set, at(0));
+    const on = (i: number) => rerender(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={set as unknown as StageSong[]} bandId="b1" live={at(i)} onClose={vi.fn()} />);
+    expect(screen.getAllByText('Lights on the ferry').length).toBeGreaterThan(0);
+    expect(pages()).toBeNull();
+    on(1);
+    await waitFor(() => expect(pages()).toBeTruthy());
+    on(2);
+    expect(pages()).toBeNull();
+    expect(screen.getByText('No lyrics or chart yet')).toBeTruthy();
+  });
+  it('nothing on any song: the setlist, as before', () => {
+    show([bare], at(0));
+    expect(document.querySelector('[data-live-song]')).toBeNull();
+  });
+});

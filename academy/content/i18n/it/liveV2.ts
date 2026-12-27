@@ -50,9 +50,9 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Silenzio durante il Live",
         items: [
-          "Mentre il Live è aperto, le notifiche di BandWith non compaiono e non suonano: aspettano in In arrivo con il numero rosso, e una riga dice quante ne sono arrivate quando chiudi il Live. Lo stesso vale fuori dal Live mentre suona un brano, un click o un conteggio.",
-          "Su Android tocca **Consenti** accanto a **Silenzia chiamate e notifiche durante il Live**, una volta sola, e attiva l’accesso per BandWith. Da lì in poi Non disturbare si attiva con il Live e si disattiva dopo: chiamate e altre app restano mute. Su un telefono meno recente una chiamata può comunque comparire sullo schermo e, se il tuo Non disturbare è già attivo, decide lui chi può suonare. Le sveglie suonano comunque.",
-          "Su iPhone e iPad un’app non può attivare Non disturbare. Tocca **Come** accanto a **Silenzia le chiamate durante il Live**: con quei passaggi si attiva da solo ogni volta che BandWith è aperto. Su iPad disattiva anche le chiamate che arrivano dal tuo iPhone.",
+          "Finché il Live è sullo schermo, le notifiche di BandWith non compaiono e non suonano: aspettano in In arrivo con il numero rosso, e una riga dice quante ne sono arrivate quando chiudi il Live. Lo stesso vale fuori dal Live mentre suona un brano, un click o un conteggio.",
+          "Su Android tocca **Consenti** accanto a **Silenzia chiamate e notifiche durante il Live**, una volta sola, e attiva l’accesso per BandWith. Da lì in poi Non disturbare si attiva con il Live e si disattiva dopo: chiamate e altre app restano mute. Su Android da 10 a 14, un’app che fai passare in Non disturbare suona comunque. Su un telefono meno recente una chiamata può comunque comparire sullo schermo e, se il tuo Non disturbare è già attivo, decide lui chi può suonare. Le sveglie suonano comunque. Dopo tre ore senza un tocco, senza un nuovo brano e senza niente che suona, le chiamate suonano di nuovo fino al prossimo tocco o brano.",
+          "Su iPhone e iPad un’app non può silenziare le chiamate. Tocca **Come** accanto a **Silenzia le chiamate durante il Live**: con quei passaggi crei una volta una full immersion solo per BandWith, che si attiva da sola mentre BandWith è aperto. Lascia disattivate le Notifiche urgenti (Notifiche tempestive su iOS 27): se sono attive, promemoria e consegne suonano comunque. Il tuo Non disturbare resta com’è.",
           "Su un computer attiva tu Non disturbare: una pagina web non può zittire gli altri programmi.",
           "La riga compare prima del primo brano, mai sopra uno già iniziato. Se la chiudi, la ritrovi in **Band** › **Notifiche**.",
         ],
@@ -296,7 +296,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Ogni passo sposta tutta la band. Dopo uno scorrimento, **Band spostata su … · Annulla** resta per 3 secondi: toccalo per riportare la band al brano di prima. Mentre la band suona un brano, o il brano è in pausa, il pedale passa invece da una sezione all’altra (vedi [[live-v2-lead-a-song]]).",
+            text: "Ogni passo sposta tutta la band. Dopo uno scorrimento, **Band spostata su … · Annulla** resta per 3 secondi: toccalo per riportare la band al brano di prima. Mentre un brano suona, il tuo scorrimento non cambia brano: usa **Indietro**, **Avanti** o la scaletta. Se non suona niente, o in pausa, lo cambia. Mentre la band suona un brano, o il brano è in pausa, il pedale passa invece da una sezione all’altra (vedi [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Un passo è un’occhiata a un altro brano: il tuo schermo torna da solo al brano del leader (vedi [[live-v2-follow-the-leader]])." },
         ],

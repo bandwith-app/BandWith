@@ -151,7 +151,8 @@ import { askWhenOpen } from '@/lib/askAboutChange';
 import { KeptMoney, useDepositOnQuote } from '@/app/components/money/KeptMoney';
 import { clientPaidOf } from '@/app/components/money/clientPaid';
 import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
-import { keptOverPrice, paidCents, paidGap } from '@/lib/paidAmount';
+import { cameInOf, depositCameIn, keptOverPrice, paidGap } from '@/lib/paidAmount';
+import { settleOwed } from '@/lib/services/gigPayment';
 import { useGigTodos } from '@/lib/services/gigTodos';
 import { GigTodos } from '@/app/components/tasks/GigTodos';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
@@ -159,7 +160,8 @@ import { RehearsalSubsSection } from '@/app/components/rehearsal/RehearsalSubsSe
 import { bandTaskPeople, mergeTaskPeople } from '@/app/components/tasks/people';
 import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
-import { computeReadiness, hasLyricsOrChart, notNeededOf, riderReadinessInput } from '@/lib/readiness';
+import { hasSomethingToRead } from '@/lib/songFormat';
+import { computeReadiness, notNeededOf, riderReadinessInput } from '@/lib/readiness';
 import { eventContractState } from '@/lib/services/contracts';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -681,10 +683,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const depositOnQuote = useDepositOnQuote(isAdmin && event.depositPaid && !gigCancelled ? event.quoteId : null);
   const clientMoney = {
     fee: feeAmount, paymentStatus: event.paymentStatus, cancelled: gigCancelled, paidAmount: event.paidAmount, paidLaterAmount: event.paidLaterAmount, keptAmount: event.keptAmount,
-    deposit: event.depositPaid ? depositOnQuote ?? event.depositAmount : null,
+    deposit: event.depositPaid ? depositOnQuote ?? event.depositAmount : null, cameIn: cameInOf(event.internalNotes),
   };
   const clientGap = event.paidAmount === undefined ? null : paidGap(clientMoney);
   const [howMuchOpen, setHowMuchOpen] = useState(false);
+  // What this device still has to say of the client's money goes before its figures are read.
+  const moneyOpen = activeSheet === 'fee' && isAdmin ? event.eventId : undefined;
+  useEffect(() => {
+    if (moneyOpen) void settleOwed([moneyOpen]).catch(() => undefined);
+  }, [moneyOpen]);
   const askKept = isAdmin && gigCancelled && !isPersonalGig && !!event.eventId && event.keptAmount !== undefined && (clientPaid || !!event.depositPaid);
 
   // Setlist state
@@ -2413,7 +2420,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     : {};
   const depositAmount = Number(event.depositAmount) || 0;
   const depositDue = depositAmount > 0 && !event.depositPaid;
-  const depositPct = bandFeeNum > 0 && depositAmount > 0 ? Math.round((depositAmount / bandFeeNum) * 100) : null;
+  // Less than it came in, as an admin said: that is the figure, and no share of the price.
+  const depositIn = event.depositPaid ? Math.min(depositAmount, depositCameIn(clientMoney)) : depositAmount;
+  const depositPct = bandFeeNum > 0 && depositAmount > 0 && depositIn === depositAmount ? Math.round((depositAmount / bandFeeNum) * 100) : null;
   // "Mark all as paid" pays who is owed (confirmed, a fee): the button goes once nobody is (05 #9, 186).
   const allPaid = activeMembers.length > 0 && !activeMembers.some((m) => isOwedPayout(m));
   // M1 (221): the shares stay locked until the client has paid the gig in full. Admins only.
@@ -2544,7 +2553,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     venueSet: venueName !== 'TBD',
     lineup: resolvedMembers,
     setlistSongs: setlistSongs.length,
-    lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart, scores.get(s.songId ?? ''))).length,
+    lyricsCovered: scoredSongs.filter(hasSomethingToRead).length,
     // Not read (no signal): the check stays out rather than say "No rider yet".
     rider: showRiderStage && riderStage.riderRead ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
@@ -2593,9 +2602,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const shownSongs = canEditSetlist ? setlistDraft.sets.reduce((n, s) => n + s.songs.length, 0) : numSongs;
   // What the overview and the read-only sheet show: the edits waiting for Save, else the saved setlist.
   // (No hook here: EventDetail returns early above.)
-  const songReads = new Map(setlistSongs.map((s) => [
+  const songReads = new Map(scoredSongs.map((s) => [
     s.songId,
-    s.lyrics?.trim() ? 'lyrics' as const : hasLyricsOrChart(null, s.chart, scores.get(s.songId ?? '')) ? 'chart' as const : undefined,
+    s.lyrics?.trim() ? 'lyrics' as const : hasSomethingToRead(s) ? 'chart' as const : undefined,
   ]));
   const previewSongs: PreviewSong[] = (canEditSetlist
     ? setlistDraft.sets
@@ -3263,7 +3272,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {depositAmount > 0 && (
                   <KeyValueRow
                     label={`${t('Deposit')}${depositPct != null ? ` ${depositPct}%` : ''}${event.depositPaid ? ` · ${t('paid')}` : ''}`}
-                    value={formatCurrencyExact(depositAmount)}
+                    value={formatCurrencyExact(depositIn)}
                   />
                 )}
               </div>
@@ -4438,9 +4447,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   {askKept && (
                     <KeptMoney
                       eventId={event.eventId!}
-                      received={(paidCents(clientMoney) ?? Math.round((event.depositAmount ?? 0) * 100)) / 100}
-                      depositOf={clientPaid ? null : event.quoteId}
-                      kept={event.keptAmount ?? null}
+                      client={clientMoney}
+                      quoteId={event.quoteId}
                       money={formatMoneyCents}
                       onChanged={onEventUpdated}
                     />
@@ -5406,6 +5414,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 }
               : null
           }
+          counts={countStyle}
           style={stageLive.isLeader && stageLive.canEdit && event.band_id ? { value: countStyle, set: setCountStyle, failed: countStyleFailed } : null}
         />
       )}

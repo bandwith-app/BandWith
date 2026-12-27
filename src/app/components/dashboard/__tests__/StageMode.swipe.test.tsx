@@ -177,6 +177,18 @@ describe('a swipe by whoever leads, while the song plays (owner, 12-26)', () => 
   const count = () => startCountIn({ from: 'me', songId: 'r1', bpm: 120, meter: meterOf('4/4'), now: nowMs() });
   const click = { state: { on: true, songId: 'r1', from: 'me', seq: 1, startAt: nowMs(), bars: null, ...clickForSong(120, meterOf('4/4')) }, mine: true, offset: 0, setOn: vi.fn() } as unknown as StageLiveControls['click'];
 
+  it('a pedal rests from Get ready to the first bar, then steps the band as it did', () => {
+    const l = leads({ countIn: { state: count(), mine: true, offset: 0, set: vi.fn() } });
+    const view = show(l);
+    for (const key of ['PageDown', 'ArrowRight']) fireEvent.keyDown(document.body, { key });
+    expect(l.go).not.toHaveBeenCalled();
+    view.unmount();
+    const after = leads({});
+    show(after);
+    fireEvent.keyDown(document.body, { key: 'PageDown' });
+    expect(after.go).toHaveBeenCalledTimes(1);
+  });
+
   it.each<[string, () => [Partial<StageLiveControls>, StageRegia?]]>([
     ['the count-in', () => [{ countIn: { state: count(), mine: true, offset: 0, set: vi.fn() } }]],
     ['the click alone', () => [{ click }]],

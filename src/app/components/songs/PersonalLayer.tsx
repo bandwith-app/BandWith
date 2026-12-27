@@ -34,6 +34,7 @@ import { useConfirm } from '@/app/components/bw/Sheets';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { useSystemBack } from '@/lib/backStack';
 import { isPinching } from '@/lib/songPage/usePinch';
+import { usePedalsRest } from '@/app/components/dashboard/useSwipeNav';
 import { scheduleDelete } from '@/lib/deferredDelete';
 
 /**
@@ -209,6 +210,8 @@ export const PersonalLayerScope: React.FC<{
   const [show, setShow] = useShowMyNotes();
   const [picking, setPicking] = React.useState(false);
   React.useEffect(() => setPicking(false), [song?.id]);
+  // The line is chosen with a finger: a pedal pressed meanwhile would take the song away.
+  usePedalsRest(picking);
   // Case 63: while picking the line, Back (Android, the browser, Esc) ends the
   // picking only; the lyrics beneath stay open. Registered when the picking
   // starts, so it is asked before the page it sits on.

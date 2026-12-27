@@ -145,6 +145,12 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
   border-radius: 32px !important;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
 }
+/* The part that scrolls gives the card its height. WebKit on iOS 26 reads the 0% basis of `flex-1` as zero
+   there: on an iPad a card was its title and its button, with nothing readable between them. */
+[data-bw-wide] .bw-sheet[role="dialog"] > .flex-1,
+[data-bw-wide] .bw-sheet-card > .flex-1 {
+  flex-basis: auto !important;
+}
 /* The create menu: a popover just above the tab bar's create button
    (portrait), or beside the rail (landscape). */
 [data-bw-wide] .bw-sheet.bw-nav-popover[role="dialog"] {

@@ -303,7 +303,7 @@ import { askWhenOpen } from '@/lib/askAboutChange';
 import { PaidPriceHost } from '@/app/components/money/PaidPriceSheet';
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
 import { named } from "@/lib/deleteImpact";
-import { dayBefore, nextNight, NIGHT_COLUMNS, type NightRow } from "@/lib/nextNight";
+import { dayBefore, lastNights, nextNight, NIGHT_COLUMNS, type NightRow } from "@/lib/nextNight";
 import { todoTargets } from "@/lib/todoTargets";
 import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
@@ -4556,7 +4556,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // The editor that just saved to ask the client: its close leaves the quote on screen, not the gig.
   const linkedQuoteAskedRef = useRef<typeof editingLinkedQuote>(null);
   /** Saves the quote edited from its event, and keeps the event in step. */
-  const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean; base?: Partial<AppQuote>; ask?: boolean }) => {
+  const handleLinkedQuoteSave = async (q: Partial<AppQuote>, opts?: { share?: boolean; send?: boolean; base?: Partial<AppQuote>; ask?: boolean; acceptedOn?: string }) => {
     // `base`: the quote as it is now, with the edit put on top of it (QuoteCreationWizard).
     const editing = editingLinkedQuote && opts?.base ? { ...editingLinkedQuote, quote: opts.base as AppQuote } : editingLinkedQuote;
     // False: nothing was saved (the editor's leave question stays, with Try again).
@@ -4645,7 +4645,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         setQuoteFocus(editing.quote.id);
         setExpandedCard('quotes');
       } else returnToEvent(editing.eventId);
-      setSaveToast(linkedQuoteSaveToast({ eventError: eventErr, lineupKept: gigConfirmed, heldBack }, t));
+      setSaveToast(linkedQuoteSaveToast({ eventError: eventErr, lineupKept: gigConfirmed, heldBack, acceptedOn: opts?.acceptedOn }, t));
       // Already sent with the client link: the page shows the new version.
       // Point 10: then the next step, once it does: the update sheet for a
       // quote the client already has (emailing it by itself on Send to client).
@@ -7078,7 +7078,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       },
       memberStats: computedMemberStats || (dashboardData?.memberStats || null),
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
-      lastNight: bandEvents.filter((e) => getNormDate(e.event_date) === dayBefore(now)),
+      lastNight: lastNights(bandEvents as NightRow[], now),
       // Until the quotes are read the first time, whether one was declined isn't known.
       possibleEvents: quotesLoading && !realQuotes ? [] : possibleGigs(upcomingQuoteEvents, realQuotes ?? [], todayStr),
       recentQuotes: isAdmin ? homeQuotes(realQuotes, dashboardData?.recentQuotes) : [],

@@ -6,9 +6,10 @@
  *   rule goes on when Live opens and off when it closes (QuietLive.java). Its own rule: the person's
  *   settings are never touched. Alarms still ring. Android 7 to 9 have one Do Not Disturb for everybody:
  *   when the person's own is on it stays, and the row says that it decides.
- * - iPhone and iPad: no app can turn on Do Not Disturb or refuse a call, nor see whether a Focus is on
+ * - iPhone and iPad: no app can turn on a Focus or refuse a call, nor see whether one is on
  *   without an entitlement for messaging apps. The app asks that alerts don't take its sound
- *   (AudioOutputPlugin.swift); the person sets the Focus once, by hand.
+ *   (AudioOutputPlugin.swift); the person makes a Focus for BandWith once, by hand
+ *   (their Do Not Disturb, also their nights', is never changed).
  * - A browser: nothing. The person turns it on.
  *
  * So only Android ever says that this device is quiet, and only when the system confirms it.
@@ -16,8 +17,9 @@
 import { useSyncExternalStore } from 'react';
 import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
-import { setQuietAudio, type AudioOutput } from './audioOutput';
-import { onQuietChange, soundNow } from './liveMode';
+import { appleSystem, setQuietAudio, type AudioOutput } from './audioOutput';
+import { liveRests, onQuietChange, setLiveRests, soundNow } from './liveMode';
+import { onStageSong } from './stageSong';
 import { onStageChange, onStageNow } from './onStage';
 import { onDeviceAccountLeaves } from './deviceAccount';
 import { t } from './i18n';
@@ -108,7 +110,7 @@ export function quietKnown(): QuietKnown {
   if (!s) return 'unknown';
   if (!s.granted) return 'ask';
   if (s.own) return 'own';
-  if (s.ruleOff || (starting === 0 && onStageNow() && !s.active)) return 'off';
+  if (s.ruleOff || (starting === 0 && onStageNow() && !liveRests() && !s.active)) return 'off';
   return 'yes';
 }
 
@@ -128,6 +130,17 @@ export async function openQuietSettings(): Promise<void> {
     /* a phone without that page */
   }
 }
+
+/** iPhone and iPad: its version, known once the app has asked. Until then the newest names. */
+let ios = 27;
+export const useAppleSystem = (): number => useSyncExternalStore(subscribe, () => ios, () => 27);
+
+/** Live open, no touch, no other song and nothing playing for this long: nobody is on stage, and calls ring again. */
+export const REST_MS = 3 * 3_600_000;
+
+let onUsed = () => {};
+/** The band starts, counts in, pauses or goes on (StageMode): the song may be the one already open, and nobody touched this phone. */
+export const quietUsed = (): void => onUsed();
 
 /** A start still on its way: not "off" yet. */
 let starting = 0;
@@ -152,15 +165,29 @@ async function live(on: boolean): Promise<void> {
 /**
  * Follows Live and sound for as long as the app runs (AuthenticatedApp): the device's Do Not Disturb on
  * Android, the audio preference on iPhone and iPad. A page that starts without Live first gives back what
- * an earlier one left on. Returns the way to end it, which gives everything back.
+ * an earlier one left on. A device left on Live for hours (REST_MS) is not kept quiet until its battery
+ * is flat: the next touch or song brings the quiet back. Returns the way to end it, which gives everything back.
  */
 export function startQuietLive(): () => void {
   let onStage = false;
   let sound = false;
   let audio = false;
+  let open = onStageNow();
+  let usedAt = performance.now();
+  const used = () => {
+    usedAt = performance.now();
+    setLiveRests(false);
+  };
+  const cameBack = () => {
+    if (document.visibilityState === 'visible') used();
+  };
   const follow = () => {
-    const now = onStageNow();
     const s = soundNow();
+    if (s || s !== sound || open !== onStageNow()) {
+      open = onStageNow();
+      used();
+    }
+    const now = open && !liveRests();
     if (now !== onStage) {
       onStage = now;
       void live(now);
@@ -177,7 +204,21 @@ export function startQuietLive(): () => void {
   if (!onStageNow()) void live(false);
   follow();
   const off = onQuietChange(follow);
+  const offSong = onStageSong(used);
+  onUsed = used;
+  const TOUCHES = ['pointerdown', 'keydown', 'wheel'];
+  TOUCHES.forEach((e) => document.addEventListener(e, used, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', cameBack);
+  const look = setInterval(() => {
+    if (!open || soundNow()) usedAt = performance.now();
+    else if (performance.now() - usedAt >= REST_MS) setLiveRests(true);
+  }, 60_000);
   let gone = false;
+  void appleSystem().then((v) => {
+    if (gone || v === null || v === ios) return;
+    ios = v;
+    tell();
+  });
   const handles: PluginListenerHandle[] = [];
   const keep = (h: PluginListenerHandle) => (gone ? void h.remove() : void handles.push(h));
   if (hasPlugin()) {
@@ -201,6 +242,12 @@ export function startQuietLive(): () => void {
   return () => {
     gone = true;
     off();
+    offSong();
+    if (onUsed === used) onUsed = () => {};
+    TOUCHES.forEach((e) => document.removeEventListener(e, used, { capture: true }));
+    document.removeEventListener('visibilitychange', cameBack);
+    clearInterval(look);
+    setLiveRests(false);
     handles.splice(0).forEach((h) => void h.remove());
     if (onStage) void live(false);
     if (audio) void setQuietAudio(false);
@@ -270,7 +317,7 @@ export type QuietRow = 'ask' | 'off' | 'own' | 'quiet' | null;
  * `mixer`: this device is the stage manager's and plays into a mixer; the row closed for good comes back for it.
  */
 export function quietRow({ mixer, started }: { mixer: boolean; started: boolean }): QuietRow {
-  if (started || startedNow || closedNow) return null;
+  if (started || startedNow || closedNow || liveRests()) return null;
   const known = quietKnown();
   const memory = readRow();
   if (known === 'yes') return memory === 'closed' && !mixer ? null : 'quiet';
@@ -302,6 +349,8 @@ export function takeArrived(): { count: number; chats: boolean } {
 /** Test hook. */
 export function __resetQuietLive(): void {
   native = null;
+  ios = 27;
+  setLiveRests(false);
   starting = 0;
   wantQuiet = false;
   closedNow = false;
