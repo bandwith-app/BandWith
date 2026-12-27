@@ -80,7 +80,7 @@ export const plansTexts: AreaText['articles'] = [
         items: [
           "O nome da banda, o plano (**Free**, **Pro** ou **Bandleader**) e uma linha sobre ele: os dias que faltam de um teste, até quando dura um plano oferecido pela BandWith, ou quem paga.",
           "Para os admins, **O que sua banda usa**: **Eventos com clientes este mês**, **Admins** e **Armazenamento**, cada um com um medidor. O medidor fica vermelho quando a banda passa do número.",
-          "Quando a banda pode testar o Pro: **Experimente o Pro grátis por … dias** ([[pro-trial]]).",
+          "Quando a banda pode testar o Pro: **Testar o Pro grátis por … dias** ([[pro-trial]]).",
           "Quando dá para escolher um plano aqui: **Escolher Pro para esta banda** e, para um admin de duas ou mais bandas, **Escolher Bandleader** ([[choose-a-plan]]).",
           "Para um admin de duas ou mais bandas: o cartão **Bandleader** ([[bandleader-plan]]).",
           "Para uma banda fundadora: o cartão **Banda fundadora** ([[founding-band]]).",
@@ -145,7 +145,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Abra **Banda › Plano**.",
-          "Em **Experimente o Pro grátis por … dias**, toque em **Testar o Pro**. A banda passa para o Pro na hora.",
+          "Em **Testar o Pro grátis por … dias**, toque em **Testar o Pro**. A banda passa para o Pro na hora.",
         ],
       },
       { type: "p", text: "Um painel de limite também oferece o teste: toque ali em **Testar o Pro**." },

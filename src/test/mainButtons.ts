@@ -33,7 +33,7 @@ const attr = (tag: string, name: string): string => {
 /** The keys of the t() calls in a piece of code. Icons' and badges' own texts are not in it. */
 export const keysIn = (code: string): string[] =>
   [...code.matchAll(/\btr?\(\s*(?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")(?:\s*,\s*\{([^}]*)\})?/g)].map((m) => {
-    const context = m[3]?.match(/context: '(\w+)'/)?.[1];
+    const context = m[3]?.match(/context: '([^']+)'/)?.[1];
     return (m[1] ?? m[2]).replace(/\\(.)/g, '$1') + (context ? `|${context}` : '');
   });
 
@@ -75,4 +75,18 @@ export function handedLabels(source: string): MainButton[] {
     // Only a page that draws them with BottomAction: elsewhere `words` are a song's.
     ...(!source.includes('<BottomAction') ? [] : [...source.matchAll(/\bwords: ((?:[^,{]|\{[^}]*\})+),/g)]).map((m) => ({ line: at(m.index), labels: keysIn(m[1]) })),
   ];
+}
+
+/** What a button shows and what it says to a screen reader (`spoken`): the keys of both, as they can be paired. */
+export function spokenPairs(source: string): { line: number; seen: string[]; spoken: string[] }[] {
+  return [...source.matchAll(/<(PillButton|BottomAction)\b(?=\s)/g)].flatMap((m) => {
+    const from = m.index + m[0].length;
+    const end = tagEnd(source, from);
+    const tag = source.slice(from, end);
+    const says = attr(tag, 'spoken');
+    if (!says) return [];
+    const shows = m[1] === 'BottomAction' ? attr(tag, 'words') : source.slice(end + 1, source.indexOf('</PillButton>', end));
+    const keys = (code: string) => [...new Set([...keysIn(code), ...keysNamed(source, code)])];
+    return [{ line: source.slice(0, m.index).split('\n').length, seen: keys(shows), spoken: keys(says) }];
+  });
 }

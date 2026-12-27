@@ -1439,7 +1439,7 @@ const gigs: AreaText = {
           title: "O que a banda vê",
           items: [
             "Cada músico da formação recebe um só convite para todas as noites, só com o próprio cachê.",
-            "Responde uma vez: **Estou em todas as noites**, ou **Algumas noites não posso** para marcar as que não pode. Nessas noites os admins veem como encontrar um substituto, como em qualquer show ([[find-a-deputy]]).",
+            "Responde uma vez: **Estou dentro em todas as noites**, ou **Algumas noites não posso** para marcar as que não pode. Nessas noites os admins veem como encontrar um substituto, como em qualquer show ([[find-a-deputy]]).",
             "A lista do calendário mostra a residência como um só cartão: “Residência”, os dias (sex e sáb) com o ícone de repetição, a próxima noite e as duas seguintes. O Início mostra só a próxima noite. Uma noite que precisa de atenção (alguém fora, ainda sem substituto) aparece à parte. Cada noite tem o ícone de repetição no calendário.",
           ],
         },
