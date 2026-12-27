@@ -2122,6 +2122,17 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub) : null, saidNo ? t("You can't make it") : null].filter(Boolean).join(' · ');
                           const meta = [ev.location?.split(',')[0] || ev.clientName, ev.time ? formatEventTime(ev.time) : null].filter(Boolean).join(' · ');
                           const value = feeTextOf(ev);
+                          // An amount goes under words with no room; the arrow alone stays beside them.
+                          const words = (
+                            <>
+                            <span className="flex items-center gap-1.5 min-w-0 bw-label-xs">
+                              {bandMarkOf(ev) && <BandDot color={bandMarkOf(ev)!.color} />}
+                              <MetaLine wholeWords className="text-muted-foreground" text={bandMarkOf(ev) ? `${bandMarkOf(ev)!.name} · ${over}` : over} />
+                            </span>
+                            <span data-name="" className="bw-h3 [overflow-wrap:break-word]">{ev.title}</span>
+                            {meta && <MetaLine wholeWords className="bw-body-sm text-muted-foreground" text={meta} />}
+                            </>
+                          );
                           return (
                             <li key={String(ev.id || ev.eventId)}>
                               <button
@@ -2145,14 +2156,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                   <span className="bw-num">{valid ? String(d!.getDate()).padStart(2, '0') : '–'}</span>
                                   <span className="bw-label-xs">{valid ? dateName(d!, { month: 'short' }) : t('TBD')}</span>
                                 </span>
-                                <WordsBeside as="span" lead={68} className="flex flex-col gap-1">
-                                  <span className="flex items-center gap-1.5 min-w-0 bw-label-xs">
-                                    {bandMarkOf(ev) && <BandDot color={bandMarkOf(ev)!.color} />}
-                                    <MetaLine wholeWords className="text-muted-foreground" text={bandMarkOf(ev) ? `${bandMarkOf(ev)!.name} · ${over}` : over} />
-                                  </span>
-                                  <span data-name="" className="bw-h3 [overflow-wrap:break-word]">{ev.title}</span>
-                                  {meta && <MetaLine wholeWords className="bw-body-sm text-muted-foreground" text={meta} />}
-                                </WordsBeside>
+                                {value ? <WordsBeside as="span" lead={68} className="flex flex-col gap-1">{words}</WordsBeside> : <span className="flex-1 min-w-0 flex flex-col gap-1">{words}</span>}
                                 {value ? (
                                   <span className={value.quiet ? 'bw-label-sm shrink-0 ml-auto text-muted-foreground' : 'bw-label-md shrink-0 ml-auto'}>{value.text}</span>
                                 ) : (
