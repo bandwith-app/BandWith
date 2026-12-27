@@ -172,7 +172,7 @@ describe('local e2e 12-21', () => {
     const fronts = app.slice(app.indexOf('closeFrontsRef.current = (sheet) => {'), app.indexOf('emitNavigate(nav.lit);'));
     for (const close of ['closeToPractise', 'closeBandFiles', 'closeLyricsToLeave', 'closeChordEditor', 'closeSuggestChange']) expect(fronts).toContain(`${close}();`);
     // They hold typed text (chords): a quote opened from Home or from its toast asks about it first.
-    const quoteOpens = [...app.matchAll(/(.{0,32})closeLayersFor\("card"\); setQuoteFocus\((?:quoteId|savedQuoteId)\)/g)].map((m) => m[1]);
+    const quoteOpens = [...app.matchAll(/(.{0,32})closeLayersFor\("card"\); setQuoteFocus\((?:quoteId(?:, turn)?|savedQuoteId)\)/g)].map((m) => m[1]);
     // The third, "Ask the client about the change" on a contract, has the contract's own form in front: that one asks
     // (leaveForm) before it says where to go, and asking here too would be the same question twice.
     const [fromContract, others] = [quoteOpens.filter((x) => x.includes('closeContracts(); ')), quoteOpens.filter((x) => !x.includes('closeContracts(); '))];
