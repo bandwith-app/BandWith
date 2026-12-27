@@ -721,7 +721,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Envíalo al local",
           items: [
-            "Toca **COMPARTIR** (en una tablet, **COMPARTIR ENLACE CON EL LOCAL**), o **Compartir enlace del rider**, y envíalo como siempre. Un escenario que aún es una sugerencia se guarda antes (**Escenario guardado. Enlace compartido**), así el local ve el plano y los canales que ves tú.",
+            "Toca **COMPARTIR** (en una tablet, **Compartir enlace**), o **Compartir enlace del rider**, y envíalo como siempre. Un escenario que aún es una sugerencia se guarda antes (**Escenario guardado. Enlace compartido**), así el local ve el plano y los canales que ves tú.",
             "O toca **PDF** / **Compartir PDF del rider** para tener un archivo. Su primera página es el tech pack ([[tech-pack-and-day-of-show]]).",
             "Para la mesa del técnico de sonido, toca **CSV** debajo de **Lista de canales**.",
             "El rider muestra **ENVIADO** con la fecha (en una tablet, **ENVIADO AL LOCAL {date}**). La preparación pasa a **Rider v{version} · enviado al local**. Compartir el PDF también cuenta como envío; guardarlo en el teléfono, no.",

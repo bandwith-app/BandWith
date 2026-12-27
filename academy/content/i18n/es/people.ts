@@ -678,7 +678,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Añade, edita y elimina cualquier elemento, el de la banda y el equipo personal de los miembros, y gestiona los kits." },
-            { role: "member", text: "Ve todo el equipo y los kits de la banda. Añade su propio equipo con **Añadir mi equipo** y solo cambia o elimina ese." },
+            { role: "member", text: "Ve todo el equipo y los kits de la banda. Añade su propio equipo con **Añadir equipo** y solo cambia o elimina ese." },
           ],
         },
         { type: "p", text: "En la página **Banda**, la fila **Equipo** dice cómo está todo: «{count} en reparación», «Faltan {count}» o «Todo en orden»." },
@@ -686,7 +686,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo** (**Añadir mi equipo** para los miembros), o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
+            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo**, o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
             { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y el botón principal al lado, y luego las pestañas **Próximo concierto**, **Artículos** y **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre en la página derecha." },
           ],
         },
@@ -704,7 +704,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "En **Equipo**, toca **Añadir equipo** (admins) o **Añadir mi equipo** (miembros).",
+            "En **Equipo**, toca **Añadir equipo**.",
             "En **¿Qué es?**, escribe el nombre y pulsa Intro, o toca **Añadir**. El campo queda listo enseguida para el siguiente.",
             "¿Más de uno? Escribe cuántos después del nombre, por ejemplo «Shure SM58 x4». Una línea debajo del campo dice cómo se ha leído, y **Dejar como está** lo deja como estaba.",
             "¿Ya tienes una lista? Pégala, un elemento por línea. Revisa las líneas, quita lo que no quieras y toca **Añadir**.",
@@ -912,7 +912,7 @@ const people: AreaText = {
     { q: "¿Un sustituto necesita la app?", a: "No. El enlace de la solicitud abre una página web donde responde con un toque. Con la app recibe notificaciones y ve todas sus solicitudes en Conciertos como sustituto. Sin la app, BandWith le envía un email cuando cambian la fecha, los horarios o el lugar o se cancela el concierto, y el día antes si dijo que sí." },
     { q: "¿Un sustituto puede ver el precio del concierto o el cliente?", a: "No. Un sustituto solo ve la logística, su papel y el caché que se le ofrece. La dirección aparece después de que diga que sí." },
     { q: "La persona equivocada ha abierto el enlace de un sustituto. ¿Qué hago?", a: "Abre el sustituto en Miembros, toca Desvincular cuenta y confirma (si el sustituto no tiene cuenta, Revocar enlaces enviados). Todos los enlaces antiguos dejan de funcionar; envía la próxima solicitud por mensaje.", roles: ["admin"] },
-    { q: "¿Los miembros pueden añadir equipo?", a: "Sí, su propio equipo personal con Añadir mi equipo. Solo pueden cambiar o eliminar ese. El equipo de la banda lo gestionan los admins.", roles: ["member"] },
+    { q: "¿Los miembros pueden añadir equipo?", a: "Sí, su propio equipo personal con Añadir equipo. Solo pueden cambiar o eliminar ese. El equipo de la banda lo gestionan los admins.", roles: ["member"] },
     { q: "¿Los miembros ven a los sustitutos?", a: "No. La lista de sustitutos y las solicitudes son solo para admins." },
     { q: "¿Dónde cambio el logo de la banda?", a: "En la página Banda, toca Datos de la banda y luego Logo de la banda. También sale en los PDF de tus presupuestos.", roles: ["admin"] },
     { q: "¿Dónde fijo el caché habitual de un miembro?", a: "En **Miembros**, toca la persona y luego **En la banda**: **Caché habitual** y **Guardar**. Se usa para los conciertos nuevos.", roles: ["admin"] },

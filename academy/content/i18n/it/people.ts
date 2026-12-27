@@ -683,7 +683,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Aggiunge, modifica ed elimina qualsiasi oggetto, della band o personale dei membri, e gestisce i kit." },
-            { role: "member", text: "Vede tutta l’attrezzatura e i kit della band. Aggiunge la propria attrezzatura con **Aggiungi la mia attrezzatura** e cambia o elimina solo quella." },
+            { role: "member", text: "Vede tutta l’attrezzatura e i kit della band. Aggiunge la propria attrezzatura con **Aggiungi attrezzatura** e cambia o elimina solo quella." },
           ],
         },
         { type: "p", text: "Nella pagina **Band**, la riga **Attrezzatura** dice com’è la situazione: “{count} in riparazione”, “{count} mancanti” o “Tutto in ordine”." },
@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Prossimo gig**, **Oggetti** e **Kit** sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: **Aggiungi attrezzatura** (**Aggiungi la mia attrezzatura** per i membri), oppure **Nuovo kit** in **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all’elenco; in verticale scorre sopra l’elenco da destra." },
+            { devices: ["tablet"], text: "**Prossimo gig**, **Oggetti** e **Kit** sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: **Aggiungi attrezzatura**, oppure **Nuovo kit** in **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all’elenco; in verticale scorre sopra l’elenco da destra." },
             { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede **Prossimo gig**, **Oggetti** e **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra." },
           ],
         },
@@ -709,7 +709,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "In **Attrezzatura**, tocca **Aggiungi attrezzatura** (admin) o **Aggiungi la mia attrezzatura** (membri).",
+            "In **Attrezzatura**, tocca **Aggiungi attrezzatura**.",
             "Sotto **Che cos’è?**, scrivi il nome e premi Invio, oppure tocca **Aggiungi**. Il campo è subito pronto per l’oggetto successivo.",
             "Più di uno? Scrivi quanti sono dopo il nome, per esempio “Shure SM58 x4”. Una riga sotto il campo dice come è stato letto, e **Tieni come scritto** lo rimette com’era.",
             "Hai già un elenco? Incollalo, un oggetto per riga. Controlla le righe, togli quello che non vuoi, poi tocca **Aggiungi**.",
@@ -919,7 +919,7 @@ const people: AreaText = {
     { q: "Un sostituto ha bisogno dell’app?", a: "No. Il link della richiesta apre una pagina web dove risponde con un tocco. Con l’app riceve le notifiche e vede tutte le sue richieste in Gig da sostituto. Senza app, BandWith gli manda un’email quando cambiano data, orari o locale o il gig viene annullato, e il giorno prima se ha detto sì." },
     { q: "Un sostituto può vedere il prezzo del gig o il cliente?", a: "No. Un sostituto vede solo la logistica, il suo ruolo e il compenso che gli viene offerto. L’indirizzo compare dopo che ha detto sì." },
     { q: "Il link da sostituto l’ha aperto la persona sbagliata. Cosa faccio?", a: "Apri il sostituto in Membri, tocca Scollega account e conferma (per un sostituto senza account, Revoca link inviati). Tutti i vecchi link smettono di funzionare; manda la prossima richiesta via messaggio.", roles: ["admin"] },
-    { q: "I membri possono aggiungere attrezzatura?", a: "Sì, la propria attrezzatura personale con Aggiungi la mia attrezzatura. Possono cambiare o eliminare solo quella. L’attrezzatura della band la gestiscono gli admin.", roles: ["member"] },
+    { q: "I membri possono aggiungere attrezzatura?", a: "Sì, la propria attrezzatura personale con Aggiungi attrezzatura. Possono cambiare o eliminare solo quella. L’attrezzatura della band la gestiscono gli admin.", roles: ["member"] },
     { q: "I membri vedono i sostituti?", a: "No. L’elenco dei sostituti e le richieste sono riservati agli admin." },
     { q: "Dove cambio il logo della band?", a: "Nella pagina Band, tocca Dati della band, poi Logo della band. Finisce anche sui PDF dei preventivi.", roles: ["admin"] },
     { q: "Dove imposto il compenso abituale di un membro?", a: "In **Membri**, tocca la persona, poi **Nella band**: **Compenso abituale** e **Salva**. Viene usato per i nuovi gig.", roles: ["admin"] },
