@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { classifySwipe, EDGE_PX, isUnder, lockDirection, pedalStep, pedalTargetFree, sheetOverLive, sidewaysRoom, startUndo, undoLive, UNDO_MS, type SwipeInput } from './swipeNav';
+import { classifySwipe, EDGE_PX, isUnder, lockDirection, pedalStep, pedalTargetFree, restPedals, sheetOverLive, sidewaysRoom, startUndo, undoLive, UNDO_MS, type SwipeInput } from './swipeNav';
 
 const swipe = (over: Partial<SwipeInput>): SwipeInput => ({ x0: 200, y0: 300, x1: 100, y1: 300, ms: 250, width: 400, ...over });
 
@@ -111,13 +111,49 @@ describe('what is over Live', () => {
     rects.mockImplementation(function (this: Element) { return (this === sheet ? [] : [{}]) as unknown as DOMRectList; });
     expect(sheetOverLive()).toBe(false);
   });
-  it('a screen covered by another isn’t the one seen; a message over it hides nothing', () => {
+  /** Layers from the bottom up, each over the whole screen or a part of it, as the browser sees them. */
+  const drawn = (...layers: [html: string, box?: [number, number, number, number]][]) => {
+    const els = layers.map(([html]) => dialog(html));
+    const boxOf = (el: Element) => layers[els.findIndex((x) => x.contains(el))]?.[1] ?? [0, 0, window.innerWidth, window.innerHeight];
     vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
-    const under = dialog('<div aria-modal="true" data-bw-stage><i></i></div>');
-    const over = dialog('<div aria-modal="true" data-regia-full><i></i></div>');
-    const toast = dialog('<p>Saved</p>');
-    document.elementsFromPoint = () => [toast, over.firstElementChild!, over, under.firstElementChild!, under];
-    expect([isUnder(under.firstElementChild!), isUnder(over.firstElementChild!)]).toEqual([true, false]);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+      const [x, y, w, h] = boxOf(this);
+      return { left: x, top: y, right: x + w, bottom: y + h, width: w, height: h } as DOMRect;
+    });
+    document.elementsFromPoint = (x, y) => [...els].reverse().filter((e) => { const [l, t, w, h] = boxOf(e); return x >= l && x <= l + w && y >= t && y <= t + h; }).flatMap((e) => (e.firstElementChild ? [e.firstElementChild, e] : [e]));
+    return els.map((e) => isUnder(e.firstElementChild ?? e));
+  };
+  const FIXED = 'style="position:fixed"';
+  const STAGE = `<div ${FIXED} aria-modal="true" data-bw-stage><i></i></div>`;
+  it('a screen covered by another isn’t the one seen; a message over it hides nothing', () => {
+    expect(drawn([STAGE], [`<div ${FIXED} aria-modal="true" data-regia-full><i></i></div>`], ['<p>Saved</p>', [100, 100, 200, 40]]).slice(0, 2)).toEqual([true, false]);
+  });
+  it('Laptop pose: the two halves say they are no dialog, and are what is read all the same', () => {
+    expect(drawn([STAGE], [`<div ${FIXED} class="bw-fold-split"><i></i></div>`])).toEqual([true, false]);
+  });
+  it('a sheet over the lower half keeps the pedal, wherever it came from', () => {
+    const { innerWidth: w, innerHeight: h } = window;
+    expect(drawn([STAGE], [`<div ${FIXED} class="bw-fold-split"><i></i></div>`], [`<div ${FIXED} aria-modal="true"><i></i></div>`, [0, h / 2, w, h / 2]])).toEqual([true, true, false]);
+  });
+  it('a pedal that rests reaches nobody; a field and a button’s Space keep their keys', () => {
+    const got = vi.fn();
+    window.addEventListener('keydown', got);
+    const send = (key: string, on: Element = document.body) => {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+      on.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    const [a, b] = [restPedals(), restPedals()];
+    expect([send('PageDown'), send('ArrowLeft'), send(' ')]).toEqual([true, true, true]);
+    expect(got).not.toHaveBeenCalled();
+    expect([send('ArrowLeft', dialog('<input>')), send(' ', dialog('<button></button>')), send('Escape')]).toEqual([false, false, false]);
+    a();
+    a();
+    expect(send('PageDown')).toBe(true);
+    b();
+    expect(send('PageDown')).toBe(false);
+    expect(got).toHaveBeenCalledTimes(4);
+    window.removeEventListener('keydown', got);
   });
 });
 

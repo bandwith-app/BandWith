@@ -6,6 +6,7 @@ import { flushOutbox, readOutbox, type OutboxApi } from '@/lib/rehearsalNotesOut
 import { liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { sessionUserId } from '@/lib/sessionUser';
+import { keepMyNotes } from '@/lib/offline/myNotesKept';
 import { marksBehind, readMyMarks } from '@/lib/songPage/myMarks';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
@@ -152,11 +153,14 @@ export function useLiveOutboxFlush(userId?: string | null) {
       if (again !== null) held = window.setTimeout(() => void go(), again);
       await handOver(userId);
       if (gone || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
-      if (waitingOps(userId).length) void flushLiveOutbox(userId, liveOutboxApi);
+      if (waitingOps(userId).length) void flushLiveOutbox(userId, liveOutboxApi)?.then((r) => r?.sent && void keepMyNotes());
       if (readOutbox(userId).length) void flushOutbox(userId, ownedRehearsalApi(userId));
     };
-    // My pencil marks, all of them: written on another device, or read here before the signal goes.
-    const read = () => void readMyMarks();
+    // My pencil marks and my notes, all of them: written on another device, or read here before the signal goes.
+    const read = () => {
+      void readMyMarks();
+      void keepMyNotes();
+    };
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
       void go();

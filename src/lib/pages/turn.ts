@@ -1,11 +1,10 @@
 import { useEffect, type RefObject } from 'react';
-import { isUnder, pedalStep, pedalTargetFree } from '@/lib/swipeNav';
+import { isUnder, OWN_ARROWS, pedalStep, pedalTargetFree } from '@/lib/swipeNav';
 
 /** At most this much of what is seen goes by at a turn: the last lines are still there, at the top. */
 const TURN = 0.9;
 /** A page that starts no nearer than this is where the turn stops: a whole page, from its top. */
 const NEAR = 0.45;
-const OWN_ARROWS = '[role="tablist"],[role="slider"],[role="menu"],[role="listbox"],[role="radiogroup"]';
 
 /**
  * Where a turn goes, `null` when there is nothing more that way. Nothing is ever jumped over.
@@ -35,9 +34,8 @@ export function usePageTurns(root: RefObject<HTMLElement | null>, shown: boolean
       if (on?.closest(OWN_ARROWS) || (!pedalTargetFree(on) && (/^(INPUT|TEXTAREA|SELECT)$/.test(on!.tagName) || (on as HTMLElement).isContentEditable || !on!.closest('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')?.contains(el)))) return;
       if (!el.getClientRects().length || el.querySelector('[data-place][data-follow-now],[data-place][data-count-first]')) return;
       // Only the pages the person sees: the ones of a screen still open under it, or under a sheet, stay.
-      if (isUnder(el)) return;
       const s = scrollerOf(el);
-      if (!s) return;
+      if (!s || isUnder(el, s)) return;
       const zero = s.getBoundingClientRect().top - s.scrollTop;
       const tops = [...el.querySelectorAll('[data-page-box]')].map((p) => p.getBoundingClientRect().top - zero);
       const to = turnTo(tops, s.scrollTop, s.clientHeight, s.scrollHeight - s.clientHeight, d);

@@ -4,7 +4,7 @@
  * are swipeNav.ts's; this only listens.
  */
 import { useEffect, useRef, type RefObject } from 'react';
-import { classifySwipe, pedalStep, pedalTargetFree, sheetOverLive, sidewaysRoom, type Step } from '@/lib/swipeNav';
+import { classifySwipe, pedalStep, pedalTargetFree, restPedals, sheetOverLive, sidewaysRoom, type Step } from '@/lib/swipeNav';
 
 /** A finger that starts on one of these is for it (a chord to tap is part of the song). */
 const CONTROL = 'button:not([data-chord]):not([data-chord] *), a[href], input, select, textarea, [contenteditable="true"], [role="button"]:not([data-chord]), [role="slider"], [role="switch"], [role="tab"]';
@@ -77,4 +77,9 @@ export function usePedals(enabled: boolean, onStep: (step: Step) => void) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [enabled]);
+}
+
+/** While `on`, no pedal moves anything, on any screen (the count-in, picking a line for a note). */
+export function usePedalsRest(on: boolean) {
+  useEffect(() => (on ? restPedals() : undefined), [on]);
 }
