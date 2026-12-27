@@ -1,5 +1,7 @@
 import React from 'react';
 import { Check, ChevronDown } from '@/app/components/icons';
+import { useMediaQuery } from '@/app/hooks/useMediaQuery';
+import { useLargeText } from '@/lib/textScale';
 import { watchSize } from '@/lib/watchSize';
 import { cn } from '@/app/components/ui/utils';
 
@@ -42,12 +44,12 @@ export interface SegmentedTabsProps<V extends string> {
 }
 
 /**
- * A tab out of the row's end isn't seen, and a mouse can't push the row aside: where the words don't fit, they
- * stand closer, then without their counts, then (larger text) on two lines.
+ * A tab out of the row's end isn't seen: where the words don't fit, they stand closer, then without their counts,
+ * then (`lines`: a mouse, which can't push the row aside, or larger text) on two lines. A finger pushes it: one row.
  */
-const fitIn = (row: HTMLElement) => {
+const fitIn = (row: HTMLElement, lines: boolean) => {
   row.removeAttribute('data-tight');
-  for (const step of ['close', 'words', 'wrap']) {
+  for (const step of lines ? ['close', 'words', 'wrap'] : ['close', 'words']) {
     if (row.scrollWidth <= row.clientWidth) return;
     row.setAttribute('data-tight', step);
   }
@@ -74,6 +76,9 @@ export function SegmentedTabs<V extends string>({
   };
   const chips = variant === 'chips';
   const fit = variant === 'fit';
+  const mouse = useMediaQuery('(hover: hover) and (pointer: fine)');
+  const large = useLargeText();
+  const lines = mouse || large;
   // A row that scrolls: the one selected is in sight, however it was picked.
   const row = React.useRef<HTMLDivElement | null>(null);
   const at = chips || fit ? tabs.findIndex((x) => x.value === value) : -1;
@@ -90,10 +95,10 @@ export function SegmentedTabs<V extends string>({
     };
     // Also after the row or the word itself changes size (larger text, a longer language).
     return watchSize([r, el], () => {
-      if (fit) fitIn(r);
+      if (fit) fitIn(r, lines);
       show();
     });
-  }, [at, fit, tabs.length]);
+  }, [at, fit, lines, tabs.length]);
   const named = tabs.some((x) => x.name);
   // With counts the words differ in length: each has the room it needs ("Items · 16" was cut at 390 px).
   const counted = tabs.some((x) => x.count != null);
