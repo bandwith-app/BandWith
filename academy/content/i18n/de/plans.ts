@@ -60,7 +60,7 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "plan-screen",
     title: "Den Tarif deiner Band ansehen",
-    summary: "Die Tarifkarte oben im Menü zeigt Admins den Tarif der Band; tippe darauf, um zu sehen, was die Band nutzt und was du als Nächstes tun kannst. Mitglieder sehen ihn als eine Zeile.",
+    summary: "Die Tarifkarte auf der Seite Band zeigt Admins den Tarif der Band; tippe darauf, um zu sehen, was die Band nutzt und was du als Nächstes tun kannst. Mitglieder sehen ihn als eine Zeile.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["tarif", "plan", "einstellungen", "nutzung", "anzeige", "speicher belegt", "kundenevents", "admins", "abo"],
@@ -69,7 +69,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Öffne das Menü (den letzten Tab). Admins sehen die dunkle Karte **Der Tarif deiner Band** direkt unter dem Profil, mit dem Tarif der Band, in der sie sind. Mitglieder sehen stattdessen eine Zeile unter **Einstellungen**: den Tarif der Band und dass der Admin ihn verwaltet.",
+          "Öffne **Band** (den letzten Tab). Admins sehen die dunkle Karte **Der Tarif deiner Band** nach ihren eigenen Sachen, mit dem Tarif der Band, in der sie sind. Mitglieder sehen stattdessen eine Zeile nach ihren eigenen Sachen: den Tarif der Band und dass der Admin ihn verwaltet.",
           "Tippe auf die Karte. Für einen Admin einer Free-Band zeigt sie **Zu Pro wechseln**.",
         ],
       },
@@ -117,7 +117,7 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           ["Kundenevents diesen Monat", "**Kein Platz für ein neues Kundenevent in diesem Monat**. Das Angebot oder der Vertrag bleibt als Entwurf. Überarbeitungen, erneutes Senden und die späteren Dokumente desselben Gigs zählen nie noch einmal."],
           ["Speicher", "**Der Speicher der Band ist voll**. Dateien, die schon da sind, bleiben lesbar, abspielbar und herunterladbar; ein neuer Upload wartet, bis Platz ist."],
-          ["Admins", "**Kein Platz für einen weiteren Admin**. Unter **Bandmitglieder** ist **Zum Admin machen** ausgegraut, mit der Zahl der Admins, für die der Tarif Platz hat."],
+          ["Admins", "**Kein Platz für einen weiteren Admin**. Unter **Mitglieder** ist **Zum Admin machen** ausgegraut, mit der Zahl der Admins, für die der Tarif Platz hat."],
           ["Free-Bands, die du leitest", "Eine Free-Band pro Konto. Um eine weitere Band zu leiten, stell eine deiner Bands auf Pro um oder lass jemand anderen sie gründen und dich einladen."],
           ["Verlauf in den Diagrammen", "**Statistiken** zeigt die letzten Tage, die der Tarif enthält, mit einer Zeile, die das sagt. Exporte und die Geldübersicht werden nie gekürzt."],
         ],
@@ -144,7 +144,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Öffne **Einstellungen & Konto › Tarif**.",
+          "Öffne **Band › Tarif**.",
           "Tippe unter **Pro … Tage kostenlos testen** auf **Testphase starten**. Die Band ist sofort auf Pro.",
         ],
       },
@@ -172,7 +172,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Öffne **Einstellungen & Konto › Tarif** in der Band, die den Tarif braucht.",
+          "Öffne **Band › Tarif** in der Band, die den Tarif braucht.",
           "Tippe unter **Pro für diese Band wählen** (oder **Bandleader wählen**) auf den Monats- oder den Jahres-Button. Jeder zeigt seinen Preis; im Web sagt der Jahres-Button auch, wie viel du sparst. Eventuelle Steuern siehst du vor dem Bezahlen. Solange der Preis lädt, steht auf den Buttons **Monatlich** und **Jährlich**.",
           "Bezahle in dem Fenster, das sich öffnet. Der Preis und eventuelle Steuern stehen dort, bevor du zahlst.",
           "Zurück in der App ändert sich der Tarif nach wenigen Augenblicken.",
@@ -183,7 +183,6 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           { devices: ["web"], text: "Die Zahlung läuft über einen sicheren Checkout im Browser. Belege kommen per E-Mail." },
           { devices: ["phone", "tablet"], text: "Die Zahlung läuft über dein Konto im App Store oder bei Google Play. Unter den Buttons: wann sich der Tarif verlängert, **Nutzungsbedingungen**, **Datenschutzerklärung** und **Käufe wiederherstellen** (für einen Tarif, der auf einem anderen Gerät mit demselben Store-Konto gekauft wurde)." },
-          { devices: ["android"], text: "Die von bandwith.fun installierte App hat keinen Store: **Tarife im Web ansehen** öffnet die Tarife im Browser." },
         ],
       },
       {

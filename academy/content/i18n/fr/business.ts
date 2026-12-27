@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Proposition et conditions",
           items: [
             "Sous **Plus d’outils**, ouvre **Conditions et options** (**Validité** s’y trouve aussi).",
-            "Active **Comparaison d’options** pour proposer jusqu’à quatre formations ou formules côte à côte. L’app remplit les options A, B et C d’après tes formules ; chaque carte montre le prix final et combien elle coûte de plus ou de moins que A. Change pour chacune le nom, les **Musiciens**, la **Remise**, le **Cachet brut** et **Formation / instruments**, touche la carte en pointillés **Ajouter une option** pour en ajouter une, ou retires-en une. Sous les cartes, **Ce que voit le client** montre le tableau comparatif de la page de synthèse du PDF. Sur la page du client, les options sont des cartes : le client en choisit une et l’accepte dans la même étape. Le devis devient cette option (totaux, formation, TVA), le client reçoit le devis définitif par e-mail et toi une notification. La page de synthèse du PDF lui rappelle de choisir sur la page du devis. Le **Cachet brut** d’une option ne peut pas être inférieur aux extras du devis (déplacement, production et lignes ajoutées), que chaque option inclut : la carte indique **Au moins** ce montant, et le devis ne s’enregistre pas tant que tu ne l’augmentes pas. Les options créées par l’app suivent le devis : si tu changes la formation ou le prix, elles sont recalculées. Si tu ne saisis que le nom d’une option ou les mots de la formation, son prix continue de suivre le devis ; une option dont tu changes toi-même le **Cachet brut**, les **Musiciens** ou la **Remise** reste telle que tu l’as saisie et indique **Saisi par toi**.",
+            "Active **Comparaison d’options** pour proposer jusqu’à quatre formations ou formules côte à côte. L’app remplit les options A, B et C d’après tes formules ; chaque carte montre le prix final et combien elle coûte de plus ou de moins que A. Change pour chacune le nom, les **Musiciens**, la **Remise**, le **Cachet brut** et **Formation / instruments**, touche la carte en pointillés **Ajouter l’option …** pour en ajouter une, ou retires-en une. Sous les cartes, **Ce que voit le client** montre le tableau comparatif de la page de synthèse du PDF. Sur la page du client, les options sont des cartes : le client en choisit une et l’accepte dans la même étape. Le devis devient cette option (totaux, formation, TVA), le client reçoit le devis définitif par e-mail et toi une notification. La page de synthèse du PDF lui rappelle de choisir sur la page du devis. Le **Cachet brut** d’une option ne peut pas être inférieur aux extras du devis (déplacement, production et lignes ajoutées), que chaque option inclut : la carte indique **Au moins** ce montant, et le devis ne s’enregistre pas tant que tu ne l’augmentes pas. Les options créées par l’app suivent le devis : si tu changes la formation ou le prix, elles sont recalculées. Si tu ne saisis que le nom d’une option ou les mots de la formation, son prix continue de suivre le devis ; une option dont tu changes toi-même le **Cachet brut**, les **Musiciens** ou la **Remise** reste telle que tu l’as saisie et indique **Saisi par toi**.",
             "Saisis un **Sous-titre du devis (facultatif)**, affiché sous le titre sur le PDF.",
             "Coche les **Moyens de paiement** acceptés : **Virement**, **Carte bancaire**, **Espèces** ou **PayPal**.",
             "Choisis les **Conditions d’annulation** : **Souple**, **Modérée** ou **Stricte**.",
@@ -140,8 +140,8 @@ const business: AreaText = {
           type: "steps",
           title: "Répondre à une date en option (membres)",
           items: [
-            "Ouvre l’accueil. Dans la liste du haut (À toi), **Concert possible** affiche le jour, l’heure et le lieu : touche la ligne (ou **Répondre**) pour ouvrir la carte **Concert possible – garde la date libre**. Tu reçois aussi une notification et un push ; les toucher ouvre la même carte.",
-            "Touche **Je suis libre** ou **Je ne peux pas**.",
+            "Ouvre l’accueil. Dans la liste du haut (À toi), **Concert possible** affiche le jour, l’heure et le lieu. Touche **Je suis libre** ou **Je ne peux pas** sur place : **Annuler** revient en arrière pendant 10 secondes.",
+            "Toucher les mots ouvre la carte **Concert possible – garde la date libre**, avec les deux mêmes réponses. La notification et le push l’ouvrent aussi.",
             "Tu peux changer ta réponse tant que le concert n’est pas confirmé. La carte est aussi sur ce jour dans ton calendrier.",
           ],
         },
@@ -444,7 +444,7 @@ const business: AreaText = {
             "Sous **Le client a répondu par téléphone ou en personne ?**, touche **Accepté** ou **Refusé**.",
           ],
         },
-        { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert. Chaque étape donne son résultat : « Devis accepté. Le concert est confirmé. » seulement quand c’est le cas ; si le concert n’a pas pu être confirmé (la date a été annulée entre-temps, par exemple), le devis affiche **Concert : Pas encore confirmé** avec **Réessayer**. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ou de refuser. Tu ne reçois pas de notification, puisque c’est toi ; les autres admins reçoivent **Devis accepté** et, une fois le concert confirmé, sa formation reçoit **Concert confirmé** et les autres membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client) : une notification chacun. Tu as touché le mauvais ? Le message propose **Annuler**, et le devis aussi, pendant 10 minutes, tant que tu ne quittes pas les devis. Un devis qui a sa réponse ne se modifie pas : « Pour le modifier, annule ou fais-en une copie. » **Faire une copie** ouvre un nouveau devis avec les mêmes informations." },
+        { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert. Chaque étape donne son résultat : « Devis accepté. Le concert est confirmé. » seulement quand c’est le cas ; si le concert n’a pas pu être confirmé (la date a été annulée entre-temps, par exemple), le devis indique le concert comme **Pas encore confirmé**, avec **Réessayer**. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ou de refuser. Tu ne reçois pas de notification, puisque c’est toi ; les autres admins reçoivent **Devis accepté** et, une fois le concert confirmé, sa formation reçoit **Concert confirmé** et les autres membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client) : une notification chacun. Tu as touché le mauvais ? Le message propose **Annuler**, et le devis aussi, pendant 10 minutes, tant que tu ne quittes pas les devis. Un devis qui a sa réponse ne se modifie pas : « Pour le modifier, annule ou fais-en une copie. » **Faire une copie** ouvre un nouveau devis avec les mêmes informations." },
         { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon** envoyé en dehors de l’appli, touche d’abord **Options**, puis **Marquer comme envoyé** : cela change seulement l’état, n’envoie rien, et **Annuler** dans le message qui suit le remet en brouillon." },
       ],
     },
@@ -502,7 +502,7 @@ const business: AreaText = {
           "Choisis les moyens de paiement : **Virement**, **Carte · lien Stripe** et **Espèces**, avec une note facultative.",
           "Touche **Envoyer par email**, ou envoie-le sur **WhatsApp** ou avec **Copier le lien**. **Aperçu** ouvre la page du client.",
         ] },
-        { type: "p", text: "Le client reçoit la même page du devis, dans la langue du devis, avec le solde en haut : le montant et l’échéance, tes coordonnées bancaires avec des boutons pour les copier et la référence, un bouton **Payer par carte** pour ton lien Stripe et la note sur les espèces. Le devis reste en dessous, avec ce qui a déjà été reçu." },
+        { type: "p", text: "Le client reçoit la même page du devis, dans la langue du devis, avec le solde en haut : le montant et l’échéance, tes coordonnées bancaires avec des boutons pour les copier et la référence, un bouton **Payer {amount} par carte** pour ton lien Stripe et la note sur les espèces. Le devis reste en dessous, avec ce qui a déjà été reçu." },
         { type: "list", title: "Ce que la fiche vérifie d’abord", items: [
           "Acompte non enregistré : le total entier est demandé tant que tu n’as pas touché **Marquer l’acompte reçu** et choisi comment il est arrivé (virement, espèces, autre).",
           "Ni coordonnées bancaires ni lien Stripe : seules les espèces sont proposées, et **Configurer les paiements** ouvre **Tarifs et devis**, où tu les ajoutes.",
@@ -978,7 +978,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Un nouveau groupe commence avec la devise choisie à sa création. Chaque montant de l’app suit la devise du groupe. Chaque devis garde la devise avec laquelle il a été créé." },
-        { type: "note", tone: "tip", text: "Kilomètres ou miles est un réglage personnel, pas un réglage du groupe : Réglages > **Distance**. Il change seulement l’affichage des distances et des tarifs sur ton appareil ; les devis et prix enregistrés restent les mêmes." },
+        { type: "note", tone: "tip", text: "Kilomètres ou miles est un réglage personnel, pas un réglage du groupe : **Groupe › Réglages › Unités**. Il change seulement l’affichage des distances et des tarifs sur ton appareil ; les devis et prix enregistrés restent les mêmes." },
       ],
     },
     {
@@ -1323,7 +1323,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans **Tâches**, touche **Nouvelle liste de tâches** en bas.",
+            "Dans **Listes de tâches**, touche **Nouvelle liste de tâches** en bas.",
             "Saisis le **Nom de la liste** (par exemple « Préparation festival »).",
             "Sous **Tâches**, écris dans **Ajouter une tâche** (par exemple « Charger les in-ears ») et appuie sur Entrée ou touche **+**. Si tu colles plusieurs lignes, chaque ligne devient une tâche.",
             "Sous celle que tu viens d’ajouter, choisis **Qui** s’en charge à chaque fois et **Quand** : **2 semaines avant**, **1 semaine avant**, **3 jours avant**, **La veille**, **Le jour même** ou **Le lendemain**. Les deux peuvent rester vides. Le champ est prêt pour la suivante.",

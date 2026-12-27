@@ -23,6 +23,7 @@ import { isStuck, keepRefused, LIVE_REFUSED_EVENT, readRefusedLiveOps, refusedId
 import { newOfflineId } from '@/lib/uuid';
 import { takePass } from './oneTabPass';
 import { requestSync } from './syncNow';
+import { whileSending } from '@/lib/sendingNow';
 import { packGear } from '@/lib/services/gearPacked';
 import {
   isRepertoireMutation,
@@ -1544,7 +1545,10 @@ const lookAgainSoon = (force = false) => {
 /**
  * Replays pending mutations silently to Supabase.
  */
-export const processSyncQueue = async (
+export const processSyncQueue = (onSuccessToast?: (msg: string) => void, options?: SyncOptions): Promise<SyncResult> =>
+  whileSending(replayQueue(onSuccessToast, options));
+
+const replayQueue = async (
   onSuccessToast?: (msg: string) => void,
   options: SyncOptions = {}
 ): Promise<SyncResult> => {

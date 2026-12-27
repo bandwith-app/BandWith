@@ -201,6 +201,75 @@ describe('findTempo: tempo changes', () => {
       ])
         expect(tempos(song(120, gaps)), gaps.join()).toEqual([120]);
     });
+
+    /**
+     * How much further off the click is, at the worst beat of the song before its ending, than with no short endings at all:
+     * the last tempo that holds for 12 beats, going on (ms; 20, which nobody hears, count as none).
+     */
+    const bent = (beats: number[], body: number) => {
+      const at = changesAt(beats);
+      while (at.length > 2 && at[at.length - 1] - at[at.length - 2] < 12) at.pop();
+      const k = at.length - 2;
+      const map = segmentsOf(beats);
+      let worst = 0;
+      for (let i = 0; i <= body; i++) {
+        const a = at.filter((x, j) => j <= k && x <= i).pop()!;
+        const b = at[at.indexOf(a) + 1];
+        const without = Math.abs(beats[i] - beats[a] - ((i - a) * (beats[b] - beats[a])) / (b - a));
+        worst = Math.max(worst, Math.abs(msForBeats(map, beats[0], i) - beats[i]) - Math.max(20, without));
+      }
+      return worst;
+    };
+
+    it.each<[string, number[]]>([
+      ['a stop of 2 s, then 6 beats at 100', [2500, ...steady(6, 100)]],
+      ['a stop of 2 s, then slowing down', [2500, ...ritardando(6, 100, 70)]],
+      ['a stop of 3 s, then 8 beats at 90', [3500, ...steady(8, 90)]],
+      ['8 beats at 90, then 8 at 140', [...steady(8, 90), ...steady(8, 140)]],
+      ['4 beats at 90, a stop, 4 more', [...steady(4, 90), 2667, ...steady(4, 90)]],
+      ['faster and faster, 120 to 150', ritardando(10, 120, 150)],
+    ])('%s: the 200 beats before stay where they were', (_name, gaps) => {
+      const beats = song(120, gaps);
+      expect(bent(beats, 200)).toBe(0);
+      expect(tempos(beats)[0]).toBe(120);
+      expect(beats.slice(0, 201).every((ms, i) => Math.abs(msForBeats(segmentsOf(beats), 500, i) - ms) < 10)).toBe(true);
+    });
+
+    it('two tempos of a few beats at the end are two', () => {
+      expect(tempos(song(120, [...steady(8, 90), ...steady(8, 140)]))).toEqual([120, 90, 140]);
+    });
+
+    it('whatever the ending, no beat before it is further off than without it', () => {
+      let seed = 11;
+      const any = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      const worse: string[] = [];
+      for (const by of [0, 10, 18])
+        for (const bpm of [60, 90, 120, 150, 180])
+          for (const body of [47, 100])
+            for (let n = 4; n <= 23; n++)
+              for (const ratio of [0.6, 0.93, 1.25]) {
+                const to = Math.max(40, bpm * ratio);
+                const stop = 60_000 / bpm + 500 + any() * 3500;
+                const half = n >> 1;
+                const endings = {
+                  steady: steady(n, to),
+                  bends: ritardando(n, bpm, to),
+                  'stop, steady': [stop, ...steady(n, to)],
+                  'stop, bends': [stop, ...ritardando(n, bpm, to)],
+                  'stop inside': [...steady(half, to), stop, ...steady(n - half, to)],
+                  two: [...steady(half, to), ...steady(n - half, bpm * (2 - ratio))],
+                };
+                for (const [name, gaps] of Object.entries(endings)) {
+                  const beats = [500];
+                  for (const gap of [...steady(body, bpm), ...gaps]) beats.push(beats[beats.length - 1] + gap);
+                  // Played by hands.
+                  const ms = bent(beats.map((x) => x + (any() * 2 - 1) * by), body);
+                  // 50: the map puts a change at a place smoothed over seven beats.
+                  if (ms > 50) worse.push(`${name}, ${n} beats after ${body} at ${bpm}, to ${Math.round(to)}, hands ${by}: ${Math.round(ms)} ms`);
+                }
+              }
+      expect(worse).toEqual([]);
+    }, 60_000);
   });
 
   it('a medley: each song’s tempo from where it starts, and the song is called by the first', () => {

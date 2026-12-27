@@ -3818,6 +3818,8 @@ const dict: Dictionary = {
   "The client accepted {client}. The gig’s price is now {price}.": "Il cliente ha accettato {client}. Il prezzo del gig ora è {price}.",
   "Couldn’t check what the client accepted. Check the amount before you send it.": "Impossibile controllare cosa ha accettato il cliente. Controlla l’importo prima di inviarlo.",
   "What was marked as paid": "Quanto era segnato come pagato",
+  "The client had paid {paid}, the price is now {price}.": "Il cliente aveva pagato {paid}, il prezzo ora è {price}.",
+  "The answer you have now": "La risposta che hai ora",
   "Its price now": "Il prezzo di adesso",
   "How much did the client pay?": "Quanto ha pagato il cliente?",
   "The price of this gig went up after the client paid.": "Il prezzo di questo gig è salito dopo il pagamento del cliente.",

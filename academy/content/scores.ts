@@ -27,7 +27,7 @@ export const scoresArticles: Article[] = [
         "In Live, while the song is followed (see [[follow-the-tempo]]), the bar being played lights up on your part. In a long rest, you see the bars counted.",
         "If the score’s bars aren’t the ones the song follows, the score stays still.",
         "With no signal: with **Automatic download** on, the phone and tablet apps keep the scores of your band’s setlists. Get the gig ready while you have internet, and your part opens at the venue. With **Wi-Fi only** on, they wait for Wi-Fi. On the web, open the score once with a connection.",
-        "**Settings & account** › **Offline & live** shows the space the scores take on this device.",
+        "**Band** › **App settings** › **Offline & live** shows the space the scores take on this device.",
       ] },
     ],
   },

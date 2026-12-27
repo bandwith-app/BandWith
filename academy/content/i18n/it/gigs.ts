@@ -106,7 +106,7 @@ const gigs: AreaText = {
           items: [
             "In **Calendario**, tocca **Cerca eventi** (la lente in alto a destra nell’intestazione).",
             "Scrivi nel campo. Cerca in titolo, locale, città, cliente e note.",
-            "Restringi i risultati con le schede: **TUTTO**, **GIG**, **PROVE**, **PREVENTIVI** (solo admin) e **PASSATI**.",
+            "Restringi i risultati con le schede: **TUTTO**, **GIG**, **PROVE**, **Possibili gig** (solo admin) e **PASSATI**.",
             "Tocca un risultato per aprirlo.",
             "Tocca **Chiudi ricerca** (in alto a sinistra) o premi Esc per tornare indietro. Chiudendo, la ricerca si azzera.",
           ],
@@ -1726,11 +1726,11 @@ const gigs: AreaText = {
           type: "list",
           title: "Offline",
           items: [
-            "Creare o modificare un gig o una prova offline lo salva sul dispositivo con **Salvato offline · Si sincronizza appena connesso**. La sua scheda mostra **Sync** finché non arriva al server, con scaletta, cose da fare, formazione e rider.",
+            "Creare o modificare un gig o una prova offline lo salva sul dispositivo con **Salvato offline · Si sincronizza appena connesso**. La sua scheda mostra **Sincr.** finché non arriva al server, con scaletta, cose da fare, formazione e rider.",
             "Le bozze dei gig restano sul dispositivo e funzionano offline.",
             "In un locale senza segnale Live ha i brani: nelle app per telefono e tablet anche per un gig che non hai mai aperto. Formazione, rider, stage plot e cose da fare già aperti si possono rileggere.",
             "Anche le modifiche alla scaletta fatte dalla pagina del gig, quelle allo stage plot, una nuova spesa, **Annulla il gig** e l’eliminazione di un gig aspettano sul dispositivo e partono una volta sola quando torna il segnale.",
-            "Se intanto qualcun altro ha cambiato compensi, scaletta, palco o lo stesso campo del gig, o ha modificato un gig che hai eliminato o annullato offline, la tua modifica non viene salvata sopra la sua. La trovi in **Impostazioni e account** › **Offline e live** e decidi lì.",
+            "Se intanto qualcun altro ha cambiato compensi, scaletta, palco o lo stesso campo del gig, o ha modificato un gig che hai eliminato o annullato offline, la tua modifica non viene salvata sopra la sua. La trovi in **Band** › **Impostazioni** › **Offline e live** e decidi lì.",
           ],
         },
       ],

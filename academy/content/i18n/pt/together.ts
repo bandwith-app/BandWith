@@ -671,8 +671,8 @@ const together: AreaText = {
           items: [
             "Em **Chat**, toque no botão de lápis (**Nova conversa**) no alto.",
             "Escolha o **Tipo de conversa**: **DIRETOS**, **BANDA** ou **EVENTO**. A folha abre em **BANDA**.",
-            "Busque e selecione uma pessoa (**Buscar admins…** ou **Buscar membros…**), uma banda (**Buscar bandas…**) ou um evento (**Buscar eventos…**).",
-            "Toque no botão embaixo: **Enviar mensagem a …** ou **Abrir conversa …**.",
+            "Busque uma pessoa (**Buscar admins…** ou **Buscar membros…**), uma banda (**Buscar bandas…**) ou um evento (**Buscar eventos…**).",
+            "Toque na linha: a conversa se abre.",
           ],
         },
         {
@@ -724,7 +724,7 @@ const together: AreaText = {
           title: "Responder a uma mensagem",
           items: [
             "No celular ou tablet, deslize a mensagem para a direita, ou mantenha o balão pressionado e toque em **Responder**. Com mouse, passe o cursor sobre ela e clique em **Responder à mensagem**.",
-            "O campo de texto mostra **Respondendo a …**. Digite e envie. Toque em **Cancelar resposta** para desistir.",
+            "O campo de texto mostra **Respondendo a {name}**. Digite e envie. Toque em **Cancelar resposta** para desistir.",
           ],
         },
         {
@@ -742,7 +742,7 @@ const together: AreaText = {
             "Nas conversas da banda e dos eventos, cada mensagem mostra o nome de quem enviou, com “ · Admin” para os admins.",
             "A conversa carrega as 50 mensagens mais recentes. Role para cima e toque em **Carregar mensagens anteriores** para ver mais.",
             "Ainda não há reações nem edição. Para apagar uma mensagem sua para todos, mantenha-a pressionada (com mouse, passe o cursor sobre ela e clique no botão …), toque em **Apagar para todos** e confirme. Todos passam a ver **Mensagem apagada** no lugar dela.",
-            "Para nos denunciar uma mensagem ou um arquivo de outra pessoa, mantenha pressionado (com mouse, clique com o botão direito) e toque em **Denunciar**: ninguém na banda sabe quem denunciou. Para não receber mais as mensagens de uma pessoa, abra a ficha dela em **Membros** e toque em **Bloquear**. Para desfazer: Ajustes › **Privacidade e conta** › **Pessoas bloqueadas**.",
+            "Para nos denunciar uma mensagem ou um arquivo de outra pessoa, mantenha pressionado (com mouse, clique com o botão direito) e toque em **Denunciar**: ninguém na banda sabe quem denunciou. Para não receber mais as mensagens de uma pessoa, abra a ficha dela em **Membros** e toque em **Bloquear**. Para desfazer: Banda › **Privacidade e conta** › **Pessoas bloqueadas**.",
             "Sem conexão, mensagens, fotos e arquivos ficam na conversa marcados como **Aguardando conexão** e são enviados sozinhos quando você volta a ficar online, mesmo que feche a conversa ou o app. O que não pôde ser enviado diz **Não enviada**: toque em **Tentar de novo** ou **Excluir**. As últimas mensagens de uma conversa que você abriu podem ser lidas de novo sem sinal.",
             "A pessoa que você menciona recebe uma notificação “{name} mencionou você”.",
           ],
@@ -776,7 +776,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Uma faixa no alto mostra o evento: título, **Hoje** / **Amanhã** ou a data, **Montagem …** (ou **Início …**) e o lugar, mais **Cancelado** ou **Evento passado** quando for o caso. Toque nela para abrir o evento.",
+          text: "Uma faixa no alto mostra o evento: título, **Hoje** / **Amanhã** ou a data, **Montagem {time}** (ou **Início {time}**) e o lugar, mais **Cancelado** ou **Evento passado** quando for o caso. Toque nela para abrir o evento.",
         },
         {
           type: "note",
@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Com dois painéis (um tablet na horizontal ou um celular de duas telas aberto), um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação …/…** e quem está online, com **Abrir o show**.",
+              text: "Com dois painéis (um tablet na horizontal ou um celular de duas telas aberto), um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação {count}/{total}** e quem está online, com **Abrir o show**.",
             },
           ],
         },
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Não chega push de uma conversa que está aberta na sua tela. Abrir uma conversa marca as notificações dela como lidas.",
             "Para silenciar uma conversa muito ativa, abra-a, toque em **Opções** e em **Silenciar esta conversa**: as mensagens continuam chegando no sino, mas seu telefone não toca, exceto quando alguém menciona você. **Reativar o som desta conversa** reativa o som.",
             "Se a notificação é de outra das suas bandas, o app pergunta antes se você quer trocar de banda.",
-            "Desative todos os pushes em **Ajustes**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** ou **Limpar** a removem.",
+            "Desative todos os pushes em **Banda › Notificações**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** ou **Limpar** a removem.",
           ],
         },
       ],

@@ -106,7 +106,7 @@ const gigs: AreaText = {
           items: [
             "Em **Calendário**, toque em **Buscar eventos** (a lupa no canto superior direito do cabeçalho).",
             "Digite no campo. A busca procura no título, no local, na cidade, no cliente e nas notas.",
-            "Refine os resultados com as abas: **TUDO**, **SHOWS**, **ENSAIOS**, **ORÇAMENTOS** (só admins) e **PASSADOS**.",
+            "Refine os resultados com as abas: **TUDO**, **SHOWS**, **ENSAIOS**, **Possíveis shows** (só admins) e **PASSADOS**.",
             "Toque num resultado para abri-lo.",
             "Toque em **Fechar busca** (canto superior esquerdo) ou pressione Esc para voltar. Fechar limpa a busca.",
           ],
@@ -1495,7 +1495,7 @@ const gigs: AreaText = {
             "**Cancelar pedido** retira um pedido (para um substituto que disse sim ou que confirma depois, o BandWith pergunta antes). Se você mudar a data, os horários ou o local, o BandWith escreve por e-mail aos substitutos sem conta e avisa você. Para quem o e-mail não alcança, prepara uma mensagem para você enviar (**Avisar …**). Ao salvar, você vê quantas pessoas foram avisadas no app. Antes de excluir um show com substitutos confirmados sem conta nem e-mail, o BandWith pede que você os avise.",
           ],
         },
-        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda, quando estão confirmados. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros da banda, em Substitutos.** Veja [[deputies]]." },
+        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda, quando estão confirmados. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros, em Substitutos.** Veja [[deputies]]." },
       ],
     },
     {
@@ -1726,11 +1726,11 @@ const gigs: AreaText = {
           type: "list",
           title: "Offline",
           items: [
-            "Criar ou editar um show ou ensaio offline salva no aparelho com **Salvo offline · Sincroniza quando conectar**. O card mostra **Sync** até chegar ao servidor, junto com setlist, tarefas, formação e rider.",
+            "Criar ou editar um show ou ensaio offline salva no aparelho com **Salvo offline · Sincroniza quando conectar**. O card mostra **Sinc.** até chegar ao servidor, junto com setlist, tarefas, formação e rider.",
             "Os rascunhos de shows ficam no aparelho e funcionam offline.",
             "Num local sem sinal o Live tem as músicas: nos apps de celular e tablet, até de um show que você nunca abriu. Formação, rider, mapa de palco e tarefas já abertos podem ser lidos de novo.",
             "Mudanças de setlist feitas na página do show, mudanças no mapa de palco, uma despesa nova, **Cancelar show** e excluir um show também esperam no aparelho e são enviados uma só vez quando o sinal volta.",
-            "Se nesse meio-tempo alguém mudou o cachê, a setlist, o palco ou o mesmo campo do show, ou mexeu num show que você excluiu ou cancelou offline, sua mudança não é salva por cima. Você a encontra em **Ajustes e conta** › **Offline e ao vivo** e decide ali.",
+            "Se nesse meio-tempo alguém mudou o cachê, a setlist, o palco ou o mesmo campo do show, ou mexeu num show que você excluiu ou cancelou offline, sua mudança não é salva por cima. Você a encontra em **Banda** › **Configurações** › **Offline e ao vivo** e decide ali.",
           ],
         },
       ],

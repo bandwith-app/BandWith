@@ -105,7 +105,7 @@ const gigs: AreaText = {
           items: [
             "En **Calendario**, toca **Buscar eventos** (la lupa arriba a la derecha de la cabecera).",
             "Escribe en el campo. Busca por título, sala, ciudad, cliente y notas.",
-            "Afina los resultados con las pestañas: **TODO**, **CONCIERTOS**, **ENSAYOS**, **PRESUPUESTOS** (solo admins) y **PASADOS**.",
+            "Afina los resultados con las pestañas: **TODO**, **CONCIERTOS**, **ENSAYOS**, **Posibles conciertos** (solo admins) y **PASADOS**.",
             "Toca un resultado para abrirlo.",
             "Toca **Cerrar búsqueda** (arriba a la izquierda) o pulsa Escape para volver. Al cerrar se borra la búsqueda.",
           ],
@@ -501,7 +501,7 @@ const gigs: AreaText = {
         },
         { type: "note", tone: "warning", text: "Eliminar un concierto no se puede deshacer. Para anular un concierto y conservar su dinero y sus notas, usa **Cancelar concierto**." },
         { type: "note", tone: "tip", text: "Si el concierto vuelve a estar en negociación, usa **Volver a presupuesto** en **Opciones**: sale de los calendarios de los músicos pero conserva sus respuestas. Consulta [[create-a-quote]]." },
-        { type: "p", text: "Sin señal, **Cancelar concierto** y eliminar un concierto siguen funcionando: la app lo muestra al momento, con **Deshacer**, y lo envía cuando vuelves a tener conexión. Un concierto cancelado dice **Cancelado en este dispositivo. La formación se entera cuando vuelvas a tener conexión.** Si alguien cambió el concierto mientras tanto (por ejemplo, lo movió), no se hace: decides tú. Eliminar una fecha que todavía es un presupuesto, o una sola fecha de un ensayo que se repite, necesita conexión." },
+        { type: "p", text: "Sin señal, **Cancelar concierto** y eliminar un concierto siguen funcionando: la app lo muestra al momento, con **Deshacer**, y lo envía cuando vuelves a tener conexión. Un concierto cancelado dice **Cancelado en este dispositivo. Se avisa a la formación cuando vuelvas a tener conexión.** Si alguien cambió el concierto mientras tanto (por ejemplo, lo movió), no se hace: decides tú. Eliminar una fecha que todavía es un presupuesto, o una sola fecha de un ensayo que se repite, necesita conexión." },
       ],
     },
     {
@@ -1487,7 +1487,7 @@ const gigs: AreaText = {
             "**Cancelar solicitud** retira una petición (con un sustituto que dijo que sí o que confirmará después, BandWith pregunta antes). Si cambias la fecha, los horarios o el lugar, BandWith escribe por email a los sustitutos sin cuenta y te lo dice. Para quien no recibe el email, prepara un mensaje para que lo envíes tú (**Avisar a …**). Al guardar te dice a cuántas personas se avisó en la app. Antes de eliminar un concierto con sustitutos confirmados sin cuenta ni email, BandWith te pide que les avises.",
           ],
         },
-        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda, cuando están confirmados. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda, en Sustitutos.** Consulta [[deputies]]." },
+        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda, cuando están confirmados. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros, en Sustitutos.** Consulta [[deputies]]." },
       ],
     },
     {
@@ -1718,11 +1718,11 @@ const gigs: AreaText = {
           type: "list",
           title: "Sin conexión",
           items: [
-            "Crear o editar un concierto o ensayo sin conexión lo guarda en el dispositivo con **Guardado sin conexión · Se sincronizará al conectarte**. Su tarjeta muestra **Sync** hasta que llega al servidor, junto con su setlist, tareas, formación y rider.",
+            "Crear o editar un concierto o ensayo sin conexión lo guarda en el dispositivo con **Guardado sin conexión · Se sincronizará al conectarte**. Su tarjeta muestra **Sinc.** hasta que llega al servidor, junto con su setlist, tareas, formación y rider.",
             "Los borradores de conciertos se quedan en el dispositivo y funcionan sin conexión.",
             "En una sala sin señal el Live tiene las canciones: en las apps de móvil y tablet, incluso de un concierto que nunca abriste. La formación, el rider, el plano de escenario y las tareas ya abiertos se pueden volver a leer.",
             "Los cambios de setlist hechos en la página del concierto, los del plano de escenario, un gasto nuevo, **Cancelar concierto** y eliminar un concierto también esperan en el dispositivo y se envían una sola vez cuando vuelve la señal.",
-            "Si mientras tanto alguien cambió el caché, la setlist, el escenario o el mismo campo del concierto, o modificó un concierto que eliminaste o cancelaste sin conexión, tu cambio no se guarda encima del suyo. Lo encuentras en **Ajustes y cuenta** › **Sin conexión y en vivo** y decides ahí.",
+            "Si mientras tanto alguien cambió el caché, la setlist, el escenario o el mismo campo del concierto, o modificó un concierto que eliminaste o cancelaste sin conexión, tu cambio no se guarda encima del suyo. Lo encuentras en **Banda** › **Ajustes** › **Sin conexión y en vivo** y decides ahí.",
           ],
         },
       ],

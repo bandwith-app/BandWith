@@ -115,7 +115,7 @@ const gigs: AreaModule = {
           items: [
             'On **Calendar**, tap **Search events** (the magnifier at the top right of the header).',
             'Type in the field. It searches the title, venue, city, client and notes.',
-            'Narrow the results with the tabs: **ALL**, **GIGS**, **REHEARSALS**, **QUOTES** (admins only) and **PAST**.',
+            'Narrow the results with the tabs: **ALL**, **GIGS**, **REHEARSALS**, **Possible gigs** (admins only) and **PAST**.',
             'Tap a result to open it.',
             'Tap **Close search** (top left) or press Escape to go back. Closing clears the search.',
           ],
@@ -1739,7 +1739,7 @@ const gigs: AreaModule = {
             'Gig drafts are kept on the device and work offline.',
             'Live has the songs at a venue with no signal: in the phone and tablet apps, even for a gig you never opened. Lineup, rider, stage plot and to-dos you have already opened can be read again.',
             'Setlist changes made on the gig’s page, stage plot changes, a new expense, **Cancel gig** and deleting a gig wait on the device too, and are sent once when the signal is back.',
-            'If someone else changed the gig’s fees, setlist, stage or the same field meanwhile, or changed a gig you deleted or canceled offline, your change is not saved over theirs. You find it in **Settings & account** › **Offline & live** and decide there.',
+            'If someone else changed the gig’s fees, setlist, stage or the same field meanwhile, or changed a gig you deleted or canceled offline, your change is not saved over theirs. You find it in **Band** › **App settings** › **Offline & live** and decide there.',
           ],
         },
       ],

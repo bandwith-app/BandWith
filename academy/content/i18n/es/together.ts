@@ -225,7 +225,7 @@ const together: AreaText = {
             "Las canciones del día. Toca una para abrirla y practicar; **EDITAR** (admins) o **SETLIST** abre la lista completa.",
             "**NOTAS PARA LA BANDA**: el objetivo o la nota del ensayo, si la hay (las notas por canción están en **NOTAS DEL ENSAYO**).",
             "**TAREAS**: qué preparar, quién lo hace y cuántas están hechas. Toca una tarea para marcarla.",
-            "**COSTE DE SALA**: la sala, las horas, el total y **Dividido entre {count} asistentes**, con el importe **POR PERSONA**.",
+            "**COSTE DE SALA**: la sala, las horas, el total y **Dividido entre {count} asistentes**, con el importe **C/U**.",
             "Abajo: **CHAT DEL ENSAYO** para los admins y para los miembros que dijeron que van. **Opciones** (…) tiene **Añadir al calendario**; los admins ven también **Editar título, fecha y horarios** y **Eliminar este ensayo**, los miembros **Retirarme de este ensayo**.",
           ],
         },
@@ -573,8 +573,8 @@ const together: AreaText = {
           items: [
             "En **Chat**, toca el botón del lápiz (**Nuevo chat**) de arriba.",
             "Elige el **Tipo de chat**: **DIRECTOS**, **BANDA** o **EVENTO**. La hoja se abre en **BANDA**.",
-            "Busca y elige una persona (**Buscar admins…** o **Buscar miembros…**), una banda (**Buscar bandas…**) o un evento (**Buscar eventos…**).",
-            "Toca el botón de abajo: **Escribir a …** o **Abrir el chat de …**.",
+            "Busca una persona (**Buscar admins…** o **Buscar miembros…**), una banda (**Buscar bandas…**) o un evento (**Buscar eventos…**).",
+            "Toca la fila: el chat se abre.",
           ],
         },
         { type: "p", text: "Si el chat ya existe, BandWith lo abre en vez de crear otro. Una banda tiene un solo chat de banda con todos los miembros activos; un evento tiene un solo chat con su formación." },
@@ -620,7 +620,7 @@ const together: AreaText = {
           title: "Responde a un mensaje",
           items: [
             "En un móvil o una tablet, desliza el mensaje hacia la derecha, o mantén pulsada su burbuja y toca **Responder**. Con un ratón, pasa el puntero por encima y haz clic en **Responder al mensaje**.",
-            "El cuadro de texto muestra **Respondiendo a …**. Escribe y envía. Toca **Cancelar respuesta** para dejarlo.",
+            "El cuadro de texto muestra **Respondiendo a {name}**. Escribe y envía. Toca **Cancelar respuesta** para dejarlo.",
           ],
         },
         {
@@ -638,7 +638,7 @@ const together: AreaText = {
             "En los chats de banda y de evento, cada mensaje muestra el nombre de quien lo envía, con « · Admin» para los admins.",
             "El chat carga los últimos 50 mensajes. Desplázate hacia arriba y toca **Cargar mensajes anteriores** para ver más.",
             "Todavía no hay reacciones ni edición. Para borrar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
-            "Para denunciarnos un mensaje o un archivo de otra persona, mantenlo pulsado (con un ratón, clic derecho) y toca **Denunciar**: nadie de la banda sabe quién lo ha denunciado. Para dejar de recibir los mensajes de una persona, abre su ficha en **Miembros** y toca **Bloquear**. Para deshacerlo: Ajustes › **Privacidad y cuenta** › **Personas bloqueadas**.",
+            "Para denunciarnos un mensaje o un archivo de otra persona, mantenlo pulsado (con un ratón, clic derecho) y toca **Denunciar**: nadie de la banda sabe quién lo ha denunciado. Para dejar de recibir los mensajes de una persona, abre su ficha en **Miembros** y toca **Bloquear**. Para deshacerlo: Banda › **Privacidad y cuenta** › **Personas bloqueadas**.",
             "Sin conexión, los mensajes, fotos y archivos se quedan en el chat marcados como **Esperando conexión** y se envían solos cuando vuelves a estar en línea, también si cierras el chat o la app. Lo que no se pudo enviar dice **No enviado**: toca **Reintentar** o **Eliminar**. Los últimos mensajes de un chat que abriste se pueden volver a leer sin señal.",
             "La persona que mencionas recibe una notificación «{name} te ha mencionado».",
           ],
@@ -667,7 +667,7 @@ const together: AreaText = {
           ],
         },
         { type: "p", text: "El chat incluye la formación del evento (todos los que no han rechazado) y los admins de la banda. Las personas que se añaden a la formación más tarde entran en el chat cuando se envía el siguiente mensaje." },
-        { type: "p", text: "Una franja arriba muestra el evento: el título, **Hoy** / **Mañana** o la fecha, **Montaje …** (o **Inicio …**) y el lugar, además de **Cancelado** o **Evento pasado** cuando corresponde. Tócala para abrir el evento." },
+        { type: "p", text: "Una franja arriba muestra el evento: el título, **Hoy** / **Mañana** o la fecha, **Montaje {time}** (o **Inicio {time}**) y el lugar, además de **Cancelado** o **Evento pasado** cuando corresponde. Tócala para abrir el evento." },
         { type: "note", tone: "privacy", text: "La franja y el panel lateral solo muestran logística: horarios, lugar y estado. Nunca el caché ni el cliente." },
         {
           type: "roles",
@@ -679,7 +679,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles (una tablet en horizontal, o un móvil de doble pantalla abierto), un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación …/…** y quién está en línea, con **Abrir el concierto**." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles (una tablet en horizontal, o un móvil de doble pantalla abierto), un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación {count}/{total}** y quién está en línea, con **Abrir el concierto**." },
           ],
         },
         { type: "shot", id: "shot-event-chat", caption: "Un chat de evento con la franja del evento. En una tablet, el panel de contexto está al lado." },
@@ -804,7 +804,7 @@ const together: AreaText = {
             "No llega ninguna push de un chat que tienes abierto en pantalla. Abrir un chat marca sus notificaciones como leídas.",
             "Para silenciar un chat muy activo, ábrelo, toca **Opciones** y **Silenciar este chat**: sus mensajes siguen llegando a la campana, pero tu teléfono no suena, salvo cuando alguien te menciona. **Activar el sonido de este chat** lo vuelve a activar.",
             "Si la notificación es de otra de tus bandas, la app te pregunta antes si quieres cambiar de banda.",
-            "Desactiva todas las push en **Ajustes** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** o **Borrar** la quitan.",
+            "Desactiva todas las push en **Banda › Notificaciones** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** o **Borrar** la quitan.",
           ],
         },
       ],

@@ -68,7 +68,7 @@ export const plansArticles: Article[] = [
   {
     id: "plan-screen",
     title: "See your band's plan",
-    summary: "The plan card at the top of the menu shows admins the band's plan; tap it for what the band uses and what you can do next. Members see it as one line.",
+    summary: "The plan card on the Band page shows admins the band's plan; tap it for what the band uses and what you can do next. Members see it as one line.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["plan", "settings", "usage", "meter", "storage used", "client events", "admins", "subscription"],
@@ -77,7 +77,7 @@ export const plansArticles: Article[] = [
       {
         type: "steps",
         items: [
-          "Open the menu (the last tab). Admins see the dark **Your band’s plan** card right under the profile, with the plan of the band they are in. Members see one line under **App settings** instead: the plan the band is on, and that the admin manages it.",
+          "Open **Band** (the last tab). Admins see the dark **Your band’s plan** card after their own things, with the plan of the band they are in. Members see one line after their own things instead: the plan the band is on, and that the admin manages it.",
           "Tap the card. For an admin of a Free band it carries **Upgrade**.",
         ],
       },
@@ -102,7 +102,7 @@ export const plansArticles: Article[] = [
           { role: "member", text: "The plan's name and “Your band is on … Your admin manages the plan; you never pay for the band.” No meters, prices or buttons. A member who pays for the band reads “Paid by you.” and gets **Manage subscription**." },
         ],
       },
-      { type: "p", text: "The same card is the first row of **Settings & account**. Before the plans start, admins also see a card on Home with the day they start. Tap it to open the plan, or tap the cross to hide it." },
+      { type: "p", text: "The same card is on the **Band** page. Before the plans start, admins also see a card on Home with the day they start. Tap it to open the plan, or tap the cross to hide it." },
     ],
   },
   {
@@ -152,7 +152,7 @@ export const plansArticles: Article[] = [
       {
         type: "steps",
         items: [
-          "Open the menu (the last tab) and tap the **Your band’s plan** card.",
+          "Open **Band** (the last tab) and tap the **Your band’s plan** card.",
           "Under **Try Pro free for … days**, tap **Start the trial**. The band is on Pro at once.",
         ],
       },
@@ -180,7 +180,7 @@ export const plansArticles: Article[] = [
       {
         type: "steps",
         items: [
-          "In the band that needs the plan, open the menu (the last tab) and tap the **Your band’s plan** card (**Upgrade** on Free).",
+          "In the band that needs the plan, open **Band** (the last tab) and tap the **Your band’s plan** card (**Upgrade** on Free).",
           "Under **Choose Pro for this band** (or **Choose Bandleader**), tap the monthly or the yearly button. Each shows its price; on the web the yearly one also says how much it saves. Taxes, if any, show before you pay. While the price loads the buttons read **Monthly** and **Yearly**.",
           "Pay in the window that opens. The price and any taxes show there before you pay.",
           "Back in the app, the plan changes within a few moments.",
@@ -191,7 +191,6 @@ export const plansArticles: Article[] = [
         rows: [
           { devices: ["web"], text: "The payment is a secure checkout in the browser. Receipts arrive by email." },
           { devices: ["phone", "tablet"], text: "The payment goes through your App Store or Google Play account. Under the buttons: when the plan renews, **Terms of Service**, **Privacy Policy** and **Restore purchases** (for a plan bought on another device with the same store account)." },
-          { devices: ["android"], text: "The app installed from bandwith.fun has no store: **See the plans on the web** opens the plans in the browser." },
         ],
       },
       {

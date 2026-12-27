@@ -6,6 +6,7 @@
  */
 import { isAnsweredLate, isNoAnswer, isOfflineError, isServerUnreachable } from './offline/networkErrors';
 import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, noteField, type NoteField, type RehearsalNote } from './rehearsalNotes';
+import { whileSending } from './sendingNow';
 
 /** What an edit is made on (final audit M6): only what it changed is sent. */
 export interface NoteEdit {
@@ -444,7 +445,7 @@ export function flushOutbox(userId: string, api: OutboxApi): Promise<Pass> {
     if (flushing.get(userId) === run) flushing.delete(userId);
   });
   flushing.set(userId, run);
-  return run;
+  return whileSending(run);
 }
 
 const noteOf = (op: NoteOp) => (op.kind === 'save' ? op.note.id : op.id);

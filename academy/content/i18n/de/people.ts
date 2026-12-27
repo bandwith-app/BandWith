@@ -12,14 +12,14 @@ const people: AreaText = {
     // ── Members ──────────────────────────────────────────────────────────
     {
       id: "band-members",
-      title: "Der Bildschirm Bandmitglieder",
+      title: "Der Bildschirm Mitglieder",
       summary: "Alle in der Band mit Rolle und Instrument, dazu für Admins der Einladungs-Button und die Liste der Vertretungen.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Mitglieder", "Besetzung", "Bandliste", "Leute", "Personen"],
       related: ["invite-members", "member-detail", "member-roles", "deputies", "who-sees-what"],
       body: [
-        { type: "p", text: "**Bandmitglieder** listet alle in der Band, die du ausgewählt hast. Der Name der Band steht über dem Titel." },
+        { type: "p", text: "**Mitglieder** listet alle in der Band, die du ausgewählt hast. Der Name der Band steht über dem Titel." },
         {
           type: "steps",
           title: "Öffnen",
@@ -34,8 +34,7 @@ const people: AreaText = {
           items: [
             "Eine Zeile unter dem Titel mit der Größe der Band, zum Beispiel „5 Mitglieder · 1 Admin“. Ein wie ein Laptop gefaltetes Dual-Screen-Handy zeigt stattdessen drei Zähler: **Gesamt**, **Admins** und **Mitglieder**.",
             "Eine Zeile pro Person: Foto oder Initialen, Name (der Künstlername, falls einer gesetzt ist), Instrument und Rolle (**Admin** oder **Mitglied**).",
-            "Tippe auf eine Zeile, um die Seite der Person zu öffnen. Siehe [[member-detail]].",
-            "Tippe auf eine Zeile, um die Seite der Person zu öffnen: **Nachricht**, ihre E-Mail und auf deiner eigenen **Band verlassen**. Admins haben in jeder Zeile außerdem **⋯** (**Aktionen für {name}**), das **Optionen** öffnet: **E-Mail**; in der eigenen Zeile **Band verlassen**; in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**.",
+            "Tippe auf eine Zeile, um die Seite der Person zu öffnen: **Nachricht**, ihre E-Mail und auf deiner eigenen **Band verlassen**. Admins haben in jeder Zeile außerdem **⋯** (**Aktionen für {name}**), das **Optionen** öffnet: **E-Mail**; in der eigenen Zeile **Band verlassen**; in den Zeilen anderer **Zum Admin machen** oder **Zum Mitglied machen** und **Aus der Band entfernen**. Siehe [[member-detail]].",
             "Admins sehen außerdem unten den Button **Mitglied einladen** und unter der Liste den Bereich **Vertretungen**. Siehe [[deputies]].",
           ],
         },
@@ -46,14 +45,14 @@ const people: AreaText = {
             { role: "member", text: "Sieht alle und ihre Kontaktdaten und kann ihnen mailen. Kein Einladungs-Button, keine Rollenänderungen, keine Liste der Vertretungen." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Bandmitglieder aus Sicht eines Admins: die Größe der Band, die Besetzung und der Button Mitglied einladen." },
+        { type: "shot", id: "people-band-members", caption: "Mitglieder aus Sicht eines Admins: die Größe der Band, die Besetzung und der Button Mitglied einladen." },
         {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Die drei Zähler stehen in der oberen Hälfte, die Liste der Personen in der unteren." },
             { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links den Titel, die Suche (**Name, Instrument…**), die Tabs **Alle**, **Band**, **Vertretungen** und **Admins** mit ihren Zählern (**Alle** und **Vertretungen** nur für Admins) und unten **Mitglied einladen**. Die Liste steht daneben, und die Seite einer Person öffnet sich neben der Liste. Im Hochformat stehen die Tabs oben, und die Seite der Person schiebt sich von rechts über die Liste. Die Zeile der geöffneten Person ist hervorgehoben und trägt ein Häkchen." },
             { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche, **Mitglied einladen** daneben und denselben Tabs. Die Seite einer Person öffnet sich auf der rechten Seite." },
-            { devices: ["android"], text: "Die Zurück-Geste schließt zuerst die Seite einer Person, dann Bandmitglieder." },
+            { devices: ["android"], text: "Die Zurück-Geste schließt zuerst die Seite einer Person, dann Mitglieder." },
           ],
         },
         { type: "note", tone: "tip", text: "Eine leere Band zeigt **Noch keine Mitglieder** und für Admins **Erstes Mitglied einladen**." },
@@ -72,7 +71,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe bei **Bandmitglieder** unten auf **Mitglied einladen**.",
+            "Tippe bei **Mitglieder** unten auf **Mitglied einladen**.",
             "Wähle zuerst unter **Zugriff** den Zugriff: **Mitglied** („Sieht Gigs, Proben und Songs und nur die eigene Gage“) oder **Admin** („Bearbeitet alles, sieht Kunden und Geld“). Mitglied ist vorausgewählt.",
             "Gib im Suchfeld mindestens 3 Zeichen eines Namens oder einer E-Mail-Adresse ein.",
             "Ist die Person schon auf BandWith, erscheint sie unter **Auf BandWith gefunden**. Bei mehreren Namen tippe auf den richtigen und dann unten auf **{name} einladen**.",
@@ -95,7 +94,7 @@ const people: AreaText = {
           type: "list",
           title: "Sieh, wer noch nicht beigetreten ist",
           items: [
-            "Admins sehen offene Einladungen in **Bandmitglieder** unter **Eingeladen**: den Namen der Person mit teilweise verdeckter E-Mail, wenn sie BandWith schon nutzt (die volle E-Mail bei jemand Neuem), die Rolle und **Noch nicht angenommen**, **Abgelaufen** oder **Abgelehnt**. Eine Einladung, deren E-Mail nie rausging, zeigt **E-Mail nicht gesendet**.",
+            "Admins sehen offene Einladungen in **Mitglieder** unter **Eingeladen**: den Namen der Person mit teilweise verdeckter E-Mail, wenn sie BandWith schon nutzt (die volle E-Mail bei jemand Neuem), die Rolle und **Noch nicht angenommen**, **Abgelaufen** oder **Abgelehnt**. Eine Einladung, deren E-Mail nie rausging, zeigt **E-Mail nicht gesendet**.",
             "Tippe neben einer Einladung auf ⋯ und dann auf **Erneut senden**: Die Einladung gilt 7 Tage länger und geht noch einmal raus. Bei einer abgelaufenen oder abgelehnten Einladung heißt der Button **Erneut einladen**. Kann die E-Mail nicht raus, zeigt eine Karte „E-Mail an {name} nicht gesendet“ mit **Link teilen** und **Erneut versuchen**.",
             "**Link kopieren** kopiert den Einladungslink, damit du ihn selbst an jemanden schickst, der neu bei BandWith ist.",
             "**Einladung zurückziehen** und dann **Ja, zurückziehen**: Link und Code funktionieren nicht mehr.",
@@ -103,7 +102,7 @@ const people: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Suchergebnisse zeigen E-Mails teilweise verdeckt (zum Beispiel gi•••@…), außer du gibst die genaue Adresse ein. Wer schon in der Band ist, erscheint nicht." },
         { type: "shot", id: "people-invite", caption: "Das Fenster Mitglied einladen mit Suche, Ergebnissen und Rollenwahl." },
-        { type: "note", tone: "tip", text: "Die Einladung ist an die E-Mail-Adresse gebunden. Wer sie mit einer anderen Adresse angemeldet öffnet, kann nur den Beitritt anfragen: Jeder Admin der Band bekommt eine **Beitrittsanfrage**-Karte mit dieser Adresse und tippt auf **Annehmen** oder **Ablehnen**. Bei einer Ablehnung bleibt die Einladung für die eingeladene Adresse offen. Solange niemand antwortet, wartet die Anfrage in **Bandmitglieder** unter **Möchten beitreten**." },
+        { type: "note", tone: "tip", text: "Die Einladung ist an die E-Mail-Adresse gebunden. Wer sie mit einer anderen Adresse angemeldet öffnet, kann nur den Beitritt anfragen: Jeder Admin der Band bekommt eine **Beitrittsanfrage**-Karte mit dieser Adresse und tippt auf **Annehmen** oder **Ablehnen**. Bei einer Ablehnung bleibt die Einladung für die eingeladene Adresse offen. Solange niemand antwortet, wartet die Anfrage in **Mitglieder** unter **Möchten beitreten**." },
       ],
     },
     {
@@ -133,7 +132,7 @@ const people: AreaText = {
             "Erstelle dein Konto oder melde dich mit der E-Mail-Adresse an, an die die Einladung ging. Du bist in der Band, sobald das Konto bereit ist.",
           ],
         },
-        { type: "p", text: "Ohne den Link registriert? Wenn die App fragt, was dich herführt, tippe auf **Meiner Band beitreten**: Füge den Code unter **Einladungscode oder -link** ein oder tippe auf **Bandleitung fragen**, um ihr eine fertige Nachricht zu schicken. Eine Einladung, die an deine E-Mail ging, erscheint dort von selbst; **Erneut prüfen** sucht danach." },
+        { type: "p", text: "Ohne den Link registriert? Tippe auf **Wie fängst du an?** auf **Ich habe eine Einladung**: Füge den Code unter **Einladungscode oder -link** ein oder tippe auf **Bandleitung fragen**, um ihr eine fertige Nachricht zu schicken. Eine Einladung, die an deine E-Mail ging, erscheint dort von selbst; **Erneut prüfen** sucht danach." },
         {
           type: "list",
           title: "Wenn es nicht klappt",
@@ -170,7 +169,7 @@ const people: AreaText = {
     {
       id: "make-admin",
       title: "Jemanden zum Admin machen oder einen Admin wieder zum Mitglied",
-      summary: "Ändere die Rolle einer Person in der Liste Bandmitglieder oder auf ihrer Seite.",
+      summary: "Ändere die Rolle einer Person in der Liste Mitglieder oder auf ihrer Seite.",
       roles: ["admin"],
       kind: "task",
       keywords: ["zum Admin machen", "Admin entfernen", "herabstufen", "befördern", "Rolle ändern"],
@@ -179,7 +178,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe bei **Bandmitglieder** in der Zeile der Person auf **⋯**. Oder tippe auf die Zeile, um ihre Seite zu öffnen.",
+            "Tippe bei **Mitglieder** in der Zeile der Person auf **⋯**. Oder tippe auf die Zeile, um ihre Seite zu öffnen.",
             "Tippe auf **Zum Admin machen**, um Admin-Rechte zu geben, oder auf **Zum Mitglied machen**, um sie wegzunehmen.",
           ],
         },
@@ -201,8 +200,8 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe bei **Bandmitglieder** in der Zeile der Person auf **⋯** und dann auf **Aus der Band entfernen**. Oder öffne ihre Seite und tippe unten auf **Aus der Band entfernen**.",
-            "Lies das Fenster **Aus der Band entfernen?**: Es listet die kommenden Gigs, die die Person verlieren. Tippe auf **Entfernen** oder auf **Abbrechen**, um sie zu behalten. Danach hat jeder dieser Gigs **Ersetzen**, und die anderen Admins bekommen eine Mitteilung mit der Liste.",
+            "Tippe bei **Mitglieder** in der Zeile der Person auf **⋯** und dann auf **Aus der Band entfernen**. Oder öffne ihre Seite und tippe unten auf **Aus der Band entfernen**.",
+            "Lies das Fenster **Aus der Band entfernen?**: Es listet die kommenden Gigs, die die Person verlieren. Tippe auf **Entfernen** oder auf **Abbrechen**, um sie zu behalten. Danach hat jeder dieser Gigs **Vertretung finden**, und die anderen Admins bekommen eine Mitteilung mit der Liste.",
           ],
         },
         {
@@ -237,13 +236,13 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne **Bandmitglieder** dieser Band.",
+            "Öffne **Mitglieder** dieser Band.",
             "Tippe auf deine eigene Zeile und dann unten auf **Band verlassen**. (Admins können auch **⋯** in der Zeile nutzen.)",
             "Das Fenster fragt „{band} verlassen?“: Du verlierst den Zugriff auf Events, Chats und Repertoire der Band. Tippe zum Bestätigen auf **Band verlassen** oder auf **Abbrechen**.",
           ],
         },
         { type: "p", text: "Wenn du gehst, bekommen die anderen „{name} hat {band} verlassen“. Die App wechselt zu deiner anderen Band oder, wenn du keine hast, zu deinem eigenen Start. Eine Zeile sagt dort, was geblieben ist: Deine Songs gehören weiter dir, die Songs, Gigs, Aufnahmen und Noten der Band sind weg. Wieder beitreten kannst du nur mit einer neuen Einladung. Deine Plätze bei kommenden Gigs gelten als abgesagt, und die Admins erfahren, welche Gigs jemanden brauchen." },
-        { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (Einstellungen, **Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, übergib sie zuerst: Die App bietet es dir an." },
+        { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (**Band › Datenschutz & Konto › Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, übergib sie zuerst: Die App bietet es dir an." },
       ],
     },
     {
@@ -255,7 +254,7 @@ const people: AreaText = {
       keywords: ["Mitgliederprofil", "Mitgliederstatistik", "dieses Jahr bezahlt", "Kontakt", "Telefon", "E-Mail"],
       related: ["band-members", "my-money", "who-sees-what", "make-admin"],
       body: [
-        { type: "p", text: "Tippe bei **Bandmitglieder** auf eine Person, um ihre Seite zu öffnen." },
+        { type: "p", text: "Tippe bei **Mitglieder** auf eine Person, um ihre Seite zu öffnen." },
         {
           type: "list",
           items: [
@@ -298,14 +297,14 @@ const people: AreaText = {
           type: "steps",
           title: "Admins: Instrument oder Standardgage eines Mitglieds ändern",
           items: [
-            "Tippe bei **Bandmitglieder** auf die Zeile der Person.",
+            "Tippe bei **Mitglieder** auf die Zeile der Person.",
             "Gib unter **In der Band** das **Instrument in dieser Band** ein (leer: Das Instrument aus dem Profil wird angezeigt) und die **Standardgage** (optional, eine Zahl wie 150).",
             "Tippe auf **Speichern**. Die Standardgage gilt für neue Gigs.",
           ],
         },
         { type: "p", text: "Ein Mitglied, das die eigene Zeile öffnet, sieht „Deine Standardgage in dieser Band: {fee}“, wenn es eine gibt." },
         { type: "p", text: "Dein eigenes Hauptinstrument steht in deinem Profil: Tippe auf der Seite **Band** unter **Nur du** auf deinen Namen und wähle es unter **Instrumente / Rollen**. Die Seite zeigt es neben deinem Namen." },
-        { type: "p", text: "Das Instrument neben jedem Namen bei **Bandmitglieder** ist das, das für diese Person in dieser Band gespeichert ist. Die Karte **Wer vertritt wen** bei den Vertretungen gruppiert die Band nach diesen Instrumenten. Ein kleines Symbol zeigt jedes Instrument (Gitarre, Bass, Schlagzeug, Gesang, Keys, Sax, Trompete, Geige, Cello, Percussion und eine Note für alles andere) in den Mitgliederzeilen, auf der Seite jedes Mitglieds, in den Vertretungslisten und bei **Vertretung finden**." },
+        { type: "p", text: "Das Instrument neben jedem Namen bei **Mitglieder** ist das, das für diese Person in dieser Band gespeichert ist. Die Karte **Wer vertritt wen** bei den Vertretungen gruppiert die Band nach diesen Instrumenten. Ein kleines Symbol zeigt jedes Instrument (Gitarre, Bass, Schlagzeug, Gesang, Keys, Sax, Trompete, Geige, Cello, Percussion und eine Note für alles andere) in den Mitgliederzeilen, auf der Seite jedes Mitglieds, in den Vertretungslisten und bei **Vertretung finden**." },
         { type: "note", tone: "privacy", text: "Standardgagen folgen der Geld-Regel: Admins sehen die aller, ein Mitglied nur die eigene." },
       ],
     },
@@ -349,7 +348,7 @@ const people: AreaText = {
           type: "list",
           title: "So funktioniert es",
           items: [
-            "Ein Admin fügt Vertretungen bei **Bandmitglieder** unter **Vertretungen** hinzu ([[add-a-deputy]]).",
+            "Ein Admin fügt Vertretungen bei **Mitglieder** unter **Vertretungen** hinzu ([[add-a-deputy]]).",
             "Sagt ein Mitglied einen Gig ab, tippt der Admin in der Besetzung des Gigs auf **Vertretung finden** und schickt eine Anfrage per WhatsApp, SMS oder E-Mail ([[ask-a-deputy]]).",
             "Die Nachricht enthält einen privaten Link zu einer Antwortseite. Die Vertretung antwortet dort mit einem Tippen, ohne Konto ([[deputy-reply-page]]).",
             "Die Admins bekommen eine Mitteilung mit der Antwort.",
@@ -380,7 +379,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Scroll bei **Bandmitglieder** nach unten zu **Vertretungen**.",
+            "Scroll bei **Mitglieder** nach unten zu **Vertretungen**.",
             "Tippe auf **Vertretung hinzufügen** (das + neben dem Titel). In **Wer vertritt wen** öffnet das + neben einem Instrument mit „Noch keine Vertretung“ das Formular mit diesem Instrument schon ausgefüllt.",
             "Fülle **Name** (Pflicht), **Instrument**, **Telefon (WhatsApp)**, **E-Mail**, **Übliche Gage** und **Notizen** aus (zum Beispiel „Liest Charts, hat eigenes Equipment“).",
             "Tippe auf **Vertretung hinzufügen**.",
@@ -578,7 +577,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe bei **Bandmitglieder** unter **Vertretungen** auf die Vertretung mit dem Etikett **Auf BandWith**.",
+            "Tippe bei **Mitglieder** unter **Vertretungen** auf die Vertretung mit dem Etikett **Auf BandWith**.",
             "Tippe im Kasten **Auf BandWith** auf **Konto trennen**.",
             "Lies „BandWith-Konto trennen?“ und tippe auf **Trennen**.",
           ],
@@ -692,8 +691,8 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Der Bildschirm heißt **Equipment & Kits**. **Teile** und **Kits** sind Tabs mit ihren Zählern. Im Querformat stehen sie in einer Spalte links, zusammen mit der Suche, den Kategorie-Chips, den Zahlen je Status und einem einzigen Button am Fuß: **Equipment hinzufügen** (**Meine Ausrüstung hinzufügen** für Mitglieder) oder **Neues Kit** unter **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich neben der Liste; im Hochformat schiebt es sich von rechts über die Liste." },
-            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und dem Hauptbutton daneben, dann die Tabs **Teile** und **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich auf der rechten Seite." },
+            { devices: ["tablet"], text: "**Nächster Gig**, **Teile** und **Kits** sind Tabs. Im Querformat stehen sie in einer Spalte links, zusammen mit der Suche, den Kategorie-Chips, den Zahlen je Status und einem einzigen Button am Fuß: **Equipment hinzufügen** (**Meine Ausrüstung hinzufügen** für Mitglieder) oder **Neues Kit** unter **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich neben der Liste; im Hochformat schiebt es sich von rechts über die Liste." },
+            { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und dem Hauptbutton daneben, dann die Tabs **Nächster Gig**, **Teile** und **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich auf der rechten Seite." },
           ],
         },
       ],
@@ -714,7 +713,7 @@ const people: AreaText = {
             "Gib unter **Was ist es?** den Namen ein und drücke Enter, oder tippe auf **Hinzufügen**. Das Feld ist sofort bereit für das nächste Teil.",
             "Mehr als eins? Schreib die Anzahl hinter den Namen, zum Beispiel „Shure SM58 x4“. Eine Zeile unter dem Feld sagt, wie es gelesen wurde, und **So lassen** stellt es wieder her.",
             "Du hast schon eine Liste? Füge sie ein, ein Teil pro Zeile. Prüfe die Zeilen, lass weg, was du nicht willst, und tippe dann auf **{count} Teile hinzufügen**.",
-            "**Details** ist schon ausgefüllt: wem es gehört, die Kategorie aus dem Namen, die Anzahl. Öffne es, um das zu ändern oder **Status**, **Ort / wer es hat**, **Seriennummer**, **Kaufdatum**, **Kaufpreis** und **Notizen** hinzuzufügen. Admins wählen dort auch **Der Band** oder **Mir (persönlich)**. Teile von Mitgliedern gehören immer ihnen selbst.",
+            "**Details** ist schon ausgefüllt: wem es gehört, die Kategorie aus dem Namen, die Anzahl. Öffne es, um das zu ändern oder **Status**, **Ort / wer es hat**, **Seriennummer**, **Kaufdatum**, **Kaufpreis** und **Notizen** hinzuzufügen. Admins wählen dort auch **Die Band** oder **Mir (persönlich)**. Teile von Mitgliedern gehören immer ihnen selbst.",
             "Keine Kategorie passt? Tippe in **Details** auf **Eigene** und gib einen **Name der Kategorie** ein (bis zu 40 Zeichen). Sie erscheint dann als Chip für die ganze Band.",
             "Was du hinzugefügt hast, steht unter dem Feld, jeweils mit **Rückgängig**. Tippe auf **Fertig**, wenn du fertig bist.",
             "Würde ein Chip oder die Suche das neue Teil verbergen, springt die Liste auf **Alle** zurück und zeigt es ausgewählt. Ohne Empfang wird nichts hinzugefügt, und was du getippt hast, bleibt für den nächsten Versuch stehen.",
@@ -823,10 +822,10 @@ const people: AreaText = {
           type: "steps",
           title: "Vom Gig aus",
           items: [
-            "Öffne den Gig. Tippe im Bereich **EQUIPMENT-KIT** auf **KIT WÄHLEN** (oder **ÄNDERN**, wenn schon eins gesetzt ist).",
+            "Öffne den Gig und tippe auf die Kachel **Equipment-Kit**. Ist schon ein Kit gesetzt, zeigt die Kachel **Du bringst mit** oder **Die Band bringt mit**: Öffne sie und tippe auf **Kit wechseln**.",
             "Tippe in **Kit für diesen Gig** neben jedem Kit, das du brauchst, auf **Kit hinzufügen**. Tippe auf **Kit hinzugefügt**, um eins wieder zu entfernen.",
             "Tippe auf **Fertig**.",
-            "Noch kein Kit in der Band? Das **EQUIPMENT-KIT** des Gigs zeigt **Noch kein Kit**: Tippe auf **Equipment-Kit erstellen**, tippe ein oder hake an, was ihr mitnehmt, und tippe auf **Kit erstellen**. Das neue Kit kommt auf diesen Gig.",
+            "Noch kein Kit in der Band? Die Kachel öffnet ein neues: Tippe ein oder hake an, was ihr mitnehmt, und tippe auf **Kit erstellen**. Es kommt auf diesen Gig.",
           ],
         },
         {
@@ -842,7 +841,7 @@ const people: AreaText = {
           type: "steps",
           title: "Den Van beladen",
           items: [
-            "Öffne den Gig und geh zu **EQUIPMENT-KIT**. Was in Reparatur ist oder fehlt, steht zuerst.",
+            "Öffne den Gig und tippe auf sein Equipment: **Du bringst mit**, **Die Band bringt mit** oder **Equipment-Kit**. Was in Reparatur ist oder fehlt, steht zuerst.",
             "Tippe ein Teil an, wenn es verladen ist: Es zeigt **Eingepackt**, wer es eingepackt hat und wann. Tippe noch einmal, um den Haken zu entfernen.",
             "Auch etwas in Reparatur kann mit: Dann steht dort **Trotzdem eingepackt**.",
             "Die Zahl oben zeigt, wie weit ihr seid, bis zu „Alle 13 eingepackt“.",
@@ -853,11 +852,11 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Wählt und ändert die Kits bei kommenden Gigs der Band und hakt ab, was eingepackt ist." },
-            { role: "member", text: "Sieht das Kit des Gigs, ohne den Button KIT WÄHLEN, und hakt bei den eigenen Gigs ab, was eingepackt ist." },
+            { role: "member", text: "Sieht das Kit des Gigs, sobald es eins gibt, und hakt bei den eigenen Gigs ab, was eingepackt ist." },
           ],
         },
-        { type: "note", tone: "tip", text: "Kits gibt es für Gigs der Band: Proben, Angebote und persönliche Gigs haben keinen Bereich EQUIPMENT-KIT. Ein Kit zu nutzen ändert den Status der Teile nicht." },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "Der Bereich EQUIPMENT-KIT steht im Rider-Tab des Gigs, oder in ÜBERSICHT, wenn der Rider nicht nötig ist und sein Tab fehlt." }] },
+        { type: "note", tone: "tip", text: "Kits gibt es für Gigs der Band: Proben, Angebote und persönliche Gigs haben kein Equipment-Kit. Ein Kit zu nutzen ändert den Status der Teile nicht." },
+        { type: "devices", rows: [{ devices: ["tablet", "web"], text: "Auf einem Tablet oder Computer ist das Kit ein Bereich der Gig-Seite: im Rider-Tab, oder in **ÜBERSICHT**, wenn der Rider nicht nötig ist und sein Tab fehlt. **Kit wählen** fügt das erste hinzu, **ÄNDERN** neben dem Titel wechselt es." }] },
       ],
     },
 
@@ -913,17 +912,17 @@ const people: AreaText = {
 
   faq: [
     { q: "Sehen Mitglieder, was die anderen bekommen?", a: "Nein. Ein Mitglied sieht nur die eigene Gage bei jedem Gig und die eigenen Jahressummen. Admins sehen die aller." },
-    { q: "Wie verlasse ich eine Band?", a: "Tippe bei **Bandmitglieder** auf deine eigene Zeile, dann unten auf **Band verlassen** und bestätige. Ein Admin kann gehen, solange die Band einen weiteren Admin hat. Siehe [[leave-a-band]].", roles: ["admin", "member"] },
+    { q: "Wie verlasse ich eine Band?", a: "Tippe bei **Mitglieder** auf deine eigene Zeile, dann unten auf **Band verlassen** und bestätige. Ein Admin kann gehen, solange die Band einen weiteren Admin hat. Siehe [[leave-a-band]].", roles: ["admin", "member"] },
     { q: "Warum kann ich den letzten Admin nicht entfernen?", a: "Jede Band braucht mindestens einen Admin. Mach zuerst jemand anderen zum Admin und ändere oder entferne dann den ersten.", roles: ["admin"] },
     { q: "Wie lange gilt eine Einladung?", a: "7 Tage. An Tag 7 wird sie einmal von selbst um weitere 7 Tage verlängert, mit einer Erinnerung an die eingeladene Adresse. Lädst du dieselbe Adresse noch einmal ein, wird sie ebenfalls verlängert.", roles: ["admin"] },
     { q: "Die eingeladene Person sagt, die Einladung funktioniert nicht.", a: "Sie muss sich mit genau der E-Mail-Adresse anmelden, die du eingeladen hast. Ist die Einladung abgelaufen, lade sie noch einmal ein.", roles: ["admin"] },
     { q: "Braucht eine Vertretung die App?", a: "Nein. Der Link in der Anfrage öffnet eine Webseite, auf der sie mit einem Tippen antwortet. Mit der App bekommt sie Mitteilungen und sieht alle ihre Anfragen in Vertretungs-Gigs. Ohne App schickt BandWith ihr eine E-Mail, wenn sich Datum, Zeiten oder Location ändern oder der Gig abgesagt wird, und am Vortag, wenn sie zugesagt hat." },
     { q: "Kann eine Vertretung den Preis des Gigs oder den Kunden sehen?", a: "Nein. Eine Vertretung sieht nur die Logistik, ihre Rolle und die ihr angebotene Gage. Die Straße erscheint, nachdem sie zugesagt hat." },
-    { q: "Die falsche Person hat einen Vertretungslink geöffnet. Was tue ich?", a: "Öffne die Vertretung bei Bandmitglieder, tippe auf „Konto trennen“ und bestätige (bei einer Vertretung ohne Konto „Gesendete Links widerrufen“). Alle alten Links funktionieren nicht mehr; schick die nächste Anfrage per Nachricht.", roles: ["admin"] },
+    { q: "Die falsche Person hat einen Vertretungslink geöffnet. Was tue ich?", a: "Öffne die Vertretung bei Mitglieder, tippe auf „Konto trennen“ und bestätige (bei einer Vertretung ohne Konto „Gesendete Links widerrufen“). Alle alten Links funktionieren nicht mehr; schick die nächste Anfrage per Nachricht.", roles: ["admin"] },
     { q: "Können Mitglieder Equipment hinzufügen?", a: "Ja, ihr eigenes persönliches Equipment mit „Meine Ausrüstung hinzufügen“. Ändern oder löschen können sie nur dieses. Das Equipment der Band verwalten die Admins.", roles: ["member"] },
     { q: "Sehen Mitglieder die Vertretungen?", a: "Nein. Die Liste der Vertretungen und die Anfragen sind nur für Admins." },
     { q: "Wo ändere ich das Bandlogo?", a: "Tippe auf der Seite Band auf Banddaten, dann auf Band-Logo. Es erscheint auch auf deinen Angebots-PDFs.", roles: ["admin"] },
-    { q: "Wo lege ich die Standardgage eines Mitglieds fest?", a: "Tippe bei **Bandmitglieder** auf die Person, dann unter **In der Band**: **Standardgage** und **Speichern**. Sie gilt für neue Gigs.", roles: ["admin"] },
+    { q: "Wo lege ich die Standardgage eines Mitglieds fest?", a: "Tippe bei **Mitglieder** auf die Person, dann unter **In der Band**: **Standardgage** und **Speichern**. Sie gilt für neue Gigs.", roles: ["admin"] },
     { q: "Wer sieht die Dateien der Band?", a: "Jedes Mitglied der Band kann sie öffnen; nur Admins fügen sie hinzu, benennen sie um oder löschen sie. Vertretungen und andere Bands sehen nichts. Siehe [[band-files]].", roles: ["admin", "member"] },
   ],
 

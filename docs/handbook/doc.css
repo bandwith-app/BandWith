@@ -43,6 +43,8 @@ b.ui {
   -webkit-box-decoration-break: clone;
   white-space: normal;
 }
+/* What goes in a label's gap: "Actions for name". */
+.ph { font-style: italic; font-weight: 500; }
 code { font-family: "SF Mono", Menlo, monospace; font-size: 8.6pt; background: var(--soft); padding: 0 2pt; border-radius: 2pt; }
 .mk { position: absolute; left: 0; top: 0; font-size: 1pt; color: transparent; white-space: nowrap; }
 h1, h2, h3 { position: relative; }

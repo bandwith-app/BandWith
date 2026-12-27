@@ -258,7 +258,7 @@ const music: AreaText = {
           title: "Excluir uma música",
           items: [
             "Toque na música e depois em **Opções** (•••) e **Excluir**.",
-            "A música sai da lista e embaixo aparece **Excluída “…”** com **Desfazer** e uma contagem de 10 segundos.",
+            "A música sai da lista e embaixo aparece **“…” excluído** com **Desfazer** e uma contagem de 10 segundos.",
             "Toque em **Desfazer** para trazê-la de volta. Passados os 10 segundos, ou ao sair da tela, ela é excluída.",
           ],
         },
@@ -587,7 +587,7 @@ const music: AreaText = {
           title: "Sinais para a banda",
           items: [
             "Em **Letra e acordes**, toque em uma palavra, ou no nome de uma seção, e depois em **Sinais**.",
-            "Escolha **Parar**, **Segurar**, **Crescer** ou **Suave**, ou escreva suas palavras, como “só bateria”.",
+            "Numa palavra, escolha **Parar**, **Segurar**, **Crescer** ou **Suave**; numa seção, **Sem bateria**, **Só baixo**, **Crescer** ou **Suave**. Ou escreva suas palavras, como “só bateria”.",
             "Uma música com grade tem os sinais nos compassos: toque em um compasso e depois em **Sinais**. Se uma parte volta, escolha se o sinal vale sempre ou só na 1ª, na 2ª vez e assim por diante.",
             "A banda lê os sinais sobre a letra, na grade e nas caixas de acordes, não em uma partitura. Cada um pode desligá-los em **Meus ajustes**, com **Marcas da banda**.",
           ],
@@ -596,7 +596,7 @@ const music: AreaText = {
           type: "steps",
           title: "Posições de acordes para violão e guitarra",
           items: [
-            "No celular, toque em um acorde em **Letra e acordes**, ou no compasso dele em **Grade**, e depois em **Desenhar a posição**. Em uma tela maior, como a de um tablet, toque em **Posições**. Há um cartão para cada acorde da música. As setas passam pelas posições que o app conhece; **Desenhar** cria a sua.",
+            "Toque em **Posições**, acima da letra. No celular você também pode tocar em um acorde em **Letra e acordes**, ou no compasso dele em **Grade**, e depois em **Desenhar a posição**. Há um cartão para cada acorde da música. As setas passam pelas posições que o app conhece; **Desenhar** cria a sua.",
             "Ative **Mostrar na música** e toda a banda as vê com os acordes. Desligado, qualquer um ainda pode tocar em um acorde, sobre a letra ou na grade, para ver a posição.",
             "**Desenhar** está em cada cartão: toque onde vão os dedos, e acima de uma corda para dizer se é solta ou não tocada. **A partir da casa** sobe pelo braço. **Usar esta** guarda a sua posição.",
           ],
@@ -627,7 +627,7 @@ const music: AreaText = {
             "O editor avisa quando os acordes soam em outro tom que não o da música, com um botão para transpor, e quais acordes estão na letra mas não na grade.",
           ],
         },
-        { type: "p", text: "Em um tablet ou computador, **Prévia** mostra como a música vai ser lida enquanto você escreve, ao lado do editor ou no lugar dele. Toque em **Salvar** quando terminar: a banda recebe um push avisando que os acordes mudaram. A seta no alto desfaz o último passo." },
+        { type: "p", text: "**Prévia** mostra como a música vai ser lida enquanto você escreve: no lugar do editor, ou ao lado dele numa tela larga. Toque em **Salvar** quando terminar: a banda recebe um push avisando que os acordes mudaram. A seta no alto desfaz o último passo." },
         {
           type: "roles",
           rows: [
@@ -656,10 +656,10 @@ const music: AreaText = {
           head: ["Parte", "Como aparece"],
           rows: [
             ["**Voz principal**", "Texto normal. As linhas sem parte são da voz principal."],
-            ["**Segunda voz**", "Uma linha colorida embaixo das palavras."],
-            ["**Coro**", "Em itálico e mais suave, com uma barra colorida à esquerda."],
-            ["**Todos**", "Em negrito: todo mundo canta."],
-            ["**Falado**", "Em versaletes, na cor cinza."],
+            ["**Segunda voz**", "Uma linha colorida contínua embaixo das palavras."],
+            ["**Coro**", "Uma linha colorida tracejada embaixo das palavras."],
+            ["**Todos**", "Em negrito, com uma linha colorida: todo mundo canta."],
+            ["**Falado**", "Uma linha colorida pontilhada embaixo das palavras."],
           ],
         },
         {
@@ -683,7 +683,7 @@ const music: AreaText = {
             "As suas notas e as notas de ensaio continuam na linha delas quando partes são adicionadas.",
           ],
         },
-        { type: "shot", id: "voice-parts-stage", caption: "Uma música com partes vocais no Live: a legenda no alto, as linhas de coro em itálico com uma barra, a segunda voz sublinhada." },
+        { type: "shot", id: "voice-parts-stage", caption: "Uma música com partes vocais no Live: a legenda no alto, a segunda voz numa linha contínua e o coro numa tracejada." },
       ],
     },
     {
@@ -710,7 +710,7 @@ const music: AreaText = {
           title: "Nomes e cores",
           items: [
             "**Dar nome aos estilos** dá a **Segunda voz**, **Coro**, **Tudo** e **Falado** os nomes que você quiser nesta música, por exemplo “Theo e Sam”. Todos veem.",
-            "Em um tablet ou computador, você também pode dar cor às palavras selecionadas, a um acorde ou a todos, e a cada estilo.",
+            "Dê uma cor às palavras selecionadas, a um acorde ou a todos e, em **Dar nome aos estilos**, a cada estilo.",
           ],
         },
         {
@@ -1444,7 +1444,7 @@ const music: AreaText = {
             "Crie um show (veja [[create-a-gig]]). Para um show que você já tem, abra-o e use a seção **SETLIST** dele, que funciona do mesmo jeito.",
             "Em um show novo, toque em **Setlist** em **Adicione só se precisar**.",
             "Para começar de uma setlist salva, toque em **Começar de uma setlist salva** e escolha uma. Quando já há músicas, o mesmo botão vira **Substituir por uma setlist salva**.",
-            "Para adicionar músicas, toque em **Adicionar músicas**, marque-as e toque em **Adicionar … músicas**. Uma música que ainda não está na biblioteca: digite o título e toque em **+ Adicionar … como nova música**.",
+            "Para adicionar músicas, toque em **Adicionar músicas**, marque-as e toque em **Adicionar … músicas**. Uma música que ainda não está na biblioteca: digite o título e toque em **Adicionar “…” como nova música**.",
             "Para mais um set, toque em **Novo set**: **Adicionar músicas** abre para ele. Cada set tem o seu próprio **Adicionar músicas ao Set …**; o botão ••• dele o move ou o remove.",
             "Salve o show.",
           ],
@@ -1658,7 +1658,7 @@ const music: AreaText = {
             "O **Setlist** com números, títulos, tom e duração. A música atual fica destacada. As músicas puladas hoje aparecem riscadas.",
             "**Anterior** e **Próximo** ficam embaixo, com o botão **Luz do tempo** entre eles e, para o admin que conduz, **Play**.",
             "Para voltar à música, toque na aba com o nome da sua visualização (**Letra**, **Letra e acordes** ou **Grade de acordes**), ao lado de **Setlist**.",
-            "Onde há espaço (um celular deitado, um tablet na horizontal, um dispositivo de duas telas aberto como livro), a setlist fica numa coluna ao lado da música. Toque numa música ali para ir até ela.",
+            "Numa tela deitada com pelo menos 1000 px de largura, e num dispositivo de duas telas aberto como livro, a setlist fica numa coluna ao lado da música. Toque numa música ali para ir até ela. Um celular deitado tem só a faixa.",
           ],
         },
         {
@@ -1696,7 +1696,7 @@ const music: AreaText = {
             "**Pausar cronômetro** para o tempo (um intervalo não conta) e **Retomar cronômetro** continua; a música tem o seu próprio **Pausar**. **Encerrar** pergunta antes: **Continuar** ou **Encerrar agora**.",
             "No fim, todos veem o **Resumo do ensaio**: o tempo ensaiado sem intervalos e as músicas tocadas (cada música na tela enquanto o tempo corria conta uma vez). O admin ainda pode **Retomar o ensaio**.",
             "A sessão é salva: fechar o Live ou reiniciar o app a mantém, e a página do ensaio a mostra em **SESSÃO DE ENSAIO**. Um ensaio recorrente tem uma sessão por data.",
-            "Sem internet, o tempo do admin continua e é salvo quando voltar a ficar online. Num celular de duas telas dobrado como notebook, a tela no chão mostra o tempo e, para o admin, **Pausar cronômetro** / **Retomar cronômetro** e **Encerrar o ensaio** (pergunta antes: **Encerrar o ensaio?**, **Continuar** ou **Encerrar agora**). Com a letra na tela, mostra a próxima música. Terminado o ensaio, **Resumo** reabre o resumo, que sempre aparece sobre o Live.",
+            "Sem internet, o tempo do admin continua e é salvo quando voltar a ficar online. Num celular de duas telas dobrado como notebook, a tela no chão mostra o tempo e, para o admin, **Pausar cronômetro** / **Retomar cronômetro** e **Encerrar o ensaio** (pergunta antes: **Encerrar o ensaio?**, **Continuar** ou **Encerrar agora**). Um cartão acima dos botões mostra a próxima música. Terminado o ensaio, **Resumo** reabre o resumo, que sempre aparece sobre o Live.",
           ],
         },
         {
@@ -1717,12 +1717,12 @@ const music: AreaText = {
           type: "list",
           title: "Para praticar, e o próximo ensaio",
           items: [
-            "Na tela Início, a lista Sua vez traz cada música com notas em aberto para você ou para a banda (**Para praticar: …**), do ensaio mais recente para o mais antigo; o botão dela abre a página da música. **Para praticar** · **Ver tudo**, abaixo da lista, abre a página **Para praticar** (também pelo Repertório e pela página da música), onde você toca em **Praticado** numa nota para você. Num celular de duas telas dobrado como notebook, as músicas ficam nas **Pendências** da mesa.",
+            "Na tela Início, a lista Sua vez traz cada música com notas em aberto para você ou para a banda (**Para praticar: …**), do ensaio mais recente para o mais antigo; o botão dela abre a página da música. **Para praticar** · **Ver tudo**, abaixo da lista, abre a página **Para praticar** (também pelo Repertório e pela página da música), onde você toca em **Praticado** numa nota para você. Num celular de duas telas dobrado como notebook, as músicas ficam em **Sua vez**, na mesa.",
             "Na página **Para praticar**, toque no olho riscado de uma música para **Ocultar do Início**. Ela fica esperando em **Oculto**; **Mostrar no Início** a traz de volta. Só você vê isso, em todos os seus dispositivos, e uma nota nova na música volta a mostrá-la na tela Início.",
             "A página da música mostra **Dos ensaios** acima da música, embaixo da nota da banda. Uma nota de **Andamento** ou **Tom** que indica o valor (por exemplo “Andamento: 96” ou “Tom: Bb”) ganha um botão: para os admins **Definir na música: …** (diz **Salva: …** e a música mostra o novo valor na hora), para os membros **Sugerir à banda**.",
             "A página do próximo ensaio mostra **DA ÚLTIMA VEZ**: as notas em aberto de ensaios anteriores sobre as músicas dele. Os admins tocam em **OK** quando a banda já tem. No Live, um selo em cada música abre as notas dela da última vez.",
             "Quando um admin cria um ensaio, **Das notas de ensaio em aberto** oferece as músicas com notas em aberto: um toque em cada uma para adicioná-la. Uma nova enquete de ensaio já vem com elas escolhidas; tire as que você não precisa.",
-            "Quando um ensaio termina, quem tem músicas para praticar recebe um único push com elas (“Para praticar: …”), no próprio idioma; quem encerrou o ensaio vê o resumo. **Notificações push**, nos Ajustes, desliga esse aviso.",
+            "Quando um ensaio termina, quem tem músicas para praticar recebe um único push com elas (“Para praticar: …”), no próprio idioma; quem encerrou o ensaio vê o resumo. **Notificações push**, em **Banda** › **Notificações**, desliga esse aviso.",
           ],
         },
         {
@@ -2285,7 +2285,7 @@ const music: AreaText = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Mudar a sua escolha offline nos Ajustes",
+      title: "Mudar a sua escolha offline",
       summary: "Ligue ou desligue os downloads automáticos, espere pelo Wi-Fi, veja o espaço usado e apague o que está guardado.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2295,7 +2295,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra o menu, toque em **Ajustes e conta** e depois em **Offline e ao vivo**.",
+            "Abra **Banda**, toque em **Configurações** e depois em **Offline e ao vivo**.",
             "Ligue o **Download automático** para receber sozinho todas as setlists dos seus próximos 7 dias, com os arquivos. Desligue para receber a pergunta a cada show.",
             "Ative **Só com Wi-Fi** se o que é baixado sozinho deve esperar o Wi-Fi: as setlists com seus arquivos, as gravações, as músicas e os arquivos e gravações que chegam ao abrir um show. Dados móveis, um ponto de acesso pessoal e um Wi-Fi que o aparelho marca como limitado não contam como Wi-Fi. Abrir um show com dados móveis ainda salva a letra, os acordes e as notas (poucos KB). O que você pede na mão sempre chega. No navegador nenhum arquivo é baixado com antecedência; quando ele não sabe dizer se você está no Wi-Fi, **Baixar o que falta** pergunta antes.",
             "Para liberar o espaço, toque em **Apagar tudo** e de novo em **Apagar tudo** para confirmar. As setlists voltam quando você abre o show com sinal. **Gravações** mostra o áudio das músicas salvo neste dispositivo; **Apagar gravações** remove só daqui.",
@@ -2311,7 +2311,7 @@ const music: AreaText = {
             "Admins podem mudar uma música ou uma setlist sem sinal: a mudança fica no aparelho e chega à banda quando o sinal volta.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Ajustes › Offline e ao vivo: Download automático, Só com Wi-Fi e Espaço usado." },
+        { type: "shot", id: "settings-offline-live", caption: "Banda › Configurações › Offline e ao vivo: Download automático, Só com Wi-Fi e Espaço usado." },
       ],
     },
     {
@@ -2377,12 +2377,12 @@ const music: AreaText = {
           type: "list",
           title: "O que você vê",
           items: [
-            "Uma barra no alto conta tudo o que espera neste dispositivo, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz quando o app foi atualizado pela última vez, por exemplo “Offline · atualizado 19:05”, ou **Offline · você vê a cópia salva** quando não dá para saber. Ela aparece também por cima do Live.",
+            "Uma barra no alto conta tudo o que espera neste dispositivo, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz quando o app foi atualizado pela última vez, por exemplo “Offline · atualizado 19:05”, ou **Offline · você vê a cópia salva** quando não dá para saber. Durante o Live ela não aparece nem some, para nada se mexer enquanto você toca: fica por cima do Live só se já estava lá ao abrir. Se o sinal cair no meio do show, o Live avisa com a própria etiqueta.",
             "A barra conta essas mudanças junto com shows e ensaios criados ou alterados sem sinal (veja [[offline-mode]]). As mensagens de chat não entram no número: cada mensagem diz **Aguardando conexão** ou **Não enviada** no seu chat.",
             "Uma etiqueta conta só a parte do Live e dos ensaios, por exemplo **2 alterações aguardando sinal**: se uma alteração de show também espera, o número da barra é maior. No Live a etiqueta fica na setlist (toque na faixa), abaixo do título; a própria faixa diz “Offline · conteúdo de …” com a hora em que as músicas foram salvas no dispositivo. Na página do show ou do ensaio ela fica abaixo da setlist, na linha do offline.",
             "Depois que o líder arrasta uma música sem sinal, o status diz **Salvo neste dispositivo** e depois **Salvo** quando chega à setlist da banda.",
-            "Se você está online e algo não saiu depois de meio minuto, a barra diz **Ainda não enviado: 1 alteração**, com **Enviar agora**. Se outra pessoa mudou a mesma coisa nesse meio-tempo, você escolhe: **Excluir mesmo assim** ou **Cancelar mesmo assim** para um show, **Usar o meu** ou **Manter a deles** para uma despesa.",
-            "Quando o sinal volta, a barra diz **Online de novo · enviando 2 alterações**, depois **Online de novo · tudo em dia**, e a etiqueta some. Para enviar na hora, toque em **Enviar agora** na barra: ele envia os dois tipos. Se uma alteração de show ou de ensaio espera uma nova tentativa, a barra diz **Online de novo · envio de 1 alteração em breve**. Enquanto o servidor não responde, a etiqueta diz **2 alterações aguardando envio**.",
+            "Quando o sinal volta, a barra diz **Online de novo · enviando 2 alterações**, sem nada para tocar, depois **Online de novo · tudo em dia**, e a etiqueta some. Enquanto o servidor não responde, a etiqueta diz **2 alterações aguardando envio**.",
+            "Se algo não sai, a barra diz **Ainda não enviado: 1 alteração**. Toque em **Enviar agora** para tentar de novo na hora (envia os dois tipos), ou no texto para ver a lista. Se você já estava online, a barra aparece depois de meio minuto. Se outra pessoa mudou a mesma coisa nesse meio-tempo, você escolhe: **Excluir mesmo assim** ou **Cancelar mesmo assim** para um show, **Usar o meu** ou **Manter a deles** para uma despesa.",
             "Uma nota, uma sugestão ou uma nova ordem que o servidor recusa fica no celular: a etiqueta diz **1 alteração não foi salva**. Toque nela para ver, com **Copiar** (diz **Copiado**), **Tentar de novo** e **Remover** (diz **Removida** com **Desfazer**).",
             "Uma nova ordem de músicas feita enquanto outra pessoa alterava a setlist (também se você toca em Sair logo depois de mover) diz “Sua nova ordem de músicas não foi salva. Alguém alterou a setlist.”: **Usar minha ordem** salva a sua, mantendo depois das suas as músicas que adicionaram; **Manter a deles** descarta a sua.",
             "Uma música ou setlist nova que o servidor recusa mostra **Não salvo** no Repertório: toque nela para ver o que era, com **Copiar**, **Tentar de novo** e **Remover**. Com sinal fraco, uma música ou setlist sem resposta em 4 segundos fica no celular, e a folha de adicionar música sempre pode ser fechada.",
@@ -2395,7 +2395,7 @@ const music: AreaText = {
             "Assim que o sinal volta, quando você abre o app de novo, e a cada 30 segundos enquanto algo estiver esperando.",
             "Fechar o app mantém o que está esperando. Vai na próxima vez que você abrir o app com sinal.",
             "Se você sair da conta enquanto algo ainda espera, o app pergunta antes: **Enviar agora** envia. Veja [[sign-out]].",
-            "Uma nota de ensaio que o servidor recusa não é jogada fora. O Live diz **Uma nota não foi salva**, e o texto da nota aparece nas notas do ensaio e em Ajustes › Offline e ao vivo, com **Copiar** e **Remover**.",
+            "Uma nota de ensaio que o servidor recusa não é jogada fora. O Live diz **Uma nota não foi salva**, e o texto da nota aparece nas notas do ensaio e em Banda › Configurações › Offline e ao vivo, com **Copiar** e **Remover**.",
           ],
         },
         {
@@ -2466,7 +2466,7 @@ const music: AreaText = {
     },
     {
       q: "O meu celular baixa as setlists sem perguntar?",
-      a: "Não. Na primeira vez, uma janela pergunta. Escolha Baixar e deixar automático e as próximas setlists são baixadas sozinhas. Você pode mudar isso quando quiser em Ajustes › Offline e ao vivo.",
+      a: "Não. Na primeira vez, uma janela pergunta. Escolha Baixar e deixar automático e as próximas setlists são baixadas sozinhas. Você pode mudar isso quando quiser em Banda › Configurações › Offline e ao vivo.",
     },
     {
       q: "As setlists no meu celular incluem cachês ou contratos?",

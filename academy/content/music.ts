@@ -597,7 +597,7 @@ const music: AreaModule = {
           title: "Signs for the band",
           items: [
             "In **Lyrics & chords**, tap a word, or a section’s name, then **Signs**.",
-            "Pick **Stop**, **Hold**, **Build** or **Soft**, or write your own words, such as “drums only”.",
+            "On a word, pick **Stop**, **Hold**, **Build** or **Soft**; on a section, **Drums out**, **Bass only**, **Build** or **Soft**. Or write your own words, such as “drums only”.",
             "A song with a chart has its signs on the bars: tap a bar, then **Signs**. If a part comes back, choose whether the sign is for every time or only the 1st, the 2nd and so on.",
             "The band reads them over the words, on the chart and on the chord boxes, not on a score. Each person can turn them off in **My setup**, with **Band marks**.",
           ],
@@ -606,7 +606,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Chord shapes for guitar",
           items: [
-            "On a phone, tap a chord in **Lyrics & chords**, or its bar in **Chart**, then **Draw its shape**. On a bigger screen, such as a tablet, tap **Shapes**. There is one card for each chord of the song. The arrows go through the shapes the app knows; **Draw** makes your own.",
+            "Tap **Shapes**, over the words. On a phone you can also tap a chord in **Lyrics & chords**, or its bar in **Chart**, then **Draw its shape**. There is one card for each chord of the song. The arrows go through the shapes the app knows; **Draw** makes your own.",
             "Turn on **Show them in the song** and the whole band sees them with the chords. Off, anyone can still tap a chord, over the words or in the chart, to see its shape.",
             "**Draw** is on every card: tap where the fingers go, and over a string for open or not played. **From fret** moves up the neck. **Use this** keeps your shape.",
           ],
@@ -637,7 +637,7 @@ const music: AreaModule = {
             "The editor says when the chords sound in another key than the song's, with a button to transpose them, and which chords are on the words but not in the chart.",
           ],
         },
-        { type: "p", text: "On a tablet or a computer, **Preview** shows how the song will read while you write, beside the editor or in its place. Tap **Save** when you are done: the band gets a push that the chords changed. The arrow at the top undoes the last step." },
+        { type: "p", text: "**Preview** shows how the song will read while you write: in the editor’s place, or beside it on a wide screen. Tap **Save** when you are done: the band gets a push that the chords changed. The arrow at the top undoes the last step." },
         {
           type: "roles",
           rows: [
@@ -666,10 +666,10 @@ const music: AreaModule = {
           head: ["Part", "How it looks"],
           rows: [
             ["**Lead**", "Plain text. Lines with no part are the lead."],
-            ["**2nd voice**", "A colored line under the words."],
-            ["**Backing**", "Italic and softer, with a colored bar on the left."],
-            ["**All**", "Bold: everyone sings."],
-            ["**Spoken**", "Small capitals, in gray."],
+            ["**2nd voice**", "A solid colored line under the words."],
+            ["**Backing**", "A dashed colored line under the words."],
+            ["**All**", "Bold, with a colored line: everyone sings."],
+            ["**Spoken**", "A dotted colored line under the words."],
           ],
         },
         {
@@ -693,7 +693,7 @@ const music: AreaModule = {
             "Your notes and rehearsal notes stay on their line when parts are added.",
           ],
         },
-        { type: "shot", id: "voice-parts-stage", caption: "A song with voice parts in Live: the legend at the top, backing lines in italics with a bar, the second voice underlined." },
+        { type: "shot", id: "voice-parts-stage", caption: "A song with voice parts in Live: the legend at the top, the second voice on a solid line and the backing on a dashed one." },
       ],
     },
     {
@@ -720,7 +720,7 @@ const music: AreaModule = {
           title: "Names and colors",
           items: [
             "**Name the styles** gives **2nd voice**, **Backing**, **All** and **Spoken** the names you want for this song, for example “Theo and Sam”. Everyone sees them.",
-            "On a tablet or a computer you can also give a color to the words you select, to one chord or to all the chords, and to each style.",
+            "Give a color to the words you select, to one chord or to all the chords, and, in **Name the styles**, to each style.",
           ],
         },
         {
@@ -1447,7 +1447,7 @@ const music: AreaModule = {
             "Create a gig (see [[create-a-gig]]). For a gig you already have, open it and use its **SETLIST** section instead, which works the same way.",
             "In a new gig, tap **Setlist** under **Add only if you need it**.",
             "To start from a saved setlist, tap **Start from a saved setlist** and pick one. Once there are songs, the same button reads **Replace with a saved setlist**.",
-            "To add songs, tap **Add songs**, tick them, then tap **Add … songs**. A song that isn't in the library yet: type its title and tap **+ Add … as a new song**.",
+            "To add songs, tap **Add songs**, tick them, then tap **Add … songs**. A song that isn't in the library yet: type its title and tap **Add “…” as a new song**.",
             "For another set, tap **New set**: **Add songs** opens for it. Each set has its own **Add songs to Set …**; its ••• button moves or removes it.",
             "Save the gig.",
           ],
@@ -1661,7 +1661,7 @@ const music: AreaModule = {
             "The **Setlist** with numbers, titles, key and duration. The current song is highlighted. Songs skipped tonight are crossed out.",
             "**Prev** and **Next** are at the bottom, with the **Beat light** button between them and, for the admin who leads, **Play**.",
             "To go back to the song, tap the tab named after your song view (**Lyrics**, **Lyrics & chords** or **Chord chart**), beside **Setlist**.",
-            "Where there is room (a phone on its side, a tablet in landscape, a dual-screen device open like a book), the setlist stays in a column beside the song instead. Tap a song there to go to it.",
+            "On a screen at least 1000 px wide on its side, and on a dual-screen device open like a book, the setlist stays in a column beside the song instead. Tap a song there to go to it. A phone on its side has the strip only.",
           ],
         },
         {
@@ -1699,7 +1699,7 @@ const music: AreaModule = {
             "**Pause timer** stops the clock (a break doesn't count) and **Resume timer** goes on; the song has its own **Pause**. **End** asks first: **Keep going** or **End now**.",
             "At the end everyone sees the **Rehearsal summary**: the time rehearsed without breaks, and the songs played (each song on screen while the clock ran counts once). The admin can still **Resume rehearsal**.",
             "The session is saved: closing Live or restarting the app keeps it, and the rehearsal's page shows it under **REHEARSAL SESSION**. A recurring rehearsal has one session per date.",
-            "Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's **Pause timer** / **Resume timer** and **End rehearsal** (it asks: **End rehearsal?**, **Keep going** or **End now**). With the lyrics on the display, it says the next song (“Next: {title}”). Once the rehearsal ended, **Summary** brings the summary back, and it always comes up over Live.",
+            "Without internet the admin's clock keeps going and is saved when back online. On a dual-screen phone folded like a laptop, the floor screen shows the clock and the admin's **Pause timer** / **Resume timer** and **End rehearsal** (it asks: **End rehearsal?**, **Keep going** or **End now**). A card over the buttons says the next song. Once the rehearsal ended, **Summary** brings the summary back, and it always comes up over Live.",
           ],
         },
         {
@@ -1720,12 +1720,12 @@ const music: AreaModule = {
           type: "list",
           title: "To practice, and the next rehearsal",
           items: [
-            "On Home, the Your turn list has each song with open notes for you or the band (**To practice: …**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in the desk's **Action items**.",
+            "On Home, the Your turn list has each song with open notes for you or the band (**To practice: …**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in **Your turn** on the desk.",
             "On the **To practice** page, tap the crossed-out eye on a song to **Hide from Home**. It waits under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
             "The song's page shows **From rehearsals** above the song, under the band's note. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …** (it says **Saved: …** and the song shows the new value at once), members **Suggest to the band**.",
             "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live a badge on each song opens its notes from last time.",
             "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes, one tap each to add them. A new rehearsal poll picks them in advance; remove the ones you don't need.",
-            "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications** in Settings turns it off.",
+            "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications**, under **Band** › **Notifications**, turns it off.",
           ],
         },
         {
@@ -2290,7 +2290,7 @@ const music: AreaModule = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Change your offline choice in Settings",
+      title: "Change your offline choice",
       summary: "Turn automatic downloads on or off, wait for Wi-Fi, see the space used and delete what is kept.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2300,7 +2300,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the menu, tap **Settings & account**, then **Offline & live**.",
+            "Open **Band**, tap **App settings**, then **Offline & live**.",
             "Turn **Automatic download** on to get every setlist of your next 7 days, with its files, by itself. Turn it off to be asked for each gig.",
             "Turn **Wi-Fi only** on if what comes down by itself should wait for Wi-Fi: setlists with their files, recordings, songs, and the files and recordings that opening a gig brings down. Mobile data, a personal hotspot and a Wi-Fi the device marks as metered don’t count as Wi-Fi. Opening a gig on mobile data still saves its words, chords and notes (a few KB). What you ask for by hand always comes. In a browser no files are downloaded ahead of time; when it can’t tell you are on Wi-Fi, **Download what’s missing** asks first.",
             "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal. **Recordings** shows the songs' audio saved on this device; **Delete recordings** takes it off this device only.",
@@ -2316,7 +2316,7 @@ const music: AreaModule = {
             "Admins can change a song or a setlist with no signal: it is kept on the device and goes to the band when the signal is back.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Settings › Offline & live: Automatic download, Wi-Fi only and Space used." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › App settings › Offline & live: Automatic download, Wi-Fi only and Space used." },
       ],
     },
     {
@@ -2382,12 +2382,12 @@ const music: AreaModule = {
           type: "list",
           title: "What you see",
           items: [
-            "A bar at the top counts everything that waits on this device, for example **You’re offline · 2 changes waiting for signal** (with one, **You’re offline · 1 change waiting for signal**). With nothing waiting it says when the app last updated, for example “Offline · updated 7:05 PM”, or **You’re offline · showing saved info** when it can't tell. It shows on top of Live too.",
+            "A bar at the top counts everything that waits on this device, for example **You’re offline · 2 changes waiting for signal** (with one, **You’re offline · 1 change waiting for signal**). With nothing waiting it says when the app last updated, for example “Offline · updated 7:05 PM”, or **You’re offline · showing saved info** when it can't tell. During Live it neither appears nor goes away, so nothing moves while you play: it is over Live only if it was there when Live opened. If the signal drops mid-show, Live says it with its own tag.",
             "The bar counts these changes together with gigs and rehearsals created or edited with no signal (see [[offline-mode]]). Chat messages are not in the count: each message says **Waiting for connection** or **Not sent** in its chat.",
             "A tag counts only the Live and rehearsal part, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. In Live the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · content from …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
             "After the leader drags a song with no signal, the status says **Saved on this device**, then **Saved** once it reaches the band's setlist.",
-            "If you are online and something hasn’t left after half a minute, the bar says **Not sent yet: 1 change**, with **Send now**. When someone else changed the same thing meanwhile, you choose: **Delete anyway** or **Cancel it anyway** for a gig, **Use mine** or **Keep theirs** for an expense.",
-            "When the signal is back, the bar says **Back online · sending 2 changes**, then **Back online · up to date**, and the tag goes away. To send at once, tap **Send now** in the bar: it sends both kinds. If a gig or rehearsal change is waiting for another try, the bar says **Back online · 1 change will be sent shortly**. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
+            "When the signal is back, the bar says **Back online · sending 2 changes**, with nothing to tap, then **Back online · up to date**, and the tag goes away. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
+            "If something doesn’t go, the bar says **Not sent yet: 1 change**. Tap **Send now** to try again at once (it sends both kinds), or the words to see the list. If you were online all along, the bar comes after half a minute. When someone else changed the same thing meanwhile, you choose: **Delete anyway** or **Cancel it anyway** for a gig, **Use mine** or **Keep theirs** for an expense.",
             "A note, a suggestion or a new order that the server refuses stays on the phone: the tag says **1 change wasn’t saved**. Tap it to see it, with **Copy** (it says **Copied**), **Try again** and **Remove** (it says **Removed** with **Undo**).",
             "A new song order made while someone else changed the setlist (also when you tap Exit right after a move) says “Your new song order wasn’t saved. Someone changed the setlist.”: **Use my order** saves yours, keeping any song they added after yours; **Keep theirs** lets yours go.",
             "A new song or setlist the server refuses shows **Not saved** in Repertoire: tap it to see what it was, with **Copy**, **Try again** and **Remove**. With a weak signal, a song or setlist with no answer within 4 seconds is kept on the phone, and the Add song sheet can always be closed.",
@@ -2400,7 +2400,7 @@ const music: AreaModule = {
             "As soon as the signal is back, when you open the app again, and every 30 seconds while something is waiting.",
             "Closing the app keeps what is waiting. It goes the next time you open the app with signal.",
             "If you sign out while something is still waiting, the app asks first: **Send now** sends it. See [[sign-out]].",
-            "A rehearsal note the server refuses is not thrown away. Live says **A note wasn't saved**, and the note's words are listed in the rehearsal's notes and in Settings › Offline & live, with **Copy** and **Remove**.",
+            "A rehearsal note the server refuses is not thrown away. Live says **A note wasn't saved**, and the note's words are listed in the rehearsal's notes and in Band › App settings › Offline & live, with **Copy** and **Remove**.",
           ],
         },
         {
@@ -2471,7 +2471,7 @@ const music: AreaModule = {
     },
     {
       q: "Does my phone download the setlists without asking?",
-      a: "No. The first time, a sheet asks. Choose Download and keep it automatic and the next setlists come down by themselves. You can change it anytime in Settings › Offline & live.",
+      a: "No. The first time, a sheet asks. Choose Download and keep it automatic and the next setlists come down by themselves. You can change it anytime in Band › App settings › Offline & live.",
     },
     {
       q: "Do the setlists on my phone include fees or contracts?",
@@ -2648,7 +2648,7 @@ const music: AreaModule = {
     },
     {
       id: "settings-offline-live",
-      how: "As a member, open Rooftop Session and Weekly rehearsal (with its songs) so two setlists are kept, then the menu › Settings & account › Offline & live, and turn Automatic download on.",
+      how: "As a member, open Rooftop Session and Weekly rehearsal (with its songs) so two setlists are kept, then Band › App settings › Offline & live, and turn Automatic download on.",
       role: "member",
       viewport: "phone",
     },

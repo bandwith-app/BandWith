@@ -587,7 +587,7 @@ const music: AreaText = {
           title: "Segni per la band",
           items: [
             "In **Testo e accordi**, tocca una parola, o il nome di una sezione, poi **Segni**.",
-            "Scegli **Stop**, **Tieni**, **Cresci** o **Piano**, oppure scrivi parole tue, come “solo batteria”.",
+            "Su una parola scegli **Stop**, **Tieni**, **Cresci** o **Piano**; su una sezione, **Senza batteria**, **Solo basso**, **Cresci** o **Piano**. Oppure scrivi parole tue, come “solo batteria”.",
             "Un brano con la griglia ha i segni sulle battute: tocca una battuta, poi **Segni**. Se una parte torna, scegli se il segno vale sempre o solo la 1ª, la 2ª volta e così via.",
             "La band li legge sopra le parole, sulla griglia e sui riquadri degli accordi, non su uno spartito. Ognuno può spegnerli in **Le mie impostazioni**, con **Segni della band**.",
           ],
@@ -596,7 +596,7 @@ const music: AreaText = {
           type: "steps",
           title: "Posizioni degli accordi per chitarra",
           items: [
-            "Sul telefono, tocca un accordo in **Testo e accordi**, o la sua battuta in **Griglia**, e poi **Disegna la posizione**. Su uno schermo più grande, come un tablet, tocca **Posizioni**. C’è una scheda per ogni accordo del brano. Le frecce scorrono le posizioni che l’app conosce; **Disegna** ne crea una tua.",
+            "Tocca **Posizioni**, sopra il testo. Sul telefono puoi anche toccare un accordo in **Testo e accordi**, o la sua battuta in **Griglia**, e poi **Disegna la posizione**. C’è una scheda per ogni accordo del brano. Le frecce scorrono le posizioni che l’app conosce; **Disegna** ne crea una tua.",
             "Accendi **Mostrale nel brano** e tutta la band le vede con gli accordi. Se è spento, chiunque può comunque toccare un accordo, sopra le parole o nella griglia, per vederne la posizione.",
             "**Disegna** è su ogni scheda: tocca dove vanno le dita, e sopra una corda per dire se è a vuoto o non suona. **Dal tasto** sale lungo il manico. **Usa questa** tiene la tua posizione.",
           ],
@@ -627,7 +627,7 @@ const music: AreaText = {
             "L’editor avvisa quando gli accordi suonano in una tonalità diversa da quella del brano, con un pulsante per trasportarli, e quali accordi sono sulle parole ma non nella griglia.",
           ],
         },
-        { type: "p", text: "Su un tablet o un computer, **Anteprima** mostra come si leggerà il brano mentre scrivi, accanto all’editor o al suo posto. Tocca **Salva** quando hai finito: la band riceve una notifica push che gli accordi sono cambiati. La freccia in alto annulla l’ultimo passo." },
+        { type: "p", text: "**Anteprima** mostra come si leggerà il brano mentre scrivi: al posto dell’editor, o accanto su uno schermo largo. Tocca **Salva** quando hai finito: la band riceve una notifica push che gli accordi sono cambiati. La freccia in alto annulla l’ultimo passo." },
         {
           type: "roles",
           rows: [
@@ -656,10 +656,10 @@ const music: AreaText = {
           head: ["Parte", "Come appare"],
           rows: [
             ["**Voce principale**", "Testo normale. Le righe senza parte sono della voce principale."],
-            ["**Seconda voce**", "Una linea colorata sotto le parole."],
-            ["**Cori**", "Corsivo e più tenue, con una barra colorata a sinistra."],
-            ["**Tutti**", "Grassetto: cantano tutti."],
-            ["**Parlato**", "Maiuscoletto, in grigio."],
+            ["**Seconda voce**", "Una linea colorata continua sotto le parole."],
+            ["**Cori**", "Una linea colorata tratteggiata sotto le parole."],
+            ["**Tutti**", "Grassetto, con una linea colorata: cantano tutti."],
+            ["**Parlato**", "Una linea colorata a puntini sotto le parole."],
           ],
         },
         {
@@ -683,7 +683,7 @@ const music: AreaText = {
             "Le tue note e le note della prova restano sulla loro riga quando si aggiungono le parti.",
           ],
         },
-        { type: "shot", id: "voice-parts-stage", caption: "Un brano con le parti vocali in Live: la legenda in alto, le righe dei cori in corsivo con una barra, la seconda voce sottolineata." },
+        { type: "shot", id: "voice-parts-stage", caption: "Un brano con le parti vocali in Live: la legenda in alto, la seconda voce su una linea continua e i cori su una tratteggiata." },
       ],
     },
     {
@@ -710,7 +710,7 @@ const music: AreaText = {
           title: "Nomi e colori",
           items: [
             "**Dai un nome agli stili** dà a **Seconda voce**, **Cori**, **Tutto** e **Parlato** i nomi che vuoi per questo brano, per esempio “Theo e Sam”. Li vedono tutti.",
-            "Su un tablet o un computer puoi anche dare un colore alle parole che selezioni, a un accordo o a tutti gli accordi, e a ogni stile.",
+            "Dai un colore alle parole che selezioni, a un accordo o a tutti gli accordi e, in **Dai un nome agli stili**, a ogni stile.",
           ],
         },
         {
@@ -1444,7 +1444,7 @@ const music: AreaText = {
             "Crea un gig (vedi [[create-a-gig]]). Per un gig che hai già, aprilo e usa invece la sua sezione **SCALETTA**, che funziona allo stesso modo.",
             "In un nuovo gig, tocca **Scaletta** sotto **Aggiungi solo se ti serve**.",
             "Per partire da una scaletta salvata, tocca **Parti da una scaletta salvata** e scegline una. Quando ci sono già dei brani, lo stesso pulsante diventa **Sostituisci con una scaletta salvata**.",
-            "Per aggiungere brani, tocca **Aggiungi brani**, spuntali, poi tocca **Aggiungi … brani**. Per un brano che non è ancora nella libreria, scrivi il titolo e tocca **+ Aggiungi … come nuovo brano**.",
+            "Per aggiungere brani, tocca **Aggiungi brani**, spuntali, poi tocca **Aggiungi … brani**. Per un brano che non è ancora nella libreria, scrivi il titolo e tocca **Aggiungi “…” come nuovo brano**.",
             "Per un altro set, tocca **Nuovo set**: si apre **Aggiungi brani** per quel set. Ogni set ha il suo **Aggiungi brani al Set …**; il suo pulsante ••• lo sposta o lo rimuove.",
             "Salva il gig.",
           ],
@@ -1658,7 +1658,7 @@ const music: AreaText = {
             "La **Scaletta** con numeri, titoli, tonalità e durata. Il brano corrente è evidenziato. I brani saltati stasera sono barrati.",
             "**Indietro** e **Avanti** sono in basso, con il pulsante **Luce del tempo** in mezzo e, per l’admin che guida, **Play**.",
             "Per tornare al brano, tocca la scheda con il nome della tua vista del brano (**Testo**, **Testo e accordi** o **Griglia accordi**), accanto a **Scaletta**.",
-            "Dove c’è spazio (un telefono in orizzontale, un tablet in orizzontale, un dispositivo a doppio schermo aperto a libro), la scaletta resta invece in una colonna accanto al brano. Tocca lì un brano per andarci.",
+            "Su uno schermo in orizzontale largo almeno 1000 px, e su un dispositivo a doppio schermo aperto a libro, la scaletta resta invece in una colonna accanto al brano. Tocca lì un brano per andarci. Un telefono in orizzontale ha solo la striscia.",
           ],
         },
         {
@@ -1696,7 +1696,7 @@ const music: AreaText = {
             "**Pausa il timer** ferma il tempo (una pausa non conta) e **Riavvia il timer** lo fa ripartire; il brano ha la sua **Pausa**. **Termina** chiede prima: **Continua** o **Termina ora**.",
             "Alla fine tutti vedono il **Riepilogo della prova**: il tempo provato senza pause e i brani suonati (ogni brano a schermo mentre il tempo scorreva conta una volta). L’admin può ancora **Riprendi la prova**.",
             "La sessione viene salvata: chiudere Live o riavviare l’app la mantiene, e la pagina della prova la mostra sotto **SESSIONE DI PROVA**. Una prova ricorrente ha una sessione per data.",
-            "Senza internet il tempo dell’admin continua e si salva quando torna online. Su un telefono a doppio schermo piegato come un laptop, lo schermo a terra mostra il tempo e, per l’admin, **Pausa il timer** / **Riavvia il timer** e **Termina la prova** (chiede: **Terminare la prova?**, **Continua** o **Termina ora**). Con il testo sullo schermo, dice il brano successivo. Finita la prova, **Riepilogo** riapre il riepilogo, che compare sempre sopra Live.",
+            "Senza internet il tempo dell’admin continua e si salva quando torna online. Su un telefono a doppio schermo piegato come un laptop, lo schermo a terra mostra il tempo e, per l’admin, **Pausa il timer** / **Riavvia il timer** e **Termina la prova** (chiede: **Terminare la prova?**, **Continua** o **Termina ora**). Una scheda sopra i pulsanti dice il brano successivo. Finita la prova, **Riepilogo** riapre il riepilogo, che compare sempre sopra Live.",
           ],
         },
         {
@@ -1717,12 +1717,12 @@ const music: AreaText = {
           type: "list",
           title: "Da studiare, e la prova dopo",
           items: [
-            "Nella Home, l’elenco Tocca a te ha ogni brano con note aperte per te o per la band (**Da studiare: …**), dalla prova più recente; il suo pulsante apre la pagina del brano. **Da studiare** · **Vedi tutto** sotto l’elenco apre la pagina **Da studiare** (anche dal Repertorio e dalla pagina del brano), dove tocchi **Provato** su una nota per te. Su un telefono a doppio schermo piegato come un laptop, i brani sono in **Da fare** sulla scrivania.",
+            "Nella Home, l’elenco Tocca a te ha ogni brano con note aperte per te o per la band (**Da studiare: …**), dalla prova più recente; il suo pulsante apre la pagina del brano. **Da studiare** · **Vedi tutto** sotto l’elenco apre la pagina **Da studiare** (anche dal Repertorio e dalla pagina del brano), dove tocchi **Provato** su una nota per te. Su un telefono a doppio schermo piegato come un laptop, i brani sono in **Tocca a te** sulla scrivania.",
             "Nella pagina **Da studiare**, tocca l’occhio barrato su un brano per **Nascondi dalla Home**. Lo ritrovi sotto **Nascosto**; **Mostra nella Home** lo riporta. Lo vedi solo tu, su tutti i tuoi dispositivi, e una nuova nota sul brano lo rimette nella Home.",
             "La pagina del brano mostra **Dalle prove** sopra il brano, sotto la nota della band. Una nota **Tempo** o **Tonalità** che indica il valore (per esempio “Tempo: 96” o “Tonalità: Bb”) ha un pulsante: gli admin **Imposta sul brano: …** (dice **Salvata: …** e il brano mostra subito il nuovo valore), i membri **Suggerisci alla band**.",
             "La pagina della prova successiva mostra **DALL’ULTIMA VOLTA**: le note aperte delle prove precedenti sui suoi brani. Gli admin toccano **OK** quando la band ci è arrivata. In Live un badge su ogni brano apre le sue note dall’ultima volta.",
             "Quando un admin crea una prova, **Dalle note di prova aperte** propone i brani con note aperte: un tocco ciascuno per aggiungerli. Un nuovo sondaggio di prova li sceglie già; togli quelli che non servono.",
-            "Quando finisce una prova, chi ha brani da studiare riceve una sola push con quei brani (“Da studiare: …”), nella sua lingua; chi l’ha chiusa vede invece il riepilogo. **Notifiche push** nelle Impostazioni la spegne.",
+            "Quando finisce una prova, chi ha brani da studiare riceve una sola push con quei brani (“Da studiare: …”), nella sua lingua; chi l’ha chiusa vede invece il riepilogo. **Notifiche push**, in **Band** › **Notifiche**, la spegne.",
           ],
         },
         {
@@ -2289,7 +2289,7 @@ const music: AreaText = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Cambia la tua scelta offline nelle Impostazioni",
+      title: "Cambia la tua scelta offline",
       summary: "Attiva o spegni i download automatici, aspetta il Wi-Fi, guarda lo spazio occupato e cancella ciò che è salvato.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2299,7 +2299,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il menu, tocca **Impostazioni e account**, poi **Offline e live**.",
+            "Apri **Band**, tocca **Impostazioni**, poi **Offline e live**.",
             "Attiva **Download automatico** per ricevere da sola ogni scaletta dei tuoi prossimi 7 giorni, con i suoi file. Spegnilo perché te lo chieda per ogni gig.",
             "Attiva **Solo con Wi-Fi** se quello che si scarica da solo deve aspettare il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che chiedi tu arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se sei in Wi-Fi, **Scarica quello che manca** chiede prima.",
             "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo. **Registrazioni** mostra gli audio dei brani salvati su questo dispositivo; **Elimina registrazioni** li toglie solo da qui.",
@@ -2315,7 +2315,7 @@ const music: AreaText = {
             "Gli admin possono modificare un brano o una scaletta senza segnale: resta sul dispositivo e va alla band quando torna il segnale.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Impostazioni › Offline e live: Download automatico, Solo con Wi-Fi e Spazio occupato." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › Impostazioni › Offline e live: Download automatico, Solo con Wi-Fi e Spazio occupato." },
       ],
     },
     {
@@ -2381,12 +2381,12 @@ const music: AreaText = {
           type: "list",
           title: "Cosa vedi",
           items: [
-            "Una barra in alto conta tutto ciò che aspetta su questo dispositivo, per esempio **Sei offline · 2 modifiche in attesa di segnale** (con una sola, **Sei offline · 1 modifica in attesa di segnale**). Se non c’è niente in attesa dice quando l’app si è aggiornata l’ultima volta, per esempio “Offline · aggiornato 19:05”, oppure **Sei offline · vedi la copia salvata** quando non lo sa. Compare anche sopra Live.",
+            "Una barra in alto conta tutto ciò che aspetta su questo dispositivo, per esempio **Sei offline · 2 modifiche in attesa di segnale** (con una sola, **Sei offline · 1 modifica in attesa di segnale**). Se non c’è niente in attesa dice quando l’app si è aggiornata l’ultima volta, per esempio “Offline · aggiornato 19:05”, oppure **Sei offline · vedi la copia salvata** quando non lo sa. Durante il Live non compare e non sparisce, così niente si muove mentre suoni: è sopra Live solo se c’era già quando l’hai aperto. Se il segnale cade a metà show, Live lo dice con la sua etichetta.",
             "La barra conta queste modifiche insieme a gig e prove creati o modificati senza campo (vedi [[offline-mode]]). I messaggi di chat non sono nel numero: ogni messaggio dice **In attesa di connessione** o **Non inviato** nella sua chat.",
             "Un’etichetta conta solo la parte di Live e prove, per esempio **2 modifiche in attesa di segnale**: se aspetta anche una modifica a un gig, il numero della barra è più alto. In Live l’etichetta è nella scaletta (tocca la striscia), sotto il titolo; la striscia stessa dice “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo. Nella pagina del gig o della prova sta sotto la scaletta, nella riga dell’offline.",
             "Dopo che il leader trascina un brano senza campo, lo stato dice **Salvato su questo dispositivo**, poi **Salvato** quando arriva alla scaletta della band.",
-            "Se sei online e dopo mezzo minuto qualcosa non è partito, la barra dice **Non ancora inviato: 1 modifica**, con **Invia ora**. Se intanto qualcun altro ha cambiato la stessa cosa, scegli tu: **Elimina comunque** o **Annulla comunque** per un gig, **Usa il mio** o **Tieni il loro** per una spesa.",
-            "Quando torna il campo, la barra dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**, e l’etichetta sparisce. Per inviare subito, tocca **Invia ora** nella barra: invia entrambi i tipi. Se una modifica a un gig o a una prova aspetta un nuovo tentativo, la barra dice **Di nuovo online · a breve l’invio di 1 modifica**. Finché il server non ha risposto, l’etichetta dice **2 modifiche in attesa di invio**.",
+            "Quando torna il campo, la barra dice **Di nuovo online · invio di 2 modifiche**, senza niente da toccare, poi **Di nuovo online · tutto aggiornato**, e l’etichetta sparisce. Finché il server non ha risposto, l’etichetta dice **2 modifiche in attesa di invio**.",
+            "Se qualcosa non parte, la barra dice **Non ancora inviato: 1 modifica**. Tocca **Invia ora** per riprovare subito (invia entrambi i tipi), o le parole per vedere l’elenco. Se eri già online, la barra compare dopo mezzo minuto. Se intanto qualcun altro ha cambiato la stessa cosa, scegli tu: **Elimina comunque** o **Annulla comunque** per un gig, **Usa il mio** o **Tieni il loro** per una spesa.",
             "Una nota, un suggerimento o un nuovo ordine che il server rifiuta resta sul telefono: l’etichetta dice **1 modifica non salvata**. Toccala per vederlo, con **Copia** (dice **Copiato**), **Riprova** e **Rimuovi** (dice **Rimossa** con **Annulla**).",
             "Un nuovo ordine dei brani fatto mentre qualcun altro cambiava la scaletta (anche se tocchi Esci subito dopo uno spostamento) dice “Il tuo nuovo ordine dei brani non è stato salvato. Qualcuno ha modificato la scaletta.”: **Usa il mio ordine** salva il tuo, tenendo dopo i tuoi i brani che hanno aggiunto; **Tieni il loro** lascia perdere il tuo.",
             "Un brano o una scaletta nuovi che il server rifiuta mostrano **Non salvato** in Repertorio: toccali per vedere cos’erano, con **Copia**, **Riprova** e **Rimuovi**. Con poco campo, un brano o una scaletta senza risposta entro 4 secondi restano sul telefono, e il foglio per aggiungere un brano si può sempre chiudere.",
@@ -2399,7 +2399,7 @@ const music: AreaText = {
             "Appena torna il campo, quando riapri l’app, e ogni 30 secondi finché c’è qualcosa in attesa.",
             "Chiudere l’app non perde ciò che è in attesa. Parte la prossima volta che apri l’app con il campo.",
             "Se esci dall’account mentre qualcosa è ancora in attesa, l’app chiede prima: **Invia ora** lo invia. Vedi [[sign-out]].",
-            "Una nota di prova che il server rifiuta non viene buttata via. Live dice **Una nota non è stata salvata**, e le parole della nota sono elencate nelle note della prova e in Impostazioni › Offline e live, con **Copia** e **Rimuovi**.",
+            "Una nota di prova che il server rifiuta non viene buttata via. Live dice **Una nota non è stata salvata**, e le parole della nota sono elencate nelle note della prova e in Band › Impostazioni › Offline e live, con **Copia** e **Rimuovi**.",
           ],
         },
         {
@@ -2470,7 +2470,7 @@ const music: AreaText = {
     },
     {
       q: "Il mio telefono scarica le scalette senza chiedere?",
-      a: "No. La prima volta te lo chiede un foglio. Scegli Scarica e lascia automatico e le scalette successive si scaricano da sole. Puoi cambiarlo quando vuoi in Impostazioni › Offline e live.",
+      a: "No. La prima volta te lo chiede un foglio. Scegli Scarica e lascia automatico e le scalette successive si scaricano da sole. Puoi cambiarlo quando vuoi in Band › Impostazioni › Offline e live.",
     },
     {
       q: "Le scalette sul mio telefono contengono compensi o contratti?",

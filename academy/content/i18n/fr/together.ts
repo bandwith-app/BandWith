@@ -303,7 +303,7 @@ const together: AreaText = {
             "À **Tu te retires ?**, touche **Confirmer**. Les admins du groupe sont prévenus.",
           ],
         },
-        { type: "note", tone: "tip", text: "Après **Je ne peux pas** ou un retrait, la date reste dans ton Calendrier, en gris, avec **Tu ne peux pas venir**. Si tu peux finalement venir, touche **Je peux venir** : les admins du groupe sont prévenus." },
+        { type: "note", tone: "tip", text: "Après **Je ne peux pas** ou un retrait, la date reste dans ton Calendrier, en gris, avec **Tu ne viens pas**. Si tu peux finalement venir, touche **Je peux venir** : les admins du groupe sont prévenus." },
         {
           type: "devices",
           rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Sur un téléphone à double écran, **Options** se trouve dans le rail latéral avec les autres actions de l’en-tête." }],
@@ -671,8 +671,8 @@ const together: AreaText = {
           items: [
             "Dans **Chat**, touche le bouton crayon (**Nouvelle discussion**) en haut.",
             "Choisis le **Type de discussion** : **PRIVÉS**, **GROUPE** ou **ÉVÉNEMENT**. La feuille s’ouvre sur **GROUPE**.",
-            "Cherche et choisis une personne (**Rechercher des admins…** ou **Rechercher des membres…**), un groupe (**Rechercher des groupes…**) ou un événement (**Rechercher des événements…**).",
-            "Touche le bouton en bas : **Écrire à …** ou **Ouvrir la discussion …**.",
+            "Cherche une personne (**Rechercher des admins…** ou **Rechercher des membres…**), un groupe (**Rechercher des groupes…**) ou un événement (**Rechercher des événements…**).",
+            "Touche la ligne : la discussion s’ouvre.",
           ],
         },
         {
@@ -724,7 +724,7 @@ const together: AreaText = {
           title: "Répondre à un message",
           items: [
             "Sur un téléphone ou une tablette, fais glisser le message vers la droite, ou maintiens sa bulle et touche **Répondre**. À la souris, survole-le et clique sur **Répondre au message**.",
-            "La zone de saisie affiche **Réponse à …**. Écris et envoie. Touche **Annuler la réponse** pour arrêter.",
+            "La zone de saisie affiche **Réponse à {name}**. Écris et envoie. Touche **Annuler la réponse** pour arrêter.",
           ],
         },
         {
@@ -742,7 +742,7 @@ const together: AreaText = {
             "Dans les discussions de groupe et d’événement, chaque message affiche le nom de l’expéditeur, avec « · Admin » pour les admins.",
             "La discussion charge les 50 derniers messages. Remonte et touche **Charger les messages précédents** pour en voir plus.",
             "Pas encore de réactions ni de modification. Pour supprimer un de tes messages pour tout le monde, maintiens-le (à la souris, survole-le et clique sur le bouton …), touche **Supprimer pour tout le monde** et confirme. Tout le monde voit alors **Message supprimé** à sa place.",
-            "Pour nous signaler un message ou un fichier d’une autre personne, maintiens-le (à la souris, clic droit) et touche **Signaler** : personne dans le groupe ne sait qui a signalé. Pour ne plus recevoir les messages d’une personne, ouvre sa fiche dans **Membres** et touche **Bloquer**. Pour annuler : Réglages › **Confidentialité et compte** › **Personnes bloquées**.",
+            "Pour nous signaler un message ou un fichier d’une autre personne, maintiens-le (à la souris, clic droit) et touche **Signaler** : personne dans le groupe ne sait qui a signalé. Pour ne plus recevoir les messages d’une personne, ouvre sa fiche dans **Membres** et touche **Bloquer**. Pour annuler : Groupe › **Confidentialité et compte** › **Personnes bloquées**.",
             "Sans connexion, les messages, photos et fichiers restent dans la discussion avec la mention **En attente de connexion** et partent tout seuls quand tu es de nouveau en ligne, même si tu fermes la discussion ou l’app. Ce qui n’a pas pu partir indique **Non envoyé** : touche **Réessayer** ou **Supprimer**. Les derniers messages d’une discussion déjà ouverte se relisent sans réseau.",
             "La personne que tu mentionnes reçoit une notification « {name} t’a mentionné ».",
           ],
@@ -776,7 +776,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Un bandeau en haut présente l’événement : titre, **Aujourd’hui** / **Demain** ou la date, **Arrivée …** (ou **Début …**) et le lieu, plus **Annulé** ou **Événement passé** le cas échéant. Touche-le pour ouvrir l’événement.",
+          text: "Un bandeau en haut présente l’événement : titre, **Aujourd’hui** / **Demain** ou la date, **Arrivée {time}** (ou **Début {time}**) et le lieu, plus **Annulé** ou **Événement passé** le cas échéant. Touche-le pour ouvrir l’événement.",
         },
         {
           type: "note",
@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Avec deux volets (une tablette en paysage, ou un téléphone à double écran ouvert), un panneau de contexte à côté du fil affiche les horaires (**Arrivée**, **Balance**, **Concert**, **Fin**), le lieu, le statut, **Dans ce chat · Formation …/…** et qui est en ligne, avec **Ouvrir le concert**.",
+              text: "Avec deux volets (une tablette en paysage, ou un téléphone à double écran ouvert), un panneau de contexte à côté du fil affiche les horaires (**Arrivée**, **Balance**, **Concert**, **Fin**), le lieu, le statut, **Dans ce chat · Formation {count}/{total}** et qui est en ligne, avec **Ouvrir le concert**.",
             },
           ],
         },
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Aucun push n’arrive pour une discussion ouverte à l’écran. Ouvrir une discussion marque ses notifications comme lues.",
             "Pour calmer une discussion trop active, ouvre-la, touche **Options** puis **Mettre cette discussion en sourdine** : ses messages arrivent toujours dans la cloche, mais ton téléphone ne sonne plus, sauf quand quelqu’un te mentionne. **Réactiver le son de cette discussion** remet le son.",
             "Si la notification concerne un autre de tes groupes, l’app te demande d’abord si tu veux changer de groupe.",
-            "Coupe tous les push dans **Réglages** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seuls **Supprimer** ou **Effacer** la retirent.",
+            "Coupe tous les push dans **Groupe › Notifications** avec **Notifications push** (« Invitations aux concerts, sondages, messages »). La cloche garde toutes les notifications : en ouvrir une la marque comme lue, seuls **Supprimer** ou **Effacer** la retirent.",
           ],
         },
       ],

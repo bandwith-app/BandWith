@@ -60,7 +60,7 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "plan-screen",
     title: "Voir la formule de ton groupe",
-    summary: "La carte de la formule en haut du menu montre aux admins la formule du groupe ; touche-la pour voir ce que le groupe utilise et ce que tu peux faire ensuite. Les membres la voient sur une ligne.",
+    summary: "La carte de la formule dans la page Groupe montre aux admins la formule du groupe ; touche-la pour voir ce que le groupe utilise et ce que tu peux faire ensuite. Les membres la voient sur une ligne.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["formule", "forfait", "réglages", "utilisation", "jauge", "stockage utilisé", "événements clients", "admins", "abonnement"],
@@ -69,7 +69,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Ouvre le menu (le dernier onglet). Les admins voient la carte sombre **La formule de ton groupe** juste sous le profil, avec la formule du groupe où ils se trouvent. Les membres voient à la place une ligne sous **Réglages** : la formule du groupe, et que c’est l’admin qui la gère.",
+          "Ouvre **Groupe** (le dernier onglet). Les admins voient la carte sombre **La formule de ton groupe** après leurs affaires, avec la formule du groupe où ils se trouvent. Les membres voient à la place une ligne après leurs affaires : la formule du groupe, et que c’est l’admin qui la gère.",
           "Touche la carte. Pour un admin d’un groupe en Free, elle affiche **Passer à Pro**.",
         ],
       },
@@ -117,7 +117,7 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           ["Événements clients ce mois-ci", "**Pas de place pour un nouvel événement client ce mois-ci**. Le devis ou le contrat reste en brouillon. Les révisions, les renvois et les documents suivants du même concert ne comptent jamais une deuxième fois."],
           ["Stockage", "**Le stockage du groupe est plein**. Les fichiers déjà là restent lisibles, écoutables et téléchargeables ; un nouvel envoi attend qu’il y ait de la place."],
-          ["Admins", "**Plus de place pour un autre admin**. Dans **Membres du groupe**, **Nommer admin** est grisé, avec le nombre d’admins que la formule permet."],
+          ["Admins", "**Plus de place pour un autre admin**. Dans **Membres**, **Nommer admin** est grisé, avec le nombre d’admins que la formule permet."],
           ["Groupes Free que tu gères", "Un groupe Free par compte. Pour gérer un autre groupe, passe l’un des tiens en Pro, ou laisse quelqu’un d’autre le créer et t’inviter."],
           ["Historique des graphiques", "Les **Statistiques** montrent les derniers jours compris dans la formule, avec une ligne qui le dit. Les exports et la vue d’ensemble de l’argent ne sont jamais coupés."],
         ],
@@ -144,7 +144,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Ouvre **Réglages et compte › Formule**.",
+          "Ouvre **Groupe › Formule**.",
           "Sous **Essaie Pro gratuitement pendant … jours**, touche **Démarrer l’essai**. Le groupe passe aussitôt en Pro.",
         ],
       },
@@ -172,7 +172,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Ouvre **Réglages et compte › Formule** dans le groupe qui a besoin de la formule.",
+          "Ouvre **Groupe › Formule** dans le groupe qui a besoin de la formule.",
           "Sous **Choisir Pro pour ce groupe** (ou **Choisir Bandleader**), touche le bouton mensuel ou annuel. Chacun affiche son prix ; sur le web, l’annuel indique aussi l’économie. Les éventuelles taxes s’affichent avant de payer. Pendant le chargement du prix, les boutons indiquent **Mensuel** et **Annuel**.",
           "Paie dans la fenêtre qui s’ouvre. Le prix et les taxes éventuelles s’y affichent avant de payer.",
           "De retour dans l’app, la formule change en quelques instants.",
@@ -183,7 +183,6 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           { devices: ["web"], text: "Le paiement se fait sur une page de paiement sécurisée dans le navigateur. Les reçus arrivent par e-mail." },
           { devices: ["phone", "tablet"], text: "Le paiement passe par ton compte App Store ou Google Play. Sous les boutons : quand la formule se renouvelle, **Conditions d’utilisation**, **Politique de confidentialité** et **Restaurer les achats** (pour une formule achetée sur un autre appareil avec le même compte du store)." },
-          { devices: ["android"], text: "L’app installée depuis bandwith.fun n’a pas de store : **Voir les formules sur le web** ouvre les formules dans le navigateur." },
         ],
       },
       {

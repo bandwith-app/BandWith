@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Proposta e condições",
           items: [
             "Em **Mais ferramentas**, abra **Condições e opções** (**Validade** também fica aqui).",
-            "Ative **Comparação de opções** para oferecer até quatro formações ou pacotes lado a lado. O app preenche as opções A, B e C a partir dos seus pacotes; cada cartão mostra o preço final e quanto custa a mais ou a menos que A. Mude o nome, **Músicos**, **Desconto**, **Cachê bruto** e **Formação / instrumentos** de cada uma, toque no cartão tracejado **Adicionar opção** para criar outra, ou remova uma. Abaixo dos cartões, **O que o cliente vê** mostra a tabela comparativa da página de resumo do PDF. Na página do cliente as opções são cartões: o cliente escolhe uma e aceita no mesmo passo. O orçamento passa a ser essa opção (totais, formação, IVA), o cliente recebe por e-mail o orçamento final e você uma notificação. A página de resumo do PDF lembra o cliente de escolher na página do orçamento. O **Cachê bruto** de uma opção não pode ficar abaixo dos extras do orçamento (deslocamento, produção e itens adicionados), que toda opção inclui: o cartão indica **Pelo menos** esse valor, e o orçamento não é salvo até você aumentá-lo. As opções que o app cria acompanham o orçamento: se você muda a formação ou o preço, elas são recalculadas. Se você digita só o nome de uma opção ou as palavras da formação, o preço dela continua acompanhando o orçamento; uma opção em que você muda o **Cachê bruto**, os **Músicos** ou o **Desconto** fica como você digitou e mostra **Digitado por você**.",
+            "Ative **Comparação de opções** para oferecer até quatro formações ou pacotes lado a lado. O app preenche as opções A, B e C a partir dos seus pacotes; cada cartão mostra o preço final e quanto custa a mais ou a menos que A. Mude o nome, **Músicos**, **Desconto**, **Cachê bruto** e **Formação / instrumentos** de cada uma, toque no cartão tracejado **Adicionar opção …** para criar outra, ou remova uma. Abaixo dos cartões, **O que o cliente vê** mostra a tabela comparativa da página de resumo do PDF. Na página do cliente as opções são cartões: o cliente escolhe uma e aceita no mesmo passo. O orçamento passa a ser essa opção (totais, formação, IVA), o cliente recebe por e-mail o orçamento final e você uma notificação. A página de resumo do PDF lembra o cliente de escolher na página do orçamento. O **Cachê bruto** de uma opção não pode ficar abaixo dos extras do orçamento (deslocamento, produção e itens adicionados), que toda opção inclui: o cartão indica **Pelo menos** esse valor, e o orçamento não é salvo até você aumentá-lo. As opções que o app cria acompanham o orçamento: se você muda a formação ou o preço, elas são recalculadas. Se você digita só o nome de uma opção ou as palavras da formação, o preço dela continua acompanhando o orçamento; uma opção em que você muda o **Cachê bruto**, os **Músicos** ou o **Desconto** fica como você digitou e mostra **Digitado por você**.",
             "Digite um **Subtítulo do orçamento (opcional)**, que aparece abaixo do título no PDF.",
             "Marque as **Formas de pagamento** que você aceita: **Transferência**, **Cartão**, **Dinheiro** ou **PayPal**.",
             "Escolha a **Política de cancelamento**: **Flexível**, **Moderada** ou **Rígida**.",
@@ -140,8 +140,8 @@ const business: AreaText = {
           type: "steps",
           title: "Responder a uma data reservada (membros)",
           items: [
-            "Abra a Início. Na lista do alto (Sua vez), **Possível show** mostra o dia, a hora e o local: toque na linha (ou em **Responder**) para abrir o cartão **Possível show – deixe a data livre**. Você também recebe uma notificação e um push; tocar neles abre o mesmo cartão.",
-            "Toque em **Estou livre** ou **Não posso**.",
+            "Abra a Início. Na lista do alto (Sua vez), **Possível show** mostra o dia, a hora e o local. Toque ali mesmo em **Estou livre** ou **Não posso**: **Desfazer** volta atrás por 10 segundos.",
+            "Um toque nas palavras abre o cartão **Possível show – deixe a data livre**, com as mesmas duas respostas. A notificação e o push também o abrem.",
             "Você pode mudar a resposta até o show ser confirmado. O cartão também fica nesse dia no seu calendário.",
           ],
         },
@@ -297,7 +297,7 @@ const business: AreaText = {
             "Escolha o **Idioma do cliente**.",
             "Escolha como o link pessoal vai sair: **E-mail** (o botão principal, com o PDF), **WhatsApp**, **SMS** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
             "Ou, em **Só o PDF**, toque em **Compartilhar o PDF** (o painel de compartilhamento do sistema) para enviar o arquivo você mesmo, ou em **Abrir PDF** para ver, salvar ou imprimir.",
-            "Para conferir o PDF, role até **Pré-visualização do PDF**, abaixo das formas de envio. Passe as páginas com os botões de página ou as setas; toque em :refresh: (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
+            "Para conferir o PDF, role até **Ver a prévia do PDF**, abaixo das formas de envio. Passe as páginas com os botões de página ou as setas; toque em :refresh: (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
             "Toque em **Pronto**.",
           ],
         },
@@ -444,7 +444,7 @@ const business: AreaText = {
             "Em **O cliente respondeu por telefone ou pessoalmente?**, toque em **Aceito** ou **Recusado**.",
           ],
         },
-        { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário. Cada passo diz o seu resultado: “Orçamento aceito. O show está confirmado.” só quando está; se o show não pôde ser confirmado (a data foi cancelada nesse meio-tempo, por exemplo), o orçamento mostra **Show: Ainda não confirmado** com **Tentar de novo**. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, porque foi você; os outros admins recebem **Orçamento aceito** e, quando o show está confirmado, a formação dele recebe **Show confirmado** e os outros membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente): um aviso por pessoa. Tocou no errado? A mensagem tem **Desfazer**, e o orçamento também, por 10 minutos, até você sair de Orçamentos. Um orçamento respondido não se edita: “Para mudar, desfaça ou faça uma cópia.” **Fazer uma cópia** abre um orçamento novo com os mesmos dados." },
+        { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário. Cada passo diz o seu resultado: “Orçamento aceito. O show está confirmado.” só quando está; se o show não pôde ser confirmado (a data foi cancelada nesse meio-tempo, por exemplo), o orçamento mostra o show como **Ainda não confirmado**, com **Tentar de novo**. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, porque foi você; os outros admins recebem **Orçamento aceito** e, quando o show está confirmado, a formação dele recebe **Show confirmado** e os outros membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente): um aviso por pessoa. Tocou no errado? A mensagem tem **Desfazer**, e o orçamento também, por 10 minutos, até você sair de Orçamentos. Um orçamento respondido não se edita: “Para mudar, desfaça ou faça uma cópia.” **Fazer uma cópia** abre um orçamento novo com os mesmos dados." },
         { type: "p", text: "Esses botões aparecem nos orçamentos **Enviado**, **Visualizado** ou **Em conversa**. Num **Rascunho** que você enviou fora do app, toque primeiro em **Opções** e depois em **Marcar como enviado**: só muda o status, não envia nada, e **Desfazer** na mensagem que aparece o devolve a rascunho." },
       ],
     },
@@ -502,7 +502,7 @@ const business: AreaText = {
           "Escolha as formas de pagamento: **Transferência**, **Cartão · link do Stripe** e **Dinheiro**, com uma nota opcional.",
           "Toque em **Enviar por e-mail**, ou envie pelo **WhatsApp** ou com **Copiar link**. **Prévia** abre a página do cliente.",
         ] },
-        { type: "p", text: "O cliente recebe a mesma página do orçamento, no idioma do orçamento, com o saldo no topo: o valor e a data limite, seus dados bancários com botões para copiar e a referência, um botão **Pagar com cartão** para o seu link do Stripe e a nota sobre dinheiro. O orçamento continua embaixo, com o que já foi recebido." },
+        { type: "p", text: "O cliente recebe a mesma página do orçamento, no idioma do orçamento, com o saldo no topo: o valor e a data limite, seus dados bancários com botões para copiar e a referência, um botão **Pagar {amount} com cartão** para o seu link do Stripe e a nota sobre dinheiro. O orçamento continua embaixo, com o que já foi recebido." },
         { type: "list", title: "O que a folha confere antes", items: [
           "Sinal não registrado: o total inteiro é pedido até você tocar em **Marcar sinal recebido** e escolher como chegou (transferência, dinheiro, outro).",
           "Sem dados bancários nem link do Stripe: só dinheiro é oferecido, e **Configurar pagamentos** abre **Preços e orçamentos**, onde você os adiciona.",
@@ -978,7 +978,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Uma banda nova começa com a moeda escolhida na criação. Todos os valores em dinheiro no app seguem a moeda da banda. Cada orçamento mantém a moeda com que foi criado." },
-        { type: "note", tone: "tip", text: "Quilômetros ou milhas é um ajuste pessoal, não da banda: Ajustes > **Distância**. Ele só muda como as distâncias e as tarifas aparecem no seu dispositivo; orçamentos e preços salvos continuam iguais." },
+        { type: "note", tone: "tip", text: "Quilômetros ou milhas é um ajuste pessoal, não da banda: **Banda › Configurações › Unidades**. Ele só muda como as distâncias e as tarifas aparecem no seu dispositivo; orçamentos e preços salvos continuam iguais." },
       ],
     },
     {
@@ -1323,7 +1323,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Em **Tarefas**, toque em **Nova lista de tarefas** embaixo.",
+            "Em **Listas de tarefas**, toque em **Nova lista de tarefas** embaixo.",
             "Digite o **Nome da lista** (por exemplo “Preparação do festival”).",
             "Em **Tarefas**, escreva em **Adicionar uma tarefa** (por exemplo “Carregar os in-ears”) e aperte Enter ou toque em **+**. Se você colar várias linhas, cada linha vira uma tarefa.",
             "Abaixo da que você acabou de adicionar, escolha **Quem** faz a cada vez e **Quando**: **2 semanas antes**, **1 semana antes**, **3 dias antes**, **Na véspera**, **No próprio dia** ou **No dia seguinte**. Os dois podem ficar vazios. O campo já está pronto para a próxima.",

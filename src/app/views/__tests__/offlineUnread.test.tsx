@@ -18,6 +18,11 @@ vi.mock('@/lib/AuthContext', () => {
 });
 const payouts = { due: [] as never[] | null, awaiting: [], failed: false };
 vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsStatus: () => payouts }));
+// Money, read and empty: what couldn't be read has its own cases (home.lateClient).
+vi.mock('@/app/hooks/useMoneyOverview', async (orig) => ({
+  ...(await orig<typeof import('@/app/hooks/useMoneyOverview')>()),
+  useMoneyOverview: () => ({ overview: undefined, status: 'ready', reload: () => {} }),
+}));
 
 import { HomeView } from '../HomeView';
 import { PastEventsView } from '../PastEventsView';
@@ -91,10 +96,12 @@ describe('Home', () => {
     expect(metric(`Booked ${new Date().getFullYear()}`)).toBe('—');
   });
 
-  it('read, and nothing: 0', () => {
+  it('read, and nothing: 0', async () => {
     home();
     expect(metric('Confirmed gigs')).toBe('0');
-    expect(screen.getByText('You’re all caught up')).not.toBeNull();
+    // Said only once everything has been read, not while it is being asked.
+    expect(screen.queryByText('You’re all caught up')).toBeNull();
+    expect(await screen.findByText('You’re all caught up', undefined, { timeout: 5000 })).not.toBeNull();
   });
 
   it('payouts not read: Your turn says so, and Try again asks again', () => {
