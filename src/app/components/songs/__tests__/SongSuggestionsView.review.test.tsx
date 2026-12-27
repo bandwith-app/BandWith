@@ -272,3 +272,35 @@ describe('the song changed while the suggestion was open', () => {
     expect(opts(0).seen).toBeUndefined();
   });
 });
+
+describe('what the band changed after the suggestion was sent (12-27)', () => {
+  const bars = (b: string) => ({ v: 1, source: 'ireal', title: 'x', key: 'G', sections: [{ label: 'A', bars: [{ chords: ['G'] }, { chords: [b] }] }] });
+  const s = { ...correction, kind: 'chords', proposed: { chord_chart: bars('E-') }, original: { lyrics: lyricSong.lyrics, chord_chart: bars('D') } } as unknown as SongSuggestion;
+  const show = (now: string) => render(<SuggestionDetail s={s} song={{ ...lyricSong, chord_chart: bars(now) } as unknown as Song} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+
+  it('its chart: said, and one tap doesn’t write over it', async () => {
+    show('C');
+    expect(screen.getByRole('note').textContent).toContain('The song changed after this suggestion');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept' })));
+    expect(m.review).not.toHaveBeenCalled();
+    const d = await screen.findByRole('dialog', { name: 'The band’s chart changed' });
+    await act(async () => fireEvent.click(within(d).getByRole('button', { name: 'Use the suggestion' })));
+    expect(m.review).toHaveBeenCalledTimes(1);
+    expect((m.review.mock.calls[0][2] as { seen: unknown }).seen).toEqual({ lyrics: lyricSong.lyrics, chord_chart: bars('C') });
+  });
+
+  it('its chart is still the one of then: one tap', async () => {
+    show('D');
+    expect(screen.queryByRole('note')).toBeNull();
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept' })));
+    expect(m.review).toHaveBeenCalledTimes(1);
+  });
+
+  it('who sings a line: the band’s singer of now, not the one of then', async () => {
+    const then = '{v2}Every horn a little louder{/v2}\nOn the water';
+    const words2 = { ...correction, proposed: { lyrics: then.replace('water', 'river') }, original: { lyrics: then } } as unknown as SongSuggestion;
+    render(<SuggestionDetail s={words2} song={{ ...lyricSong, lyrics: '{bv}Every horn a little louder{/bv}\nOn the water' } as Song} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept' })));
+    expect((m.review.mock.calls[0][2] as { applied: unknown }).applied).toEqual({ lyrics: '{bv}Every horn a little louder{/bv}\nOn the river' });
+  });
+});

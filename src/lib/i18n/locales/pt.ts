@@ -9662,6 +9662,11 @@ const dict: Dictionary = {
   "Gig setlists": "Setlists de shows",
   "You can undo for 10 seconds, then its files are deleted for good": "Você pode desfazer por 10 segundos; depois os arquivos são excluídos para sempre",
   "Your answer to {title}": "Sua resposta para {title}",
+  "The band’s chart changed": "A grade da banda mudou",
+  "The band changed the chart after this suggestion was sent: using the suggestion replaces the whole chart. Compare the two versions and choose. If you keep the song, the suggestion stays waiting.": "A banda mudou a grade depois que esta sugestão foi enviada: usar a sugestão substitui a grade inteira. Compare as duas versões e escolha. Se mantiver a música, a sugestão continua em espera.",
+  "Accepted. The line times aren’t saved yet: they’re kept on this device and go by themselves.": "Aceita. Os tempos das linhas ainda não foram salvos: ficam neste aparelho e vão sozinhos.",
+  "Accepted, but the line times couldn’t be saved. Tap them again in Tempo & track.": "Aceita, mas não foi possível salvar os tempos das linhas. Marque-os de novo em Andamento e base.",
+  "{song}: the line times are saved.": "{song}: os tempos das linhas foram salvos.",
 };
 
 export default dict;

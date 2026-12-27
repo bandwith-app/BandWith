@@ -27,6 +27,8 @@ import { notifySongUpdated } from '@/lib/services/setlistNotify';
 import { newsBefore } from '@/lib/tellBand';
 import type { SongField } from '@/lib/setlistChanges';
 import { userMessage } from '@/lib/userError';
+import { retapLabel } from '@/lib/lineTimingCarry';
+import { sendKeptLineTimes } from '@/lib/services/suggestedLineTimes';
 import { useAskBeforeUnload, useUnsavedGuard } from '@/lib/unsavedGuard';
 import { openLyrics } from '@/lib/lyrics';
 import { playTrack } from '@/lib/audioPlayer';
@@ -35,7 +37,9 @@ import type { Song } from '@/lib/services/songs';
 import {
   diffLines,
   notesWithNote,
+  chartChangedSince,
   songChangedSince,
+  wordsWithBandSingers,
   type SongSuggestion,
   type SuggestionStatus,
 } from '@/lib/songSuggestions';
@@ -94,6 +98,21 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
   const open = !!screen && !!bandId;
   const shownNow = !useBeneath(open ? screen : null, frontKey) && open;
   usePageInFront(pageInFrontRef, shownNow && !!screen && screen);
+
+  // The line times of words accepted with the signal gone right after: they go when it is back.
+  const me = user?.id;
+  React.useEffect(() => {
+    if (!me) return;
+    const send = () => void sendKeptLineTimes(me).then((done) => done.forEach((k) => showAppToast(t('{song}: the line times are saved.', { song: k.title }), 'success')));
+    const seen = () => document.visibilityState === 'visible' && send();
+    send();
+    window.addEventListener('online', send);
+    document.addEventListener('visibilitychange', seen);
+    return () => {
+      window.removeEventListener('online', send);
+      document.removeEventListener('visibilitychange', seen);
+    };
+  }, [me, t]);
 
   const [tab, setTab] = React.useState<Tab>('pending');
   const [songs, setSongs] = React.useState<Record<string, SongRow>>({});
@@ -589,6 +608,8 @@ export const SuggestionDetail: React.FC<{
   const song = React.useMemo(() => (loadedSong && latest?.over === loadedSong ? { ...loadedSong, ...latest.texts } as SongRow : loadedSong), [loadedSong, latest]);
   /** Accepting stopped because the song changed: both versions, to choose. */
   const [conflict, setConflict] = React.useState<null | 'accept' | 'edit'>(null);
+  /** The band's chart changed since the suggestion was sent: seen first, then the admin chooses. */
+  const [since, setSince] = React.useState(false);
   const songState: SongStatus = song ? 'ok' : songStatus ?? 'gone';
   const [retryingSong, setRetryingSong] = React.useState(false);
   const retrySong = async () => {
@@ -668,6 +689,7 @@ export const SuggestionDetail: React.FC<{
   const answerBarRef = useToastClear();
   const author = authorName(s.created_by, s.author, t('Member'), t('Former member'));
   const changedSince = pending && songChangedSince(s, song);
+  const chartMoved = pending && chartChangedSince(s, song);
 
   // What the song has now, and what it would have.
   const text = React.useMemo(() => {
@@ -715,10 +737,14 @@ export const SuggestionDetail: React.FC<{
   const run = async (kind: 'accept' | 'edit' | 'reject' | 'apply' | 'values') => {
     if (busy) return;
     const mine = kind === 'edit' && work ? workOf(work) : null;
+    if (!conflict && (kind === 'accept' || kind === 'edit') && chartMoved && (kind === 'accept' || mine?.chart)) {
+      setSince(true);
+      return setConflict(kind);
+    }
     setBusy(kind);
     setError(null);
-    // Accepting as it is keeps the voice parts the song has now (marked after the suggestion was sent).
-    const kept = kind === 'accept' && isLyrics && text && s.proposed.lyrics != null ? keepVoiceParts(text.before, s.proposed.lyrics) : null;
+    // Accepting as it is keeps who sings what in the song now (changed or marked after the suggestion was sent).
+    const kept = kind === 'accept' && isLyrics && text && s.proposed.lyrics != null ? wordsWithBandSingers(text.before, s.original?.lyrics, s.proposed.lyrics) : null;
     const applied =
       kind === 'apply' || kind === 'values'
         ? // Saved on the song already: handled, nothing written here (267). Never the notes as
@@ -735,7 +761,7 @@ export const SuggestionDetail: React.FC<{
     const over = kind !== 'accept' && kind !== 'edit' ? null : isLyrics ? 'lyrics' : kind === 'edit' && s.kind === 'note' ? 'notes' : null;
     const from: SongTexts | null | undefined = kind === 'edit' ? editFrom : song;
     const seen = from && over ? { [over]: from[over] ?? null, ...(over === 'lyrics' && (mine ? mine.chart : hasChartChange) ? { chord_chart: from.chord_chart ?? null } : {}) } : undefined;
-    const { error: e, conflict: now } = await reviewSongSuggestion(s, kind === 'reject' ? 'reject' : 'accept', {
+    const { error: e, conflict: now, times } = await reviewSongSuggestion(s, kind === 'reject' ? 'reject' : 'accept', {
       reason,
       applied,
       edited: kind === 'edit' || kind === 'apply',
@@ -746,6 +772,7 @@ export const SuggestionDetail: React.FC<{
     if (now && loadedSong) {
       setLatest({ over: loadedSong, texts: now });
       if (kind === 'edit') setEditFrom({ ...now, rebased: true });
+      setSince(false);
       setConflict(kind as 'accept' | 'edit');
       return;
     }
@@ -754,7 +781,12 @@ export const SuggestionDetail: React.FC<{
     setEditing(false);
     setAnswered(true);
     // Said where it takes you back to, as for a member's version of a song.
-    showAppToast(kind !== 'reject' ? t('Accepted. The whole band has it now.') : s.author ? t('{name} will see your answer.', { name: author }) : t('Not accepted'), 'success');
+    if (times?.state === 'waiting') showAppToast(t('Accepted. The line times aren’t saved yet: they’re kept on this device and go by themselves.'), 'info');
+    else if (times?.state === 'lost') showAppToast(t('Accepted, but the line times couldn’t be saved. Tap them again in Tempo & track.'), 'error');
+    else {
+      const again = times?.state === 'saved' && times.lines.length ? ` ${retapLabel(times.lines, t)}` : '';
+      showAppToast(kind !== 'reject' ? t('Accepted. The whole band has it now.') + again : s.author ? t('{name} will see your answer.', { name: author }) : t('Not accepted'), 'success');
+    }
   };
   // Once the edits are let go (the page's own question would ask about them): the next one to answer, or where it was opened from.
   const [answered, setAnswered] = React.useState(false);
@@ -823,7 +855,7 @@ export const SuggestionDetail: React.FC<{
     }
     if (isLyrics && text && song) {
       const base = asEdited(song as unknown as Song);
-      const lyrics = asEdited({ lyrics: keepVoiceParts(text.before, text.after) } as Song).lyrics ?? '';
+      const lyrics = asEdited({ lyrics: wordsWithBandSingers(text.before, s.original?.lyrics, text.after) } as Song).lyrics ?? '';
       const start: SongDraft = { ...draftOf(base), lyrics, ...(s.proposed.chord_chart ? { chart: s.proposed.chord_chart } : {}) };
       setWork({ song: base, start, now: start });
     }
@@ -882,6 +914,7 @@ export const SuggestionDetail: React.FC<{
           band={charts?.band ?? null}
           chart={conflict === 'edit' && work ? workOf(work).chart : charts?.theirs ?? null}
           name={conflict === 'edit' ? null : author}
+          since={since}
           busy={!!busy}
           onUse={() => void run(conflict)}
           onKeep={() => setConflict(null)}
@@ -1138,18 +1171,18 @@ export const SuggestionDetail: React.FC<{
  * Another admin saved the song while this suggestion was open: nothing was
  * accepted. Both versions, to choose (audit of #725, M5).
  */
-const SongChangedSheet: React.FC<{ now: string; mine: string; edited: boolean; /** Words and chords, not a note: drawn as the song. */ read: boolean; band: SongChart | null; chart: SongChart | null; /** Null: it's mine. */ name: string | null; busy: boolean; onUse: () => void; onKeep: () => void }> = ({
-  now, mine, edited, read, band, chart, name, busy, onUse, onKeep,
+const SongChangedSheet: React.FC<{ now: string; mine: string; edited: boolean; /** Words and chords, not a note: drawn as the song. */ read: boolean; band: SongChart | null; chart: SongChart | null; /** Null: it's mine. */ name: string | null; /** Changed before it was opened, not while. */ since: boolean; busy: boolean; onUse: () => void; onKeep: () => void }> = ({
+  now, mine, edited, read, band, chart, name, since, busy, onUse, onKeep,
 }) => {
   const t = useT();
-  const [view, setView] = React.useState<'now' | 'mine' | 'changes'>('now');
+  const [view, setView] = React.useState<'now' | 'mine' | 'changes'>(since ? 'changes' : 'now');
   const mineLabel = edited ? t('Your version') : t('The suggestion');
   return (
     <BwSheet
       open
       onClose={() => !busy && onKeep()}
       overline={t('Nothing accepted yet')}
-      title={t('The song changed meanwhile')}
+      title={since ? t('The band’s chart changed') : t('The song changed meanwhile')}
       closeLabel={t('Close')}
       tone="light"
       zIndex={170}
@@ -1166,7 +1199,9 @@ const SongChangedSheet: React.FC<{ now: string; mine: string; edited: boolean; /
     >
       <div className="flex flex-col gap-4">
         <p className="bw-body-md text-muted-foreground">
-          {t('Someone saved this song after you opened the suggestion. Compare the two versions and choose. If you keep the song, the suggestion stays waiting.')}
+          {since
+            ? t('The band changed the chart after this suggestion was sent: using the suggestion replaces the whole chart. Compare the two versions and choose. If you keep the song, the suggestion stays waiting.')
+            : t('Someone saved this song after you opened the suggestion. Compare the two versions and choose. If you keep the song, the suggestion stays waiting.')}
         </p>
         <div className="flex flex-wrap gap-2" role="group" aria-label={t('The two versions')}>
           <Selector size="md" selected={view === 'now'} onClick={() => setView('now')}>{t('The song now')}</Selector>

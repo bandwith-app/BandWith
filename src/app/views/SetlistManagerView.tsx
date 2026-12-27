@@ -1186,7 +1186,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   }, []);
 
   /** A song's options › Add to a setlist. */
-  const addTo = useAddToSetlist({
+  const setlistAdder = useAddToSetlist({
     setlists: shownSetlists,
     bandId: selectedBand?.id,
     userId: user?.id,
@@ -2626,7 +2626,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         version={pageSong && versions.length > 1 ? { name: pageOwn ? t('My version') : (places?.nameOf(pageSong.band_id) ?? ''), onOpen: () => setVersionsOpen(true) } : null}
         onEdited={(before, after) => void afterEdit(before, after)}
         setlist={setSong ? inSetlist : null}
-        extraActions={canEditSetlists ? addTo.actionFor : undefined}
+        extraActions={canEditSetlists ? setlistAdder.actionFor : undefined}
         over={setPage ? editingSetlistId : null}
         waiting={waitingFor}
         practise={!!cameFor?.practise && cameFor.id === openSongId}
@@ -2673,7 +2673,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               : undefined
         }
       />
-      {addTo.sheet}
+      {setlistAdder.sheet}
       {places && (
         <>
           {pageSong && (

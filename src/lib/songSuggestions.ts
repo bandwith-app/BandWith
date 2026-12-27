@@ -1,5 +1,6 @@
 import { chordRow, isChordToken } from './lyrics';
 import type { SongChart } from './ireal';
+import { keepVoiceParts, normalizeVoiceLines, stripVoiceMarkers } from './voiceParts';
 
 /**
  * Suggestions from band members (migration 108): a member proposes, an admin
@@ -171,12 +172,77 @@ export function suggestionField(s: Pick<SongSuggestion, 'kind'>): 'lyrics' | 'no
  * the current text, and says so.
  */
 export function songChangedSince(
-  s: Pick<SongSuggestion, 'kind' | 'original'>,
-  song: { lyrics?: string | null; notes?: string | null } | null | undefined,
+  s: Pick<SongSuggestion, 'kind' | 'original'> & Partial<Pick<SongSuggestion, 'proposed'>>,
+  song: { lyrics?: string | null; notes?: string | null; chord_chart?: unknown } | null | undefined,
 ): boolean {
   const field = suggestionField(s);
   if (!field || !song) return false;
+  if (chartChangedSince(s, song)) return true;
   const was = (s.original?.[field] ?? '') || '';
   const now = (song[field] ?? '') || '';
   return was.replace(/\r\n/g, '\n').trimEnd() !== now.replace(/\r\n/g, '\n').trimEnd();
+}
+
+/** The same chart, in whatever order the database gives its keys back. */
+const chartText = (v: unknown): string =>
+  JSON.stringify(v ?? null, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
+
+/** A chart is suggested, and the band's own changed since: accepted as it is, it would take the band's new bars away. */
+export function chartChangedSince(
+  s: Pick<SongSuggestion, 'kind' | 'original'> & Partial<Pick<SongSuggestion, 'proposed'>>,
+  song: { chord_chart?: unknown } | null | undefined,
+): boolean {
+  const theirs = s.proposed?.chord_chart;
+  if (!theirs || !song || !('chord_chart' in song) || !s.original || !('chord_chart' in s.original)) return false;
+  const now = chartText(song.chord_chart);
+  return now !== chartText(s.original.chord_chart) && now !== chartText(theirs);
+}
+
+/**
+ * The words suggested, sung by who sings them in the band now: a member
+ * can't change that, and the band may have since the suggestion left. A line
+ * whose singers the band left alone stays as it was sent (a part marked on a
+ * few words of it too).
+ */
+export function wordsWithBandSingers(now: string | null | undefined, original: string | null | undefined, proposed: string): string {
+  if (!proposed) return proposed;
+  const lines = (v: string | null | undefined) => normalizeVoiceLines((v ?? '').replace(/\r\n/g, '\n').split('\n'));
+  const plain = (l: string[]) => l.map(stripVoiceMarkers).join('\n');
+  const band = lines(now);
+  const was = original == null ? band : lines(original);
+  const sent = lines(proposed);
+  const bands = keepVoiceParts(now, plain(sent)).split('\n');
+  // Which lines of then are in the song now, and sung by the same.
+  const alone = new Set<number>();
+  let i = 0;
+  let j = 0;
+  for (const d of diffLines(plain(was) || ' ', plain(band) || ' ')) {
+    if (d.op === 'same' && was[i] === band[j]) alone.add(i);
+    if (d.op !== 'add') i++;
+    if (d.op !== 'del') j++;
+  }
+  const out: string[] = [];
+  let gone: number[] = [];
+  let fresh: number[] = [];
+  const close = () => {
+    const left = gone.every((x) => alone.has(x));
+    for (const x of fresh) out.push(left ? sent[x] : bands[x]);
+    gone = [];
+    fresh = [];
+  };
+  i = 0;
+  j = 0;
+  for (const d of diffLines(plain(was) || ' ', plain(sent) || ' ')) {
+    if (d.op === 'del') gone.push(i++);
+    else if (d.op === 'add') fresh.push(j++);
+    else {
+      close();
+      out.push(alone.has(i) ? was[i] : bands[j]);
+      i++;
+      j++;
+    }
+  }
+  close();
+  const text = out.join('\n');
+  return text === sent.join('\n') ? proposed : text;
 }
