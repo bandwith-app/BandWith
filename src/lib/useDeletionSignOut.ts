@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from './supabase';
 import { clearDeviceSession, deletionSignOutStep, onAccountBeingDeleted } from './deletionSignOut';
+import { deviceAccount } from './deviceAccount';
 import { clearOfflineCache } from './offline/storage';
 import { markLeaving } from './leftDevice';
 import { clearStageCache } from './stageBleNative';
@@ -21,16 +22,19 @@ const sessionStore = () => {
  * Claude r10 F2): the stored session, then the offline and Stage caches,
  * as the app's sign-out clears them; the reload drops the user state.
  */
-export const clearThisDevice = (): Promise<void> =>
-  clearDeviceSession({
+export const clearThisDevice = (): Promise<void> => {
+  // The deleted account's, asked before its session goes: the others' unsent changes stay on a shared tablet.
+  const gone = deviceAccount() ?? null;
+  return clearDeviceSession({
     signOutLocal: () => supabase.auth.signOut({ scope: 'local' }),
     sessionStore: sessionStore(),
-    clearOfflineCache: () => clearOfflineCache(),
+    clearOfflineCache: () => clearOfflineCache('bw:', { keepPendingWrites: true, discardPendingWritesOf: gone }),
     clearStageCache: () => {
       void markLeaving(); // the setlists' files: removed at the reload's start (leftDevice)
       clearStageCache();
     },
   });
+};
 
 const reloadToWelcome = () => {
   window.location.href = '/';

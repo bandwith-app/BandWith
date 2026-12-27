@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   stuck: false,
   who: null as string | null,
   refused: false,
+  /** How many times the change waiting was sent: the server never answers it. */
+  tried: 0,
   events: [] as ((event: string, session: unknown) => unknown)[],
 }));
 const session = (id: string) => ({ user: { id, email: `${id[0]}@example.test` } });
@@ -45,9 +47,14 @@ const chain: Record<string, unknown> = {};
 for (const m of ['select', 'eq', 'update', 'insert', 'upsert', 'in']) chain[m] = () => chain;
 chain.single = async () => ({ data: null, error: null });
 chain.maybeSingle = chain.single;
+const down: Record<string, unknown> = {};
+for (const m of ['select', 'eq']) down[m] = () => down;
+down.single = async () => ({ data: null, error: new TypeError('Failed to fetch') });
+down.maybeSingle = down.single;
+const events = { ...chain, update: () => (h.tried++, down) };
 vi.mock('../supabase', () => ({
   supabase: {
-    from: () => chain,
+    from: (table: string) => (table === 'events' ? events : chain),
     rpc: async () => ({ data: null, error: null }),
     auth: {
       onAuthStateChange: (f: (event: string, session: unknown) => unknown) => {
@@ -89,14 +96,19 @@ vi.mock('../services/songFiles', () => ({ resolveSongFileUrl: async () => null, 
 import { AuthProvider, useAuth } from '../AuthContext';
 import { __resetDeviceAccount } from '../deviceAccount';
 import { getOfflineItem, setOfflineItem } from '../offline/storage';
+// Loaded whole before the first test. AuthContext asks for it while it runs, and the test runner then gave
+// the sign-out half of it at times: nothing was sent, and the test was green for that.
+import '../offline/syncQueue';
 
 const chart = (who: string) => `live-pack/${who}/f1-chart.pdf`;
 const words = (who: string) => `bw:${who}:band:live_pack:e1`;
 const unsent = (who: string) => `bw:offline_queue:${who}`;
+/** A change as the app keeps it: a gig's new title, made with no signal. */
+const CHANGE = { id: 'm1', type: 'update_event', timestamp: 1, retryCount: 0, payload: { eventId: 'e1', updates: { title: 'Rooftop Session' } } };
 const keep = async (who: string) => {
   h.files.add(chart(who));
   await setOfflineItem(words(who), { songs: [1] });
-  await setOfflineItem(unsent(who), [{ op: 'update' }]);
+  await setOfflineItem(unsent(who), [CHANGE]);
 };
 let auth!: ReturnType<typeof useAuth>;
 const Probe = () => {
@@ -124,7 +136,7 @@ beforeEach(() => {
   localStorage.clear();
   h.files.clear();
   __resetDeviceAccount();
-  Object.assign(h, { slow: 0, stuck: false, refused: false, events: [] });
+  Object.assign(h, { slow: 0, stuck: false, refused: false, tried: 0, events: [] });
 });
 afterEach(async () => {
   cleanup();
@@ -139,9 +151,10 @@ describe('signing out takes the band’s things off this device', () => {
     expect([...h.files]).toEqual([chart(A)]);
     h.slow = 300;
     await act(async () => void (await auth.signOut()));
+    expect(h.tried).toBe(1);
     expect([...h.files]).toEqual([]);
     expect(await getOfflineItem(words(A))).toBeNull();
-    expect(await getOfflineItem(unsent(A))).toEqual([{ op: 'update' }]);
+    expect(await getOfflineItem(unsent(A))).toEqual([CHANGE]);
   });
 
   it('closed halfway, then another person signs in: the first one’s charts go, the second one’s stay', async () => {
@@ -162,7 +175,7 @@ describe('signing out takes the band’s things off this device', () => {
     await signIn(B);
     expect([...h.files]).toEqual([]);
     expect(await getOfflineItem(words(A))).toBeNull();
-    expect(await getOfflineItem(unsent(A))).toEqual([{ op: 'update' }]);
+    expect(await getOfflineItem(unsent(A))).toEqual([CHANGE]);
   });
 
   it('the server ended the session: as a sign-out, the changes not sent stay', async () => {
@@ -175,7 +188,7 @@ describe('signing out takes the band’s things off this device', () => {
     await settle();
     expect([...h.files]).toEqual([]);
     expect(await getOfflineItem(words(A))).toBeNull();
-    expect(await getOfflineItem(unsent(A))).toEqual([{ op: 'update' }]);
+    expect(await getOfflineItem(unsent(A))).toEqual([CHANGE]);
   });
 
   it('a start that finds no session, with nobody signed out: the copies for the gig stay', async () => {

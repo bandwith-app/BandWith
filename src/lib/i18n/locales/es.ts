@@ -8147,6 +8147,7 @@ const dict: Dictionary = {
   "Someone else changed this stage too. Open the gig’s stage to pick what to keep.": "Otra persona también cambió este escenario. Abre el escenario del concierto para elegir qué conservar.",
   "Cancel it anyway": "Cancelar de todos modos",
   "Deleted: {title}": "Eliminado: {title}",
+  "A change from a newer version of the app. Update the app to send it.": "Un cambio hecho con una versión más nueva de la app. Actualiza la app para enviarlo.",
   "Your votes on rehearsal dates": "Tus votos sobre fechas de ensayo",
   "New expense: {what}": "Nuevo gasto: {what}",
   "Canceled: {title}": "Cancelado: {title}",
