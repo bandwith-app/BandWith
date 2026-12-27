@@ -1213,6 +1213,7 @@ const basics: AreaText = {
         { type: "p", text: "Sur un téléphone, tu vois un écran à la fois, avec la barre d’onglets en bas. Les feuilles montent depuis le bas ; tu les fermes avec leur bouton de fermeture, en les faisant glisser vers le bas, ou avec Retour sur Android." },
         { type: "p", text: "Si tu tournes le téléphone, la mise en page reste celle du téléphone : un téléphone en paysage n’est jamais assez large pour deux volets. La barre d’onglets se masque quand le clavier est sorti, pour ne pas cacher ce que tu tapes." },
         { type: "p", text: "Tant que BandWith est ouvert devant toi, l’écran ne se met jamais en veille, quels que soient la page et l’appareil. En arrière-plan, il se met en veille comme d’habitude. Sur un ordinateur ou dans un navigateur, une batterie faible peut quand même l’éteindre." },
+        { type: "p", text: "Sur iPhone et iPad, installe BandWith depuis l’App Store : cherche BandWith ou utilise le bouton Apple sur bandwith.fun/get. Connecte-toi avec ton compte : tes groupes, morceaux et forfait sont sur le serveur." },
         { type: "p", text: "Quand une version plus récente est dans la boutique, une feuille indique **Une nouvelle version de BandWith est disponible**, avec **Mettre à jour** et **Plus tard**. Mettre à jour ne fait rien perdre." },
       ],
     },

@@ -11,8 +11,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
  * - /features/stage/#try (QR codes, shared links): the leader's song strip (it opens the setlist) on
  *   the first screen, clear of the header and the consent card;
  * - /get/: the door for the device in your hand first (Google Play on
- *   Android; on Apple "Start in Safari" until the App Store switch turns on,
- *   then the App Store), the web app second, a device picker always on screen;
+ *   Android, the App Store on Apple), the web app second, a device picker always on screen;
  * - Facebook's and Instagram's in-app browsers get a bar at the top with the
  *   way out; no other browser ever sees it;
  * - header, hero, consent and language controls take a tap on 44 × 44px;
@@ -85,8 +84,9 @@ const askConsent = async (page: Page) => {
 /** The header floats 14px under the top of the screen when nothing sits above it. */
 const NAV_TOP = 16;
 const SIGNUP = (spot: string) => `https://app.bandwith.fun/?start=signup&src=${spot}`;
+const APP_STORE = 'https://apps.apple.com/app/id6833975020';
 const PLAY = (spot: string) => `https://play.google.com/store/apps/details?id=fun.bandwith.app&referrer=${encodeURIComponent(`utm_source=bandwith_web&utm_medium=start_button&utm_content=${spot}`)}`;
-/** Where "Start free" leads on this device while the Apple app is not out (site/src/core/startDoor.ts). */
+/** Where "Start free" leads on this device with the Apple switch off, as these tests keep it (site/src/core/startDoor.ts). */
 const START = (v: Visitor, spot: string) => (/Android/.test(v.ua ?? '') ? PLAY(spot) : SIGNUP(spot));
 
 test.beforeEach(({}, info) => { test.skip(info.project.name !== 'site-desktop', 'each test opens its own device'); });
@@ -357,9 +357,8 @@ test.describe('Get page: the app for the device in your hand first, the choice a
   const FACT = 'Gigs, rehearsals, setlists and Live, online';
 
   for (const [name, v, order, btnText, href] of [
-    // Until the App Store has the app (the bw_store_banner ios switch, off here), the Apple door signs up in Safari.
-    ['iPhone', { ua: UA.iphone, touch: 5 }, ['ios', 'web', 'android'], 'Start in Safari', SIGNUP('site-get-ios')],
-    // Android installs from Google Play.
+    // Each phone installs from its own store.
+    ['iPhone', { ua: UA.iphone, touch: 5 }, ['ios', 'web', 'android'], 'Download on the App Store', APP_STORE],
     ['Android phone', { ua: UA.android, touch: 5 }, ['android', 'web', 'ios'], 'Get it on Google Play', null],
   ] as [string, Visitor, string[], string, string | null][]) {
     test(`${name}: ${order.join(', ')}, its button on the first screen`, async ({ browser }) => {
@@ -442,21 +441,6 @@ test.describe('Get page: the app for the device in your hand first, the choice a
     await context.close();
   });
 
-  test('the App Store switch on: the Apple door shows the App Store button instead of Safari', async ({ browser }) => {
-    const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5 });
-    // Registered last, so it answers instead of the visitor's "off".
-    await page.route('**/rest/v1/rpc/bw_store_banner', (r) => r.fulfill({ contentType: 'application/json', body: '{"ios":true,"android":false}' }));
-    await page.goto('/get/');
-    await ready(page);
-    expect(await doorIds(page)).toEqual(['ios', 'web', 'android']);
-    const btn = page.locator('#ios .gdoor__btn:visible');
-    await expect(btn).toHaveCount(1);
-    await expect(btn).toHaveText('Download on the App Store');
-    await expect(btn).toHaveAttribute('href', /^https:\/\/apps\.apple\.com\//);
-    await expect(page.locator('#ios [data-ios="soon"]')).toBeHidden();
-    await context.close();
-  });
-
   for (const lang of ['it', 'es'] as const) {
     test(`/${lang}/get/ on an iPhone: the iPhone door first, in ${lang}, every word translated`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, lang });
@@ -465,8 +449,8 @@ test.describe('Get page: the app for the device in your hand first, the choice a
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
       expect(await doorIds(page)).toEqual(['ios', 'web', 'android']);
       await expect(page.locator('[data-trust]')).not.toBeEmpty();
-      await expect(page.locator('#ios [data-door="ios"]')).toBeVisible();
-      await expect(page.locator('#ios [data-door="ios"]')).toHaveAttribute('href', SIGNUP('site-get-ios'));
+      await expect(page.locator('#ios [data-door="ios-store"]')).toBeVisible();
+      await expect(page.locator('#ios [data-door="ios-store"]')).toHaveAttribute('href', APP_STORE);
       await expect(page.locator('#web [data-door="web"]')).toHaveAttribute('href', SIGNUP('site-get-web'));
       expect(await noSideScroll(page)).toBe(true);
       expect(await page.evaluate(() => [...((window as unknown as { __bwI18nMisses?: Set<string> }).__bwI18nMisses ?? [])])).toEqual([]);
