@@ -65,6 +65,35 @@ const pick = (q: Partial<Quote> | undefined, keys: readonly string[]): Partial<Q
 /** The part of the saved quote the form edits, kept as the version the edit started from. */
 export const editedFieldsOf = (q: Partial<Quote> | undefined): Partial<Quote> => pick(q, Object.values(PARTS).flat() as string[]);
 
+/** Fields the form shows as one choice: one typed, all of them are saved. */
+const TOGETHER: (keyof Quote)[][] = [
+  ['venueName', 'venueAddress', 'venueCity', 'venueCountry'],
+  ['setDuration', 'numberOfSets'],
+  ['musicians', 'musicianCount'],
+  ['discountType', 'discountValue', 'discountReason'],
+  ['depositRequired', 'depositPercentage', 'depositAmount'],
+  ['travelIncluded', 'travelFee', 'travelDistanceKm', 'travelMode'],
+  ['accommodationNeeded', 'accommodationFee', 'accommodationMode', 'accommodationRooms', 'accommodationNights'],
+  ['mealsIncluded', 'mealsFee', 'mealsMode'],
+  ['soundIncluded', 'soundFee', 'lightsIncluded', 'lightsFee', 'backlineIncluded', 'backlineFee', 'productionTier'],
+  ['validityDays', 'validUntil'],
+  ['cancellationPolicy', 'cancellationTerms'],
+  ['includeProposalSummary', 'quoteOptions'],
+];
+/** Whose quote it is, and when: never the person's to type. */
+const MARKS = new Set(['id', 'quoteNumber', 'status', 'sentAt', 'createdAt', 'updatedAt']);
+
+/**
+ * The form with only what the person typed: every other field as saved. The form shows a choice of its own where an
+ * older quote has none (two sets, bank transfer): saved over the client's yes, it would be a term nobody agreed to.
+ */
+export function onlyTyped(form: Partial<Quote>, saved: Partial<Quote>, typed: ReadonlySet<string>): Partial<Quote> {
+  const all = new Set<string>([...typed, ...TOGETHER.filter((keys) => keys.some((k) => typed.has(k))).flat()]);
+  return Object.fromEntries(
+    Object.entries(form).map(([k, v]) => [k, all.has(k) || MARKS.has(k) ? v : (saved as Record<string, unknown>)[k]]),
+  ) as Partial<Quote>;
+}
+
 /** What was typed in the fields `changed`, part by part. */
 export const typedByPart = (typed: Partial<Quote>, changed: readonly string[]): { part: QuotePart; typed: Partial<Quote> }[] =>
   NAMES.flatMap((part) => {
