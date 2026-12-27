@@ -227,6 +227,11 @@ export interface QuoteLinkView {
   deposit_paid_amount?: number | null;
   /** 183: its currency (the gig's), when it differs from the quote's it is shown in it. */
   deposit_paid_currency?: string | null;
+  /**
+   * 344: accepted, then the band cancelled the gig: what the client had paid, as it was recorded (`deposit` null with
+   * deposit_paid: no amount recorded; `paid`: the whole sum). Null: the gig is on. Absent before 344.
+   */
+  called_off?: { deposit: number | null; paid: number | null; paid_at: string | null } | null;
   /** respond: the quote changed since the client loaded it; nothing was recorded. */
   stale?: boolean;
   /** 187 round 10: the quote's event was cancelled or deleted: no accept (absent before 187). */

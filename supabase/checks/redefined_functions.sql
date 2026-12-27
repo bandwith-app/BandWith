@@ -96,11 +96,11 @@ FROM (VALUES
   ('bw_sub_email_gate', '342', '292', 'public.bw_event_notice_day('),
   ('bw_sub_email_withdrawn', '342', '292', 'public.bw_event_notice_day('),
   ('bw_quote_balance_publish_checked', '342', '264', 'v_dep := least(v_dep, (SELECT round(e.kept_amount, 2)'),
-  ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
   -- 344: the gig was called off, on the pages outside the app. One of these false: run 344 again.
   ('bw_quote_link_view', '344', '187', '''called_off'', CASE WHEN v_gig_status IN (''cancelled'', ''canceled'') THEN ('),
   ('bw_rider_view', '344', '209', '''called_off'', lower(coalesce(e.status::text, '''')) IN (''cancelled'', ''canceled'')'),
   ('bw_contract_view', '344', '297', '''called_off'', EXISTS (SELECT 1 FROM public.events e WHERE e.id = v_c.event_id'),
+  ('bw_quote_link_view', '342', '187', 'least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2),'),
   ('bw_trg_band_member_left_spots', '342', '292', '(f.day IS NOT NULL OR f.first IS NULL)'),
   ('bw_trg_event_changed', '341', '178, 290, 323', 'v_day := public.bw_event_notice_day(ev.event_date, ev.is_recurring, ev.recurrence_rule, ev.band_id);'),
   ('bw_trg_server_notification_text', '341', '089, 195', 'public.bw_event_notice_day(coalesce(e.event_date, e.date)::date, e.is_recurring, e.recurrence_rule, e.band_id)'),

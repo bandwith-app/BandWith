@@ -1,5 +1,5 @@
 // Development only: /quote.html?t=demo shows a sample quote kept in memory
-// (`&state=discussing|accepted|deposit_paid|declined|expired|balance|balance_paid|options`, `&l=it`,
+// (`&state=discussing|accepted|deposit_paid|declined|expired|balance|balance_paid|options|called_off|called_off_paid`, `&l=it`,
 // `&brand=0E5E6F`: the band's own colour). Production
 // builds drop it (quote.ts imports it behind import.meta.env.DEV).
 import type { QuoteLinkView } from './types';
@@ -130,6 +130,13 @@ export function demoQuoteApi(state: string, brand = '') {
         // 211: the balance as a numbered invoice (the receipt once paid).
         invoice: { year: new Date().getFullYear(), seq: 14, issuedOn: day(-1), payer: { name: 'Northwind Conferences', email: 'events@northwind.example' } },
       },
+    };
+  }
+  if (state === 'called_off' || state === 'called_off_paid') {
+    // 344: accepted, the deposit in (or all of it), then the band cancelled the gig: no way to pay in it any more.
+    v = {
+      ...v, status: 'accepted', accepted_name: 'Leo M.', accepted_at: ago(60 * 24 * 2), deposit_paid: true, deposit_paid_amount: 1410, deposit_paid_currency: 'USD',
+      called_off: { deposit: 1410, paid: state === 'called_off_paid' ? 4700 : null, paid_at: state === 'called_off_paid' ? ago(60 * 24) : null },
     };
   }
   if (state === 'declined') v = { ...v, status: 'declined', declined_at: ago(30), decline_reason: 'We chose another date.' };

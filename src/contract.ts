@@ -32,6 +32,8 @@ export interface ContractView {
   signed_at?: string | null;
   updated_at?: string | null;
   stage_units?: string | null;
+  /** 344: the band cancelled the gig the contract is for; absent on a database before it. */
+  called_off?: boolean;
 }
 
 const params = new URL(window.location.href).searchParams;
@@ -61,7 +63,7 @@ const longDate = (v?: string | null) => {
   return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
 };
 
-// Local development only: /contract.html?t=demo&state=signed|updating shows the page without a database.
+// Local development only: /contract.html?t=demo&state=signed|updating|called_off shows the page without a database.
 const demo = import.meta.env.DEV && token === 'demo';
 
 async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
@@ -172,6 +174,9 @@ function render(v: ContractView | null, offline = false) {
     [S.validUntil, longDate(v.expires_at)],
   ].filter(([, x]) => !!x) as [string, string][];
   const signed = v.status === 'signed' && v.signed_at ? fill(S.signedOn, { date: longDate(v.signed_at) }) : '';
+  if (v.called_off) {
+    app.append(h('section', { class: 'card', role: 'status', 'data-testid': 'called-off' }, h('h2', {}, S.offTitle), h('p', {}, fill(S.offBody, { band: v.band_name }))));
+  }
   app.append(
     h(
       'section',
@@ -193,8 +198,9 @@ function render(v: ContractView | null, offline = false) {
       'section',
       // White: a lime button on a lime card had no edge, and read as plain words (12-26).
       { class: 'card noprint', 'data-testid': 'next-step' },
-      h('h2', {}, signed ? S.download : S.nextTitle),
-      signed ? null : h('p', {}, fill(S.nextBody, { band: v.band_name })),
+      // Called off: nobody has to sign it any more.
+      h('h2', {}, signed || v.called_off ? S.download : S.nextTitle),
+      signed || v.called_off ? null : h('p', {}, fill(S.nextBody, { band: v.band_name })),
       h('div', { class: 'stack' }, button),
       status,
     ),

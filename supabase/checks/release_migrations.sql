@@ -661,9 +661,7 @@ marker(m, f, txt) AS (VALUES
   ('342', 'bw_trg_quote_apart_forget', 'AND public.bw_quote_apart_state(q.id) IS NULL;'),
   ('342', 'bw_quote_no_again', 'AND n.type::text = ''quote_declined'' AND n.created_at >= l.responded_at'),
   ('343', 'bw_trg_quote_sent_kept', 'NEW.sent_at := OLD.sent_at;'),
-  ('344', 'bw_quote_link_view', '''called_off'', CASE WHEN v_gig_status IN (''cancelled'', ''canceled'') THEN ('),
-  ('344', 'bw_rider_view', '''called_off'', lower(coalesce(e.status::text, '''')) IN (''cancelled'', ''canceled'')'),
-  ('344', 'bw_contract_view', '''called_off'', EXISTS (SELECT 1 FROM public.events e WHERE e.id = v_c.event_id')
+  ('344', 'bw_344_lines', '''called_off'', CASE WHEN v_gig_status IN (''cancelled'', ''canceled'') THEN (')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1720,7 +1718,8 @@ FROM (VALUES
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_trg_quote_sent_kept()'), 'EXECUTE'), true),
           'a trigger on quotes and its function (it runs as whoever writes; no app can call it)'),
   -- 344 (2.0): the client's quote page, the rider and the contract say that the gig was called off (three lines, above).
-  ('344', NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_344_lines()'), 'EXECUTE'), true)
+  ('344', (SELECT count(*) = 3 FROM body WHERE n IN ('bw_quote_link_view', 'bw_rider_view', 'bw_contract_view') AND strpos(src, '''called_off'', ') > 0)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_344_lines()'), 'EXECUTE'), true)
           AND coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_link_view(text)'), 'EXECUTE'), false),
           'a line in bw_quote_link_view, bw_rider_view and bw_contract_view; the list of them, which no app can call'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled

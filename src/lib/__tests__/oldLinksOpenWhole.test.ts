@@ -82,6 +82,14 @@ const sums = () => [...document.querySelectorAll('.totals > div')].map((row) => 
   return [...row.children].map((x) => flat(x.textContent ?? ''));
 });
 
+/** The one place with this: its words, whole. */
+const only = (selector: string, root: ParentNode = document) => {
+  const all = [...root.querySelectorAll(selector)];
+  expect(all, selector).toHaveLength(1);
+  return flat(all[0].textContent ?? '');
+};
+const say = (s: string, v: Record<string, string>) => flat(s.replace(/\{(\w+)\}/g, (_, k) => v[k] ?? ''));
+
 describe('a quote sent by 1.1.0', () => {
   const view = (lang: string, quote: Json, over: Json = {}) => {
     const { pay, ...sent } = quote;
@@ -112,6 +120,23 @@ describe('a quote sent by 1.1.0', () => {
     const options = q.options as { label: string; totalLabel?: string }[];
     expect(options).toHaveLength(2);
     page.has('Trio', '$2,400', 'Full band', '$4,800');
+    // Each with its own price.
+    const priced = (rows: string, name: string) => [...document.querySelectorAll(rows)].map((o) => [only(name, o), only('.amt', o).replace(QUOTE_STRINGS.en.chosen, '').trim()]);
+    expect(priced('label.opt', 'b')).toEqual([['Trio', '$2,400'], ['Full band', '$4,800']]);
+    // Before one is picked the ticket and the bar say the quote's own total; then the one picked.
+    const total = () => [only('[data-testid="ticket-total"]'), only('.actionbar b')];
+    expect(total()).toEqual([money('en', q.total as number), money('en', q.total as number)]);
+    for (const [i, sum] of [[1, '$4,800'], [0, '$2,400']] as const) {
+      const pick = document.querySelectorAll<HTMLInputElement>('input[name="quote-option"]')[i];
+      pick.checked = true;
+      pick.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(total()).toEqual([sum, sum]);
+      expect(priced('label.opt', 'b')).toEqual([['Trio', '$2,400'], ['Full band', '$4,800']]);
+    }
+    // Once accepted they are a list, with the same prices.
+    await open('quote', 'en', view('en', q, yes));
+    const list = [...document.querySelectorAll('.items')].slice(-1)[0];
+    expect([...list.querySelectorAll('li')].map((o) => [only('.what b', o), only('.amt', o)])).toEqual([['Trio', '$2,400'], ['Full band', '$4,800']]);
   });
 
   it('opens with little in it, and with the first kind of summary', async () => {
@@ -128,7 +153,12 @@ describe('a quote sent by 1.1.0', () => {
     const { pay } = quotes[lang].full as { pay: { bank: { label: string; value: string }[]; reference: string; stripeUrl: string } };
     const page = await open('quote', lang, view(lang, quotes[lang].full, yes));
     page.has(...pay.bank.flatMap((r) => [r.label, r.value]), pay.reference);
-    expect(document.querySelector(`a[href="${pay.stripeUrl}"]`)).toBeTruthy();
+    // By card: the deposit, the same sum as above it and on the bank row.
+    const S = QUOTE_STRINGS[lang];
+    const asked = money(lang, (quotes[lang].full as { deposit: { amount: number } }).deposit.amount);
+    expect(only(`a[href="${pay.stripeUrl}"]`)).toBe(say(S.payCard, { amount: asked }));
+    expect(only('[data-testid="deposit-pay"] .big')).toBe(asked);
+    expect(only('[data-copy="dep-amount"]')).toBe(asked);
     // 1.1.0 could record a deposit without its amount.
     const came = await open('quote', lang, view(lang, quotes[lang].full, { ...yes, deposit_paid: true }));
     came.has(QUOTE_STRINGS[lang].depositPaidTitle);
@@ -138,7 +168,6 @@ describe('a quote sent by 1.1.0', () => {
     const { full, balance } = quotes[lang];
     const page = await open('quote', lang, view(lang, full, { ...yes, deposit_paid: true, balance, balance_at: '2026-12-21T15:00:00Z', balance_paid: false }));
     page.has(...words(balance));
-    expect(document.querySelector(`a[href="${balance.stripeUrl}"]`)).toBeTruthy();
     const S = QUOTE_STRINGS[lang];
     const { total, received, amount } = balance as { total: number; received: { label: string; amount: number }[]; amount: number };
     expect(received).toHaveLength(2);
@@ -153,6 +182,24 @@ describe('a quote sent by 1.1.0', () => {
     expect(rows.slice(-4).map(([n]) => n)).toEqual([S.total, ...received.map((r) => r.label), S.balanceRow]);
     // And large at the top, as on the row.
     expect([...document.querySelectorAll('[data-testid="balance-amount"]')].map((x) => flat(x.textContent ?? ''))).toEqual([money(lang, amount)]);
+    // On the button that pays by card, on the bank row and on the bar at the bottom.
+    expect(only(`a[href="${balance.stripeUrl}"]`)).toBe(say(S.payCard, { amount: money(lang, amount) }));
+    expect(only('[data-copy="amount"]')).toBe(money(lang, amount));
+    expect(only('.actionbar b')).toBe(money(lang, amount));
+    // What is already in, of the total: 1,733.73 + 200 = 1,933.73.
+    const soFar = say(S.paidOf, { paid: money(lang, 1933.73), total: money(lang, total) });
+    expect(only('.progress-row span:first-child')).toBe(soFar);
+    expect(flat(document.querySelector('.progress')!.getAttribute('aria-label')!)).toBe(soFar);
+    // The quote's own total stays on its ticket.
+    expect(only('[data-testid="ticket-total"]')).toBe(money(lang, 5779.1));
+  });
+
+  it.each(LANGS)('paid in full: the whole of the whole (%s)', async (lang) => {
+    const { full, balance } = quotes[lang];
+    const S = QUOTE_STRINGS[lang];
+    await open('quote', lang, view(lang, full, { ...yes, deposit_paid: true, balance, balance_at: '2026-12-21T15:00:00Z', balance_paid: true, balance_paid_at: '2026-12-22T15:00:00Z' }));
+    expect(only('.progress-row span:first-child')).toBe(say(S.paidOf, { paid: money(lang, 5779.1), total: money(lang, 5779.1) }));
+    expect(sums().slice(-1)).toEqual([[S.balanceRow, money(lang, 0)]]);
   });
 
   it.each(LANGS)('has each sum of the quote on a row of its own, once (%s)', async (lang) => {
@@ -167,6 +214,9 @@ describe('a quote sent by 1.1.0', () => {
       [S.total, money(lang, q.total)],
       [S.deposit.replace('{percent}', String(q.deposit.percent)), money(lang, q.deposit.amount)],
     ]);
+    // The same total on the ticket and on the bar.
+    expect(only('[data-testid="ticket-total"]')).toBe(money(lang, q.total));
+    expect(only('.actionbar b')).toBe(money(lang, q.total));
     const items = [...document.querySelectorAll('.items > li')].map((li) => [flat(li.querySelector('.what b')?.textContent ?? ''), flat(li.querySelector('.amt')?.textContent ?? '')]);
     expect(items).toEqual(q.items.map((i) => [i.label, money(lang, i.amount)]));
   });
