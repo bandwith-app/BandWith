@@ -75,7 +75,7 @@
       <tr><td><b class="ui">Artist</b></td><td><b class="ui">Details</b></td><td>Shown under the title everywhere and used to spot duplicates.</td></tr>
       <tr><td><b class="ui">Key</b></td><td><b class="ui">Details</b></td><td>Picked from the major and minor keys. To move the chords with it, use <b class="ui">Transpose</b>: see <a data-ref="transpose-and-tempo">transpose a song and find its tempo</a>.</td></tr>
       <tr><td><b class="ui">BPM</b></td><td><b class="ui">Details</b></td><td>The tempo. <b class="ui">Tap</b> in time with the song to find it; the two buttons beside it halve or double it.</td></tr>
-      <tr><td><b class="ui">Length</b></td><td><b class="ui">Details</b></td><td>Minutes and seconds, typed as 3:30 or 330. Used for setlist totals.</td></tr>
+      <tr><td><b class="ui">Length</b></td><td><b class="ui">Details</b></td><td>Minutes and seconds, typed as 3:30 or 330. Used for setlist totals. Left empty, it takes the length of the recording you add.</td></tr>
       <tr><td>The lyrics</td><td><b class="ui">Details</b>, <b class="ui">Lyrics &amp; chords</b></td><td><b class="ui">Find lyrics</b> opens a web search, <b class="ui">Paste lyrics</b> brings in what you copied. Typed or corrected in <b class="ui">Lyrics &amp; chords</b>: see <a data-ref="lyrics-and-chords-format">how lyrics and chords are written</a>.</td></tr>
       <tr><td>The chords</td><td><b class="ui">Details</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chart</b></td><td><b class="ui">Import chords</b> reads a file or what you copied (see <a data-ref="import-chords-and-lyrics">import chords and lyrics into a song</a>). By hand they go on the words or in the bars: see <a data-ref="chord-editor">edit a song's chords</a>.</td></tr>
       <tr><td><b class="ui">Recording</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>The file <b class="ui">Play</b> uses: see <a data-ref="play-a-song-recording">play a recording, open a score or a link</a>. On a phone, a link instead of a file is in <b class="ui">More tools</b>.</td></tr>
@@ -93,7 +93,7 @@
   <p class="steps-title">Open the menu</p>
   <ol class="steps">
     <li>Tap the page, or the arrow at the bottom right (<b class="ui">Show the menu</b>). The menu shows at the top and at the bottom, over the words. Tap the page again to hide it.</li>
-    <li>At the top: <b class="ui">Back</b>, <b class="ui">Edit song</b> (admins), <b class="ui">My setup</b> and <b class="ui">Options</b> (•••).</li>
+    <li>At the top: <b class="ui">Back</b>, <b class="ui">Edit song</b> (admins) or <b class="ui">My pencil</b> (members), <b class="ui">My setup</b> and <b class="ui">Options</b> (•••).</li>
     <li>At the bottom: <b class="ui">My key</b>, <b class="ui">Size</b> and <b class="ui">Count-in</b>, then <b class="ui">Lyrics</b>, <b class="ui">Chart</b> and <b class="ui">Score</b> (only the ones the song has), <b class="ui">Chords</b> to show or hide the chords over the words, and <b class="ui">Play</b>.</li>
     <li>Tap <b class="ui">Play</b>: a count-in, then the song follows its recording or its BPM (see <a data-ref="play-a-song-recording">play a recording, open a score or a link</a>). The menu goes while it plays; the button at the bottom right is <b class="ui">Pause</b>.</li>
   </ol>
@@ -112,13 +112,13 @@
       <tr><td><b class="ui">Suggest a change</b></td><td>Sends the admins a correction, a new key, tempo or length, or a note: see <a data-ref="suggest-a-change-to-a-song">suggest a change to a song</a>.</td><td>Members</td></tr>
       <tr><td><b class="ui">Make my version</b></td><td>Your own version, only you see it. Once you have it, the row reads <b class="ui">Open my version</b> (see <a data-ref="my-songs">my songs: your own repertoire</a>).</td><td>Everyone</td></tr>
       <tr><td><b class="ui">Notes</b></td><td>The band's note (<b class="ui">Everyone in the band</b>) and yours (<b class="ui">Only you</b>), each with its button to write it. Only admins change the band's note.</td><td>Everyone</td></tr>
-      <tr><td><b class="ui">Files</b></td><td>The recording, the score, the YouTube video, Spotify and the chords link, each with its button. <b class="ui">Save on this device</b> keeps the recording for when there is no internet. Admins also have <b class="ui">Add a file</b>.</td><td>Everyone, when there are files</td></tr>
+      <tr><td><b class="ui">Files</b></td><td>The recording, the score, the YouTube video, Spotify and the chords link, each with its button. <b class="ui">Save on this device</b> keeps the recording for when there is no internet. Admins also have <b class="ui">Add a file</b>.</td><td>Everyone when there are files, admins always</td></tr>
       <tr><td><b class="ui">More</b></td><td><b class="ui">Play from a point</b>, <b class="ui">Ready for Live</b>, <b class="ui">Open in Ultimate Guitar</b> and, for admins, <b class="ui">Copy to my bands</b> and <b class="ui">Delete</b> (you can undo for 10 seconds). When something is missing for the stage, <b class="ui">Ready for Live</b> is one of the first rows instead.</td><td>Everyone</td></tr>
     </tbody>
   </table>
   <p><b class="ui">Copy to my bands</b> lists the other bands where you are an admin. Lyrics, chords, structure, files, the band's notes and who sings what are copied; your own notes stay on the original song. A band that already has the song says so and can't be picked.</p>
   <div class="devnote" data-devices="phone,duoClosed">The page fills the screen, and the menu comes with a tap.</div>
-  <div class="devnote" data-devices="tablet">In landscape the page opens beside the list, the menu is always there, and the song's row is marked with a check. In portrait it slides over the list from the right.</div>
+  <div class="devnote" data-devices="tablet,web">On a wide screen in landscape the page opens beside the list, with its menu always there and a check on the song's row. <b class="ui">Play</b>, or a tap on the song, gives it the whole window; <b class="ui">Back to the list</b> brings the list back. In portrait it slides over the list from the right.</div>
   <div class="devnote" data-devices="duoBook,duoLand">The page opens on the right page, beside the list, with its menu always there. <b class="ui">Back</b> is the arrow in the rail.</div>
 
   <h3 id="art-edit-or-delete-a-song" data-roles="admin">Edit, approve or delete a song</h3>
@@ -246,13 +246,14 @@
   </table>
   <p class="steps-title">My setup</p>
   <ul>
-    <li>In the menu, tap <b class="ui">My setup</b>: how you read and listen, only for you. It has <b class="ui">Fit the screen</b>, <b class="ui">Text size</b>, <b class="ui">My key</b>, <b class="ui">Chords</b>, <b class="ui">Guitar chords</b>, <b class="ui">Band marks</b>, <b class="ui">Phrases and rhythm</b>, <b class="ui">Repeat signs</b> on a chart, and <b class="ui">Songs open on</b>. You see only what the song has.</li>
+    <li>In the menu, tap <b class="ui">My setup</b>: how you read and listen, only for you. It has <b class="ui">Fit the screen</b>, <b class="ui">Text size</b>, <b class="ui">My key</b>, <b class="ui">Chords</b>, <b class="ui">Guitar chords</b>, <b class="ui">Band marks</b>, <b class="ui">Phrases and rhythm</b>, <b class="ui">Repeat signs</b> on a chart, and <b class="ui">Songs open on</b>. A score in a PDF or photos has <b class="ui">Page size</b> and <b class="ui">Dark pages</b>, white on black for the stage. You see only what the song has.</li>
     <li><b class="ui">Songs open on</b> starts from what you play: the lyrics if you sing, the chart for drums and percussion, else the lyrics. Pick the same other view on a few songs and the page starts there: “Songs now open on Chart”, with <b class="ui">Undo</b>.</li>
     <li>Under it, what you hear and see while the song plays: <b class="ui">Moving highlight</b>, <b class="ui">Count-in</b>, <b class="ui">Count-in sound</b> and <b class="ui">Count-in vibration</b>. Then your notes: <b class="ui">Add note</b> and <b class="ui">Add file</b> (see <a data-ref="my-notes-and-files">my notes and files on a song</a>).</li>
   </ul>
   <p>From <b class="ui">To practice</b>, the song's page opens at once. With no internet it shows the copy kept on this device; if the song isn't kept there, it says so, with <b class="ui">Try again</b>.</p>
   <div class="devnote" data-devices="duoLaptop">The song fills the top half (the Display) and the menu stays on the bottom half (the Deck).</div>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">The page opens in the second pane, beside the Repertoire.</div>
+  <div class="devnote" data-devices="tablet,web">On a wide screen in landscape the page opens beside the Repertoire. <b class="ui">Play</b>, or a tap on the song, gives it the whole window; <b class="ui">Back to the list</b> brings the list back.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">The page opens in the second pane, beside the Repertoire.</div>
   <figure class="shot" data-shot="music-reader" data-device="phone"><figcaption>A song's page on the words, with its chords above them.</figcaption></figure>
 
   <h3 id="art-chart-symbols" data-roles="admin,member">Chart symbols</h3>
@@ -543,7 +544,7 @@
     <li>Open the song and tap the page: <b class="ui">Play</b> is at the bottom. On a phone, the round button on a song's row plays it from the list.</li>
     <li>The count-in shows how it is counted, then the song starts: the line and the chord being played light up, and the page scrolls with them. <b class="ui">Moving highlight</b> in <b class="ui">My setup</b> turns that off.</li>
     <li>To start from somewhere else, hold a line or a bar, or tap <b class="ui">Options</b>, <b class="ui">More</b>, <b class="ui">Play from a point</b>.</li>
-    <li>Tap the page for <b class="ui">Pause</b>; <b class="ui">Stop</b> goes back to the start.</li>
+    <li><b class="ui">Pause</b> is at the bottom right of the words. A tap on the page only shows or hides the menu: <b class="ui">Stop</b> is there, and goes back to the start.</li>
   </ol>
   <p class="steps-title">What you hear</p>
   <ul>
@@ -609,7 +610,8 @@
   <ol class="steps">
     <li>On the song's page, tap <b class="ui">Edit song</b>, then <b class="ui">Details</b>. Under <b class="ui">Files</b>, tap <b class="ui">Score</b> and pick a PDF or photos, up to 20 MB each.</li>
     <li><b class="ui">Add pages</b>, at the end of the row, adds more: up to 40 in a song.</li>
-    <li>Tap a page for <b class="ui">Turn right</b>, <b class="ui">Move before</b>, <b class="ui">Move after</b> or <b class="ui">Remove page</b>.</li>
+    <li>Tap a page for <b class="ui">Turn right</b>, <b class="ui">Move before</b>, <b class="ui">Move after</b> or <b class="ui">Remove page</b>. A photo also has <b class="ui">Whiter paper</b>, which takes the shadows away; <b class="ui">Photo as taken</b> goes back.</li>
+    <li>To change the order, hold a page and drag it to its new place.</li>
     <li>Tap <b class="ui">Save</b>.</li>
   </ol>
   <p class="steps-title">Make them follow the song</p>
@@ -668,7 +670,7 @@
     <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">My suggestions</b>. Its line says how many wait for the admin.</li>
     <li><b class="ui">Waiting</b> lists the ones still open; <b class="ui">Reviewed</b> lists the rest with their outcome.</li>
     <li>Tap one to see it. <b class="ui">Changes</b>, <b class="ui">Before</b> and <b class="ui">After</b> show the difference; a reviewed one shows the admin's reason if they gave one.</li>
-    <li>To take a waiting suggestion back, tap <b class="ui">Withdraw suggestion</b>, then <b class="ui">Withdraw suggestion</b> again to confirm, or <b class="ui">Keep it</b>.</li>
+    <li>To take a waiting suggestion back, tap <b class="ui">Withdraw suggestion</b>, then <b class="ui">Withdraw suggestion</b> again to confirm, or <b class="ui">Keep it</b>. You are back where you were, and it stays under <b class="ui">Reviewed</b> as <b class="ui">Withdrawn</b>.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Tag</th><th>Meaning</th></tr></thead>
@@ -688,7 +690,7 @@
     <li>On <b class="ui">Waiting</b>, tap a suggestion. It says who suggested it and when, with their message.</li>
     <li>Look at <b class="ui">Changes</b> (lines added and removed), <b class="ui">Before</b> and <b class="ui">After</b>. For a new song, a list shows what it has, to check before you decide: <b class="ui">Lyrics</b>, <b class="ui">Chord chart</b> and <b class="ui">Chart</b> each open with <b class="ui">Open</b>, and <b class="ui">Recording</b> plays with <b class="ui">Play 2:58</b> (its length).</li>
     <li>Optionally write a <b class="ui">Reason (optional, … will see it)</b>.</li>
-    <li>Tap <b class="ui">Accept</b>, <b class="ui">Accept with changes</b> or <b class="ui">Reject</b>.</li>
+    <li>Tap <b class="ui">Accept</b>, <b class="ui">Accept with changes</b> or <b class="ui">Reject</b>. The app says what happened (<b class="ui">Accepted. The whole band has it now.</b>) and takes you back where you were.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Button</th><th>What happens</th></tr></thead>
@@ -720,7 +722,7 @@
     <li>For a second set, tap <b class="ui">New set</b>: Set 2 is made and <b class="ui">Add songs</b> opens for it. Each set then has its own <b class="ui">Add songs to Set …</b> under its songs.</li>
     <li>To move a song, long-press it and drag it within its set. To move it to another set, tap ⇄ on its row and pick the set. Tap X on a row to remove it.</li>
     <li>Change the <b class="ui">Setlist name</b> at the top if you want.</li>
-    <li>Tap <b class="ui">Save setlist</b>.</li>
+    <li>Tap <b class="ui">Save setlist</b>: it is off until something changes. The setlist then opens on its own page, with <b class="ui">Play</b>.</li>
   </ol>
   <p class="steps-title">What the editor shows</p>
   <ul>
@@ -807,7 +809,7 @@
     <div data-role="admin">Edits the setlist of band gigs with <b class="ui">EDIT</b> next to <b class="ui">SETLIST</b>.</div>
     <div data-role="member">Sees the first songs in the overview and the whole setlist with <b class="ui">+ … more songs</b>, read-only. With no setlist, the sheet says <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
   </div>
-  <div class="devnote" data-devices="tablet">The gig page has its own <b class="ui">SETLIST</b> tab next to <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> and <b class="ui">MONEY</b>. For an admin that tab is the editor itself: drag, remove and add songs right there, then <b class="ui">Save</b>.</div>
+  <div class="devnote" data-devices="tablet,web">On a wide screen the gig page has its own <b class="ui">SETLIST</b> tab next to <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> and <b class="ui">MONEY</b>. For an admin that tab is the editor itself: drag, remove and add songs right there, then <b class="ui">Save</b>.</div>
 
   <h3 id="art-export-a-setlist-pdf" data-roles="admin,member">Export a setlist as PDF</h3>
   <ol class="steps">
@@ -877,10 +879,10 @@
   </ol>
   <p class="steps-title">What is on the screen</p>
   <ul>
-    <li>Live opens on the current song. A strip at the top shows the song's place in the setlist and its title, for example “04/12 Superstition”, then <b class="ui">Next</b> with the next song's title, or <b class="ui">Last song</b>.</li>
+    <li>Live opens on the current song. A strip at the top shows who leads, the song's place in the setlist and its title, for example “04/12 Superstition”, the key and the BPM, then <b class="ui">Next</b> with the next song's title, or <b class="ui">Last song</b>.</li>
     <li>The song fills the middle, in the view you picked. It follows the band as the song changes.</li>
     <li>Three buttons sit at the bottom: <b class="ui">Prev</b>, <b class="ui">Next</b> and, between them, one that changes with your role. The admin who leads sees <b class="ui">Play</b>, <b class="ui">Stop</b> (in a rehearsal, <b class="ui">Pause</b>), or <b class="ui">Leading</b> on a song with no BPM. A member sees <b class="ui">Following</b>, <b class="ui">Back now</b> or <b class="ui">Follow</b>.</li>
-    <li>The round button on the strip is <b class="ui">Options</b>. Everything you don't need on every beat is there.</li>
+    <li>Two round buttons are on the strip: <b class="ui">Options</b>, with everything you don't need on every beat, and X (<b class="ui">Exit Live</b>).</li>
     <li>Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals. While the song plays or is paused, the leader’s pedal moves the whole band by section instead.</li>
   </ul>
   <p class="steps-title">The setlist and the run of show</p>
@@ -967,7 +969,7 @@
     <li>In a rehearsal the button becomes <b class="ui">Pause</b> instead. It stops the song for everyone, the stage manager's audio too, and keeps the line lit: members read <b class="ui">Paused</b>. <b class="ui">Resume</b> counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); <b class="ui">From the top</b> starts again from bar 1. To resume from another place, hold that line and tap <b class="ui">Yes, from here</b>. A section on <b class="ui">Hold</b> goes on repeating after <b class="ui">Resume</b>. Another song, or closing Live, forgets the pause. A gig has <b class="ui">Stop</b> only.</li>
     <li>To jump to any song, tap the strip at the top to open the setlist and tap the song (<b class="ui">Go to …</b>).</li>
     <li>To change the order, hold a song in the setlist until it lifts, drag it to its new place and let go. A quick swipe still scrolls the list, and a tap still makes the song current.</li>
-    <li>To skip a song tonight, tap <b class="ui">Skip a song</b> above the setlist, then <b class="ui">Skip</b> next to the song. The title is crossed out and <b class="ui">Prev</b> / <b class="ui">Next</b> jump over it. <b class="ui">Bring back</b> next to it puts it back.</li>
+    <li>To skip a song tonight, tap <b class="ui">Skip a song</b> above the setlist, then <b class="ui">Skip</b> next to the song. The title is crossed out and <b class="ui">Prev</b> / <b class="ui">Next</b> jump over it. <b class="ui">Bring back</b> next to it puts it back. After either one, <b class="ui">Undo</b> stays on the screen for 8 seconds.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Status in the setlist</th><th>Meaning</th></tr></thead>
