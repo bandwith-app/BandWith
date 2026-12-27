@@ -427,7 +427,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           </div>
         </div>
         <header className="@container shrink-0 w-full bg-accent-quote text-accent-quote-foreground">
-          <div className="max-w-[640px] mx-auto w-full px-4 pt-1 pb-12 flex flex-col gap-3">
+          {/* pt-3: room for the accent of "SÁB" or "DÉC", or the bar above cuts it. */}
+          <div className="max-w-[640px] mx-auto w-full px-4 pt-3 pb-12 flex flex-col gap-3">
             {/* As the gig's page: the day first, the name second, the rest facts to read. The day is said once. */}
             <div className={cn('flex flex-col gap-3', !laptop && '@min-[640px]:flex-row @min-[640px]:gap-8')}>
               <div className={cn('bw-quote-day', !laptop && '@min-[640px]:w-[270px] @min-[640px]:shrink-0')} data-testid="quote-day">
