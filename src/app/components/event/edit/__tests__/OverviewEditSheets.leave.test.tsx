@@ -53,6 +53,34 @@ const Host: React.FC<{ card: 'lineup' | 'event'; api: any }> = ({ card, api }) =
 };
 const mkApi = () => ({ saveFields: vi.fn(async () => null), saveLineup: vi.fn(async () => null as string | null), saveTasks: vi.fn() });
 
+describe('one way out and one button (2.0)', () => {
+  it.each(['lineup', 'event'] as const)('%s: the X and Save, no Cancel beside them', (card) => {
+    render(<Host card={card} api={mkApi()} />);
+    expect(screen.getAllByRole('button', { name: 'Close' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    const save = screen.getByRole('button', { name: 'Save' });
+    // The page's main button: as wide as the page, large words.
+    expect(save.className).toContain('w-full');
+    expect(save.closest('.grid')).toBeNull();
+  });
+
+  it('the X with a change asks first, and Keep editing keeps what was typed', async () => {
+    render(<Host card="event" api={mkApi()} />);
+    fireEvent.change(screen.getByLabelText('Session title'), { target: { value: 'Rooftop set, new songs' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
+    fireEvent.click(within(q).getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByText('sheet open')).toBeTruthy();
+    expect((screen.getByLabelText('Session title') as HTMLInputElement).value).toBe('Rooftop set, new songs');
+  });
+
+  it('the X with nothing changed closes at once', async () => {
+    render(<Host card="event" api={mkApi()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.getByText('sheet closed')).toBeTruthy());
+  });
+});
+
 describe('edit sheets and navigation (94)', () => {
   it('lineup changed: the tab bar asks "Save the lineup?"; Discard closes and goes', async () => {
     render(<Host card="lineup" api={mkApi()} />);

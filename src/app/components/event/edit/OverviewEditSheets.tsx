@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AboveButton } from '@/app/components/bw/AboveButton';
 import { MapPin } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -59,7 +58,7 @@ import { durationLabel, windowMinutes } from '@/lib/gigDuration';
  * gig or a rehearsal is edited where it is read instead of on a separate
  * Edit page. Same fields, rules and saves as that page (lib/eventOverviewEdit,
  * lib/services/eventEdits). Each sheet starts from what is saved every time
- * it opens; closing it (✕, Cancel, the scrim, a swipe, system Back) with
+ * it opens; closing it (✕, the scrim, a swipe, system Back) with
  * edits asks first: save them, discard them or keep editing.
  */
 
@@ -88,7 +87,7 @@ interface SheetBase {
 /** Another card's pencil was tapped while this editor is open (iPhone Duo rail). */
 const SwitchRequest = createContext<{ pending: boolean; resolve: (go: boolean) => void } | null>(null);
 
-/** Save / Cancel under every editor; Save stays off until something changed. */
+/** One way out, the ✕ (it asks when something changed), and one button, Save, off until something changed. */
 const EditSheet: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -96,7 +95,7 @@ const EditSheet: React.FC<{
   overline: string;
   dirty: boolean;
   canSave?: boolean;
-  /** Why Save is off, shown under the buttons and tied to Save (aria-describedby). */
+  /** Why Save is off, shown under Save and tied to it (aria-describedby). */
   saveHint?: string | null;
   saving: boolean;
   error: string | null;
@@ -177,23 +176,16 @@ const EditSheet: React.FC<{
       footer={
         <div className="flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
-          <div className="grid grid-cols-[2fr_3fr] gap-3">
-            <AboveButton>
-            <PillButton variant="outline" size="lg" onClick={requestClose} disabled={saving}>
-              {t('Cancel')}
-            </PillButton>
-            </AboveButton>
-            <PillButton
-              variant="primary"
-              size="lg"
-              onClick={onSave}
-              loading={saving}
-              disabled={!dirty || !canSave}
-              aria-describedby={saveHint && dirty && !canSave ? hintId : undefined}
-            >
-              {t('Save')}
-            </PillButton>
-          </div>
+          <PillButton
+            variant="primary"
+            size="main"
+            onClick={onSave}
+            loading={saving}
+            disabled={!dirty || !canSave}
+            aria-describedby={saveHint && dirty && !canSave ? hintId : undefined}
+          >
+            {t('Save')}
+          </PillButton>
           {saveHint && dirty && !canSave && (
             /* Why Save is off: beside it at every text size. */
             <p id={hintId} className="text-sm text-muted-foreground text-center">

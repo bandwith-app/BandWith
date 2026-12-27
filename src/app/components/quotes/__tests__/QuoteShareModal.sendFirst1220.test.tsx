@@ -67,6 +67,8 @@ const jordan = { client_name: 'Jordan Lee', client_email: 'jordan@brooklynevents
 const LIMIT = { message: 'BW_PLAN_LIMIT:client_events_month', details: 'BW_PLAN_LIMIT:client_events_month used=1 limit=1', code: 'P0001' };
 
 const button = (title: string) => screen.getByText(title).closest('button') as HTMLButtonElement;
+/** The main button, at the bottom: "Send", by email to the client. */
+const email = () => screen.getByRole('button', { name: 'Send by email' }) as HTMLButtonElement;
 const ready = () => waitFor(() => expect(button('Copy message & link').disabled).toBe(false), { timeout: 20_000 });
 const open = (props: Partial<React.ComponentProps<typeof QuoteShareModal>> = {}, q = quote) =>
   render(<QuoteShareModal isOpen quote={q} bandId={BAND} bandName="Velvet Static" onClose={() => {}} {...props} />);
@@ -100,7 +102,9 @@ describe('#138: ways to send first, the PDF below', () => {
     expect(title.textContent).toBe('Send to Jordan');
     const preview = screen.getByRole('heading', { name: 'Preview the PDF' });
     expect(before(button('WhatsApp'), preview)).toBe(true);
-    expect(before(button('Email'), preview)).toBe(true);
+    // 2.0: the email is the screen's one main button, at its bottom, in reach without scrolling.
+    expect(before(preview, email())).toBe(true);
+    expect(email().closest('.overflow-y-auto')).toBeNull();
     expect(before(screen.getByAltText('Quote PDF page 1'), preview)).toBe(false);
   });
 
@@ -114,20 +118,61 @@ describe('#138: ways to send first, the PDF below', () => {
 });
 
 describe('one lime at a time (Dec 26)', () => {
-  const lime = () =>
-    [...document.querySelectorAll<HTMLElement>('button[data-variant="primary"], button[data-primary="true"]')].map((b) =>
-      b.hasAttribute('data-primary') ? 'Email' : b.textContent,
-    );
-  const done = () => screen.getByRole('button', { name: 'Done' }).getAttribute('data-variant');
+  const lime = () => [...document.querySelectorAll<HTMLElement>('button[data-variant="primary"], button.bg-accent')].map((b) => b.textContent);
+  const bar = () => document.querySelector<HTMLElement>('[data-testid="quote-send-bar"]')!;
+  const inBar = () => [...bar().querySelectorAll('button')].map((b) => b.textContent);
 
-  it('Email first; once it went, Done', async () => {
+  it('Send at the bottom, with who receives it beside it; the other ways stay in the page; once it went, Done', async () => {
     open();
     await ready();
-    expect(lime()).toEqual(['Email']);
-    expect(done()).toBe('outline');
-    fireEvent.click(button('Email'));
+    expect(lime()).toEqual(['Send']);
+    expect(inBar()).toEqual(['Send']);
+    expect(bar().textContent).toContain('By email to jordan@brooklynevents.example, with the PDF');
+    // Not twice: the list has the other ways.
+    expect(screen.queryByText('Email')).toBeNull();
+    for (const way of ['WhatsApp', 'Text message', 'Copy message & link', 'Share PDF document', 'Download PDF']) expect(button(way).disabled).toBe(false);
+    fireEvent.click(email());
     await screen.findAllByText('Email sent to jordan@brooklynevents.example');
     await waitFor(() => expect(lime()).toEqual(['Done']));
+    expect(inBar()).toEqual(['Done']);
+    // It can go by email again, from the list.
+    expect(button('Email').disabled).toBe(false);
+  });
+
+  it('a reminder is "Remind", to the same person', async () => {
+    mocks.state.mockResolvedValue({ data: { link: { id: 'l1', token: TOKEN_B, status: 'sent', lang: 'en', revoked_at: null, version: 1 }, activity: [] }, error: null });
+    open({ kind: 'reminder' }, { ...quote, status: 'SENT' });
+    await ready();
+    expect(inBar()).toEqual(['Remind']);
+    expect(bar().textContent).toContain('By email to jordan@brooklynevents.example, with the PDF');
+  });
+
+  it('no email for the client: WhatsApp is the main one, and the page says how to have the email', async () => {
+    mocks.contact.mockResolvedValue({ data: { ...jordan, client_email: null }, error: null });
+    open({}, { ...quote, clientEmail: '' });
+    await ready();
+    expect(lime()).toEqual(['Share']);
+    expect(bar().textContent).toContain('On WhatsApp');
+    expect(screen.queryByText('WhatsApp')).toBeNull();
+    expect(button('Email').disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Share on WhatsApp' }));
+    await waitFor(() => expect(openExternal).toHaveBeenCalledTimes(1));
+    expect(String(vi.mocked(openExternal).mock.calls[0][0])).toMatch(/^https:\/\/wa\.me\//);
+  });
+
+  it('nothing can be sent (the date has passed): no lime, only the way out', async () => {
+    open({}, { ...quote, eventDate: '2020-06-12' });
+    await screen.findByTestId('quote-date-gone');
+    expect(lime()).toEqual([]);
+    expect(inBar()).toEqual(['Done']);
+  });
+
+  it('a quote with no client page: the PDF is the main one', async () => {
+    open({}, { ...quote, id: 'local-1' });
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Share PDF' }) as HTMLButtonElement).disabled).toBe(false), { timeout: 20_000 });
+    expect(lime()).toEqual(['Share PDF']);
+    fireEvent.click(screen.getByRole('button', { name: 'Share PDF' }));
+    await waitFor(() => expect(mocks.shareFile).toHaveBeenCalledTimes(1));
   });
 
   it('sent by text or with the PDF counts too', async () => {
@@ -146,9 +191,11 @@ describe('one lime at a time (Dec 26)', () => {
     mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
     open();
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     await screen.findByTestId('quote-email-failed');
     expect(lime()).toEqual(['Try again']);
+    expect(inBar()).toEqual(['Try again']);
+    expect(bar().textContent).toContain('By email to jordan@brooklynevents.example, with the PDF');
   });
 });
 
@@ -158,7 +205,7 @@ describe('#139: an email that does not go out', () => {
     mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
     open({ onSent });
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     const alert = await screen.findByTestId('quote-email-failed');
     expect(alert.textContent).toContain('We couldn’t send the email');
     expect(alert.textContent).toContain('jordan@brooklynevents.example has not received the quote. It is still a draft.');
@@ -179,7 +226,7 @@ describe('#139: an email that does not go out', () => {
     mocks.email.mockResolvedValue({ ok: false, code: 'email_not_configured' });
     open();
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     await screen.findByTestId('quote-email-failed');
     fireEvent.click(button('Send it from my mail app'));
     await waitFor(() => expect(openExternal).toHaveBeenCalledTimes(1));
@@ -274,7 +321,7 @@ describe('review of #138/#139', () => {
     mocks.email.mockResolvedValue({ ok: false, error: new Error('Failed to send a request to the Edge Function') });
     open({ onSent });
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     const alert = await screen.findByTestId('quote-email-failed');
     expect(alert.textContent).toContain('We couldn’t confirm the email');
     expect(alert.textContent).toContain('jordan@brooklynevents.example may or may not have received it. The quote is marked as sent: check with them, or send it again.');
@@ -285,7 +332,7 @@ describe('review of #138/#139', () => {
     // Send it again: the email only (the send stays recorded once), and a
     // refusal now is not taken back (the first one may have gone).
     mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
-    fireEvent.click(button('Send it again'));
+    fireEvent.click(button('Send again'));
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(2));
     // Review 2, L-a: still "may or may not", never "has not received" (the first try may have gone).
     await waitFor(() => expect(screen.getByTestId('quote-email-failed').textContent).toContain('may or may not have received it'));
@@ -298,7 +345,7 @@ describe('review of #138/#139', () => {
     mocks.email.mockResolvedValue({ ok: false, code });
     open();
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     await screen.findByTestId('quote-email-failed');
     expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1);
   });
@@ -307,7 +354,7 @@ describe('review of #138/#139', () => {
     mocks.email.mockResolvedValue({ ok: false, code: 'pdf_unavailable' });
     open();
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     await screen.findByTestId('quote-email-failed');
     expect(mocks.undo).toHaveBeenCalledWith(quote.id, 1);
   });
@@ -319,7 +366,7 @@ describe('review of #138/#139', () => {
       .mockResolvedValueOnce({ ok: false, code: 'email_refused' });
     open({ onSent });
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     const alert = await screen.findByTestId('quote-email-failed', undefined, { timeout: 10_000 });
     expect(mocks.email).toHaveBeenCalledTimes(2);
     expect(mocks.markSent).toHaveBeenCalledTimes(1);
@@ -333,7 +380,7 @@ describe('review of #138/#139', () => {
     mocks.email.mockResolvedValue({ ok: false, code: 'too_soon', retryAfter: 60 });
     const view = open({ onSent });
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
     expect(onSent).not.toHaveBeenCalled();
     view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
@@ -347,7 +394,7 @@ describe('review of #138/#139', () => {
     mocks.email.mockResolvedValue({ ok: false, code: 'too_soon', retryAfter: 60 });
     const view = open({ onSent });
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
     view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
     await waitFor(() => expect(onSent).toHaveBeenCalledWith(quote.id));
@@ -358,7 +405,7 @@ describe('review of #138/#139', () => {
     mocks.email.mockReturnValue(new Promise((r) => { finish = r; }));
     const view = open();
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
     view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} />);
     await act(async () => { finish({ ok: false, code: 'email_refused' }); });
@@ -375,7 +422,7 @@ describe('review of #138/#139', () => {
     const onSent = vi.fn();
     const view = open({ onSent });
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
     view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />);
     await act(async () => { finish({ ok: false, code: 'too_soon', retryAfter: 60 }); });
@@ -389,7 +436,7 @@ describe('review of #138/#139', () => {
     const view = open();
     await ready();
     let finish: (v: unknown) => void = () => {};
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
     mocks.publish.mockReturnValue(new Promise((r) => { finish = r; }));
     await waitFor(() => expect(mocks.publish).toHaveBeenCalledTimes(2), { timeout: 10_000 });
@@ -405,7 +452,7 @@ describe('review of #138/#139', () => {
     const onLinkChanged = vi.fn();
     const view = open({ onSent, onLinkChanged });
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
     view.rerender(<QuoteShareModal isOpen={false} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} onLinkChanged={onLinkChanged} />);
     await act(async () => { finish({ ok: true }); });
@@ -420,18 +467,16 @@ describe('review of #138/#139', () => {
     mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
     open();
     await ready();
-    fireEvent.click(button('Email'));
+    fireEvent.click(email());
     const alert = await screen.findByTestId('quote-email-failed');
     expect(alert.textContent).toContain('has not received the email. The quote is still marked as sent.');
     expect(alert.textContent).not.toContain('still a draft');
   });
 
-  it('L12: Email first, in the primary style, then WhatsApp, Text message, Copy', async () => {
+  it('L12: WhatsApp, Text message, Copy, in this order, the email at the bottom', async () => {
     open();
     await ready();
-    const order = ['Email', 'WhatsApp', 'Text message', 'Copy message & link'].map(button);
+    const order = [...['WhatsApp', 'Text message', 'Copy message & link'].map(button), email()];
     for (let i = 1; i < order.length; i++) expect(before(order[i - 1], order[i])).toBe(true);
-    expect(order[0].getAttribute('data-primary')).toBe('true');
-    expect(order.slice(1).every((b) => !b.hasAttribute('data-primary'))).toBe(true);
   });
 });

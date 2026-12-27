@@ -107,7 +107,7 @@ test.describe('admin edits a gig from its overview', () => {
       expect(invites).toHaveLength(0);
     } else {
       // Refusing the save is fine too: the saved lineup stays as it was.
-      await sheet.getByRole('button', { name: app.t('Cancel'), exact: true }).click();
+      await sheet.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
       const db = await app.readDb();
       expect(db.event_members.filter((m) => m.event_id === EVENT_IDS.rooftop)).toHaveLength(5);
     }

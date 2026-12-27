@@ -19,6 +19,7 @@ import {
   Loader2,
   AlertCircle,
   RefreshCw,
+  Send,
   Smartphone,
   Link,
 } from '@/app/components/icons';
@@ -1120,8 +1121,6 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     icon: React.ReactNode;
     onClick: () => void;
     disabled: boolean;
-    /** 12-20 #138: the main way to send (the Email), in the primary style. */
-    primary?: boolean;
   }[] = [
     {
       key: 'native',
@@ -1168,21 +1167,40 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const linkReady = canShareLink && pdfSettled;
   const firstName = (quote.clientName || '').trim().split(/\s+/)[0];
   const sentHero = !!sentTo && autoSendEmail && !stale;
-  const updateButton = kind === 'updated' && canLink && !autoSendEmail && !!current().clientEmail && !link?.revoked && !stale;
-  // One lime at a time: what went wrong first, then Done once it was sent some way, else the email.
-  const lime: 'mark' | 'again' | 'pro' | 'done' | 'update' | 'email' =
-    notMarked ? 'mark' : emailFailed ? 'again' : proOn && planPaused ? 'pro' : sentHero || sentNow ? 'done' : updateButton ? 'update' : 'email';
-  // 12-20 #138: Email first (the main way), then WhatsApp, Text, Copy.
-  const linkChannels: typeof shareChannels = [
+  const clientEmail = current().clientEmail || '';
+  /** The page says why nothing can go out as it is: no way to send it at the bottom. */
+  const cantSend = canLink
+    ? !!link?.revoked || stale || datePassed || gigMismatch || unpricedAt >= 0 || outdatedAt >= 0 || linkError || !!recipientNow
+    : sendBlocked;
+  /**
+   * The screen's one lime action, at the bottom as in Final balance: what went wrong first, then Done once it was
+   * sent some way, else the send itself (by email; with no address, WhatsApp; with no client page, the PDF).
+   */
+  const main: 'mark' | 'again' | 'pro' | 'done' | 'email' | 'whatsapp' | 'pdf' | null = notMarked
+    ? 'mark'
+    : emailFailed
+      ? cantSend ? null : 'again'
+      : proOn && planPaused
+        ? 'pro'
+        : sentHero || sentNow
+          ? 'done'
+          : cantSend
+            ? null
+            : !canLink
+              ? 'pdf'
+              : clientEmail
+                ? 'email'
+                : 'whatsapp';
+  // The way at the bottom is not in the list too: it comes back here once something was sent.
+  const atBottom = main === 'email' || main === 'again' ? 'link-email' : main === 'whatsapp' ? 'link-whatsapp' : main === 'pdf' ? 'native' : null;
+  const linkChannels = ([
     {
       key: 'link-email',
       title: t('Email'),
-      subtitle: current().clientEmail ? t('To {email}, with the PDF', { email: current().clientEmail || '' }) : t('Add the client’s email to the quote first.'),
+      subtitle: clientEmail ? t('To {email}, with the PDF', { email: clientEmail }) : t('Add the client’s email to the quote first.'),
       icon: emailing ? <Loader2 className="animate-spin" /> : <Mail />,
       onClick: () => void emailLink(),
-      disabled: !linkReady || emailing || !!emailWait || !current().clientEmail,
-      // 12-20 #138: the main way to send, until it was sent.
-      primary: lime === 'email',
+      disabled: !linkReady || emailing || !!emailWait || !clientEmail,
     },
     {
       key: 'link-whatsapp',
@@ -1208,7 +1226,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       onClick: () => sendLinkVia('copy'),
       disabled: !linkReady,
     },
-  ];
+  ] as typeof shareChannels).filter((c) => c.key !== atBottom);
   const pdfChannels = shareChannels.filter((c) => c.key === 'native' || c.key === 'download');
   // 12-20 #138: the screen is about sending: to the client by name (Remind likewise).
   const heading =
@@ -1233,21 +1251,14 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       type="button"
       onClick={ch.onClick}
       disabled={ch.disabled}
-      data-primary={ch.primary ? 'true' : undefined}
-      className={`w-full flex items-center gap-3 p-4 rounded-[16px] text-left active:scale-[0.99] transition-transform disabled:opacity-40 ${
-        ch.primary ? 'bg-accent text-accent-foreground' : 'bg-card text-card-foreground'
-      }`}
+      className="w-full flex items-center gap-3 p-4 rounded-[16px] text-left active:scale-[0.99] transition-transform disabled:opacity-40 bg-card text-card-foreground"
     >
-      <span
-        className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5 ${
-          ch.primary ? 'bg-accent-foreground/[0.12]' : 'bg-foreground/[0.08]'
-        }`}
-      >
+      <span className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5 bg-foreground/[0.08]">
         {ch.icon}
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-1">
         <span className="bw-body-lg [overflow-wrap:break-word]">{ch.title}</span>
-        <span className={`bw-body-sm [overflow-wrap:break-word] ${ch.primary ? 'text-accent-foreground/80' : 'text-muted-foreground'}`}>{ch.subtitle}</span>
+        <span className="bw-body-sm [overflow-wrap:break-word] text-muted-foreground">{ch.subtitle}</span>
       </span>
       <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
     </button>
@@ -1340,14 +1351,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                       ? t('{email} has not received the email. The quote is still marked as sent.', { email: emailFailed.to })
                       : t('{email} has not received the email.', { email: emailFailed.to })}
               </p>
-              <div className="flex flex-wrap gap-2">
-                <PillButton size="sm" variant={lime === 'again' ? 'primary' : 'outline'} fullWidth={false} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void emailLink()} disabled={!linkReady || emailing}>
-                  {emailFailed.unconfirmed ? t('Send it again') : t('Try again')}
-                </PillButton>
-                <PillButton size="sm" variant="outline" fullWidth={false} icon={<Mail className="w-3.5 h-3.5" />} onClick={() => void emailFromMailApp()} disabled={!linkReady || emailing}>
-                  {t('Send it from my mail app')}
-                </PillButton>
-              </div>
+              <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" icon={<Mail className="w-3.5 h-3.5" />} onClick={() => void emailFromMailApp()} disabled={!linkReady || emailing}>
+                {t('Send it from my mail app')}
+              </PillButton>
             </section>
           )}
 
@@ -1355,9 +1361,6 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
           {notMarked && (
             <section role="alert" data-testid="quote-not-marked" className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
               <p className="bw-body-sm [overflow-wrap:anywhere]">{t('Shared, but not marked as sent.')}</p>
-              <PillButton size="sm" fullWidth={false} icon={<Check className="w-3.5 h-3.5" />} onClick={() => void markSent()}>
-                {t('Mark as sent')}
-              </PillButton>
             </section>
           )}
 
@@ -1371,20 +1374,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
               <p className="bw-body-sm [overflow-wrap:anywhere]">
                 {t('{event} is not sent yet.', { event: quote.eventName || quote.eventTitle || quote.quoteNumber || t('The quote') })}
               </p>
-              <PillButton size="sm" variant={lime === 'pro' ? 'primary' : 'outline'} fullWidth={false} icon={<Check className="w-3.5 h-3.5" />} onClick={sendAgain}>
-                {t('Send now')}
-              </PillButton>
             </section>
-          )}
-
-          {/* Point 10: the update has one clear step, to the client by name. */}
-          {updateButton && (
-            <BottomAction tells words={t('Send')} about={t('The update, by email to {name}', { name: firstName || current().clientEmail || '' })} spoken={t('Email the update to {name}', { name: firstName || current().clientEmail || '' })}
-              variant={lime === 'update' ? 'primary' : 'outline'}
-              icon={emailing ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <Mail className="w-[18px] h-[18px]" />}
-              onClick={() => void emailLink()}
-              disabled={!linkReady || emailing || !!emailWait}
-             />
           )}
 
           {!sentHero && (autoSendEmail || autoNote || emailWait) && (() => {
@@ -1517,6 +1507,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                         </p>
                       </div>
                     )}
+                    {!sentHero && atBottom && <h2 className="bw-label-sm text-muted-foreground pt-2">{t('Other ways')}</h2>}
                     {/* Emailed already: the other ways first, email again last. */}
                     {(sentHero ? [...linkChannels.slice(1), linkChannels[0]] : linkChannels).map(renderChannel)}
                   </>
@@ -1530,7 +1521,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
           ) : (
             <section className="flex flex-col gap-2">
               <h2 className="bw-label-sm text-muted-foreground pt-2">{t('Share quote via')}</h2>
-              {shareChannels.map(renderChannel)}
+              {shareChannels.filter((c) => c.key !== atBottom).map(renderChannel)}
             </section>
           )}
 
@@ -1659,12 +1650,45 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         </div>
       </div>
 
-      {/* Done */}
-      <div className="shrink-0 px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+      {/* The one main action. The ✕ is the way out; Done only when nothing is left to send. */}
+      <div data-testid="quote-send-bar" className="shrink-0 px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <div className="max-w-xl mx-auto w-full">
-          <PillButton variant={lime === 'done' ? 'primary' : 'outline'} icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
-            {t('Done')}
-          </PillButton>
+          {main === 'mark' ? (
+            <BottomAction words={t('Mark as sent')} icon={<Check />} onClick={() => void markSent()} />
+          ) : main === 'pro' ? (
+            <BottomAction words={t('Send now')} icon={<Send />} onClick={sendAgain} />
+          ) : main === 'email' || main === 'again' ? (
+            <BottomAction
+              tells
+              words={main === 'again' ? (emailFailed?.unconfirmed ? t('Send again') : t('Try again')) : kind === 'reminder' ? t('Remind') : t('Send')}
+              about={
+                kind === 'updated' && main === 'email'
+                  ? t('The update, by email to {name}', { name: firstName || clientEmail })
+                  : t('By email to {name}, with the PDF', { name: clientEmail })
+              }
+              spoken={
+                main === 'again'
+                  ? undefined
+                  : kind === 'updated'
+                    ? t('Email the update to {name}', { name: firstName || clientEmail })
+                    : kind === 'reminder'
+                      ? t('Remind client')
+                      : t('Send by email')
+              }
+              icon={<Mail />}
+              loading={emailing}
+              disabled={!linkReady || !!emailWait}
+              onClick={() => void emailLink()}
+            />
+          ) : main === 'whatsapp' ? (
+            <BottomAction tells words={t('Share')} about={t('On WhatsApp')} spoken={t('Share on WhatsApp')} icon={<MessageCircle />} disabled={!linkReady} onClick={() => sendLinkVia('whatsapp')} />
+          ) : main === 'pdf' ? (
+            <BottomAction words={t('Share PDF')} icon={<Share2 />} disabled={isGenerating || !pdfResult} onClick={handleNativeShare} />
+          ) : (
+            <PillButton variant={main === 'done' ? 'primary' : 'outline'} icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
+              {t('Done')}
+            </PillButton>
+          )}
         </div>
       </div>
     </motion.div>,

@@ -123,7 +123,7 @@ describe('QuoteShareModal F11: the send is recorded before the client gets the l
   it('Email: recorded first; over the limit no email goes', async () => {
     openDraft();
     await ready();
-    fireEvent.click(screen.getByText('Email').closest('button') as HTMLButtonElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Send by email' }));
     await waitFor(() => expect(mocks.email).toHaveBeenCalledTimes(1));
     expect(mocks.markSent.mock.invocationCallOrder[0]).toBeLessThan(mocks.email.mock.invocationCallOrder[0]);
     cleanup();
@@ -131,7 +131,7 @@ describe('QuoteShareModal F11: the send is recorded before the client gets the l
     mocks.markSent.mockResolvedValue({ data: null, error: LIMIT });
     openDraft();
     await ready();
-    fireEvent.click(screen.getByText('Email').closest('button') as HTMLButtonElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Send by email' }));
     await waitFor(() => expect(mocks.markSent).toHaveBeenCalledTimes(2));
     await new Promise((r) => setTimeout(r, 50));
     expect(mocks.email).not.toHaveBeenCalled();

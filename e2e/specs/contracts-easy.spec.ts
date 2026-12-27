@@ -118,9 +118,9 @@ test('@smoke @desktop Contracts: from an accepted quote, three taps from the lis
   await axe(app, 'contract-form');
   await btn(app, 'Send').click();
   await expect(app.page.getByTestId('contract-send')).toBeVisible();
-  // The fee, the venue and the address, over the ways to send.
+  // The fee and the venue over the ways to send; the address beside Send.
   await expect(app.page.getByTestId('send-gets')).toContainText('$');
-  await expect(app.page.getByTestId('send-gets')).toContainText('ops@northwind.example');
+  await expect(app.page.locator('[data-bottom-action]').filter({ visible: true }).last()).toContainText('ops@northwind.example');
   await targets(app, 'contract-send');
   await axe(app, 'contract-send');
   await app.check('the ways to send');
