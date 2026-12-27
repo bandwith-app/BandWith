@@ -413,8 +413,38 @@ export const StageV2Transport: React.FC<{
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
   // 560 px Prev / Next are icons only (their names stay in aria-label) and the main button
   // gets the room; its hint wraps instead of being cut.
+  // The main button had the keyboard, and now says only what is true (Count-in, Playing): the keyboard goes on to Stop.
+  // (Not after a finger or a mouse: a pedal's key would then stop the song.)
+  const bar = useRef<HTMLDivElement>(null);
+  const keyed = useRef<Element | null>(null);
+  const pointed = useRef(false);
+  useLayoutEffect(() => {
+    if (state.kind !== 'going' || !keyed.current || keyed.current.isConnected) return;
+    if (document.activeElement && document.activeElement !== document.body) keyed.current = null;
+    const stop = bar.current?.querySelector<HTMLButtonElement>('[data-main-room] ~ button:not(:disabled)');
+    if (!keyed.current || !stop) return;
+    keyed.current = null;
+    stop.focus({ preventScroll: true });
+  });
   return (
-    <div data-v2-transport style={style} className={cn('@container shrink-0', className)}>
+    <div
+      ref={bar}
+      data-v2-transport
+      data-with-stop={beside ? '' : undefined}
+      data-paused={state.kind === 'paused' || undefined}
+      style={style}
+      className={cn('@container shrink-0', className)}
+      onPointerDownCapture={() => {
+        pointed.current = true;
+        keyed.current = null;
+      }}
+      onPointerUpCapture={() => (pointed.current = false)}
+      onFocusCapture={(e) => (keyed.current = !pointed.current && e.target.hasAttribute('data-state') ? e.target : null)}
+      onBlurCapture={() => {
+        keyed.current = null;
+        pointed.current = false;
+      }}
+    >
       <div
         className={cn(
           'grid gap-2 items-stretch',
@@ -443,7 +473,7 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </button>}
-      <MainCell beside={beside} room={play && state.kind !== 'play' ? play.label : undefined}>
+      <MainCell beside={beside} play={play?.label}>
       <StateButton state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} />
       </MainCell>
       <button
@@ -467,24 +497,38 @@ export const StageV2Transport: React.FC<{
   );
 };
 
-/** The main button, and what stands beside it in the same place: the bar's columns stay where they are. Where its longest word doesn't fit beside it ("SYNCHRON" on a small phone at 200% text), that goes over it. `room`: Play's words, while it says something else: their room is kept, so what is beside never moves. */
-const MainCell: React.FC<{ beside?: React.ReactNode; room?: string; children: React.ReactNode }> = ({ beside, room, children }) =>
-  beside ? (
-    <div className="min-w-0 flex flex-wrap-reverse items-stretch gap-2 @min-[440px]:contents">
-      <div data-main-room className="flex-[999_1_0%] min-w-min max-w-full flex flex-wrap items-stretch justify-center gap-x-2 [&>div]:flex-1 [&>*]:max-w-full [&>button]:grow">
+/**
+ * The main button, and what stands beside it in the same place. `play`: Play's words; they, "Count-in" and "Playing" are
+ * all there, unseen, under what it says now: it is as wide and as tall for each, so Stop never moves. In the narrowest bars
+ * (the closed Duo on its side) Play's longest word may not fit beside Stop ("SYNCHRON"): Stop is then over it, in each state.
+ */
+const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; children: React.ReactNode }> = ({ beside, play, children }) => {
+  const t = useT();
+  if (!beside) return <>{children}</>;
+  const words = 'bw-button-sm @min-[440px]:text-[16px]';
+  return (
+    <div className="min-w-0 flex @max-[300px]:flex-wrap-reverse items-stretch gap-2 @min-[440px]:contents">
+      <div data-main-room className="flex-[999_1_0%] min-w-0 @max-[300px]:min-w-min max-w-full grid items-stretch grid-cols-[minmax(min-content,1fr)] @max-[440px]:grid-cols-[minmax(0,1fr)] @max-[300px]:grid-cols-[minmax(min-content,1fr)] [&>*]:[grid-area:1/1]">
         {children}
-        {room && (
-          <span aria-hidden data-play-room className="invisible basis-full h-0 overflow-hidden flex gap-2 px-3 @max-[300px]:px-2">
+        {play && (
+          <span aria-hidden data-play-room className="invisible min-w-0 flex items-center gap-2 px-3 @max-[300px]:px-2">
             <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
-            <span data-play-words className="bw-button-sm @min-[440px]:text-[16px] @min-[440px]:whitespace-nowrap" style={MONO}>{room}</span>
+            <span data-play-words className={cn(words, '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
           </span>
         )}
+        {[t('Count-in'), t('Playing')].map((x) => (
+          <span key={x} aria-hidden data-play-room className={cn('invisible min-w-0 flex items-center justify-center', SAYS_ONLY)}>
+            <span className={words} style={MONO}>{x}</span>
+          </span>
+        ))}
       </div>
       {beside}
     </div>
-  ) : (
-    <>{children}</>
   );
+};
+
+/** What the bar only says has no edge: in a narrow one its words have all the room. */
+const SAYS_ONLY = 'px-3 @max-[440px]:px-0 @max-[440px]:text-center @max-[300px]:hyphens-auto';
 
 /** The switch look on Following / Follow (a picture: the button itself is the switch). */
 export const Toggle: React.FC<{ on: boolean; accent: string; className?: string }> = ({ on, accent, className }) => (
@@ -558,7 +602,7 @@ const StateButton: React.FC<{
       );
     case 'inSync':
       return (
-        <span role="status" data-state="inSync" className={cn(base, 'text-white')}>
+        <span role="status" data-state="inSync" className={cn(base, 'text-white', SAYS_ONLY)}>
           <Check className="w-6 h-6 shrink-0" aria-hidden />
           {words(t('In sync'), undefined, undefined, true)}
         </span>
@@ -566,7 +610,7 @@ const StateButton: React.FC<{
     case 'going':
       // Stop is the button, in its own place; here only what is true.
       return (
-        <span role="status" data-state="going" className={cn(base, 'text-white')}>
+        <span role="status" data-state="going" className={cn(base, 'text-white', SAYS_ONLY)}>
           {words(state.counting ? t('Count-in') : t('Playing'), state.counting ? undefined : hint, undefined, true)}
         </span>
       );
@@ -591,21 +635,21 @@ const StateButton: React.FC<{
         // Side by side where Resume's longest word fits whole (its min-content width, also at 200%
         // text); else From the top goes over it (the book pose, where Options takes room too:
         // "RES…"): Resume stays where Pause was, so a second tap never starts the song again.
-        // Under 300 px (the closed Duo on its side) it has its own row over them all, and a word
-        // too long for the room (200% text) breaks with a hyphen.
-        <div className="flex flex-wrap-reverse items-stretch gap-2 min-w-0 @max-[300px]:contents">
+        // Under 300 px (the closed Duo on its side) a word too long for the room (200% text) breaks
+        // with a hyphen; in a narrow bar at large text Stop, off, leaves its room (large-text.css).
+        <div className="flex flex-wrap-reverse items-stretch gap-2 @max-[300px]:gap-y-0 min-w-0">
           <button
             type="button"
             data-state="paused"
             onClick={press(() => onResume?.())}
             aria-label={place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
-            className={cn(base, 'flex-[999_1_0%] min-w-auto max-w-full py-2 @min-[440px]:py-0 break-words @max-[300px]:hyphens-auto', start.className)}
+            className={cn(base, 'flex-[999_1_0%] min-w-auto max-w-full py-2 @min-[440px]:py-0 break-words', start.className)}
             style={start.style}
           >
             <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
             {words(t('Resume'), place && <NoteText text={place} />, undefined, false, true)}
           </button>
-          <button type="button" data-from-top onClick={press(onPlay)} className="flex-[1_1_7rem] @max-[560px]:flex-[1_1_5rem] max-w-full min-h-12 @max-[300px]:order-first @max-[300px]:col-span-full px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs @min-[440px]:text-[14px] text-center" style={MONO}>
+          <button type="button" data-from-top onClick={press(onPlay)} className="flex-[1_1_7rem] @max-[560px]:flex-[1_1_5rem] max-w-full min-h-12 px-3 @max-[560px]:px-2 rounded-[28px] border border-white/40 text-white bw-label-xs @min-[440px]:text-[14px] text-center" style={MONO}>
             {t('From the top')}
           </button>
         </div>

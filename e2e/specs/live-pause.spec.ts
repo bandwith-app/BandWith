@@ -103,6 +103,31 @@ test.describe('Rehearsal: pause, and resume from there', () => {
     });
   }
 
+  // Dec 27, a small phone at 200%: "EINZÄHLEN" sent Stop to a row of its own, 56 px higher.
+  for (const lang of ['en', 'de'] as const) {
+    test.describe(`Stop, in ${lang}`, () => {
+      test.use({ lang });
+      test('@smoke Stop has one place at 200%: stopped, in the count-in, playing', async ({ app }) => {
+        test.slow();
+        await openLiveOn(app, SEED.gigToday);
+        const { page } = app;
+        await largeText(app);
+        const stop = async () => {
+          const r = (await transport(page).locator('[data-main-room] + button').boundingBox())!;
+          expect(r.y + r.height, 'on screen').toBeLessThanOrEqual(page.viewportSize()!.height + 0.5);
+          return [r.x, r.y, r.width, r.height].map(Math.round);
+        };
+        const stopped = await stop();
+        await big(page).click();
+        await state(page, 'going');
+        expect(await stop(), 'in the count-in').toEqual(stopped);
+        await page.waitForTimeout(4_000);
+        await state(page, 'going');
+        expect(await stop(), 'playing').toEqual(stopped);
+      });
+    });
+  }
+
   test('@smoke a member reads Paused, also when Live is opened while the band is paused', async ({ app }) => {
     test.slow();
     await openLiveOn(app, WEEKLY);

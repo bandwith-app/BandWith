@@ -884,7 +884,7 @@
   }
 
   /* Live's buttons grow with their words, air over and under them. */
-  .bw-large-text [data-v2-transport] button {
+  .bw-large-text [data-v2-transport] :is(button, [data-play-room]) {
     padding-block: 10px;
   }
 
@@ -905,6 +905,45 @@
     .bw-large-text [data-v2-transport] .bw-label-xs {
       font-size: calc(14px * min(1, 1.3 / var(--bw-text-scale)));
       line-height: 1.15;
+    }
+  }
+  /* A phone's, with Stop beside: what it says fits its room in every language ("EINZÄHLEN", "RIPRODUZIONE"), so Stop stays beside it. */
+  @container (max-width: 439.98px) {
+    .bw-large-text [data-with-stop] :is(.bw-button-sm, [data-play-words], .bw-label-xs) {
+      font-size: calc(12px * min(1, 1.6 / var(--bw-text-scale)));
+      line-height: 1.15;
+      overflow-wrap: break-word;
+    }
+    .bw-large-text [data-with-stop] :is([data-state='going'], [data-play-room]) {
+      hyphens: auto;
+    }
+    .bw-large-text [data-with-stop] [data-play-words] {
+      hyphens: manual;
+    }
+    .bw-large-text [data-with-stop] :is(button, [data-play-room]) > svg:has(+ span > [data-play-words], + [data-play-words]) {
+      display: none;
+    }
+    /* Paused, Stop is off: its room goes to Resume and to From the top. */
+    .bw-large-text [data-with-stop][data-paused] [data-main-room] + button:disabled {
+      display: none;
+    }
+  }
+  @container (max-width: 320px) {
+    .bw-large-text [data-with-stop] :is(.bw-button-sm, [data-play-words], .bw-label-xs) {
+      font-size: calc(12px * min(1, 1.3 / var(--bw-text-scale)));
+    }
+  }
+  /* A phone on its side, short of room: the strip scrolls and the bar stays whole on the screen, as on the stage manager's. */
+  @media (max-height: 520px) and (min-width: 600px) {
+    .bw-large-text [data-live-song-grid] {
+      grid-template-rows: minmax(4rem, auto) auto 1fr;
+    }
+    .bw-large-text [data-live-song-grid] [data-v2-strip] {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .bw-large-text [data-live-song-grid] [data-v2-strip] > * {
+      flex-shrink: 0;
     }
   }
   /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */

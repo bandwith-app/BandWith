@@ -143,14 +143,17 @@ export const HoldButton: React.FC<{
       onPointerLeave={cancel}
       onPointerCancel={cancel}
       onBlur={cancel}
-      // (Neither ends in a click: that would act at once.)
+      // (Neither ends in a click of the browser's: that would act at once, and again for a key still held, as the one
+      // that pressed Play when the focus came here. Where a tap is enough, a new press is the click.)
       onKeyDown={(e) => {
-        if (tap || (e.key !== 'Enter' && e.key !== ' ')) return;
+        if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
-        if (!e.repeat) start();
+        if (e.repeat) return;
+        if (tap) e.currentTarget.click();
+        else start();
       }}
       onKeyUp={(e) => {
-        if (tap || (e.key !== 'Enter' && e.key !== ' ')) return;
+        if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
         cancel();
       }}
@@ -818,7 +821,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
   );
 };
 
-/** The song's link didn't answer: asked again, it may. */
+/** The song's link didn't answer: asked again, it may. (The song Play was asked for: only under a message that names it.) */
 export const RegiaTryAgain: React.FC<{ regia: StageRegia }> = ({ regia }) => {
   const t = useT();
   return (

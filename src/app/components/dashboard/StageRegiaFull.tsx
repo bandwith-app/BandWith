@@ -434,6 +434,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     : notice
     ? { alert: true, brief: briefError, full: notice, short: broken || regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: shown.title }) : notice }
     : null;
+  // Try again is for the song the message names, never another: the one Play was asked for starts, a file that failed is asked for again.
+  const retry = at.silent || !notice ? null : broken ? () => void regia.retry() : regia.error?.kind === 'load' ? () => void regia.tryAgain() : null;
   const outSays = regia.outputWarning ? outputSays(regia.outputWarning, t) : null;
   // While something plays, where it sounds comes first (as on the card), and always before a pick not added; no sound at all, that.
   const outFirst = !at.silent && (regia.status === 'playing' || regia.status === 'loading' || regia.error?.kind === 'insert' || regia.error?.kind === 'changed');
@@ -460,10 +462,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       says={sheet === 'says' ? says : undefined}
       failed={sheet === 'says' ? undefined : [sheet]}
       onRetry={
-        sheet !== 'says' || regia.error?.kind === 'load'
+        sheet !== 'says' || retry
           ? () => {
               setSheet(null);
-              void (sheet === 'says' ? regia.tryAgain() : regia.retry());
+              if (sheet === 'says') retry?.();
+              else void regia.retry();
             }
           : undefined
       }
@@ -493,7 +496,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const noticeLine = (
     <div className="flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain empty:hidden">
       {!noticeSays && !outSays ? quietRow : !tight && <RegiaMessages says={says} small={small} onOpen={openSays} accent={accent} />}
-      {!tight && regia.error?.kind === 'load' && regia.error.reason === 'slow' && noticeSays && !(small && says.length > 1) && <RegiaTryAgain regia={regia} />}
+      {!tight && !broken && retry && regia.error?.kind === 'load' && regia.error.reason === 'slow' && !(small && says.length > 1) && <RegiaTryAgain regia={regia} />}
       {!tight && previousText && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p role="status" className="flex-[1_1_12rem] min-w-0 bw-body-sm text-white/80">

@@ -216,6 +216,28 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(r.tryAgain).toHaveBeenCalledOnce();
   });
 
+  // Review of Dec 27: Harbor Lights was slow; Low Tide cued, its file failed: Try again under it moved the band to Harbor Lights.
+  it('another song cued, its file failed: no Try again there for the song Play was asked for; back on that one, it starts', () => {
+    const r = regia({
+      status: 'idle', loadedId: 'r1', error: { kind: 'load', title: 'Harbor Lights', reason: 'slow' }, tryAgain: vi.fn(async () => {}),
+      audio: { 'sb://song-files/b/audio/1.mp3': { state: 'ready' }, 'sb://song-files/b/audio/2.mp3': { state: 'failed', reason: 'link' } },
+    });
+    render(stage(r));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Next song' }));
+    expect(within(layer()).getAllByText(/“Low Tide in Red Hook” can’t be played/).length).toBeGreaterThan(0);
+    expect(within(layer()).queryByRole('button', { name: 'Try again' })).toBeNull();
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Previous song' }));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Try again' }));
+    expect(r.tryAgain).toHaveBeenCalledOnce();
+  });
+
+  it('another song cued with nothing wrong: no Try again for the one left behind', () => {
+    const r = regia({ status: 'idle', loadedId: 'r1', error: { kind: 'load', title: 'Harbor Lights', reason: 'slow' } });
+    render(stage(r));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Next song' }));
+    expect(within(layer()).queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
   it('while the song on air plays, the big button pauses it', () => {
     const r = regia({ status: 'playing', loadedId: 'r1' });
     render(stage(r));
