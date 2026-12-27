@@ -1245,7 +1245,7 @@ const business: AreaText = {
     {
       id: "member-stats",
       title: "Statistiche dei membri",
-      summary: "L’anno di ogni musicista: gig suonati e in arrivo, prove, rifiuti, risposte in attesa, compensi guadagnati e ancora dovuti.",
+      summary: "L’anno di ogni musicista: gig suonati e in arrivo, prove, rifiuti, risposte in attesa, compensi guadagnati e ancora da pagare.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["statistiche membri", "presenze", "gig suonati", "guadagnato", "dovuto", "ex membro"],
@@ -1260,7 +1260,7 @@ const business: AreaText = {
             "In arrivo: gli stessi, ancora da venire.",
             "Prove: le prove passate che ha confermato, non annullate.",
             "Rifiutati: ogni evento a cui ha detto no. In attesa: gli eventi in arrivo a cui non ha risposto.",
-            "Ancora da ricevere: i compensi dell’anno meno quanto è stato inviato o ricevuto.",
+            "Ancora da pagare: i compensi dell’anno meno quanto è stato inviato o ricevuto.",
           ],
         },
         { type: "p", text: "Prima ci sei tu, poi i membri attivi in base al numero di gig. Chi ha lasciato la band compare in fondo con **Ex membro**." },

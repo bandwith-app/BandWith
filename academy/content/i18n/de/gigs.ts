@@ -1221,7 +1221,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Was die Gagenkarte zeigt",
           items: [
-            "Admins: die **Band-Gage**, **Auszahlungen an Musiker ({count})**, die Ausgaben, die **Bandkasse** (was bei der Band bleibt, nach Auszahlungen und Ausgaben) und die **Anzahlung** mit ihrem Anteil und **bezahlt**. Tags: **ANZAHLUNG FÄLLIG** und **Noch offen** (Gage noch offen).",
+            "Admins: die **Band-Gage**, **Auszahlungen an Musiker ({count})**, die Ausgaben, die **Bandkasse** (was bei der Band bleibt, nach Auszahlungen und Ausgaben) und die **Anzahlung** mit ihrem Anteil und **bezahlt**. Tags: **ANZAHLUNG FEHLT** und **Noch offen** (Gage noch offen).",
             "Mitglieder: **Deine Gage** und **DETAILS**, das **Deine Gage** mit deiner Auszahlung öffnet: **NACH DEM GIG** vor dem Gig, **OFFEN** danach. Sobald ein Admin dich bezahlt hat, steht dort wie und wann, mit einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist.",
           ],
         },

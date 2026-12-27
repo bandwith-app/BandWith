@@ -1199,7 +1199,7 @@ const gigs: AreaText = {
           title: "Pagare i musicisti (admin)",
           items: [
             "Apri il gig e tocca **SOLDI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
-            "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **COMPENSI · {sent} INVIATI · {paid} SU {total} RICEVUTI**: “inviati” aspettano il **Ricevuto** del musicista, “ricevuti” l’hanno già.",
+            "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora da pagare e **COMPENSI · {sent} INVIATI · {paid} SU {total} RICEVUTI**: “inviati” aspettano il **Ricevuto** del musicista, “ricevuti” l’hanno già.",
             "Subito sotto il compenso, **Il cliente** dice **Pagato** o **Non ancora pagato**. Quando arrivano i soldi, apri **SALDO FINALE** se il gig nasce da un preventivo accettato ([[final-balance]]), oppure tocca **Segna come pagato** se non ha un preventivo (**Annulla** annulla).",
             "I musicisti si pagano dopo il cliente. Prima del gig il pannello dice **QUOTE BLOCCATE** finché il cliente non ha pagato tutto. Dopo dice “Il cliente non ha ancora pagato. Segna il pagamento, poi paga la band.”",
             "Tocca **Segna come inviato** accanto a un musicista ancora da pagare: il pulsante compare quando il cliente ha pagato. Il pannello chiede come e quando ([[how-a-musician-was-paid]]).",
@@ -1223,7 +1223,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Cosa mostra la scheda del compenso",
           items: [
-            "Admin: il **Compenso band**, **Pagamenti musicisti ({count})**, le spese, la **Cassa della band** (quello che resta alla band, dopo i pagamenti e le spese) e l’**Acconto** con la sua quota e **pagato**. Etichette: **ACCONTO DOVUTO** e **Da discutere** (compenso da definire).",
+            "Admin: il **Compenso band**, **Pagamenti musicisti ({count})**, le spese, la **Cassa della band** (quello che resta alla band, dopo i pagamenti e le spese) e l’**Acconto** con la sua quota e **pagato**. Etichette: **MANCA L’ACCONTO** e **Da discutere** (compenso da definire).",
             "Membri: **Il tuo compenso** e **DETTAGLI**, che apre **Il tuo compenso** con il tuo pagamento: **DOPO IL GIG** prima del gig, **DA RICEVERE** dopo. Quando un admin ti ha pagato, mostra come e quando, con un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati.",
           ],
         },

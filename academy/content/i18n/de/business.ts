@@ -1244,7 +1244,7 @@ const business: AreaText = {
     {
       id: "member-stats",
       title: "Statistiken pro Mitglied",
-      summary: "Das Jahr jedes Musikers: gespielte und anstehende Gigs, Proben, Absagen, offene Antworten, verdiente und noch geschuldete Gagen.",
+      summary: "Das Jahr jedes Musikers: gespielte und anstehende Gigs, Proben, Absagen, offene Antworten, verdiente und noch auszuzahlende Gagen.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Mitgliederstatistik", "Anwesenheit", "gespielte Gigs", "verdient", "geschuldet", "ehemaliges Mitglied"],
@@ -1259,7 +1259,7 @@ const business: AreaText = {
             "Anstehend: dasselbe, aber noch bevorstehend.",
             "Proben: vergangene, nicht abgesagte Proben, denen er zugesagt hat.",
             "Abgesagt: jeder Termin, zu dem er Nein gesagt hat. Ohne Antwort: anstehende Termine, auf die er nicht geantwortet hat.",
-            "Noch offen: die Gagen des Jahres minus das Gesendete oder Erhaltene.",
+            "Noch auszuzahlen: die Gagen des Jahres minus das Gesendete oder Erhaltene.",
           ],
         },
         { type: "p", text: "Du stehst zuerst, dann die aktiven Mitglieder nach Zahl der Gigs. Wer die Band verlassen hat, steht zuletzt, mit **Ehemaliges Mitglied**." },

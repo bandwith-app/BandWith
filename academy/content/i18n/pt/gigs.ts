@@ -313,7 +313,7 @@ const gigs: AreaText = {
           items: [
             "**Início** e **Fim** delimitam o show. Um horário de término anterior ao de início indica que o show passa da meia-noite: das 21:00 às 02:00 é um único show que termina na manhã seguinte.",
             "Um show continua entre os próximos até o dia dele acabar ou, se passar da meia-noite, até terminar de fato: na tela Início, na lista do Calendário e na página dele. O arquivo de eventos passados segue a data.",
-            "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **Montagem** e **Passagem de som**, no cartão da tela Início do membro e no Live. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
+            "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **Montagem** e **Passagem**, e como **Passagem de som** no cartão da tela Início do membro e no Live. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
           ],
         },
         {
@@ -577,7 +577,7 @@ const gigs: AreaText = {
           items: [
             "Quantos dias faltam, o título, e **Você está dentro** se você disse sim.",
             "O local e o endereço: toque neles (ou em **MAPA**) para o trajeto. O tempo aparece quando o show está perto.",
-            "Os horários juntos: **Montagem**, **Passagem de som**, **Show** e **Fim**. Os admins tocam para mudar.",
+            "Os horários juntos: **Montagem**, **Passagem**, **Show** e **Fim**. Os admins tocam para mudar.",
             "Cada parte a um toque: **Setlist**, **Kit de equipamento** (para um membro, **Você leva**), **Formação**, **Rider e palco** e **Dinheiro** (para um membro, **Seu cachê**).",
             "No alto à direita, **Live** abre o show no Live ([[stage-mode]]) e **Opções** (…) tem o resto. Ao rolar, Voltar fica no alto, com **VISÃO GERAL**, **SETLIST**, **RIDER E PALCO** e **DINHEIRO** (admins) para pular a uma parte.",
           ],
@@ -1199,7 +1199,7 @@ const gigs: AreaText = {
           title: "Pagar os músicos (admins)",
           items: [
             "Abra o show e toque em **DINHEIRO** no cartão do cachê. (No tablet, abra a aba **DINHEIRO**.)",
-            "O painel, marcado **Só admins**, mostra o **Cachê da banda**, **PAGAMENTOS PENDENTES · {count}** com o valor ainda devido e **PAGAMENTOS · {sent} ENVIADOS · {paid} DE {total} RECEBIDOS**: “enviados” esperam o **Recebido** do músico, “recebidos” já têm.",
+            "O painel, marcado **Só admins**, mostra o **Cachê da banda**, **PAGAMENTOS A FAZER · {count}** com o valor ainda a pagar e **PAGAMENTOS · {sent} ENVIADOS · {paid} DE {total} RECEBIDOS**: “enviados” esperam o **Recebido** do músico, “recebidos” já têm.",
             "Logo abaixo do cachê, **O cliente** diz **Pago** ou **Ainda não pago**. Quando o dinheiro chegar, abra **SALDO FINAL** se o show veio de um orçamento aceito ([[final-balance]]), ou toque em **Marcar como pago** se não há orçamento (**Desfazer** desfaz).",
             "Os músicos são pagos depois do cliente. Antes do show, o painel diz **PARTES BLOQUEADAS** até o cliente pagar tudo. Depois, diz “O cliente ainda não pagou. Marque o pagamento e depois pague a banda.”",
             "Toque em **Marcar como enviado** ao lado de um músico que ainda tem a receber: o botão aparece quando o cliente pagou. O painel pergunta como e quando ([[how-a-musician-was-paid]]).",
@@ -1229,11 +1229,11 @@ const gigs: AreaText = {
         },
         {
           type: "list",
-          title: "Pagamentos pendentes na tela Início",
+          title: "Pagamentos a fazer na tela Início",
           items: [
             "Depois de um show da banda que já aconteceu, todo músico confirmado com cachê acima de zero e não marcado como pago tem um pagamento pendente. Músicos pendentes e que recusaram não têm nada a receber.",
             "Shows que terminam depois da meia-noite contam quando acabam de fato.",
-            "Os admins veem **Pagamentos pendentes** em Sua vez, no Início, com **Marcar como enviado**: um toque na linha abre o show neste painel. Enquanto o cliente não pagou, a linha é **Ainda a receber**, com **Pedir o saldo** ou **Lembrar**. Um pagamento que um músico ainda não confirmou aparece como **1 pagamento ainda não recebido**.",
+            "Os admins veem **Pagamentos a fazer** em Sua vez, no Início, com **Marcar como enviado**: um toque na linha abre o show neste painel. Enquanto o cliente não pagou, a linha é **Ainda a receber**, com **Pedir o saldo** ou **Lembrar**. Um pagamento que um músico ainda não confirmou aparece como **1 pagamento ainda não recebido**.",
             "Os membros veem **Você tem {amount} a receber** com **Abrir**. Depois que um admin paga, a linha diz **{amount} enviados para você** com **Confirmar**.",
           ],
         },
@@ -1638,10 +1638,10 @@ const gigs: AreaText = {
     {
       id: "gig-on-home",
       title: "Os shows na tela Início",
-      summary: "O próximo show, a preparação, o botão Live, os pagamentos pendentes e os rascunhos na tela Início.",
+      summary: "O próximo show, a preparação, o botão Live, os pagamentos a fazer e os rascunhos na tela Início.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["início", "próximo show", "go live", "pagamentos pendentes", "rascunhos", "painel"],
+      keywords: ["início", "próximo show", "go live", "pagamentos a fazer", "rascunhos", "painel"],
       related: ["show-readiness", "fee-and-payouts-on-a-gig", "gig-drafts", "stage-mode"],
       body: [
         {
@@ -1649,7 +1649,7 @@ const gigs: AreaText = {
           items: [
             "**A seguir** mostra o seu próximo show ou ensaio: quando, onde, a chegada e a passagem de som, e quantos vão. Os admins também veem quanto está pronto e o que falta. Um show que passa da meia-noite fica aqui até terminar.",
             "No dia do show, o botão grande é **Live**, que abre o show direto no Live, com **Como chegar** ao lado. Nos outros dias, **Abrir** abre o show, assim como tocar no cartão.",
-            "**Sua vez** lista **Pagamentos pendentes** para os admins ou **Você tem {amount} a receber** para os membros. Veja [[fee-and-payouts-on-a-gig]].",
+            "**Sua vez** lista **Pagamentos a fazer** para os admins ou **Você tem {amount} a receber** para os membros. Veja [[fee-and-payouts-on-a-gig]].",
             "**Rascunhos** (admins): seus shows, ensaios e orçamentos inacabados. Shows e ensaios só você vê; um orçamento, também os outros admins da banda.",
           ],
         },

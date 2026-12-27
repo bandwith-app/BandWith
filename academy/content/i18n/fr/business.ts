@@ -1245,7 +1245,7 @@ const business: AreaText = {
     {
       id: "member-stats",
       title: "Statistiques par membre",
-      summary: "L’année de chaque musicien : concerts joués et à venir, répétitions, refus, réponses en attente, cachets gagnés et encore dus.",
+      summary: "L’année de chaque musicien : concerts joués et à venir, répétitions, refus, réponses en attente, cachets gagnés et encore à verser.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["statistiques par membre", "présence", "concerts joués", "gagné", "dû", "ancien membre"],
@@ -1260,7 +1260,7 @@ const business: AreaText = {
             "À venir : la même chose, encore à venir.",
             "Répétitions : les répétitions passées qu’il a confirmées, non annulées.",
             "Refusés : chaque événement auquel il a dit non. Sans réponse : les événements à venir auxquels il n’a pas répondu.",
-            "Encore dû : les cachets de l’année moins ce qui a été envoyé ou reçu.",
+            "Encore à verser : les cachets de l’année moins ce qui a été envoyé ou reçu.",
           ],
         },
         { type: "p", text: "Tu apparais en premier, puis les membres actifs par nombre de concerts. Les personnes qui ont quitté le groupe sont listées en dernier avec **Ancien membre**." },

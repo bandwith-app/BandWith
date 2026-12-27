@@ -1199,7 +1199,7 @@ const gigs: AreaText = {
           title: "Payer les musiciens (admins)",
           items: [
             "Ouvre le concert et touche **ARGENT** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
-            "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore dû, et **CACHETS · {sent} ENVOYÉS · {paid} SUR {total} REÇUS** : « envoyés » attendent le **Reçu** du musicien, « reçus » l’ont déjà.",
+            "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore à verser, et **CACHETS · {sent} ENVOYÉS · {paid} SUR {total} REÇUS** : « envoyés » attendent le **Reçu** du musicien, « reçus » l’ont déjà.",
             "Juste sous le cachet, **Le client** indique **Payé** ou **Pas encore payé**. Quand l’argent arrive, ouvre **SOLDE FINAL** si le concert vient d’un devis accepté ([[final-balance]]), ou touche **Marquer comme payé** s’il n’a pas de devis (**Annuler** revient en arrière).",
             "Les musiciens sont payés après le client. Avant le concert, le panneau indique **PARTS BLOQUÉES** tant que le client n’a pas tout payé. Après, il dit « Le client n’a pas encore payé. Note le paiement, puis paie le groupe. »",
             "Touche **Marquer comme envoyé** à côté d’un musicien encore à payer : le bouton apparaît une fois que le client a payé. Le panneau demande comment et quand ([[how-a-musician-was-paid]]).",
@@ -1223,7 +1223,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Ce que montre la carte du cachet",
           items: [
-            "Admins : le **Cachet du groupe**, **Paiements des musiciens ({count})**, les dépenses, la **Caisse du groupe** (ce qui reste au groupe, après les paiements et les dépenses) et l’**Acompte** avec sa part et **payé**. Étiquettes : **ACOMPTE DÛ** et **À discuter** (cachet à définir).",
+            "Admins : le **Cachet du groupe**, **Paiements des musiciens ({count})**, les dépenses, la **Caisse du groupe** (ce qui reste au groupe, après les paiements et les dépenses) et l’**Acompte** avec sa part et **payé**. Étiquettes : **ACOMPTE ATTENDU** et **À discuter** (cachet à définir).",
             "Membres : **Ton cachet**, et **DÉTAILS**, qui ouvre **Ton cachet** avec ton paiement : **APRÈS LE CONCERT** avant le concert, **DÛ** après. Une fois qu’un admin t’a payé, il montre comment et quand, avec un bouton **Reçu** : touche-le quand l’argent est arrivé.",
           ],
         },
