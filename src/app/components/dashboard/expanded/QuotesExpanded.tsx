@@ -3,6 +3,8 @@ import { useWayBack } from '@/app/hooks/useAfterClose';
 import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
+import { depositToCount } from '@/lib/paidAmount';
+import { quoteSavedWords } from '@/lib/services/linkedQuoteEvent';
 import {
   ChevronDown,
   Loader2,
@@ -562,7 +564,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   }, [discardUnsavedCopy]);
 
   // Handlers (all persist through src/lib/services/quotes.ts; optimistic changes are reverted on failure)
-  const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean; openSavedDraft?: boolean; base?: Partial<Quote> }) => {
+  const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean; openSavedDraft?: boolean; base?: Partial<Quote>; acceptedOn?: string }) => {
     // False: nothing was saved (the wizard stays open as typed, its leave question with Try again).
     if (isSaving) return false;
     if (!currentBandId) {
@@ -726,7 +728,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           console.warn('[quotes] lineup not added to the gig on hold:', hold.lineupError);
           notify(t('Quote updated and its date held, but the lineup was not added to the gig. Save the quote again to add it.'), 'error');
         } else if (hold.confirmed) notify(t('The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.'), 'success');
-        else notify(t('Quote updated'), 'success');
+        else notify(quoteSavedWords(opts?.acceptedOn, t), 'success');
         onQuotesChanged?.();
         // Already sent with the client link: the page shows the new version.
         // Point 10: then the next step, once it does (the sheet would race
@@ -1151,7 +1153,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       try {
         const { data } = await getEventPrivate([quote.convertedToEventId]);
         const row = data[0]?.private;
-        if (row?.deposit_paid === true && Number(row.deposit_amount) > 0) recorded = Number(row.deposit_amount);
+        if (row?.deposit_paid === true && Number(row.deposit_amount) > 0) recorded = depositToCount(Number(row.deposit_amount), row) || null;
       } catch {
         /* the quote's own deposit then */
       }

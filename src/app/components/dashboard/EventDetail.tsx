@@ -151,7 +151,8 @@ import { askWhenOpen } from '@/lib/askAboutChange';
 import { KeptMoney, useDepositOnQuote } from '@/app/components/money/KeptMoney';
 import { clientPaidOf } from '@/app/components/money/clientPaid';
 import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
-import { keptOverPrice, paidCents, paidGap } from '@/lib/paidAmount';
+import { cameInOf, depositCameIn, keptOverPrice, paidGap } from '@/lib/paidAmount';
+import { settleOwed } from '@/lib/services/gigPayment';
 import { useGigTodos } from '@/lib/services/gigTodos';
 import { GigTodos } from '@/app/components/tasks/GigTodos';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
@@ -690,10 +691,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const depositOnQuote = useDepositOnQuote(isAdmin && event.depositPaid && !gigCancelled ? event.quoteId : null);
   const clientMoney = {
     fee: feeAmount, paymentStatus: event.paymentStatus, cancelled: gigCancelled, paidAmount: event.paidAmount, paidLaterAmount: event.paidLaterAmount, keptAmount: event.keptAmount,
-    deposit: event.depositPaid ? depositOnQuote ?? event.depositAmount : null,
+    deposit: event.depositPaid ? depositOnQuote ?? event.depositAmount : null, cameIn: cameInOf(event.internalNotes),
   };
   const clientGap = event.paidAmount === undefined ? null : paidGap(clientMoney);
   const [howMuchOpen, setHowMuchOpen] = useState(false);
+  // What this device still has to say of the client's money goes before its figures are read.
+  const moneyOpen = activeSheet === 'fee' && isAdmin ? event.eventId : undefined;
+  useEffect(() => {
+    if (moneyOpen) void settleOwed([moneyOpen]).catch(() => undefined);
+  }, [moneyOpen]);
   const askKept = isAdmin && gigCancelled && !isPersonalGig && !!event.eventId && event.keptAmount !== undefined && (clientPaid || !!event.depositPaid);
 
   // Setlist state
@@ -2422,7 +2428,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     : {};
   const depositAmount = Number(event.depositAmount) || 0;
   const depositDue = depositAmount > 0 && !event.depositPaid;
-  const depositPct = bandFeeNum > 0 && depositAmount > 0 ? Math.round((depositAmount / bandFeeNum) * 100) : null;
+  // Less than it came in, as an admin said: that is the figure, and no share of the price.
+  const depositIn = event.depositPaid ? Math.min(depositAmount, depositCameIn(clientMoney)) : depositAmount;
+  const depositPct = bandFeeNum > 0 && depositAmount > 0 && depositIn === depositAmount ? Math.round((depositAmount / bandFeeNum) * 100) : null;
   // "Mark all as paid" pays who is owed (confirmed, a fee): the button goes once nobody is (05 #9, 186).
   const allPaid = activeMembers.length > 0 && !activeMembers.some((m) => isOwedPayout(m));
   // M1 (221): the shares stay locked until the client has paid the gig in full. Admins only.
@@ -3272,7 +3280,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {depositAmount > 0 && (
                   <KeyValueRow
                     label={`${t('Deposit')}${depositPct != null ? ` ${depositPct}%` : ''}${event.depositPaid ? ` · ${t('paid')}` : ''}`}
-                    value={formatCurrencyExact(depositAmount)}
+                    value={formatCurrencyExact(depositIn)}
                   />
                 )}
               </div>
@@ -4447,9 +4455,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   {askKept && (
                     <KeptMoney
                       eventId={event.eventId!}
-                      received={(paidCents(clientMoney) ?? Math.round((event.depositAmount ?? 0) * 100)) / 100}
-                      depositOf={clientPaid ? null : event.quoteId}
-                      kept={event.keptAmount ?? null}
+                      client={clientMoney}
+                      quoteId={event.quoteId}
                       money={formatMoneyCents}
                       onChanged={onEventUpdated}
                     />

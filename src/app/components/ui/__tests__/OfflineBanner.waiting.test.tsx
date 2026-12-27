@@ -56,6 +56,14 @@ describe('the offline bar counts every change waiting on this phone', () => {
     expect(screen.getByRole('button', { name: 'Try again' })).toHaveClass('p-3.5', '-m-3.5');
   });
 
+  it('what an admin said a client paid, not saved yet, is one of them, and is in the list', async () => {
+    localStorage.setItem('bw-money-owed', JSON.stringify([{ eventId: 'e1', values: { kept_amount: 500 }, still: {}, paid: false, as: {}, at: 1 }]));
+    render(<AppOfflineBanner userId={ME} isOnline={false} wasOffline={false} />);
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline · 1 change waiting for signal');
+    fireEvent.click(screen.getByRole('button', { name: /waiting for signal/ }));
+    expect(await screen.findByText('What a client paid for a gig')).toBeTruthy();
+  });
+
   it('one waits: singular', () => {
     queueLiveOp(ME, note('n1'));
     render(<AppOfflineBanner userId={ME} isOnline={false} wasOffline={false} />);

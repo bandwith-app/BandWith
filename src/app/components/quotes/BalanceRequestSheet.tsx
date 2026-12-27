@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acceptedView } from '@/lib/services/acceptedVersion';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
-import { GIG_PAID_CHANGED, keepSaid } from '@/lib/services/gigPayment';
+import { GIG_PAID_CHANGED, keepSaid, settleOwed } from '@/lib/services/gigPayment';
 import { Capacitor } from '@capacitor/core';
 import { AlertTriangle, Check, Copy, Download, Eye, Info, Mail, MessageCircle, RotateCcw, Wallet } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -15,7 +15,7 @@ import { openExternal } from '@/lib/nativeFiles';
 import { whatsappUrl } from '@/lib/whatsapp';
 import { todayLocal, parseLocalDate } from '@/lib/dates';
 import { currencySymbol } from '@/lib/currency';
-import { formatQuoteMoney } from '@/lib/services/quoteMath';
+import { formatQuoteMoney, roundCents } from '@/lib/services/quoteMath';
 import { getBandPricing, maskedBankAccount, type BandPricingSettings } from '@/lib/services/pricing';
 import type { Quote } from '@/app/data/quotes';
 import type { ClientBalance } from '@/quote/types';
@@ -57,7 +57,7 @@ import {
 } from '@/lib/services/quoteLinks';
 import { useAlive } from '@/lib/useAlive';
 import { useLoad } from '@/lib/loadState';
-import { depositToCount, inHand, paidGigOf } from '@/lib/paidAmount';
+import { depositToCount, paidGigOf, receiptMoney } from '@/lib/paidAmount';
 import { clientPaidOf, isSettled, paidWords } from '@/app/components/money/clientPaid';
 import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
 import { useMarkPaid } from '@/app/components/money/useMarkPaid';
@@ -169,6 +169,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const load = useCallback(async () => {
     setLoadError(false);
     setChanged(false);
+    // What this device still has to say of the client's money goes first: the balance is worked out from it.
+    await settleOwed().catch(() => undefined);
     const [pricing, state, g] = await Promise.all([
       getBandPricing(bandId).catch(() => null),
       getQuoteLinkState(quoteId),
@@ -682,8 +684,16 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const isPaid = !!link?.balance_paid_at || String(gig?.payment_status ?? '').toLowerCase() === 'paid';
   const docKind = isPaid ? 'receipt' : 'invoice';
   const docNumber = invoiceNumber(docKind, sentInvoice, lang);
+  const sameCurrency = !gig?.currency || !prev || gig.currency.toUpperCase() === prev.currency.toUpperCase();
+  const receipt = isPaid && prev && clientMoney ? receiptMoney(prev.total, clientMoney, sameCurrency) : null;
+  const noReceipt = receipt && 'none' in receipt ? receipt.none : null;
+  const noReceiptWhy =
+    noReceipt === 'calledOff' ? t('The gig was canceled and the client got money back, so there’s no receipt.')
+    : noReceipt === 'currency' ? t('The gig and this balance are in different currencies, so a receipt can’t say how much was paid.')
+    : noReceipt ? t('Say how much the client paid first: the receipt says it too.')
+    : null;
   const downloadDoc = async () => {
-    if (!prev || busy) return;
+    if (!prev || busy || noReceipt) return;
     setBusy('pdf');
     try {
       const [{ buildInvoicePdfReady, invoiceFileName }, { shareFile }] = await Promise.all([import('@/lib/services/invoicePdf'), import('@/lib/nativeFiles')]);
@@ -695,7 +705,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         eventDate: gigDate,
         venue: [snapshot.venue, snapshot.city].filter(Boolean).join(', ') || null,
         paidOn: link?.balance_paid_at ?? null,
-        gig: docKind === 'receipt' && gig ? { ...inHand(clientMoney!), currency: gig.currency } : null,
+        money: receipt && 'total' in receipt ? receipt : null,
         lang,
       });
       await shareFile(blob, invoiceFileName(docKind, sentInvoice, snapshot.title, lang), { title: docKind === 'receipt' ? t('Receipt') : t('Invoice') });
@@ -710,8 +720,16 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const setPaid = async (paid: boolean) => {
     if (busy || !link) return;
     setBusy(paid ? 'paid' : 'undo');
+    // What came in is the deposit and the balance the client was asked, whatever the gig's price says (deposits that
+    // came after it was sent are part of it). The difference is then asked about, as on any payment.
+    const inAlready = gig?.deposit_paid ? deposit : 0;
+    const came = !sameCurrency || (gig?.currency && gig.currency.toUpperCase() !== currency.toUpperCase())
+      ? null
+      : prev
+        ? Math.max(inAlready, Math.min(Number(prev.total) || 0, roundCents(inAlready + previousOtherReceived(prev) + (Number(prev.amount) || 0))))
+        : Math.max(roundCents(inAlready + otherNum), total);
     // The gig is read again first: another admin may have said what came in since this opened.
-    const res = await keepSaid(gig ? [gig.id] : [], paid ? 'paid' : 'notPaid', () => markQuoteBalancePaid(quoteId, paid));
+    const res = await keepSaid(gig ? [gig.id] : [], paid ? 'paid' : 'notPaid', () => markQuoteBalancePaid(quoteId, paid), paid ? came : null);
     setBusy(null);
     if (res.error) {
       say(t('Could not save. Try again.'), 'error');
@@ -1007,21 +1025,23 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                           : t('Invoice')}
                     </span>
                     <span className="bw-label-sm text-muted-foreground">
-                      {sentInvoice?.issuedOn
+                      {noReceiptWhy ?? (sentInvoice?.issuedOn
                         ? t('Issued on {date}', { date: longDate(sentInvoice.issuedOn) })
-                        : t('Sent before invoices had numbers. It gets one the next time you send it.')}
+                        : t('Sent before invoices had numbers. It gets one the next time you send it.'))}
                     </span>
                   </div>
-                  <PillButton
-                    size="sm"
-                    variant="outline"
-                    fullWidth={false}
-                    loading={busy === 'pdf'}
-                    icon={<Download className="w-4 h-4" />}
-                    onClick={() => void downloadDoc()}
-                  >
-                    {docKind === 'receipt' ? t('Receipt PDF') : t('Invoice PDF')}
-                  </PillButton>
+                  {!noReceipt && (
+                    <PillButton
+                      size="sm"
+                      variant="outline"
+                      fullWidth={false}
+                      loading={busy === 'pdf'}
+                      icon={<Download className="w-4 h-4" />}
+                      onClick={() => void downloadDoc()}
+                    >
+                      {docKind === 'receipt' ? t('Receipt PDF') : t('Invoice PDF')}
+                    </PillButton>
+                  )}
                 </section>
               ) : asking ? (
                 <p className="bw-body-sm text-muted-foreground" data-testid="balance-invoice-hint">

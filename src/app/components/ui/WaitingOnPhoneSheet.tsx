@@ -6,6 +6,7 @@ import { getPendingMutations, subscribeToSyncQueue, unreadableWaiting, type Offl
 import { isKeptAction } from '@/lib/offline/keptActionReplay';
 import { isWaitingOp, LIVE_OUTBOX_EVENT, readLiveOutbox, type LiveOp } from '@/lib/liveOutbox';
 import { readChatOutboxCount } from '@/lib/offline/storage';
+import { useOwedCount } from '@/app/components/money/useMarkPaid';
 import { keyText } from '@/app/components/settings/RefusedLiveChanges';
 
 type T = ReturnType<typeof useT>;
@@ -130,7 +131,11 @@ export const WaitingOnPhoneSheet: React.FC<{
     };
   }, [open, userId]);
 
-  const items = waitingItems(mutations, live, t);
+  const owed = useOwedCount();
+  const items = [
+    ...waitingItems(mutations, live, t),
+    ...Array.from({ length: owed }, (_, i): WaitingItem => ({ key: `owed-${i}`, group: 'event', text: t('What a client paid for a gig') })),
+  ];
   const events = items.filter((i) => i.group === 'event');
   const repertoire = items.filter((i) => i.group === 'repertoire');
   const liveItems = items.filter((i) => i.group === 'live');

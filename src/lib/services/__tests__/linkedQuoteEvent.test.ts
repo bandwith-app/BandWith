@@ -163,6 +163,11 @@ const BOTH = 'The gig was confirmed meanwhile: the quote is saved; the gig’s l
 const LINEUP = 'The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.';
 
 describe('the message after a quote edited from its event', () => {
+  it('the client said yes meanwhile, and nothing they accepted changed: saved, and the day they did', () => {
+    const done = { eventError: null, lineupKept: false, heldBack: false };
+    expect(linkedQuoteSaveToast({ ...done, acceptedOn: '2027-04-12T15:00:00Z' }, t).message).toBe('Saved. The client accepted this quote on April 12.');
+    expect(linkedQuoteSaveToast(done, t).message).toBe('Quote updated');
+  });
   it('the gig kept its day and time: said so', () => {
     expect(linkedQuoteSaveToast({ eventError: null, lineupKept: false, heldBack: true }, t)).toEqual({ message: HELD, type: 'success' });
   });
