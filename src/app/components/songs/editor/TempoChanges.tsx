@@ -215,6 +215,7 @@ const ChangeForm: React.FC<{ at: number | null; bpm: number | null; limits: [num
   const [from, setFrom] = React.useState(at ? minutes(at) : '');
   const [value, setValue] = React.useState(bpm ? String(bpm) : '');
   const [asked, setAsked] = React.useState(false);
+  const nearId = React.useId();
   const seconds = parseDurationText(from);
   // Not touched: to the thousandth, as it was.
   const ms = at == null ? 0 : from === minutes(at) ? at : typeof seconds === 'number' ? seconds * 1000 : null;
@@ -235,10 +236,15 @@ const ChangeForm: React.FC<{ at: number | null; bpm: number | null; limits: [num
         done();
       }}
     >
-      <div className="flex flex-wrap gap-3 items-end">
+      <div className="flex flex-wrap gap-3 items-start">
         {at != null && <PillField className="flex-1 min-w-[8rem]" label={t('From minute')} aria-label={t('From minute (minutes:seconds)')} value={from} placeholder="1:32" inputMode="numeric" autoFocus onChange={(e) => setFrom(e.target.value)} error={asked && !okAt ? t('Write a time like 1:32, between the lines around it.') : undefined} />}
-        <PillField className="flex-1 min-w-[6rem]" label="BPM" value={value} placeholder="120" inputMode="numeric" autoFocus={at == null} onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 3))} error={asked && !okBpm ? t('Between {a} and {b}.', { a: MIN_BPM, b: MAX_BPM }) : near} />
+        <PillField className="flex-1 min-w-[6rem]" label="BPM" value={value} placeholder="120" inputMode="numeric" autoFocus={at == null} onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 3))} error={asked && !okBpm ? t('Between {a} and {b}.', { a: MIN_BPM, b: MAX_BPM }) : undefined} aria-invalid={!!near || (asked && !okBpm) || undefined} aria-describedby={near ? nearId : undefined} />
       </div>
+      {near && (
+        <p id={nearId} role="alert" className="text-destructive text-[14px] leading-[1.4]">
+          {near}
+        </p>
+      )}
       <span className="flex gap-2">
         <PillButton type="submit" size="md" variant="dark" fullWidth={false}>
           {t('Done')}

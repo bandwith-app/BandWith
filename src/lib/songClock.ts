@@ -338,8 +338,9 @@ export function countedOtherwise<T extends RecordingTime>(bpm: number, time: T, 
   const first = tempoLines(time.segments, time.bar1 ?? 0)[0]?.bpm;
   // Two tempos already: the app says so, with the two ways out.
   if (first == null || !sameBpm(bpm, first)) return { bpm: next, time };
-  const scaled = scaledTime(time, by);
-  if (!scaled) return { cant: cantCount(time.segments, by)! };
+  const other = scaledTime(time, by);
+  if (!other) return { cant: cantCount(time.segments, by)! };
+  const scaled = { ...time, segments: startsAsSaid(other).segments };
   // The recording's number, never the song's doubled: half of an odd one is rounded, and two rounded make two.
   return { bpm: tempoLines(scaled.segments, time.bar1 ?? 0)[0].bpm, time: scaled };
 }
@@ -428,19 +429,21 @@ export function withoutShort(segments: readonly TempoSegment[], lines: readonly 
   while (said.has(last)) last++;
   const { beatAt, msAt } = counting(segments, bar1);
   const starts = Math.max(segments[from].at, bar1);
-  const before = Math.max(0, Math.floor(beatAt(starts) - beatAt(Math.max(segments[first].at, bar1)) + 1e-6));
+  const since = Math.min(starts, Math.max(segments[first].at, bar1));
+  const before = Math.ceil(beatAt(starts) - beatAt(since) - 1e-6);
   const until = segments[last]?.at ?? Infinity;
-  for (let more = 0; more < 200; more++) {
-    const a = more && before ? tenth(msAt(beatAt(starts) - Math.min(more, before))) : starts;
-    const to = more > before ? tenth(msAt(beatAt(next.at) + more - before)) : next.at;
-    if (to > until || (to > next.at && !said.has(from + count))) break;
+  const rows = shortChanges(segments, lines, bar1).length;
+  for (let more = 0, to = next.at; more < 200 && (more <= before || (to < until && last > from + count)); more++) {
+    const a = !more ? starts : more < before ? tenth(msAt(beatAt(starts) - more)) : since;
+    if (more > before) to = Math.min(until, tenth(msAt(beatAt(next.at) + more - before)));
     const beats = beatAt(to) - beatAt(a);
     const bpm = thousandth(((beats + Math.round((its * (to - a)) / 60_000 - beats)) * 60_000) / (to - a));
-    if (!sameBpm(bpm, its) || past(bpm)) continue;
+    if (Math.abs(bpm / its - 1) > 0.04 || past(bpm)) continue;
     const at = a === starts ? segments[from].at : a;
     const out = [...segments.filter((s) => s.at < at), { at, bpm }, { at: to, bpm: bpmAt([...segments], to)! }, ...segments.filter((s) => s.at > to)];
     const mine = out.findIndex((s) => s.at === at);
-    if (tempoLines(out, bar1).some((l) => l.own.includes(mine))) return out.filter((s, i) => !i || s.bpm !== out[i - 1].bpm);
+    const now = tempoLines(out, bar1);
+    if (now.length <= lines.length && now.some((l) => l.own.includes(mine)) && shortChanges(out, now, bar1).length < rows) return out.filter((s, i) => !i || s.bpm !== out[i - 1].bpm);
   }
   // No room for it in the line: it only goes.
   const goesOn = said.has(from - 1);

@@ -23,6 +23,9 @@ export type Finding =
 
 const rounded = (time: RecordingTime): RecordingTime => startsAsSaid({ ...time, bar1: time.bar1 == null ? null : Math.round(time.bar1) });
 
+/** The song's number and its first line are one. */
+const startsAt = (time: RecordingTime, or: number) => tempoLines(time.segments, time.bar1 ?? 0)[0]?.bpm ?? or;
+
 /** "Find the tempo": from the recording to its BPM, bar 1 and changes. What the song has is never replaced without asking. */
 export function useFindTempo(clock: SongClock, sound: SongSound) {
   const [state, setState] = React.useState<Finding>({ is: 'idle' });
@@ -95,7 +98,7 @@ export function useFindTempo(clock: SongClock, sound: SongSound) {
     const asIs = sameTime(nowClock.time, time) && same;
     // Nothing there yet, or the BPM it has already: bar 1 and the changes are only added to it.
     if (first.sure && (asIs || (bare && (same || nowClock.bpm == null)))) {
-      if (!asIs) latest.current.use(nowClock.bpm ?? choices[0].bpm, time);
+      if (!asIs) latest.current.use(nowClock.bpm ?? startsAt(time, choices[0].bpm), time);
       return setState({ is: 'found', ...heardBar1.current });
     }
     setState({ is: 'choose', choices, now: nowClock.bpm != null || !bare, sure: first.sure });
@@ -104,8 +107,7 @@ export function useFindTempo(clock: SongClock, sound: SongSound) {
   const pick = async (choice: Choice) => {
     const time = await choice.time();
     sound.stop();
-    // The song's number and its first line are one.
-    clock.use(tempoLines(time.segments, time.bar1 ?? 0)[0]?.bpm ?? choice.bpm, time);
+    clock.use(startsAt(time, choice.bpm), time);
     setState({ is: 'found', ...heardBar1.current });
   };
 
