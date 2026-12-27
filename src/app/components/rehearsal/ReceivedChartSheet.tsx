@@ -229,7 +229,7 @@ export const ReceivedChartSheet: React.FC = () => {
             {error}
           </p>
         )}
-        <NoMatch when={!loadFailed && !!songs?.length && matches.length === 0}>
+        <NoMatch read={!loadFailed && !!songs} when={!!songs?.length && matches.length === 0}>
           <p className="bw-body-sm text-sheet-foreground/75">{t('No songs match.')}</p>
         </NoMatch>
         {loadFailed ? (

@@ -1121,7 +1121,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   );
 
   /** Nothing here with what was typed (found in the other place, that is shown instead). A list that didn't load says so. */
-  const noMatch = !!searchQuery && !listNotRead && (viewMode === 'songs' ? filteredSongs.length === 0 && elsewhere.length === 0 : filteredSetlists.length === 0);
+  const noMatch = !!searchQuery && (viewMode === 'songs' ? filteredSongs.length === 0 && elsewhere.length === 0 : filteredSetlists.length === 0);
 
   const stats = useMemo(() => {
     const totalSongs = songs.length;
@@ -2317,7 +2317,18 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {/* List */}
             {/* What waits on this phone (317) still shows under it. */}
             {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={() => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData())} />}
-            <NoMatch when={noMatch}>
+            <NoMatch
+              read={!listNotRead && (viewMode !== 'songs' || !places || places.othersState === 'read')}
+              when={noMatch}
+              // The list here is said above; the other place, where the search looks too, here.
+              unread={listNotRead ? null : places?.othersState === 'failed' ? (
+                <LoadFailed
+                  message={mine && places.band ? t('Could not load {band}’s songs and setlists', { band: places.band.name }) : t('Could not load your songs and setlists')}
+                  noSignal={mine && places.band ? t('No signal. Open {band}’s repertoire once with signal and it stays on this device.', { band: places.band.name }) : t('No signal. Open Repertoire once with signal and it stays on this device.')}
+                  onRetry={places.retry}
+                />
+              ) : <SkeletonRows look="plain" count={2} />}
+            >
               <EmptyState title={t('No matches')}>{viewMode === 'songs' ? t('Try another title or artist.') : t('Try another name.')}</EmptyState>
             </NoMatch>
             {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (

@@ -127,7 +127,7 @@ export const SongChecklistSheet: React.FC<{
             {allShown ? t('Select none') : t('Select all')}
           </button>
         </div>
-        <NoMatch when={rows.length > 0 && shown.length === 0}>
+        <NoMatch read when={rows.length > 0 && shown.length === 0}>
           <EmptyState sheet>{t('No matches found.')}</EmptyState>
         </NoMatch>
         <ul className="flex flex-col gap-1" aria-label={title}>

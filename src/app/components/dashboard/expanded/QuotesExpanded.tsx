@@ -89,7 +89,7 @@ import { getBandPricing, type CustomService } from '@/lib/services/pricing';
 import { showAppToast, dismissAppToast } from '@/lib/appToast';
 import { outcomeMessage, clientAnswerNotice, gigReasonText, type GigStep } from '@/lib/quoteAnswer';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { PageAction } from '@/app/components/bw/PageAction';
 
 interface QuotesExpandedProps {
@@ -1416,7 +1416,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           )
         )}
 
-          <NoMatch when={quotes.length > 0 && shownQuotes.length === 0}>
+          {/* Quotes made here before the list came: the rest isn't read yet. */}
+          <NoMatch
+            read={!!realQuotes || !(loading || loadFailed)}
+            when={quotes.length > 0 && shownQuotes.length === 0}
+            unread={loadFailed ? <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} /> : <SkeletonRows />}
+          >
             <EmptyState data-testid="quotes-none-match" actions={[{ label: t('Show all quotes'), onClick: () => { setQuery(''); setListFilter('all'); } }]}>
               {t('No quotes match your search.')}
             </EmptyState>

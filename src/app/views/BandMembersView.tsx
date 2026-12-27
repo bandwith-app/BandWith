@@ -797,7 +797,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             {/* Phone: the counts are the line under the title (U1.3). */}
             <SavedCopyLine savedAt={savedAt} />
 
-            <NoMatch when={showMemberList && visibleMembers.length === 0}>
+            <NoMatch read when={showMemberList && visibleMembers.length === 0}>
               <EmptyState title={t('No matches')} />
             </NoMatch>
             {showMemberList && visibleMembers.length > 0 && (

@@ -111,7 +111,7 @@ export const SavedSetlistSheet: React.FC<{
             {fromGigs.map(row)}
           </div>
         )}
-        <NoMatch when={saved.length === 0 && fromGigs.length === 0}>
+        <NoMatch read when={saved.length === 0 && fromGigs.length === 0}>
           <EmptyState sheet>{t('No matches found.')}</EmptyState>
         </NoMatch>
       </div>

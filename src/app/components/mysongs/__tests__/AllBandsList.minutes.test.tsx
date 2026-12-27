@@ -39,3 +39,14 @@ it('saved with no signal and waiting: its songs as saved here', async () => {
   list(['s2']);
   await waitFor(() => expect(screen.getByText('2 songs · 35 min')).toBeTruthy());
 });
+
+it('a band that couldn’t be read: never "no match" for all of them', () => {
+  const two = { ...places, bands: [...places.bands, { id: 'b', name: 'Night Owls' }] };
+  const search = (lists: object) => render(<AllBandsList places={{ ...two, lists } as never} view="songs" query="zzz" openId={null} onOpen={() => {}} />);
+  search({ ...places.lists, b: 'failed' });
+  expect(document.querySelector('[data-no-match]')).toBeEmptyDOMElement();
+  expect(screen.getByText(/Night Owls/)).toBeTruthy();
+  cleanup();
+  search({ ...places.lists, b: { at: 1, songs: [], setlists: [] } });
+  expect(document.querySelector('[data-no-match]')).not.toBeEmptyDOMElement();
+});

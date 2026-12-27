@@ -476,7 +476,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
         {listError && <FormError>{listError}</FormError>}
         <SavedCopyLine savedAt={savedAt} />
 
-        <NoMatch when={!loading && !loadError && !!searchQuery && filteredTemplates.length === 0}>
+        <NoMatch read={!loading && !loadError} when={!!searchQuery && filteredTemplates.length === 0}>
           <EmptyState title={t('No matches')}>{t('Try another name or description.')}</EmptyState>
         </NoMatch>
         {loading ? (

@@ -756,7 +756,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     </PillButton>
   );
   const addGear = !hubShell && !loading && !loadError && <PageAction>{addGearButton}</PageAction>;
-  const noMatch = !loading && !loadError && filteredItems.length === 0 && items.length > 0 && !!searchQuery.trim();
+  const noMatch = filteredItems.length === 0 && items.length > 0 && !!searchQuery.trim();
   const gearBody = (
     <>
         <SavedCopyLine savedAt={savedAt} />
@@ -842,7 +842,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
 
         {/* Inventory list */}
         {/* Dec 20 feedback 269: a search with no match isn't an empty gear list. */}
-        <NoMatch when={noMatch}>
+        <NoMatch read={!loading && !loadError} when={noMatch}>
           <EmptyState title={t('No match for “{query}”', { query: searchQuery.trim() })} actions={[{ label: t('Clear'), onClick: () => setSearchQuery('') }]} />
         </NoMatch>
         {loading ? (

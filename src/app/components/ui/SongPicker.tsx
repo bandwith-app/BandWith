@@ -328,7 +328,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
             </div>
 
             {/* Song list */}
-            <NoMatch when={!loading && !loadError && songs.length > 0 && displayed.length === 0}>
+            <NoMatch read={!loading && !loadError} when={songs.length > 0 && displayed.length === 0}>
               <EmptyState sheet>{t('No matches found.')}</EmptyState>
             </NoMatch>
             {loading ? (

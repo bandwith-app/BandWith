@@ -1815,7 +1815,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
         {/* Documents */}
         <SavedCopyLine savedAt={savedAt} />
-        <NoMatch when={!loading && !loadError && contracts.length > 0 && filteredContracts.length === 0}>
+        <NoMatch read={!loading && !loadError} when={contracts.length > 0 && filteredContracts.length === 0}>
           <EmptyState title={t('No matches')}>{t('No documents match your search or filter.')}</EmptyState>
         </NoMatch>
         {loading ? (

@@ -82,16 +82,20 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
   const songsById = React.useMemo(() => new Map(placeIds.flatMap((id) => listOf(lists, id)?.songs ?? []).map((s) => [s.id, s])), [lists, placeIds]);
   const waiting = bands.some((b) => !lists[b.id]);
   const failed = bands.filter((b) => lists[b.id] === 'failed');
-  const none = !songs.length && !setlists.length && !waiting && failed.length < bands.length;
+  const mineFailed = !!mineId && lists[mineId] === 'failed';
+  /** Every place was read: only then nothing is in none of them. */
+  const read = !waiting && !failed.length && !mineFailed && (!mineId || !!listOf(lists, mineId));
+  const none = !songs.length && !setlists.length;
   return (
     <>
       {failed.map((b) => (
         <LoadFailed key={b.id} message={t('Could not load {band}’s songs and setlists', { band: b.name })} noSignal={t('No signal. Open {band}’s repertoire once with signal and it stays on this device.', { band: b.name })} onRetry={refresh} />
       ))}
-      <NoMatch when={none && !!query}>
+      {mineFailed && <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={refresh} />}
+      <NoMatch read={read} when={none && !!query}>
         <EmptyState title={t('No matches')} />
       </NoMatch>
-      {none && !query && <EmptyState title={view === 'songs' ? t('No songs yet') : t('No setlists yet')} />}
+      {read && none && !query && <EmptyState title={view === 'songs' ? t('No songs yet') : t('No setlists yet')} />}
       {(songs.length > 0 || setlists.length > 0) && (
         <ul className={cn('flex flex-col', view === 'songs' ? '-mt-2 divide-y divide-border' : 'gap-4')} aria-label={t('All')} data-testid="all-bands-list">
           {songs.map((r) => {

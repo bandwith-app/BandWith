@@ -196,7 +196,7 @@ export const IrealForumImport: React.FC<{
             }
           />
         )}
-        <NoMatch when={matches.length === 0}>
+        <NoMatch read when={matches.length === 0}>
           <p className={cn('bw-body-sm', soft)}>{t('No songs match.')}</p>
         </NoMatch>
         {matches.length > 0 && (

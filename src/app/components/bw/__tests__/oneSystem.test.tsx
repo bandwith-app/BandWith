@@ -73,27 +73,33 @@ describe('nothing here yet: one look', () => {
   });
 
   it('a search with no match is read out: its place is there, empty, before it says it', () => {
-    const { rerender } = render(<NoMatch when={false}><EmptyState title="No matches" /></NoMatch>);
+    const { rerender } = render(<NoMatch read when={false}><EmptyState title="No matches" /></NoMatch>);
     const place = screen.getByRole('status');
     expect(place).toBeEmptyDOMElement();
     // Out of sight, not out of the page: `hidden` would take it from the reader too.
     expect(place.className).toContain('empty:sr-only');
-    rerender(<NoMatch when><EmptyState title="No matches" /></NoMatch>);
+    rerender(<NoMatch read when><EmptyState title="No matches" /></NoMatch>);
     expect(screen.getByRole('status')).toBe(place);
     expect(place).toHaveTextContent('No matches');
   });
 
+  it('a list not read never says no match: what stands there instead does', () => {
+    render(<NoMatch read={false} when unread={<p>Couldn’t load your songs</p>}><EmptyState title="No matches" /></NoMatch>);
+    expect(screen.queryByText('No matches')).toBeNull();
+    expect(screen.getByText('Couldn’t load your songs')).toBeTruthy();
+  });
+
   it('every search says it that way', () => {
-    const says = /t\((['"])(?:No match(?:es)?|No matches found\.|No match for “\{query\}”|No songs match\.|No gig matches|No one matches "\{query\}"\.|No matching events|No documents match your search or filter\.|No quotes match your search\.|No chats or messages match\.|Nothing here with that name)\1/g;
+    const says = /t\((['"])(?:No match(?:es)?|No matches found\.|No match for “\{query\}”|No songs match\.|No gig matches|No one matches "\{query\}"\.|No matching events|No documents match your search or filter\.|No quotes match your search\.|No chats or messages match\.|No chats match\.|NO BANDS FOUND|NO EVENTS FOUND|Nothing here with that name)\1/g;
     const silent = sources.flatMap(([path, text]) =>
       [...text.matchAll(says)].filter((m) => {
         const before = text.slice(0, m.index);
-        const open = Math.max(before.lastIndexOf('<NoMatch '), before.lastIndexOf('data-no-match'));
+        const open = Math.max([...before.matchAll(/<NoMatch\s/g)].pop()?.index ?? -1, before.lastIndexOf('data-no-match'));
         return open < 0 || before.slice(open).includes('</NoMatch>');
       }).map((m) => `${path.split('/').pop()}: ${m[0]}`));
     expect(silent).toEqual([]);
     // The stage manager's own search ("No songs found") is with Live's author.
-    expect(sources.filter(([, text]) => text.includes('<NoMatch ')).length).toBeGreaterThanOrEqual(15);
+    expect(sources.filter(([, text]) => /<NoMatch\s/.test(text)).length).toBeGreaterThanOrEqual(15);
   });
 
   it('no centred card made by hand', () => {

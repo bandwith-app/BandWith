@@ -385,8 +385,8 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
               <div className="flex items-center justify-center py-16">
                 <Loader2 className="w-6 h-6 text-foreground/50 animate-spin" />
               </div>
-            ) : notRead && (chatType === 'direct' ? allMembers : chatType === 'band' ? allBands : allEvents).length === 0 ? (
-              // Not read, so not "No one else is in your bands yet".
+            ) : notRead && (chatType === 'direct' ? filteredMembers : chatType === 'band' ? filteredBands : filteredEvents).length === 0 ? (
+              // Not all read, so not "No one else is in your bands yet", nor "No one matches".
               <LoadFailed message={t('Couldn’t load your band')} onRetry={() => void loadAllData()} />
             ) : (
               <>
@@ -451,7 +451,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                       );
                     })}
                     
-                    <NoMatch when={filteredMembers.length === 0 && !!searchQuery.trim()}>
+                    <NoMatch read={!notRead} when={filteredMembers.length === 0 && !!searchQuery.trim()}>
                       <EmptyState>{t('No one matches "{query}".', { query: searchQuery.trim() })}</EmptyState>
                     </NoMatch>
                     {filteredMembers.length === 0 && searchQuery.trim() ? null : filteredMembers.length === 0 && canMessageAnyMember ? (
@@ -495,9 +495,9 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                       );
                     })}
 
-                    {filteredBands.length === 0 && (
+                    <NoMatch read={!notRead} when={filteredBands.length === 0}>
                       <EmptyState title={t('NO BANDS FOUND')} />
-                    )}
+                    </NoMatch>
                   </div>
                 )}
 
@@ -540,9 +540,9 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                         {t('Past events ({count})', { count: eventGroups.past.length })}
                       </PillButton>
                     )}
-                    {filteredEvents.length === 0 && (
+                    <NoMatch read={!notRead} when={filteredEvents.length === 0}>
                       <EmptyState title={t('NO EVENTS FOUND')}>{t('You can only chat in events you are participating in.')}</EmptyState>
-                    )}
+                    </NoMatch>
                   </div>
                 )}
               </>

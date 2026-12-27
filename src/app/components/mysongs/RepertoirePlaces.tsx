@@ -41,6 +41,8 @@ export interface RepertoirePlace {
   readAll: () => void;
   /** The other place's songs, for a search in both. */
   others: Song[];
+  /** Whether they were read: `others` is empty too while they load, or when they couldn't be. */
+  othersState: 'read' | 'loading' | 'failed';
   nameOf: (bandId: string) => string;
   /** Read again what is older than a minute ("All" is opening). */
   refresh: () => void;
@@ -89,6 +91,8 @@ export const RepertoirePlaces: React.FC<{
   const [space, setSpace] = React.useState<BandWithMembers | null>(null);
   const [links, setLinks] = React.useState<SongLink[]>([]);
   const [failed, setFailed] = React.useState(false);
+  /** Whether I have a place of my own is known. */
+  const [spaceAsked, setSpaceAsked] = React.useState(false);
   const [tries, setTries] = React.useState(0);
   const userId = user?.id;
 
@@ -116,6 +120,7 @@ export const RepertoirePlaces: React.FC<{
       // No signal: the place known on this device, with the songs kept there.
       const kept = data ? null : await keptMySpace(userId);
       if (!alive) return;
+      setSpaceAsked(true);
       if (data || kept) setSpace(data ?? mySpace(kept!));
       else if (error) setFailed(true);
     });
@@ -188,8 +193,12 @@ export const RepertoirePlaces: React.FC<{
   const readAll = React.useCallback(() => setEvery(true), []);
   const otherIds = place === 'mine' ? (shown ? [shown.id] : bands.map((b) => b.id)) : place === 'band' && space ? [space.id] : [];
   const others = songsOf(lists, openBand ? otherIds : []);
+  const othersState = !openBand || place === 'all' ? 'read'
+    : (place === 'band' && failed) || otherIds.some((id) => lists[id] === 'failed') ? 'failed'
+    : (place === 'band' && !space && !spaceAsked) || otherIds.some((id) => !lists[id]) ? 'loading'
+    : 'read';
   const value: RepertoirePlace | null = on
-    ? { place, band: openBand ? shown : undefined, bands, openBand, canAll, mineId: spaceId ?? null, go, open, links, lists, one, readAll, others, hide, gone, nameOf: (id) => bands.find((b) => b.id === id)?.name ?? '', refresh, failed, retry: () => setTries((n) => n + 1) }
+    ? { place, band: openBand ? shown : undefined, bands, openBand, canAll, mineId: spaceId ?? null, go, open, links, lists, one, readAll, others, othersState, hide, gone, nameOf: (id) => bands.find((b) => b.id === id)?.name ?? '', refresh, failed, retry: () => { setTries((n) => n + 1); void read(); } }
     : null;
   const scope = place === 'mine' ? space : place === 'all' ? (within && within === spaceId ? space : (bands.find((b) => b.id === within) ?? openBand)) : shown;
   return (

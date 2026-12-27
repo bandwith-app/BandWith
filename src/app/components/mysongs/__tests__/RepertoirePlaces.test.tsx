@@ -30,7 +30,8 @@ const ME = { user: { id: 'me' } };
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ME }));
 vi.mock('@/lib/mySongs/flag', () => ({ useMySongsOn: () => true }));
 vi.mock('@/lib/spotlight', () => ({ useSpotAsk: () => spot.ask }));
-vi.mock('@/lib/mySongs/lists', async (o) => ({ ...(await o<object>()), usePlaceLists: () => LISTS }));
+const shown = vi.hoisted(() => ({ lists: null as Record<string, unknown> | null }));
+vi.mock('@/lib/mySongs/lists', async (o) => ({ ...(await o<object>()), usePlaceLists: () => (shown.lists ? { ...LISTS, lists: shown.lists } : LISTS) }));
 vi.mock('@/lib/mySongs/kept', () => ({ keepMySpace: async () => undefined, keptMySpace: async () => null, keepLinks: async () => undefined, keptLinks: async () => null }));
 vi.mock('@/lib/services/mySongs', () => ({
   MY_SONGS_CHANGED: 'x',
@@ -85,6 +86,18 @@ describe('whose songs the Repertoire shows', () => {
     rerender(ui(A, 1));
     expect(seen.places.place).toBe('mine');
     await waitFor(() => expect(seen).toMatchObject({ band: 'space', admin: true }));
+  });
+
+  it('says whether the other place, where the search looks too, was read', async () => {
+    const read = { at: 1, songs: [], setlists: [] };
+    for (const [space, is] of [[undefined, 'loading'], ['failed', 'failed'], [read, 'read']] as const) {
+      shown.lists = { ...LISTS.lists, ...(space ? { space } : {}) };
+      const page = render(ui(A));
+      await waitFor(() => expect(seen.places.mineId).toBe('space'));
+      expect(seen.places.othersState).toBe(is);
+      page.unmount();
+    }
+    shown.lists = null;
   });
 
   it('in all my bands, a song opens with its own band', async () => {

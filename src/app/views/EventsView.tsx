@@ -2042,6 +2042,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
               return badge === 'QUOTE';
             };
             const results = all.filter((e) => inTab(e, searchTab));
+            /** The events themselves aren't here (yet): nothing can be said not to be among them. */
+            const unread = nothingRead && (loading || loadFailed);
             return (
               <motion.div
                 key="event-search"
@@ -2093,7 +2095,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                         size="md"
                         selected={searchTab === tab}
                         onClick={() => setSearchTab(tab)}
-                        count={searchTab === tab && q ? all.filter((e) => inTab(e, tab)).length : undefined}
+                        count={searchTab === tab && q && !unread ? all.filter((e) => inTab(e, tab)).length : undefined}
                       >
                         {filterLabel(tab)}
                       </Selector>
@@ -2102,9 +2104,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
                   {q ? (
                     <>
-                      <p className="bw-label-sm text-muted-foreground">
+                      {loadFailed && !nothingRead && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
+                      {(!unread || results.length > 0) && <p className="bw-label-sm text-muted-foreground">
                         {results.length === 1 ? t('{count} result for “{query}”', { count: results.length, query: q }) : t('{count} results for “{query}”', { count: results.length, query: q })}
-                      </p>
+                      </p>}
                       <ul className="flex flex-col gap-4">
                         {results.map((ev) => {
                           const evPast = isPastEv(ev);
@@ -2165,9 +2168,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   ) : (
                     <p className="bw-body-sm text-muted-foreground">{t('Search by title, venue, city, client or notes.')}</p>
                   )}
-                  <NoMatch when={!!q && results.length === 0}>
+                  <NoMatch read={!unread} when={!!q && results.length === 0}>
                     <EmptyState title={t('No matching events')}>{t('Try a title, venue or client name.')}</EmptyState>
                   </NoMatch>
+                  {/* Beside what is found among the dates read apart (holds, sub gigs) too. */}
+                  {!!q && unread && (loadFailed && !loading ? <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : <EventsSkeleton />)}
                   {/* Its end scrolls clear of the mini player (gate 3, N4: in a phone held sideways the only result lay under it). */}
                   <div className="bw-end-spacer shrink-0 pointer-events-none" style={{ height: 0 }} aria-hidden="true" />
                 </div>
