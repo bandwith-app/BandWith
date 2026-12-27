@@ -297,7 +297,7 @@ export const buildSeed = (): DemoDB => {
       setlist_id: id(403), notes: 'Charts for the new songs are in the folder. Bring a pencil.' }),
     ev(4, { title: 'Jazz Club Night', event_type: 'gig', status: 'tentative', event_date: day(14), load_in_time: '19:00', soundcheck_time: '20:00', start_time: '22:00', end_time: '01:00', venue_name: 'Blue Lantern', venue_address: '88 Bleecker St', venue_city: 'New York', fee: 1400 }),
     ev(5, { title: 'Tech Summit Afterparty', event_type: 'gig', event_date: day(27), load_in_time: '16:00', soundcheck_time: '17:30', start_time: '21:00', end_time: '23:00', venue_name: 'Pier 17 Loft', venue_city: 'New York', fee: 4500, client_name: 'Northwind Conferences' }),
-    ev(6, { title: 'Summer Fest Opening', event_type: 'gig', status: 'completed', event_date: day(-6), start_time: '20:00', end_time: '22:00', venue_name: 'Riverside Bandshell', venue_city: 'Hoboken', fee: 1500, payment_status: 'paid', deposit_paid: true, deposit_paid_on: day(-5), paid_on: day(-5), client_name: 'Hoboken Arts Council' }),
+    ev(6, { title: 'Uptown Fest Opening', event_type: 'gig', status: 'completed', event_date: day(-6), start_time: '20:00', end_time: '22:00', venue_name: 'Riverside Arts Hall', venue_city: 'Hoboken', fee: 1500, payment_status: 'paid', deposit_paid: true, deposit_paid_on: day(-5), paid_on: day(-5), client_name: 'Hoboken Arts Council' }),
     ev(7, { title: 'Private party — Montauk', event_type: 'gig', status: 'completed', event_date: day(-19), start_time: '21:00', end_time: '00:00', venue_name: 'Dune House', venue_city: 'Montauk', fee: 2200, client_name: 'Alex Rivera',
       // Plan F6: the deposit came in, the rest is late (Analytics → clients who owe).
       deposit_amount: 700, deposit_paid: true, deposit_paid_on: day(-40), payment_status: 'partial' }),
@@ -329,7 +329,7 @@ export const buildSeed = (): DemoDB => {
         status: pendingForMe ? 'pending' : declined ? 'declined' : 'confirmed',
         fee: e.event_type === 'gig' ? m.fee : null, role: m.instrument, notes: null,
         responded_at: pendingForMe ? null : created, created_at: created,
-        // Montauk is settled; Summer Fest still shows "Payouts due" on Home.
+        // Montauk is settled; Uptown Fest still shows "Payouts due" on Home.
         // Plan F3: a payout says how and when. The wedding paid two musicians
         // ahead from the deposit (Zelle, cash); the others are still pending.
         ...payoutOf(e.id, m.u),
@@ -389,7 +389,7 @@ export const buildSeed = (): DemoDB => {
   ];
 
   const transactions: Row[] = [
-    { id: id(1000), band_id: IDS.band, title: 'Summer Fest Opening', amount: 1500, type: 'income', category: 'gig', event_id: id(606), date: day(-5), created_by: IDS.me },
+    { id: id(1000), band_id: IDS.band, title: 'Uptown Fest Opening', amount: 1500, type: 'income', category: 'gig', event_id: id(606), date: day(-5), created_by: IDS.me },
     { id: id(1001), band_id: IDS.band, title: 'Montauk party deposit', amount: 700, type: 'income', category: 'deposit', event_id: id(607), date: day(-40), created_by: IDS.me },
     { id: id(1002), band_id: IDS.band, title: 'Wedding deposit', amount: 960, type: 'income', category: 'deposit', event_id: id(602), date: day(-30), created_by: IDS.me },
     { id: id(1003), band_id: IDS.band, title: 'Rehearsal room (monthly)', amount: 320, type: 'expense', category: 'rehearsal', date: day(-12), created_by: IDS.me },
@@ -625,9 +625,9 @@ export const buildSeed = (): DemoDB => {
     },
     {
       id: id(2101), token: 'e'.repeat(64), status: 'available', deputy_name: 'Leo M.', role: 'Vocals', fee: 220, currency: 'USD',
-      reply_note: 'I can bring my own mic', responded_at: ago(60 * 24 * 3), band_name: 'The Late Shift', event_title: 'Summer Wedding', event_type: 'gig',
+      reply_note: 'I can bring my own mic', responded_at: ago(60 * 24 * 3), band_name: 'The Late Shift', event_title: 'Nutley Wedding', event_type: 'gig',
       event_date: day(23), start_time: '19:30:00', end_time: '23:30:00', load_in_time: '16:00:00', soundcheck_time: '17:30:00',
-      venue_name: 'Willowbrook Estate', venue_city: 'Montclair', venue_address: '1 Willow Ln', event_cancelled: false,
+      venue_name: 'Willowbrook Estate', venue_city: 'Nutley', venue_address: '1 Willow Ln', event_cancelled: false,
       changes: ['start'], before: { start: '20:00' }, closed: false,
       // 285: a poll for the wedding's rehearsal asks the booked sub too.
       polls: [{
@@ -645,7 +645,7 @@ export const buildSeed = (): DemoDB => {
       reply_note: null, responded_at: null, band_name: 'The Late Shift', event_title: 'Rehearsal', event_type: 'rehearsal',
       event_date: day(16), start_time: '19:00:00', end_time: '21:00:00', load_in_time: null, soundcheck_time: null,
       venue_name: 'Blackbox Studios', venue_city: 'Queens', venue_address: '48 Ingraham St', event_cancelled: false,
-      changes: [], before: {}, closed: false, for_title: 'Summer Wedding',
+      changes: [], before: {}, closed: false, for_title: 'Nutley Wedding',
       setlist: [...songs.slice(0, 3), bayRidge].map((x, i) => ({ title: x.title, artist: x.artist, key: x.key, bpm: x.bpm, set: 1, ...(i === 1 && x.key ? { key: transposeKey(x.key as string, -2), own_key: x.key } : {}) })), // 337: one of them two semitones down
     },
   ];

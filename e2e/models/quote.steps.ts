@@ -202,9 +202,9 @@ export const quoteSteps = stepsFor(quote, {
     OPEN_PAST_GIG: async ({ app }) => {
       await app.tab('Calendar');
       await app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first().click();
-      await app.page.getByPlaceholder(app.t('Search title, venue, city, client…')).filter({ visible: true }).first().fill('Summer Fest');
+      await app.page.getByPlaceholder(app.t('Search title, venue, city, client…')).filter({ visible: true }).first().fill('Uptown Fest');
       await app.settle();
-      await app.page.getByRole('dialog', { name: app.t('Search events') }).last().getByRole('button', { name: /Summer Fest Opening/i }).first().click();
+      await app.page.getByRole('dialog', { name: app.t('Search events') }).last().getByRole('button', { name: /Uptown Fest Opening/i }).first().click();
       await app.settle();
     },
     OPEN_REHEARSAL: ({ app }) => openEvent(app, SEED.rehearsalTomorrow),

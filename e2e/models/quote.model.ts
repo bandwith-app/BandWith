@@ -87,7 +87,7 @@ export const quote = defineLifecycle({
       see: 'UNDO: the event is a quote (tentative) again.',
     },
     noRevert: {
-      see: 'A past gig (Summer Fest Opening) or a rehearsal: no Revert to quote (Options).',
+      see: 'A past gig (Uptown Fest Opening) or a rehearsal: no Revert to quote (Options).',
       source: 'EventDetail.tsx canRevertToQuote / isPast',
     },
   },
@@ -106,7 +106,7 @@ export const quote = defineLifecycle({
     CONFIRM_AS_GIG: { do: 'Tap Confirm gig.' },
     UNDO: { do: 'Tap UNDO on the toast.' },
     OPEN_TENTATIVE: { do: 'Open Jazz Club Night (a tentative gig: a quote) from the calendar.' },
-    OPEN_PAST_GIG: { do: 'Open Summer Fest Opening (past) from the calendar\'s search.' },
+    OPEN_PAST_GIG: { do: 'Open Uptown Fest Opening (past) from the calendar\'s search.' },
     OPEN_REHEARSAL: { do: 'Open Weekly rehearsal from the calendar.' },
   },
   wide: ['OPEN_TENTATIVE CONFIRM_AS_GIG UNDO'],

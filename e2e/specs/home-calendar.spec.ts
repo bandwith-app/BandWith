@@ -103,7 +103,7 @@ test.describe('Home actions (admin)', () => {
   test('Mark as sent (Your turn) opens the payouts of the past gig', async ({ app }) => {
     await wholeTurn(app);
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Mark as sent')}: .*${app.t('Payouts due')}$`) }).filter({ visible: true }).first().click();
-    await expect(app.page.getByText(/Summer Fest Opening/i).first()).toBeVisible();
+    await expect(app.page.getByText(/Uptown Fest Opening/i).first()).toBeVisible();
     await app.check('payouts');
     await systemBack(app);
     await app.settle();
