@@ -551,7 +551,7 @@ const basics: AreaText = {
             ["**{name} hat nicht geantwortet**", "Admins, für Band-Termine in den nächsten 14 Tagen", "**Öffnen** öffnet den Termin"],
             ["Jedes andere Angebot unter **Du bist dran** in den Angeboten: eine Frage, eine Änderung, von der der Kunde nichts weiß, ein Gig mit anderem Datum oder anderer Uhrzeit, ein abgelaufenes Angebot, ein deaktivierter Link, ein Restbetrag, den du anfordern kannst", "Admins, mit denselben Worten und demselben Button wie in den Angeboten ([[quotes-overview]])", "Öffnet das Angebot"],
             ["**Gesendet, noch nicht geöffnet**, **Geöffnet, noch keine Antwort**", "Admins, wenn ein Kunde seit 3 Tagen still ist", "**Erinnern** öffnet das Angebot"],
-            ["**Zum Üben: …**", "Alle mit offenen Probennotizen", "**Öffnen** öffnet die Seite des Songs"],
+            ["**Zum Üben**", "Alle mit offenen Probennotizen", "**Öffnen** öffnet die Seite des Songs"],
           ],
         },
         {
@@ -707,12 +707,12 @@ const basics: AreaText = {
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst, ob du die Band wechseln möchtest ([[several-bands]])." },
         {
           type: "list",
-          title: "Neuigkeiten ums Geld bekommen eine eigene Karte (Admins)",
+          title: "Ein angenommenes Angebot bekommt eine eigene Karte (Admins)",
           items: [
-            "Wenn ein Kunde ein Angebot annimmt oder ein anderer Admin eine Zahlung erfasst, sehen Admins beim nächsten Öffnen der App eine limettengrüne Karte: **ANGEBOT ANGENOMMEN** oder **ZAHLUNG ERHALTEN**, was passiert ist (zum Beispiel „Emma Parker hat das Angebot angenommen“), den Betrag, den Gig und die Angebotsnummer.",
-            "Tippe auf **Angebot öffnen** (bei einer Zahlung **Finanzen öffnen**), um direkt dorthin zu gehen, oder auf **Später**, um die Karte zu schließen und die Mitteilung im Posteingang zu lassen.",
+            "Wenn ein Kunde ein Angebot annimmt, sehen Admins beim nächsten Öffnen der App eine limettengrüne Karte: **ANGEBOT ANGENOMMEN**, was passiert ist (zum Beispiel „Emma Parker hat das Angebot angenommen“), den Betrag, den Gig und die Angebotsnummer.",
+            "Tippe auf **Angebot öffnen**, um direkt dorthin zu gehen, oder auf **Später**, um die Karte zu schließen und die Mitteilung im Posteingang zu lassen.",
             "Mehrere auf einmal teilen sich eine Karte, **Während du weg warst**: Tippe auf eine Zeile, um sie zu öffnen. Ab der fünften sagt die Karte, wie viele weitere im Posteingang liegen.",
-            "Jede Karte erscheint einmal pro Person auf jedem Gerät, und gar nicht, wenn du die Mitteilung schon im Posteingang gelesen hast. Kleinere Neuigkeiten, etwa wenn der Kunde das Angebot öffnet oder eine Nachricht schickt, bleiben nur im Posteingang.",
+            "Jede Karte erscheint einmal pro Person auf jedem Gerät, und gar nicht, wenn du die Mitteilung schon im Posteingang gelesen hast. Andere Neuigkeiten, etwa wenn der Kunde das Angebot öffnet oder eine Nachricht schickt oder ein anderer Admin eine Zahlung erfasst, bleiben nur im Posteingang.",
           ],
         },
         {

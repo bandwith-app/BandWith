@@ -2,8 +2,9 @@ import type { PlotItem } from '@/lib/stagePlot';
 
 /**
  * Where the words of a drawn stage go (2.0: never under 12 px, never one over the other). Each desk channel or mix
- * takes a free corner of its mark. The captions of a kind stay in the drawing only when all of them have a free
- * place: otherwise they are read under it, and the drawing keeps its codes and numbers.
+ * takes a free corner of its mark. On a full stage and a narrow phone a channel may have no free corner: then it is
+ * read under the drawing beside its code, "DI 18, 19". The captions of a kind stay in the drawing only when all of
+ * them have a free place: otherwise they are read under it too, and the drawing keeps its codes and numbers.
  */
 export interface Rect {
   left: number;
@@ -31,7 +32,8 @@ export interface Letter {
 }
 
 export interface PlotTextPlaces {
-  badges: Record<string, Rect>;
+  /** `null`: read under the drawing. A monitor's mix always has a place: nothing else on the drawing says which it is. */
+  badges: Record<string, Rect | null>;
   /** `null`: read under the drawing. */
   captions: Record<string, Rect | null>;
 }
@@ -40,6 +42,10 @@ const shared = (a: Rect, b: Rect) =>
   Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
   Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
 
+/** Over each other by more than a hair's breadth. */
+const covers = (a: Rect, b: Rect) =>
+  Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left) > 1 && Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top) > 1;
+
 const BADGE_H = 16;
 /** Its padding and border. */
 const BADGE_PAD = 10;
@@ -47,16 +53,14 @@ const BADGE_PAD = 10;
 export function placePlotText(marks: PlotMarkBox[], stage: { width: number; height: number }, letter: Letter, badgeLetter: Letter = letter): PlotTextPlaces {
   const inside = (r: Rect): Rect => ({ ...r, left: Math.min(Math.max(r.left, 1), Math.max(1, stage.width - r.width - 1)) });
   const solid = marks.filter((m) => m.kind !== 'riser');
-  const taken: { id: string; box: Rect }[] = solid.map((m) => ({ id: m.id, box: m.box }));
+  const taken: { id: string; box: Rect }[] = [];
   const over = (r: Rect, own?: string) =>
     taken.reduce((sum, x) => sum + (x.id === own ? 0 : shared(r, x.box)), 0) +
     // Past the front or the back of the stage.
     r.width * (Math.max(0, -BADGE_H / 2 - r.top) + Math.max(0, r.top + r.height - stage.height - 2));
 
-  const badges: PlotTextPlaces['badges'] = {};
-  for (const m of solid) {
-    if (!m.badge) continue;
-    const width = m.badge.length * badgeLetter.width + BADGE_PAD;
+  const spotsOf = (m: PlotMarkBox): Rect[] => {
+    const width = m.badge!.length * badgeLetter.width + BADGE_PAD;
     const height = Math.max(BADGE_H, badgeLetter.height + 2);
     const { left, top } = m.box;
     const right = left + m.box.width;
@@ -65,10 +69,41 @@ export function placePlotText(marks: PlotMarkBox[], stage: { width: number; heig
     const bite = m.side ? 4 : m.kind === 'player' ? 10 : 6;
     const xs = [right - bite, left + bite - width];
     if (m.side === 'left') xs.reverse();
-    const spots = [top - height / 2, bottom - height / 2].flatMap((y) => xs.map((x) => inside({ left: x, top: y, width, height })));
-    const best = spots.map((r, i) => ({ r, i, o: over(r, m.id) })).sort((a, b) => a.o - b.o || a.i - b.i)[0].r;
-    badges[m.id] = best;
-    taken.push({ id: `${m.id}:badge`, box: best });
+    return [top - height / 2, bottom - height / 2].flatMap((y) => xs.map((x) => inside({ left: x, top: y, width, height })));
+  };
+  const placeBadges = (under: Set<string>): Record<string, Rect | null> => {
+    taken.splice(0, taken.length, ...solid.map((m) => ({ id: m.id, box: m.box })));
+    const placed: Record<string, Rect | null> = {};
+    for (const m of solid) {
+      if (!m.badge) continue;
+      if (under.has(m.id)) {
+        placed[m.id] = null;
+        continue;
+      }
+      const best = spotsOf(m)
+        .map((r, i) => ({ r, i, o: over(r, m.id) }))
+        .sort((a, b) => a.o - b.o || a.i - b.i)[0].r;
+      placed[m.id] = best;
+      taken.push({ id: `${m.id}:badge`, box: best });
+    }
+    return placed;
+  };
+
+  // A channel with no free place goes under the drawing, one at a time, and what is left is placed again with the room
+  // it leaves: the DI boxes first, then the longest.
+  const mayGo = solid
+    .filter((m) => m.badge && (m.kind === 'player' || m.kind === 'di'))
+    .sort((a, b) => Number(b.kind === 'di') - Number(a.kind === 'di') || b.badge!.length - a.badge!.length);
+  const under = new Set<string>();
+  let badges = placeBadges(under);
+  for (;;) {
+    const crowded = mayGo.find((m) => {
+      const own = badges[m.id];
+      return own && taken.some((x) => x.id !== m.id && x.id !== `${m.id}:badge` && covers(own, x.box));
+    });
+    if (!crowded) break;
+    under.add(crowded.id);
+    badges = placeBadges(under);
   }
 
   const captions: PlotTextPlaces['captions'] = {};

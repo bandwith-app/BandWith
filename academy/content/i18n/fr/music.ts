@@ -1722,10 +1722,10 @@ const music: AreaText = {
           type: "list",
           title: "À travailler, et la répétition suivante",
           items: [
-            "Sur l’accueil, la liste À toi a chaque morceau avec des notes ouvertes pour toi ou pour le groupe (**À travailler : …**), de la répétition la plus récente ; son bouton ouvre la page du morceau. **À travailler** · **Tout voir** sous la liste ouvre la page **À travailler** (aussi depuis le Répertoire et la page du morceau), où tu touches **Travaillé** sur une note pour toi. Sur un téléphone à double écran plié comme un ordinateur portable, les morceaux sont dans **À toi** sur le bureau.",
+            "Sur l’accueil, la liste À toi a chaque morceau avec des notes ouvertes pour toi ou pour le groupe (**À travailler**), de la répétition la plus récente ; son bouton ouvre la page du morceau. **À travailler** · **Tout voir** sous la liste ouvre la page **À travailler** (aussi depuis le Répertoire et la page du morceau), où tu touches **Travaillé** sur une note pour toi. Sur un téléphone à double écran plié comme un ordinateur portable, les morceaux sont dans **À toi** sur le bureau.",
             "Sur la page **À travailler**, touche l’œil barré d’un morceau pour **Masquer de l’accueil**. Il t’attend sous **Masqué** ; **Afficher sur l’accueil** le ramène. Tu es seul à le voir, sur tous tes appareils, et une nouvelle note sur le morceau le remet sur l’accueil.",
             "La page du morceau affiche **Des répétitions** au-dessus du morceau, sous la note du groupe. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …** (il indique **Enregistrée : …** et le morceau affiche aussitôt la nouvelle valeur), les membres **Suggérer au groupe**.",
-            "La page de la répétition suivante affiche **DE LA DERNIÈRE FOIS** : les notes ouvertes des répétitions précédentes sur ses morceaux. Les admins touchent **Fait** quand le groupe l’a. Dans le Live, un badge sur chaque morceau ouvre ses notes de la dernière fois.",
+            "Sur la page de la répétition suivante, les notes ouvertes des répétitions précédentes sont juste sous leur morceau. Les admins touchent **Fait** quand le groupe l’a, et la note se ferme pour tout le monde. Dans le Live, un badge sur le morceau ouvre les mêmes notes, sous **De la dernière fois**.",
             "Quand un admin crée une répétition, **Des notes de répétition ouvertes** propose les morceaux avec des notes ouvertes : un toucher chacun pour les ajouter. Un nouveau sondage de répétition les choisit déjà ; retire ceux dont tu n’as pas besoin.",
             "À la fin d’une répétition, chacun qui a des morceaux à travailler reçoit une seule notification avec eux (« À travailler : … »), dans sa langue ; celui qui l’a terminée voit le récapitulatif. **Notifications push**, dans **Groupe** › **Notifications**, la coupe.",
           ],
@@ -1779,7 +1779,7 @@ const music: AreaText = {
           type: "table",
           head: ["Statut dans la setlist", "Signification"],
           rows: [
-            ["**Live**", "Tu mènes (**Le groupe te suit**) : par internet ou, sans internet, en Bluetooth (apps pour téléphone et tablette)."],
+            ["**Live**", "Tu mènes : par internet ou, sans internet, en Bluetooth (apps pour téléphone et tablette)."],
             ["**Hors ligne**", "Pas d’internet et pas de Bluetooth : rien n’arrive au groupe pour l’instant."],
             ["**Enregistrement…**, **Enregistré**, **Non enregistré**", "Après un glisser : le nouvel ordre est enregistré peu après ton dernier geste. **Enregistré** s’affiche un instant, puis le statut revient."],
           ],

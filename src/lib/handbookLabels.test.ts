@@ -20,10 +20,17 @@ const same = (s: string) =>
     .replace(/\\(['"])/g, '$1')
     .replace(/&amp;/g, '&')
     .replace(/&apos;|[’‘]/g, "'")
-    .replace(/\s+/g, ' ')
-    .toLowerCase();
-const code = same(Object.values(CODE).join('\n'));
-const sql = same(Object.values(SQL).join('\n'));
+    .replace(/\s+/g, ' ');
+/** As written, and with the capitals put aside. */
+const both = (files: Record<string, string>) => {
+  // Without the comments: they name what was there before.
+  const cased = same(Object.values(files).join('\n').replace(/(?<![^\s{([,;])\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/[^\n]*/g, '$1'));
+  return { cased, plain: cased.toLowerCase() };
+};
+const code = both(CODE);
+const sql = both(SQL);
+/** A label all in capitals is a heading: the book said "FROM LAST TIME" when only a sheet's "From last time" was left (12-27). */
+const heading = (w: string) => /[A-Z]{3}/.test(w) && w === w.toUpperCase();
 
 /** The words stand in the text as a text of their own: a quote, a tag or a placeholder on one side at least. */
 function standsIn(text: string, w: string): boolean {
@@ -38,7 +45,7 @@ const seen = new Map<string, boolean>();
 function inCode(words: string): boolean {
   const w = same(words).trim();
   if (!w) return true;
-  if (!seen.has(w)) seen.set(w, standsIn(code, w) || standsIn(sql, w));
+  if (!seen.has(w)) seen.set(w, heading(w) ? standsIn(code.cased, w) || standsIn(sql.cased, w) : standsIn(code.plain, w.toLowerCase()) || standsIn(sql.plain, w.toLowerCase()));
   return seen.get(w)!;
 }
 /** "3 cleared.", "Settings › Notifications", "Lineup {count}/{total}": the words around numbers, names and dots. */
@@ -63,6 +70,11 @@ const EXAMPLES = new Set<string>([
   'Moves from Set …', 'Remind from Jan 8', 'Reads charts, has own gear',
   "You're confirmed: {gig}", '{count} items need a look · check it before {gig}.', 'On Pro, paid by another admin.', 'Vote by Fri, Dec 11, 6 PM',
   'Stage plan.pptx is 8 MB. The limit is 5 MB.', 'Sent Nov 10 · not opened yet', 'Marked as signed Nov 20 · no signed copy yet',
+  'Enable Face ID?', 'Add songs to Set …', "Your answer is saved. Emma wasn't told yet.", 'D +2', '“Setlist updated · <gig>”', 'Offline · content from …', 'EVERY TUESDAY',
+  // ContractDocument puts the two together; AskDeputySheet has the word alone on its line.
+  'Viewed Nov 14 · not signed yet', 'SMS',
+  // The plus is the button's icon.
+  '+ Gig', '+ Rehearsal',
   // Two or more labels named together.
   'OVERVIEW / SETLIST / RIDER & STAGE / MONEY', 'title, venue, city, client',
   // Built from pieces, or written by the server, by an invitation page or by the site.

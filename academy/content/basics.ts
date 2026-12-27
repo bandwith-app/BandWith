@@ -558,7 +558,7 @@ const basics: AreaModule = {
             ["**{name} hasn't answered**", "Admins, for band events in the next 14 days", "**Open** opens the event"],
             ["Any other quote under **Your turn** in Quotes: a question, a change the client was not told about, a gig on another date or time, a quote that expired, a link turned off, a balance to ask for", "Admins, with the same words and the same button as in Quotes ([[quotes-overview]])", "Opens the quote"],
             ["**Sent, not opened yet**, **Opened, no answer yet**", "Admins, when a client has been quiet for 3 days", "**Remind** opens the quote"],
-            ["**To practice: …**", "Everyone with open rehearsal notes", "**Open** opens the song's page"],
+            ["**To practice**", "Everyone with open rehearsal notes", "**Open** opens the song's page"],
           ],
         },
         {
@@ -714,12 +714,12 @@ const basics: AreaModule = {
         { type: "p", text: "A notification from another band asks whether to switch band first ([[several-bands]])." },
         {
           type: "list",
-          title: "Money news gets a card of its own (admins)",
+          title: "An accepted quote gets a card of its own (admins)",
           items: [
-            "When a client accepts a quote, or another admin records a payment, admins see a lime card the next time they open the app: **QUOTE ACCEPTED** or **PAYMENT RECEIVED**, what happened (for example “Emma Parker accepted the quote”), the amount, the gig and the quote number.",
-            "Tap **Open the quote** (**Open finance** for a payment) to go straight there, or **Later** to close the card and leave the notification in the inbox.",
+            "When a client accepts a quote, admins see a lime card the next time they open the app: **QUOTE ACCEPTED**, what happened (for example “Emma Parker accepted the quote”), the amount, the gig and the quote number.",
+            "Tap **Open the quote** to go straight there, or **Later** to close the card and leave the notification in the inbox.",
             "Several at once share one card, **While you were away**: tap a line to open it. Beyond four, the card says how many more are in your inbox.",
-            "Each card shows once per person on each device, and not at all once you have read the notification in the inbox. Smaller news, such as the client opening the quote or sending a message, stays in the inbox only.",
+            "Each card shows once per person on each device, and not at all once you have read the notification in the inbox. Other news, such as the client opening the quote or sending a message, or another admin recording a payment, stays in the inbox only.",
           ],
         },
         {

@@ -1722,10 +1722,10 @@ const music: AreaText = {
           type: "list",
           title: "Zum Üben, und die nächste Probe",
           items: [
-            "Auf Start hat die Liste Du bist dran jeden Song mit offenen Notizen für dich oder die Band (**Zum Üben: …**), neueste Probe zuerst; sein Button öffnet die Seite des Songs. **Zum Üben** · **Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Geübt** tippst. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, stehen die Songs unter **Du bist dran** auf dem Schreibtisch.",
+            "Auf Start hat die Liste Du bist dran jeden Song mit offenen Notizen für dich oder die Band (**Zum Üben**), neueste Probe zuerst; sein Button öffnet die Seite des Songs. **Zum Üben** · **Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Geübt** tippst. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, stehen die Songs unter **Du bist dran** auf dem Schreibtisch.",
             "Tippe auf der Seite **Zum Üben** bei einem Song auf das durchgestrichene Auge (**Auf der Startseite ausblenden**). Er wartet unter **Ausgeblendet**; **Auf der Startseite zeigen** holt ihn zurück. Nur du siehst das, auf all deinen Geräten, und eine neue Notiz zum Song zeigt ihn wieder auf der Startseite.",
             "Die Seite des Songs zeigt **Aus den Proben** über dem Song, unter der Notiz der Band. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …** (dann steht dort **Gespeichert: …** und der Song zeigt den neuen Wert sofort), Mitglieder **Der Band vorschlagen**.",
-            "Die Seite der nächsten Probe zeigt **VOM LETZTEN MAL**: offene Notizen aus früheren Proben zu ihren Songs. Admins tippen **Erledigt**, wenn die Band es kann. In Live öffnet ein Abzeichen an jedem Song seine Notizen vom letzten Mal.",
+            "Auf der Seite der nächsten Probe stehen die offenen Notizen aus früheren Proben direkt unter ihrem Song. Admins tippen **Erledigt**, wenn die Band es kann, und die Notiz ist für alle geschlossen. In Live öffnet ein Abzeichen am Song dieselben Notizen, unter **Vom letzten Mal**.",
             "Wenn ein Admin eine Probe anlegt, bietet **Aus offenen Probennotizen** die Songs mit offenen Notizen an: ein Tipp pro Song fügt ihn hinzu. Eine neue Probenumfrage wählt sie schon vor; entferne die, die du nicht brauchst.",
             "Wenn eine Probe endet, bekommt jeder mit Songs zum Üben eine einzige Push-Mitteilung mit ihnen („Zum Üben: …“), in seiner Sprache; wer sie beendet hat, sieht stattdessen die Zusammenfassung. **Push-Mitteilungen** unter **Band** › **Mitteilungen** schaltet das aus.",
           ],
@@ -1779,7 +1779,7 @@ const music: AreaText = {
           type: "table",
           head: ["Status in der Setlist", "Bedeutung"],
           rows: [
-            ["**Live**", "Du leitest (**Die Band folgt dir**): über das Internet oder, ohne Internet, per Bluetooth (Apps für Handy und Tablet)."],
+            ["**Live**", "Du leitest: über das Internet oder, ohne Internet, per Bluetooth (Apps für Handy und Tablet)."],
             ["**Offline**", "Kein Internet und kein Bluetooth: Gerade erreicht nichts die Band."],
             ["**Speichern…**, **Gespeichert**, **Nicht gespeichert**", "Nach dem Ziehen: Die neue Reihenfolge wird kurz nach deiner letzten Bewegung gespeichert. **Gespeichert** erscheint kurz, dann kehrt der Status zurück."],
           ],
