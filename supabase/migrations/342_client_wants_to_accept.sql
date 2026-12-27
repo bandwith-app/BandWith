@@ -367,7 +367,7 @@ VALUES
   v_dep := least(v_dep, (SELECT round(e.kept_amount, 2) FROM public.events e WHERE e.id = v_gig)); -- 342: as an admin said$n$),
   ('public.bw_quote_link_view(text)',
    $w$    'deposit_paid_amount', CASE WHEN v_show_deposit THEN v_link.deposit_received_amount END,$w$,
-   $n$    'deposit_paid_amount', CASE WHEN v_show_deposit THEN least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2), CASE WHEN e.kept_amount IS NOT NULL THEN round(e.paid_amount - coalesce(e.paid_later_amount, 0), 2) END) FROM public.events e
+   $n$    'deposit_paid_amount', CASE WHEN v_show_deposit THEN least(v_link.deposit_received_amount, (SELECT least(round(e.kept_amount, 2), CASE WHEN e.kept_amount IS NOT NULL OR e.paid_later_amount IS NOT NULL THEN round(e.paid_amount - coalesce(e.paid_later_amount, 0), 2) END) FROM public.events e
       WHERE e.id = public.bw_quote_gig_id(v_link.quote_id) AND v_gig_status NOT IN ('cancelled', 'canceled'))) END, -- 342$n$)
 $l$;
 REVOKE ALL ON FUNCTION public.bw_342_lines() FROM PUBLIC, anon, authenticated;

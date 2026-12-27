@@ -400,6 +400,10 @@ const told = (Q, kind = 'gig_apart') => q(`SELECT user_id, type, title, body, da
   same([await page(), /marked paid meanwhile/.test(await send(500))], [800, true], 'marked paid, all of the $900 in: never more than the deposit recorded, and nothing more is asked');
   await gig('paid_later_amount = 400');
   same(await page(), 500, 'and with the $400 on record as what came after: the deposit was $500, as in Money');
+  await gig('kept_amount = NULL');
+  same(await page(), 500, 'the same with no answer left on the gig: the day after the rest came in, nothing is to be answered');
+  await gig('paid_later_amount = NULL');
+  same(await page(), 800, 'and with neither: the deposit as recorded');
   // The price $500, "the client paid $500", and then the gig is marked paid with no balance sent.
   await gig(`payment_status = 'partial', fee = 500`);
   await gig('kept_amount = 500');
