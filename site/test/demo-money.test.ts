@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  MUSICIANS, BAND_FEE, initialMoney, setClientPaid, pay, received, payoutOf, locked, due, dueTotal, paidCount, payoutsTotal, bandFund,
+  MUSICIANS, BAND_FEE, initialMoney, setClientPaid, pay, received, payoutOf, locked, due, dueTotal, paidCount, counted, payoutsTotal, bandFund,
   seesList, turnMeta, sentLine, receivedLine, type MoneyState, type Payout,
 } from '../src/ui/demos/money';
 import { makeTranslator } from '../src/i18n/translate';
@@ -37,7 +37,8 @@ describe('money demo: fees and payouts', () => {
   it('Mark as sent is Sent, and Received only when the musician taps Received', () => {
     let s = pay(open(), 'sara');
     expect(payoutOf(s, 'sara')).toBe('sent');
-    expect(paidCount(s)).toBe(0); // sent is not received: "MUSICIANS · 0 RECEIVED OF 5"
+    expect(paidCount(s)).toBe(0); // sent is not received
+    expect(counted(s)).toBe('MUSICIANS · 1 SENT · 0 RECEIVED OF 5');
     expect(dueTotal(s)).toBe(1500);
     expect(due(s).map((m) => m.id)).toEqual(['leo', 'nico', 'tom', 'lena']);
     expect(pay(s, 'sara')).toBe(s); // already sent
@@ -45,6 +46,7 @@ describe('money demo: fees and payouts', () => {
     s = received(s, 'sara');
     expect(payoutOf(s, 'sara')).toBe('paid');
     expect(paidCount(s)).toBe(1);
+    expect(counted(s)).toBe('MUSICIANS · 1 RECEIVED OF 5');
     expect(received(s, 'sara')).toBe(s);
   });
 

@@ -165,6 +165,11 @@ describe('the comparison is fair', () => {
       expect(a.good.length, a.name).toBeGreaterThan(40);
       expect(a.limit.length, a.name).toBeGreaterThan(30);
       if (!a.ours) expect(a.url, a.name).toMatch(/^https:\/\//);
+      // The page its price is on is linked too, unless its site shows none; and its own words, when we quote them.
+      if (!a.ours) expect(!!a.prices, a.name).toBe(!/doesn’t show the price/.test(a.price));
+      if (/says it(self)? so|says so itself|own site says/.test(a.limit)) expect(a.says, a.name).toMatch(/^https:/);
+      const links = [...doc.querySelectorAll(`#${a.name.toLowerCase().replace(/ /g, '-')} a`)].map((x) => x.getAttribute('href'));
+      for (const u of [a.prices, a.says]) if (u) expect(links, a.name).toContain(u);
     }
   });
   it('says when it was checked, and our price is the one on the pricing page', () => {

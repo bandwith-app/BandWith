@@ -79,7 +79,7 @@ export const page: ChannelPage = {
         label: 'Across the year',
         items: [
           { title: 'Member stats', line: 'Each musician’s year: gigs played and coming up, rehearsals, earnings and what’s not paid yet.' },
-          { title: 'Your currency', line: 'EUR, USD, GBP or CHF, with your country’s VAT rate. Each quote keeps the currency it was made in.' },
+          { title: 'Your currency', line: 'EUR, USD, GBP or CHF, with VAT or sales tax at your rate. Each quote keeps the currency it was made in.' },
         ],
       },
     ],

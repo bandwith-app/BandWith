@@ -2,8 +2,9 @@
  * Try a rehearsal poll: Sara's phone (the visitor, a member) and Leo's (the
  * admin who published it), built in HTML so every control works. Labels follow
  * the app (PollRow in the calendar, RehearsalPollVoteSheet) and the Academy articles
- * vote-in-a-rehearsal-poll and lock-in-a-poll-date. A locked-in date reaches the
- * band in the bell, with no push.
+ * vote-in-a-rehearsal-poll and lock-in-a-poll-date. A locked-in date reaches
+ * everyone on the rehearsal in the bell and as a push; who voted for it is already
+ * going, the others answer (rehearsalPolls.ts).
  */
 
 import { deviceOf } from '../../core/device';
@@ -58,7 +59,7 @@ const fresh = () => ({
   sheet: false, bell: false, details: false, opened: false,
   sara: [] as number[], saraNone: false, arrived: [] as string[],
   locking: -1, locked: -1, place: PLACE, unread: 1,
-  notes: [{ t: 'Vote on Rehearsal Times', b: `New availability poll: “${TITLE}”.`, ico: 'bell' }],
+  notes: [{ t: `Vote on “${TITLE}”`, b: 'New availability poll. Tap to select your available dates!', ico: 'bell' }],
 });
 
 export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolean) {
@@ -151,9 +152,11 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
   }
   function confirmed(admin: boolean) {
     const x = SLOTS[s.locked];
-    return `<article class="rpc rpc--ok${freshOnce.has('ok') ? ' is-fresh' : ''}"><p class="rpc__k"><span><i class="rpc__dot rpc__dot--blue"></i>Rehearsal · Confirmed</span>${admin ? '<em class="rtag rtag--lime">Going</em>' : ''}</p>` +
+    // Who voted for the date is on the rehearsal as going; the others answer on Home.
+    const going = admin || s.sara.includes(s.locked);
+    return `<article class="rpc rpc--ok${freshOnce.has('ok') ? ' is-fresh' : ''}"><p class="rpc__k"><span><i class="rpc__dot rpc__dot--blue"></i>Rehearsal · Confirmed</span>${going ? '<em class="rtag rtag--lime">Going</em>' : ''}</p>` +
       `<h3 class="rpc__t">${TITLE}</h3><p class="rpc__when">${ico('calendar')}${x.app} · 7:00 – 10:00 PM</p><p class="rpc__when">${ico('map-pin')}${s.place || 'Band Practice Space'}</p>` +
-      `<p class="rpc__s">${admin ? 'Created from the poll: the room cost and the songs came along. The poll is closed.' : 'Answer GOING or CAN’T on the rehearsal page.'}</p></article>`;
+      `<p class="rpc__s">${admin ? 'Created from the poll: the room cost and the songs came along. The poll is closed.' : going ? 'You voted for this date, so you’re already marked as going.' : 'You didn’t vote for this date: Home asks you, I’m in or I can’t.'}</p></article>`;
   }
   /** The poll in the calendar, as the app's PollRow: what it is, its name, the next step on the button. */
   function card(admin: boolean) {
@@ -183,7 +186,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
   function bellSheet() {
     return `<div class="rps__body"><p class="rps__k">${ico('bell')}Notifications</p><button type="button" class="rps__x" data-act="bell" data-k="bellx" aria-label="Close notifications">${ico('x')}</button>` +
       `<ul class="rpn">${s.notes.map((n, i) => `<li class="${i === 0 && s.notes.length > 1 ? 'is-new' : ''}"><span class="rpn__ico">${ico(n.ico)}</span><span><b>${n.t}</b><span>${n.b}</span></span></li>`).join('')}</ul>` +
-      `<p class="rpn__foot">${s.notes.length > 1 ? 'In the bell only: a locked-in date sends no push.' : ''}</p></div>`;
+      `<p class="rpn__foot">${s.notes.length > 1 ? 'It’s a push too: everyone on the rehearsal gets it.' : ''}</p></div>`;
   }
 
   function reveal(home: HTMLElement, sel: string) {
@@ -238,7 +241,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
     if (s.stage === 'leo') return s.locking >= 0
       ? 'Check the place, then Confirm rehearsal.'
       : `Now you hold Leo’s phone. Tap Lock in next to the Top pick${t.top.length > 1 ? ` (${tops} are tied: his call)` : ''}.`;
-    return 'Locked in. The band finds it in the bell: no push for this one.';
+    return 'Locked in. Everyone on the rehearsal gets a push, and it stays in the bell.';
   }
 
   function paintHold() {
@@ -327,7 +330,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
         if (root) demoComplete(root);
         later(reduce ? 0 : 900, () => {
           s.hold = 'sara'; s.bell = true; s.unread = 0;
-          say('Sara’s bell: Rehearsal Confirmed! · no push');
+          say('Sara’s phone: Rehearsal Confirmed! · a push, and in the bell');
           render();
           if (kb) bell.querySelector<HTMLElement>('.rps__x')?.focus({ preventScroll: true });
         });

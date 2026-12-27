@@ -32,7 +32,7 @@ export const PUSHES: Push[] = [
     alt: 'The gig page: Glenwood Manor, 14 Orchard Rd, Saturday, December 5, 8:30 PM, with the load-in, soundcheck and show times.',
   },
   {
-    kind: 'rehearsal', chip: 'Poll', title: 'Vote on rehearsal times', body: 'New availability poll: “Extra rehearsal next week”.',
+    kind: 'rehearsal', chip: 'Poll', title: 'Vote on “Extra rehearsal next week”', body: 'New availability poll. Tap to select your available dates!',
     shot: 'shot-poll-card', region: { y0: 0.13, y1: 0.44 }, where: 'CH 04 · The poll',
     alt: 'A rehearsal poll with three dates, three of five people answered.',
   },

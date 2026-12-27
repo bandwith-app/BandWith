@@ -35,7 +35,7 @@ const week = `<ol class="gw">${WEEK.map(([d, x]) => `<li><h3>${d}</h3><p>${x}</p
 
 const NOT: [string, string][] = [
   ['It doesn’t move your money', 'Clients pay you directly: bank transfer, your own Stripe link or cash. BandWith keeps the record and takes no cut.'],
-  ['It doesn’t run your stage rig', 'No MIDI and no lights. One device can play your backing tracks into the mixer. The click is something you see: you only hear one in the count-in, in headphones.'],
+  ['It doesn’t run your stage rig', 'No MIDI and no lights. One device can play your backing tracks into the mixer. The click is something you see: you only hear one in the count-in.'],
   ['It isn’t an e-signature service', 'The contract is a PDF with two signature lines. You mark it as signed once it is.'],
   ['It doesn’t find you gigs', 'It helps you answer fast and look sharp when someone asks. The asking is still up to them.'],
 ];
