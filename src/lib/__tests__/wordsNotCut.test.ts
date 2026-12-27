@@ -101,16 +101,33 @@ describe('words that are never cut', () => {
     // "SOUNDCHECK" whole, on a second line.
     expect(css).toMatch(/\.bw-large-text \[data-time-label\] \{[^}]*white-space: normal;[^}]*overflow: visible;/);
   });
-  it('no rule of ours asks every element of the page what is in it: a bare :has costs a whole layout at each change (528 songs: 140 to 200 ms)', async () => {
-    const { readFileSync, readdirSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string; readdirSync: (p: string) => string[] };
+  it('no rule of ours makes a change anywhere a new look at the whole page (528 songs, a slow phone: half a second each)', async () => {
+    const { readFileSync, readdirSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string; readdirSync: (p: string, how?: { recursive: true }) => string[] };
     const files = readdirSync('src/styles').filter((f) => f.endsWith('.css'));
     expect(files).toContain('large-text.css');
     for (const f of files) {
       const css = readFileSync(`src/styles/${f}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
       const selectors = [...css.matchAll(/([^{};]+)\{/g)].map((m) => m[1].trim()).filter((s) => !s.startsWith('@'));
       // ":has(" with nothing before it: at the start, after a space, > + ~ or a comma (inside :not( and :is( it belongs to what is before them).
-      expect(selectors.filter((s) => /(^|[\s>+~,*]):has\(/.test(s)), f).toEqual([]);
+      // Among the parts of one thing, about what comes after it, it is cheap: "> :has(~ .x)".
+      expect(selectors.filter((s) => /(^|[\s>+~,*]):has\(/.test(s.replace(/> :has\(~/g, ''))), f).toEqual([]);
+      // And what the rule dresses has a name: after a ":has(" that is not its own, "> *", "> :first-child" or "> svg" is everything in the page.
+      const nameless = (one: string) => {
+        let flat = one;
+        for (let was = ''; was !== flat; ) [was, flat] = [flat, flat.replace(/(:has)?\([^()]*\)/g, (m, has: string) => (has ? '{has}' : /^\([^)]*[.[]/.test(m) ? '{named}' : ''))];
+        // "+ *" is one element, the next one.
+        if (/\+\s*\S+$/.test(flat)) return false;
+        const parts = flat.split(/\s*[>+~]\s*|\s+/).filter(Boolean);
+        const last = parts[parts.length - 1] ?? '';
+        return parts.slice(0, -1).some((x) => x.includes('{has}')) && !/[.#[]|(?<!:not)\{named\}/.test(last);
+      };
+      const ones = selectors.flatMap((s) => s.split(/,(?![^(]*\))/)).map((s) => s.trim());
+      expect(ones.filter(nameless), f).toEqual([]);
     }
+    // Tailwind's own way to the same rule.
+    const app = readdirSync('src/app', { recursive: true }).filter((f) => f.endsWith('.tsx') && !f.includes('__tests__'));
+    expect(app.length).toBeGreaterThan(300);
+    expect(app.filter((f) => /\b(group|peer)-has-/.test(readFileSync(`src/app/${f}`, 'utf8')))).toEqual([]);
   });
   it('normal text: the stage manager’s three views fit a 360 px phone, their words as large as everywhere', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
@@ -144,7 +161,7 @@ describe('words that are never cut', () => {
     // A round button is as tall as its words.
     expect(css).toMatch(/\.rounded-full:where\(\.h-7, \.h-8, \.h-9, \.h-10, \.h-11, \.h-12\)[^{]*\{\s*height: auto;/);
     // The stage manager's Play at 320: words before the triangle.
-    expect(css).toMatch(/button:has\(> span > \[data-play-words\]\) > svg \{\s*display: none;/);
+    expect(css).toMatch(/button > svg:has\(\+ span > \[data-play-words\]\) \{\s*display: none;/);
     // Buttons and words at the end of a row that wraps: never wider than the row ("$300 after the gig", "No fee set").
     expect(css).toMatch(/:is\(\[data-wrap-row\], \.flex-wrap\) > \.shrink-0 \{\s*max-width: 100%;/);
     // Open Duo's Home: the times by their length, on one line ("6:30 / PM"), so who is in stays above the fold.

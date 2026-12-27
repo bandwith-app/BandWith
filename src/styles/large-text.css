@@ -261,7 +261,7 @@
     justify-content: flex-end;
     gap: 8px;
   }
-  .bw-large-text [data-tab-head]:has([data-tab-actions]) > :first-child {
+  .bw-large-text [data-tab-head] > :first-child:has(~ [data-tab-actions]) {
     flex: 1 1 min-content;
     padding-right: 0;
   }
@@ -573,7 +573,9 @@
   .bw-large-text .flex:not(.flex-col, .overflow-x-auto):has(> :is(button[data-variant], button[data-chip])) {
     flex-wrap: wrap;
   }
-  .bw-large-text .flex:not(.flex-col):has(> button[data-variant]) > .flex-1 {
+  .bw-large-text .flex:not(.flex-col) > .flex-1:has(~ button[data-variant]),
+  .bw-large-text .flex:not(.flex-col) > button[data-variant] ~ .flex-1,
+  .bw-large-text .flex:not(.flex-col) > button[data-variant].flex-1 {
     flex-basis: min(100%, 14rem);
   }
   /* A song's last row measures itself (SongMainRow): it is on two lines only when it says so, or a phone
@@ -802,7 +804,7 @@
     .bw-large-text .grid:has(> button[data-variant] ~ button[data-variant]) {
       grid-template-columns: minmax(0, 1fr);
     }
-    .bw-large-text .grid:has(> button[data-variant] ~ button[data-variant]) > * {
+    .bw-large-text .grid:has(> button[data-variant] ~ button[data-variant]) > :is(.col-span-2, .col-span-3, .col-span-full) {
       grid-column: auto;
     }
     .bw-large-text [data-wizard-type] .truncate {
@@ -899,7 +901,7 @@
   }
   /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */
   @media (max-width: 359px) {
-    .bw-large-text button:has(> span > [data-play-words]) > svg {
+    .bw-large-text button > svg:has(+ span > [data-play-words]) {
       display: none;
     }
   }

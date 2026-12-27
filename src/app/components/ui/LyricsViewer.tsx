@@ -540,7 +540,7 @@ export const LyricsViewer: React.FC = () => {
                 adds no box. */}
             <div className="bw-reader-controls contents">
               <div
-                className={cn('shrink-0 px-4 flex items-center gap-3 bw-status-clear transition-[padding] duration-200', collapsed ? 'pb-1.5' : 'pb-3')}
+                className={cn('bw-reader-head shrink-0 px-4 flex items-center gap-3 bw-status-clear transition-[padding] duration-200', collapsed ? 'pb-1.5' : 'pb-3')}
                 style={{ paddingTop: collapsed ? 'calc(var(--safe-top) + 4px)' : 'calc(var(--safe-top) + 8px)' }}
                 data-testid="reader-header"
                 data-collapsed={collapsed ? '' : undefined}
@@ -548,7 +548,7 @@ export const LyricsViewer: React.FC = () => {
                 {/* Folded: the title is the way back to every control. */}
                 <button
                   type="button"
-                  className="flex-1 min-w-0 flex flex-col text-left cursor-default disabled:cursor-default"
+                  className="bw-reader-title flex-1 min-w-0 flex flex-col text-left cursor-default disabled:cursor-default"
                   onClick={() => collapsed && showControls()}
                   disabled={!collapsed}
                   aria-label={collapsed ? tr('Show controls · {title}', { title: doc.title }) : undefined}
