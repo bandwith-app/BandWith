@@ -125,7 +125,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Das Blatt hat **Deinen Tarif ansehen** und **Nicht jetzt**, und **Pro … Tage kostenlos testen**, wenn die Band Pro testen kann." },
+          { role: "admin", text: "Das Blatt hat **Deinen Tarif ansehen** und **Nicht jetzt**, und **Pro testen**, wenn die Band Pro testen kann." },
           { role: "member", text: "Das Blatt nennt den Admin, zum Beispiel „Alex Kim, der Admin, kümmert sich um den Tarif.“, mit einem Button, um ihm zu schreiben, und **OK**." },
         ],
       },
@@ -148,7 +148,7 @@ export const plansTexts: AreaText['articles'] = [
           "Tippe unter **Pro … Tage kostenlos testen** auf **Pro testen**. Die Band ist sofort auf Pro.",
         ],
       },
-      { type: "p", text: "Auch ein Blatt zu einer Grenze bietet die Testphase an: Tippe dort auf **Pro … Tage kostenlos testen**." },
+      { type: "p", text: "Auch ein Blatt zu einer Grenze bietet die Testphase an: Tippe dort auf **Pro testen**." },
       {
         type: "list",
         items: [

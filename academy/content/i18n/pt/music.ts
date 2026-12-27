@@ -819,7 +819,7 @@ const music: AreaText = {
             "Em **Letra e acordes**, toque em **Importar**. Em **Detalhes** o botão é **Importar os acordes**, e em **Grade**, se ainda não há grade, **Importar uma grade**.",
             "**Escolher um arquivo**: MusicXML, ChordPro, texto, um PDF ou uma foto. Ou cole os acordes sobre a letra, ou um link do iReal Pro, e toque em **Ler**.",
             "**O que tem dentro** lista o que foi encontrado, cada item com o seu botão: a letra e os acordes, a grade, a partitura, a gravação. Cada um diz se substitui o que a música já tem ou se mantém.",
-            "Toque em **Adicionar à música** e depois em **Salvar**.",
+            "Toque em **Adicionar** e depois em **Salvar**.",
           ],
         },
         {
@@ -857,7 +857,7 @@ const music: AreaText = {
           items: [
             "No editor da música, abra **Importar os acordes** em **Detalhes** e depois **Procure no fórum do iReal Pro**.",
             "Confira o título e toque em **Buscar no fórum do iReal Pro**. O fórum abre nessa busca: toque em uma música e os acordes chegam na hora.",
-            "Confira **O que tem dentro**, toque em **Adicionar à música** e depois em **Salvar**.",
+            "Confira **O que tem dentro**, toque em **Adicionar** e depois em **Salvar**.",
           ],
         },
         {
@@ -901,7 +901,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Para uma música nova, adicione a música primeiro. Depois, no editor dela, toque em **Importar os acordes** em **Detalhes**: o arquivo está lá, com o nome dele e **Aberto com o BandWith**. Toque nele, veja **O que tem dentro**, toque em **Adicionar à música** e depois em **Salvar**.",
+            "Para uma música nova, adicione a música primeiro. Depois, no editor dela, toque em **Importar os acordes** em **Detalhes**: o arquivo está lá, com o nome dele e **Aberto com o BandWith**. Toque nele, veja **O que tem dentro**, toque em **Adicionar** e depois em **Salvar**.",
             "Toque em **Descartar o arquivo** se não quiser usá-lo.",
             "Uma partitura com letra mas sem acordes não gera grade; para usar a letra, importe o arquivo em **Letra e acordes** (veja [[import-chords-and-lyrics]]).",
             "Se as suas músicas não carregarem, a janela diz “Não foi possível carregar suas músicas” com **Tentar de novo**. Ela nunca diz que o repertório está vazio quando só não conseguiu lê-lo.",
@@ -1165,7 +1165,7 @@ const music: AreaText = {
           items: [
             "No Repertório, em **Músicas**, toque em **Sugerir uma música**.",
             "Digite o **Título da música \\*** (o único campo obrigatório) e o **Artista original**. Para a banda ouvir, cole um link em **Link (YouTube, Spotify ou uma gravação)**.",
-            "Toque em **Sugerir uma música**. A janela fecha e a página da música abre.",
+            "Toque em **Sugerir**. A janela fecha e a página da música abre.",
           ],
         },
         {
@@ -1290,7 +1290,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "O membro recebe um push com o resultado e o seu motivo.",
-            "Se a música mudou depois da sugestão, a tela avisa que você está comparando com a versão atual. Se alguém salvou a música depois que você abriu a sugestão, ao aceitar uma mudança na letra ou nos acordes nada é aceito: **A música mudou nesse meio-tempo** mostra as duas versões. Toque em **Manter a música como está** (a sugestão continua esperando) ou em **Usar a sugestão** (**Usar a sua versão** se você estava aceitando com alterações).",
+            "Se a música mudou depois da sugestão, a tela avisa que você está comparando com a versão atual. Se alguém salvou a música depois que você abriu a sugestão, ao aceitar uma mudança na letra ou nos acordes nada é aceito: **A música mudou nesse meio-tempo** mostra as duas versões. Toque em **Manter** (a sugestão continua esperando) ou em **Usar a sugestão** (**Usar a sua versão** se você estava aceitando com alterações).",
             "Uma nota para a banda é adicionada às notas da música. Um novo tom, andamento ou duração mostra os valores, com **Aplicar em Informações da música** e **Recusar**: **Aplicar em Informações da música** abre **Informações da música** com os novos valores, e salvar ali aceita a sugestão. Nada é adicionado às notas.",
             "Uma sugestão que inclui uma grade de acordes também substitui a grade da música.",
             "As sugestões revisadas ficam em **Revisadas**. Uma lista longa mostra primeiro as mais recentes: toque em **Carregar sugestões anteriores** no fim para ver o resto.",
@@ -1323,11 +1323,11 @@ const music: AreaText = {
             "No Repertório, toque em **Setlists** e depois em **Nova setlist**. Sem nenhuma setlist ainda, você também pode tocar em **Criar 1ª setlist**.",
             "Digite um **Nome da setlist \\***, por exemplo Noite de jazz 1º set, e toque em **Criar setlist**.",
             "A nova setlist abre, com a escolha de músicas por cima.",
-            "Busque, ou toque num chip de gênero para filtrar, marque as músicas e toque em **Adicionar … músicas**. Para adicionar mais depois, abra a setlist, toque em **Editar** e depois em **Adicionar músicas**.",
+            "Busque, ou toque num chip de gênero para filtrar, marque as músicas e toque em **Adicionar**. Para adicionar mais depois, abra a setlist, toque em **Editar** e depois em **Adicionar músicas**.",
             "Para um segundo set, toque em **Novo set**: o Set 2 é criado e **Adicionar músicas** abre para ele. A partir daí cada set tem o seu próprio **Adicionar músicas ao Set …** embaixo das músicas dele.",
             "Para mover uma música, toque e segure e arraste-a dentro do set dela. Para passá-la a outro set, toque em :move: na linha dela e escolha o set. Toque no X de uma linha para removê-la.",
             "Mude o **Nome da setlist** no alto se quiser.",
-            "Toque em **Salvar setlist**: o botão fica apagado até algo mudar. Depois a setlist abre na própria página, com **Tocar**.",
+            "Toque em **Salvar**: o botão fica apagado até algo mudar. Depois a setlist abre na própria página, com **Tocar**.",
           ],
         },
         {
@@ -1446,7 +1446,7 @@ const music: AreaText = {
             "Crie um show (veja [[create-a-gig]]). Para um show que você já tem, abra-o e use a seção **SETLIST** dele, que funciona do mesmo jeito.",
             "Em um show novo, toque em **Setlist** em **Adicione só se precisar**.",
             "Para começar de uma setlist salva, toque em **Começar de uma setlist salva** e escolha uma. Quando já há músicas, o mesmo botão vira **Substituir por uma setlist salva**.",
-            "Para adicionar músicas, toque em **Adicionar músicas**, marque-as e toque em **Adicionar … músicas**. Uma música que ainda não está na biblioteca: digite o título e toque em **Adicionar “…” como nova música**.",
+            "Para adicionar músicas, toque em **Adicionar músicas**, marque-as e toque em **Adicionar**. Uma música que ainda não está na biblioteca: digite o título e toque em **Adicionar “…” como nova música**.",
             "Para mais um set, toque em **Novo set**: **Adicionar músicas** abre para ele. Cada set tem o seu próprio **Adicionar músicas ao Set …**; o botão ••• dele o move ou o remove.",
             "Salve o show.",
           ],
@@ -1478,7 +1478,7 @@ const music: AreaText = {
             "Toque em **EDITAR** ao lado de **SETLIST**. A setlist abre num painel.",
             "Para mover uma música dentro do set dela, toque e segure e arraste-a. Com teclado, foque na alça e use as setas para cima e para baixo. Para passá-la a outro set, toque em :move: na linha dela e escolha o set.",
             "Para remover uma música, toque no X dela (**Remover música**).",
-            "Para adicionar músicas, toque em **Adicionar músicas** embaixo do set (**Adicionar músicas ao Set …** quando há vários). Marque as músicas e toque em **Adicionar … músicas**. As que já estão nesse set mostram **No set**; as de outro set mostram **No Set …** e vêm para cá quando marcadas.",
+            "Para adicionar músicas, toque em **Adicionar músicas** embaixo do set (**Adicionar músicas ao Set …** quando há vários). Marque as músicas e toque em **Adicionar**. As que já estão nesse set mostram **No set**; as de outro set mostram **No Set …** e vêm para cá quando marcadas.",
             "Para mais um set, toque em **Novo set** embaixo do último. O botão ••• de um set tem **Mover set para cima**, **Mover set para baixo** e **Remover set**.",
             "Toque em **Salvar** na barra **Alterações não salvas**, ou em **Cancelar** para descartar as alterações.",
           ],
@@ -1634,7 +1634,7 @@ const music: AreaText = {
           type: "steps",
           title: "Abrir o Live",
           items: [
-            "Abra um show da banda que está por vir e toque em **Live** no alto à direita. No dia do show é o botão grande de baixo, **Abrir o Live**.",
+            "Abra um show da banda que está por vir e toque em **Live** no alto à direita. No dia do show é o botão grande de baixo, **Live**.",
             "Ou, na tela Início, no dia do show, toque em **Live** no cartão **A seguir**.",
             "Um ensaio da banda que está por vir abre no Live do mesmo jeito.",
             "Para sair, toque no X (**Sair do Live**) no alto à direita, ou em **Sair do Live** em **Opções**.",
@@ -2097,7 +2097,7 @@ const music: AreaText = {
             "**Tocar em sincronia** funciona como **Play** no Live: a banda recebe a contagem, depois o áudio e todas as telas começam juntos no compasso 1, com os acordes e a linha cantada acesos no tempo. O botão grande vira **Parar** e para a música para a banda toda; no ensaio ele diz **Pausar**, depois **Retomar** e **Do início**, como no Live. Uma música sem BPM não pode ter contagem: o áudio dela toca sozinho.",
             "Uma música sem áudio, ou que não dá para tocar aqui, avisa no player, e **Tocar** vira **Tocar a próxima** com a primeira música que dá para tocar. Enquanto isso, a banda toca ao vivo.",
             "Para uma música que não está na setlist, toque em + (**Tocar uma música fora da setlist**) e escolha no repertório. Ela entra na setlist logo depois da música atual, para todos.",
-            "Para passar a cabine, o outro admin toca em **Cabine: áudio daqui** no próprio aparelho e depois em **Assumir**: o seu áudio para. **Desativar** encerra a cabine no seu aparelho. Enquanto uma música toca, é preciso segurar **Desativar** (**Segure para desativar**), como **Parar**. Sair do Live enquanto o áudio toca (**Sair do Live**, Voltar ou outra aba) pergunta antes **Parar o áudio da banda?**: **Ficar no Live** deixa tocando, **Parar e sair** para.",
+            "Para passar a cabine, o outro admin toca em **Cabine: áudio daqui** no próprio aparelho e depois em **Assumir**: o seu áudio para. **Desativar** encerra a cabine no seu aparelho. Enquanto uma música toca, é preciso segurar **Desativar** (**Segure para desativar**), como **Parar**. Sair do Live enquanto o áudio toca (**Sair do Live**, Voltar ou outra aba) pergunta antes **Parar o áudio da banda?**: **Ficar** deixa tocando, **Parar e sair** para.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "A tela cheia da cabine: a setlist à esquerda, Paper Boats preparada à direita, e Tocar em sincronia." },
@@ -2231,7 +2231,7 @@ const music: AreaText = {
           items: [
             "Cerca de uma semana antes do show, você recebe um push, por exemplo “A setlist de sábado, pronta sem sinal · Baixe letras, acordes e estruturas para The Loft, Brooklyn (11 músicas). Toque para ver o que inclui.”",
             "Toque nele. O show abre com uma janela: **Tenha a setlist com você, mesmo sem sinal.** Ela diz o que é guardado, onde e mais ou menos quanto espaço ocupa.",
-            "Toque em **Baixar e deixar automático**. Esta setlist e as próximas são baixadas sozinhas, sem mais perguntas.",
+            "Toque em **Baixar**, abaixo de **A partir de agora, baixa sozinha**. Esta setlist e as próximas são baixadas sozinhas, sem mais perguntas.",
             "Ou toque em **Só este show** (num ensaio, **Só este ensaio**) para guardar só esta.",
             "Ou toque em **Agora não**. Você recebe a pergunta mais uma vez, na véspera.",
           ],
@@ -2249,7 +2249,7 @@ const music: AreaText = {
           type: "list",
           title: "No palco sem sinal",
           items: [
-            "Abra o show ou o ensaio como sempre e toque em **Abrir o Live**, ou em **Live** no Início, no dia do evento. Ele abre a partir da cópia no seu dispositivo.",
+            "Abra o show ou o ensaio como sempre e toque em **Live** na página dele, ou no Início no dia do evento. Ele abre a partir da cópia no seu dispositivo.",
             "Uma etiqueta no alto diz **Offline · conteúdo de …**, com a hora em que a cópia foi salva.",
             "Nos apps de celular e tablet, um show que você nunca abriu também funciona: o Live o monta com as músicas da banda guardadas no aparelho, com letras e cifras. Suas notas e arquivos não estão nessa cópia.",
             "As mudanças de música do líder continuam chegando por Bluetooth: veja [[stage-bluetooth-sync]].",
@@ -2281,7 +2281,7 @@ const music: AreaText = {
           type: "devices",
           rows: [{ devices: ["web"], text: "Na web, o app também abre sem sinal, num computador onde você já o usou. Nada é baixado sozinho, mas um show que você abriu com internet fica guardado, e o Live abre dessa cópia. Uma partitura com mais de 5 MB espera você tocar em **Baixar para offline** na página do show. Os seus arquivos, a sincronização por Bluetooth e o download automático só existem nos apps de celular e tablet: use esses no palco." }],
         },
-        { type: "shot", id: "live-pack-consent", caption: "A pergunta na primeira vez: Baixar e deixar automático, Só este show ou Agora não." },
+        { type: "shot", id: "live-pack-consent", caption: "A pergunta na primeira vez: Baixar, Só este show ou Agora não." },
         { type: "shot", id: "live-offline-ready", caption: "Embaixo da setlist: Pronto offline e, para os admins, quantos membros estão prontos." },
       ],
     },
@@ -2301,7 +2301,7 @@ const music: AreaText = {
             "Ligue o **Download automático** para receber sozinho todas as setlists dos seus próximos 7 dias, com os arquivos. Desligue para receber a pergunta a cada show.",
             "Ative **Só com Wi-Fi** se o que é baixado sozinho deve esperar o Wi-Fi: as setlists com seus arquivos, as gravações, as músicas e os arquivos e gravações que chegam ao abrir um show. Dados móveis, um ponto de acesso pessoal e um Wi-Fi que o aparelho marca como limitado não contam como Wi-Fi. Abrir um show com dados móveis ainda salva a letra, os acordes e as notas (poucos KB). O que você pede na mão sempre chega. No navegador nenhum arquivo é baixado com antecedência; quando ele não sabe dizer se você está no Wi-Fi, **Baixar o que falta** pergunta antes.",
             "Para liberar o espaço, toque em **Apagar tudo** e de novo em **Apagar tudo** para confirmar. As setlists voltam quando você abre o show com sinal. **Gravações** mostra o áudio das músicas salvo neste dispositivo; **Apagar gravações** remove só daqui.",
-            "**Seus próximos 7 dias** lista os shows e ensaios que vêm aí, cada um com o que está neste aparelho: por exemplo **Pronto sem sinal**, **Músicas ainda não baixadas** ou **Ainda sem setlist**. Toque em **Baixar o que falta** para pegar o resto: o tamanho aproximado fica embaixo do botão. Com **Só com Wi-Fi** ativado e sem um Wi-Fi certo, pergunta antes: **Baixar agora** ou **Esperar o Wi-Fi**.",
+            "**Seus próximos 7 dias** lista os shows e ensaios que vêm aí, cada um com o que está neste aparelho: por exemplo **Pronto sem sinal**, **Músicas ainda não baixadas** ou **Ainda sem setlist**. Toque em **Baixar o que falta** para pegar o resto: o tamanho aproximado fica embaixo do botão. Com **Só com Wi-Fi** ativado e sem um Wi-Fi certo, pergunta antes: **Baixar agora** ou **Esperar**.",
           ],
         },
         {
@@ -2370,7 +2370,7 @@ const music: AreaText = {
             "Uma **Nota para a banda** e sugestões de alteração numa música.",
             "Notas e marcas de ensaio.",
             "A nova ordem da setlist feita pelo líder no Live.",
-            "Músicas e setlists novas criadas no Repertório, e as alterações nas setlists: cada uma mostra **Aguardando envio** na lista até chegar à banda. Arquivos precisam de conexão: **Adicionar sem o arquivo** adiciona a música agora e o arquivo depois. Sem sinal, o app não consegue verificar se uma música já está na sua biblioteca, e avisa.",
+            "Músicas e setlists novas criadas no Repertório, e as alterações nas setlists: cada uma mostra **Aguardando envio** na lista até chegar à banda. Arquivos precisam de conexão: **Adicionar música**, abaixo de **Sem o arquivo**, adiciona a música agora e o arquivo depois. Sem sinal, o app não consegue verificar se uma música já está na sua biblioteca, e avisa.",
             "Mudanças numa música (no editor, nas cifras) e mudanças de setlist feitas na página de um show.",
             "Votos em datas de ensaio, uma despesa nova de um show, cancelar ou excluir um show e mudanças no mapa de palco e nos canais: veja [[offline-mode]].",
           ],
@@ -2423,7 +2423,7 @@ const music: AreaText = {
             { devices: ["phone", "phoneLand", "duoClosed"], text: "Uma coluna: a faixa no alto, a música, e **Anterior**, o botão do meio e **Próximo** embaixo. Numa tela estreita, **Anterior** e **Próximo** são só setas. Toque na faixa para ver a setlist e o roteiro." },
             { devices: ["tablet", "web", "duoBook"], text: "Numa tela larga na horizontal e num dispositivo de duas telas aberto como livro, o Live ocupa a tela inteira. Uma coluna ao lado da música traz o local, **Setlist** com todas as músicas (a atual destacada), o acorde a tocar agora e o próximo em tamanho grande, o ponto em que a banda está e um mapa das seções da música. Toque numa música da coluna para ir até ela. **Opções** passa para o fim da fileira de baixo." },
             { devices: ["tablet"], text: "Na vertical, um deck acima da música traz um ponto para cada música da setlist, o acorde de agora e o próximo em tamanho grande, o ponto em que a banda está, as seções pelo nome e a entrada da próxima música. A letra fica em duas colunas quando a tela é larga o bastante." },
-            { devices: ["duoClosed"], text: "**Abrir o Live** fica na barra lateral; no dia do show, é a ação principal dela. O próprio Live esconde a barra." },
+            { devices: ["duoClosed"], text: "**Abrir o Live** fica na barra lateral; no dia do show, é **Live**, o botão grande embaixo. O próprio Live esconde a barra." },
             { devices: ["duoLaptop"], text: "Retorno de chão: apoie o dispositivo no chão do palco como um monitor. A música fica na metade em pé. A metade deitada traz o acorde de agora e o próximo, o ponto em que a banda está, o mapa das seções, a entrada da próxima música e os botões. As setas e Page Up/Down também avançam, então pedais Bluetooth de virar página funcionam." },
             { devices: ["web"], text: "A sincronização ao vivo pela internet e a luz do tempo funcionam. Sem sincronização por Bluetooth, e nada é baixado sozinho: um show que você abriu com internet ainda abre no Live a partir da cópia dele. Uma partitura com mais de 5 MB espera você tocar em **Baixar para offline** na página do show. **Tela cheia** também esconde as barras do próprio navegador, onde o navegador permite." },
           ],
@@ -2468,7 +2468,7 @@ const music: AreaText = {
     },
     {
       q: "O meu celular baixa as setlists sem perguntar?",
-      a: "Não. Na primeira vez, uma janela pergunta. Escolha Baixar e deixar automático e as próximas setlists são baixadas sozinhas. Você pode mudar isso quando quiser em Banda › Configurações › Offline e ao vivo.",
+      a: "Não. Na primeira vez, uma janela pergunta. Escolha Baixar e as próximas setlists são baixadas sozinhas. Você pode mudar isso quando quiser em Banda › Configurações › Offline e ao vivo.",
     },
     {
       q: "As setlists no meu celular incluem cachês ou contratos?",

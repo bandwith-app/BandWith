@@ -55,7 +55,7 @@ const people: AreaText = {
             { devices: ["android"], text: "Le geste Retour ferme d’abord la page d’une personne, puis Membres." },
           ],
         },
-        { type: "note", tone: "tip", text: "Un groupe vide affiche **Pas encore de membres** et, pour les admins, **Inviter un premier membre**." },
+        { type: "note", tone: "tip", text: "Un groupe vide affiche **Pas encore de membres** et, pour les admins, **Inviter un membre**." },
       ],
     },
     {
@@ -128,7 +128,7 @@ const people: AreaText = {
           title: "Tu es nouveau sur BandWith",
           items: [
             "Ouvre le lien d’invitation reçu par message ou par e-mail. Ou, sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**.",
-            "Vérifie la carte du groupe et touche **Accepter et continuer** (ou **Refuser l’invitation**).",
+            "Vérifie la carte du groupe et touche **Accepter** (ou **Refuser l’invitation**).",
             "Crée ton compte ou connecte-toi avec l’adresse e-mail à laquelle l’invitation a été envoyée. Tu es dans le groupe dès que le compte est prêt.",
           ],
         },
@@ -324,7 +324,7 @@ const people: AreaText = {
             "Sous **Le groupe**, touche **Infos du groupe**.",
             "Sous **Logo du groupe**, touche **Importer** (ou **Changer**) et choisis une image. Touche la corbeille (**Retirer le logo**) pour l’enlever.",
             "Change le **Nom du groupe**, la **Ville d’attache** (choisis l’un des **Lieux suggérés** pour que les frais de déplacement puissent utiliser sa position) et la **Bio / slogan du groupe (facultatif)**.",
-            "Touche **Enregistrer les modifications**. Si tu reviens en arrière sans avoir enregistré, **Enregistrer les modifications ?** demande d’abord.",
+            "Touche **Enregistrer**. Si tu reviens en arrière sans avoir enregistré, **Enregistrer les modifications ?** demande d’abord.",
           ],
         },
         { type: "p", text: "Le logo s’affiche sur la carte du groupe, dans le sélecteur de groupe et sur les PDF de devis. La ville d’attache devient aussi le point de départ des frais de déplacement dans tes tarifs. Si un autre admin change les mêmes infos pendant que tu les modifies, le formulaire te le dit." },
@@ -712,7 +712,7 @@ const people: AreaText = {
             "Sur **Matériel**, touche **Ajouter du matériel** (admins) ou **Ajouter mon matériel** (membres).",
             "Sous **Qu’est-ce que c’est ?**, écris le nom et appuie sur Entrée, ou touche **Ajouter**. Le champ est aussitôt prêt pour l’élément suivant.",
             "Plusieurs ? Écris combien après le nom, par exemple « Shure SM58 x4 ». Une ligne sous le champ dit comment c’est lu, et **Garder tel quel** le remet comme avant.",
-            "Tu as déjà une liste ? Colle-la, un élément par ligne. Vérifie les lignes, retire ce que tu ne veux pas, puis touche **Ajouter {count} éléments**.",
+            "Tu as déjà une liste ? Colle-la, un élément par ligne. Vérifie les lignes, retire ce que tu ne veux pas, puis touche **Ajouter**.",
             "**Détails** est déjà rempli : à qui c’est, la catégorie tirée du nom, combien il y en a. Ouvre-le pour les changer, ou pour ajouter **Statut**, **Emplacement / qui l’a**, **Numéro de série**, **Date d’achat**, **Prix d’achat** et **Notes**. Les admins y choisissent aussi **Le groupe** ou **Moi (perso)**. Les éléments des membres sont toujours à eux.",
             "Aucune catégorie ne convient ? Dans **Détails**, touche **Perso** et saisis un **Nom de la catégorie** (40 caractères max.). Elle apparaît ensuite comme puce pour tout le groupe.",
             "Ce que tu as ajouté s’affiche sous le champ, chacun avec **Annuler**. Touche **OK** quand tu as fini.",
@@ -723,7 +723,7 @@ const people: AreaText = {
           type: "steps",
           title: "Modifier ou supprimer",
           items: [
-            "Touche l’élément (**Modifier {name}**), change-le et touche **Enregistrer les modifications**.",
+            "Touche l’élément (**Modifier {name}**), change-le et touche **Enregistrer**.",
             "Pour supprimer, touche **Supprimer l’élément** dans la feuille, ou **…** sur la ligne de l’élément, puis **Supprimer l’élément**.",
           ],
         },
@@ -786,7 +786,7 @@ const people: AreaText = {
           title: "Modifier ou supprimer",
           items: [
             "Touche le kit pour l’ouvrir, puis **Modifier**.",
-            "Change le nom, les notes ou les éléments et touche **Enregistrer les modifications**.",
+            "Change le nom, les notes ou les éléments et touche **Enregistrer**.",
             "Pour supprimer, touche **Supprimer le kit**. Si des concerts à venir utilisent le kit, **Supprimer {name} ?** les liste d’abord avec leurs dates : touche **Supprimer**, ou **Garder** pour le conserver. Le kit quitte alors la liste, avec **Annuler** pendant 10 secondes. Les éléments restent dans le stock.",
           ],
         },
@@ -797,7 +797,7 @@ const people: AreaText = {
             "Compteurs : **Articles**, **Étuis** et **Prêt**.",
             "**Prochain concert avec ce kit**, et un avertissement quand des éléments sont en réparation ou manquants.",
             "La liste des éléments avec leur statut.",
-            "**Utiliser pour un concert** ([[kit-for-a-gig]]).",
+            "**Choisir un concert** ([[kit-for-a-gig]]).",
           ],
         },
         {
@@ -832,7 +832,7 @@ const people: AreaText = {
           type: "steps",
           title: "Depuis le kit",
           items: [
-            "Ouvre le kit et touche **Utiliser pour un concert**.",
+            "Ouvre le kit et touche **Choisir un concert**.",
             "Touche **Ajouter le kit** à côté de chaque concert à venir. Touche **OK**.",
           ],
         },

@@ -218,7 +218,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**¿Vienes?** en la barra de abajo, hasta que respondas; luego **Tu respuesta**, con **Cambiar** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, arriba a la derecha: las canciones con letra, acordes y la luz del pulso, con el admin al mando ([[stage-mode]]). El día del ensayo, **Abrir Live** es el botón grande de abajo; si aún no hay canciones, el admin ve ahí **Elegir canciones**.",
+            "**Live**, arriba a la derecha: las canciones con letra, acordes y la luz del pulso, con el admin al mando ([[stage-mode]]). El día del ensayo, **Live** es el botón grande de abajo; si aún no hay canciones, el admin ve ahí **Elegir canciones**.",
             "El día, las horas y cuánto dura, juntos. Los admins los tocan para cambiarlos. El lugar está bajo el título, con **MAPA**.",
             "**Cabina**, bajo las canciones (admins): un miembro puede poner el audio y mover la pantalla de todos solo en este ensayo ([[stage-manager]]).",
             "**Vienen**, **Notas** y **Tareas**: a un toque, quién viene y qué respondió, las notas de las canciones y lo que hay que preparar.",
@@ -291,7 +291,7 @@ const together: AreaText = {
             "Escribe un **Tema**, por ejemplo «Practicar las transiciones del nueva setlist». Es obligatorio.",
             "Si quieres, toca los **Días preferidos (opcional)** que te vienen bien.",
             "Si quieres, añade **Notas o canciones (opcional)**.",
-            "Toca **Enviar al admin**.",
+            "Toca **Enviar**, debajo de **A los admins de la banda**.",
           ],
         },
         { type: "p", text: "Los admins de la banda reciben un aviso. Arriba del **Calendario** la propuesta aparece como **Tu propuesta de ensayo**, con **Espera admin**. Se queda hasta que un admin la convierte en encuesta o la rechaza, o hasta el último de tus días preferidos (7 días si no elegiste ninguno): luego sale de todas las listas. Si el aviso no pudo salir, la app lo dice: toca **Enviar de nuevo**. Nunca crea una segunda propuesta." },
@@ -300,7 +300,7 @@ const together: AreaText = {
           type: "list",
           title: "Casos especiales",
           items: [
-            "Si aún no estás en una banda, ves **Necesitas una banda**, con **Crear una banda**.",
+            "Si aún no estás en una banda, ves **Necesitas una banda**, con **Crear banda**.",
             "Si un admin rechaza tu propuesta, recibes «Propuesta de ensayo rechazada» (notificación y push), con el motivo si lo indicó, y desaparece de tu lista.",
             "¿Has cambiado de idea? Toca **Retirar** en tu propuesta y luego **Retirar** otra vez en «¿Retirar tu propuesta?». Los admins dejan de verla.",
           ],
