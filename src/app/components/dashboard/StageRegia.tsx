@@ -539,7 +539,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFul
       >
         <OptionsWords
           name={t('Stage manager')}
-          says={regia.heldBy !== null ? (regia.heldBy ? t('Stage manager: {name}', { name: regia.heldBy }) : t('Another device is the stage manager')) : t('Play the band’s audio from this device')}
+          says={regia.heldBy !== null ? (regia.heldBy ? t('Stage manager: {name}', { name: regia.heldBy }) : t('Another device is the stage manager')) : t('Play the band’s audio from this device, by cable to the mixer')}
         />
         <ChevronRight className="w-5 h-5 shrink-0 text-white/60" aria-hidden />
       </button>

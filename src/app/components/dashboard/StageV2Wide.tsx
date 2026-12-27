@@ -500,7 +500,7 @@ export const StageV2TopDeck: React.FC<{
   /** The stage manager: the song whose name is shown, when it isn't the one on (`index`); it is the one outlined. */
   shown?: number;
   status?: StripStatus;
-  /** In the place of the next song's line. */
+  /** What is to know of a song that isn't the one playing (`status.elsewhere`), in the chords' place. */
   says?: React.ReactNode;
   /** At the right end of its first line: the stage manager's way back. */
   aside?: React.ReactNode;
@@ -556,18 +556,24 @@ export const StageV2TopDeck: React.FC<{
         })}
       </ol>
       <StageV2TitleRow songs={songs} index={shown} status={status} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} removed={removed} facts={facts} onSetlist={onSetlist} skipped={skipped} />
-      {/* Another song's name over them: the chords of the one playing keep their room, unsaid. */}
-      <div className={cn('flex items-end justify-between gap-4 min-h-0', status?.elsewhere && 'invisible')}>
-        <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always />
-        {where && (
-          <p className="bw-label-xs text-right shrink-0" style={MONO}>
-            <span className="block"><NoteText text={where.here} /></span>
-            <span className="block text-white/60"><NoteText text={where.then} /></span>
-          </p>
-        )}
+      {/* Another song's name over them: the chords of the one playing keep their room (the words under it stay
+          still), and what is to know about the name shown is said there. */}
+      <div className="relative flex flex-col gap-3 min-h-0">
+        <div className={cn('flex flex-col gap-3', status?.elsewhere && 'invisible')}>
+          <div className="flex items-end justify-between gap-4 min-h-0">
+            <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always />
+            {where && (
+              <p className="bw-label-xs text-right shrink-0" style={MONO}>
+                <span className="block"><NoteText text={where.here} /></span>
+                <span className="block text-white/60"><NoteText text={where.then} /></span>
+              </p>
+            )}
+          </div>
+          <SectionMap follow={follow} accent={accent} />
+          <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
+        </div>
+        {status?.elsewhere && says && <div className="absolute inset-0 flex items-center">{says}</div>}
       </div>
-      <SectionMap follow={follow} accent={accent} className={status?.elsewhere ? 'invisible' : undefined} />
-      {says ?? <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />}
     </section>
   );
 };

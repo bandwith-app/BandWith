@@ -129,15 +129,15 @@ describe('words that are never cut', () => {
     expect(app.length).toBeGreaterThan(300);
     expect(app.filter((f) => /\b(group|peer)-has-/.test(readFileSync(`src/app/${f}`, 'utf8')))).toEqual([]);
   });
-  it('normal text: the stage manager’s three views fit a 360 px phone, their words as large as everywhere', async () => {
+  it('the ways to read a song share the row of Options, in Live and for the stage manager: a longer name takes two lines, never cut', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
-    const regia = readFileSync('src/app/components/dashboard/StageRegiaFull.tsx', 'utf8');
-    const tabs = regia.match(/className="([^"]*)"\s+label=\{t\('Song view'\)\}/)![1].split(' ');
-    // No sum of letters measured on one machine (on Android's the last view ended 5 px out of the screen): the tabs share the
-    // air that is left, at least 6 px a side, and two words of a longer language go on two lines.
-    for (const c of ['grow', 'shrink', 'px-1.5']) expect(tabs).toContain(`@max-[480px]:[&>button]:${c}`);
-    for (const c of ['whitespace-normal', 'overflow-visible']) expect(tabs).toContain(`@max-[480px]:[&>button>span]:${c}`);
-    expect(tabs.join(' ')).not.toMatch(/cqw|text-\[/);
+    const read = (f: string) => readFileSync(`src/app/components/dashboard/${f}.tsx`, 'utf8');
+    // One place for them: the stage manager's screen has no tabs of its own.
+    expect(read('StageRegiaFull')).toContain('<StageV2Options');
+    expect(read('StageRegiaFull')).not.toMatch(/SegmentedTabs|Song view/);
+    const group = read('StageV2').match(/data-v2-views[\s\S]*?<\/div>/)![0];
+    expect(group).toContain('minmax(0, 1fr)');
+    expect(group).not.toMatch(/truncate|whitespace-nowrap|text-\[/);
   });
   it('large text, small phone: room for a word before it gets smaller', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };

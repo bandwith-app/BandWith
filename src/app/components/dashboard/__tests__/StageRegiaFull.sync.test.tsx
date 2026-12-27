@@ -146,7 +146,7 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     const { controls, playhead } = live(head);
     const r = regia({ status: 'playing', loadedId: 'r1' });
     stage(r, controls);
-    fireEvent.click(within(layer()).getByRole('button', { name: 'Stop' }));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Stop the song for everyone' }));
     expect(playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: false }));
     expect(r.toggle).not.toHaveBeenCalled();
   });
@@ -161,10 +161,14 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
   });
 
   // The count-in strip has no Stop of its own while this one is on screen (StageCountIn).
-  it('its Stop counts as the band\'s Stop, but not while it says "Loading…" and does nothing', () => {
+  it('in the count-in its Stop is the count\'s, as Live\'s; not while it says "Loading…" and does nothing', () => {
     const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;
-    stage(regia({ status: 'playing', loadedId: 'r1' }), live(head).controls);
-    expect(within(layer()).getByRole('button', { name: 'Stop' })).toHaveAttribute('data-count-stop');
+    const { controls, countIn } = live(null);
+    const { rerender } = stage(regia(), controls);
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Play in sync' }));
+    const started = countIn.set.mock.calls[0][0];
+    rerender(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={{ ...controls, countIn: { ...countIn, state: started, mine: true } }} regia={regia()} onClose={vi.fn()} />);
+    expect(within(layer()).getByRole('button', { name: 'Stop the count-in' })).toHaveAttribute('data-count-stop');
     cleanup();
     stage(regia({ status: 'loading', loadedId: 'r1' }), live(head).controls);
     expect(within(layer()).getByRole('button', { name: 'Loading…' })).not.toHaveAttribute('data-count-stop');

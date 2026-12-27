@@ -92,11 +92,10 @@ test.describe('Stage manager for one event: the member named', () => {
     const on = await stageManagerSwitch(app, TITLE);
     await expect(on).toBeVisible();
     await on.click();
-    // Their own full screen, with their way out named for a member.
+    // Their own full screen.
     const full = app.page.getByRole('dialog', { name: app.t('Stage manager'), exact: true });
     await expect(full).toBeVisible();
     await expect(full.getByRole('button', { name: app.t('Back to Live'), exact: true }).first()).toBeInViewport({ ratio: 1 });
-    await expect(full.getByRole('button', { name: app.t('Back to admin'), exact: true })).toHaveCount(0);
     // Nothing that saves to the setlist (the admins'), and no plan prompt on stage.
     await expect(app.page.getByRole('button', { name: app.t('Play a song not in the setlist') })).toHaveCount(0);
     await app.check('Stage manager full screen, a member');

@@ -50,11 +50,13 @@ export function regiaHere(regia: StageRegia, song: { id?: string } | undefined, 
   };
 }
 
+/** Something sounds or is held: there is a Stop. */
+const canStop = (regia: StageRegia, sync?: RegiaSync) => ['playing', 'paused', 'ended'].includes(regia.status) || !!sync?.songId;
+
 /** Beside the main button, never on it: held, so no song is cut off by a stray tap. */
 export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync }> = ({ regia, sync }) => {
   const t = useT();
-  // Nothing sounds and nothing is held: no Stop to look at.
-  if (!['playing', 'paused', 'ended'].includes(regia.status) && !sync?.songId) return null;
+  if (!canStop(regia, sync)) return null;
   return (
     <HoldButton
       label={t('Stop')}
@@ -64,10 +66,10 @@ export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync }> = ({ r
         if (sync?.songId) sync.stop();
         void regia.stop();
       }}
-      className={cn(BAR_SIDE, 'shrink-0 @max-[560px]:w-14 @max-[300px]:w-12')}
+      className={cn(BAR_SIDE, 'shrink-0 @max-[820px]:w-16 @max-[560px]:w-14 @max-[300px]:w-12')}
     >
       <Square className="w-5 h-5 shrink-0" />
-      <span className="@max-[560px]:sr-only [.bw-large-text_&]:sr-only" style={MONO}>{t('Hold to stop')}</span>
+      <span className="@max-[820px]:sr-only [.bw-large-text_&]:sr-only" style={MONO}>{t('Hold to stop')}</span>
     </HoldButton>
   );
 };
@@ -107,12 +109,14 @@ export const RegiaTransport: React.FC<{
     paused: at.paused,
     counting: !!sync?.counting,
   });
-  // (Not the song picked: the arrows are tapped fast.)
-  const noStray = useNoStrayTaps([state.kind, regia.silenced, regia.status === 'playing', sync?.songId].join());
+  // (Not the song picked: a row, then Play, as fast as one likes.)
+  const noStray = useNoStrayTaps([justBack, regia.silenced, regia.status === 'playing', regia.status === 'loading', sync?.songId, !!sync?.paused, !!sync?.counting].join());
   if (!song) return null;
+  // The track is over: Play goes on with the next song, never the same one again.
+  const on = state.kind === 'play' && !cued && at.loaded && regia.status === 'ended' && regia.nextIndex != null && songs[regia.nextIndex] ? regia.nextIndex : index;
   const send = () => {
     // The same Play as Live (the playhead starts); else the file alone.
-    if (!sync?.play(index)) void regia.play(index);
+    if (!sync?.play(on)) void regia.play(on);
     onSent?.();
   };
   const fileAlone = regia.status === 'paused' && at.here;
@@ -138,10 +142,11 @@ export const RegiaTransport: React.FC<{
         onFollow={() => {}}
         onStayOwn={() => {}}
         play={{
-          label: fileAlone ? t('Play') : t('Play in sync'),
-          spoken: cued ? `${t('Play in sync')} · ${t('Everyone jumps to {n} · {title}', { n: pad2(index + 1), title: song.title })}` : fileAlone ? t('Play') : t('Play in sync'),
+          label: fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
+          spoken: cued || on !== index ? `${t('Play in sync')} · ${t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title })}` : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
         }}
-        playHint={fileAlone ? undefined : sync && countHint ? countHint : song.audio ? undefined : t('No audio')}
+        // With Stop beside it there is room for one line, whole.
+        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : fileAlone || canStop(regia, sync) ? undefined : sync && countHint ? countHint : song.audio ? undefined : t('No audio')}
         hint={song.audio && at.loaded && regia.status === 'playing' ? t('Track + band') : undefined}
         beside={stops ? undefined : <RegiaStop regia={regia} sync={sync} />}
         prevAs={

@@ -168,7 +168,7 @@ describe('241 · leaving Live while the audio plays to the mixer asks first', { 
 });
 
 const bar = (r: StageRegia) =>
-  render(<RegiaBar regia={r} songs={songs} currentIndex={0} canAddSongs={false} onAddSong={vi.fn()} onFullScreen={vi.fn()} accent="#D5FB46" />);
+  render(<RegiaBar regia={r} songs={songs} currentIndex={0} onFullScreen={vi.fn()} accent="#D5FB46" />);
 
 describe('242 · while playing, Turn off is held (like Stop)', { timeout: 30_000 }, () => {
   it('the bar: "Hold to turn off"; a tap does nothing, a hold turns it off', () => {
@@ -205,7 +205,7 @@ describe('242 · while playing, Turn off is held (like Stop)', { timeout: 30_000
     render(
       <>
         <RegiaPinned regia={r} title="Ferry Lights" onShowCard={vi.fn()} onFullScreen={vi.fn()} accent="#D5FB46" />
-        <RegiaOptionsEntry regia={r} onFullScreen={vi.fn()} accent="#D5FB46" />
+        <RegiaOptionsEntry regia={r} onFullScreen={vi.fn()} />
       </>,
     );
     const offs = screen.getAllByRole('button', { name: 'Turn off · Hold to turn off' });

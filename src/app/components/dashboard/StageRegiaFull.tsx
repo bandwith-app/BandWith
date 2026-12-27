@@ -371,7 +371,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   );
 
   const cueLine = cued ? (
-    <p role="status" className="bw-body-sm text-white/80 shrink-0">
+    <p role="status" className="bw-body-md text-white/80 shrink-0">
       {t('The band still sees {title}. Play in sync sends everyone here.', { title: onAirSong?.title ?? '' })}
     </p>
   ) : null;

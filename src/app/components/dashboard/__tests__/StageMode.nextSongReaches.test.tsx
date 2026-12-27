@@ -191,7 +191,7 @@ describe.each<Kind>(['gig', 'rehearsal'])('Play on another song reaches the band
   it('full screen, song 1 stopped after its count-in had ended', () => {
     const member = open(kind);
     playFirst();
-    if (kind === 'gig') press(/^Stop$/);
+    if (kind === 'gig') press(/^Stop the/);
     else press(/^Pause/);
     wait(2_000);
     expect(member.current.playhead.state?.on).toBe(false);
@@ -242,7 +242,7 @@ it('rehearsal: Stop in Resume’s count-in from bar 1 goes back to paused, for t
   press(/^Resume/);
   wait(1_000);
   expect(member.current.playhead.state).toMatchObject({ on: true, songId: 'r1' });
-  press(/^Stop$/);
+  press(/^Stop the/);
   expect(member.current.playhead.state).toMatchObject({ on: false, paused: true, bar: 0, songId: 'r1' });
   expect(member.current.countIn.state?.on).toBe(false);
 });

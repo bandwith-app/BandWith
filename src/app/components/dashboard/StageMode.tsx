@@ -73,7 +73,7 @@ import { EarlierNotesSheet } from './FromLastTime';
 import { openCountBySong } from '@/lib/toPractise';
 import { useRegiaMediaKeys } from '@/app/components/event/useRegiaMediaKeys';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaOptionsEntry, RegiaPinned, RegiaRowWhy, RegiaSheet, rowFailure, TrackHint, useSmallCard } from './StageRegia';
+import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaOptionsEntry, RegiaPinned, RegiaRowWhy, RegiaSheet, rowSays, rowFailure, TrackHint, useSmallCard } from './StageRegia';
 import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
 import { RegiaStop, RegiaTransport, type RegiaSync } from './StageRegiaTransport';
 import { enterScreen } from '@/lib/appAnalytics';
@@ -1298,6 +1298,11 @@ export const StageMode: React.FC<StageModeProps> = ({
   // The Regia's file, as heard on this device's screen (the Regia's own device has its card).
   const track = regia?.nowPlaying;
   const trackOffset = live?.v2 && track?.state.clock && track.state.clock === live.playhead?.state?.from ? live.playhead.offset : null;
+  const goSong = (d: 1 | -1) => {
+    if (!live) return;
+    if (!live.v2) leaderTo(stepOver(songs, Math.max(0, live.index), d, live.skipped ?? new Set()));
+    live.go(d);
+  };
   const countHint = (i: number) => {
     const song = i === current ? countInSong ?? songs[i] : songs[i];
     return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(song, { marks: true }) ?? song.bpm) }) : undefined;
@@ -1319,14 +1324,16 @@ export const StageMode: React.FC<StageModeProps> = ({
         // Rehearsals: Pause and Resume, as in Live.
         pause: canPause && !countUi.counting && !songEnded ? pauseSong : undefined,
         paused: canPause && follow.paused && live.playhead?.state?.songId ? { songId: live.playhead.state.songId, place: pausedAt ?? '', resume: resumeSong } : undefined,
-        songId: live.playhead?.state?.on ? live.playhead.state.songId ?? null : null,
+        // Both over, the song and its file: nothing to stop, the bar goes on with the next one.
+        songId: live.playhead?.state?.on && !(songEnded && regia?.status === 'ended') ? live.playhead.state.songId ?? null : null,
       }
     : undefined;
   // Away from the band (peeking, on their own) the bar says how to come back, as for anyone; Stop stays in reach.
   const regiaRuns = regiaOn && !!live && (live.isLeader || transport.kind === 'following' || transport.kind === 'alone' || !!regia!.silenced);
   // Live v2: A's labelled transport (the strip, the rail and the Laptop deck).
   const renderV2Transport = (p: { onOptions?: () => void; style?: React.CSSProperties; className?: string }) =>
-    live && regiaRuns ? (
+    // Under the stage manager's own screen: its bar is the one.
+    regiaFull ? null : live && regiaRuns ? (
       // This device plays the band's audio: its Play is the only one on screen (Dec 27, two at once).
       <RegiaTransport
         regia={regia!}
@@ -1336,8 +1343,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         countHint={countHint(Math.max(0, current))}
         canPrev={current > 0}
         canNext={current < songs.length - 1}
-        onPrev={() => live.go(-1)}
-        onNext={() => live.go(1)}
+        onPrev={() => goSong(-1)}
+        onNext={() => goSong(1)}
         onOptions={p.onOptions}
         style={p.style}
         accent={accentColor}
@@ -2215,7 +2222,8 @@ export const StageMode: React.FC<StageModeProps> = ({
                 renderRow={(row, { index, overlay }) => {
                   const isCurrent = index === current;
                   const struck = isStruck(row.song);
-                  const { artist, duration } = row.song;
+                  const { duration } = row.song;
+                  const audioSays = regiaOn ? rowSays(regia!, row.song, t) : null;
                   return (
                     <>
                       <span
@@ -2241,7 +2249,13 @@ export const StageMode: React.FC<StageModeProps> = ({
                           )}
                         </span>
                         {/* Title, artist, key: the order of every song row (Dec 26). */}
-                        {!overlay && !struck && <ArtistKey song={row.song} className="bw-num text-[14px] font-medium leading-[1.25] text-white/70" style={MONO} />}
+                        {!overlay && !struck && (audioSays ? (
+                          // The stage manager: how its recording is doing, at the end of the line it always has.
+                          <span className="flex items-baseline justify-between gap-3">
+                            <ArtistKey song={row.song} className="bw-num text-[14px] font-medium leading-[1.25] text-white/70" style={MONO} />
+                            <span className="shrink-0 bw-body-sm leading-[1.25] text-white/70">{audioSays}</span>
+                          </span>
+                        ) : <ArtistKey song={row.song} className="bw-num text-[14px] font-medium leading-[1.25] text-white/70" style={MONO} />)}
                       </span>
                     </>
                   );
@@ -2293,6 +2307,8 @@ export const StageMode: React.FC<StageModeProps> = ({
           })
         )}
         {!v2Song && live && songs.length > 0 && (overSong || regiaOn) && renderV2Transport({ className: footerCell })}
+        {/* Without Live v2 the count isn't part of Play. */}
+        {regiaOn && live && !live.v2 && countButton}
         {/* Song steps: the leader's reach the whole band. */}
         {live && songs.length > 0 && !v2Song && !overSong && !regiaOn && (
           <div className={cn('@container shrink-0', footerCell)}>
