@@ -151,7 +151,7 @@ const business: AreaText = {
           title: "Ver quem está livre (admins)",
           items: [
             "Abra o evento do orçamento no calendário.",
-            "Em **FORMAÇÃO**, ao lado de cada nome está a resposta sobre a data: **LIVRE**, **NÃO POSSO** ou **SEM RESPOSTA**. Depois da formação vêm os membros que não estão nela, com **Fora da formação**.",
+            "Em **FORMAÇÃO**, ao lado de cada nome está a resposta sobre a data: **LIVRE**, **NÃO PODE** ou **SEM RESPOSTA**. Depois da formação vêm os membros que não estão nela, com **Fora da formação**.",
             "A página do orçamento tem no lugar **Quem está livre**, assim como um evento ainda sem formação: os membros aparecem agrupados em **Livres ({count})**, **Não podem ({count})** e **Sem resposta ({count})**, e **Na formação** marca os que você colocou no orçamento.",
             "Alguém não pode? **Achar substituto** aparece quando o show é confirmado. Veja [[find-a-deputy]].",
           ],
@@ -226,7 +226,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Abre e edita a tabela de preços." },
-            { role: "member", text: "Não tem acesso. Se chegar lá de algum jeito, vê **Acesso de admin necessário**: “Só os admins da banda podem ver e configurar as fórmulas financeiras e logísticas desta banda.”" },
+            { role: "member", text: "Não tem acesso. Se chegar lá de algum jeito, vê **Só os admins**: “Os preços e os orçamentos são definidos pelos admins da banda.”" },
           ],
         },
       ],
@@ -704,13 +704,13 @@ const business: AreaText = {
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
         { type: "p", text: "Na tela Início, toque em **Contratos e docs** em **Ferramentas da banda**, ou toque em **Contratos e docs** na página **Banda**." },
-        { type: "shot", id: "contracts-list", caption: "Contratos e docs: busca, abas, totais e os documentos." },
+        { type: "shot", id: "contracts-list", caption: "Contratos e docs: busca, abas e os documentos nos seus grupos." },
         {
           type: "list",
           items: [
             "**Buscar documentos** por título, cliente ou evento.",
             "Abas **Tudo**, **Contratos** e **Riders**, cada uma com a sua contagem.",
-            "**Total docs**, **Assinado** e **Pendente** (rascunho, enviado ou visualizado).",
+            "Os documentos ficam em três grupos: **Sua vez** (para terminar ou enviar), **Aguardando o cliente** e **Pronto**.",
             "Um cartão por documento diz em palavras em que pé ele está, com o cliente, a data do evento e o show vinculado. Abra para ver as datas de envio, visualização e assinatura, o que fazer agora, o documento e um botão lima para esse passo; **⋯** tem as ações.",
             "**Novo contrato** embaixo; na aba Riders ele vira **Novo rider**.",
           ],

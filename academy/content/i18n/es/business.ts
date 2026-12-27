@@ -150,7 +150,7 @@ const business: AreaText = {
           title: "Mira quién está libre (admins)",
           items: [
             "Abre el evento del presupuesto en el calendario.",
-            "En **FORMACIÓN**, junto a cada nombre está su respuesta sobre la fecha: **LIBRE**, **NO PUEDO** o **SIN RESPUESTA**. Después de la formación van los miembros que no están en ella, con **No está en la formación**.",
+            "En **FORMACIÓN**, junto a cada nombre está su respuesta sobre la fecha: **LIBRE**, **NO PUEDE** o **SIN RESPUESTA**. Después de la formación van los miembros que no están en ella, con **No está en la formación**.",
             "La página del presupuesto tiene en su lugar **Quién está libre**, igual que un evento todavía sin formación: los miembros aparecen agrupados en **Libres ({count})**, **No pueden ({count})** y **Sin respuesta ({count})**, y **En la formación** marca a los que pusiste en el presupuesto.",
             "¿Alguien no puede? **Buscar sustituto** aparece cuando el concierto está confirmado. Consulta [[find-a-deputy]].",
           ],
@@ -225,7 +225,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Abre y edita la hoja de precios." },
-            { role: "member", text: "No tiene acceso. Si llega de todos modos, ve **Se requiere acceso de admin**: «Solo los admins de la banda pueden ver y configurar las fórmulas económicas y logísticas de esta banda.»" },
+            { role: "member", text: "No tiene acceso. Si llega de todos modos, ve **Solo los admins**: «Los precios y los presupuestos los gestionan los admins de la banda.»" },
           ],
         },
       ],
@@ -701,13 +701,13 @@ const business: AreaText = {
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
         { type: "p", text: "En Inicio, toca **Contratos y docs** en **Herramientas de la banda**, o toca **Contratos y docs** en la página **Banda**." },
-        { type: "shot", id: "contracts-list", caption: "Contratos y docs: búsqueda, pestañas, totales y los documentos." },
+        { type: "shot", id: "contracts-list", caption: "Contratos y docs: búsqueda, pestañas y los documentos en sus grupos." },
         {
           type: "list",
           items: [
             "**Buscar documentos** por título, cliente o evento.",
             "Las pestañas **Todo**, **Contratos** y **Riders**, cada una con su número.",
-            "**Total docs**, **Firmado** y **Pendiente** (borrador, enviado o visto).",
+            "Los documentos están en tres grupos: **Te toca** (por terminar o enviar), **Esperando al cliente** y **Listo**.",
             "Una tarjeta por documento dice con palabras en qué punto está, con el cliente, la fecha del evento y el concierto vinculado. Ábrela para ver las fechas de envío, vista y firma, qué hacer ahora, el documento y un botón lima para ese paso; **⋯** tiene sus acciones.",
             "**Nuevo contrato** abajo; en la pestaña Riders pone **Nuevo rider**.",
           ],

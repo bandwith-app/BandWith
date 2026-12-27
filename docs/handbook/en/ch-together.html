@@ -24,7 +24,7 @@
   </ul>
   <p>Everyone who comes gets a notification, and the rehearsal shows up in their calendar with <b class="ui">Are you coming?</b> (<a data-ref="answer-a-rehearsal-invite">answer a rehearsal invite or drop out</a>). You are marked as going, unless you took yourself off the list: you still manage the rehearsal. The <b class="ui">Name</b> can stay empty: the rehearsal takes it from who comes.</p>
   <aside class="note tip">With no connection the rehearsal is saved on this device and sent when you are back online.</aside>
-  <div class="devnote" data-devices="tablet">One screen with four cards: <b class="ui">Session</b>, <b class="ui">Date &amp; time</b>, <b class="ui">Place &amp; cost</b> and <b class="ui">Focus, note &amp; to-dos</b>, with a <b class="ui">Live preview</b> beside them. <b class="ui">Next 7 days</b> shows how many members are free each day.</div>
+  <div class="devnote" data-devices="tablet">One screen: the same rows as on a phone, in columns, with a <b class="ui">Live preview</b> beside them.</div>
   <div class="devnote" data-devices="duoClosed,duoBook,duoLaptop,duoLand">A dual-screen phone uses the phone’s page. Close and Back move to the side rail when the rail is shown.</div>
   <div class="roles">
     <div data-role="admin">Creates, edits and deletes rehearsals.</div>
@@ -73,7 +73,7 @@
   </ol>
   <aside class="note privacy">Drafts are visible only to the person who made them; members get nothing until the rehearsal is created.</aside>
   <p>If saving the rehearsal fails, the page stays open and the rehearsal is also kept as a draft, so nothing is lost.</p>
-  <div class="devnote" data-devices="tablet">On an iPad the one-screen composer has its own save-as-draft button in the header.</div>
+  <div class="devnote" data-devices="tablet">On a tablet the one-screen composer has its own save-as-draft button in the header.</div>
 
   <h3 id="art-recurring-rehearsals" data-roles="admin,member">Recurring rehearsals</h3>
   <p>When <b class="ui">Repeats</b> is not <b class="ui">One time</b>, BandWith saves one rehearsal with a repeat rule; the calendar’s month grid shows every date, up to two years ahead.</p>
@@ -175,7 +175,7 @@
     <li>When the date is locked in, only the invited members are put on the rehearsal: the admin too, if invited or if they voted. Either way, the admin manages it.</li>
     <li>The share of the room cost is divided by the number of people asked to vote.</li>
   </ul>
-  <p><b class="ui">Vote by</b> is a day between today and the first slot, plus a time (6 PM by default). Members see, for example, <b class="ui">Vote by Fri 11 Dec, 6 PM</b>.</p>
+  <p><b class="ui">Vote by</b> is a day between today and the first slot, plus a time (6 PM by default). Members see, for example, <b class="ui">Vote by Fri, Dec 11, 6 PM</b>.</p>
   <aside class="note warning">At the vote-by time voting closes: <b class="ui">Voting closed</b> and <b class="ui">Voting has closed. An admin will lock in a date.</b> appear. The server refuses later votes; admins can still lock in a date or delete the poll.</aside>
 
   <h3 id="art-vote-in-a-rehearsal-poll" data-roles="member,admin">Vote in an availability poll</h3>
@@ -291,7 +291,7 @@
     <div data-role="admin">Opens the chat of any event of the band.</div>
     <div data-role="member">Sees the button only after answering going. Declining means losing access: <b class="ui">You can only message in events you are participating in.</b></div>
   </div>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">With two panes (an iPad in landscape, iPhone Duo open), a context pane beside the conversation shows the times (<b class="ui">Load in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), the place, the status, <b class="ui">In this chat · Lineup {count}/{total}</b>, who is online and <b class="ui">Open gig</b>.</div>
+  <div class="devnote" data-devices="tablet,duoBook,duoLand">With two panes (an iPad in landscape, iPhone Duo open), a context pane beside the conversation shows the times (<b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), the place, the status, <b class="ui">In this chat · Lineup {count}/{total}</b>, who is online and <b class="ui">Open gig</b>.</div>
   <figure class="shot" data-shot="shot-event-chat" data-device="tablet"><figcaption>An event chat on iPad with the event strip and the context pane.</figcaption></figure>
   <aside class="note tip">Personal gigs have no chat: <b class="ui">Event chats are available for band events.</b></aside>
 

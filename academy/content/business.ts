@@ -234,7 +234,7 @@ const business: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Opens and edits the pricing sheet.' },
-            { role: 'member', text: 'No entry point. If reached anyway, it shows **Admin access required**: "Only band administrators can access and configure the financial and logistical formulas for this band."' },
+            { role: 'member', text: 'No entry point. If reached anyway, it shows **Only admins**: "The band’s admins set the prices and the quotes."' },
           ],
         },
       ],
@@ -712,13 +712,13 @@ const business: AreaModule = {
       related: ['create-a-contract', 'send-a-contract', 'contract-riders', 'contract-statuses'],
       body: [
         { type: 'p', text: 'On Home, tap **Contracts & docs** under **Band tools**, or tap **Contracts & docs** on the **Band** page.' },
-        { type: 'shot', id: 'contracts-list', caption: 'Contracts & docs: search, tabs, totals and the documents.' },
+        { type: 'shot', id: 'contracts-list', caption: 'Contracts & docs: search, tabs and the documents in their groups.' },
         {
           type: 'list',
           items: [
             '**Search documents** by title, client or event.',
             'Tabs **All**, **Contracts** and **Riders**, each with its count.',
-            '**Total docs**, **Signed** and **Pending** (draft, sent or viewed).',
+            'The documents stand in three groups: **Your turn** (yours to finish or send), **Waiting for the client** and **Done**.',
             'One card per document says where it stands in words, with the client, event date and linked gig. Open it for the Sent, Viewed and Signed dates, what to do next, the document and one lime button for that step; **⋯** has its actions.',
             '**New contract** at the bottom; on the Riders tab it reads **New rider**.',
           ],

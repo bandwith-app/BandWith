@@ -573,7 +573,7 @@ export const AskDeputySheet: React.FC<{
                     <div className="flex flex-col gap-1" role="status">
                       <span className="flex items-center gap-2 bw-label-sm">
                         <StatusDot tone={req.status === 'available' ? 'yes' : req.status === 'unavailable' ? 'no' : req.status === 'cancelled' ? 'off' : 'wait'} />
-                        {t(deputyStatusLabel(req))}
+                        {t(deputyStatusLabel(req), { context: 'member' })}
                       </span>
                       {req.status === 'available' && req.fee_offered != null && (
                         <span className="bw-body-sm text-foreground">{t('{fee} agreed', { fee: money(req.fee_offered, req.currency) })}</span>

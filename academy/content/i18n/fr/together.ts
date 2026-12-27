@@ -257,7 +257,7 @@ const together: AreaText = {
             "Les morceaux du jour. Touches-en un pour l’ouvrir et le travailler ; **MODIFIER** (admins) ou **SETLIST** ouvre la liste entière.",
             "**NOTES POUR LE GROUPE** : l’objectif ou la note de la répétition, s’il y en a une (les notes par morceau sont sous **NOTES DE RÉPÉTITION**).",
             "**TÂCHES** : ce qu’il faut préparer, qui s’en charge et combien sont faites. Touche une tâche pour la cocher.",
-            "**COÛT DU STUDIO** : la salle, les heures, le total et **Partagé entre {count} présents**, avec le montant **CHACUN**.",
+            "**COÛT DU STUDIO** : la salle, les heures, le total et **Partagé entre les {count} qui viennent**, avec le montant **CHACUN**.",
             "En bas : **CHAT RÉPÉTITION** pour les admins et les membres qui ont dit qu’ils viennent. **Options** (…) a **Ajouter au calendrier** ; les admins y trouvent aussi **Modifier le titre, la date et les horaires** et **Supprimer cette répétition**, les membres **Me retirer de cette répétition**.",
           ],
         },
@@ -527,7 +527,7 @@ const together: AreaText = {
           items: [
             "Une répétition confirmée est créée à cette date et à cette heure, avec le titre, le lieu et la note du sondage.",
             "Le coût de la salle devient le coût du studio de la répétition, et les morceaux deviennent sa setlist. Si les morceaux n’ont pas pu être enregistrés, la page de la répétition dit combien il en manque, avec **Réessayer**.",
-            "Les membres invités sont mis sur la répétition. Ceux qui ont voté pour la date choisie sont déjà marqués présents et on ne leur repose pas la question ; les autres répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent. Si le sondage était pour un concert, la répétition est pour ce concert et ses remplaçants réservés sont invités.",
+            "Les membres invités sont mis sur la répétition. Ceux qui ont voté pour la date choisie ont déjà la réponse Je viens et on ne leur repose pas la question ; les autres répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Pour toi aussi, la réponse est Je viens. Si le sondage était pour un concert, la répétition est pour ce concert et ses remplaçants réservés sont invités.",
             "Si la répétition revient, un vote n’est pas un oui pour toute la série : tout le monde sauf toi est sollicité une fois pour toutes les dates, et la notification dit à quel rythme elle revient et jusqu’à quand.",
             "Le sondage est fermé et quitte l’accueil et le Calendrier. Toutes les personnes de la répétition reçoivent une notification « Répétition confirmée » et un push.",
           ],
@@ -787,7 +787,7 @@ const together: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Peut ouvrir la discussion de n’importe quel événement du groupe." },
-            { role: "member", text: "Ne voit le bouton de discussion qu’après avoir répondu présent. Les membres qui refusent perdent l’accès : « Tu ne peux écrire que dans les événements auxquels tu participes. »" },
+            { role: "member", text: "Ne voit le bouton de discussion qu’après avoir répondu Je viens. Les membres qui refusent perdent l’accès : « Tu ne peux écrire que dans les événements auxquels tu participes. »" },
           ],
         },
         {

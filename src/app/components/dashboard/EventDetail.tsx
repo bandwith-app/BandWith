@@ -4875,9 +4875,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         data-testid={isQuote ? 'date-lineup-row' : undefined}
                         key={m.userId || i}
                         {...(m.userId ? { ...spot('lineup', m.userId), role: 'group', 'aria-label': m.name } : {})}
-                        className="flex items-center justify-between gap-3 rounded-[16px] bg-card px-3 py-3"
+                        className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2 rounded-[16px] bg-card px-3 py-3"
                       >
-                        <MemberRow member={m} availability={isQuote} noWord={m.unread} detail={m.offLineup ? t('Not on the lineup') : undefined} />
+                        <MemberRow className="w-auto flex-[1_1_calc(8.5rem*var(--bw-text-scale,1))]" member={m} availability={isQuote} noWord={m.unread} detail={m.offLineup ? t('Not on the lineup') : undefined} />
                         {feeOfRow(m)}
                         {/* Subs are asked once the gig is confirmed: the server refuses before (178). */}
                         {canFindDeputy && !isQuote && m.status === 'declined' && !coverOf(m) && (
@@ -4919,7 +4919,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                 </span>
                                 <span className="flex items-center gap-1.5 bw-label-sm shrink-0">
                                   <StatusDot tone={r.status === 'available' ? 'yes' : r.status === 'unavailable' ? 'no' : 'wait'} />
-                                  {t(deputyStatusLabel(r))}
+                                  {t(deputyStatusLabel(r), { context: 'member' })}
                                 </span>
                               </button>
                             );

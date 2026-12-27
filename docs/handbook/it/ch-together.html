@@ -24,7 +24,7 @@
   </ul>
   <p>Chi viene riceve una notifica, e la prova compare nel suo calendario con <b class="ui">Are you coming?</b> (<a data-ref="answer-a-rehearsal-invite">rispondere all'invito o ritirarsi</a>). L’admin che la crea risulta presente, a meno che si tolga dall’elenco: la prova la gestisce comunque. <b class="ui">Name</b> può restare vuoto: la prova lo prende da chi viene.</p>
   <aside class="note tip">Senza connessione la prova resta su questo dispositivo e parte al ritorno online.</aside>
-  <div class="devnote" data-devices="tablet">Una schermata con quattro schede: <b class="ui">Session</b>, <b class="ui">Date &amp; time</b>, <b class="ui">Place &amp; cost</b> e <b class="ui">Focus, note &amp; to-dos</b>, con accanto <b class="ui">Live preview</b>. <b class="ui">Next 7 days</b> mostra quanti membri sono liberi ogni giorno.</div>
+  <div class="devnote" data-devices="tablet">Una sola schermata: le stesse righe del telefono, in colonne, con la <b class="ui">Live preview</b> accanto.</div>
   <div class="devnote" data-devices="duoClosed,duoBook,duoLaptop,duoLand">Un telefono a doppio schermo usa la pagina del telefono. Chiudi e Indietro passano nella barra laterale quando c’è.</div>
   <div class="roles">
     <div data-role="admin">Crea, modifica ed elimina le prove.</div>
@@ -73,7 +73,7 @@
   </ol>
   <aside class="note privacy">Le bozze sono visibili solo a chi le ha create; i membri non ricevono nulla finché la prova non è creata.</aside>
   <p>Se il salvataggio della prova non riesce, la pagina resta aperta e la prova resta anche come bozza: non si perde niente.</p>
-  <div class="devnote" data-devices="tablet">Su iPad il composer a schermata unica ha un pulsante di salvataggio in bozza nell'intestazione.</div>
+  <div class="devnote" data-devices="tablet">Su tablet il composer a schermata unica ha un pulsante di salvataggio in bozza nell'intestazione.</div>
 
   <h3 id="art-recurring-rehearsals" data-roles="admin,member">Prove ricorrenti</h3>
   <p>Quando <b class="ui">Repeats</b> non è <b class="ui">One time</b>, BandWith salva una sola prova con una regola di ripetizione; la griglia del mese nel calendario mostra ogni data, fino a due anni avanti.</p>
@@ -175,7 +175,7 @@
     <li>Quando si fissa la data, nella prova entrano solo gli invitati: anche l'admin, se era invitato o ha votato. In ogni caso è lui a gestirla.</li>
     <li>La quota della sala è divisa per il numero di persone chiamate a votare.</li>
   </ul>
-  <p><b class="ui">Vote by</b> è un giorno tra oggi e la prima fascia, più un'ora (predefinita 18:00). I membri vedono, per esempio, <b class="ui">Vote by Fri 11 Dec, 18:00</b>.</p>
+  <p><b class="ui">Vote by</b> è un giorno tra oggi e la prima fascia, più un'ora (predefinita 18:00). I membri vedono, per esempio, <b class="ui">Vote by Fri, Dec 11, 6 PM</b>.</p>
   <aside class="note warning">All'ora di scadenza il voto si chiude: compaiono <b class="ui">Voting closed</b> e <b class="ui">Voting has closed. An admin will lock in a date.</b> Il server rifiuta i voti successivi; gli admin possono ancora fissare una data o eliminare il sondaggio.</aside>
 
   <h3 id="art-vote-in-a-rehearsal-poll" data-roles="member,admin">Votare in un sondaggio</h3>
@@ -291,7 +291,7 @@
     <div data-role="admin">Apre la chat di qualsiasi evento della band.</div>
     <div data-role="member">Vede il pulsante solo dopo aver risposto presente. Chi rifiuta perde l'accesso: <b class="ui">You can only message in events you are participating in.</b></div>
   </div>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">Con due pannelli (iPad in orizzontale, iPhone Duo aperto) accanto alla conversazione c'è un pannello di contesto con orari (<b class="ui">Load in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), luogo, stato, <b class="ui">In this chat · Lineup {count}/{total}</b>, chi è online e <b class="ui">Open gig</b>.</div>
+  <div class="devnote" data-devices="tablet,duoBook,duoLand">Con due pannelli (iPad in orizzontale, iPhone Duo aperto) accanto alla conversazione c'è un pannello di contesto con orari (<b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Show</b>, <b class="ui">Out</b>), luogo, stato, <b class="ui">In this chat · Lineup {count}/{total}</b>, chi è online e <b class="ui">Open gig</b>.</div>
   <figure class="shot" data-shot="shot-event-chat" data-device="tablet"><figcaption>Una chat evento su iPad, con la striscia dell'evento e il pannello di contesto.</figcaption></figure>
   <aside class="note tip">I gig personali non hanno chat: <b class="ui">Event chats are available for band events.</b></aside>
 

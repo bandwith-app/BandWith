@@ -697,14 +697,14 @@ const basics: AreaText = {
           items: [
             "Toque no sino no canto superior direito da tela Início. A caixa de avisos (**Avisos**, **Atividade e novidades**) abre.",
             "Alterne entre **Tudo** e **Não lidas**. Os itens não lidos têm um ponto vermelho. Abrir o sino não marca nada como lido: ao abrir um item, ele sai do número.",
-            "Os convites para show e as enquetes de ensaio que você ainda não respondeu ficam no topo, em **Aguardando sua resposta**, até você responder, mesmo que você já os tenha aberto.",
+            "Os convites para show e as enquetes de ensaio que você ainda não respondeu ficam no topo, em **Sua vez**, até você responder, mesmo que você já os tenha aberto.",
             "Toque num item. Um convite para show abre primeiro a página de detalhes; a maioria dos outros itens abre direto a tela correspondente (uma conversa, um evento, uma enquete, um orçamento). Se for sobre algo específico (uma tarefa, uma música, uma resposta), esse ponto se ilumina por cerca de dois segundos. O item continua no sino, mas não mais como não lido.",
             "Deslize um item para a esquerda e toque em **Excluir** para removê-lo.",
-            "Toque em **Marcar todas lidas** para marcar tudo como lido, exceto o que ainda espera a sua resposta. Ou toque em **Limpar** e depois **Limpar tudo**: sai tudo, menos os convites para shows e as enquetes que ainda esperam sua resposta, e a lista diz o que fez, por exemplo **Removidas: 3. 2 ainda esperam sua resposta.**",
+            "Toque em **Marcar todas lidas** para marcar tudo como lido, exceto o que ainda espera a sua resposta. Ou toque em **Limpar** ao lado da lista: sai tudo, menos os convites para shows e as enquetes que ainda esperam sua resposta, e uma mensagem diz quantas, por exemplo **Removidas: 3.**, com **Desfazer**.",
           ],
         },
         { type: "p", text: "A página de detalhes de um convite para show mostra **Detalhes do evento**: data, **Horários** (montagem, passagem de som, início), **Local**, **Seu cachê** e qualquer **Conflito de agenda** com o seu calendário. Toque em **Vou** para responder com um toque (se você tiver outro evento no mesmo dia, a folha de resposta abre antes), em **Não posso ir** (a folha de resposta abre com essa opção já escolhida, para você pôr uma nota antes de enviar) ou em **Adicionar ao calendário**. As enquetes de ensaio têm **Votar nas datas**." },
-        { type: "note", tone: "warning", text: "**Limpar todas as notificações?** remove os avisos da sua lista de vez. Não dá para desfazer. Convites e enquetes que você ainda precisa responder ficam." },
+        { type: "note", tone: "warning", text: "Quando **Desfazer** some, o que você limpou sai da sua lista de vez. Convites e enquetes que você ainda precisa responder ficam." },
         { type: "note", tone: "privacy", text: "Um convite para show mostra só o seu cachê e quem mais está na formação, nunca os cachês dos outros." },
         { type: "p", text: "Uma notificação de outra banda pergunta antes se você quer trocar de banda ([[several-bands]])." },
         {
@@ -1192,7 +1192,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "O mesmo layout do modo retrato. As telas rolam como um bloco só quando o teclado deixa pouco espaço." },
             { devices: ["tablet"], text: "Lista e detalhe lado a lado; os painéis viram cartões centralizados; a navegação fica fixa: uma barra à esquerda em paisagem, embaixo em retrato." },
             { devices: ["duoClosed"], text: "A barra lateral substitui a barra de abas e os botões Voltar e de busca de cada tela." },
-            { devices: ["duoBook"], text: "Listas na página da esquerda, detalhes na da direita; a página da direita vazia diz **Escolha um evento** ou **Escolha uma conversa**, e na tela Início mostra a próxima data." },
+            { devices: ["duoBook"], text: "Listas na página da esquerda, detalhes na da direita; até você abrir algo, a página da direita diz **Os detalhes abrem deste lado.**, e na tela Início mostra a próxima data." },
             { devices: ["duoLaptop"], text: "Conteúdo para ler de relance no Display, todos os controles no Deck, nada atravessando a dobra." },
             { devices: ["duoLand"], text: "Duas páginas iguais na tela aberta, como no modo livro." },
             { devices: ["android"], text: "Voltar segue as camadas do app; Voltar na tela Início pede **Toque de novo para sair**." },
@@ -1275,7 +1275,7 @@ const basics: AreaText = {
       keywords: ["duo", "livro", "duas páginas", "duas telas", "estendido"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Aberto como um livro, o app usa as duas páginas. As listas ficam na página da esquerda e o item que você abre fica na da direita. Na tela Início, a página da direita mostra a próxima data e o que mudou. Nas outras telas, até você abrir algo, ela diz **Escolha um evento**, **Escolha uma conversa** ou **Sua banda, lado a lado**, com **Os detalhes abrem deste lado.**" },
+        { type: "p", text: "Aberto como um livro, o app usa as duas páginas. As listas ficam na página da esquerda e o item que você abre fica na da direita. Na tela Início, a página da direita mostra a próxima data e o que mudou. Nas outras telas, até você abrir algo, ela diz **Os detalhes abrem deste lado.** ou, no Chat, **Toque em uma conversa para lê-la aqui.**" },
         {
           type: "list",
           title: "Exemplos",

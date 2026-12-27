@@ -155,13 +155,15 @@ export const MemberRow: React.FC<{
   detail?: string;
   /** Their answer is not known: no word. */
   noWord?: boolean;
-}> = ({ member, availability, spotted, detail, noWord }) => {
+  /** Next to a button or a fee: how much of the line it keeps before they go under it. */
+  className?: string;
+}> = ({ member, availability, spotted, detail, noWord, className }) => {
   const t = useT();
   const shownLabel: Record<string, string> = {
-    CONFIRMED: t('CONFIRMED'),
+    CONFIRMED: t('CONFIRMED', { context: 'member' }),
     PENDING: t('PENDING'),
     MAYBE: t('MAYBE'),
-    DECLINED: t('DECLINED'),
+    DECLINED: t('DECLINED', { context: 'member' }),
     FREE: t('FREE'),
     'NO ANSWER': t('NO ANSWER'),
     "CAN'T": t("CAN'T"),
@@ -177,7 +179,7 @@ export const MemberRow: React.FC<{
   const faded = member.status === 'declined' && !sub;
   const declined = faded && !member.leftBand;
   return (
-    <span className="flex items-center gap-3 flex-1 min-w-0 w-full" {...(spotted && member.userId ? { ...spot('lineup', member.userId), 'data-spot-around': '' } : {})}>
+    <span className={cn('flex items-center gap-3 flex-1 min-w-0 w-full', className)} {...(spotted && member.userId ? { ...spot('lineup', member.userId), 'data-spot-around': '' } : {})}>
       <span
         className={cn(
           'w-11 h-11 rounded-full bg-white text-black border-[1.5px] border-black/15 flex items-center justify-center bw-h3 shrink-0',
@@ -186,21 +188,24 @@ export const MemberRow: React.FC<{
       >
         {sub ? personInitials({ full_name: sub.name }) : member.initials}
       </span>
-      <span className={cn('flex flex-col gap-1 flex-1 min-w-0', faded && 'opacity-60')}>
-        <span data-part="name" className={PERSON_NAME}>{sub ? sub.name : member.name}</span>
-        <span className="bw-body-sm text-muted-foreground break-words">
-          {sub ? [memberRoleLabel(sub.role || member.role.split(' · ')[0], t), t('plays for {name}', { name: member.name })].join(' · ') : detail ?? memberRoleLabel(member.role, t)}
+      {/* The answer beside the name; under it where the name would have no room for its words. */}
+      <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 flex-1 min-w-0">
+        <span className={cn('flex flex-col gap-1 flex-[1_1_calc(6.5rem*var(--bw-text-scale,1))] min-w-0', faded && 'opacity-60')}>
+          <span data-part="name" className={PERSON_NAME}>{sub ? sub.name : member.name}</span>
+          <span className="bw-body-sm text-muted-foreground break-words">
+            {sub ? [memberRoleLabel(sub.role || member.role.split(' · ')[0], t), t('plays for {name}', { name: member.name })].join(' · ') : detail ?? memberRoleLabel(member.role, t)}
+          </span>
         </span>
+        {!noWord && (
+          <span
+            data-part="word"
+            className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
+          >
+            <StatusDot tone={status.dot} />
+            {shownLabel[status.label] ?? status.label}
+          </span>
+        )}
       </span>
-      {!noWord && (
-        <span
-          data-part="word"
-          className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
-        >
-          <StatusDot tone={status.dot} />
-          {shownLabel[status.label] ?? status.label}
-        </span>
-      )}
     </span>
   );
 };

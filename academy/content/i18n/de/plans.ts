@@ -118,7 +118,7 @@ export const plansTexts: AreaText['articles'] = [
           ["Kundenevents diesen Monat", "**Kein Platz für ein neues Kundenevent in diesem Monat**. Das Angebot oder der Vertrag bleibt als Entwurf. Überarbeitungen, erneutes Senden und die späteren Dokumente desselben Gigs zählen nie noch einmal."],
           ["Speicher", "**Der Speicher der Band ist voll**. Dateien, die schon da sind, bleiben lesbar, abspielbar und herunterladbar; ein neuer Upload wartet, bis Platz ist."],
           ["Admins", "**Kein Platz für einen weiteren Admin**. Unter **Bandmitglieder** ist **Zum Admin machen** ausgegraut, mit der Zahl der Admins, für die der Tarif Platz hat."],
-          ["Free-Bands, die du leitest", "**Eine Free-Band pro Konto**. Um eine weitere Band zu leiten, stell eine deiner Bands auf Pro um oder lass jemand anderen sie gründen und dich einladen."],
+          ["Free-Bands, die du leitest", "Eine Free-Band pro Konto. Um eine weitere Band zu leiten, stell eine deiner Bands auf Pro um oder lass jemand anderen sie gründen und dich einladen."],
           ["Verlauf in den Diagrammen", "**Statistiken** zeigt die letzten Tage, die der Tarif enthält, mit einer Zeile, die das sagt. Exporte und die Geldübersicht werden nie gekürzt."],
         ],
       },

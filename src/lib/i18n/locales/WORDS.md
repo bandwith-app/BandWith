@@ -32,6 +32,11 @@ every screen, in the messages the band gets and in the Academy.
 - Italian: how many of a group is "su" ("3 su 5 ci sono"), where you are is "di" ("Pagina 1 di 3").
 - "Are you in?" and its answer say the same verb: "Ci sei?" "Ci sono", "Bist du dabei?" "Bin dabei",
   "¿Te apuntas?" "Me apunto", "Tu viens ?" "Je viens". Never "Tu en es".
+  What the page says afterwards keeps the verb: "Tu viens", never "Présent" or "Tu participes à".
+- What somebody else answered is told about them, not in their voice: "Viene", "Dabei", "Va", "Vient",
+  "Vai" (`t('Going', { context: 'member' })`; in the lineup's rows `CONFIRMED|member`, `DECLINED|member`).
+- The site (`site/src/i18n/dict`) and the handbook say these words too: `site/test/app-words.test.ts`
+  and `src/lib/handbookLabels.test.ts` compare them with the app.
 - "sub" for a subwoofer (the PA package) is not a musician: leave it.
 
 ## One English word, two meanings
@@ -47,6 +52,7 @@ When a word means two things, give each its own key with a context,
 | COMING UP, payouts | money the band still pays out | DA PAGARE |
 | None yet, kit | a gear kit | Ancora nessuno |
 | Confirmed, count | several gigs | Confermati |
+| Going, member | another person’s answer | Viene |
 | Going, tile | the box that opens who comes | Chi c’è |
 | To-dos, tile | the box that opens them | Da fare |
 | Email, channel | "Sent via email", inside a sentence | email |

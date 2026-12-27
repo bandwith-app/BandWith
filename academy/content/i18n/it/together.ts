@@ -42,7 +42,7 @@ const together: AreaText = {
             "**Costo sala**: **Gratis** o **Pagato**. Per una sala a pagamento, la pagina mostra quanto viene a testa.",
           ],
         },
-        { type: "p", text: "Chi viene riceve una notifica, e la prova compare nel suo calendario con **Ci sarai?** ([[answer-a-rehearsal-invite]]). Tu risulti presente, a meno che ti tolga dall’elenco: la prova la gestisci comunque. **Nome** può restare vuoto: la prova lo prende da chi viene." },
+        { type: "p", text: "Chi viene riceve una notifica, e la prova compare nel suo calendario con **Ci sei?** ([[answer-a-rehearsal-invite]]). Tu risulti presente, a meno che ti tolga dall’elenco: la prova la gestisci comunque. **Nome** può restare vuoto: la prova lo prende da chi viene." },
         { type: "note", tone: "tip", text: "Senza connessione la prova resta su questo dispositivo e parte quando torni online." },
         {
           type: "devices",
@@ -249,7 +249,7 @@ const together: AreaText = {
         {
           type: "list",
           items: [
-            "**Ci sarai?** nella barra in basso, finché non rispondi; poi **La tua risposta**, con **Cambia** ([[answer-a-rehearsal-invite]]).",
+            "**Ci sei?** nella barra in basso, finché non rispondi; poi **La tua risposta**, con **Cambia** ([[answer-a-rehearsal-invite]]).",
             "**Live**, in alto a destra: i brani con testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Il giorno della prova, **Apri Live** è il pulsante grande in basso; se non ci sono ancora brani, lì l’admin vede **Scegli i brani**.",
             "Il giorno, gli orari e quanto dura, insieme. Gli admin li toccano per cambiarli. Il luogo è sotto il titolo, con **MAPPA**.",
             "**Regia**, sotto i brani (admin): un membro può far partire l’audio e muovere lo schermo di tutti solo per questa prova ([[stage-manager]]).",
@@ -290,7 +290,7 @@ const together: AreaText = {
           title: "Rispondere",
           items: [
             "Nella Home, in **Tocca a te**, o nella posta in arrivo (la campanella), tocca **Ci sono** o **Non posso** sulla riga della prova. Oppure apri la prova dal **Calendario**.",
-            "Sulla sua pagina, **Ci sarai?** è nella barra in basso, con **Ci sono** e **Non posso**. Dice entro quando rispondere, così l’admin può confermare la sala.",
+            "Sulla sua pagina, **Ci sei?** è nella barra in basso, con **Ci sono** e **Non posso**. Dice entro quando rispondere, così l’admin può confermare la sala.",
             "Per cambiarla, tocca **Cambia** accanto a **La tua risposta** e scegli di nuovo. Se l’app dice che gli admin non sono ancora avvisati, la risposta è salvata: tocca **Riprova** per mandare l’avviso.",
           ],
         },

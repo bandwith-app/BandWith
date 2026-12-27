@@ -313,7 +313,7 @@ const gigs: AreaText = {
           items: [
             "**Início** e **Fim** delimitam o show. Um horário de término anterior ao de início indica que o show passa da meia-noite: das 21:00 às 02:00 é um único show que termina na manhã seguinte.",
             "Um show continua entre os próximos até o dia dele acabar ou, se passar da meia-noite, até terminar de fato: na tela Início, na lista do Calendário e na página dele. O arquivo de eventos passados segue a data.",
-            "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **MONTAGEM** e **PASSAGEM**, no cartão da tela Início do membro e no Live. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
+            "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **Montagem** e **Passagem de som**, no cartão da tela Início do membro e no Live. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
           ],
         },
         {
@@ -321,7 +321,7 @@ const gigs: AreaText = {
           title: "Local",
           items: [
             "Digite em **Local / endereço** e escolha uma sugestão: um toque basta, mesmo com o teclado aberto. Um lugar com nome preenche o local e a rua; um endereço simples vira o próprio local. A cidade, o estado, o CEP e o país também são preenchidos.",
-            "No show, o nome do local é um link: toque nele (ou em **MAPA**) para abri-lo no app de mapas. **Logística e notas** tem **Copiar** para o endereço completo e **Mapas**.",
+            "No show, o nome do local é um link: toque nele (ou em **MAPA**) para abri-lo no app de mapas. **Notas** tem **Copiar** para o endereço completo e **Mapas**.",
             "Deixe o local vazio ou escolha **A def.** quando ainda não souber: o cartão então avisa **Falta o local**.",
           ],
         },
@@ -1362,7 +1362,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Responda com um toque",
           items: [
-            "Na tela Início, em **Sua vez**, ou nos avisos (o sino), em **Aguardando sua resposta**: toque em **Estou dentro** ou **Não posso** na linha do show.",
+            "Na tela Início ou nos avisos (o sino), em **Sua vez**: toque em **Estou dentro** ou **Não posso** na linha do show.",
             "A sua resposta aparece no lugar, com **Desfazer** e **Adicionar uma nota** para os admins.",
           ],
         },

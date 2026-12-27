@@ -226,7 +226,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Öffnet und bearbeitet das Preisblatt." },
-            { role: "member", text: "Hat keinen Zugang. Landet es trotzdem dort, zeigt die App **Admin-Zugang nötig**: „Nur Admins der Band können die Finanz- und Logistikformeln dieser Band sehen und einstellen.“" },
+            { role: "member", text: "Hat keinen Zugang. Landet es trotzdem dort, zeigt die App **Nur Admins**: „Preise und Angebote legen die Admins der Band fest.“" },
           ],
         },
       ],
@@ -704,13 +704,13 @@ const business: AreaText = {
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
         { type: "p", text: "Tippe auf Start unter **Band-Werkzeuge** auf **Verträge & Docs** oder auf der Seite **Band** auf **Verträge & Docs**." },
-        { type: "shot", id: "contracts-list", caption: "Verträge & Docs: Suche, Tabs, Summen und die Dokumente." },
+        { type: "shot", id: "contracts-list", caption: "Verträge & Docs: Suche, Tabs und die Dokumente in ihren Gruppen." },
         {
           type: "list",
           items: [
             "**Dokumente suchen** nach Titel, Kunde oder Event.",
             "Tabs **Alle**, **Verträge** und **Rider**, jeweils mit Zähler.",
-            "**Gesamt**, **Signiert** und **Offen** (Entwurf, gesendet oder angesehen).",
+            "Die Dokumente stehen in drei Gruppen: **Du bist dran** (noch fertig zu machen oder zu senden), **Warten auf den Kunden** und **Fertig**.",
             "Eine Karte pro Dokument sagt in Worten, wie weit es ist, mit Kunde, Eventdatum und verknüpftem Gig. Öffne sie für die Daten von Versand, Ansicht und Unterschrift, den nächsten Schritt, das Dokument und einen limettenfarbenen Button für diesen Schritt; **⋯** hat seine Aktionen.",
             "**Neuer Vertrag** unten; im Tab Rider heißt er **Neuer Rider**.",
           ],
