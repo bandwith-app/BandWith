@@ -143,7 +143,7 @@ export const Header: React.FC<HeaderProps> = ({
   })();
 
   // No band: nothing to switch between (a band is created from Settings).
-  // A-13: everyone in a band opens the sheet (it has Join with a code and New band).
+  // A-13: everyone in a band opens the sheet (it has Join a band and New band).
   const canSwitchBands = !isSolo && bands.length > 0;
 
   const expandedContentHeight = (activeTab === 'Chat' || activeTab === 'Events') ? 72 : 92;

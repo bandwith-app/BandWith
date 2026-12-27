@@ -21,7 +21,7 @@ interface JoinMyBandProps {
 }
 
 /**
- * "Join my band" on "What brings you here?" (UX review 12-13, #5/#6): a
+ * "Join a band" on "What brings you here?" (UX review 12-13, #5/#6): a
  * musician who heard of BandWith from their bandleader and tapped Get
  * started instead of the invite link. Signed in already, so: paste the code
  * or link, or ask the bandleader for an invite to this email (it shows up
@@ -67,7 +67,7 @@ export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, lo
       top={<BackButton onClick={onBack} />}
       head={
         <>
-          <Kicker overline={t('Your band')} title={t('Join my band')} className={CLOCK_CLEAR_END} />
+          <Kicker overline={t('Your band')} title={t('Join a band')} className={CLOCK_CLEAR_END} />
           <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
             {t('Your bandleader sends the invite from BandWith. Open its link, or paste the code here.')}
           </p>
@@ -97,7 +97,7 @@ export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, lo
       {/* At the foot of the page, in reach whatever is above it; for Tab it comes right after the code. */}
       <PageAction wholeScreen className="order-last">
         <PillButton onClick={submit} disabled={code.trim().length < 2} loading={loading} icon={<ArrowRight className="w-5 h-5" />}>
-          {t('Join band')}
+          {t('Join')}
         </PillButton>
       </PageAction>
 

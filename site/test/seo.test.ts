@@ -20,6 +20,7 @@ import { CHANNELS } from '../src/content/features';
 import { academyArticle, ACADEMY_GUIDE, PLAY_URL } from '../src/content/site';
 import { BY_ID } from '../../academy/content';
 import { SAME } from '../src/i18n/same';
+import { cardWords } from '../tools/card-words.mjs';
 import { operatingSystems } from '../src/content/store';
 import { STORE_SWITCHES_GUESS } from '../../src/lib/storeBanner';
 
@@ -165,6 +166,8 @@ describe('titles and descriptions for search results', () => {
   });
 });
 
+const CARD_WORDS: Record<string, string> = JSON.parse(readFileSync(path.join(SITE, 'tools/og-cards.json'), 'utf8'));
+
 describe('every built page', () => {
   for (const b of BUILT) {
     describe(`${b.lang} ${pagePath(b.rel)}`, () => {
@@ -185,6 +188,9 @@ describe('every built page', () => {
         const img = b.doc.querySelector('meta[property="og:image"]')?.getAttribute('content') ?? '';
         expect(img.startsWith(`${SITE_ORIGIN}/og/`), img).toBe(true);
         expect(existsSync(path.join(SITE, 'public', img.slice(SITE_ORIGIN.length))), img).toBe(true);
+        // The card says what the page says today (12-27: the feature pages' cards still read "The app" beside the arrow).
+        // Red? pnpm build:site && node site/tools/og-cards.mjs <page>
+        if (!/^g\//.test(b.rel)) expect(CARD_WORDS[path.basename(img).replace(/\.jpg.*$/, '')], img).toBe(cardWords(b.doc));
         expect(b.doc.querySelectorAll('meta[property="og:image"]')).toHaveLength(1);
         expect(b.doc.querySelector('meta[property="og:image:width"]')?.getAttribute('content')).toBe('1200');
         expect(b.doc.querySelector('meta[property="og:image:height"]')?.getAttribute('content')).toBe('630');

@@ -111,7 +111,7 @@ test.describe('a read fails when the page opens', () => {
     await expect(card).toBeVisible();
     await shot(app, '203-invite-push-expired');
     // Pressed for real: on the Duo's Laptop pose Home's split covered the card.
-    await card.getByRole('button', { name: app.t('OK'), exact: true }).click({ timeout: 5000 });
+    await card.getByRole('button', { name: app.t('Close'), exact: true }).last().click({ timeout: 5000 });
     await expect(card).toHaveCount(0);
   });
 });

@@ -133,7 +133,7 @@ const idsOf = async (app: App): Promise<Ids> => {
   return {
     band: weekly.band_id, me: of('profiles', 'full_name', 'Leo M.'), marta: of('profiles', 'full_name', 'Marta C.'), sam: of('profiles', 'full_name', 'Sam O.'),
     rooftop: of('events', 'title', SEED.gigToday), wedding: of('events', 'title', SEED.wedding), jazz: of('events', 'title', 'Jazz Club Night'), weekly: weekly.id, weeklyDay: weekly.event_date.slice(0, 10),
-    song: of('songs', 'title', SONG), setlist: of('setlists', 'name', 'Wedding — dinner + party'), gala: of('quotes', 'event_name', 'Year-end gala'), weddingQuote: of('quotes', 'event_name', SEED.wedding),
+    song: of('songs', 'title', SONG), setlist: of('setlists', 'name', 'Wedding — dinner + party'), gala: of('quotes', 'event_name', 'Spring gala'), weddingQuote: of('quotes', 'event_name', SEED.wedding),
     deposit: of('transactions', 'title', 'Wedding deposit'), sub: db.deputy_requests.find((r) => r.deputy_name === 'Ivo M.' && r.event_id === of('events', 'title', SEED.wedding))!.id,
     todo: uid(1), weeklyTodo: of('rehearsal_tasks', 'title', 'Bring the new in-ear mixer'), file: uid(2), request: db.demo_deputy_gigs.find((g) => /brunch/i.test(g.event_title))!.id,
   };

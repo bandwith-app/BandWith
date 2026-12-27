@@ -43,7 +43,7 @@ export const quoteSteps = stepsFor(quote, {
       await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible();
     },
     draft: async ({ app }) => {
-      await expect(app.page.getByText('Q-2026-0012').first()).toBeVisible();
+      await expect(app.page.getByText(/Q-\d{4}-0012/).first()).toBeVisible();
       await expect((await quoteMenu(app)).getByRole('button', { name: new RegExp(`^${app.t('Mark as sent')}`) })).toBeVisible();
       await app.page.keyboard.press('Escape');
       for (const b of answerButtons(app)) await expect(b).toHaveCount(0);
@@ -134,7 +134,7 @@ export const quoteSteps = stepsFor(quote, {
   },
   events: {
     OPEN_DRAFT_QUOTE: async ({ app }) => {
-      await app.page.getByRole('button', { name: new RegExp(`${escapeRe(EVENT)}.*Q-2026-0012`) }).first().click();
+      await app.page.getByRole('button', { name: new RegExp(`${escapeRe(EVENT)}.*Q-\\d{4}-0012`) }).first().click();
       await app.settle();
       // Home's quote row opens the quote itself (UX audit 12-15 A-11); a list row still opens it from the list.
       const sent = quotePage(app);
@@ -202,9 +202,9 @@ export const quoteSteps = stepsFor(quote, {
     OPEN_PAST_GIG: async ({ app }) => {
       await app.tab('Calendar');
       await app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first().click();
-      await app.page.getByPlaceholder(app.t('Search title, venue, city, client…')).filter({ visible: true }).first().fill('Summer Fest');
+      await app.page.getByPlaceholder(app.t('Search title, venue, city, client…')).filter({ visible: true }).first().fill('Uptown Fest');
       await app.settle();
-      await app.page.getByRole('dialog', { name: app.t('Search events') }).last().getByRole('button', { name: /Summer Fest Opening/i }).first().click();
+      await app.page.getByRole('dialog', { name: app.t('Search events') }).last().getByRole('button', { name: /Uptown Fest Opening/i }).first().click();
       await app.settle();
     },
     OPEN_REHEARSAL: ({ app }) => openEvent(app, SEED.rehearsalTomorrow),

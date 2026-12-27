@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { markup } from '../src/content/demos/calendar-gigs';
+import { dayLabel, dayOfMonth, DEMO, monthDay } from '../src/content/demoDates';
 import { esc, initCalendarGigsDemo, lineupWords } from '../src/ui/demos/calendar-gigs';
 import { PAGES } from '../src/content/pages';
 import { bySlug } from '../src/content/features';
@@ -53,8 +54,8 @@ describe('the site’s New gig demo', () => {
     click('[data-act="create"]');
     expect(phone().querySelector('[role="alert"]')?.textContent).toBe('Pick the day to create the gig. The rest can wait.');
     expect(phone().querySelector('button.cgd')).not.toBeNull();
-    click('button.cgd[data-day="21"]');
-    expect(text()).toContain('Sat, Nov 21, 2026');
+    click(`button.cgd[data-day="${dayOfMonth(DEMO.gig)}"]`);
+    expect(text()).toContain(dayLabel(DEMO.gig));
     expect(text()).toContain('4 of 5 free');
     expect(text()).toContain('Still missing: the place. You can add it later.');
     for (const said of ['Pick the day to create the gig. The rest can wait.', 'Still missing: the place. You can add it later.', 'Still missing: who plays. You can add them later.', 'Still missing: the place and who plays. You can add them later.']) expect(app).toContain(said);
@@ -64,8 +65,8 @@ describe('the site’s New gig demo', () => {
   });
 
   it('who plays opens with its presets and fees, and says the lineup as the app does', () => {
-    click('button.cgd[data-day="28"]');
-    expect(text()).toContain('Nov 28 has a gig');
+    click(`button.cgd[data-day="${dayOfMonth(DEMO.on(7))}"]`);
+    expect(text()).toContain(`${monthDay(DEMO.on(7))} has a gig`);
     click('[data-act="place"]');
     expect(text()).toContain('14 Orchard Rd, Rhinebeck, NY');
     expect(text()).not.toContain('Still missing');
@@ -114,7 +115,7 @@ describe('the site’s New gig demo', () => {
     };
     check();
     click('[data-act="create"]'); check();
-    click('button.cgd[data-day="28"]'); check();
+    click(`button.cgd[data-day="${dayOfMonth(DEMO.on(7))}"]`); check();
     click('[data-act="fold"][data-f="who"]'); check();
     for (const n of [1, 2, 3, 5]) { click(`[data-act="preset"][data-i="${n}"]`); check(); }
     for (const m of ['lena', 'tom', 'nico', 'sara', 'leo']) { click(`[data-act="tick"][data-m="${m}"]`); check(); }

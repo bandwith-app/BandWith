@@ -127,7 +127,7 @@ const people: AreaText = {
           type: "steps",
           title: "Tu es nouveau sur BandWith",
           items: [
-            "Ouvre le lien d’invitation reçu par message ou par e-mail. Ou, sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**.",
+            "Ouvre le lien d’invitation reçu par message ou par e-mail. Ou, sur l’écran d’accueil, touche **Rejoins un groupe**, colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**.",
             "Vérifie la carte du groupe et touche **Accepter** (ou **Refuser l’invitation**).",
             "Crée ton compte ou connecte-toi avec l’adresse e-mail à laquelle l’invitation a été envoyée. Tu es dans le groupe dès que le compte est prêt.",
           ],
@@ -507,7 +507,7 @@ const people: AreaText = {
             "Ouvre le lien de réponse qu’un groupe t’a envoyé et touche **Télécharger BandWith**.",
             "Dans l’app, crée un compte ou connecte-toi. L’écran d’accueil indique « {band} t'appelle comme remplaçant. »",
             "Attends « Liaison de ton compte au groupe… ». Tu vois ensuite « Tu es sur la liste des remplaçants de {band} ».",
-            "Touche **OK**. Les demandes de ce groupe sont listées dans **Remplacements**.",
+            "Touche **Fermer**. Les demandes de ce groupe sont listées dans **Remplacements**.",
           ],
         },
         {

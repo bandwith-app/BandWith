@@ -5,7 +5,6 @@
  * script (index.ts) writes every one after it with the same code. All the words
  * a visitor or a link can bring go through esc().
  */
-// Demo year: 2027 (the hint's Saturday, Jan 16)
 import { ic } from '../../look/icons';
 import { against, clock, EVENT, isSong, MAX, showTime, TEMPLATES, timeOf, type Row, type Show, type SongSet } from './model';
 import { about, esc, type Say } from '../maker/about';

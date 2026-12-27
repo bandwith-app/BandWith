@@ -171,7 +171,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             // The one long line here: on two when it doesn't fit.
             className="border-accent-foreground text-accent-foreground h-auto min-h-14 py-2 whitespace-normal leading-[1.15] text-balance"
           >
-            {t('Join my band (invite or email)')}
+            {t('Join a band')}
           </PillButton>
           {/* Demo access (development builds only) */}
           {isDemoMode && (

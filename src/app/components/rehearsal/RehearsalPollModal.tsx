@@ -938,7 +938,8 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                   ? t('Next week')
                   : `${dayLabel(weekDates[0], { day: 'numeric', month: 'short' })} – ${dayLabel(weekDates[6], { day: 'numeric', month: 'short' })}`}
             </span>
-            <span className="bw-label-xs text-muted-foreground">{t('From band calendars')}</span>
+            {/* What "3/5" counts is said once, here: the word doesn't fit in a day in most languages. */}
+            <span className="bw-label-xs text-muted-foreground">{t('free')} · {t('From band calendars')}</span>
           </span>
           <IconButton
             label={t('Previous week')}
@@ -983,14 +984,12 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                 {c ? (
                   <>
                     <FreeDots count={c} size={5} onColor={on ? 'var(--accent-gig)' : 'var(--success)'} />
-                    <span className="bw-label-xs text-[9px] leading-tight text-center opacity-80">
+                    <span className="bw-label-xs leading-tight text-center opacity-80">
                       {c.free}/{c.total}
-                      <br />
-                      {t('free')}
                     </span>
                   </>
                 ) : (
-                  <span className="bw-label-xs text-[9px] opacity-60 h-[26px] flex items-center">—</span>
+                  <span className="bw-label-xs opacity-60 leading-tight">—</span>
                 )}
               </button>
             );

@@ -81,8 +81,8 @@ describe('text inside a MusicXML file', () => {
 });
 
 /**
- * Every screen, print and export: text goes in as text. The two places that
- * write HTML hold only the app's own drawings and colors.
+ * Every screen, print and export: text goes in as text. The one place that
+ * writes HTML holds only the app's own drawings.
  */
 describe('HTML written by the app', () => {
   const SOURCES = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/**/__tests__/**', '!/src/**/*.test.{ts,tsx}', '!/src/test/**'], {
@@ -90,7 +90,7 @@ describe('HTML written by the app', () => {
     import: 'default',
     eager: true,
   }) as Record<string, string>;
-  const OWN = ['/src/app/components/ui/chart.tsx', '/src/app/components/icons/glyphs.ts'];
+  const OWN = ['/src/app/components/icons/glyphs.ts'];
 
   it('nothing else puts a string in the page as HTML, or parses one', () => {
     // Comments included: taking them out would also take out code after a "/*" in a string (accept="image/*").

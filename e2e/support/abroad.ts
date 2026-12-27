@@ -4,12 +4,12 @@ type DemoDB = Record<string, Record<string, unknown>[]>;
  * Block 7 (cases 180, 186): one gig abroad, saved in euros, for the specs that
  * check money in another currency is never added to the dollar totals. The
  * demo itself stays in the New York area and in dollars, so the gig is added
- * here: a copy of Summer Fest Opening (completed, paid, musicians paid).
+ * here: a copy of Uptown Fest Opening (completed, paid, musicians paid).
  */
 export const ABROAD_TITLE = 'Festival Lyon';
 
 export function addGigAbroad(db: DemoDB): void {
-  const fest = db.events.find((e) => e.title === 'Summer Fest Opening')!;
+  const fest = db.events.find((e) => e.title === 'Uptown Fest Opening')!;
   const id = 'e2e00000-0000-4000-8000-0000000a0180';
   const paidOn = String(fest.paid_on ?? fest.event_date);
   db.events.push({

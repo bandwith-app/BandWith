@@ -133,7 +133,7 @@ describe('voice parts in the lyrics', () => {
     expect(legend.querySelector('[data-voice="v2"]')!.parentElement).not.toHaveTextContent('you');
     const hint = screen.getByRole('note');
     expect(hint).toHaveTextContent('Lines you don’t sing are dimmed.');
-    fireEvent.click(screen.getByRole('button', { name: 'Got it' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('note')).toBeNull();
     unmount();
     // Seen once: not again on this device.

@@ -2,7 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, fireEvent, screen, act } from '@testing-library/react';
 
-// Audit 10 #4: "Add personal gig" → "Create a free band" opens the band form
+// Audit 10 #4: "New personal gig" → "Create a free band" opens the band form
 // on top. Android Back must close the band form (the top layer), not the
 // personal gig underneath with its typed title and notes.
 

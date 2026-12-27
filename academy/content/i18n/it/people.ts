@@ -119,7 +119,7 @@ const people: AreaText = {
           title: "Usi già BandWith",
           items: [
             "Apri BandWith. Una scheda **Invito band** mostra chi ti ha invitato, la band, quante persone ha e il tuo ruolo (**come membro** o **come admin**).",
-            "Tocca **Entra nella band**. Vedi “Sei entrato in {band}” e la band compare tra le tue band.",
+            "Tocca **Entra**. Vedi “Sei entrato in {band}” e la band compare tra le tue band.",
             "Oppure tocca **Rifiuta**: la scheda chiede prima, poi **Rifiuta l’invito** o **Tieni l’invito**; chi ti ha invitato lo saprà. Per decidere più tardi, tocca la X (**Decidi dopo**); la scheda ricompare la volta successiva.",
           ],
         },
@@ -127,7 +127,7 @@ const people: AreaText = {
           type: "steps",
           title: "Sei nuovo su BandWith",
           items: [
-            "Apri il link d’invito dal messaggio o dall’email. Oppure, nella schermata di benvenuto, tocca **Entra nella mia band (invito o email)**, incolla il codice o il link in **Codice o link d’invito** e tocca **Entra**.",
+            "Apri il link d’invito dal messaggio o dall’email. Oppure, nella schermata di benvenuto, tocca **Entra in una band**, incolla il codice o il link in **Codice o link d’invito** e tocca **Entra**.",
             "Controlla la scheda della band e tocca **Accetta** (oppure **Rifiuta invito**).",
             "Crea il tuo account o accedi con l’indirizzo email a cui è arrivato l’invito. Sei nella band appena l’account è pronto.",
           ],
@@ -507,7 +507,7 @@ const people: AreaText = {
             "Apri il link di risposta che ti ha mandato una band e tocca **Scarica BandWith**.",
             "Nell’app, crea un account o accedi. La schermata di benvenuto dice “{band} ti chiama come sostituto.”",
             "Aspetta “Collego il tuo account alla band…”. Poi vedi “Sei tra i sostituti di {band}”.",
-            "Tocca **OK**. Le richieste di quella band sono elencate in **Gig da sostituto**.",
+            "Tocca **Chiudi**. Le richieste di quella band sono elencate in **Gig da sostituto**.",
           ],
         },
         {

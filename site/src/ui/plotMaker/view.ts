@@ -5,7 +5,7 @@
  * (index.ts) writes every one after it with the same code. All the words a
  * visitor or a link can bring go through esc().
  */
-// Demo year: 2027 (the hint's Saturday, Jan 16)
+import { dayLabel, DEMO } from '../../content/demoDates';
 import { ic } from '../../look/icons';
 import { about, esc, type Say } from '../maker/about';
 import { calledOf, codeOf, GEAR, KINDS, MAX, mixes, mixNumber, MUSICIANS, RISER, TEMPLATES, type MakerKind, type PlotSheet, type PlotThing } from './model';
@@ -60,7 +60,7 @@ export const makerHtml = (s: PlotSheet, say: Say) => `<div class="pm" id="try-de
 <div class="pm-note" data-shared hidden></div>
 <div class="pm-top"><div class="pm-cs" role="group" aria-label="${esc(say('Start from'))}"><span>${esc(say('Start from'))}</span>${chips(TEMPLATES.map((t) => ({ attr: `data-t="${t.id}"`, name: t.name })), say)}</div></div>
 <div class="pm-g"><div class="pm-l">
-<div class="pm-two"><label><span>${esc(say('Band'))}</span><input type="text" data-f="band" data-k="f-band" maxlength="${MAX.line}" autocomplete="off" placeholder="${esc(say('Your band’s name'))}"></label><label><span>${esc(say('Event or date'))}</span><input type="text" data-f="event" data-k="f-event" maxlength="${MAX.line}" autocomplete="off" placeholder="${esc(say('Sat, Jan 16 · Glenwood Manor'))}"></label></div>
+<div class="pm-two"><label><span>${esc(say('Band'))}</span><input type="text" data-f="band" data-k="f-band" maxlength="${MAX.line}" autocomplete="off" placeholder="${esc(say('Your band’s name'))}"></label><label><span>${esc(say('Event or date'))}</span><input type="text" data-f="event" data-k="f-event" maxlength="${MAX.line}" autocomplete="off" placeholder="${esc(say(`${dayLabel(DEMO.gig)} · Glenwood Manor`))}"></label></div>
 <div class="pm-stw"><div class="pm-st" data-stage style="--r:${(s.width / s.depth).toFixed(4)}" role="group" aria-label="${esc(say('The stage, seen from above. The audience is at the bottom.'))}">${stageHtml(s, say)}</div></div>
 <div class="pm-au"><b>${esc(say('Audience'))}</b><div><label>${esc(say('Width'))}<input type="text" inputmode="decimal" autocomplete="off" data-dim="width" data-k="d-w"></label><label>${esc(say('Depth'))}<input type="text" inputmode="decimal" autocomplete="off" data-dim="depth" data-k="d-d"></label><span>${esc(say('ft'))}</span></div></div>
 <div class="pm-next" data-next hidden></div>

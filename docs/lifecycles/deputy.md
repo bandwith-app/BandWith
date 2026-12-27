@@ -50,12 +50,12 @@ stateDiagram-v2
 | `askSheet` | "Find a sub", "Replacing Lena P."; Luca T. "On BandWith" with "Ask in the app"; Noa B. and Ivo M. by message only. |
 | `askedInApp` | "Sent in the app: they get a notification."; Luca T.'s request is "Asked · no answer yet"; saved as pending for the Wedding. |
 | `welcome` | The claim link opens Deputy gigs: "You're on The Late Shift's deputy list", "Your gigs with The Late Shift are below." |
-| `deputyGigs` | Deputy gigs: Jazz Brunch "Waiting for your answer" with I'm in / Not sure yet / I can't and no street address; Summer Wedding "Something changed". |
+| `deputyGigs` | Deputy gigs: Jazz Brunch "Waiting for your answer" with I'm in / Not sure yet / I can't and no street address; Nutley Wedding "Something changed". |
 | `saidYes` | Jazz Brunch: "You're booked", the street address, Change your answer; saved as available. |
 | `changing` | The answers again, with Cancel. |
 | `saidMaybe` | Jazz Brunch: "You'll confirm later", no street address; saved as maybe. |
 | `saidNo` | Jazz Brunch: "You said you can't", no street address; saved as unavailable. |
-| `stillOk` | Summer Wedding: no "Something changed" any more, still "You're booked". |
+| `stillOk` | Nutley Wedding: no "Something changed" any more, still "You're booked". |
 | `deputyHome` | No band of its own: Deputy gigs is the home screen, with "Playing in a band too?" and the requests to answer. |
 
 ## Events
@@ -78,7 +78,7 @@ stateDiagram-v2
 | `NO` | Jazz Brunch: tap I can't. |
 | `CHANGE_ANSWER` | Tap Change your answer. |
 | `CANCEL_CHANGE` | Tap Cancel. |
-| `STILL_OK` | Summer Wedding: tap Still OK. |
+| `STILL_OK` | Nutley Wedding: tap Still OK. |
 | `NO_BAND` | The account leaves its band (deputy gigs only), opens the app again. |
 
 ## Generated paths

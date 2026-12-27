@@ -846,7 +846,7 @@
     line-height: 1;
   }
   .bw-large-text [data-pencil-tools] [data-tool-name] {
-    font-size: calc(10px * min(1, 1.5 / var(--bw-text-scale)));
+    font-size: calc(12px * min(1, 1.25 / var(--bw-text-scale)));
     line-height: 1.2;
   }
   @media (min-width: 700px) {

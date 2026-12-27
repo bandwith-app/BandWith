@@ -21,7 +21,7 @@ describe('demo seed, gate 12-03', () => {
     const view = financeAttentionView(n);
     expect(view.headline).toBe('Emma Parker accepted the quote');
     expect(view.amount).toBe('$3,200.00');
-    expect(view.context).toBe('Hudson Valley Wedding · Q-2026-0014');
+    expect(view.context).toMatch(/^Hudson Valley Wedding · Q-\d{4}-0014$/);
   });
 
   it('the wedding story stays in order: quote sent, accepted, contract signed, deposit paid, then the gig', () => {

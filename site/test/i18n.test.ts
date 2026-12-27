@@ -59,8 +59,8 @@ function scriptText(): Map<string, string> {
 
 /** Sentence starts and ends around a value, and code that reads like words. */
 const NOT_SENTENCES = new Set([
-  'Gig confirmed by', 'Nov · 8:30 PM · Glenwood Manor', 'Sara’s phone · her own fee,', 'Ivo answered · Leo reads', 'Leo asked',
-  'Leo canceled the request · Ivo reads', 'Oct 12,', 'Accepted by', 'Client opens the link · Leo’s quote moves to', 'Leo taps',
+  'Gig confirmed by', 'Sara’s phone · her own fee,', 'Ivo answered · Leo reads', 'Leo asked',
+  'Leo canceled the request · Ivo reads', 'Accepted by', 'Client opens the link · Leo’s quote moves to', 'Leo taps',
   'Message sent · Leo’s quote moves to', 'Leo taps Lock in on', 'Rehearsal locked in for', 'Sara can make', 'Sara takes back',
   'Key of', 'Original key,', 'Your screen is back in', 'Your screen: key of', 'Beta 52', 'We’ll write to', 'You’re', 'You’re already',
   'Leo →', '% from the left,', '% from the back', 'Auto in', '14px sans-serif', 'PDF ready, on', 'Moved to', 'Place', 'Write a whole number from', 'Break,', 'Length, song', 'BPM on every phone', 'BPM over Bluetooth · the web app misses it', 's phone (admin) and Ivo M.',
@@ -99,7 +99,7 @@ describe('text written by scripts', () => {
 
 // 12-24: "{x} · {num} BPM", added for the setlist maker's songs, took "Count-in · {n} BPM" on the Live demo: it went back to English.
 describe('one pattern never takes the words of another', () => {
-  const SLOT = /\{(n|num|usd|x|t|d)\}/g, FILL: Record<string, string> = { n: '12', num: '100', usd: '$1,900', x: 'Valerie', t: '8:30 PM', d: 'Tue, Dec 8' };
+  const SLOT = /\{(n|num|usd|x|t|dl|d|md|mo)\}/g, FILL: Record<string, string> = { n: '12', num: '100', usd: '$1,900', x: 'Valerie', t: '8:30 PM', d: 'Tue, Dec 8', dl: 'Tuesday, December 8', md: 'Dec 8', mo: 'December' };
   const said = (key: string) => key.replace(SLOT, (_, s: string) => FILL[s]);
   /** A pattern with no words of its own around its slots, or whose translation is itself. */
   const empty = (key: string, value: string) => key === value || !/\p{L}{2}/u.test(key.replace(SLOT, ' ').replace(/<[^>]*>/g, ' ').replace(/\b(BPM|AM|PM|min)\b/g, ' '));
@@ -393,7 +393,7 @@ describe('already in the language (data-i18n-skip)', () => {
   });
   test('the calendar demo’s conflict hint, button inside, translates whole', () => {
     const t = makeTranslator('it', IT, SAME);
-    expect(t.html('Nov 9 has a rehearsal — <button type="button" data-k="nf" data-act="day" data-day="10">Nov 10</button> is free.')).toMatch(/^Il 9 nov c’è una prova — il <button[^>]*>.+<\/button> è libero\.$/);
+    expect(t.html('Nov 8 has a rehearsal — <button type="button" data-k="nf" data-act="day" data-day="9">Nov 9</button> is free.')).toMatch(/^8 nov: c’è una prova — <button[^>]*>9 nov<\/button> è libero\.$/);
   });
 });
 

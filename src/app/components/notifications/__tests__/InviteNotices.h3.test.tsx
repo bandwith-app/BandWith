@@ -55,7 +55,7 @@ describe('202: Decline asks first', () => {
     expect(svc.decline).not.toHaveBeenCalled();
     expect(screen.getByText('Decline Velvet Static? Leo M. will know. To join later you need a new invite.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Keep the invite' }));
-    expect(screen.getByRole('button', { name: 'Join band' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Join' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
     fireEvent.click(screen.getByRole('button', { name: 'Decline invite' }));
     await waitFor(() => expect(svc.decline).toHaveBeenCalledWith('inv-1'));

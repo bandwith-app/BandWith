@@ -52,7 +52,7 @@ export const page: ChannelPage = {
         title: 'A color per kind',
         tag: 'On every date',
         body: 'Gigs, rehearsals, quotes and personal dates each take their own color. A small number on a day means several events.',
-        ui: { shot: 'calendar-month', region: [0.55, 0.895, 0.03, 0.97], alt: 'The month grid of December 2026: days with a gig in lime, a rehearsal in blue and a personal date in pink' },
+        ui: { shot: 'calendar-month', region: [0.55, 0.895, 0.03, 0.97], alt: 'The month grid: days with a gig in lime, a rehearsal in blue and a personal date in pink' },
       },
       {
         title: 'Venue and forecast',

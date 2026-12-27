@@ -10,7 +10,10 @@ describe('ErrorBoundary', () => {
   // The crash is made on purpose here: the browser doesn't report it as one of the app's.
   const expected = (e: ErrorEvent) => e.preventDefault();
   beforeEach(() => window.addEventListener('error', expected));
-  afterEach(() => window.removeEventListener('error', expected));
+  afterEach(() => {
+    window.removeEventListener('error', expected);
+    vi.restoreAllMocks();
+  });
 
   it('shows the fallback instead of blanking, and tries again on new data', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -40,5 +43,39 @@ describe('ErrorBoundary', () => {
     expect(screen.queryByText('Something went wrong')).toBeNull();
     stop();
     sessionStorage.clear();
+  });
+
+  const page = (error: Error) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const Page = () => {
+      throw error;
+    };
+    render(
+      <ErrorBoundary fallback="app">
+        <Page />
+      </ErrorBoundary>,
+    );
+  };
+
+  it('a page whose file did not arrive is the shared "did not load" screen, with Reload', () => {
+    page(new TypeError('Failed to fetch dynamically imported module: https://app.example/assets/Money.js'));
+    expect(screen.getByRole('heading', { name: 'Couldn\'t load this' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
+    expect(screen.queryByText('Something went wrong')).toBeNull();
+  });
+
+  it('with no signal it says so, and Reload is still there', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    page(new TypeError('Importing a module script failed.'));
+    expect(screen.getByText('It shows up here as soon as you’re back online.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
+  });
+
+  it('a page that broke is not blamed on the signal', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    page(new Error('Cannot read properties of undefined'));
+    expect(screen.getByRole('heading', { name: 'Something went wrong' })).toBeTruthy();
+    expect(screen.queryByText('It shows up here as soon as you’re back online.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy();
   });
 });
