@@ -13,6 +13,7 @@ import { genresOf, parseGenres } from '@/lib/songGenres';
 import type { FileSlot } from '@/lib/songDraft';
 import type { ImportedSong } from '@/lib/songImport';
 import { keyLabel } from '@/lib/ireal';
+import { cantCountText } from '@/lib/songClock';
 import { sameKey } from '@/lib/songPage/setKeys';
 import { parseKey, semitoneLabel, transposeKey } from '@/lib/transpose';
 import { BPM_IN_ROW, BpmField } from '../BpmField';
@@ -156,7 +157,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
         <KeyField label={t('Key')} value={draft.key} onChange={(v) => set('key', v)} />
         {/* Where "Set the tempo" opens. */}
         <div data-editor-step="bpm" className="contents">
-          <BpmField className={BPM_IN_ROW} value={draft.bpm} onChange={clock.setBpm} />
+          <BpmField className={BPM_IN_ROW} value={draft.bpm} onChange={clock.setBpm} onScale={clock.scale} />
         </div>
         <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(v) => set('durationSeconds', v ?? 0)} />
         {keyWas && (
@@ -167,6 +168,11 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           </p>
         )}
       </div>
+      {clock.cant && (
+        <p role="status" className="bw-body-md" data-cant-count>
+          {cantCountText(clock.cant, t)}
+        </p>
+      )}
       {clock.hearable && clock.bpm == null && (
         <PillButton
           size="md"

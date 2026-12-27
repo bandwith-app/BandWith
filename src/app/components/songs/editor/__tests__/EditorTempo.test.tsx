@@ -173,6 +173,26 @@ describe('what it has', () => {
     expect(await save()).toMatchObject({ bpm: 59, tempo_map: { segments: [{ at: 0, bpm: 59 }, { at: 92_000, bpm: 64 }] } });
   });
 
+  it('a stop in it doesn’t hold Half back; a slow part does, and it says so', async () => {
+    const stop = { ...MAP, segments: [{ at: 0, bpm: 120 }, { at: 30_000, bpm: 24 }, { at: 32_500, bpm: 100 }] };
+    let at = await open({ bpm: 120, first_downbeat_ms: 0, tempo_map: stop });
+    await tap(at.getByRole('button', { name: 'Half tempo' }));
+    const w = await save();
+    expect(w.bpm).toBe(60);
+    expect(w.tempo_map.segments[0]).toEqual({ at: 0, bpm: 60 });
+    cleanup();
+    db.writes = [];
+    at = await open({ bpm: 120, first_downbeat_ms: 0, tempo_map: { ...MAP, segments: [{ at: 0, bpm: 120 }, { at: 30_000, bpm: 36 }, { at: 50_000, bpm: 100 }] } });
+    await tap(at.getByRole('button', { name: 'Half tempo' }));
+    expect(at.getByText('At 0:30 the recording goes at 36: too slow to count it in half. Nothing is changed.')).toBeTruthy();
+    expect(at.getByRole('img', { name: '120 BPM' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
+    // The other way it goes, and it is not said any more.
+    await tap(at.getByRole('button', { name: 'Double tempo' }));
+    expect(at.queryByText(/Nothing is changed/)).toBeNull();
+    expect(at.getByRole('img', { name: '240 BPM' })).toBeTruthy();
+  });
+
   it('another BPM than the recording’s: said, with the two ways out', async () => {
     const at = await open({ bpm: 104, first_downbeat_ms: 2000, tempo_map: { ...MAP, segments: [{ at: 0, bpm: 118 }] } });
     expect(at.getByText('The song says 104, the recording goes at 118. The words follow the recording.')).toBeTruthy();

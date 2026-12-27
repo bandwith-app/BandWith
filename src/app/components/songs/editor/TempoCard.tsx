@@ -5,7 +5,7 @@ import { DotText } from '@/app/components/bw/DotText';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
-import { changesText, minutes, moment, tempoLines, type RecordingTime } from '@/lib/songClock';
+import { cantCountText, changesText, minutes, moment, tempoLines, type RecordingTime } from '@/lib/songClock';
 import { scaleBpm } from '@/lib/songFields';
 import { listenPlan } from '@/lib/songSound';
 import { keepTaps, tapBpm } from '@/lib/tempo';
@@ -81,7 +81,7 @@ export const TempoCard: React.FC<{
     </PillButton>
   );
   const scale = (by: number, text: string, label: string) => (
-    <PillButton size="md" variant="outline" fullWidth={false} aria-label={label} disabled={scaleBpm(String(bpm), by) === String(bpm)} onClick={() => (haptic.tap(), clock.setBpm(scaleBpm(String(bpm), by)))}>
+    <PillButton size="md" variant="outline" fullWidth={false} aria-label={label} disabled={scaleBpm(String(bpm), by) === String(bpm)} onClick={() => (haptic.tap(), clock.scale(by))}>
       {text}
     </PillButton>
   );
@@ -146,6 +146,11 @@ export const TempoCard: React.FC<{
                 </PillButton>
               )}
             </div>
+            {clock.cant && (
+              <p role="status" className="bw-body-md" data-cant-count>
+                {cantCountText(clock.cant, t)}
+              </p>
+            )}
           </div>
         )
       )}
