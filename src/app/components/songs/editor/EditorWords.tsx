@@ -1,5 +1,5 @@
 import React from 'react';
-import { Copy, Upload } from '@/app/components/icons';
+import { Copy, MessageSquare, Upload } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { VoiceLegend } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
@@ -13,7 +13,7 @@ import type { SongEdit } from '../useSongEdit';
 import { useVoiceSuggestions } from '../useVoiceSuggestions';
 import { VoiceAssignmentScope } from '../WhoSingsWhat';
 import { ChordsCheck } from './ChordsCheck';
-import { FindPaste } from './FindPaste';
+import { FindPaste, QUIET } from './FindPaste';
 import { EditorNote, OpenRow } from './parts';
 import { StylesSheet } from './StylesSheet';
 import { useSuggesting } from './suggesting';
@@ -43,7 +43,9 @@ export const EditorWords: React.FC<{
 }> = ({ edit, words, wide, onChange, onFix, onPaste, onImport, onChart, naming, onNaming, onMarks, look }) => {
   const t = useT();
   const mine = useOnlyMine();
-  const suggesting = !!useSuggesting();
+  const suggest = useSuggesting();
+  const suggesting = !!suggest;
+  const { toMessage } = suggest?.details ?? {};
   // Who sings, and what is written on the words, stay the band's: a suggestion doesn't carry them.
   const voicesOn = useFlag('voice_parts') && !suggesting;
   const { draft, loaded } = edit;
@@ -71,12 +73,19 @@ export const EditorWords: React.FC<{
         <div className="flex flex-col gap-2">
           <FindPaste title={draft.title} artist={draft.artist} has={has} onPaste={onPaste} timesFor={suggesting ? undefined : edit.timesFor} onImport={onImport}>
             {has && look}
+            {has && toMessage && (
+              <PillButton size="sm" variant="outline" fullWidth={false} data-to-message className={QUIET} icon={<MessageSquare className="w-4 h-4" />} onClick={toMessage}>
+                {t('Message')}
+              </PillButton>
+            )}
           </FindPaste>
           <p role="status" className="bw-body-sm text-muted-foreground min-h-10">
             {help.filter(Boolean).join(' ')}
           </p>
         </div>
         {parts.length > 0 && <VoiceLegend parts={parts} mine={null} highlight={false} onHighlight={() => {}} />}
+        {/* The legend is there to read: how to have it changed is said under it. */}
+        {parts.length > 0 && toMessage && <p className="bw-body-sm text-muted-foreground">{t('To change who sings a line, write it in the message for the admin.')}</p>}
         {untidy && (
           <EditorNote
             action={

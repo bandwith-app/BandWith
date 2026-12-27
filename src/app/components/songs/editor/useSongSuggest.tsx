@@ -205,7 +205,7 @@ export function useSongSuggest({ song, onDone }: { song: Song; onDone: () => voi
       setMessage: (v) => setAll((d) => ({ ...d, message: v })),
     },
     under: t('Your suggestion'),
-    act: { label: t('Send to the band'), short: t('Send', { context: 'verb' }), icon: <Send className="w-4 h-4" /> },
+    act: { label: t('Send to the admin'), short: t('Send'), icon: <Send className="w-4 h-4" /> },
     added: t('Added. Not sent yet'),
     hasChart: !!draftOf(loaded).chart,
     behind,

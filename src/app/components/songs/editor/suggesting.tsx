@@ -8,6 +8,8 @@ export interface SuggestNotes {
   /** To the admins only. */
   message: string;
   setMessage: (message: string) => void;
+  /** Goes to that message: what a suggestion can't carry (who sings a line) is asked for in it. */
+  toMessage?: () => void;
 }
 
 /**

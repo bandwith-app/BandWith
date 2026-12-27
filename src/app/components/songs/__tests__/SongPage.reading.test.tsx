@@ -482,7 +482,11 @@ describe('Options', () => {
     expect(within(sheet).getByRole('list', { name: 'Song details' }).textContent).toContain('Learning');
     expect(within(sheet).queryByRole('button', { name: /status/ })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: /^Suggest a change/ }));
-    expect(p.onSuggestChange).toHaveBeenCalledWith(song);
+    // The song's own editor, in the page's place, and what is under the title says whose it is.
+    const editor = await screen.findByTestId('song-editor');
+    expect(editor.textContent).toContain('Your suggestion');
+    expect(p.onSuggestChange).not.toHaveBeenCalled();
+    fireEvent.click(within(editor).getByRole('button', { name: 'Close the editor' }));
     const again = await options2();
     expect(rows(more(again))).toEqual(['points', 'ug']);
   });
@@ -555,6 +559,7 @@ describe('a song with nothing in it yet', () => {
     const p = props({ song: bare, isAdmin: false });
     render(<SongPage {...p} />);
     fireEvent.click(within(page()).getByRole('button', { name: 'Suggest the lyrics' }));
-    expect(p.onSuggestChange).toHaveBeenCalled();
+    expect(screen.getByTestId('song-editor').querySelector('[data-editor-step="words"]')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send to the admin' })).toBeTruthy();
   });
 });

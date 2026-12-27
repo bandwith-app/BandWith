@@ -258,6 +258,13 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     if (to !== tab) body.current?.scrollTo?.(0, 0);
   };
   const used = React.useMemo(() => (shaping ? [...new Set([...chordsUsed({ lyrics: draft.lyrics, chart: draft.chart }), ...(shapeAt ? [shapeAt] : [])])] : []), [shaping, shapeAt, draft.lyrics, draft.chart]);
+  /** Suggesting: the message to the admins, from the words. */
+  const toMessage = React.useRef(() => {});
+  toMessage.current = () => {
+    go('details');
+    landOn(() => body.current, 'message');
+  };
+  const suggesting = React.useMemo(() => (suggest?.details ? { ...suggest, details: { ...suggest.details, toMessage: () => toMessage.current() } } : suggest ?? null), [suggest]);
   openBar.current = ([s, b, time]) => {
     go('chart');
     // It is there, picked, with its signs open: a word over them would only cover them.
@@ -498,7 +505,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     </div>
   );
   return (
-    <SuggestingProvider value={suggest ?? null}>
+    <SuggestingProvider value={suggesting}>
     <StyleNamesProvider value={marks?.names ?? null}>
       <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-tools-open={foot === 'picker' || undefined} data-tools-tall={(tab === 'chart' && !shaping && bars.tall) || undefined} data-wide={wide || undefined} data-preview={beside ? 'beside' : peeking ? 'over' : wide && !laptop ? 'off' : undefined} data-inked={!!marks?.inks?.chords || undefined} style={inkStyle(marks?.inks)} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
         <div ref={top} data-editor-top className="shrink-0">

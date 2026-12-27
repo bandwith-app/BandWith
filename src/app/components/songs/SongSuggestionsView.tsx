@@ -11,6 +11,8 @@ import { AlertTriangle, BookOpen, Check, ChevronRight, Edit3, FileText, Flag, Lo
 import { SongInfoSheet } from '@/app/components/songs/SongSectionSheets';
 import { SongDetailsChange } from '@/app/components/songs/SongDetailsChange';
 import { parseDetailsMessage } from '@/lib/songDetailsSuggestion';
+import { detailsMoved, detailsPatch, detailsWay, readDetailsNow, type DetailsWay } from '@/lib/services/songDetailsAccept';
+import { saveSongEdit } from '@/lib/songEdit';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { useSystemBack } from '@/lib/backStack';
@@ -583,7 +585,7 @@ export const SuggestionDetail: React.FC<{
 }> = ({ s, song: loadedSong, songStatus, onRetrySong, isAdmin, isMine, onBack, onDone, leaveRef }) => {
   const t = useT();
   /** The song's texts as another admin saved them while this was open (304), over the row that was loaded. */
-  const [latest, setLatest] = React.useState<{ over: SongRow; texts: SongTexts } | null>(null);
+  const [latest, setLatest] = React.useState<{ over: SongRow; texts: Partial<SongRow> } | null>(null);
   const song = React.useMemo(() => (loadedSong && latest?.over === loadedSong ? { ...loadedSong, ...latest.texts } as SongRow : loadedSong), [loadedSong, latest]);
   /** Accepting stopped because the song changed: both versions, to choose. */
   const [conflict, setConflict] = React.useState<null | 'accept' | 'edit'>(null);
@@ -650,13 +652,15 @@ export const SuggestionDetail: React.FC<{
     leaveTo.current?.cancel();
     leaveTo.current = null;
   };
-  const [busy, setBusy] = React.useState<null | 'accept' | 'edit' | 'reject' | 'apply' | 'withdraw'>(null);
+  const [busy, setBusy] = React.useState<null | 'accept' | 'edit' | 'reject' | 'apply' | 'values' | 'withdraw'>(null);
   const [confirmWithdraw, setConfirmWithdraw] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [editSong, setEditSong] = React.useState(false);
   // A key / tempo / length suggestion (song editor, 12-15): applied in Song info, never added to the notes.
   const details = s.kind === 'note' ? parseDetailsMessage(s.message) : null;
   const [applyOpen, setApplyOpen] = React.useState(false);
+  /** Accepted in one tap, or what a new tempo would move. Until it is read, what the row says. */
+  const [way, setWay] = React.useState<DetailsWay | null>(null);
 
   const pending = s.status === 'pending';
   const canReview = isAdmin && pending;
@@ -694,7 +698,21 @@ export const SuggestionDetail: React.FC<{
   /** What the editor sends in the place of the suggestion: its words, and its chart if it isn't the song's. */
   const workOf = (w: NonNullable<typeof work>) => ({ lyrics: withoutEmptyNames(w.now.lyrics), chart: w.now.chart && !sameField('chart', draftOf(w.song), w.now) ? phrasesSigned(w.now.chart) : null });
 
-  const run = async (kind: 'accept' | 'edit' | 'reject' | 'apply') => {
+  const newTempo = canReview && !!details && 'bpm' in details.proposed;
+  const songId = song?.id;
+  React.useEffect(() => {
+    if (!newTempo || !songId) return;
+    let live = true;
+    readDetailsNow(songId)
+      .then((now) => live && now && setWay(detailsWay(now, details!.proposed)))
+      .catch(() => {}); // Read again at the tap.
+    return () => {
+      live = false;
+    };
+  }, [newTempo, songId, s.message]); // eslint-disable-line react-hooks/exhaustive-deps -- the message holds the values
+  const oneTap = way ? way === 'accept' : !newTempo || !song?.audio_url;
+
+  const run = async (kind: 'accept' | 'edit' | 'reject' | 'apply' | 'values') => {
     if (busy) return;
     const mine = kind === 'edit' && work ? workOf(work) : null;
     setBusy(kind);
@@ -702,8 +720,8 @@ export const SuggestionDetail: React.FC<{
     // Accepting as it is keeps the voice parts the song has now (marked after the suggestion was sent).
     const kept = kind === 'accept' && isLyrics && text && s.proposed.lyrics != null ? keepVoiceParts(text.before, s.proposed.lyrics) : null;
     const applied =
-      kind === 'apply'
-        ? // Saved in Song info already: handled, nothing written here (267). Never the notes as
+      kind === 'apply' || kind === 'values'
+        ? // Saved on the song already: handled, nothing written here (267). Never the notes as
           // opened: another admin's notes saved since would be lost (Codex final audit 12-18, #8).
           {}
         : kind === 'edit' && text
@@ -750,12 +768,42 @@ export const SuggestionDetail: React.FC<{
   const keepNews = (fields: SongField[]) => {
     if (s.song_id) news.current = { fields, held: newsBefore({ what: 'song', songId: s.song_id, fields }) };
   };
-  const answerThenTell = async (kind: 'apply' | 'edit') => {
+  const answerThenTell = async (kind: 'apply' | 'edit' | 'values') => {
     await run(kind);
     const told = news.current;
     news.current = null;
     if (told && s.song_id) void notifySongUpdated(s.song_id, told.fields);
     told?.held?.done();
+  };
+
+  /** Yes to a key, a tempo or a length: written over the values shown here, and nothing else. */
+  const acceptValues = async () => {
+    if (busy || !details || !loadedSong || !song) return;
+    setBusy('values');
+    setError(null);
+    const stop = (said: string | null) => {
+      setBusy(null);
+      setError(said);
+    };
+    try {
+      const [now, mine] = await Promise.all([readDetailsNow(song.id), getSongSuggestion(s.id)]);
+      if (!now) return stop(t('This song is no longer in the repertoire.'));
+      const to = detailsWay(now, details.proposed);
+      setWay(to);
+      if (to !== 'accept') return stop(null);
+      if (detailsMoved(song, now, details.proposed)) {
+        setLatest({ over: loadedSong, texts: { ...(latest?.over === loadedSong ? latest.texts : {}), key: now.key ?? undefined, bpm: now.bpm ?? undefined, duration_seconds: now.duration_seconds ?? undefined } as Partial<SongRow> });
+        return stop(t('The song changed while you were looking. Check it again.'));
+      }
+      // Answered by another admin meanwhile: the song is left alone, the answer below says so.
+      if (!mine.data || mine.data.status === 'pending') {
+        const res = await saveSongEdit({ ...song, ...now } as unknown as Song, detailsPatch(details.proposed), { tell: keepNews });
+        if (!res.saved) return stop(userMessage(res.error, t('Could not save the song.')));
+      }
+    } catch (e) {
+      return stop(userMessage(e, t('Could not save the song.')));
+    }
+    await answerThenTell('values');
   };
 
   const withdraw = async () => {
@@ -1004,14 +1052,25 @@ export const SuggestionDetail: React.FC<{
       {canReview && (
         <div ref={answerBarRef} className="bw-answer-bar @container px-4 pt-3 bg-background" data-testid="suggestion-answer">
           {error && <FormError className="pb-3">{error}</FormError>}
+          {details && !oneTap && way && (
+            <p role="note" className="bw-body-sm text-muted-foreground pb-3">
+              {way === 'map' ? t('This song has a tempo map: check the new tempo in Song info.') : t('This song has a recording: check the new tempo in Song info.')}
+            </p>
+          )}
           {/* Wraps on the real width: in the iPad/Duo pane a viewport breakpoint squeezed three labels into one row. */}
           <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_13rem]">
             {details ? (
               <>
-                <PillButton size="md" icon={<Edit3 className="w-4 h-4" />} onClick={() => setApplyOpen(true)} disabled={!!busy || !song} className="!flex-[2_1_13rem]">
-                  {t('Apply in Song info')}
-                </PillButton>
-                <PillButton size="md" variant="outline" icon={<X className="w-4 h-4" />} onClick={() => void run('reject')} loading={busy === 'reject'} disabled={!!busy}>
+                {oneTap ? (
+                  <PillButton size="md" icon={<Check className="w-4 h-4" />} onClick={() => void acceptValues()} loading={busy === 'values'} disabled={!!busy || !song} className="!flex-[1_1_8rem]">
+                    {t('Accept')}
+                  </PillButton>
+                ) : (
+                  <PillButton size="md" icon={<Edit3 className="w-4 h-4" />} onClick={() => setApplyOpen(true)} disabled={!!busy || !song} className="!flex-[2_1_13rem]">
+                    {t('Apply in Song info')}
+                  </PillButton>
+                )}
+                <PillButton size="md" variant="outline" icon={<X className="w-4 h-4" />} onClick={() => void run('reject')} loading={busy === 'reject'} disabled={!!busy} className={oneTap ? '!flex-[1_1_8rem]' : undefined}>
                   {t('Reject')}
                 </PillButton>
               </>

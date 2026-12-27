@@ -9576,7 +9576,6 @@ const dict: Dictionary = {
   "One part was sent, this is what’s left.": "Uma parte foi enviada, isto é o que falta.",
   "Sent. The band’s song changes when an admin accepts it.": "Enviado. A música da banda muda quando um admin aceitar.",
   "Draft kept. Not sent yet.": "Rascunho mantido. Ainda não enviado.",
-  "Send to the band": "Enviar para a banda",
   "Added. Not sent yet": "Adicionado. Ainda não enviado",
   "Chart removed: {what}.": "Grade removida: {what}.",
   "In Settings, Apps, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.|ios27": "Em Ajustes, Apps, FaceTime (ou Telefone), Chamadas Recebidas, escolha Banner, não Tela Cheia.",
@@ -9586,6 +9585,11 @@ const dict: Dictionary = {
   "The client’s page says the deposit was received.": "A página do cliente diz que o sinal foi recebido.",
   "What a client paid for a gig": "O que um cliente pagou por um show",
   "Saved. The client accepted this quote on {day}.": "Salvo. O cliente aceitou este orçamento em {day}.",
+  "Send to the admin": "Enviar ao admin",
+  "To change who sings a line, write it in the message for the admin.": "Para mudar quem canta uma linha, escreva na mensagem para o admin.",
+  "e.g. Lena sings the second verse": "ex. Lena canta a segunda estrofe",
+  "This song has a tempo map: check the new tempo in Song info.": "Esta música tem um mapa de tempo: confira o novo tempo em Informações da música.",
+  "This song has a recording: check the new tempo in Song info.": "Esta música tem uma gravação: confira o novo tempo em Informações da música.",
 };
 
 export default dict;

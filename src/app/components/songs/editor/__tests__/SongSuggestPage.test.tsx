@@ -2,7 +2,7 @@
 // admins. The real screen, the real service and offline queue, over a table that takes what the server
 // takes (108: lyrics and chart, or a note, and a message). Made-up song (New York).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 
 type Row = Record<string, any>;
 const db = vi.hoisted(() => ({ sent: [] as Row[], wrote: [] as string[], fail: null as null | ((row: Row) => unknown) }));
@@ -55,7 +55,7 @@ const onDone = vi.fn();
 const at = (over: Row, step: SongStep | null) => <SongSuggestPage song={{ ...SONG, ...over } as unknown as Song} pane={false} step={step} onDone={onDone} />;
 const open = (over: Row = {}, step: SongStep | null = null) => render(at(over, step));
 const root = () => screen.getByTestId('song-editor');
-const send = () => screen.getByRole('button', { name: 'Send to the band' });
+const send = () => screen.getByRole('button', { name: 'Send to the admin' });
 const press = async (el: HTMLElement) => act(async () => void fireEvent.click(el));
 const words = () => root().querySelector<HTMLTextAreaElement>('[data-editor-step="words"] textarea')!;
 const write = (from: string, to: string) => {
@@ -132,6 +132,16 @@ describe('Suggest a change is the editor, and it goes to the admins', () => {
     expect(screen.queryByLabelText('Title')).toBeNull();
     expect(root().querySelector('[data-files-input]')).toBeTruthy(); // the hidden input is the editor's; nothing opens it
     expect(screen.queryByText('Recording')).toBeNull();
+  });
+
+  it('who sings is there to read only, and the message to ask for it is one tap away', async () => {
+    open({}, 'lyrics');
+    expect(root().querySelector('[data-voice-legend]')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Who sings what|Name the styles/ })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Styles' })).toBeNull();
+    expect(screen.getByText('To change who sings a line, write it in the message for the admin.')).toBeTruthy();
+    await press(screen.getByRole('button', { name: 'Message' }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Message for the admin (optional)')));
   });
 
   it('a chart written for a song that has none leaves the band’s signs on its words', async () => {

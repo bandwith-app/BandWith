@@ -44,13 +44,15 @@ export const SuggestDetails: React.FC<{ edit: SongEdit; suggest: SuggestNotes }>
           />
         </label>
       </Group>
-      <PillField
-        label={t('Message for the admin (optional)')}
-        value={suggest.message}
-        onChange={(e) => suggest.setMessage(e.target.value)}
-        maxLength={500}
-        placeholder={t('e.g. The second verse is sung twice')}
-      />
+      <div data-editor-step="message">
+        <PillField
+          label={t('Message for the admin (optional)')}
+          value={suggest.message}
+          onChange={(e) => suggest.setMessage(e.target.value)}
+          maxLength={500}
+          placeholder={t('e.g. Lena sings the second verse')}
+        />
+      </div>
     </div>
   );
 };

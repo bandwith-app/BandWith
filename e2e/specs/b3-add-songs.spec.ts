@@ -271,7 +271,7 @@ test.describe('Suggesting a change (member)', () => {
   test('@smoke 58: the song’s own editor; closed, the draft is kept; sent, everything goes together and the song stays', async ({ app }) => {
     await openRepertoire(app);
     const editor = await openSuggest(app, 'Paper Boats');
-    const send = editor.getByRole('button', { name: new RegExp(`^${app.t('Send to the band')}$`) });
+    const send = editor.getByRole('button', { name: new RegExp(`^${app.t('Send to the admin')}$`) });
     await expect(send).toHaveAttribute('aria-disabled', 'true');
     // As the song reads: nobody sees brackets.
     expect(await wordsBox(editor, app).inputValue()).not.toMatch(/\[[A-G]/);

@@ -9573,7 +9573,6 @@ const dict: Dictionary = {
   "One part was sent, this is what’s left.": "Ein Teil wurde gesendet, das ist der Rest.",
   "Sent. The band’s song changes when an admin accepts it.": "Gesendet. Der Song der Band ändert sich, wenn ein Admin zustimmt.",
   "Draft kept. Not sent yet.": "Entwurf behalten. Noch nicht gesendet.",
-  "Send to the band": "An die Band senden",
   "Added. Not sent yet": "Hinzugefügt. Noch nicht gesendet",
   "Chart removed: {what}.": "Chart entfernt: {what}.",
   "The gig was canceled and the client got money back, so there’s no receipt.": "Der Gig wurde abgesagt und der Kunde hat Geld zurückbekommen, deshalb gibt es keine Quittung.",
@@ -9582,6 +9581,11 @@ const dict: Dictionary = {
   "The client’s page says the deposit was received.": "Die Kundenseite zeigt die Anzahlung als erhalten.",
   "What a client paid for a gig": "Was ein Kunde für einen Gig bezahlt hat",
   "Saved. The client accepted this quote on {day}.": "Gespeichert. Der Kunde hat dieses Angebot am {day} angenommen.",
+  "Send to the admin": "An den Admin senden",
+  "To change who sings a line, write it in the message for the admin.": "Um zu ändern, wer eine Zeile singt, schreib es in die Nachricht an den Admin.",
+  "e.g. Lena sings the second verse": "z. B. Lena singt die zweite Strophe",
+  "This song has a tempo map: check the new tempo in Song info.": "Dieser Song hat eine Tempo-Map: prüf das neue Tempo in Song-Infos.",
+  "This song has a recording: check the new tempo in Song info.": "Dieser Song hat eine Aufnahme: prüf das neue Tempo in Song-Infos.",
 };
 
 export default dict;
