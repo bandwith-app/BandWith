@@ -14,7 +14,7 @@ Sent by `site/src/core/track.ts`.
 |---|---|---|
 | `demo_start` | First tap on a control of the page's "Try it" demo (`#try-demo`), once per page view | `demo_type` |
 | `demo_complete` | The demo reached its point, once per page view: a rehearsal date locked in, the leader moved the song and the band followed (Live) | `demo_type` |
-| `platform_click` | A click on a way into the app: the web sign-up, Google Play, the App Store, TestFlight or the Android APK | `platform`, `link_spot` |
+| `platform_click` | A click on a way into the app: the web sign-up, the App Store or Google Play | `platform`, `link_spot` |
 | `tool_cta_show` | A free tool's way to the app was on the screen (`site/src/ui/maker/invite.ts`), once per page view and spot | `tool`, `spot` |
 | `tool_cta_click` | Its button was pressed. A `platform_click` goes too, with the link's `src` | `tool`, `spot` |
 
@@ -31,8 +31,8 @@ Values:
 - `platform`: `web`, `ios`, `android`.
 - `link_spot`: for the web sign-up the link's `src` (`site-hero`, `site-nav`,
   `site-menu`, `site-get-web`, `site-footer`, `site-poll`; the list is
-  `SIGNUP_SPOTS` in `site/src/content/site.ts`); for a store, TestFlight
-  and the APK the Get page's door (`ios`, `android`) or the nearest section id. The free
+  `SIGNUP_SPOTS` in `site/src/content/site.ts`); for the App Store and
+  Google Play the Get page's door (`ios-store`, `android`), the banner (`store_banner`) or the nearest section id. The free
   tools have a `src` each: `tool-setlist`, `tool-stage-plot`, `tool-rider`,
   `tool-contract`, `tool-invoice` (the card) and `tool-setlist-link`,
   `tool-stage-plot-link` (the strip).

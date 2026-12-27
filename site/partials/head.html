@@ -24,7 +24,7 @@
       var ua = navigator.userAgent, tp = navigator.maxTouchPoints || 0, ls = window.localStorage;
       var os = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && tp > 1) ? 'ios' : /Android/.test(ua) ? 'android' : null;
       if (!os || /Instagram|FBAN|FBAV|FB_IAB/.test(ua) || /^\/(?:[a-z]{2}\/)?(?:get(?:\/(?:index\.html)?)?$|g\/)/.test(location.pathname)) return;
-      var sw = { android:true, ios:false }, preview = new URLSearchParams(location.search).get('store-banner') === 'preview';
+      var sw = { android:true, ios:true }, preview = new URLSearchParams(location.search).get('store-banner') === 'preview';
       if (!preview) {
         var c = Number(ls.getItem('bw-store-banner-closed')), now = Date.now();
         if (c > 0 && c <= now && now - c < 2592e6) return;
@@ -58,7 +58,7 @@
 <!-- Where "Start free" leads on this device, before the first paint: core/startDoor.ts has the rules and changes the addresses. -->
 <script data-start-door>
   (function () {
-    var ua = navigator.userAgent, tp = navigator.maxTouchPoints || 0, sw = { android:true, ios:false };
+    var ua = navigator.userAgent, tp = navigator.maxTouchPoints || 0, sw = { android:true, ios:true };
     var set = function (v) { document.documentElement.setAttribute('data-store', v); };
     if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && tp > 1)) {
       try {

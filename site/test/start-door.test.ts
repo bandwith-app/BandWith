@@ -63,13 +63,13 @@ afterEach(() => { vi.restoreAllMocks(); delete root.dataset.store; });
 
 describe('the door, device by device', () => {
   for (const [name, ua, touch, off, on] of DEVICES) {
-    it(`${name}: ${off}${on === off ? '' : `, ${on} once the Apple app is out`}; the <head> says the same before the first paint`, () => {
+    it(`${name}: ${on}${on === off ? '' : `, ${off} with the Apple switch off`}; the <head> says the same before the first paint`, () => {
       expect(startDoorOf(ua, touch, false)).toBe(off);
       expect(startDoorOf(ua, touch, true)).toBe(on);
-      expect(early(ua, touch)).toBe(off);
-      delete root.dataset.store;
-      localStorage.setItem(STORE_SWITCHES_CACHE_KEY, JSON.stringify({ android: true, ios: true }));
       expect(early(ua, touch)).toBe(on);
+      delete root.dataset.store;
+      localStorage.setItem(STORE_SWITCHES_CACHE_KEY, JSON.stringify({ android: true, ios: false }));
+      expect(early(ua, touch)).toBe(off);
     });
   }
 
@@ -92,7 +92,7 @@ describe('the buttons', () => {
     expect(asked).not.toHaveBeenCalled();
   });
 
-  it('iPhone: the browser until the server says the Apple app is out, then the App Store; back to the browser if it is turned off', async () => {
+  it('iPhone: the App Store while its switch is on, the browser if it is turned off', async () => {
     await initStartDoor({ ua: IPHONE, touch: 5, switches: async () => ({ android: true, ios: false }) });
     expect([cta('site-hero').href, root.dataset.store]).toEqual([signupUrl('site-hero'), undefined]);
     await initStartDoor({ ua: IPHONE, touch: 5, switches: async () => ({ android: true, ios: true }) });
@@ -101,9 +101,9 @@ describe('the buttons', () => {
     expect([cta('site-hero').href, root.dataset.store]).toEqual([signupUrl('site-hero'), undefined]);
   });
 
-  it('iPhone, no answer from the server: the browser', async () => {
+  it('iPhone, no answer from the server: the App Store all the same', async () => {
     await initStartDoor({ ua: IPHONE, touch: 5, switches: async () => null });
-    expect(cta('site-hero').href).toBe(signupUrl('site-hero'));
+    expect(cta('site-hero').href).toBe(APP_STORE_URL);
   });
 
   it('a computer: nothing changes', async () => {

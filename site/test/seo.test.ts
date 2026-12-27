@@ -17,12 +17,12 @@ import { HUBS, ROUND_PUBLISHED, V2_PUBLISHED, pageDate, pageSources, INDEXED, NO
 import { ANSWERS, DEFINITION, HOME_ANSWERS } from '../src/content/answers';
 import { FIGURES, PLAN_ANSWERS } from '../src/content/pricing';
 import { CHANNELS } from '../src/content/features';
-import { academyArticle, ACADEMY_GUIDE, PLAY_URL } from '../src/content/site';
+import { academyArticle, ACADEMY_GUIDE, APP_URL, PLAY_URL } from '../src/content/site';
 import { BY_ID } from '../../academy/content';
 import { SAME } from '../src/i18n/same';
 import { cardWords } from '../tools/card-words.mjs';
-import { operatingSystems } from '../src/content/store';
-import { STORE_SWITCHES_GUESS } from '../../src/lib/storeBanner';
+import { IOS_LIVE, operatingSystems } from '../src/content/store';
+import { APP_STORE_URL, STORE_SWITCHES_GUESS } from '../../src/lib/storeBanner';
 
 const SITE = path.resolve(__dirname, '..');
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
@@ -288,7 +288,8 @@ describe('every built page', () => {
       expect(SAME_AS.map((u) => new URL(u).hostname.replace('www.', ''))).toEqual(['instagram.com', 'facebook.com', 'x.com', 'tiktok.com']);
       for (const u of SAME_AS) expect(u.toLowerCase(), u).toContain('bandwith');
       expect(ofType(graph(b.doc), 'Organization')[0].sameAs).toEqual(SAME_AS);
-      expect(APP_SAME_AS).toEqual([PLAY_URL]);
+      expect(APP_SAME_AS).toEqual([APP_STORE_URL, PLAY_URL]);
+      expect(app.downloadUrl).toEqual([APP_STORE_URL, PLAY_URL, APP_URL]);
       expect(app.sameAs).toEqual(APP_SAME_AS);
     }
   });
@@ -355,14 +356,12 @@ describe('every built page', () => {
     }
   });
 
-  test('the Get page: no waitlist or counter; the Apple door says "on its way" until the store switch turns it to the App Store', () => {
+  test('the Get page: no waitlist or counter; the Apple door opens the App Store', () => {
     for (const b of BUILT.filter((x) => x.rel === 'get/index.html')) {
       expect(b.doc.querySelector('#waitlist, #why, [data-cap-block], form'), b.url).toBeNull();
-      const ios = (k: string) => b.doc.querySelector(`#ios [data-ios="${k}"]`);
-      expect(ios('soon')?.hasAttribute('hidden'), b.url).toBe(false);
-      expect(ios('live')?.hasAttribute('hidden'), b.url).toBe(true);
-      expect(ios('live')?.querySelector('a')?.getAttribute('href')).toBe('https://apps.apple.com/app/id6833975020');
-      expect(ios('soon')?.querySelector('a')?.getAttribute('href')).toBe('https://app.bandwith.fun/?start=signup&src=site-get-ios');
+      const links = [...b.doc.querySelectorAll('#ios a[href]')].filter((a) => !a.closest('[hidden]')).map((a) => a.getAttribute('href'));
+      expect(links, b.url).toEqual(['https://apps.apple.com/app/id6833975020']);
+      expect(b.doc.querySelector('#ios [hidden]'), b.url).toBeNull();
       // The doors themselves are always there.
       expect(b.doc.querySelector('[data-doors]')?.closest('[hidden]')).toBeNull();
     }
@@ -463,9 +462,9 @@ describe('llms.txt', () => {
     for (const b of BUILT.filter((x) => x.lang === 'en')) {
       expect(squeezed, b.rel).toContain(`#${b.doc.querySelector('h1')!.textContent!.replace(/\s+/g, '')}`);
     }
-    for (const { q, a } of [...HOME_ANSWERS, ...Object.values(ANSWERS).flat()]) {
+    for (const { q, a, aLive } of [...HOME_ANSWERS, ...Object.values(ANSWERS).flat()]) {
       expect(full, q).toContain(q);
-      expect(full, q).toContain(a);
+      expect(full, q).toContain((IOS_LIVE && aLive) || a);
     }
     expect(full).toContain(DEFINITION);
     expect(full).not.toMatch(/undefined|\[object Object\]|<[a-z]/);
@@ -477,8 +476,8 @@ describe('llms.txt', () => {
     // The Get page itself is still there, with its doors and its questions.
     expect(full).toContain('Pick the door that fits your phone.');
     expect(full).toContain('### How do updates arrive?');
-    expect(full).toContain('BandWith is on its way to the App Store.');
-    expect(full).not.toContain('Install BandWith from the App Store, then sign up in the app.');
+    expect(full).toContain('Install BandWith from the App Store, then sign up in the app.');
+    expect(full).not.toMatch(/on its way to the App Store|Start in Safari|Apple soon/);
     // What the release added.
     for (const words of ['Moving highlight', 'taps Play', 'next 7 days', 'with My part', 'Possible gig – keep the date free', 'Send crash reports', 'Delete this date']) {
       expect(full, words).toContain(words);

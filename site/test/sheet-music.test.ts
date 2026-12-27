@@ -26,6 +26,7 @@ describe('sheet music on the site', () => {
     for (const lang of ['it', 'es'] as const) for (const scores of [false, true]) {
       const dict = Object.assign({}, ...['', 'guides.'].map((f) => JSON.parse(readFileSync(`site/src/i18n/dict/${f}${lang}.json`, 'utf8'))));
       const say = makeTranslator(lang, dict), main = body(scores);
+      main.querySelectorAll('[data-ios="soon"]').forEach((e) => e.remove()); // the build leaves it out (tools/i18n.ts)
       translateTree(main, say);
       expect([...say.misses], `${lang} ${scores}`).toEqual([]);
       expect(main.querySelector('#stand')!.textContent).not.toContain('Dark pages');

@@ -40,12 +40,12 @@ export const STORE_SWITCHES_CACHE_KEY = 'bw-store-banner-switches';
 
 /**
  * What the <head> assumes on a first visit, before any answer: the switches
- * as they are in production (Android on since 12-09, iOS off until the App
- * Store approves 1.0). A wrong guess costs one small move on a first visit,
+ * as they are in production (Android on since 12-09, iOS since 12-27, when
+ * the App Store released the app). A wrong guess costs one small move on a first visit,
  * never a wrong banner: the server's answer still decides. Change it with the
  * switch (site/test/store-banner-room.test.ts keeps the <head> in step).
  */
-export const STORE_SWITCHES_GUESS: StoreSwitches = { android: true, ios: false };
+export const STORE_SWITCHES_GUESS: StoreSwitches = { android: true, ios: true };
 
 /**
  * The store for this device, or null on a computer. iPadOS Safari says it is
