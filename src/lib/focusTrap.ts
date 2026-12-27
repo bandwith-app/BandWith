@@ -148,6 +148,8 @@ export const drawnOver = (o: HTMLElement, el: HTMLElement): boolean => {
 };
 /** A page open in a full page's other half (tablet, computer): a contract's gigs beside the contracts. */
 const BESIDE = '.bw-pane-detail';
+/** The stage manager's full screen, and the two halves of the Duo as a laptop: they stand over Live's page. */
+const OVER_LIVE = '[data-regia-full],.bw-fold-split--stage';
 /** What a page can have over it: the menu (tablet, computer), the player, a message with its Undo. */
 const OVER_PAGES = '.bw-nav-bar,.bw-mini-player,.bw-toast';
 /** The page shows it, not something over it, at one of its controls. */
@@ -312,8 +314,8 @@ const backToTrap = (opener: HTMLElement | null, closing?: HTMLElement) => {
   if (isTextEntry(a) && !closing?.contains(a)) return;
   restore(opener);
   const root = top();
-  // A sheet over both halves closed: what opened it can be in the page beside.
-  const beside = !!root && !!entryOf(root)?.page && !!opener && document.activeElement === opener && !!opener.closest(BESIDE);
+  // A sheet over both halves closed: what opened it can be in the page beside, or on the stage manager's screen, over Live.
+  const beside = !!root && !!entryOf(root)?.page && !!opener && document.activeElement === opener && !!opener.closest(`${BESIDE},${OVER_LIVE}`);
   if (root && root.isConnected && !beside && !root.contains(document.activeElement)) {
     const typing = isTextField(opener);
     // A text field that opened it keeps the on-screen keyboard down: leave focus be.

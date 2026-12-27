@@ -424,3 +424,30 @@ describe('a form over the page beside the list, in the same column', () => {
     expect(document.querySelector('[inert]')).toBeNull();
   });
 });
+
+it.each([['the full screen', { 'data-regia-full': '' }], ['the halves of the Duo as a laptop', { className: 'bw-fold-split--stage' }]])(
+  'a sheet opened from the stage manager’s screen over Live (%s) gives the focus back to its button, not to Live behind',
+  async (_, over) => {
+    const Stage: React.FC = () => {
+      usePageLayers();
+      const [live, setLive] = useState(false);
+      const [sheet, setSheet] = useState(false);
+      return (
+        <>
+          <button onClick={() => setLive(true)}>Create</button>
+          {live && <div className="bw-pane-detail" data-testid="page"><h1>Live</h1><button>Exit Live</button></div>}
+          {live && <div {...over}><button onClick={() => setSheet(true)}>Options</button></div>}
+          {sheet && <Sheet onClose={() => setSheet(false)} />}
+        </>
+      );
+    };
+    render(<Stage />);
+    await open();
+    button('Options').focus();
+    fireEvent.click(button('Options'));
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Sheet' }).contains(at())).toBe(true));
+    fireEvent.click(button('Close sheet'));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Sheet' })).toBeNull());
+    await waitFor(() => expect(at()).toBe(button('Options')));
+  },
+);
