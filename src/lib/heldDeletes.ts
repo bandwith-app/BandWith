@@ -1,5 +1,6 @@
 /** What was deleted here and isn't gone from the server yet (heldWrites.ts): off every list, also right after the app opens again. */
 import { useEffect, useRef } from 'react';
+import { isDeleting } from './deferredDelete';
 import { deviceAccount } from './deviceAccount';
 import { kept, type ToHold } from './heldWrites';
 import { LIVE_REFUSED_EVENT, type DeletedUses, type DeletedWhat } from './liveOutbox';
@@ -13,6 +14,10 @@ export function withoutGone<T extends { id: string }>(what: DeletedWhat, rows: T
   const gone = goneIds(what);
   return gone.size ? rows.filter((r) => !gone.has(r.id)) : rows;
 }
+
+/** Of the songs and setlists deleted on a screen, those still waiting to be: under Undo, or kept with no signal. */
+export const stillGone = (ids: ReadonlySet<string>): ReadonlySet<string> =>
+  new Set([...ids].filter((id) => (['song', 'setlist'] as const).some((what) => isDeleting(`${what}:${id}`) || isGone(what, id))));
 
 /** A row's delete as it is kept from the tap: over the row as it was on screen only, and what had it then (services/deleteUses.ts; null: not known). */
 export const deleteOp = (what: DeletedWhat, row: { id: string; updated_at?: string | null }, title: string, uses?: DeletedUses | null): ToHold => ({

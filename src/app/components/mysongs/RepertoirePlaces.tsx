@@ -3,8 +3,9 @@ import { BandScope, useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { isRealBand } from '@/lib/bandFeatures';
 import { useMySongsOn } from '@/lib/mySongs/flag';
-import { listOf, usePlaceLists, type Lists } from '@/lib/mySongs/lists';
+import { listOf, usePlaceLists, withoutThese, type Lists } from '@/lib/mySongs/lists';
 import { hasAll, oneList, type OneSong } from '@/lib/mySongs/oneList';
+import { stillGone, useDeleteRefused } from '@/lib/heldDeletes';
 import type { KeptSetlist } from '@/lib/offline/repertoire';
 import type { Song } from '@/lib/services/songs';
 import { keepLinks, keepMySpace, keptLinks, keptMySpace } from '@/lib/mySongs/kept';
@@ -43,6 +44,8 @@ export interface RepertoirePlace {
   nameOf: (bandId: string) => string;
   /** Read again what is older than a minute ("All" is opening). */
   refresh: () => void;
+  /** A song or a setlist deleted here: out of every place's lists at once; `false`: it is back (Undo). */
+  hide: (id: string, hidden: boolean) => void;
   failed: boolean;
   retry: () => void;
 }
@@ -123,7 +126,14 @@ export const RepertoirePlaces: React.FC<{
   const [every, setEvery] = React.useState(false);
   const besideMine = bands.find((b) => b.id === picked) ?? openBand;
   const bandIds = every || picked === 'all' ? bands.map((b) => b.id) : create && besideMine ? [besideMine.id] : [];
-  const { lists, read } = usePlaceLists(on ? [...(space ? [space.id] : []), ...bandIds] : [], userId, space?.id);
+  const { lists: asRead, read } = usePlaceLists(on ? [...(space ? [space.id] : []), ...bandIds] : [], userId, space?.id);
+  const [gone, setGone] = React.useState<ReadonlySet<string>>(() => new Set());
+  const hide = React.useCallback((id: string, hidden: boolean) => setGone((was) => (was.has(id) === hidden ? was : new Set(hidden ? [...was, id] : [...was].filter((x) => x !== id)))), []);
+  const lists = React.useMemo(() => withoutThese(asRead, gone), [asRead, gone]);
+  useDeleteRefused(async () => {
+    await read(true);
+    setGone(stillGone);
+  });
   const spaceId = space?.id;
   const mySongs = listOf(lists, spaceId)?.songs ?? NONE;
   const canAll = hasAll(bands.length, mySongs.length);
@@ -177,7 +187,7 @@ export const RepertoirePlaces: React.FC<{
   const otherIds = place === 'mine' ? (shown ? [shown.id] : bands.map((b) => b.id)) : place === 'band' && space ? [space.id] : [];
   const others = songsOf(lists, openBand ? otherIds : []);
   const value: RepertoirePlace | null = on
-    ? { place, band: openBand ? shown : undefined, bands, openBand, canAll, mineId: spaceId ?? null, go, open, links, lists, one, readAll, others, nameOf: (id) => bands.find((b) => b.id === id)?.name ?? '', refresh, failed, retry: () => setTries((n) => n + 1) }
+    ? { place, band: openBand ? shown : undefined, bands, openBand, canAll, mineId: spaceId ?? null, go, open, links, lists, one, readAll, others, hide, nameOf: (id) => bands.find((b) => b.id === id)?.name ?? '', refresh, failed, retry: () => setTries((n) => n + 1) }
     : null;
   const scope = place === 'mine' ? space : place === 'all' ? (within && within === spaceId ? space : (bands.find((b) => b.id === within) ?? openBand)) : shown;
   return (
