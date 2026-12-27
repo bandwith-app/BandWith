@@ -23,6 +23,9 @@ export function useShowsStageSong(key: string): void {
   useEffect(() => () => publish(null), []);
 }
 
+/** Told when Live shows another song (the leader's moves too). */
+export const onStageSong = subscribe;
+
 /** Which song Live shows now; null outside it. */
 export const useStageSong = (): string | null => useSyncExternalStore(subscribe, () => showing, () => null);
 

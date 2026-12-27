@@ -13,6 +13,7 @@ import {
   quietDevice,
   quietFocusSet,
   quietRowStarted,
+  useAppleSystem,
   useQuietFocusSet,
   useQuietKnown,
   useQuietRow,
@@ -117,18 +118,36 @@ export function QuietLiveRow({ regia, started, over = false, className }: {
   );
 }
 
-/** iPhone and iPad: Do Not Disturb with BandWith, set once. */
+/**
+ * iPhone and iPad: a Focus of its own that turns on with BandWith, made once. Never the person's Do Not
+ * Disturb: what it lets through is for their nights too. The names are Apple's, as each version writes them.
+ */
 function QuietSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useT();
-  const lines = [
-    t('Open Settings, then Focus, then Do Not Disturb.'),
-    t('Tap Add Schedule, then App, and choose BandWith.'),
-    t('On the same page, tap People. Set Allow Calls From to No One, and turn off Allow Repeated Calls.'),
-    quietDevice() === 'ipad'
-      ? t('In Settings, Apps, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.')
-      : t('In Settings, Apps, Phone, Incoming Calls, choose Banner, not Full Screen.'),
-    ...(quietDevice() === 'ipad' ? [t('If your iPhone’s calls ring here: on the iPhone, Settings, Apps, Phone, Calls on Other Devices, and turn off this iPad.')] : []),
-  ];
+  const ios = useAppleSystem();
+  const ipad = quietDevice() === 'ipad';
+  const calls =
+    ios >= 18
+      ? ipad
+        ? t('In Settings, Apps, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.')
+        : t('In Settings, Apps, Phone, Incoming Calls, choose Banner, not Full Screen.')
+      : ipad
+        ? t('In Settings, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.')
+        : t('In Settings, Phone, Incoming Calls, choose Banner, not Full Screen.');
+  const lines =
+    ios >= 16
+      ? [
+          t('Open Settings, then Focus. Tap +, then Custom. Name it BandWith Live, tap Next, then Customize Focus.'),
+          t('Tap People, then Allow Notifications From, and add no one. Set Allow Calls From to Allowed People Only and turn off Allow Repeated Calls.'),
+          t('Go back. In Apps, choose Allow Notifications From and add none. Then tap Add Schedule, then App, and choose BandWith.'),
+          calls,
+        ]
+      : [
+          t('Open Settings, then Focus. Tap +, then Custom. Name it BandWith Live, and allow no person and no app.'),
+          t('Open BandWith Live, tap People, then Calls From. Choose No One and turn off Allow Repeated Calls.'),
+          t('Go back. Tap Add Schedule or Automation, then App, and choose BandWith.'),
+          calls,
+        ];
   return (
     <BwSheet
       open={open}
@@ -147,7 +166,7 @@ function QuietSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="bw-body-md">{t('Do Not Disturb turns on by itself whenever BandWith is open. You set it once.')}</p>
+        <p className="bw-body-md">{t('A Focus just for BandWith, made once: it turns on by itself while BandWith is open. Your Do Not Disturb stays as it is.')}</p>
         <ol className="flex flex-col gap-3">
           {lines.map((line, i) => (
             <li key={i} className="flex items-baseline gap-3">
@@ -158,6 +177,7 @@ function QuietSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
             </li>
           ))}
         </ol>
+        <p className="bw-body-sm text-muted-foreground">{t('If Share Across Devices is on, your other devices go quiet too while BandWith is open here.')}</p>
         <p className="bw-body-sm text-muted-foreground">{t('BandWith can’t see this setting. Before the show, open BandWith and have someone call you twice.')}</p>
       </div>
     </BwSheet>
@@ -193,7 +213,7 @@ export function QuietLiveSetting() {
   const set = useQuietFocusSet();
   const [steps, setSteps] = React.useState(false);
   const device = quietDevice();
-  const own = t('During Live, BandWith’s own notifications wait in the inbox.');
+  const own = t('While Live is on the screen, BandWith’s own notifications wait in the inbox.');
   if (device === 'computer' || device === 'device')
     return (
       <div className={ROW}>
@@ -213,7 +233,7 @@ export function QuietLiveSetting() {
             ? ownOn
             : own
       : set
-        ? t('You set Do Not Disturb with BandWith. Tap for the steps.')
+        ? t('You made a Focus for BandWith. Tap for the steps.')
         : own;
   return (
     <>

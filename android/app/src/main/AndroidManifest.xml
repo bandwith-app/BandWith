@@ -57,6 +57,16 @@
         <!-- Quiet Live: Do Not Disturb during Live is always given back, also when the app is swiped
              away, killed or updated, or the phone restarts (QuietLive.java). -->
         <service android:name=".QuietLiveService" android:exported="false" />
+        <!-- Held by the system only while Live is open: it starts again after a force stop, and gives it back. -->
+        <service
+            android:name=".QuietLiveGuard"
+            android:enabled="false"
+            android:exported="true"
+            android:permission="android.permission.BIND_CONDITION_PROVIDER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.ConditionProviderService" />
+            </intent-filter>
+        </service>
         <receiver android:name=".QuietLiveReceiver" android:exported="false" android:directBootAware="true">
             <intent-filter>
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />

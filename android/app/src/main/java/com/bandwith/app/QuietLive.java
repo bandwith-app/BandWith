@@ -8,6 +8,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.SystemClock;
@@ -35,8 +36,9 @@ import java.util.Map;
  * To try on a real Android 9 or older: a schedule that begins with Live open, then Live closed.
  *
  * It is always given back: Live closes, the page starts again, the app is swiped away
- * (QuietLiveService), it crashed or was killed (a check every few minutes), the phone restarted or
- * the app was updated (QuietLiveReceiver). Kept in device-protected storage: also before the first unlock.
+ * (QuietLiveService), it crashed, was killed or was force-stopped (QuietLiveGuard: the system starts it
+ * again by itself; a check every few minutes too), the phone restarted or the app was updated
+ * (QuietLiveReceiver). Kept in device-protected storage: also before the first unlock.
  */
 final class QuietLive {
     private static final String RULE_NAME = "BandWith Live";
@@ -102,28 +104,36 @@ final class QuietLive {
         return prefs(context).getBoolean("ours", false);
     }
 
+    /** Android 7 to 9: the person changed Live's during Live. Theirs until Live closes. */
+    private static boolean theirs(Context context) {
+        if (QuietLiveRules.takenBack(manager(context).getCurrentInterruptionFilter(), ours(context))) prefs(context).edit().remove("ours").putBoolean("theirs", true).commit();
+        return prefs(context).getBoolean("theirs", false);
+    }
+
     /** The access or Do Not Disturb changed. */
-    static void changed(Context context, String when) {
+    static synchronized void changed(Context context, String when) {
         if (!granted(context)) return;
         // Given back at last: the access was away when Live closed.
         if (!live) off(context);
+        if (Build.VERSION.SDK_INT >= 29) return;
         // Android 7 to 9: the person's own ended during Live, now it is Live's turn.
-        else if (Build.VERSION.SDK_INT < 29 && QuietLiveRules.inUse(live, seen, awaySince, SystemClock.elapsedRealtime())) on(context, when);
+        if (!theirs(context) && QuietLiveRules.inUse(live, seen, awaySince, SystemClock.elapsedRealtime())) on(context, when);
     }
 
     /** Do Not Disturb on. `when`: the rule's words in the settings ("While Live is open"). */
-    static void on(Context context, String when) {
+    static synchronized void on(Context context, String when) {
         if (!granted(context)) return;
         // Noted and checked before it is on: whatever happens next, it ends.
         prefs(context).edit().putBoolean("on", true).remove("refused").commit();
         check(context, QuietLiveRules.CHECK_MS);
+        guard(context, true);
         try {
             if (Build.VERSION.SDK_INT >= 29) {
                 String id = rule(context, when);
                 if (id != null) manager(context).setAutomaticZenRuleState(id, new Condition(CONDITION, when, Condition.STATE_TRUE));
             } else {
                 NotificationManager m = manager(context);
-                if (QuietLiveRules.turnOn(m.getCurrentInterruptionFilter(), ours(context))) {
+                if (QuietLiveRules.turnOn(m.getCurrentInterruptionFilter(), theirs(context) || ours(context))) {
                     prefs(context).edit().putBoolean("ours", true).commit();
                     m.setInterruptionFilter(QuietLiveRules.ALARMS_ONLY);
                 }
@@ -134,7 +144,7 @@ final class QuietLive {
     }
 
     /** Given back. Safe to call at any time, also when it was never on. */
-    static void off(Context context) {
+    static synchronized void off(Context context) {
         if (!prefs(context).getBoolean("on", false)) return;
         try {
             NotificationManager m = manager(context);
@@ -157,8 +167,22 @@ final class QuietLive {
             else noCheck(context);
             return;
         }
-        prefs(context).edit().remove("on").remove("ours").remove("refused").commit();
+        prefs(context).edit().remove("on").remove("ours").remove("theirs").remove("refused").commit();
         noCheck(context);
+        guard(context, false);
+    }
+
+    /** The system holds QuietLiveGuard, and starts it again after a force stop: only while there is something to give back. */
+    private static void guard(Context context, boolean on) {
+        try {
+            context.getPackageManager().setComponentEnabledSetting(
+                new ComponentName(context, QuietLiveGuard.class),
+                on ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+                PackageManager.DONT_KILL_APP
+            );
+        } catch (RuntimeException ignored) {
+            // Without it the checks still end it, unless the app is stopped by force.
+        }
     }
 
     private static void noCheck(Context context) {

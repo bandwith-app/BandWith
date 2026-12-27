@@ -14,6 +14,7 @@ const h = vi.hoisted(() => ({
   native: { supported: true, granted: true, ruleOff: false, active: false } as { supported: boolean; granted: boolean; ruleOff: boolean; active: boolean; own?: boolean },
   calls: [] as string[],
   change: null as null | ((s: unknown) => void),
+  ios: 18,
 }));
 vi.mock('@capacitor/app', () => ({ App: { addListener: async () => ({ remove: async () => undefined }) } }));
 vi.mock('@capacitor/core', () => ({
@@ -39,12 +40,13 @@ vi.mock('@capacitor/core', () => ({
             return { remove: async () => undefined };
           },
         }
-      : { setQuiet: async ({ on }: { on: boolean }) => void h.calls.push(`audio ${on}`), addListener: async () => ({ remove: async () => undefined }), set: async () => undefined },
+      : { setQuiet: async ({ on }: { on: boolean }) => void h.calls.push(`audio ${on}`), system: async () => ({ major: h.ios }), addListener: async () => ({ remove: async () => undefined }), set: async () => undefined },
 }));
 
 import { QuietLiveRow, QuietLiveSetting } from '@/app/components/dashboard/QuietLive';
 import { useBeOnStage } from './onStage';
-import { holdSound } from './liveMode';
+import { holdSound, quietNow } from './liveMode';
+import { useShowsStageSong } from './stageSong';
 import { __resetQuietLive, startQuietLive } from './quietLive';
 import type { AudioOutput } from './audioOutput';
 
@@ -210,8 +212,11 @@ describe('Quiet Live, the device', () => {
     await settle();
     expect(h.calls).toEqual(['audio true']);
     fireEvent.click(screen.getByRole('button', { name: 'How' }));
-    expect(screen.getByRole('dialog').textContent).toContain('Allow Repeated Calls');
-    expect(screen.getByRole('dialog').textContent).toContain('Banner');
+    const steps = screen.getByRole('dialog').textContent;
+    // A Focus of its own: the person's Do Not Disturb, and what is shared with their other devices, stay as they are.
+    expect(steps).toContain('BandWith Live');
+    expect(steps).toContain('Your Do Not Disturb stays as it is.');
+    expect(steps).not.toMatch(/then Do Not Disturb|turn (on|off) Share Across/);
     fireEvent.click(screen.getByRole('button', { name: 'Done, it’s set' }));
     expect(row()).toBeNull();
     expect(document.body.textContent).not.toContain('goes quiet');
@@ -228,5 +233,98 @@ describe('Quiet Live, the device', () => {
     h.platform = 'web';
     render(<Live />);
     expect(row()?.textContent).toBe('Turn on Do Not Disturb on this computer');
+  });
+
+  it.each([
+    [15, 'iphone', ['Calls From. Choose No One', 'Add Schedule or Automation', 'In Settings, Phone, Incoming Calls'], ['Allowed People Only', 'Customize Focus', 'Apps, Phone']],
+    [17, 'iphone', ['Customize Focus', 'Allowed People Only', 'tap Add Schedule, then App', 'In Settings, Phone, Incoming Calls'], ['or Automation', 'Apps, Phone']],
+    [18, 'iphone', ['Customize Focus', 'Allowed People Only', 'In Settings, Apps, Phone, Incoming Calls'], ['or Automation']],
+    [16, 'ipad', ['In Settings, FaceTime (or Phone), Incoming Calls'], ['Apps, FaceTime']],
+    [27, 'ipad', ['In Settings, Apps, FaceTime (or Phone), Incoming Calls'], ['iPhone’s calls']],
+  ] as const)('iOS %i, %s: four steps with the names that version has', async (ios, device, has, not) => {
+    h.platform = 'ios';
+    h.ios = ios;
+    (window as unknown as { __bwQuiet?: unknown }).__bwQuiet = { device };
+    end = startQuietLive();
+    await settle();
+    render(<QuietLiveSetting />);
+    fireEvent.click(screen.getByRole('button', { name: /Silence calls during Live/ }));
+    const sheet = screen.getByRole('dialog');
+    expect(sheet.querySelectorAll('ol > li')).toHaveLength(4);
+    for (const w of has) expect(sheet.textContent).toContain(w);
+    for (const w of not) expect(sheet.textContent).not.toContain(w);
+    delete (window as unknown as { __bwQuiet?: unknown }).__bwQuiet;
+  });
+
+  it('our own notifications wait only while Live is on the screen: it doesn’t promise more', () => {
+    h.platform = 'web';
+    render(<QuietLiveSetting />);
+    expect(document.body.textContent).toContain('While Live is on the screen, BandWith’s own notifications wait in the inbox.');
+  });
+
+  describe('a device left on Live', () => {
+    const HOUR = 3_600_000;
+    const on = () => h.calls.filter((c) => c === 'start' || c === 'stop');
+    const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+    const Song = ({ song }: { song: string }) => {
+      useShowsStageSong(song);
+      return null;
+    };
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    it('three hours with no touch, no song and nothing playing: the quiet ends, Live stays; a touch brings it back', async () => {
+      end = startQuietLive();
+      render(<Live />);
+      await pass(2.9 * HOUR);
+      expect(on()).toEqual(['stop', 'start']);
+      expect(quietNow()).toBe('silent');
+      await pass(0.2 * HOUR);
+      expect(on()).toEqual(['stop', 'start', 'stop']);
+      expect(quietNow()).toBe('normal');
+      expect(document.body.textContent).not.toMatch(/goes quiet|didn’t turn on/);
+      act(() => void document.body.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+      await pass(10);
+      expect(on()).toEqual(['stop', 'start', 'stop', 'start']);
+      expect(quietNow()).toBe('silent');
+      expect(row()?.textContent).toContain('This device goes quiet in Live.');
+    });
+
+    it('never during a set: the leader’s next song, or something that plays, counts', async () => {
+      end = startQuietLive();
+      const live = (song: string) => (
+        <>
+          <Live />
+          <Song song={song} />
+        </>
+      );
+      const { rerender } = render(live('1'));
+      await pass(2 * HOUR);
+      rerender(live('2'));
+      await pass(2 * HOUR);
+      const stop = holdSound();
+      await pass(5 * HOUR);
+      stop();
+      await pass(2.9 * HOUR);
+      expect(on()).toEqual(['stop', 'start']);
+      // Ended, and the next song starts it again.
+      await pass(0.2 * HOUR);
+      expect(on()).toEqual(['stop', 'start', 'stop']);
+      rerender(live('3'));
+      await pass(10);
+      expect(on()).toEqual(['stop', 'start', 'stop', 'start']);
+    });
+
+    it('Live closed while it rests, and opened again: quiet from the start', async () => {
+      end = startQuietLive();
+      const live = render(<Live />);
+      await pass(3.1 * HOUR);
+      live.unmount();
+      await pass(10);
+      render(<Live />);
+      await pass(10);
+      expect(quietNow()).toBe('silent');
+      expect(on()[on().length - 1]).toBe('start');
+    });
   });
 });

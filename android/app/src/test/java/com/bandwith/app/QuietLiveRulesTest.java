@@ -50,13 +50,14 @@ public class QuietLiveRulesTest {
     private static final class OldPhone {
         int filter;
         boolean ours;
+        boolean theirs;
 
         OldPhone(int filter) {
             this.filter = filter;
         }
 
         void liveOpens() {
-            if (QuietLiveRules.turnOn(filter, ours)) {
+            if (QuietLiveRules.turnOn(filter, ours || theirs)) {
                 ours = true;
                 filter = QuietLiveRules.ALARMS_ONLY;
             }
@@ -65,6 +66,17 @@ public class QuietLiveRulesTest {
         void liveCloses() {
             if (QuietLiveRules.giveBack(filter, ours)) filter = QuietLiveRules.ALL;
             ours = false;
+            theirs = false;
+        }
+
+        /** The person sets it themselves during Live; the app hears it (QuietLive.changed). */
+        void personSets(int to) {
+            filter = to;
+            if (QuietLiveRules.takenBack(filter, ours)) {
+                ours = false;
+                theirs = true;
+            }
+            liveOpens();
         }
 
         boolean personsOwn() {
@@ -101,21 +113,25 @@ public class QuietLiveRulesTest {
     public void onOldAndroidsWhatThePersonChangesDuringLiveStays() {
         OldPhone phone = new OldPhone(1);
         phone.liveOpens();
-        phone.filter = 2;
+        phone.personSets(2);
         assertTrue(phone.personsOwn());
         phone.liveCloses();
         assertEquals(2, phone.filter);
         // Turned off by hand: not on again when Live comes back in front.
         phone = new OldPhone(1);
         phone.liveOpens();
-        phone.filter = 1;
+        phone.personSets(1);
         phone.liveOpens();
         assertEquals(1, phone.filter);
+        // Off, then the very mode Live uses, set by themselves: theirs.
+        phone.personSets(4);
+        assertTrue(phone.personsOwn());
+        phone.liveCloses();
+        assertEquals(4, phone.filter);
         // Their own ends during Live: Live's turn.
         phone = new OldPhone(2);
         phone.liveOpens();
-        phone.filter = 1;
-        phone.liveOpens();
+        phone.personSets(1);
         assertEquals(4, phone.filter);
         phone.liveCloses();
         assertEquals(1, phone.filter);
