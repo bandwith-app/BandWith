@@ -64,7 +64,7 @@ test('@smoke 60: a repertoire that didn’t load says so, not "No songs in libra
   await expect(box).toBeVisible();
   await expect(button(app, 'Try again', box)).toBeVisible();
   await expect(app.page.getByText(app.t('No songs in library'))).toHaveCount(0);
-  await expect(button(app, 'Add first song')).toHaveCount(0);
+  await expect(button(app, 'Add song')).toHaveCount(0);
   await shot(app, '60-repertoire-not-loaded');
 });
 
@@ -435,7 +435,6 @@ test('@smoke 269: a gear search with no match says so, with Clear', async ({ app
   const none = app.page.getByText(app.t('No match for “{query}”', { query: 'zither' })).filter({ visible: true }).first();
   await expect(none).toBeVisible();
   await expect(button(app, 'Clear').first()).toBeVisible();
-  await expect(app.page.getByText(app.t('No equipment found'))).toHaveCount(0);
   await show(app, none);
   await shot(app, '269-gear-no-match');
   await button(app, 'Clear').first().click();

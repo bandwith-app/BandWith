@@ -36,10 +36,10 @@ const show = (stage: StageData | null, isAdmin: boolean, over: Record<string, un
 const titles = () => screen.queryAllByRole('heading').map((h) => h.textContent);
 
 describe('rider and stage, a member', () => {
-  it.each([null, empty])('nothing there: one line, no empty sections', (stage) => {
+  it.each([null, empty])('nothing there: said once, no empty sections', (stage) => {
     show(stage, false);
-    expect(screen.getByText('No rider yet. Your admins prepare it here.')).toBeTruthy();
-    expect(titles()).toEqual([]);
+    expect(screen.getByText('Your admins prepare it here.')).toBeTruthy();
+    expect(titles()).toEqual(['No rider yet']);
     expect(screen.queryByText(/No stage plot yet|No channels yet|Nothing listed yet/)).toBeNull();
   });
 

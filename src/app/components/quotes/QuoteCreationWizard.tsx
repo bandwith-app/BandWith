@@ -5149,21 +5149,13 @@ const QuoteWizardForm: React.FC<
           accentFg="var(--accent-gig-fg)"
         >
           {draftBanner && <div className="mb-4">{draftBanner}</div>}
-          {landscape ? (
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.05fr)] gap-4 items-start">
-              <div className="flex flex-col gap-4 min-w-0">{renderFormRows()}</div>
-              <div className="flex flex-col gap-4 min-w-0">{renderMoreTools()}</div>
-              {preview}
+          <div className="grid grid-cols-2 gap-6 items-start">
+            <div className="flex flex-col gap-6 min-w-0">
+              {renderFormRows()}
+              {renderMoreTools()}
             </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-4 items-start">
-              <div className="flex flex-col gap-6 min-w-0">
-                {renderFormRows()}
-                {renderMoreTools()}
-              </div>
-              <div className="min-w-0 sticky top-0">{preview}</div>
-            </div>
-          )}
+            <div className="min-w-0 sticky top-0">{preview}</div>
+          </div>
         </ComposerShell>
         {quoteDesk}
         {pricingMissingBanner}

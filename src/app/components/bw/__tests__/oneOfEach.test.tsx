@@ -5,7 +5,8 @@ import { SegmentedTabs } from '../SegmentedTabs';
 
 /** Every page and component of the app, by its path under src/app. */
 const SRC = Object.fromEntries(Object.entries(import.meta.glob<string>(['/src/app/**/*.tsx', '!/src/**/__tests__/**'], { eager: true, query: '?raw', import: 'default' })).map(([f, code]) => [f.replace('/src/app/', ''), code]));
-const files = Object.keys(SRC);
+// The glob alone still gave a test beside this one.
+const files = Object.keys(SRC).filter((f) => !f.includes('__tests__'));
 
 // Dec 26, "every section like the best ones": a tablet had three kinds of tabs (underlined in Repertoire
 // and Chat, a pill with no check on the gig, small pills in the reader). There is one: the black pill

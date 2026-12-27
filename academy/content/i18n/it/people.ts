@@ -50,7 +50,7 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "I tre contatori stanno nella metà superiore; l’elenco delle persone nella metà inferiore." },
-            { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene il titolo, la ricerca (**Nome, strumento…**), le schede **Tutti**, **Band**, **Sostituti** e **Admin** con i loro conteggi (**Tutti** e **Sostituti** solo per gli admin) e **Invita membro** in fondo. L’elenco sta accanto e la pagina di una persona si apre accanto all’elenco. In verticale le schede stanno in alto e la pagina della persona scorre sopra l’elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta." },
+            { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene il titolo, la ricerca (**Nome, strumento…**), le schede **Tutti**, **Band**, **Sostituti** e **Admin** con i loro conteggi (**Tutti** e **Sostituti** solo per gli admin), l’elenco e **Invita membro** in fondo. Accanto è sempre aperta la pagina di una persona. In verticale le schede stanno in alto e la pagina della persona scorre sopra l’elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta." },
             { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca, **Invita membro** accanto e le stesse schede. La pagina di una persona si apre sulla pagina destra." },
             { devices: ["android"], text: "Il gesto Indietro chiude prima la pagina della persona, poi Membri." },
           ],
@@ -673,7 +673,7 @@ const people: AreaText = {
           type: "list",
           title: "Cosa vedi",
           items: [
-            "Tre schede: **Prossimo gig**, **Oggetti** e **Kit** ([[gear-kits]]).",
+            "Tre schede: **Prossimo gig**, **Oggetti** e **Kit** ([[gear-kits]]). **Prossimo gig** mostra cosa portare: finché quel gig non ha un kit, gli admin hanno **Scegli un kit** in basso.",
             "Un campo di ricerca (**Cerca**) che trova un nome, una categoria o un posto, e i chip con i conteggi: **Tutto**, **Da controllare** quando qualcosa è in riparazione o mancante, poi le categorie in cui la band ha attrezzatura, comprese le sue.",
             "Ogni oggetto: nome, quanti sono e una riga con “Personale · {name}” per l’attrezzatura di qualcuno, la categoria e la posizione. Solo ciò che è **In uso**, **In riparazione** o **Mancante** lo dice.",
             "Tocca un oggetto che puoi cambiare per modificarlo; **Elimina oggetto** è lì dentro. Quelli che non puoi cambiare mostrano un lucchetto: toccane uno per leggerlo (**Dove**, **Note**, quantità, stato, di chi è). Una nota sotto l’elenco dice chi può modificarli.",
@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Prossimo gig**, **Oggetti** e **Kit** sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: **Aggiungi attrezzatura**, oppure **Nuovo kit** in **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all’elenco; in verticale scorre sopra l’elenco da destra." },
+            { devices: ["tablet"], text: "**Prossimo gig**, **Oggetti** e **Kit** sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: **Aggiungi attrezzatura**, oppure **Nuovo kit** in **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, è sempre aperto accanto all’elenco; in verticale scorre sopra l’elenco da destra." },
             { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede **Prossimo gig**, **Oggetti** e **Kit**. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra." },
           ],
         },

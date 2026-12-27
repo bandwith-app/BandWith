@@ -114,7 +114,7 @@ export const FinanceAttentionPopup: React.FC<FinanceAttentionPopupProps> = ({ it
               size="md"
               onClick={() => onOpen(items[0])}
               className="mt-1"
-              trailingIcon={<ArrowUpRight className="w-[18px] h-[18px]" />}
+              icon={<ArrowUpRight className="w-[18px] h-[18px]" />}
             >
               {first.cta}
             </PillButton>

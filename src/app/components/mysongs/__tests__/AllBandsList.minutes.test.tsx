@@ -11,7 +11,7 @@ import { AllBandsList } from '../AllBandsList';
 const song = (id: string, seconds: number) => ({ id, band_id: 'a', title: id, duration_seconds: seconds });
 const row = (song_id: string, i: number) => ({ id: `r${i}`, setlist_id: 'set', song_id, position: i + 1, set_number: 1 });
 const places = {
-  bands: [{ id: 'a', name: 'Velvet Static' }], mineId: null, one: [], openBand: null, nameOf: () => 'Velvet Static', refresh: () => {}, gone: new Set<string>(),
+  bands: [{ id: 'a', name: 'Velvet Static' }], mineId: null, one: [], openBand: null, mineState: 'read', retry: () => {}, nameOf: () => 'Velvet Static', refresh: () => {}, gone: new Set<string>(),
   lists: {
     a: {
       at: 1, songs: [song('s1', 1800), song('s2', 1800), song('s3', 300)],
@@ -24,7 +24,7 @@ afterEach(() => {
   cleanup();
   queue.is = [];
 });
-const list = (gone: string[] = []) => render(<AllBandsList places={{ ...places, gone: new Set(gone) } as never} view="setlists" query="" openId={null} onOpen={() => {}} />);
+const list = (gone: string[] = []) => render(<AllBandsList places={{ ...places, gone: new Set(gone) } as never} view="setlists" query="" onClear={() => {}} openId={null} onOpen={() => {}} />);
 
 it('counts the songs that can be read, as they are now', () => {
   list();
@@ -38,4 +38,28 @@ it('saved with no signal and waiting: its songs as saved here', async () => {
   cleanup();
   list(['s2']);
   await waitFor(() => expect(screen.getByText('2 songs · 35 min')).toBeTruthy());
+});
+
+it('a band that couldn’t be read: never "no match" for all of them', () => {
+  const two = { ...places, bands: [...places.bands, { id: 'b', name: 'Night Owls' }] };
+  const search = (lists: object) => render(<AllBandsList places={{ ...two, lists } as never} view="songs" query="zzz" onClear={() => {}} openId={null} onOpen={() => {}} />);
+  search({ ...places.lists, b: 'failed' });
+  expect(document.querySelector('[data-no-match]')).toBeEmptyDOMElement();
+  expect(screen.getByText(/Night Owls/)).toBeTruthy();
+  cleanup();
+  search({ ...places.lists, b: { at: 1, songs: [], setlists: [] } });
+  expect(document.querySelector('[data-no-match]')).not.toBeEmptyDOMElement();
+});
+
+it('my own place couldn’t be asked, or hasn’t answered: never "no match"', () => {
+  const retry = vi.fn();
+  const search = (mineState: string) => render(<AllBandsList places={{ ...places, mineState, retry } as never} view="songs" query="zzz" onClear={() => {}} openId={null} onOpen={() => {}} />);
+  search('failed');
+  expect(document.querySelector('[data-no-match]')).toBeEmptyDOMElement();
+  screen.getByRole('button', { name: 'Try again' }).click();
+  expect(retry).toHaveBeenCalledTimes(1);
+  cleanup();
+  search('loading');
+  expect(document.querySelector('[data-no-match]')).toBeEmptyDOMElement();
+  expect(screen.getByRole('status', { name: 'Loading…' })).toBeTruthy();
 });

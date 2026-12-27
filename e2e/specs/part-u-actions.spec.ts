@@ -24,8 +24,11 @@ test('@smoke Gear: one Add gear; an item opens with its delete inside', async ({
   await openHubPage(app, 'Gear & inventory');
   await expect(visible(app, app.t('Add gear'))).toHaveCount(1);
   // No bin and no "…" on the rows (2.0): a row has one arrow, and Delete is on the item it opens.
-  await expect(visible(app, new RegExp(`^${app.t('Delete {name}', { name: '' })}`))).toHaveCount(0);
-  await expect(visible(app, new RegExp(`^${app.t('Actions for {name}', { name: '' })}`))).toHaveCount(0);
+  // (On two columns that item is beside the list from the start: the list alone is looked at.)
+  const list = app.page.locator('.bw-pane-hub, .bw-hub-list').filter({ visible: true }).last();
+  await expect(list.getByRole('button', { name: /XR18 mixer/ }).first()).toBeVisible();
+  await expect(list.getByRole('button', { name: new RegExp(`^${app.t('Delete {name}', { name: '' })}`) })).toHaveCount(0);
+  await expect(list.getByRole('button', { name: new RegExp(`^${app.t('Actions for {name}', { name: '' })}`) })).toHaveCount(0);
   await visible(app, new RegExp(`^${app.t('Edit {name}', { name: '' })}`)).first().click();
   const del = visible(app, app.t('Delete item'));
   await del.scrollIntoViewIfNeeded();

@@ -24,6 +24,7 @@ import {
   Users,
   Youtube,
 } from '@/app/components/icons';
+import { PaneHead } from '@/app/components/bw/PaneHead';
 import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { useCopyToBands } from './CopyToBandsSheet';
@@ -38,6 +39,7 @@ import { followedForm } from '@/lib/score/stage';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import { ScorePartsSheet } from '@/app/components/score/ScorePartsSheet';
 import { useSystemBack } from '@/lib/backStack';
+import { besideList, paneMotion } from '@/lib/restingPane';
 import { closeLyrics, useLyricsDoc } from '@/lib/lyrics';
 import { openMarks } from '@/lib/songPage/bandMarks';
 import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
@@ -138,6 +140,9 @@ export interface SongPageProps {
   isAdmin: boolean;
   /** The page sits in a hub's detail pane (tablet, open Duo) rather than over the screen. */
   pane: boolean;
+  /** Beside the list it came from, on two columns: no Back of its own, and it doesn't slide in. `resting`: nobody opened it, it is only shown. */
+  beside?: boolean;
+  resting?: boolean;
   onClose: () => void;
   onPlay: (song: Song) => void;
   onOpenChart: (song: Song) => void;
@@ -192,7 +197,7 @@ const formatLength = (s?: number) => (s ? `${Math.floor(s / 60)}:${String(Math.r
 const isImage = (ref: string) => /\.(png|jpe?g|webp|gif|heic)(\?|$)/i.test(ref);
 
 export const SongPage: React.FC<SongPageProps> = (props) => {
-  const { song, pane, onClose } = props;
+  const { song, pane, beside = false, resting, onClose } = props;
   const waiting = song ? null : (props.waiting ?? null);
   const t = useT();
   // Its own band's people and role, whichever band is open.
@@ -207,7 +212,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
     document.documentElement.setAttribute('data-bw-song-full', '');
     return () => document.documentElement.removeAttribute('data-bw-song-full');
   }, [whole]);
-  useSystemBack(!!song || !!waiting, () => {
+  useSystemBack((!!song && !beside) || !!waiting, () => {
     onClose();
     return true;
   });
@@ -228,13 +233,11 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
         <motion.div
           // A setlist is one page: its songs change inside it.
           key={props.setlist || waiting?.inSetlist ? 'setlist' : (props.pageOf ?? (song ?? waiting)!.id)}
-          initial={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
-          animate={pane ? { x: 0 } : { opacity: 1, y: 0 }}
-          exit={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
-          transition={pane ? { type: 'tween', duration: 0.3, ease: 'easeOut' } : { type: 'spring', damping: 32, stiffness: 340 }}
+          {...(pane ? paneMotion(beside) : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 24 }, transition: { type: 'spring' as const, damping: 32, stiffness: 340 } })}
+          {...besideList(beside, resting)}
           className={cn('bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', whole && 'bw-song-full')}
           style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
-          role="dialog"
+          role={beside ? 'region' : 'dialog'}
           aria-label={song?.title ?? waiting?.title ?? t('Song')}
           data-testid="song-page"
         >
@@ -286,6 +289,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   song,
   isAdmin,
   pane,
+  beside,
+  resting,
   onClose,
   onPlay,
   onOpenChart,
@@ -880,7 +885,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           song={current}
           isAdmin={isAdmin}
           pane={pane}
-          onClose={onClose}
+          resting={resting}
+          onClose={beside ? undefined : onClose}
           content={readable}
           digital={digital}
           stillInLive={!!ownDigital && !followedForm(ownDigital, content)}
@@ -971,7 +977,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           Display and stays, and the song scrolls on the Deck under it, so no
           line rests across the fold (index.css). */}
       <div ref={headRef} className="bw-song-head shrink-0">
-        <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} overline={overline} title={current.title} titleSize="h1" />
+        {beside ? (
+          <PaneHead title={current.title} facts={overline} />
+        ) : (
+          <ScreenHeader pane={pane} onBack={onClose} backLabel={t('Back')} overline={overline} title={current.title} titleSize="h1" />
+        )}
         <div className="bw-song-head-tabs px-4 pt-3 flex flex-col gap-3 w-full">
           <ul
             ref={(el) => {

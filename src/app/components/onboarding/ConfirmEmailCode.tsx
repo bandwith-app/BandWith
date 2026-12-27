@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useLargeText } from '@/lib/textScale';
 import { cn } from '@/app/components/ui/utils';
-import { AlertCircle, ArrowUpRight } from '@/app/components/icons';
+import { AlertCircle, Check } from '@/app/components/icons';
 import { supabase, getAuthCallbackUrl } from '@/lib/supabase';
 import { authErrorMessage } from '@/lib/authErrors';
 import { callbackProblemText } from '@/lib/authCallback';
@@ -501,7 +501,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
             form="confirm-email-code-form"
             loading={verifying}
             disabled={code.length !== SIGNUP_CODE_LENGTH || resend === 'sending'}
-            trailingIcon={<ArrowUpRight className="w-5 h-5" />}
+            icon={<Check className="w-5 h-5" />}
           >
             {t('Verify')}
           </PillButton>

@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Con due pannelli (un tablet in orizzontale o un telefono a doppio schermo aperto), un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione {count}/{total}** e chi è online, con **Apri il gig**.",
+              text: "Su uno schermo grande (largo almeno 1400 px) o su un telefono a doppio schermo aperto, un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione {count}/{total}** e chi è online, con **Apri il gig**.",
             },
           ],
         },
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Non arriva nessuna push per una chat che hai aperta sullo schermo. Aprire una chat segna come lette le sue notifiche.",
             "Per silenziare una chat troppo attiva, aprila, tocca **Opzioni** e **Silenzia questa chat**: i suoi messaggi arrivano comunque nella campanella, ma il telefono non suona, tranne quando qualcuno ti menziona. **Riattiva l’audio di questa chat** lo riattiva.",
             "Se la notifica riguarda un’altra delle tue band, l’app ti chiede prima se vuoi cambiare band.",
-            "Disattiva tutte le push in **Band › Notifiche** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). La campanella conserva tutte le notifiche: aprirne una la segna come letta, solo **Elimina** o **Cancella** la rimuovono.",
+            "Disattiva tutte le push in **Band › Notifiche** con **Notifiche push** (“Inviti ai gig, sondaggi, messaggi in chat”). La campanella conserva tutte le notifiche: aprirne una la segna come letta, solo **Elimina** su una, o **Elimina** accanto all’elenco, la rimuove.",
           ],
         },
       ],

@@ -67,8 +67,15 @@ from coming back.
 | the way into a band somebody else made | Join a band | Entra in una band | Tritt einer Band bei | Únete a una banda | Rejoins un groupe | Entre em uma banda |
 | the button that lets you in | Join | Entra | Beitreten | Unirme | Rejoindre | Entrar |
 | closes a notice that only needs closing | Close | Chiudi | Schließen | Cerrar | Fermer | Fechar |
+| empties a field, a search or a filter; nothing is lost | Clear | Cancella | Leeren | Borrar | Effacer | Limpar |
+| takes something away for good | Delete | Elimina | Löschen | Eliminar | Supprimer | Excluir |
 
 - The four entries of Create are all "New …": gig, rehearsal, quote, personal gig.
+- Emptying is never said with the word of deleting, nor the other way round: a search is "geleert", a poll "gelöscht".
+  Two are their own: "Clear filter" is "Togli filtro" and "Quitar filtro" in Italian and Spanish. The "Clear" beside
+  the notifications deletes them, so it has its own key, `t('Clear', { context: 'notifications' })`. The eraser
+  ("Rub out") is a third thing: "Cancella", "Wegradieren", "Borrar", "Effacer", "Apagar". In Portuguese "apagar" also
+  deletes (a message, a recording), never empties.
 - "Close" when nothing else happens. "Continue" when something comes after it. "Done" when it ends a piece of work.
   Never "OK" or "Got it".
 

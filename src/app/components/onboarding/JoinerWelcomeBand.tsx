@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { Capacitor } from '@capacitor/core';
 import { motion } from 'motion/react';
-import { AlertCircle, ArrowUpRight, RefreshCw } from '@/app/components/icons';
+import { AlertCircle, Check, RefreshCw } from '@/app/components/icons';
 import { AuthScreen, Kicker, PillButton } from '@/app/components/bw/Form';
 import { useOnboarding } from '@/lib/OnboardingContext';
 import { personName } from '@/lib/personName';
@@ -137,8 +137,7 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
           onClick={onComplete}
           loading={joining}
           aria-busy={joining}
-          icon={error && !joining ? <RefreshCw className="w-5 h-5" /> : undefined}
-          trailingIcon={!error ? <ArrowUpRight className="w-5 h-5" /> : undefined}
+          icon={error ? <RefreshCw className="w-5 h-5" /> : <Check className="w-5 h-5" />}
         >
           {joining ? t('Joining…') : error ? t('Try again') : t('Join')}
         </PillButton>

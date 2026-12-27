@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Com dois painéis (um tablet na horizontal ou um celular de duas telas aberto), um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação {count}/{total}** e quem está online, com **Abrir o show**.",
+              text: "Numa tela grande (1400 px de largura ou mais) ou num celular de duas telas aberto, um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação {count}/{total}** e quem está online, com **Abrir o show**.",
             },
           ],
         },
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Não chega push de uma conversa que está aberta na sua tela. Abrir uma conversa marca as notificações dela como lidas.",
             "Para silenciar uma conversa muito ativa, abra-a, toque em **Opções** e em **Silenciar esta conversa**: as mensagens continuam chegando no sino, mas seu telefone não toca, exceto quando alguém menciona você. **Reativar o som desta conversa** reativa o som.",
             "Se a notificação é de outra das suas bandas, o app pergunta antes se você quer trocar de banda.",
-            "Desative todos os pushes em **Banda › Notificações**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** ou **Limpar** a removem.",
+            "Desative todos os pushes em **Banda › Notificações**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** em uma, ou **Excluir** ao lado da lista, a remove.",
           ],
         },
       ],

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { motion } from 'motion/react';
-import { ArrowUpRight, Crown, InstrumentIcon, User, X } from '@/app/components/icons';
+import { ArrowRight, Crown, InstrumentIcon, User, X } from '@/app/components/icons';
 import { useOnboarding, INSTRUMENTS } from '@/lib/OnboardingContext';
 import { useAuth } from '@/lib/AuthContext';
 import { AuthScreen, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
@@ -145,7 +145,7 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
           onClick={handleSubmit}
           disabled={!isValid || isSubmitting}
           loading={isSubmitting}
-          trailingIcon={<ArrowUpRight className="w-5 h-5" />}
+          icon={<ArrowRight className="w-5 h-5" />}
          />
       }
     >

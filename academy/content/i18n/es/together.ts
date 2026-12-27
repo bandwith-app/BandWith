@@ -479,8 +479,8 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abre la encuesta desde Inicio, **Calendario** o su aviso.",
-            "Toca **Borrar encuesta**.",
-            "En **¿Borrar la encuesta de ensayo?**, toca **Borrar encuesta** otra vez, o **Cancelar**.",
+            "Toca **Eliminar encuesta**.",
+            "En **¿Eliminar la encuesta de ensayo?**, toca **Eliminar encuesta** otra vez, o **Cancelar**.",
             "Si no se puede borrar (sin conexión), no se pierde nada: «No eliminada. Los votos están a salvo.» Las fechas y los votos se quedan; vuelve a intentarlo.",
           ],
         },
@@ -679,7 +679,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles (una tablet en horizontal, o un móvil de doble pantalla abierto), un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación {count}/{total}** y quién está en línea, con **Abrir el concierto**." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "En una pantalla grande (1400 px de ancho o más) o en un móvil de doble pantalla abierto, un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación {count}/{total}** y quién está en línea, con **Abrir el concierto**." },
           ],
         },
         { type: "shot", id: "shot-event-chat", caption: "Un chat de evento con la franja del evento. En una tablet, el panel de contexto está al lado." },
@@ -804,7 +804,7 @@ const together: AreaText = {
             "No llega ninguna push de un chat que tienes abierto en pantalla. Abrir un chat marca sus notificaciones como leídas.",
             "Para silenciar un chat muy activo, ábrelo, toca **Opciones** y **Silenciar este chat**: sus mensajes siguen llegando a la campana, pero tu teléfono no suena, salvo cuando alguien te menciona. **Activar el sonido de este chat** lo vuelve a activar.",
             "Si la notificación es de otra de tus bandas, la app te pregunta antes si quieres cambiar de banda.",
-            "Desactiva todas las push en **Banda › Notificaciones** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** o **Borrar** la quitan.",
+            "Desactiva todas las push en **Banda › Notificaciones** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** en una, o **Eliminar** junto a la lista, la quita.",
           ],
         },
       ],

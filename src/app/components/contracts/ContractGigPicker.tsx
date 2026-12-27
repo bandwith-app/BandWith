@@ -13,7 +13,7 @@ import { contractClient } from '@/lib/contractForm';
 import { parseLocalDate, showsYear } from '@/lib/dates';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { type LinkableEvent } from '@/lib/services/contracts';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * Dec 22: a new contract starts with one choice, the gig: its client, date and (from the accepted
@@ -172,14 +172,12 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
         ) : loading ? (
           <SkeletonRows label={t('Loading your gigs')} lead="date" />
         ) : gigs.length === 0 ? (
-          <p className="bw-body-md text-muted-foreground">{t('No gigs coming up. You can still write one without a gig.')}</p>
+          <EmptyState>{t('No gigs coming up. You can still write one without a gig.')}</EmptyState>
         ) : (
           <>
             {gigs.length >= SEARCH_FROM && <SearchField inline value={query} onChange={setQuery} label={t('Search gigs')} placeholder={t('Search gigs')} />}
-            <p role="status" className="sr-only">{q && shown.length === 0 ? t('No gig matches') : ''}</p>
-            {shown.length === 0 ? (
-              <p className="bw-body-md text-muted-foreground">{t('No gig matches')}</p>
-            ) : (
+            <NoMatch read when={shown.length === 0} query={query} onClear={() => setQuery('')} />
+            {shown.length > 0 && (
               <ul className="flex flex-col gap-2" aria-label={t('Upcoming gigs')}>
                 {shown.map((g) => (
                   <Row

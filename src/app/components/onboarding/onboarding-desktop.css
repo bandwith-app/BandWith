@@ -85,13 +85,15 @@
      once the screen is longer than the window, the button stays in reach at
      the bottom edge and what scrolls under it fades out instead of being
      cut. Not on the forms, where it would cover a field's hint. */
-  :root[data-bw-wide][data-bw-two-pane] .bw-auth-trailing .bw-auth-pin-cta > .shrink-0:last-child {
+  :root[data-bw-wide][data-bw-two-pane] .bw-auth-trailing .bw-auth-pin-cta > .shrink-0:last-child,
+  :root[data-bw-wide][data-bw-two-pane] .bw-auth-trailing .bw-auth-screen > .flex-1 > [data-page-action] {
     position: sticky;
     bottom: 0;
     z-index: 2;
     background-color: inherit;
   }
-  :root[data-bw-wide][data-bw-two-pane] .bw-auth-trailing .bw-auth-pin-cta > .shrink-0:last-child::before {
+  :root[data-bw-wide][data-bw-two-pane] .bw-auth-trailing .bw-auth-pin-cta > .shrink-0:last-child::before,
+  :root[data-bw-wide][data-bw-two-pane] .bw-auth-trailing .bw-auth-screen > .flex-1 > [data-page-action]::before {
     content: '';
     position: absolute;
     inset: -24px 0 100%;

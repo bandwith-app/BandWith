@@ -4,7 +4,7 @@
  */
 import React, { useId, useRef, useState } from 'react';
 import { Check, ChevronDown } from '@/app/components/icons';
-import { AnchoredMenu } from '@/app/components/bw/AnchoredMenu';
+import { AnchoredMenu, MenuChoices } from '@/app/components/bw/AnchoredMenu';
 import { cn } from '@/app/components/ui/utils';
 import { useSystemBack } from '@/lib/backStack';
 
@@ -34,13 +34,6 @@ export const FilterMenu: React.FC<{
   };
   useSystemBack(open, close);
   const now = choices.find((c) => c.id === value) ?? choices[0];
-  const move = (e: React.KeyboardEvent) => {
-    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
-    e.preventDefault();
-    const items = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLElement>('[role="menuitemradio"]')];
-    const at = items.indexOf(document.activeElement as HTMLElement);
-    items[(at + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
-  };
   return (
     <div role="group" aria-label={label} className="min-w-0">
       <button
@@ -62,8 +55,8 @@ export const FilterMenu: React.FC<{
         <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden />
       </button>
       {open && (
-        <AnchoredMenu id={id} anchor={button.current} onClose={close} className="min-w-[200px] max-w-[calc(100vw-32px)] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border">
-          <div onKeyDown={move}>
+        <AnchoredMenu id={id} label={label} anchor={button.current} onClose={close} className="min-w-[200px] max-w-[calc(100vw-32px)] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border">
+          <MenuChoices onTab={close}>
             {choices.map((c) => {
               const on = c.id === now.id;
               return (
@@ -72,7 +65,6 @@ export const FilterMenu: React.FC<{
                   type="button"
                   role="menuitemradio"
                   aria-checked={on}
-                  autoFocus={on}
                   onClick={() => {
                     onPick(c.id);
                     close();
@@ -86,7 +78,7 @@ export const FilterMenu: React.FC<{
                 </button>
               );
             })}
-          </div>
+          </MenuChoices>
         </AnchoredMenu>
       )}
     </div>

@@ -47,12 +47,19 @@ import { ContractsView } from '../ContractsView';
 afterEach(cleanup);
 
 describe('Contracts & docs', () => {
-  it('Edit: the gig chip reads its name, a separator, then its date', async () => {
+  it.each([
+    ['this season’s, with no year', '2026-10-30T12:00:00-04:00', 'Nov 16'],
+    ['far away, with its year', '2026-03-02T12:00:00-05:00', 'Nov 16, 2026'],
+  ])('Edit: the gig chip reads its name, a separator, then its date (%s)', async (_, now, date) => {
+    vi.spyOn(Date, 'now').mockReturnValue(new Date(now).getTime());
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Technical rider' }));
     fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Edit' }));
     const chip = await screen.findByRole('button', { name: /Rooftop Session/ });
-    expect(chip.textContent).toBe('Rooftop Session · Nov 16, 2026');
+    expect(chip.getAttribute('aria-label')).toBe(`Rooftop Session · ${date}`);
+    // In sight: the name, then its date with the separator, apart by the chip's own gap.
+    expect([...chip.querySelectorAll('span')].map((x) => x.textContent)).toEqual(['Rooftop Session', `· ${date}`]);
+    vi.mocked(Date.now).mockRestore();
   });
 
   it('the list keeps its raised parts in its own stacking context, under the pinned New contract', async () => {

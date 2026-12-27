@@ -446,7 +446,16 @@ describe('a song with a tempo and nothing to read', () => {
     expect(last().on).toBe(false);
     cleanup();
     render(<Live start={playing(IN_CHORUS_2)} regia={regia()} list={list} />);
-    fireEvent.click(layer().getAllByRole('button', { name: 'Stop' })[0]);
+    const stop = layer().getByRole('button', { name: 'Stop · Hold to stop' });
+    // Held: a stray tap ends nothing.
+    fireEvent.pointerDown(stop);
+    wait(200);
+    fireEvent.pointerUp(stop);
+    wait(900);
+    // (Nothing to read in it, so no Pause: at a rehearsal too it only says it plays.)
+    expect(big()).toHaveAttribute('data-state', 'going');
+    fireEvent.pointerDown(stop);
+    wait(800);
     expect(last().on).toBe(false);
   });
 
@@ -637,7 +646,7 @@ describe('the stage manager’s full screen in a rehearsal', () => {
   it('Pause, then Resume from that bar or From the top', () => {
     const r = regia();
     render(<Live start={playing(IN_CHORUS_2)} regia={r} />);
-    fireEvent.click(layer().getByRole('button', { name: 'Pause' }));
+    fireEvent.click(layer().getByRole('button', { name: 'Pause the song for everyone' }));
     expect(last()).toMatchObject({ paused: true, bar: 5 });
     expect(r.toggle).not.toHaveBeenCalled();
     wait(700);
@@ -653,7 +662,7 @@ describe('the stage manager’s full screen in a rehearsal', () => {
 
   it('paused: the time stays where the file comes back in', () => {
     render(<Live start={playing(IN_CHORUS_2)} regia={stopped()} />);
-    fireEvent.click(layer().getByRole('button', { name: 'Pause' }));
+    fireEvent.click(layer().getByRole('button', { name: 'Pause the song for everyone' }));
     wait(700);
     expect(layer().queryByText('0:00')).toBeNull();
     expect(layer().getByText('0:10')).toBeInTheDocument();
@@ -664,7 +673,7 @@ describe('the stage manager’s full screen in a rehearsal', () => {
     render(<Live start={playing(IN_CHORUS_2)} regia={stopped()} />);
     const card = () => document.querySelector('[data-regia-card]') as HTMLElement;
     expect(card()).toHaveTextContent('0:00');
-    fireEvent.click(within(card()).getByRole('button', { name: /^Pause/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pause the song for everyone' }));
     wait(700);
     expect(card()).toHaveTextContent('0:10');
   });
@@ -716,22 +725,24 @@ describe('the stage manager’s full screen in a rehearsal', () => {
   it('two quick taps, the second on From the top: still paused', () => {
     const r = regia();
     render(<Live start={playing(IN_CHORUS_2)} regia={r} />);
-    fireEvent.click(layer().getByRole('button', { name: 'Pause' }));
+    fireEvent.click(layer().getByRole('button', { name: 'Pause the song for everyone' }));
     wait(150);
     fireEvent.click(layer().getByRole('button', { name: 'From the top' }));
     expect(last()).toMatchObject({ on: false, paused: true, bar: 5 });
     expect(r.play).not.toHaveBeenCalled();
   });
-  it('its small bar, while the band plays a song with no file: Pause, not Play', () => {
+  it('beside its card, while the band plays a song with no file: Pause, not Play', () => {
     localStorage.setItem('bw-regia-full-v1', '0');
     render(<Live start={playing(IN_CHORUS_2)} regia={regia({ status: 'idle', loadedId: null })} />);
-    expect(screen.queryByRole('button', { name: 'Play' })).toBeNull();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Pause' })[0]);
+    expect(screen.queryByRole('button', { name: /^Play/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pause the song for everyone' }));
     expect(last()).toMatchObject({ paused: true, bar: 5 });
   });
-  it('on a gig: Stop, as today', () => {
+  it('on a gig: Stop, held', () => {
     render(<Live start={playing(IN_CHORUS_2)} regia={regia()} kind="gig" />);
-    fireEvent.click(layer().getAllByRole('button', { name: 'Stop' })[0]);
+    fireEvent.pointerDown(layer().getByRole('button', { name: 'Stop · Hold to stop' }));
+    wait(800);
+    expect(last().on).toBe(false);
     expect(last().paused).toBeUndefined();
   });
 });

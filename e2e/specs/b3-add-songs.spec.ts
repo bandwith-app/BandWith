@@ -105,7 +105,7 @@ test.describe('Adding songs (admin)', () => {
 
   test('@smoke 305: a playlist opens whole, never "No songs match"', async ({ app }) => {
     const sheet = await irealList(app, 'Ferry Lights');
-    await expect(sheet.getByText(app.t('No songs match.'))).toHaveCount(0);
+    await expect(sheet.locator('[data-no-match]').getByRole('heading')).toHaveCount(0);
     for (const t of ['Harbor Lights', 'Autumn in Queens', 'Night Train to Yonkers']) await expect(sheet.getByRole('checkbox', { name: new RegExp(`^${t}`) }).first()).toBeVisible();
     await app.check('iReal Pro playlist, whole');
     await shot(app, '305');

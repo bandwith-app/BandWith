@@ -3,11 +3,11 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { PillButton } from '@/app/components/bw';
 import { FormError, PillField } from '@/app/components/bw/Form';
-import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
+import { BwSheet, ScreenHeader } from '@/app/components/bw/Screen';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
-import { FileText, Flag, Folder, Pencil, Plus, Trash2 } from '@/app/components/icons';
+import { FileText, Flag, Pencil, Plus, Trash2 } from '@/app/components/icons';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { dateName, useT } from '@/lib/i18n';
 import { openReport, type Person } from '@/lib/moderation';
@@ -34,6 +34,7 @@ import {
   type BandFile,
 } from '@/lib/services/bandFiles';
 import { spot, useSpotRead } from '@/lib/spotlight';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 /**
  * The band's files (audit 12-15 D-20): the venue's load-in PDF, a stage plot,
@@ -273,7 +274,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-detail bw-fold-form outline-none fixed inset-0 z-[74] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+      className="bw-pane-detail bw-pane-one bw-fold-form outline-none fixed inset-0 z-[74] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       role="dialog"
       aria-label={t('Band files')}
@@ -290,12 +291,9 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
         {cached && online && files.length > 0 && <StaleCopyNote savedAt={lastSyncedAt()} onRetry={() => void retry()} />}
         {error && <FormError>{error}</FormError>}
         {loaded && !cached && files.length === 0 && (
-          <Card className="items-center text-center py-10 gap-3">
-            <Folder className="w-9 h-9 text-muted-foreground" aria-hidden />
-            <p className="bw-body-md text-muted-foreground max-w-sm">
-              {isAdmin ? t('No files yet. Add the venue’s load-in sheet or your stage plot, and the band has it.') : t('No files yet. Your admins add them here.')}
-            </p>
-          </Card>
+          <EmptyState title={t('No files yet')}>
+            {isAdmin ? t('Add the venue’s load-in sheet or your stage plot, and the band has it.') : t('Your admins add them here.')}
+          </EmptyState>
         )}
         {files.length > 0 && (
           <ul className="flex flex-col gap-2">

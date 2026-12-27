@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { ListMusic, Save, Copy, Clock, Check } from '@/app/components/icons';
+import { Save, Copy, Clock, Check } from '@/app/components/icons';
 import { RehearsalSong, SetlistTemplate } from './types';
 import { BwSheet, PillButton, PillField } from '@/app/components/bw';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
@@ -8,6 +8,7 @@ import { useRemovedToast } from '@/app/components/ui/useSetUndo';
 import { putBack } from '@/lib/setBlocks';
 import { dateName, useT } from '@/lib/i18n';
 import { SuggestionAccept } from '@/app/components/bw/SuggestInput';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 /** A picked song as the rehearsal wizard's library keeps it. */
 const rehearsalSongOf = (p: PickedSong): RehearsalSong => ({
@@ -199,11 +200,7 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
         )}
 
         {currentSongs.length === 0 && (
-          <div className="flex flex-col items-center text-center gap-2 py-6">
-            <ListMusic className="w-8 h-8 text-sheet-foreground/40" />
-            <h4 className="bw-h3">{t('List is empty')}</h4>
-            <p className="bw-body-sm text-sheet-foreground/60 max-w-[240px]">{t('Tap Add songs to build your set.')}</p>
-          </div>
+          <EmptyState sheet title={t('List is empty')}>{t('Tap Add songs to build your set.')}</EmptyState>
         )}
 
         {/* The list as a gig's set: long-press to reorder, ✕ to remove, Add songs under it. */}

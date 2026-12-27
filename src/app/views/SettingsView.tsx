@@ -73,7 +73,7 @@ import { useT, useLocalePref, setLocalePref, getLocale, deviceLocale, formatList
 import { userMessage } from '@/lib/userError';
 import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnabled } from '@/lib/appLock';
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
-import { BwSheet } from '@/app/components/bw/Screen';
+import { BwSheet, ScreenHeader } from '@/app/components/bw/Screen';
 import { CARD, GROUP, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settings/rows';
 import { QuietLiveSetting } from '@/app/components/dashboard/QuietLive';
 import { PasswordRow } from '@/app/components/settings/PasswordRow';
@@ -499,7 +499,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             type="button"
             onClick={() => setActiveSection(sec.id)}
             aria-current={selected ? 'page' : undefined}
-            className={cn(ROW, PRESSABLE, 'min-h-[72px]', selected && 'bg-foreground/[0.08]')}
+            className={cn(ROW, PRESSABLE, 'min-h-[72px]', selected && 'bw-row-open')}
           >
             <IconTile>
               <Icon />
@@ -509,7 +509,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {sec.value && (
               <span className="bw-label-sm text-muted-foreground shrink-0">{sec.value}</span>
             )}
-            <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
+            {selected ? <Check aria-hidden className="w-5 h-5 shrink-0" /> : <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />}
           </button>
         );
   }
@@ -993,7 +993,13 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       style={layerStyle}
     >
       {/* iPhone Duo as a laptop: the band's plan rests on the Display, the rows are on the Deck. */}
-      {renderTopBar(twoPane ? getSectionTitle(leadingSection) : getSectionTitle(), true, laptop && !activeSection ? bandGroup : undefined)}
+      {/* The page itself has the large title of every page (2.0); what is inside it the small one beside Back, and so
+          when it lies over another page and Back says which ("Back to the quote"). */}
+      {!laptop && !backLabel && (twoPane ? leadingSection : activeSection) === null ? (
+        <ScreenHeader sticky collapseTitle={getSectionTitle(null)} onBack={handleBack} title={getSectionTitle(null)} className="max-w-[608px] mx-auto w-full" />
+      ) : (
+        renderTopBar(twoPane ? getSectionTitle(leadingSection) : getSectionTitle(), true, laptop && !activeSection ? bandGroup : undefined)
+      )}
 
       {/* Content */}
       <div className="px-4 pt-3 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-3">
@@ -1011,7 +1017,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         key="settings-detail"
         ref={detailRef}
         {...slideUp}
-        className={cn(layerClass, 'bw-pane-detail')}
+        className={cn(layerClass, 'bw-pane-detail bw-pane-one')}
         style={layerStyle}
       >
         {renderTopBar(getSectionTitle(selectedSection), false)}

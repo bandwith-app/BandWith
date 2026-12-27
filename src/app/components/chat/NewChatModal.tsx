@@ -29,6 +29,7 @@ import { chatEventGroups } from '@/lib/chatBandRows';
 import { parseLocalDate } from '@/lib/dates';
 import { instrumentText } from '@/lib/instruments';
 import { isCancelledGig, isQuoteRow } from '@/lib/eventStatus';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 interface NewChatModalProps {
   onClose: () => void;
@@ -170,8 +171,8 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
   useBackOnline(loadAllData, notRead || savedAt !== null);
 
   const filteredMembers = useMemo(() => {
-    if (!searchQuery) return allMembers;
-    const q = searchQuery.toLowerCase();
+    if (!searchQuery.trim()) return allMembers;
+    const q = searchQuery.trim().toLowerCase();
     return allMembers.filter(m => 
       m.full_name?.toLowerCase().includes(q) ||
       m.email.toLowerCase().includes(q) ||
@@ -180,14 +181,14 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
   }, [allMembers, searchQuery]);
 
   const filteredBands = useMemo(() => {
-    if (!searchQuery) return allBands;
-    const q = searchQuery.toLowerCase();
+    if (!searchQuery.trim()) return allBands;
+    const q = searchQuery.trim().toLowerCase();
     return allBands.filter(b => b.name.toLowerCase().includes(q));
   }, [allBands, searchQuery]);
 
   const filteredEvents = useMemo(() => {
-    if (!searchQuery) return allEvents;
-    const q = searchQuery.toLowerCase();
+    if (!searchQuery.trim()) return allEvents;
+    const q = searchQuery.trim().toLowerCase();
     return allEvents.filter(e => 
       e.title.toLowerCase().includes(q) ||
       e.bandName?.toLowerCase().includes(q)
@@ -384,8 +385,8 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
               <div className="flex items-center justify-center py-16">
                 <Loader2 className="w-6 h-6 text-foreground/50 animate-spin" />
               </div>
-            ) : notRead && (chatType === 'direct' ? allMembers : chatType === 'band' ? allBands : allEvents).length === 0 ? (
-              // Not read, so not "No one else is in your bands yet".
+            ) : notRead && (chatType === 'direct' ? filteredMembers : chatType === 'band' ? filteredBands : filteredEvents).length === 0 ? (
+              // Not all read, so not "No one else is in your bands yet", nor "No one matches".
               <LoadFailed message={t('Couldn’t load your band')} onRetry={() => void loadAllData()} />
             ) : (
               <>
@@ -450,24 +451,14 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                       );
                     })}
                     
-                    {filteredMembers.length === 0 && searchQuery.trim() ? (
-                      <p className="text-center py-12 bw-body-md text-foreground/85">
-                        {t('No one matches "{query}".', { query: searchQuery.trim() })}
-                      </p>
-                    ) : filteredMembers.length === 0 && canMessageAnyMember ? (
-                      <p className="text-center py-12 bw-body-md text-foreground/85">
-                        {t('No one else is in your bands yet.')}
-                      </p>
+                    <NoMatch read={!notRead} when={filteredMembers.length === 0} query={searchQuery} onClear={() => setSearchQuery('')} />
+                    {filteredMembers.length === 0 && searchQuery.trim() ? null : filteredMembers.length === 0 && canMessageAnyMember ? (
+                      <EmptyState>{t('No one else is in your bands yet.')}</EmptyState>
                     ) : !canMessageAnyMember && (
                       // B-5: what a member can do, not "you can't".
-                      <div className={cn('flex flex-col gap-3', filteredMembers.length === 0 && 'py-8 items-center text-center')}>
-                        <p className="bw-body-sm text-foreground/85">
-                          {t("You can message your band's admins directly. To reach another member, write in the band chat.")}
-                        </p>
-                        <PillButton variant="outline" size="sm" fullWidth={false} onClick={openBandTab}>
-                          {t('Open band chat')}
-                        </PillButton>
-                      </div>
+                      <EmptyState actions={[{ label: t('Open band chat'), onClick: openBandTab }]}>
+                        {t("You can message your band's admins directly. To reach another member, write in the band chat.")}
+                      </EmptyState>
                     )}
                   </div>
                 )}
@@ -502,11 +493,8 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                       );
                     })}
 
-                    {filteredBands.length === 0 && (
-                      <div className="text-center py-12">
-                        <p className="bw-label-md text-foreground/85">{t('NO BANDS FOUND')}</p>
-                      </div>
-                    )}
+                    <NoMatch read={!notRead} when={filteredBands.length === 0} query={searchQuery} onClear={() => setSearchQuery('')} />
+                    {!notRead && filteredBands.length === 0 && !searchQuery.trim() && <EmptyState title={t('NO BANDS FOUND')} />}
                   </div>
                 )}
 
@@ -549,11 +537,9 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                         {t('Past events ({count})', { count: eventGroups.past.length })}
                       </PillButton>
                     )}
-                    {filteredEvents.length === 0 && (
-                      <div className="text-center py-12 flex flex-col items-center gap-1.5">
-                        <p className="bw-label-md text-foreground/85">{t('NO EVENTS FOUND')}</p>
-                        <p className="bw-body-sm text-foreground/60">{t('You can only chat in events you are participating in.')}</p>
-                      </div>
+                    <NoMatch read={!notRead} when={filteredEvents.length === 0} query={searchQuery} onClear={() => setSearchQuery('')} />
+                    {!notRead && filteredEvents.length === 0 && !searchQuery.trim() && (
+                      <EmptyState title={t('NO EVENTS FOUND')}>{t('You can only chat in events you are participating in.')}</EmptyState>
                     )}
                   </div>
                 )}

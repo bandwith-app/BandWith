@@ -31,6 +31,8 @@ vi.mock('@/lib/offline/storage', async (importOriginal) => ({
   onCachedRolesChanged: () => () => {},
 }));
 
+const notMine = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('@/lib/offline/chatCopies', () => ({ dropChatsNotMine: notMine }));
 import { useChats } from '../useData';
 import { setDeviceAccount, __resetDeviceAccount } from '@/lib/deviceAccount';
 import { CHAT_LIST_FALLBACK_POLL_MS } from '@/lib/chatSync';
@@ -54,6 +56,19 @@ describe('useChats', () => {
     await act(async () => { await result.current.refetch(); });
     expect(result.current.chats.map((c) => c.id)).toEqual(['c1']);
     expect(result.current.error).toBeTruthy();
+  });
+
+  it('a whole list read: the messages kept of any other chat go; an answer that isn’t whole takes nothing', async () => {
+    setDeviceAccount('me');
+    notMine.mockClear();
+    getChats.mockResolvedValueOnce({ data: [chat('c1')], error: null });
+    const { result } = renderHook(() => useChats());
+    await waitFor(() => expect(result.current.chats).toHaveLength(1));
+    expect(notMine).not.toHaveBeenCalled();
+    getChats.mockResolvedValueOnce({ data: [chat('c1')], error: null, allChatIds: ['c1', 'hidden'] });
+    await act(async () => { await result.current.refetch(); });
+    expect(notMine).toHaveBeenCalledWith('me', ['c1', 'hidden'], expect.any(Number));
+    __resetDeviceAccount();
   });
 
   it('a count that could not be read: the one shown stays, the list is not taken as read, asked once more', async () => {

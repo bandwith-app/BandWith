@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, render, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RepertoirePlaces, useRepertoirePlace, type RepertoirePlace } from '../RepertoirePlaces';
 
 const spot = vi.hoisted(() => ({ ask: null as { at: number; kind: string; id: string } | null }));
@@ -17,7 +17,7 @@ vi.mock('@/lib/BandContext', async () => {
     },
   };
 });
-const made = vi.hoisted(() => ({ space: true }));
+const made = vi.hoisted(() => ({ space: true, kept: null as string | null, none: 0, answer: null as null | (() => Promise<unknown>) }));
 const row = (song_id: string) => ({ song_id });
 const LISTS = {
   lists: {
@@ -30,11 +30,12 @@ const ME = { user: { id: 'me' } };
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ME }));
 vi.mock('@/lib/mySongs/flag', () => ({ useMySongsOn: () => true }));
 vi.mock('@/lib/spotlight', () => ({ useSpotAsk: () => spot.ask }));
-vi.mock('@/lib/mySongs/lists', async (o) => ({ ...(await o<object>()), usePlaceLists: () => LISTS }));
-vi.mock('@/lib/mySongs/kept', () => ({ keepMySpace: async () => undefined, keptMySpace: async () => null, keepLinks: async () => undefined, keptLinks: async () => null }));
+const shown = vi.hoisted(() => ({ lists: null as Record<string, unknown> | null }));
+vi.mock('@/lib/mySongs/lists', async (o) => ({ ...(await o<object>()), usePlaceLists: () => (shown.lists ? { ...LISTS, lists: shown.lists } : LISTS) }));
+vi.mock('@/lib/mySongs/kept', () => ({ keepMySpace: async () => undefined, keptMySpace: async () => made.kept, keepNoSpace: async () => void made.none++, keepLinks: async () => undefined, keptLinks: async () => null }));
 vi.mock('@/lib/services/mySongs', () => ({
   MY_SONGS_CHANGED: 'x',
-  getMySpace: async () => ({ data: made.space && { id: 'space', name: 'My songs', is_personal: true, user_role: 'admin' }, error: null }),
+  getMySpace: async () => made.answer?.() ?? ({ data: made.space && { id: 'space', name: 'My songs', is_personal: true, user_role: 'admin' }, error: null }),
   getSongLinks: async () => ({ data: [], error: null }),
 }));
 
@@ -85,6 +86,45 @@ describe('whose songs the Repertoire shows', () => {
     rerender(ui(A, 1));
     expect(seen.places.place).toBe('mine');
     await waitFor(() => expect(seen).toMatchObject({ band: 'space', admin: true }));
+  });
+
+  it('says whether the other place, where the search looks too, was read', async () => {
+    const read = { at: 1, songs: [], setlists: [] };
+    for (const [space, is] of [[undefined, 'loading'], ['failed', 'failed'], [read, 'read']] as const) {
+      shown.lists = { ...LISTS.lists, ...(space ? { space } : {}) };
+      const page = render(ui(A));
+      await waitFor(() => expect(seen.places.mineId).toBe('space'));
+      expect(seen.places.othersState).toBe(is);
+      page.unmount();
+    }
+    shown.lists = null;
+  });
+
+  describe('no songs of my own', () => {
+    const failed = async () => ({ data: null, error: new Error('no signal') });
+    afterEach(() => Object.assign(made, { space: true, kept: null, none: 0, answer: null }));
+    it('the server says there are none: remembered, and with no signal nothing of mine is missing', async () => {
+      made.space = false;
+      const page = render(ui(A));
+      await waitFor(() => expect(seen.places.othersState).toBe('read'));
+      expect(made.none).toBe(1);
+      page.unmount();
+      Object.assign(made, { kept: '', answer: failed });
+      render(ui(A));
+      await waitFor(() => expect(seen.places.othersState).toBe('read'));
+      expect(seen.places).toMatchObject({ failed: false, mineState: 'read' });
+    });
+    it('not known here: couldn’t be read, and Try again is loading until it is answered', async () => {
+      made.answer = failed;
+      render(ui(A));
+      await waitFor(() => expect(seen.places.othersState).toBe('failed'));
+      let land!: (v: unknown) => void;
+      made.answer = () => new Promise((r) => { land = r; });
+      act(() => seen.places.retry());
+      expect(seen.places).toMatchObject({ othersState: 'loading', mineState: 'loading' });
+      await act(async () => land({ data: null, error: null }));
+      expect(seen.places.othersState).toBe('read');
+    });
   });
 
   it('in all my bands, a song opens with its own band', async () => {

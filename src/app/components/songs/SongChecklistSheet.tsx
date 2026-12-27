@@ -5,6 +5,7 @@ import { AlertCircle, AlertTriangle, Check, RefreshCw } from '@/app/components/i
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 export interface ChecklistRow {
   id: string;
@@ -126,6 +127,7 @@ export const SongChecklistSheet: React.FC<{
             {allShown ? t('Select none') : t('Select all')}
           </button>
         </div>
+        <NoMatch read when={rows.length > 0 && shown.length === 0} query={query} onClear={() => setQuery('')} sheet />
         <ul className="flex flex-col gap-1" aria-label={title}>
           {shown.map((r) => {
             const on = checked.has(r.id);

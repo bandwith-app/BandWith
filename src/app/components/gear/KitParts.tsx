@@ -4,7 +4,7 @@
  * "Gear & kits"): the status, the ready meter, the kit card.
  */
 import React from 'react';
-import { AlertCircle, Box, Calendar, ChevronRight } from '@/app/components/icons';
+import { AlertCircle, Box, Calendar, Check, ChevronRight } from '@/app/components/icons';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { canonicalCategory, type InventoryItem } from '@/lib/services/inventory';
@@ -106,7 +106,7 @@ export const KitIcon: React.FC<{ selected?: boolean; className?: string }> = ({ 
   <span
     className={cn(
       'w-11 h-11 rounded-full flex items-center justify-center shrink-0',
-      selected ? 'bg-surface-inverse-foreground text-surface-inverse' : 'bg-background text-foreground',
+      selected ? 'bg-current/15' : 'bg-background text-foreground',
       className,
     )}
     aria-hidden
@@ -136,9 +136,10 @@ export const KitCard: React.FC<{ name: string; summary: KitSummary; selected?: b
         type="button"
         onClick={onOpen}
         aria-current={selected ? 'true' : undefined}
+        data-hub-row
         className={cn(
           'w-full flex items-center gap-3 p-4 pr-3 rounded-[24px] text-left active:scale-[var(--press-scale,0.98)] transition-[transform,background-color]',
-          selected ? 'bg-field text-foreground ring-1 ring-border' : 'bg-card text-card-foreground',
+          selected ? 'bw-row-open' : 'bg-card text-card-foreground',
         )}
       >
         <KitIcon selected={selected} />
@@ -150,9 +151,9 @@ export const KitCard: React.FC<{ name: string; summary: KitSummary; selected?: b
             <Calendar className="w-4 h-4 shrink-0" />
             <span className="min-w-0 [overflow-wrap:anywhere]">{summary.nextGig ? t('Next: {gig}', { gig: kitGigLine(summary.nextGig, false) }) : t('Not booked')}</span>
           </span>
-          <KitReadyMeter items={summary.items} ready={summary.ready} total={summary.total} className="mt-1" />
+          <KitReadyMeter items={summary.items} ready={summary.ready} total={summary.total} inverse={selected} className="mt-1" />
         </span>
-        <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" />
+        {selected ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
       </button>
     </li>
   );

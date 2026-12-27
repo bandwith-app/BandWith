@@ -38,7 +38,7 @@ export const auth = defineLifecycle({
       on: { SEND_RESET_LINK: 'checkEmail' },
     },
     checkEmail: {
-      see: '"Check your email" with the address, and Back to sign in.',
+      see: '"Check your email" with the address, and Sign in.',
       on: { BACK_TO_SIGN_IN: 'signIn' },
     },
     serverError: {

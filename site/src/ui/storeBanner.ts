@@ -44,9 +44,11 @@ type Deps = {
  * What the page says about the Apple app, by the switch (content/store.ts):
  * every [data-ios="soon"] or [data-ios="live"] element is shown or hidden by
  * the ios flag. No answer from the server: the page stays as it was built.
+ * A page built with the app in the App Store has no "soon" left: there is
+ * nothing to choose, and turning the banner off never hides the store's link.
  */
 export async function applyIosState(switches: () => Promise<unknown> = fetchSwitches): Promise<void> {
-  if (!document.querySelector('[data-ios]')) return;
+  if (!document.querySelector('[data-ios="soon"]')) return;
   const preview = previewSwitches(location.search);
   const raw = preview ? null : await switches();
   if (!preview && raw == null) return;

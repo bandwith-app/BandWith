@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { onDeviceAccountChange } from '@/lib/deviceAccount';
+import { isDeviceAccount, onDeviceAccountChange } from '@/lib/deviceAccount';
+import { keepCopy, readCopy } from '@/lib/offline/keptCopy';
 import type { BlockFrom } from '@/lib/moderation';
 import { supabase } from '@/lib/supabase';
 
@@ -21,6 +22,8 @@ export const BLOCKS_CHANGED = 'bw:blocks-changed';
 const NONE: ReadonlySet<string> = new Set();
 let owner: string | null = null;
 let ids: ReadonlySet<string> = NONE;
+/** Whose `ids` are known: from the server, or from this device's copy. */
+let known: string | null = null;
 let turn = 0;
 const listeners = new Set<() => void>();
 
@@ -36,10 +39,27 @@ const set = (uid: string, next: ReadonlySet<string>) => {
 onDeviceAccountChange((next) => {
   if (next === owner) return;
   turn++;
-  owner = null;
+  owner = known = null;
   ids = NONE;
   listeners.forEach((l) => l());
 });
+
+/** Known with no signal too, also after the app was closed. */
+const keepIds = (uid: string) => {
+  if (known === uid && isDeviceAccount(uid)) void keepCopy('blocked', null, [...ids]);
+};
+/** Who I blocked, without asking the server: as known now, or as kept on this device. */
+export async function blockedIdsHere(uid: string): Promise<ReadonlySet<string>> {
+  if (known !== uid && isDeviceAccount(uid)) {
+    const mine = turn;
+    const kept = await readCopy<string[]>('blocked', null);
+    if (mine === turn && known !== uid && kept && isDeviceAccount(uid)) {
+      known = uid;
+      set(uid, new Set(kept.value));
+    }
+  }
+  return knownBlockedIds(uid);
+}
 
 /** The list, newest first; throws when it can't be read. */
 export async function getBlockedPeople(): Promise<BlockedPerson[]> {
@@ -63,9 +83,14 @@ export async function fetchBlockedIds(uid: string): Promise<ReadonlySet<string>>
     const next = new Set((await getBlockedPeople()).map((p) => p.id));
     // A block made, or another account in, while this was asked: that wins. Two
     // reads at once are both an answer (the older one never says "nobody").
-    if (mine === turn && owner === uid) set(uid, next);
+    if (mine === turn && owner === uid) {
+      known = uid;
+      set(uid, next);
+      keepIds(uid);
+    }
   } catch {
-    /* offline, or a database from before 314 */
+    // Offline, or a database from before 314.
+    await blockedIdsHere(uid);
   }
   return owner === uid ? ids : NONE;
 }
@@ -76,6 +101,7 @@ const change = (uid: string, person: string, on: boolean) => {
   if (on) next.add(person);
   else next.delete(person);
   set(uid, next);
+  keepIds(uid);
   window.dispatchEvent(new CustomEvent(BLOCKS_CHANGED));
 };
 

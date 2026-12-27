@@ -1,5 +1,7 @@
 import React from 'react';
 import { Check, ChevronDown } from '@/app/components/icons';
+import { useMediaQuery } from '@/app/hooks/useMediaQuery';
+import { useLargeText } from '@/lib/textScale';
 import { watchSize } from '@/lib/watchSize';
 import { cn } from '@/app/components/ui/utils';
 
@@ -10,7 +12,7 @@ import { cn } from '@/app/components/ui/utils';
  * 44 px tall at least; arrow keys move between tabs (WAI-ARIA tabs).
  * `variant="chips"` is the same control as a scrolling row of filter chips;
  * `variant="fit"` is the track as wide as its words, for wide screens (the gig,
- * Repertoire and Chat on a tablet): it scrolls where the column is narrow.
+ * Repertoire and Chat on a tablet): where the column is narrow the words stand closer, so none is out of sight.
  * ───────────────────────────────────────────────────────────────────────── */
 
 export interface SegmentedTab<V extends string> {
@@ -41,6 +43,18 @@ export interface SegmentedTabsProps<V extends string> {
   className?: string;
 }
 
+/**
+ * A tab out of the row's end isn't seen: where the words don't fit, they stand closer, then without their counts,
+ * then (`lines`: a mouse, which can't push the row aside, or larger text) on two lines. A finger pushes it: one row.
+ */
+const fitIn = (row: HTMLElement, lines: boolean) => {
+  row.removeAttribute('data-tight');
+  for (const step of lines ? ['close', 'words', 'wrap'] : ['close', 'words']) {
+    if (row.scrollWidth <= row.clientWidth) return;
+    row.setAttribute('data-tight', step);
+  }
+};
+
 export function SegmentedTabs<V extends string>({
   tabs,
   value,
@@ -62,6 +76,9 @@ export function SegmentedTabs<V extends string>({
   };
   const chips = variant === 'chips';
   const fit = variant === 'fit';
+  const mouse = useMediaQuery('(hover: hover) and (pointer: fine)');
+  const large = useLargeText();
+  const lines = mouse || large;
   // A row that scrolls: the one selected is in sight, however it was picked.
   const row = React.useRef<HTMLDivElement | null>(null);
   const at = chips || fit ? tabs.findIndex((x) => x.value === value) : -1;
@@ -77,8 +94,11 @@ export function SegmentedTabs<V extends string>({
       else if (right > r.scrollLeft + r.clientWidth) r.scrollLeft = right - r.clientWidth;
     };
     // Also after the row or the word itself changes size (larger text, a longer language).
-    return watchSize([r, el], show);
-  }, [at, fit, tabs.length]);
+    return watchSize([r, el], () => {
+      if (fit) fitIn(r, lines);
+      show();
+    });
+  }, [at, fit, lines, tabs.length]);
   const named = tabs.some((x) => x.name);
   // With counts the words differ in length: each has the room it needs ("Items · 16" was cut at 390 px).
   const counted = tabs.some((x) => x.count != null);
@@ -87,11 +107,12 @@ export function SegmentedTabs<V extends string>({
       ref={row}
       role="tablist"
       aria-label={label}
+      data-fits-itself={fit || undefined}
       className={cn(
         chips
           ? 'flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-0.5'
           : 'flex p-1 gap-1 rounded-full bg-foreground/[0.06] border border-border',
-        fit && 'self-start w-fit max-w-full overflow-x-auto scrollbar-hide',
+        fit && 'group/tabs self-start w-fit max-w-full overflow-x-auto scrollbar-hide data-[tight=wrap]:flex-wrap data-[tight=wrap]:rounded-[26px]',
         className,
       )}
     >
@@ -124,6 +145,7 @@ export function SegmentedTabs<V extends string>({
               'min-h-11 inline-flex items-center justify-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap',
               'transition-[background-color,color,transform] active:scale-[var(--press-scale,0.97)]',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
+              fit && 'group-data-[tight]/tabs:px-2.5 group-data-[tight]/tabs:gap-1',
               chips || fit ? 'shrink-0 px-4' : !named ? (counted ? 'flex-auto min-w-0 px-2' : 'flex-1 min-w-0 px-3') : tab.name ? 'flex-auto min-w-0 px-3' : 'flex-auto shrink-0 px-3',
               selected
                 ? 'bg-surface-inverse text-surface-inverse-foreground'
@@ -134,10 +156,10 @@ export function SegmentedTabs<V extends string>({
             )}
           >
             {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-            <span className={tab.name ? 'whitespace-normal line-clamp-3 [overflow-wrap:anywhere] text-left leading-[1.15]' : 'truncate'}>{tab.label}</span>
+            <span className={tab.name ? 'whitespace-normal line-clamp-3 [overflow-wrap:anywhere] text-left leading-[1.15]' : fit ? undefined : 'truncate'}>{tab.label}</span>
             {selected && tab.menu && <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />}
             {tab.count != null && (
-              <span className="opacity-70" aria-hidden={false}>
+              <span className={cn('opacity-70', fit && 'group-data-[tight=words]/tabs:sr-only group-data-[tight=wrap]/tabs:sr-only')} aria-hidden={false}>
                 · {tab.count}
               </span>
             )}

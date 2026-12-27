@@ -14,6 +14,7 @@ import header from '@/app/components/layout/Header.tsx?raw';
 import live from '@/app/components/dashboard/StageV2.tsx?raw';
 import thread from '@/app/components/chat/ChatDetailModal.tsx?raw';
 import chats from '@/app/views/ChatView.tsx?raw';
+import calendar from '@/app/views/EventsView.tsx?raw';
 import dateRow from '@/app/components/calendar/DateRow.tsx?raw';
 import desk from '@/app/components/duo/modes/BandDeskMode.tsx?raw';
 import rows from '@/app/components/ui/SortableSongList.tsx?raw';
@@ -129,15 +130,18 @@ describe('words that are never cut', () => {
     expect(app.length).toBeGreaterThan(300);
     expect(app.filter((f) => /\b(group|peer)-has-/.test(readFileSync(`src/app/${f}`, 'utf8')))).toEqual([]);
   });
-  it('normal text: the stage manager’s three views fit a 360 px phone, their words as large as everywhere', async () => {
+  it('the ways to read a song are whole, in Live and for the stage manager: a longer name takes two lines, never cut', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
-    const regia = readFileSync('src/app/components/dashboard/StageRegiaFull.tsx', 'utf8');
-    const tabs = regia.match(/className="([^"]*)"\s+label=\{t\('Song view'\)\}/)![1].split(' ');
-    // No sum of letters measured on one machine (on Android's the last view ended 5 px out of the screen): the tabs share the
-    // air that is left, at least 6 px a side, and two words of a longer language go on two lines.
-    for (const c of ['grow', 'shrink', 'px-1.5']) expect(tabs).toContain(`@max-[480px]:[&>button]:${c}`);
-    for (const c of ['whitespace-normal', 'overflow-visible']) expect(tabs).toContain(`@max-[480px]:[&>button>span]:${c}`);
-    expect(tabs.join(' ')).not.toMatch(/cqw|text-\[/);
+    const read = (f: string) => readFileSync(`src/app/components/dashboard/${f}.tsx`, 'utf8');
+    // The stage manager's screen has the same Options, and where there is room the views as chips over the words: on a
+    // second row when they are long, never cut.
+    expect(read('StageRegiaFull')).toContain('<StageV2Options');
+    expect(read('StageRegiaFull')).toMatch(/<SegmentedTabs\s+variant="chips"\s+className="[^"]*flex-wrap/);
+    const group = read('StageV2').match(/data-v2-views[\s\S]*?<\/div>/)![0];
+    // Equal, and never narrower than its longest word: "AKKORDCHART" ran 9 px out of its button at 320 and 360 px.
+    expect(group).toContain('flex-1 basis-0 min-w-min');
+    expect(group).toContain('flex-wrap');
+    expect(group).not.toMatch(/truncate|whitespace-nowrap|text-\[/);
   });
   it('large text, small phone: room for a word before it gets smaller', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
@@ -180,6 +184,13 @@ describe('words that are never cut', () => {
     // Cut or drawn on purpose.
     expect(chats).toContain('data-preview');
     expect(plot).toContain('data-drawn');
+  });
+  it('a day in a circle (the Calendar’s search) is as large as its day and month at the largest text, never as wide as the card', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    expect(css).toMatch(/\[data-date-col\] \{\s*width: auto;/);
+    expect(css).toMatch(/\[data-date-col\]\.rounded-full \{\s*height: auto;/);
+    expect(calendar).toMatch(/data-date-col\s+className="w-\[52px\] h-14 rounded-full /);
   });
   it('the noun is "Load-in", as on the gig page', () => {
     expect(nextUp).toContain("t('Load-in')");

@@ -1,52 +1,113 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Sparkles } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from './utils';
 import { presets } from '@/styles/motion';
 import { useT } from '@/lib/i18n';
 
-interface EmptyStateProps {
-  title?: string;
-  description?: string;
-  icon?: React.ReactNode;
+export interface EmptyStateProps {
+  /** What goes here, in a few words ("No kits yet"). Without it, `children` is one calm sentence. */
+  title?: React.ReactNode;
+  /** One sentence: what it is for, or what to do. */
+  children?: React.ReactNode;
   /**
-   * Part U (U1.7): the screen's primary action, so an empty screen says what
-   * to do next ("Add song", "Invite member") instead of only that it's empty.
+   * Quiet ways on, outlined ("Clear" for a search with no match, "Import a list"). The one next step is not here:
+   * it is the page's main button, at its bottom (PageAction).
    */
-  action?: { label: React.ReactNode; onClick: () => void; icon?: React.ReactNode };
-  /** `line`: one calm line, no circle (Home "You're all caught up"). */
-  variant?: 'block' | 'line';
+  actions?: { label: React.ReactNode; onClick: () => void; icon?: React.ReactNode; loading?: boolean; spoken?: string }[];
+  /** On a dark sheet: its own ink and card. */
+  sheet?: boolean;
+  /** Inside a card already, or a list with no card: the words alone. */
+  bare?: boolean;
+  /** `line`: Home's "Nothing needs you right now", under its own title. */
+  variant?: 'card' | 'line';
   className?: string;
+  'data-testid'?: string;
 }
 
-export const EmptyState: React.FC<EmptyStateProps> = ({ title, description, icon, action, variant = 'block', className }) => {
-  const t = useT();
+/**
+ * Nothing here yet (2.0): the one look of an empty page, list or part of a page. Words from the left, on the card a row
+ * would be on, no picture. With a `title` it is a page or its whole list; without, a part of a page.
+ *   <EmptyState title="No kits yet">Bundle the gear you take.</EmptyState>
+ *   <EmptyState>Nothing for you right now.</EmptyState>
+ */
+export const EmptyState: React.FC<EmptyStateProps> = ({ title, children, actions, sheet = false, bare = false, variant = 'card', className, ...rest }) => {
   if (variant === 'line') {
     return (
       <motion.p {...presets.content} className={cn('bw-body-md text-muted-foreground py-2', className)} role="status">
-        {title ?? t('No items scheduled')}
+        {title ?? children}
       </motion.p>
     );
   }
+  const quiet = sheet ? 'text-sheet-foreground/75' : 'text-muted-foreground';
   return (
-    <motion.div
-      {...presets.content}
-      className={cn('flex flex-col items-center justify-center py-16 px-6 text-center', className)}
+    <div
+      data-empty-state={title ? 'page' : 'part'}
+      data-testid={rest['data-testid']}
+      className={cn('flex flex-col text-left', title ? 'gap-5' : 'gap-4', !bare && ['rounded-[24px]', sheet ? 'bg-sheet-foreground/[0.08]' : 'bg-card', title ? 'p-5' : 'px-4 py-5'], className)}
     >
-      <div className="w-16 h-16 rounded-full bg-card flex items-center justify-center mb-4 text-muted-foreground">
-        {icon || <Sparkles className="w-8 h-8" />}
+      <div className="flex flex-col gap-2">
+        {title && <h2 className={cn('bw-h2 [overflow-wrap:anywhere]', sheet ? 'text-sheet-foreground' : 'text-foreground')}>{title}</h2>}
+        {children && <p className={cn('bw-body-md [overflow-wrap:anywhere]', quiet)}>{children}</p>}
       </div>
-      <h4 className="bw-h3 text-foreground mb-1">{title ?? t('No items scheduled')}</h4>
-      <p className="bw-body-sm text-muted-foreground max-w-xs">
-        {description ?? t('When new items are created or confirmed, they will show up here.')}
-      </p>
-      {action && (
-        <PillButton onClick={action.onClick} icon={action.icon} fullWidth={false} className="mt-6 min-w-[200px]">
-          {action.label}
-        </PillButton>
+      {!!actions?.length && (
+        <div className="flex flex-wrap gap-2">
+          {actions.map((a, i) => (
+            <PillButton key={i} size="md" variant="outline" fullWidth={false} icon={a.icon} loading={a.loading} spoken={a.spoken} onClick={a.onClick}>
+              {a.label}
+            </PillButton>
+          ))}
+        </div>
       )}
-    </motion.div>
+    </div>
+  );
+};
+
+/**
+ * A search with no match: it appears while the person types, so a screen reader says it, the same way on every list. It
+ * stands where the list does for as long as the search is there, empty until nothing matches: a reader says only what
+ * changes in a place it already knows. Any other empty place is plain text.
+ * "No match" is only said of a list that was read: `read` is false while it loads or when it couldn't be read, and then
+ * `unread` stands there instead (LoadFailed, SkeletonRows), if the page doesn't say it already.
+ * One wording: what was searched, and Clear, which empties the search. With a filter chosen the way out of that is there
+ * too, by its own name, so "no match" under a filter is never a dead end.
+ *   <NoMatch read={!!songs} when={shown.length === 0} query={query} onClear={() => setQuery('')} />
+ *   <NoMatch … filter={kind === 'all' ? null : { name: t('Riders'), onClear: () => setKind('all') }} />
+ */
+export const NoMatch: React.FC<{
+  read: boolean;
+  when: boolean;
+  unread?: React.ReactNode;
+  /** What was typed. */
+  query: string;
+  onClear: () => void;
+  /** The filter chosen beside the search (null: everything shows), by the words on its button. */
+  filter?: { name: string; onClear: () => void } | null;
+  /** On a dark sheet. */
+  sheet?: boolean;
+}> = ({ read, when, unread, query, onClear, filter, sheet }) => {
+  const t = useT();
+  const place = React.useRef<HTMLDivElement>(null);
+  const typed = query.trim();
+  const said = typed || filter?.name;
+  // The button goes with the card: a keyboard or a screen reader stays here, above the list that comes back.
+  const then = (clear: () => void) => () => {
+    place.current?.focus({ preventScroll: true });
+    clear();
+  };
+  return (
+    <>
+      <div ref={place} role="status" tabIndex={-1} data-no-match="" className="empty:sr-only outline-none">
+        {when && read && said ? (
+          <EmptyState
+            sheet={sheet}
+            title={t('No match for “{query}”', { query: said })}
+            actions={[...(typed ? [{ label: t('Clear'), onClick: then(onClear) }] : []), ...(filter ? [{ label: t('Clear filter'), onClick: then(filter.onClear) }] : [])]}
+          />
+        ) : null}
+      </div>
+      {when && !read ? unread : null}
+    </>
   );
 };
 

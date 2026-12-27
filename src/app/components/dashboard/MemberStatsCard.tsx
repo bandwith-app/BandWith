@@ -18,6 +18,7 @@ import { toLocalDateString } from '@/lib/dates';
 import { intlLocale, useT } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 type Row = MemberStats & { name: string; instrument?: string; onlyMoney?: boolean };
 
@@ -144,7 +145,7 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
               </PillButton>
             </div>
           )}
-          {totals && people.length === 0 && !error && <p className="bw-body-md text-muted-foreground">{t('No musician fees on this year’s gigs yet.')}</p>}
+          {totals && people.length === 0 && !error && <EmptyState bare>{t('No musician fees on this year’s gigs yet.')}</EmptyState>}
           {people.length > 0 && (
             <ul className="flex flex-col gap-4">
               {people.map((s, i) => {

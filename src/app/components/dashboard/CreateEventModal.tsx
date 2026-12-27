@@ -2909,21 +2909,13 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           accent={activeAccentColor}
           accentFg={activeAccentFg}
         >
-          {landscape ? (
-            <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-6 items-start">
+          <div className="grid grid-cols-2 gap-6 items-start">
+            <div className="flex flex-col gap-6 min-w-0">
               {renderRows()}
               {renderExtras()}
-              {preview}
             </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-6 items-start">
-              <div className="flex flex-col gap-6 min-w-0">
-                {renderRows()}
-                {renderExtras()}
-              </div>
-              {preview}
-            </div>
-          )}
+            {preview}
+          </div>
         </ComposerShell>
 
         <BwSheet

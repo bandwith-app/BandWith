@@ -5,8 +5,7 @@ import { expect, test, type Browser, type BrowserContext, type Page } from '@pla
  * - /get/: the three doors come right under the headline and the device
  *   picker, ordered for the device (its own door first: Apple on iPhone and
  *   iPad, Google Play on Android, the web app on a computer; then the web
- *   app), decided before the first paint: no page script needed. Until the
- *   App Store has the app, the Apple door says "Start in Safari".
+ *   app), decided before the first paint: no page script needed.
  * - The analytics banner is compact on a phone and never covers the first door:
  *   there it waits until the visitor scrolls past the first screen.
  * (The beta capacity counter, the waitlist and the "Open/Private beta" wording
@@ -118,30 +117,22 @@ test.describe('Get page: the doors in the order for the device', () => {
   }
 });
 
-test.describe('Get page: the Apple door follows the App Store switch', () => {
+test.describe('Get page: the Apple door opens the App Store', () => {
   test.beforeEach(({}, info) => { test.skip(info.project.name !== 'site-desktop', 'each test opens its own device'); });
 
-  test('switch off: "Start in Safari", a sign-up link; the App Store button stays out', async ({ browser }) => {
-    const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5 });
-    await page.goto('/get/');
-    await ready(page);
-    await expect(page.locator('#ios [data-ios="soon"]')).toBeVisible();
-    await expect(page.locator('#ios [data-ios="live"]')).toBeHidden();
-    await expect(page.locator('[data-door="ios"]')).toHaveAttribute('href', /^https:\/\/app\.bandwith\.fun\/\?start=signup&src=site-get-ios$/);
-    await context.close();
-  });
-
-  test('switch on: the App Store button takes its place', async ({ browser }) => {
-    const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5 });
-    await page.route('**/rest/v1/rpc/bw_store_banner', (r) => r.fulfill({ contentType: 'application/json', body: '{"ios":true,"android":false}' }));
-    await page.goto('/get/');
-    await ready(page);
-    await expect(page.locator('#ios [data-ios="live"]')).toBeVisible();
-    await expect(page.locator('#ios [data-ios="soon"]')).toBeHidden();
-    await expect(page.locator('[data-door="ios-store"]')).toHaveAttribute('href', /^https:\/\/apps\.apple\.com\//);
-    expect(await doorIds(page)).toEqual(['ios', 'web', 'android']);
-    await context.close();
-  });
+  for (const ios of [false, true]) {
+    test(`the banner's switch ${ios ? 'on' : 'off'}: the same App Store button, no way round it`, async ({ browser }) => {
+      const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5 });
+      await page.route('**/rest/v1/rpc/bw_store_banner', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ios, android: false }) }));
+      await page.goto('/get/');
+      await ready(page);
+      await expect(page.locator('#ios [data-door="ios-store"]')).toBeVisible();
+      await expect(page.locator('#ios [data-door="ios-store"]')).toHaveAttribute('href', 'https://apps.apple.com/app/id6833975020');
+      await expect(page.locator('#ios a')).toHaveCount(1);
+      expect(await doorIds(page)).toEqual(['ios', 'web', 'android']);
+      await context.close();
+    });
+  }
 });
 
 test.describe('Get page on a phone: the action is on the first screen', () => {
@@ -165,7 +156,7 @@ test.describe('Get page on a phone: the action is on the first screen', () => {
     test(`/${lang}get/ on an iPhone: the Apple door's button shows without scrolling, no cookie card over it`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, consent: null, motion: true });
       await page.goto(`/${lang}get/`);
-      await firstScreen(page, 'ios');
+      await firstScreen(page, 'ios-store');
       await context.close();
     });
   }
@@ -272,7 +263,7 @@ test.describe('on the suite’s own devices', () => {
     const phone = info.project.name === 'site-phone';
     expect(await doorIds(page)).toEqual(phone ? ['ios', 'web', 'android'] : ['web', 'android', 'ios']);
     expect(await doorNumbers(page)).toEqual(['Door 01', 'Door 02', 'Door 03']);
-    // One button shows in the first door (the Apple door holds two: "Start in Safari" now, the App Store later).
+    // One button shows in the first door (its store on a phone or a tablet).
     await expect(page.locator('[data-doors] > .gdoor').first().locator('.gdoor__btn:visible')).toHaveCount(1);
   });
 });

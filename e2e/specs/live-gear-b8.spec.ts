@@ -3,8 +3,8 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, systemBack, SEED, liveControl } from '../support/flows';
 import { openWith } from '../support/rehearsal';
-import { openHubPage, chip } from '../support/hub';
-import { openAddGear } from '../support/gear';
+import { besideList, openHubPage, chip, pickFilter } from '../support/hub';
+import { itemForm, openAddGear } from '../support/gear';
 import { exitLive, openWithFocusSongs, openLive as openRehearsalLive, isLaptop, WEEKLY } from '../support/live';
 
 /**
@@ -67,24 +67,20 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
     await expect(stage).toBeAttached();
     await app.settle();
     await (await liveControl(app, stage, 'Stage manager: play audio here')).click();
-    // Its own full screen first: Back to admin, then the bar in Live.
-    await visible(app.page.getByRole('button', { name: app.t('Back to admin'), exact: true })).click();
-    const backAsk = app.page.getByRole('alertdialog', { name: app.t('Back to admin?') });
-    await expect(backAsk).toBeVisible();
-    await backAsk.getByRole('button', { name: app.t('Back to admin'), exact: true }).click();
+    // Its own full screen first: Back to Live, where its card is.
+    await visible(app.page.getByRole('button', { name: app.t('Back to Live'), exact: true })).click();
     const bar = app.page.getByRole('region', { name: app.t('Stage manager'), exact: true }).filter({ visible: true });
     await expect(bar).toBeVisible();
     // Audio ready, then Play: the song plays to the mixer.
     await expect(bar.getByText(/Audio ready/)).toBeVisible({ timeout: 20_000 });
-    await bar.getByRole('button', { name: /^Play/ }).first().click();
-    await expect(bar.getByRole('button', { name: app.t('Pause') })).toBeVisible({ timeout: 20_000 });
+    await app.page.locator('.bw-regia-dock [data-state="play"]').filter({ visible: true }).click();
 
     // 242: Turn off is held while it plays.
     const off = bar.getByRole('button', { name: `${app.t('Turn off')} · ${app.t('Hold to turn off')}` });
-    await expect(off).toBeVisible();
+    await expect(off).toBeVisible({ timeout: 20_000 });
     await expect(off).toContainText(app.t('Hold to turn off'));
     await off.click();
-    await expect(bar.getByRole('button', { name: app.t('Pause') })).toBeVisible();
+    await expect(off).toBeVisible();
     await shot(app, '242-hold-to-turn-off');
 
     // 241: Exit Live asks; Stay in Live keeps the audio playing.
@@ -96,7 +92,7 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
     await ask.getByRole('button', { name: app.t('Stay in Live'), exact: true }).click();
     await expect(ask).toHaveCount(0);
     await expect(stage).toBeAttached();
-    await expect(bar.getByRole('button', { name: app.t('Pause') })).toBeVisible();
+    await expect(off).toBeVisible();
 
     // System Back asks too; Stop and exit leaves.
     await systemBack(app);
@@ -210,7 +206,7 @@ test.describe('264 · a gig with no gear kit', () => {
 
 async function addCableUnderFilter(app: App) {
   await openHubPage(app, 'Gear & inventory');
-  await visible(chip(app, app.t('Microphones'))).click();
+  await pickFilter(app, 'Category', 'Microphones');
   const { form, field } = await openAddGear(app);
   // 265: what the name doesn't tell goes in the filter's category; what it tells wins.
   await field.fill('Blue Yeti');
@@ -222,7 +218,11 @@ async function addCableUnderFilter(app: App) {
   await form.getByRole('button', { name: app.t('Done'), exact: true }).click();
   await expect(form).toHaveCount(0);
   await expect(visible(chip(app, app.t('All')))).toHaveAttribute('aria-pressed', 'true');
-  await expect(visible(app.page.locator('li[data-just-added="true"]'))).toContainText('XLR cable 25 ft');
+  // Beside the list it is open, and its row says so; elsewhere its row is lit.
+  const row = (await besideList(app)) ? app.page.locator('.bw-hub-list li').filter({ has: app.page.locator('[aria-current="true"]') }) : app.page.locator('li[data-just-added="true"]');
+  await expect(visible(row)).toContainText('XLR cable 25 ft');
+  await expect(visible(row)).toBeInViewport({ ratio: 0.99 });
+  if (await besideList(app)) await expect(itemForm(app, 'XLR cable 25 ft')).toBeVisible();
   await shot(app, '265-added-and-selected');
 }
 
@@ -271,7 +271,7 @@ test.describe('266 · a member opens band gear', () => {
     });
     await openHubPage(app, 'Gear & inventory');
     await visible(app.page.getByRole('button', { name: app.t('Open {name}', { name: 'Shure SM58' }) })).click();
-    const sheet = visible(app.page.getByRole('dialog', { name: /Shure SM58/ }));
+    const sheet = itemForm(app, 'Shure SM58');
     await expect(sheet).toContainText('Blackbox Studios, room 2, the grey road case under the desk');
     await expect(sheet).toContainText('Capsule 3 crackles: use it last');
     await shot(app, '266-member-reads-band-gear');

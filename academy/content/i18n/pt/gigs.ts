@@ -111,7 +111,7 @@ const gigs: AreaText = {
             "Toque em **Fechar busca** (canto superior esquerdo) ou pressione Esc para voltar. Fechar limpa a busca.",
           ],
         },
-        { type: "p", text: "Os resultados mostram primeiro os próximos eventos, do mais próximo ao mais distante, e depois os passados, do mais recente ao mais antigo. Sem resultados, você vê **Nenhum evento encontrado**." },
+        { type: "p", text: "Os resultados mostram primeiro os próximos eventos, do mais próximo ao mais distante, e depois os passados, do mais recente ao mais antigo. Se não houver nenhum resultado, a página avisa, e **Limpar** esvazia a busca." },
         {
           type: "devices",
           rows: [
@@ -369,7 +369,7 @@ const gigs: AreaText = {
             "Toque em **Criar show**, ou em **Salvar rascunho** para terminar depois.",
           ],
         },
-        { type: "p", text: "**Criar show** só precisa de uma data. Na horizontal, as linhas, o que você adiciona e a prévia são três colunas; na vertical, a prévia fica ao lado das linhas." },
+        { type: "p", text: "**Criar show** só precisa de uma data. A prévia fica à vista ao lado das linhas, com **Criar show** embaixo." },
         { type: "note", tone: "tip", text: "**Rider e palco** permite preparar o mapa de palco e o rider antes de o show existir. Eles são salvos com o show quando você o cria. Veja [[rider-and-stage]]." },
       ],
     },
@@ -706,14 +706,14 @@ const gigs: AreaText = {
       keywords: ["rider", "rider técnico", "mapa de palco", "lista de canais", "canais", "backline", "link para o local", "quem leva o quê"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê." },
+        { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê. Os riders de todos os próximos shows ficam na página **Banda**, em **Riders e palco**: lá os admins têm o próximo a resolver no botão de baixo." },
         { type: "p", text: "Um show novo parte do rider da sua banda, quando a banda tem um ([[band-rider]]); um show solo parte do equipamento do próprio músico. Para quem ouve o quê no palco, veja [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Preparar (admins)",
           items: [
             "Abra o show e toque em **ABRIR** ao lado de **RIDER E PALCO**.",
-            "Em **Rider técnico**, toque em **CRIAR RIDER** se o show não tiver um. Os botões para enviá-lo aparecem depois.",
+            "Se o show ainda não tiver rider, toque em **CRIAR RIDER** embaixo (no tablet fica em **Rider técnico**). Os botões para enviá-lo aparecem depois.",
             "Em **Mapa de palco**, toque em **EDITAR**. Abaixo do mapa, a primeira linha de botões (**Adicionar um músico**) adiciona um instrumento: voz, guitarra, baixo, teclado, bateria, percussão, sax ou trompete. A segunda linha (**Adicionar equipamento**) adiciona **Outro músico**, um retorno, uma caixa de som ou uma caixa DI, e um praticável, um ponto de energia, um pedestal de microfone ou um bodypack in-ear ([[stage-plot-risers-and-power]]). Mantenha pressionado um espaço vazio para ter as mesmas opções ali mesmo.",
             "Mantenha um item pressionado até ele se destacar, arraste e solte; um deslize rápido continua rolando a página. Toque num item para mudar o código curto e a legenda, ou para removê-lo. **Outro músico** começa sem código: o campo mostra ?? em cinza até você digitar um. Com teclado: Tab para chegar a um item, Enter para editá-lo, setas para movê-lo. Defina **Nome da disposição** e a largura e a profundidade do palco, nas [[stage-units|unidades do palco]] da sua banda, e toque em **SALVAR MAPA**. **+ NOVA DISPOSIÇÃO** e **EXCLUIR DISPOSIÇÃO** gerenciam várias disposições. Uma disposição nova começa como cópia com um nome próprio (Trio, depois Trio 2), que você pode mudar. Com alterações ainda não salvas, **+ NOVA DISPOSIÇÃO** e as abas das outras disposições perguntam antes (**Salvar as alterações?**); enquanto você edita, uma aba abre aquela disposição. Depois de **EXCLUIR DISPOSIÇÃO**, toque em **Desfazer** para trazê-la de volta.",
             "Salvar o mapa preenche a lista de canais para você: cada instrumento adiciona os canais de costume na ordem da mesa (bateria: bumbo, caixa, OH E e OH D; baixo: um canal DI; uma caixa DI: a própria linha). Remover um item remove os canais dele.",
@@ -726,7 +726,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Enviar ao local",
           items: [
-            "Toque em **COMPARTILHAR** (no tablet, **Compartilhar link**), ou em **Compartilhar link do rider**, e envie como de costume. Um palco que ainda é só sugestão é salvo antes (**Palco salvo. Link compartilhado**), assim o local vê o mapa e os canais que você vê.",
+            "Toque em **Compartilhar link** embaixo (no tablet, **COMPARTILHAR**), ou em **Compartilhar link do rider**, e envie como de costume. Um palco que ainda é só sugestão é salvo antes (**Palco salvo. Link compartilhado**), assim o local vê o mapa e os canais que você vê.",
             "Ou toque em **PDF** / **Compartilhar PDF do rider** para ter um arquivo. A primeira página dele é o tech pack ([[tech-pack-and-day-of-show]]).",
             "Para a mesa do técnico de som, toque em **CSV** embaixo de **Lista de canais**.",
             "O rider mostra **ENVIADO** com a data (no tablet, **ENVIADO AO LOCAL {date}**). A preparação passa para **Rider v{version} · enviado ao local**. Compartilhar o PDF também conta como envio; salvá-lo no celular, não.",
@@ -747,7 +747,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria e edita tudo, inclusive o mapa de palco, em qualquer dispositivo, e compartilha o link. O mapa de um show passado fica só para leitura. Se outro admin salvou o palco enquanto você editava, nada é escrito por cima: o app mostra quem mudou, com **Ver os dois** e **Usar o meu** (suas alterações por cima das dele)." },
-            { role: "member", text: "Vê o rider, o mapa, a lista de canais e quem leva o quê só para leitura, e pode usar **Compartilhar PDF do rider**. Só aparece o que está preenchido. Antes disso: **Ainda não há rider. Seus admins preparam aqui.**" },
+            { role: "member", text: "Vê o rider, o mapa, a lista de canais e quem leva o quê só para leitura, e pode usar **Compartilhar PDF do rider**. Só aparece o que está preenchido. Antes disso, a página diz **Ainda não há rider**." },
           ],
         },
         {

@@ -38,7 +38,7 @@ const NOW: Record<Kind, Record<string, number>> = {
     'components/dashboard/StageCountIn.tsx': 1,
     'components/dashboard/StageFollow.tsx': 1,
     'components/dashboard/StageOptions.tsx': 2,
-    'components/dashboard/StageV2.tsx': 6,
+    'components/dashboard/StageV2.tsx': 3,
     'components/event/FeePayoutsContent.tsx': 1,
     'components/event/rider/InputListEditor.tsx': 1,
     'components/ui/PracticeFollow.tsx': 1,
@@ -101,11 +101,8 @@ const NOW: Record<Kind, Record<string, number>> = {
   },
   // `EmptyState` and `ErrorState` are the shared ones. The others sit inside a card or a list of their own.
   empty: {
-    'components/chat/NewChatModal.tsx': 1,
-    'components/dashboard/EventDetail.tsx': 2,
-    'components/notifications/NotificationDetailModal.tsx': 1,
+    'components/dashboard/EventDetail.tsx': 1,
     'components/quotes/BandPricingModal.tsx': 1,
-    'components/ui/EmptyState.tsx': 1,
     'components/ui/ErrorState.tsx': 1,
     'components/ui/SongPicker.tsx': 1,
   },

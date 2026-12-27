@@ -111,7 +111,7 @@ const gigs: AreaText = {
             "Tippe auf **Suche schließen** (oben links) oder drück Escape, um zurückzugehen. Beim Schließen wird die Suche geleert.",
           ],
         },
-        { type: "p", text: "Die Ergebnisse zeigen zuerst anstehende Termine, die nächsten zuerst, dann vergangene, die jüngsten zuerst. Ohne Treffer siehst du **Keine passenden Termine**." },
+        { type: "p", text: "Die Ergebnisse zeigen zuerst anstehende Termine, die nächsten zuerst, dann vergangene, die jüngsten zuerst. Gibt es keinen Treffer, sagt es die Seite, und mit **Leeren** ist die Suche wieder leer." },
         {
           type: "devices",
           rows: [
@@ -369,7 +369,7 @@ const gigs: AreaText = {
             "Tippe auf **Gig erstellen** oder auf **Entwurf speichern**, um später weiterzumachen.",
           ],
         },
-        { type: "p", text: "**Gig erstellen** braucht nur ein Datum. Im Querformat bilden die Zeilen, die Extras und die Vorschau drei Spalten; im Hochformat steht die Vorschau neben den Zeilen." },
+        { type: "p", text: "**Gig erstellen** braucht nur ein Datum. Die Vorschau bleibt neben den Zeilen im Blick, mit **Gig erstellen** darunter." },
         { type: "note", tone: "tip", text: "Mit **Rider & Bühne** bereitest du Bühnenplan und Rider vor, bevor es den Gig gibt. Beides wird mit dem Gig gespeichert, sobald du ihn erstellst. Siehe [[rider-and-stage]]." },
       ],
     },
@@ -706,14 +706,14 @@ const gigs: AreaText = {
       keywords: ["Rider", "Technical Rider", "Bühnenplan", "Stageplot", "Kanalliste", "Kanäle", "Backline", "Location-Link", "wer bringt was"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen." },
+        { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen. Die Rider aller kommenden Gigs stehen auf der Seite **Band** unter **Rider & Bühne**: Dort führt der Button unten Admins zum nächsten, bei dem etwas zu tun ist." },
         { type: "p", text: "Ein neuer Gig startet mit deinem Band-Rider, wenn die Band einen hat ([[band-rider]]); ein Solo-Gig startet stattdessen mit dem eigenen Setup seines Musikers. Wer auf der Bühne was hört, steht in [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Einrichten (Admins)",
           items: [
             "Öffne den Gig und tippe neben **RIDER & BÜHNE** auf **ÖFFNEN**.",
-            "Tippe unter **Technical Rider** auf **RIDER ERSTELLEN**, wenn der Gig keinen hat. Die Tasten zum Senden kommen danach.",
+            "Hat der Gig noch keinen Rider, tippe unten auf **RIDER ERSTELLEN** (auf einem Tablet steht es unter **Technical Rider**). Die Tasten zum Senden kommen danach.",
             "Tippe unter **Bühnenplan** auf **ÄNDERN**. Unter dem Plan fügt die erste Chip-Reihe (**Musiker:in hinzufügen**) ein Instrument hinzu: Gesang, Gitarre, Bass, Keys, Drums, Percussion, Saxofon oder Trompete. Die zweite Reihe (**Equipment hinzufügen**) fügt **Andere Musiker:in**, einen Monitor, einen Lautsprecher oder eine DI-Box hinzu, außerdem ein Podest, einen Stromanschluss, ein Mikrofonstativ oder einen In-Ear-Empfänger ([[stage-plot-risers-and-power]]). Halte eine freie Stelle gedrückt, um dieselbe Auswahl direkt dort zu bekommen.",
             "Halte ein Element, bis es sich anhebt, zieh es und lass los; ein schnelles Wischen scrollt weiterhin die Seite. Tippe auf ein Element, um sein Kürzel und seine Beschriftung zu ändern oder es zu entfernen. **Andere Musiker:in** beginnt ohne Kürzel: Das Feld zeigt ?? in Grau, bis du eines eingibst. Mit der Tastatur: Tab zu einem Element, Eingabe zum Bearbeiten, Pfeiltasten zum Verschieben. Lege **Name der Aufstellung** sowie Breite und Tiefe der Bühne in den [[stage-units|Bühneneinheiten]] deiner Band fest und tippe dann auf **PLAN SICHERN**. Mit **+ NEUE AUFSTELLUNG** und **AUFSTELLUNG LÖSCHEN** verwaltest du mehrere Aufstellungen. Eine neue Aufstellung beginnt als Kopie mit eigenem Namen (Trio, dann Trio 2), den du ändern kannst. Mit noch nicht gespeicherten Änderungen fragen **+ NEUE AUFSTELLUNG** und die Tabs der anderen Aufstellungen zuerst (**Änderungen speichern?**); beim Bearbeiten öffnet ein Tab diese Aufstellung. Nach **AUFSTELLUNG LÖSCHEN** tippe auf **Rückgängig**, um sie zurückzuholen.",
             "Beim Sichern des Plans wird die Kanalliste für dich gefüllt: Jedes Instrument fügt seine üblichen Kanäle in Pult-Reihenfolge hinzu (Drums: Kick, Snare, OH L und OH R; Bass: ein DI-Kanal; eine DI-Box: ihre eigene Leitung). Entfernst du ein Element, verschwinden seine Kanäle.",
@@ -726,7 +726,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "An die Location schicken",
           items: [
-            "Tippe auf **TEILEN** (auf einem Tablet **Link teilen**) oder auf **Rider-Link teilen** und schick ihn auf dem üblichen Weg. Eine Bühne, die noch ein Vorschlag ist, wird zuerst gespeichert (**Bühne gespeichert. Link geteilt**), damit die Location den Plan und die Kanäle sieht, die du siehst.",
+            "Tippe unten auf **Link teilen** (auf einem Tablet **TEILEN**) oder auf **Rider-Link teilen** und schick ihn auf dem üblichen Weg. Eine Bühne, die noch ein Vorschlag ist, wird zuerst gespeichert (**Bühne gespeichert. Link geteilt**), damit die Location den Plan und die Kanäle sieht, die du siehst.",
             "Oder tippe auf **PDF** / **Rider-PDF teilen** für eine Datei. Ihre erste Seite ist das Tech Pack ([[tech-pack-and-day-of-show]]).",
             "Für das Pult der Tontechnik tippe unter **Kanalliste** auf **CSV**.",
             "Der Rider zeigt **GESENDET** mit dem Datum (auf einem Tablet **AN LOCATION GESENDET {date}**). Die Bereitschaft wechselt zu **Rider v{version} · an die Location gesendet**. Auch das Teilen des PDFs zählt als gesendet, das Speichern auf dem Handy nicht.",
@@ -747,7 +747,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Erstellt und bearbeitet alles, auch den Bühnenplan, auf jedem Gerät und teilt den Link. Der Plan eines vergangenen Gigs ist nur lesbar. Hat ein anderer Admin die Bühne gespeichert, während du bearbeitet hast, wird nichts überschrieben: Die App zeigt, wer sie geändert hat, mit **Beide ansehen** und **Meine nehmen** (deine Änderungen über seinen)." },
-            { role: "member", text: "Sieht Rider, Plan, Kanalliste und „Wer bringt was“ nur zum Lesen und kann **Rider-PDF teilen**. Es erscheint nur, was ausgefüllt ist. Solange nichts da ist: **Noch kein Rider. Deine Admins bereiten ihn hier vor.**" },
+            { role: "member", text: "Sieht Rider, Plan, Kanalliste und „Wer bringt was“ nur zum Lesen und kann **Rider-PDF teilen**. Es erscheint nur, was ausgefüllt ist. Solange nichts da ist, sagt die Seite **Noch kein Rider**." },
           ],
         },
         {

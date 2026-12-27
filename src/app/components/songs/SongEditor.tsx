@@ -47,6 +47,7 @@ import { DurationField } from './DurationField';
 import { RecordingSources } from './RecordingSources';
 import type { RecordingSource } from '@/lib/recordingLinks';
 import { LyricsTools, LyricsUndo } from './LyricsTools';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 /*
  * The song editor (Dec 20 feedback, block 3: cases 34, 35, 36, 37, 41, 42,
@@ -496,7 +497,7 @@ export const SongEditor: React.FC<SongEditorProps> = ({ song, pane, step, stepRe
           ))}
         </ol>
       ) : (
-        <p className="bw-body-md text-muted-foreground">{t('No sections yet: add the words with [Verse], [Chorus]… or import a chart.')}</p>
+        <EmptyState>{t('No sections yet: add the words with [Verse], [Chorus]… or import a chart.')}</EmptyState>
       )}
     </div>
   );

@@ -13,7 +13,8 @@ const SOURCES = import.meta.glob(['/src/**/*.tsx', '!/src/**/__tests__/**', '!/s
   eager: true,
 }) as Record<string, string>;
 
-const DIALOG = /role="(?:alert)?dialog"|aria-modal="true"|<BwSheet\b/;
+/** `beside`: beside its list on two columns it covers nothing (a region); over it, a dialog. */
+const DIALOG = /role="(?:alert)?dialog"|role=\{beside \? 'region' : 'dialog'\}|aria-modal="true"|<BwSheet\b/;
 
 type Kind = 'dialog' | { via: string; file: string } | { not: string };
 
@@ -70,6 +71,10 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   // Home on two panes: the band's day is part of the page, drawn in the right one.
   '/src/app/views/HomeView.tsx': { not: 'page content beside Home, out of reach (inert) under what opens on it' },
+  // Two columns: the next gig's kit, or who covers what, beside the list of its page.
+  '/src/app/components/bw/BesidePane.tsx': { not: 'page content beside its list (role="region"), under every sheet' },
+  // A part of a page kept while the page changes its layout around it (the subs, the next gig's gear): not on <body>.
+  '/src/app/components/bw/keptPart.tsx': { not: 'page content, in the place its layout has for it' },
   // Not above a sheet or the composer.
   '/src/app/components/ui/SortableSongList.tsx': { not: 'the drag preview of a song: no controls' },
   // Large text: the words over a bottom button go in the page that scrolls, in the same page or sheet.
@@ -98,6 +103,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/layout/IdentityHub.tsx': { not: 'Edit band details: a form page, opened from the Band page' },
   '/src/app/views/ContractsView.tsx': { not: 'document form, opened from its hub page' },
   '/src/app/views/InventoryView.tsx': { not: 'kit detail, opened from the gear hub page' },
+  // A part's main button in its page's bottom bar (the next gig's kit, the rider): the page's own button, not a layer.
+  '/src/app/components/bw/PageAction.tsx': { not: 'the page’s main button, in its bar' },
   // Gear 2.0, Laptop pose: the next gig's name and date on the upright half.
   '/src/app/components/gear/NextGigGear.tsx': { not: 'the next gig on the Display in Laptop pose: page content, not a layer' },
   '/src/app/components/bw/HubLayout.tsx': { not: 'the scrim behind a tablet hub detail: a close button, no other controls' },
@@ -172,6 +179,7 @@ const SAYS_WHAT_IT_IS =
 const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',
+  '/src/app/components/bw/BesidePane.tsx': 'the right column of a hub page, a region beside its list',
   '/src/app/components/ui/ErrorBoundary.tsx': 'error page in place of the app',
   '/src/app/components/pages/PageSheet.tsx': 'a page of a score, on paper: page content, not a layer',
   '/src/app/components/dashboard/StageClick.tsx': 'aria-hidden click flash of Stage mode, no controls',

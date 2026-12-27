@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react';
 
 // Dec 21 (compared with the drawing of 60): a repertoire that couldn't be read said
-// "No songs in library" and offered "Add first song", next to the error.
+// "No songs in library" and offered to add the first one, next to the error.
 
 const band = vi.hoisted(() => ({ now: { id: 'band-1', name: 'Hudson Line' } }));
 vi.mock('@/lib/BandContext', () => {
@@ -43,6 +43,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { SetlistManagerView } from '../SetlistManagerView';
+import { SONG_SAVED } from '@/lib/songEdit';
 import { SUGGESTIONS_CHANGED } from '@/lib/services/songSuggestions';
 
 // The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
@@ -64,11 +65,11 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(box.textContent).toContain('Could not load your songs and setlists');
     expect(screen.queryByText('No songs in library')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Add first song' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^add (first )?song/i })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: /^setlists/i }));
     expect(screen.getByRole('tab', { name: /^setlists/i }).textContent).not.toMatch(/0/);
     expect(screen.queryByText('No setlists yet')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Create first setlist' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /setlist$/i })).toBeNull();
 
     svc.getSongs.mockResolvedValue({ data: [song], error: null });
     svc.getSetlists.mockResolvedValue({ data: [], error: null });
@@ -207,6 +208,45 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     svc.getSetlists.mockResolvedValue({ data: [], error: null });
     await act(async () => { window.dispatchEvent(new Event(SUGGESTIONS_CHANGED)); });
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+    kept.read.mockResolvedValue(null);
+  });
+
+  it('only the kept copy on screen: an answer that comes late, with a newer read still going or failed, takes its place', async () => {
+    kept.read.mockResolvedValue({ songs: [{ ...song, title: 'Old title' }, { ...song, id: 'song-gone', title: 'Taken off' }], setlists: [], savedAt: 1 });
+    let answer: (v: unknown) => void = () => {};
+    svc.getSongs.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    svc.getSetlists.mockResolvedValue({ data: [], error: null });
+    render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('Old title')).toBeTruthy();
+    // Changed here meanwhile, and read again: that read fails.
+    svc.getSongs.mockResolvedValue(refused);
+    svc.getSetlists.mockResolvedValue(refused);
+    await act(async () => { window.dispatchEvent(new Event(SUGGESTIONS_CHANGED)); });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await act(async () => answer({ data: [song, { ...song, id: 'song-2', title: 'New tune' }], error: null }));
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    expect(screen.getByText('New tune')).toBeTruthy();
+    expect(screen.queryByText('Old title')).toBeNull();
+    expect(screen.queryByText('Taken off')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    kept.read.mockResolvedValue(null);
+  });
+
+  it('over the copy, a song changed here since stays as it was changed', async () => {
+    kept.read.mockResolvedValue({ songs: [song], setlists: [], savedAt: 1 });
+    let answer: (v: unknown) => void = () => {};
+    svc.getSongs.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    svc.getSetlists.mockResolvedValue({ data: [], error: null });
+    render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByText('Harbor Song')).toBeTruthy();
+    await act(async () => { window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: song.id, patch: { title: 'Harbor Song II' } } })); });
+    expect(await screen.findByText('Harbor Song II')).toBeTruthy();
+    svc.getSongs.mockImplementation(() => new Promise(() => {}));
+    await act(async () => { window.dispatchEvent(new Event(SUGGESTIONS_CHANGED)); });
+    await act(async () => answer({ data: [song, { ...song, id: 'song-2', title: 'New tune' }], error: null }));
+    expect(await screen.findByText('New tune')).toBeTruthy();
+    expect(screen.getByText('Harbor Song II')).toBeTruthy();
+    expect(screen.queryByText('Harbor Song')).toBeNull();
     kept.read.mockResolvedValue(null);
   });
 

@@ -120,7 +120,7 @@ const gigs: AreaModule = {
             'Tap **Close search** (top left) or press Escape to go back. Closing clears the search.',
           ],
         },
-        { type: 'p', text: 'Results show upcoming events first, soonest first, then past ones, most recent first. With no match you see **No matching events**.' },
+        { type: 'p', text: 'Results show upcoming events first, soonest first, then past ones, most recent first. With no match the page says so, and **Clear** empties the search.' },
         {
           type: 'devices',
           rows: [
@@ -378,7 +378,7 @@ const gigs: AreaModule = {
             'Tap **Create gig**, or **Save draft** to finish later.',
           ],
         },
-        { type: 'p', text: '**Create gig** only needs a date. In landscape the rows, what you add and the preview are three columns; in portrait the preview is beside the rows.' },
+        { type: 'p', text: '**Create gig** only needs a date. The preview stays in sight beside the rows, with **Create gig** under it.' },
         { type: 'note', tone: 'tip', text: '**Rider & stage** lets you prepare the stage plot and the rider before the gig exists. They are saved with the gig when you create it. See [[rider-and-stage]].' },
       ],
     },
@@ -715,14 +715,14 @@ const gigs: AreaModule = {
       keywords: ['rider', 'technical rider', 'stage plot', 'input list', 'channels', 'backline', 'venue link', 'who brings what'],
       related: ['band-rider', 'monitor-mixes', 'venue-answers-the-rider', 'stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
       body: [
-        { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what.' },
+        { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what. The riders of all the gigs coming up are on the **Band** page, under **Riders & stage**: there admins find the next one to deal with on the button at the bottom.' },
         { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]); a solo gig starts from its musician’s own setup instead. For who hears what on stage, see [[monitor-mixes]].' },
         {
           type: 'steps',
           title: 'Set it up (admins)',
           items: [
             'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
-            'Under **Technical rider**, tap **CREATE RIDER** if the gig has none. The buttons to send it come after this.',
+            'If the gig has no rider yet, tap **CREATE RIDER** at the bottom (on a tablet it is under **Technical rider**). The buttons to send it come after this.',
             'Under **Stage plot**, tap **EDIT**. Under the plot, the first row of chips (**Add a musician**) adds an instrument: Vocals, Guitar, Bass, Keys, Drums, Percussion, Sax or Trumpet. The second row (**Add gear**) adds **Other musician**, a wedge, a speaker or a DI box, and a riser, a power drop, a mic stand or an IEM pack ([[stage-plot-risers-and-power]]). Hold an empty spot to get the same choices right there.',
             'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its short code and caption, or to remove it. An **Other musician** starts with no code: the field shows ?? in gray until you type one. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name** and the stage’s width and depth, in your band’s [[stage-units|stage units]], then **SAVE PLOT**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts. A new layout starts as a copy with a name of its own (Trio, then Trio 2), which you can change. With changes not saved yet, **+ NEW LAYOUT** and the other layouts’ tabs ask first (**Save your changes?**); while you edit, a tab opens that layout. After **DELETE LAYOUT**, tap **Undo** to put it back.',
             'Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (Drums: Kick, Snare, OH L and OH R; Bass: one DI channel; a DI box: its own line). Removing an item removes its channels.',
@@ -735,7 +735,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Send it to the venue',
           items: [
-            'Tap **SHARE** (on a tablet, **Share link**), or **Share rider link**, and send it the usual way. A stage that is still a suggestion is saved first (**Stage saved. Link shared**), so the venue sees the plot and inputs you see.',
+            'Tap **Share link** at the bottom (on a tablet, **SHARE**), or **Share rider link**, and send it the usual way. A stage that is still a suggestion is saved first (**Stage saved. Link shared**), so the venue sees the plot and inputs you see.',
             'Or tap **PDF** / **Share rider PDF** for a file. Its first page is the tech pack ([[tech-pack-and-day-of-show]]).',
             'For the sound engineer’s console, tap **CSV** under **Input list**.',
             'The rider shows **SENT** with the date (on a tablet, **SENT TO THE VENUE {date}**). Readiness turns to **Rider v{version} · sent to the venue**. Sharing the PDF counts as sent too; saving it to the phone does not.',
@@ -756,7 +756,7 @@ const gigs: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Creates and edits everything, the stage plot included, on every device, and shares the link. The plot of a past gig is read-only. If another admin saved the stage while you were editing, nothing is written over it: the app shows who changed it, with **See both** and **Use mine** (your changes over theirs).' },
-            { role: 'member', text: 'Sees the rider, plot, input list and who brings what read-only, and can **Share rider PDF**. Only what is filled in shows. Before anything is: **No rider yet. Your admins prepare it here.**' },
+            { role: 'member', text: 'Sees the rider, plot, input list and who brings what read-only, and can **Share rider PDF**. Only what is filled in shows. Before anything is, the page says **No rider yet**.' },
           ],
         },
         {

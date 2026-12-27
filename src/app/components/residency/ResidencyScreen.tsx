@@ -10,8 +10,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { motion } from 'motion/react';
 import { Repeat, ArrowRight } from '@/app/components/icons';
-import { BarTitle } from '@/app/components/bw/BarTitle';
-import { BackButton, PillButton, PillField, Selector } from '@/app/components/bw/Form';
+import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
 import { SelectPill } from '@/app/components/bw/SelectPill';
 import { Segmented } from '@/app/components/composer/Composer';
@@ -21,7 +20,7 @@ import { cn } from '@/app/components/ui/utils';
 import { clockLabel } from '@/lib/clock';
 import { currencySymbol } from '@/lib/currency';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { dateName, intlLocale, useT } from '@/lib/i18n';
 import {
   bandToday,
@@ -60,6 +59,7 @@ import { amountField } from '@/lib/amount';
 import { useSystemBack } from '@/lib/backStack';
 import { useRequestId } from '@/lib/useRequestId';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { ScreenHeader } from '@/app/components/bw/Screen';
 
 export interface ResidencyScreenProps {
   seriesId: string;
@@ -335,7 +335,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
         );
       })}
 
-      {upcoming.length === 0 && !showPast && <p className="bw-body-md text-muted-foreground">{t('No upcoming nights.')}</p>}
+      {upcoming.length === 0 && !showPast && <EmptyState>{t('No upcoming nights.')}</EmptyState>}
 
       {sheet === 'edit' && (
         <EditUpcomingSheet
@@ -459,6 +459,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
 };
 
 const Shell: React.FC<{ front?: boolean; onClose: () => void; title: string; summary?: React.ReactNode; children: React.ReactNode }> = ({ front, onClose, title, summary, children }) => {
+  const t = useT();
   const laptop = useLaptopPose();
   return (
   <motion.div
@@ -470,13 +471,9 @@ const Shell: React.FC<{ front?: boolean; onClose: () => void; title: string; sum
     style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     data-testid="residency-screen"
   >
-    <header className="sticky top-0 z-30 bg-background px-4 flex flex-col" style={{ paddingTop: 'var(--safe-top)' }}>
-      <div className="max-w-[700px] w-full mx-auto min-h-14 py-1 flex items-center gap-3">
-        <BackButton onClick={onClose} />
-        <BarTitle>{title}</BarTitle>
-      </div>
-      {laptop && summary && <div className="bw-hub-fold max-w-[700px] w-full mx-auto">{summary}</div>}
-    </header>
+    <ScreenHeader sticky collapseTitle={title} onBack={onClose} overline={t('Residency')} title={title} titleSize="h1" className="max-w-[732px] w-full mx-auto">
+      {laptop && summary && <div className="bw-hub-fold">{summary}</div>}
+    </ScreenHeader>
     <div className="flex-1 flex flex-col gap-4 px-4 pt-2 pb-[calc(var(--safe-bottom,0px)+32px)] max-w-[732px] w-full mx-auto">
       {!laptop && summary}
       {children}

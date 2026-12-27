@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, ArrowUpRight, Mail, RefreshCw, Users } from '@/app/components/icons';
+import { ArrowRight, Mail, Plus, RefreshCw, Search, Users } from '@/app/components/icons';
 import { AuthScreen, BackButton, Kicker, PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 
@@ -40,7 +40,7 @@ export const JoinerNoInvites: React.FC<JoinerNoInvitesProps> = ({
                 {t('I already have an account')}
               </PillButton>
             )}
-            <PillButton onClick={onCreateBand} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
+            <PillButton onClick={onCreateBand} icon={<ArrowRight className="w-5 h-5" />}>
               {t('Create account')}
             </PillButton>
           </>
@@ -77,11 +77,11 @@ export const JoinerNoInvites: React.FC<JoinerNoInvitesProps> = ({
       top={<BackButton onClick={onBack} className="bw-duo-rail-back" />}
       footer={
         <>
-          <PillButton variant="ghost" size="sm" onClick={onCreateBand} trailingIcon={<ArrowRight />}>
+          <PillButton variant="ghost" size="sm" icon={<Plus className="w-5 h-5" />} onClick={onCreateBand}>
             {t('Or create your own band')}
           </PillButton>
-          <PillButton variant="dark" onClick={onBack}>
-            {t('Try another email')}
+          <PillButton spoken={t('Try another email')} icon={<Search className="w-5 h-5" />} onClick={onBack}>
+            {t('Another email')}
           </PillButton>
         </>
       }

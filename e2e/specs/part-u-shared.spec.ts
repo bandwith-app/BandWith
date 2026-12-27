@@ -36,7 +36,7 @@ for (const lang of ['en', 'de'] as const) {
         expect(b.text, `${b.key} has a name`).toBeTruthy();
         expect(b.cut, `${b.key} "${b.text}" is not cut`).toBe(false);
         expect(b.inside, `${b.key} "${b.text}" stays inside its tab`).toBe(true);
-        expect(b.font, `${b.key} "${b.text}" is readable`).toBeGreaterThanOrEqual(8);
+        expect(b.font, `${b.key} "${b.text}" is readable`).toBeGreaterThanOrEqual(12);
         expect(b.w, `${b.key} is 44 px wide at least`).toBeGreaterThanOrEqual(44);
         expect(b.h, `${b.key} is 44 px tall at least`).toBeGreaterThanOrEqual(44);
       }

@@ -302,7 +302,7 @@ export const GuidedTour: React.FC<{
             <div className="flex flex-col gap-2 pt-1">
               <PillButton
                 size="md"
-                trailingIcon={<ArrowUpRight className="w-4 h-4" aria-hidden />}
+                icon={<ArrowUpRight className="w-4 h-4" aria-hidden />}
                 onClick={() => {
                   const kind = step.action!.kind;
                   keepFocus.current = true;

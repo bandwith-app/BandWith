@@ -41,7 +41,7 @@
 
   <h3 id="art-add-a-song" data-roles="admin">Add a song to the repertoire</h3>
   <ol class="steps">
-    <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">Add song</b>. An empty page opens, with <b class="ui">New, for the band</b> at the top. With an empty library, <b class="ui">Add first song</b> opens the same page.</li>
+    <li>In the Repertoire, on <b class="ui">Songs</b>, tap <b class="ui">Add song</b>. An empty page opens, with <b class="ui">New, for the band</b> at the top.</li>
     <li>Type the <b class="ui">Title</b>. As you type, songs from our list show under the field: tap one to fill in the artist, the genre and the length.</li>
     <li>Add what you already have: the key, the BPM, the length, the lyrics, the chords, the files. <a data-ref="song-fields">every field of a song</a> explains each one.</li>
     <li>Tap <b class="ui">Save</b> at the top. The song joins the repertoire as <b class="ui">Learning</b>, unless you picked <b class="ui">Ready</b> under <b class="ui">Status &amp; genre</b>, and its page opens.</li>
@@ -102,7 +102,7 @@
     <li>The band's note shows above the music, whole, and so do your own notes on the whole song. What was noted at rehearsals is there too.</li>
     <li><b class="ui">Who sings what</b> is under the last line (see <a data-ref="who-sings-what">say who sings what</a>).</li>
     <li>Hold a line or a bar to play from there; hold a line to write a note on it.</li>
-    <li>Nothing to read yet? The page says <b class="ui">No lyrics or chart yet</b>, with <b class="ui">Add lyrics</b> and <b class="ui">Add a file</b> for admins and <b class="ui">Suggest the lyrics</b> for members.</li>
+    <li>Nothing to read yet? The page says <b class="ui">No lyrics or chart yet</b>. The button at the bottom is the next step: <b class="ui">Add lyrics</b> for admins, <b class="ui">Suggest the lyrics</b> for members. If the song has something to play, <b class="ui">Play</b> is at the bottom and that button is on the page. Admins also have <b class="ui">Add a file</b>.</li>
   </ul>
   <table class="grid">
     <thead><tr><th>In Options</th><th>What it does</th><th>Who</th></tr></thead>
@@ -717,7 +717,7 @@
   <h3 id="art-build-a-setlist" data-roles="admin">Build a setlist</h3>
   <p>A setlist is created in the Repertoire: add songs to each set, put them in order and save.</p>
   <ol class="steps">
-    <li>In the Repertoire, tap <b class="ui">Setlists</b>, then <b class="ui">New setlist</b>. With no setlists yet you can also tap <b class="ui">Create first setlist</b>.</li>
+    <li>In the Repertoire, tap <b class="ui">Setlists</b>, then <b class="ui">New setlist</b>.</li>
     <li>Type a <b class="ui">Setlist name *</b>, for example Jazz night 1st set, and tap <b class="ui">Create setlist</b>.</li>
     <li>The new setlist opens, with the song picker on top.</li>
     <li>Search, or tap a genre chip to filter, tick the songs, then tap <b class="ui">Add</b>. To add more later, open the setlist, tap <b class="ui">Edit</b>, then <b class="ui">Add songs</b>. For one song, the short way is on its page: <b class="ui">Options</b>, <b class="ui">More</b>, <b class="ui">Add to a setlist</b>. It goes at the end of the last set.</li>
@@ -1148,23 +1148,24 @@
     <li>Give each song a <b class="ui">Recording</b> (an audio file) in its editor, in <b class="ui">Details</b> › <b class="ui">Files</b>. Songs without one still move the band, but nothing plays.</li>
     <li>Plug the device into the mixer (cable tips below) and silence it, so a call doesn't come out of the PA: tap <b class="ui">Allow</b> or <b class="ui">How</b> on the row over the player, or turn on Do Not Disturb on a computer. Alarms still ring. Then have someone call twice, to be sure.</li>
     <li>Days before, with internet, open the gig or the rehearsal: under the setlist, <b class="ui">Audio on this device</b> counts the songs already on this device (for example 3/11). Tap <b class="ui">Download audio</b> to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. With <b class="ui">Wi-Fi only</b> on, it waits for Wi-Fi. The files stay on the device and aren't in the phone's backup.</li>
-    <li>Open the gig while online, open Live and tap <b class="ui">Options</b> › <b class="ui">Stage manager: play audio here</b>. The device downloads the night's audio: a bar shows how far it is, and the ring around each song's ▶ fills up as it comes down.</li>
+    <li>Open the gig while online, open Live and tap <b class="ui">Options</b> › <b class="ui">Stage manager: play audio here</b> (the first row). The device downloads the night's audio: a line shows how far it is, and each song that isn't there yet says so in the setlist.</li>
     <li>Wait until <b class="ui">Audio ready</b> counts every song (for example 11/11): from then on it plays with no internet. If a song can't be downloaded, the stage manager says so (see below).</li>
   </ol>
   <p class="steps-title">On stage</p>
   <ol class="steps">
-    <li>Tap ▶ on a song to play it. Everyone's screen moves to that song and shows <b class="ui">Now playing</b> with the time.</li>
-    <li>The stage manager's own screen fills the display: the setlist on the left, the song on the right in the view picked (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b>, <b class="ui">Big chords</b>; on a phone, <b class="ui">Setlist</b> opens the list). A tap on a song in the list, a swipe on the song or the arrows cue it: only that screen moves, and the band and the audio stay put until <b class="ui">Play in sync</b> sends everyone there. While a song is cued, <b class="ui">Cued · not sent</b> shows over it and the big button says which song everyone jumps to. When a song ends, the next one comes up cued. <b class="ui">Pause</b> pauses; <b class="ui">Stop</b> needs a hold, so a tap by mistake can't cut the music. <b class="ui">Back to admin</b> asks first and keeps the audio playing; the full-screen button on the stage manager bar brings the screen back.</li>
-    <li><b class="ui">Play in sync</b> works like <b class="ui">Play</b> in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says <b class="ui">Stop</b> and stops the song for the whole band; in a rehearsal it says <b class="ui">Pause</b>, then <b class="ui">Resume</b> and <b class="ui">From the top</b>, as in Live. A song with no BPM can't be counted in: its audio plays on its own.</li>
-    <li>A song with no audio, or one that can't play here, says so on the player, and <b class="ui">Play</b> becomes <b class="ui">Play next</b> with the next song that can play. The band plays the song live meanwhile.</li>
-    <li>For a song that isn't in the setlist, tap + (<b class="ui">Play a song not in the setlist</b>) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.</li>
+    <li>There is one <b class="ui">Play in sync</b>, at the bottom, where Live has <b class="ui">Play</b>. It plays the song on your screen: everyone's screen moves to it and shows <b class="ui">Now playing</b> with the time. The songs in the setlist never start by themselves: a tap on one only brings it to your screen.</li>
+    <li>The stage manager's own screen is Live with the same setlist, bar and <b class="ui">Options</b>: the song that's on is filled in lime, the next one is outlined. On a phone or an upright tablet, tap the song's name for the setlist; pick <b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b> or <b class="ui">Big chords</b> in <b class="ui">Options</b>. Tap a song in the setlist, swipe the song or use <b class="ui">Prev</b> and <b class="ui">Next</b> to cue it: only your screen moves, and the band and the audio stay put until <b class="ui">Play in sync</b> sends everyone there. While a song is cued, the screen says which song the band is still on. When a song ends, the next one comes up cued. <b class="ui">Back to Live</b> keeps the audio playing, and asks first only while something plays; <b class="ui">Stage manager full screen</b> on the card in Live brings the screen back.</li>
+    <li><b class="ui">My notes</b> and <b class="ui">Arrangement</b> are in <b class="ui">Options</b> too, as in Live. If someone else leads the band, you have Live’s own switch there: <b class="ui">Following</b>, or <b class="ui">Follow</b> to go back to the band.</li>
+    <li><b class="ui">Play in sync</b> works like <b class="ui">Play</b> in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says <b class="ui">Stop</b> and stops the song for the whole band; in a rehearsal it says <b class="ui">Pause</b>, then <b class="ui">Resume</b> and <b class="ui">From the top</b>, as in Live. A song with no BPM can't be counted in: its audio plays on its own. To start a recording at once, tap <b class="ui">Options</b> › <b class="ui">Play without the count-in</b>. While another song is cued, the audio stops with <b class="ui">Hold to stop</b>, so a tap by mistake can't cut the music.</li>
+    <li>A song with no audio, or one that can't play here, says so in the setlist and over the bar: the band plays it live, and <b class="ui">Play in sync</b> still counts everyone in.</li>
+    <li>For a song that isn't in the setlist, tap <b class="ui">Play a song not in the setlist</b> (under the setlist, and in <b class="ui">Options</b>) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.</li>
     <li>To hand over, the other admin taps <b class="ui">Stage manager: play audio here</b> on their device, then <b class="ui">Take over</b>: the first device's audio stops. <b class="ui">Turn off</b> ends it on your device. While a song plays, <b class="ui">Turn off</b> must be held (<b class="ui">Hold to turn off</b>), like <b class="ui">Stop</b>. Leaving Live while the audio plays (<b class="ui">Exit Live</b>, Back, or another tab) asks <b class="ui">Stop the band’s audio?</b> first: <b class="ui">Stay</b> keeps it playing, <b class="ui">Stop and exit</b> stops it.</li>
   </ol>
-  <figure class="shot" data-shot="stage-manager" data-device="tablet"><figcaption>The stage manager's full screen: the setlist on the left, Paper Boats cued on the right, and <b class="ui">Play in sync</b>.</figcaption></figure>
+  <figure class="shot" data-shot="stage-manager" data-device="tablet"><figcaption>The stage manager's screen: the setlist on the left, Paper Boats cued on the right, and <b class="ui">Play in sync</b>.</figcaption></figure>
   <table class="grid">
     <thead><tr><th>Who</th><th>What they see</th></tr></thead>
     <tbody>
-      <tr><td>The stage manager (an admin, or the member named for the event)</td><td>The player, ▶ on every song with audio, where the sound goes (<b class="ui">Output</b>) and how many songs are ready.</td></tr>
+      <tr><td>The stage manager (an admin, or the member named for the event)</td><td>The setlist, the song and one <b class="ui">Play in sync</b>, where the sound goes and how many songs are ready.</td></tr>
       <tr><td>Other admins and members</td><td>The song that's playing, with <b class="ui">Now playing</b> or <b class="ui">Paused</b> and the time. From another song, <b class="ui">Go</b> jumps to it.</td></tr>
       <tr><td>Everyone, when the stage manager leaves</td><td>The strip goes away. Live works as before.</td></tr>
     </tbody>

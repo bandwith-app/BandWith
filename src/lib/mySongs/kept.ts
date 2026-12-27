@@ -12,6 +12,7 @@ import { sessionUserId } from '../sessionUser';
 const spaceKey = (userId: string) => getCacheKey(userId, 'global', MY_SPACE_KEY);
 const linksKey = (userId: string, space: string) => getCacheKey(userId, space, 'song_links');
 
+/** Mine; '': I have none; null: not known here. */
 export const keptMySpace = (userId: string): Promise<string | null> => getOfflineItem<string>(spaceKey(userId)).catch(() => null);
 export const keptLinks = (userId: string, space: string): Promise<SongLink[] | null> => getOfflineItem<SongLink[]>(linksKey(userId, space)).catch(() => null);
 
@@ -24,6 +25,10 @@ export const keepMySpace = async (userId: string, id: string) => {
   await keep(userId, spaceKey(userId), id);
   // Just made: the round that keeps repertoires hears of it.
   mySongsChanged();
+};
+/** The server says I have none: with no signal, nothing of mine is missing (keptMySpace is ''). One I have here is left alone. */
+export const keepNoSpace = async (userId: string) => {
+  if ((await keptMySpace(userId)) === null) await keep(userId, spaceKey(userId), '');
 };
 /** What the links before said of the recordings saved here is noted first: whose they are, and which one a band replaced. */
 export const keepLinks = async (userId: string, space: string, links: SongLink[]) => {
@@ -44,7 +49,9 @@ export function useMySpaceId(userId: string | null | undefined, on: boolean): st
     let alive = true;
     const put = (v: string | null) => alive && v && setId((was) => (was?.id === v && was.userId === userId ? was : { userId, id: v }));
     const read = async () => {
-      const space = (await getMySpace(false)).data?.id;
+      const { data: mine, error } = await getMySpace(false);
+      const space = mine?.id;
+      if (!space && !error && alive) await keepNoSpace(userId);
       if (!space || !alive) return;
       put(space);
       await keepMySpace(userId, space);

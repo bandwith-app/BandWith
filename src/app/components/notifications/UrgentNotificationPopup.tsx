@@ -159,7 +159,7 @@ export const UrgentNotificationPopup: React.FC<UrgentNotificationPopupProps> = (
         size="md"
         onClick={onOpen}
         className="mt-1"
-        trailingIcon={<ArrowUpRight className="w-[18px] h-[18px]" />}
+        icon={<ArrowUpRight className="w-[18px] h-[18px]" />}
       >
         {actionLabel}
       </PillButton>

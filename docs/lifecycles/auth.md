@@ -31,7 +31,7 @@ stateDiagram-v2
 | `start` | Nothing open yet. |
 | `expired` | "Link expired" (role alert) with Send link and Back to sign in; no endless spinner. |
 | `resetForm` | "Reset password" with an email field and Send link; the callback address is gone. |
-| `checkEmail` | "Check your email" with the address, and Back to sign in. |
+| `checkEmail` | "Check your email" with the address, and Sign in. |
 | `serverError` | "Sign-in didn’t complete" (role alert) with Back to sign in and no Send link. |
 | `signIn` | The sign-in screen: an email field, no error, not on /auth/callback. |
 | `notDeadLink` | Back from sign-in: still not the callback, no error shown. |

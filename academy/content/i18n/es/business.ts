@@ -23,7 +23,7 @@ const business: AreaText = {
           type: "steps",
           title: "Empieza el presupuesto",
           items: [
-            "Toca **Crear** (el + de la barra inferior) y luego **Nuevo presupuesto**. También puedes tocar **+** (**Nuevo presupuesto**) arriba a la derecha en la pantalla de Presupuestos.",
+            "Toca **Crear** (el + de la barra inferior) y luego **Nuevo presupuesto**. También puedes tocar **+** (**Nuevo presupuesto**) arriba a la derecha en la pantalla de Presupuestos (abajo mientras no haya ninguno).",
             "Está todo en una página. Escribe **Cliente** y **Email del cliente**, adonde llega el presupuesto.",
             "Elige **Fecha** y luego **Empieza** y **Termina**. En **Lugar**, busca el lugar o toca uno de los recientes de la banda (de sus conciertos y presupuestos, el último primero) o **A def.**. Para enviarlo solo hace falta la fecha.",
             "Revisa **Formación**: cuántos tocan, los sets y el precio. Tócala para cambiar **Quién toca**, **Número de sets** y **Min. por set**, y para añadir **Sets extra y extras (opcional)** o una **Petición personalizada** (nombre, precio y cantidad, solo para este presupuesto). Los músicos y sus cachés salen de tu [[pricing-sheet|hoja de precios]]; **Ajustar** cambia quién toca y cada caché.",
@@ -660,7 +660,7 @@ const business: AreaText = {
           type: "list",
           title: "Arriba",
           items: [
-            "**+** (**Nuevo presupuesto**) empieza un presupuesto. Si aún no hay ninguno, **Crear presupuesto** empieza el primero.",
+            "**+** (**Nuevo presupuesto**) empieza un presupuesto. Si aún no hay ninguno, **Nuevo presupuesto** está abajo.",
             "**Buscar presupuestos** busca por cliente o evento, entre **Todo**, **Enviado** (en manos del cliente) o **Aceptado**.",
             "**{count} presupuestos abiertos** y lo que valen, una línea por moneda: dólares y euros nunca se suman. Son los borradores y los presupuestos en manos del cliente, sin caducar y con el día del concierto aún por llegar. Toca la línea para ver un gráfico: una columna de puntos por presupuesto, hasta siete. Más alta es más grande; más brillante, más cerca de un sí.",
           ],
@@ -726,7 +726,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva la búsqueda, las pestañas **Todo**, **Contratos** y **Riders** con su número, los tres totales y **Nuevo contrato** al pie. El documento que tocas se abre junto a la lista y su fila queda resaltada con una marca. En vertical las pestañas van arriba, los totales encima de la lista y el documento se desliza sobre la lista desde la derecha." },
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva la búsqueda, las pestañas **Todo**, **Contratos** y **Riders** con su número, los tres totales y **Nuevo contrato** al pie. Junto a la lista siempre hay un documento abierto, primero el que te espera, y su fila queda resaltada con una marca. En vertical las pestañas van arriba, los totales encima de la lista y el documento se desliza sobre la lista desde la derecha." },
             { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y **Nuevo contrato** al lado. El documento que tocas se abre en la página derecha." },
             { devices: ["duoLaptop"], text: "En postura portátil, los tres totales van en la mitad de arriba." },
           ],
@@ -1280,7 +1280,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Una lista de tareas es un conjunto de tareas con un nombre, escrito una vez y usado muchas: qué hay que hacer, quién lo hace y cuándo, contando desde el día del evento. Al usar una lista en un concierto, un ensayo o un presupuesto, sus tareas se copian en ese evento, con fechas reales. Desde entonces son del evento: cambiarlas allí no cambia la lista." },
-        { type: "p", text: "Abre **Listas de tareas** desde Inicio > **Herramientas de la banda** > **Tareas** > **Listas de tareas**, o desde la página **Banda** > **Tareas**. Encima del título dice **Listas para cada concierto**." },
+        { type: "p", text: "Abre **Listas de tareas** desde Inicio > **Herramientas de la banda** > **Tareas** > **Listas de tareas**, o desde la página **Banda** > **Tareas**." },
         {
           type: "list",
           items: [
@@ -1288,7 +1288,7 @@ const business: AreaText = {
             "Con más de 6 listas, **Buscar listas de tareas** encuentra una por su nombre, su descripción o sus tareas.",
             "Los admins tocan una lista de la banda para cambiarla; consulta [[create-a-todo-list]]. Una lista predefinida se queda como está: un toque muestra sus tareas, con **Elegir concierto** y **Editar una copia**.",
             "**⋯** en una tarjeta: **Usar en un concierto**, **Editar**, **Duplicar** y **Eliminar**. En una lista predefinida: **Usar en un concierto** y **Editar una copia**.",
-            "Si aún no hay listas: **Nueva lista** o **Añadir listas iniciales** (checklist de boda, evento de empresa, set de festival, sesión de ensayo).",
+            "Si aún no hay listas: **Nueva lista** abajo, o **Añadir listas iniciales** (checklist de boda, evento de empresa, set de festival, sesión de ensayo).",
           ],
         },
         {

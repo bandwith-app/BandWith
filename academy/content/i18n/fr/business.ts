@@ -24,7 +24,7 @@ const business: AreaText = {
           type: "steps",
           title: "Commencer le devis",
           items: [
-            "Touche **Créer** (le + dans la barre du bas), puis **Nouveau devis**. Tu peux aussi toucher **+** (**Nouveau devis**) en haut à droite de l’écran des devis.",
+            "Touche **Créer** (le + dans la barre du bas), puis **Nouveau devis**. Tu peux aussi toucher **+** (**Nouveau devis**) en haut à droite de l’écran des devis (en bas tant qu’il n’y en a pas).",
             "Tout tient sur une page. Écris **Client** et **E-mail du client**, là où le devis arrive.",
             "Choisis **Date**, puis **Début** et **Fin**. Dans **Lieu**, cherche le lieu ou touche un des lieux récents du groupe (de ses concerts et devis, le dernier d’abord) ou **À déf.**. Pour l’envoyer, seule la date est nécessaire.",
             "Vérifie **Formation** : combien jouent, les sets et le prix. Touche la ligne pour changer **Qui joue**, **Nombre de sets** et **Min. par set**, et pour ajouter **Sets en plus et options (facultatif)** ou une **Demande personnalisée** (un nom, un prix et une quantité, pour ce devis seulement). Les musiciens et leurs cachets viennent de ta [[pricing-sheet|grille tarifaire]] ; **Modifier** change qui joue et chaque cachet.",
@@ -661,7 +661,7 @@ const business: AreaText = {
           type: "list",
           title: "En haut",
           items: [
-            "**+** (**Nouveau devis**) lance un devis. S’il n’y en a pas encore, **Créer le devis** lance le premier.",
+            "**+** (**Nouveau devis**) lance un devis. S’il n’y en a pas encore, **Nouveau devis** est en bas.",
             "**Rechercher des devis** cherche par client ou événement, parmi **Tout**, **Envoyé** (chez le client) ou **Accepté**.",
             "**{count} devis en cours** et ce qu’ils valent, une ligne par devise : dollars et euros ne s’additionnent jamais. Ce sont les brouillons et les devis chez le client, non expirés et dont le jour du concert est à venir. Touche la ligne pour voir un graphique : une colonne de points par devis, jusqu’à sept. Plus haute, plus gros montant ; plus lumineuse, plus proche d’un oui.",
           ],
@@ -729,7 +729,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, les onglets **Tout**, **Contrats** et **Fiches techniques** avec leur compteur, les trois totaux et **Nouveau contrat** en bas. Le document que tu touches s’ouvre à côté de la liste et sa ligne est surlignée, avec une coche. En portrait, les onglets sont en haut, les totaux au-dessus de la liste et le document glisse sur la liste depuis la droite." },
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, les onglets **Tout**, **Contrats** et **Fiches techniques** avec leur compteur, les trois totaux et **Nouveau contrat** en bas. Un document est toujours ouvert à côté de la liste, d’abord celui qui t’attend, et sa ligne est surlignée, avec une coche. En portrait, les onglets sont en haut, les totaux au-dessus de la liste et le document glisse sur la liste depuis la droite." },
             { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et **Nouveau contrat** à côté. Le document que tu touches s’ouvre sur la page de droite." },
             { devices: ["duoLaptop"], text: "En position ordinateur, les trois totaux sont sur la moitié haute." },
           ],
@@ -1289,7 +1289,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Une liste de tâches est un ensemble de tâches qui porte un nom, écrit une fois et utilisé souvent : ce qu’il faut faire, qui s’en charge et quand, en comptant depuis le jour de l’événement. Utiliser une liste sur un concert, une répétition ou un devis copie ses tâches sur cet événement, avec de vraies dates. Elles appartiennent ensuite à l’événement : les modifier là ne change pas la liste." },
-        { type: "p", text: "Ouvre **Listes de tâches** depuis Accueil > **Outils du groupe** > **Tâches** > **Listes de tâches**, ou depuis la page **Groupe** > **Tâches**. Au-dessus du titre, tu lis **Prêtes pour chaque concert**." },
+        { type: "p", text: "Ouvre **Listes de tâches** depuis Accueil > **Outils du groupe** > **Tâches** > **Listes de tâches**, ou depuis la page **Groupe** > **Tâches**." },
         {
           type: "list",
           items: [
@@ -1297,7 +1297,7 @@ const business: AreaText = {
             "Avec plus de 6 listes, **Rechercher des listes** en trouve une par son nom, sa description ou ses tâches.",
             "Les admins touchent une liste du groupe pour la modifier, voir [[create-a-todo-list]]. Une liste par défaut reste telle quelle : un geste montre ses tâches, avec **Choisir un concert** et **Modifier une copie**.",
             "**⋯** sur une carte : **Utiliser pour un concert**, **Modifier**, **Dupliquer** et **Supprimer**. Sur une liste par défaut : **Utiliser pour un concert** et **Modifier une copie**.",
-            "Sans liste pour l’instant : **Nouvelle liste** ou **Ajouter des listes types** (checklist mariage, événement d’entreprise, set de festival, séance de répétition).",
+            "Sans liste pour l’instant : **Nouvelle liste** en bas, ou **Ajouter des listes types** (checklist mariage, événement d’entreprise, set de festival, séance de répétition).",
           ],
         },
         {

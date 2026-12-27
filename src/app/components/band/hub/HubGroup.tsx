@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, ChevronRight } from '@/app/components/icons';
+import { AlertCircle, Check, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 
@@ -38,12 +38,14 @@ export interface HubRowProps {
   faces?: React.ReactNode;
   /** Instead of the arrow at the end: a spinner while the tap is being done. */
   arrow?: React.ReactNode;
+  /** It is open beside the list. */
+  open?: boolean;
   ariaLabel?: string;
   testId?: string;
   onClick?: () => void;
 }
 
-export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, arrow, ariaLabel, testId, onClick }) => {
+export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, arrow, open, ariaLabel, testId, onClick }) => {
   const inside = (
     <>
       {leading ?? (
@@ -67,7 +69,7 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
         </span>
       )}
       {trailing}
-      {onClick && (arrow ?? <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />)}
+      {onClick && (arrow ?? (open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />))}
     </>
   );
   const box = 'w-full min-w-0 min-h-[72px] flex items-center gap-3 px-4 py-3 text-left text-foreground';
@@ -79,7 +81,9 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
           onClick={onClick}
           aria-label={ariaLabel}
           data-testid={testId}
-          className={cn(box, 'cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')}
+          data-hub-row
+          aria-current={open ? 'true' : undefined}
+          className={cn(box, open && 'bw-row-open', 'cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring')}
         >
           {inside}
         </button>
