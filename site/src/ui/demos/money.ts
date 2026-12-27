@@ -1,4 +1,5 @@
 import { gsap } from 'gsap';
+import { DEMO, monthDay } from '../../content/demoDates';
 
 /**
  * Fees & payouts: Hudson Valley Wedding is over. Leo's phone shows Your turn
@@ -57,7 +58,7 @@ export const sentLine = (m: Musician, left: number) =>
 export const receivedLine = (m: Musician) => `${m.name} · <b>Received</b>`;
 const BADGE: Record<Payout, string> = { due: 'OWED', sent: 'SENT', paid: 'RECEIVED' };
 const badge = (p: Payout) => `<span class="mdp__badge${p === 'paid' ? ' is-paid' : ''}">${BADGE[p]}</span>`;
-const GIG = 'Hudson Valley Wedding · Nov 21';
+const GIG = `Hudson Valley Wedding · ${monthDay(DEMO.gig)}`, PAID = monthDay(DEMO.paidOut);
 /** The amount and the gig under the admin's turn: what the client owes first, then what the band is owed. */
 export const turnMeta = (s: MoneyState) => (locked(s) ? `${usd(BAND_FEE)} · ${GIG}` : `${usd(dueTotal(s))} to ${due(s).length} · ${GIG}`);
 
@@ -100,7 +101,7 @@ function adminHtml(s: MoneyState) {
       : turn('Payouts due', turnMeta(s), 'Mark as sent');
   const rows = MUSICIANS.map((m) => {
     const p = payoutOf(s, m.id);
-    const sub = p === 'due' ? '' : `<small>${p === 'sent' ? 'Sent' : 'Received'} · Nov 22</small>${p === 'sent' && m.id !== 'leo' ? '<small class="is-warn">Not received yet</small>' : ''}`;
+    const sub = p === 'due' ? '' : `<small>${p === 'sent' ? 'Sent' : 'Received'} · ${PAID}</small>${p === 'sent' && m.id !== 'leo' ? '<small class="is-warn">Not received yet</small>' : ''}`;
     // Who is still owed gets Mark as sent, once the client has paid; the admin confirms their own payout with Received.
     const act = p === 'due' && lock ? '' : p === 'due'
       ? `<button type="button" class="mdp__pay" data-k="pay-${m.id}" data-md-act="pay" data-id="${m.id}" aria-label="Mark as sent: ${m.name}">Mark as sent</button>`
@@ -128,7 +129,7 @@ function memberHtml(s: MoneyState) {
     : p === 'sent' ? turn(`${usd(sara.fee)} sent to you`, GIG, 'Confirm', true)
       : turn(`You’re owed ${usd(sara.fee)}`, GIG, 'Open', true);
   const own = p === 'due' ? ''
-    : `<div class="mdp__got"><p class="mdp__k">${p === 'sent' ? 'Sent' : 'Received'} · Nov 22</p>` +
+    : `<div class="mdp__got"><p class="mdp__k">${p === 'sent' ? 'Sent' : 'Received'} · ${PAID}</p>` +
       (p === 'sent' ? `<button type="button" class="mdp__all" data-k="rec-sara" data-md-act="received" data-id="sara"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Received</button><p class="mdp__hint">Tap when the money has arrived.</p>` : '') + `</div>`;
   return `<div class="mdp__screen" data-md-screen>` +
     `<p class="mdp__k"><span class="mdp__dot mdp__dot--m"></span>Member</p><p class="mdp__h1">Velvet Static</p>${home}` +

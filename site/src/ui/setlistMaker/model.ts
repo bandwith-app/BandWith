@@ -8,6 +8,9 @@
  * Whatever comes from a link or from storage goes through clean(): counts,
  * lengths, numbers and names are checked there and nowhere else.
  */
+import { dayLabel, DEMO } from '../../content/demoDates';
+import { localDaySrc } from '../../i18n/dates';
+import { LANGS } from '../../i18n/langs';
 import { running } from '../../content/guides/math';
 import { POOL } from '../../content/guides/setlistSongs';
 import type { Say } from '../maker/about';
@@ -39,8 +42,9 @@ const newSet = (rows: Row[] = [], o: Partial<SongSet> = {}): SongSet => ({ id: n
 /* ── starting points ── */
 
 export const TEMPLATES = [{ id: 'original', name: '45-minute set' }, { id: 'bar', name: 'Bar night, 3 × 45' }, { id: 'wedding', name: 'Wedding' }, { id: 'opener', name: '30-minute opener' }, { id: 'blank', name: 'Blank' }] as const;
-// Demo year: 2027 (Saturday, Jan 16)
-export const BAND = 'The Late Trains', EVENT = 'Sat, Jan 16 · Glenwood Manor';
+export const BAND = 'The Late Trains', EVENT = `${dayLabel(DEMO.gig)} · Glenwood Manor`;
+/** The example's event, whatever month the site was built in and whatever the language: a setlist kept here since then still has the old one. */
+const exampleEvent = new RegExp(`^(?:${LANGS.map((l) => localDaySrc('d', l)).join('|')}) · Glenwood Manor$`, 'iu');
 const from = (say: Say, at: number[]): Row[] => at.map((i) => (i < 0 ? encore() : songOf({ ...POOL[i], note: POOL[i].note && say(POOL[i].note) })));
 const upTo = (a: number, b: number) => Array.from({ length: b - a }, (_, i) => a + i);
 const SETS: Record<string, (say: Say) => SongSet[]> = {
@@ -55,8 +59,8 @@ const SETS: Record<string, (say: Say) => SongSet[]> = {
 };
 /** A starting point. What you wrote about the band stays; what the example had written goes with it. */
 export function fromTemplate(id: string, say: Say, keep?: Show): Show {
-  const mine = (v: string | undefined, theirs: string) => (v === undefined || v === theirs ? (id === 'blank' ? '' : theirs) : v);
-  return { band: mine(keep?.band, BAND), event: mine(keep?.event, say(EVENT)), gap: 15, keys: keep?.keys ?? true, notes: keep?.notes ?? false, sets: (SETS[id] ?? SETS.original)(say) };
+  const mine = (v: string | undefined, theirs: string, old?: RegExp) => (v === undefined || v === theirs || old?.test(v) ? (id === 'blank' ? '' : theirs) : v);
+  return { band: mine(keep?.band, BAND), event: mine(keep?.event, say(EVENT), exampleEvent), gap: 15, keys: keep?.keys ?? true, notes: keep?.notes ?? false, sets: (SETS[id] ?? SETS.original)(say) };
 }
 
 /** A starting point nobody has changed yet, whatever the band is called. */

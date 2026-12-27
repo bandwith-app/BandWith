@@ -9,7 +9,7 @@
  *   labels are written as the English UI shows them (src/lib/i18n), and in
  *   the dictionaries as the Italian and Spanish UI shows them.
  * - Demo data is the Academy's: band Velvet Static, gig "Hudson Valley Wedding"
- *   at Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY, Sat, Nov 21, 2026 (load-in 3:00 PM,
+ *   at Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY, on the day demoDates.ts works out (load-in 3:00 PM,
  *   soundcheck 4:30 PM, show 8:30 PM). Band: Leo M. (admin, bass), Sara (vocals),
  *   Nico (drums), Tom (guitar), Lena P. (keys). Deputies: Ivo M. (keys, covers
  *   Lena on the wedding), Luca T. (bass, usual fee $180).
