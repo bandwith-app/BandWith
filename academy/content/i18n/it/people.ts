@@ -550,7 +550,7 @@ const people: AreaText = {
             "Data, carico, soundcheck, show, locale, città, ruolo e **Compenso offerto**. L’indirizzo compare dopo un sì.",
             "Per rispondere: **Ci sono**, **Non so ancora** o **Non posso**, con un messaggio facoltativo. Più tardi, **Cambia risposta**.",
             "Se il gig è cambiato: **Qualcosa è cambiato**, poi **Va ancora bene** o **Non posso più**.",
-            "Dopo un sì: **Apri in Mappe**, **Aggiungi al calendario**, **Google Calendar** e **Iscriviti ai miei gig**.",
+            "Dopo un sì: **Indicazioni**, **Aggiungi al calendario**, **Google Calendar** e **Iscriviti ai miei gig**.",
           ],
         },
         { type: "p", text: "Le richieste aperte vengono prima; quelle chiuse sono sotto **Passate e chiuse**. Compaiono le richieste degli ultimi 30 giorni in poi. La riga in alto elenca le “Band che ti chiamano come sostituto”." },

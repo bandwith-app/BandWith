@@ -86,13 +86,15 @@ export const powerLine = (items: PlotItem[], tr: Tr): string => {
 };
 
 /** "RISER 8 × 8 ft · 1 ft" (size and height in the band's units, when set). */
-export const riserText = (item: PlotItem, units: StageUnits, tr: Tr): string => {
+export const riserText = (item: PlotItem, units: StageUnits, tr: Tr): string => [tr('RISER'), riserSize(item, units)].filter(Boolean).join(' ');
+
+/** "8 × 8 ft · 1 ft", or nothing. */
+export const riserSize = (item: PlotItem, units: StageUnits): string => {
   const w = toDisplayLength(item.widthM, units);
   const d = toDisplayLength(item.depthM, units);
   const h = toDisplayLength(item.heightM, units);
   const u = lengthUnit(units);
-  const size = [w && d ? `${w} × ${d} ${u}` : '', h ? `${h} ${u}` : ''].filter(Boolean).join(' · ');
-  return [tr('RISER'), size].filter(Boolean).join(' ');
+  return [w && d ? `${w} × ${d} ${u}` : '', h ? `${h} ${u}` : ''].filter(Boolean).join(' · ');
 };
 
 /** "2 × 20 A"; "2" without amps. */

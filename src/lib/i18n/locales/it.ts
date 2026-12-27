@@ -830,7 +830,7 @@ const dict: Dictionary = {
   "STATUS": "STATO",
   "{count} PAX": "{count} PAX",
   "INVITE PENDING": "INVITO IN ATTESA",
-  "Open {place} in Maps": "Apri {place} in Mappe",
+  "Directions to {place}": "Indicazioni per {place}",
   "Venue TBD": "Locale da definire",
   "ATTENDANCE": "PRESENZE",
   "{count} MEMBERS": "{count} MEMBRI",
