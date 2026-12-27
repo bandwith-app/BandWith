@@ -225,7 +225,25 @@ const keptQueueOf = (key: string): string | null => {
   const uid = key.startsWith(OFFLINE_QUEUE_PREFIX) ? key.slice(OFFLINE_QUEUE_PREFIX.length) : '';
   return uid && uid !== 'anonymous' ? `${KEPT_QUEUE_PREFIX}${uid}` : null;
 };
-const isNewKind = (m: OfflineMutation): boolean => isAction(m) || (m.type === 'save_setlist' && !!m.payload?.keepName);
+const isNewKind = (m: OfflineMutation): boolean => isAction(m) || !isKnownKind(m) || (m.type === 'save_setlist' && !!m.payload?.keepName);
+
+/**
+ * What this version sends. A type added above and not here doesn't compile.
+ *
+ * Adding a kind: on a version without it a change of that kind waited here while later changes to the
+ * same gig, song or setlist went out (replayQueue goes on past it). So it can be sent after them: send
+ * it only if what it changes is still as it was when it was made (what it was goes in its payload, as
+ * `opened` does for update_event), or it writes the older over the newer.
+ */
+const KNOWN_KINDS: Record<Exclude<OfflineMutation['type'], KeptActionType>, true> = {
+  create_event: true, update_event: true, delete_event: true, rsvp: true, create_song: true,
+  create_setlist: true, save_setlist: true, edit_song: true, pack_gear: true,
+};
+/**
+ * False: made by a newer version (a tab still open on this one, the site put back to it). It can't be
+ * sent from here: it stays on the device, whole, for the version that can. Never dropped as a mistake.
+ */
+export const isKnownKind = (m: OfflineMutation): boolean => Object.keys(KNOWN_KINDS).includes(m.type) || isKeptAction(m.type);
 
 /** The two as one list, in the order they were made. Null: nothing stored. */
 const joined = async (key: string, get: (key: string) => Promise<OfflineMutation[] | null>): Promise<OfflineMutation[] | null> => {
@@ -1724,6 +1742,8 @@ const replayQueue = async (
       nextRetryAt: Date.now() + retryDelayMs(1),
     });
     for (const mutation of ordered) {
+      // Of a newer version: it waits here, not tried and not counted, and what is behind it goes on.
+      if (!isKnownKind(mutation)) continue;
       const target = eventOf(mutation);
       // A rehearsal for a gig that still waits goes after it: sent first, it would have no gig.
       const itsGig = forGigOf(mutation);

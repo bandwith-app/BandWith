@@ -2148,6 +2148,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                 )}
                               >
                                 <span
+                                  data-date-col
                                   className="w-[52px] h-14 rounded-full flex flex-col items-center justify-center shrink-0"
                                   style={saidNo ? { backgroundColor: 'var(--muted)' } : { backgroundColor: `var(--accent-${kind})`, color: `var(--accent-${kind}-fg)` }}
                                 >

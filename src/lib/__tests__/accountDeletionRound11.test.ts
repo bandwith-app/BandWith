@@ -100,7 +100,7 @@ describe('round 11: the failed path clears the device and reloads', () => {
   it("the app's device clear: session key, offline cache and Stage cache", async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     localStorage.setItem('sb-test-auth-token', '{"access_token":"a"}');
-    await clearThisDevice();
+    await clearThisDevice(null);
     expect(h.signOut).toHaveBeenCalledWith({ scope: 'local' });
     expect(localStorage.getItem('sb-test-auth-token')).toBeNull();
     expect(h.clearOfflineCache).toHaveBeenCalledTimes(1);

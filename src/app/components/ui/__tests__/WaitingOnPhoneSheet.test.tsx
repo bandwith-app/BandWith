@@ -49,6 +49,11 @@ describe('what waits on this phone (C-18)', () => {
     ]);
   });
 
+  it('a change of a newer version is said as that, not as a setlist (Dec 27)', () => {
+    const items = waitingItems([{ id: 'n', type: 'swap_rooms', timestamp: 1, retryCount: 0, payload: { eventId: 'e' } }] as never[], [], t);
+    expect(items.map((i) => i.text)).toEqual(['A change from a newer version of the app. Update the app to send it.']);
+  });
+
   it('songs, setlists and answers by name, never as a gig deleted (Dec 23)', () => {
     const m = (type: string, payload: object) => ({ id: type, type, timestamp: 1, retryCount: 0, payload });
     const items = waitingItems([
