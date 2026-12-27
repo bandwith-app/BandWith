@@ -4,23 +4,11 @@
  * lines that react to a button). Light on purpose: the browser loads it.
  * Examples are in the New York area, in dollars and miles.
  */
-// Demo year: 2027 (the wedding is next spring: Sat, May 15, 2027; the Saturdays below are 2027's).
+// Demo year: 2027 (the wedding is next spring: Sat, May 15, 2027).
 import { FIGURES } from './pricing';
-import { signupUrl } from './site';
 
-/* hero: "Band with ___" */
-/** [word, the sentence's first line, the rest, the button, where it goes, the eight pad faces] */
-export type Word = [string, string, string, string, string, string[][]];
-export const WORDS: Word[] = [
-  ['a plan', 'The free app for gigging bands.', 'Book gigs, send quotes, plan rehearsals, share the setlist and pay the players, in one place for the bandleader and every musician.', 'Start free', signupUrl('site-hero'),
-    [['Load-in', '4:30'], ['Songs', '18'], ['Lineup', '5 of 5'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Quote', '$5,200'], ['Deposit', 'Paid'], ['Keys', 'Dre W.'], ['MAY', '15']]],
-  ['a page', 'Soon: your band’s own page, made by the app.', 'Clients will see if you’re free and write to you. The message will land in your band’s chat.', 'See what’s coming', '#page',
-    [['Songs', '18'], ['Clips', '3'], ['On stage', '5'], ['Your page', 'Velvet', 'Static', '~Soul,', '~Motown', '~and pop'], ['Travels', '50 mi'], ['May 29', 'Free'], ['Answers', '1 day'], ['', '@link']]],
-  ['a sub', 'Someone can’t make it?', 'Soon you’ll see who’s free nearby. Players, bands and clients will find each other here, starting in New York.', 'See what’s coming', '#sub',
-    [['Bass', 'Leo'], ['Drums', 'Nico'], ['Guitar', 'Tom'], ['Keys', 'Dre W.', 'Free', '~5 miles', '~away'], ['Vocals', 'Sara'], ['Nearby', '3 free'], ['Asked', 'Dre W.'], ['', '@keys']]],
-  ['an agency', 'One roster, one calendar.', 'We’re designing it with people who book bands. Tell us about your roster and we’ll write to you.', 'Talk to us', '#agency',
-    [['Velvet Static', 'Free'], ['Gold Street', 'Free'], ['Night Shift', 'Hold'], ['Who’s free?', 'Sat', 'May 15'], ['Late Trains', 'Busy'], ['Uptown', 'Free'], ['Harbor Trio', 'Free'], ['', '@grid']]],
-];
+/** The words on the eight pads of the hero, "Band with a plan" (~ = a quieter line). */
+export const HERO_FACES: string[][] = [['Load-in', '4:30'], ['Songs', '18'], ['Lineup', '5 of 5'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Quote', '$5,200'], ['Deposit', 'Paid'], ['Keys', 'Dre W.'], ['MAY', '15']];
 
 /* one wedding, six questions: [when, who asks, the question, the answer] (the phone screens: look3d/app-ui.ts).
  * Every one is asked by a player in the band's own group chat, never by the client: the role says so (BetaBloom review 12-17). */
@@ -33,7 +21,7 @@ export const SIX: [string, string, string, string][] = [
   ['Sunday', 'Nico', 'Has everyone been paid?', 'Everyone. Each player sees only their own fee.'],
 ];
 
-/** Who plays what in Velvet Static (the same five as the band page and the sub pads). */
+/** Who plays what in Velvet Static (the same five on every page). */
 export const ROLE: Record<string, string> = { Nico: 'Drums', Sara: 'Vocals', Lena: 'Keys', Tom: 'Guitar', Leo: 'Bass' };
 
 /* the tools as pads: [tool page, the pad's name, icon], in the order of a band's week */
@@ -62,26 +50,6 @@ export const patchRows = (E: number[]): [string, string][] => [
   ['The band’s phones', `${E[0] ? 'Load-in 4:30, ' : ''}${E[2] ? '19 songs' : '18 songs'}`],
   ['The gig’s setlist', E[2] ? '19, with “My Girl”' : '18'],
 ];
-
-/* a page for the band */
-export const PAGE_FEEDS = ['Your repertoire', 'Your calendar', 'Your lineup', 'Your chat'];
-export const PAGE_SONGS = ['September', 'Superstition', 'Valerie', 'My Girl', 'Sir Duke'];
-export const PAGE_MSG = 'Hi! We’re getting married on May 29. Can you play “Valerie” for our first dance?';
-
-/* a sub: [tab, the sentence (lime words at odd places), pins: [name, line, x, y on the floor of pads]] */
-export type Ask = [string, string[], [string, string, number, number][]];
-export const ASK: Ask[] = [
-  ['Find a player', ['We need a ', 'bass player', ' on ', 'Sat, May 15', ' near ', 'Jersey City'], [['Kim R.', 'Bass, 3 miles', -3, -1], ['Andre P.', 'Bass, 6 miles', 3, -3], ['Lou V.', 'Bass, 9 miles', 7, -1]]],
-  ['Find a gig', ['I play ', 'sax', ' near ', 'Queens', ' and I’m looking for ', 'a gig'], [['The Night Shift', 'May 22, Astoria', -5, -2], ['Gold Street Social', 'June 5, Brooklyn', 5, -1]]],
-  ['Find a band', ['We’re planning ', 'a wedding', ' in ', 'Nyack', ' on ', 'Sat, May 15'], [['Velvet Static', 'Soul and Motown', -5, -1], ['Gold Street Social', 'Soul and funk', 1, -3], ['The Night Shift', 'Soul and jazz', 7, -2]]],
-];
-
-/* an agency (design preview): ten Saturdays, eight bands; f free, b busy, h on hold */
-export const SAT = ['Apr 24', 'May 1', 'May 8', 'May 15', 'May 22', 'May 29', 'Jun 5', 'Jun 12', 'Jun 19', 'Jun 26'];
-export const BANDS = ['Velvet Static', 'Gold Street Social', 'The Night Shift', 'The Late Trains', 'Uptown Parade', 'Harbor Trio', 'Second Avenue', 'The Paper Kings'];
-export const ST = ['bfffbfbbff', 'fbfhfbfbfb', 'bfbhfbhfbf', 'fbfbbfbfhb', 'bhffbbfbff', 'ffbfhfbfbf', 'fbhbfbffbh', 'bfbffhbfbf'];
-export const AGENCY_DAY = 3;
-export const freeOn = (d: number) => `${ST.filter((s) => s[d] === 'f').length} bands free on Sat, ${SAT[d]}`;
 
 /* pricing: [name, card class, monthly, yearly, unit, what it gives]; the amounts come from content/pricing.ts */
 export const PLANS_HOME: [string, string, string, string, string, string][] = [

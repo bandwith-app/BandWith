@@ -62,7 +62,7 @@ describe('the header', () => {
   it('the app, what is coming, pricing, the Academy, then Log in; Start free beside it', () => {
     const n = nav('index.html');
     expect([...n.querySelectorAll('#menu > a')].map((a) => [text(a), a.getAttribute('href')])).toEqual([
-      ['The app', '/app/'], ['Community Next', '/community/'], ['Agencies Coming', '/agencies/'], ['Pricing', '/pricing/'],
+      ['The app', '/app/'], ['Pricing', '/pricing/'],
       ['Academy', 'https://app.bandwith.fun/academy/en/'], ['Log in', 'https://app.bandwith.fun/?bw_screen=sign-in'],
       // seen only where Start free opens a store (html[data-store])
       ['Use it in your browser', 'https://app.bandwith.fun/?start=signup&src=site-menu'],

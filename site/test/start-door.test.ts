@@ -112,11 +112,11 @@ describe('the buttons', () => {
     expect([document.body.innerHTML, root.dataset.store]).toEqual([before, undefined]);
   });
 
-  it('a button that turns into something else (the home’s sentence) and back', async () => {
+  it('a button given another address, and its own back', async () => {
     await initStartDoor({ ua: ANDROID, touch: 5 });
     const a = cta('site-hero');
-    setStart(a, '#page');
-    expect([a.getAttribute('href'), a.dataset.spot]).toEqual(['#page', undefined]);
+    setStart(a, '/pricing/');
+    expect([a.getAttribute('href'), a.dataset.spot]).toEqual(['/pricing/', undefined]);
     setStart(a, signupUrl('site-hero'));
     expect(a.href).toBe(play('site-hero'));
   });

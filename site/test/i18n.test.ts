@@ -19,7 +19,7 @@ import { SAME } from '../src/i18n/same';
 import { basePath, langOfPath, localizeHref, pathIn } from '../src/i18n/langs';
 import { languageFor, suggestion, placeName } from '../src/i18n/suggest';
 import { SLOTS, OTHERS } from '../src/ui/demos/rehearsals-polls';
-import { WORDS } from '../src/content/homeData';
+import { HERO_FACES } from '../src/content/homeData';
 
 const FILES = Object.values(PAGES);
 
@@ -143,13 +143,13 @@ describe('the kit pads on the home', () => {
   }
 });
 
-// 12-11: the same for the words on the hero pads of the home (content/homeData.ts WORDS) and of
+// 12-11: the same for the words on the hero pads of the home (content/homeData.ts HERO_FACES) and of
 // every feature page (look3d/features.ts): "Nearby", "3 free", "All of it", "Own part" stayed English.
 describe('the hero pads', () => {
   const lit = (src: string) => [...src.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1].replace(/\\'/g, "'").replace(/^~/, '')).filter((x) => x && x[0] !== '@');
-  const home = WORDS.flatMap((w) => w[5].flat()).map((x) => x.replace(/^~/, '')).filter((x) => x && x[0] !== '@');
+  const home = HERO_FACES.flat().map((x) => x.replace(/^~/, '')).filter((x) => x && x[0] !== '@');
   const feat = readFileSync(path.resolve(__dirname, '../src/look3d/features.ts'), 'utf8').split('\n').filter((l) => /^\s+['\w-]+: \[\[/.test(l)).flatMap((l) => lit(l.slice(l.indexOf('[['))));
-  test('the faces are read', () => { expect(home).toContain('Nearby'); expect(feat).toContain('All of it'); });
+  test('the faces are read', () => { expect(home).toContain('Load-in'); expect(feat).toContain('All of it'); });
   // "Free" is a plan's name too, and stays English wherever it is one: on a pad it is a word, with one of its own.
   test('"Free" on a pad is a short word of the language, not the plan’s name', () => {
     const src = readFileSync(path.resolve(__dirname, '../src/look3d/faces.ts'), 'utf8');

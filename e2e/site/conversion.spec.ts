@@ -120,16 +120,15 @@ test.describe('home hero: one main door, the one that fits the device', () => {
         await expect(quiet).toHaveAttribute('href', SIGNUP('site-hero'));
         expect((await quiet.boundingBox())!.height).toBeGreaterThanOrEqual(44);
       } else await expect(quiet).toBeHidden();
-      // The sound of the pads, beside the button and quieter than it; the words that finish the sentence under them.
+      // The sound of the pads, beside the button and quieter than it; nothing else to press in the hero.
       const snd = hero.locator('#snd');
       await expect(snd).toBeVisible();
       await expect(snd.locator('span')).toHaveText('Play the pads');
-      await expect(hero.locator('#pick button')).toHaveText(['a plan', 'a page', 'a sub', 'an agency']);
-      const [b, s, k] = await rects(page, ['#cta', '#snd', '#pick']);
+      await expect(hero.locator('button')).toHaveCount(1);
+      const [b, s] = await rects(page, ['#cta', '#snd']);
       expect(Math.abs(s.y - b.y), 'the pads beside the button').toBeLessThan(2);
       expect(s.x).toBeGreaterThanOrEqual(b.x + b.width);
       expect(b.width).toBeGreaterThan(s.width);
-      expect(k.y).toBeGreaterThanOrEqual(b.y + b.height);
       for (const r of [b, s]) expect(r.height).toBeGreaterThanOrEqual(44);
       // The button on the first screen.
       expect(b.y + b.height).toBeLessThanOrEqual(page.viewportSize()!.height);
@@ -153,7 +152,7 @@ test.describe('home hero: one main door, the one that fits the device', () => {
       await expect(main).toHaveAttribute('href', SIGNUP('site-hero'));
       await expect(hero.locator('#snd span')).toHaveText(w.pads);
       // Longer words still fit the phone: nothing cut, nothing wider than the screen.
-      const sels = ['#cta', '#snd', '#pick', '#say'];
+      const sels = ['#cta', '#snd', '#say'];
       (await rects(page, sels)).forEach((r, i) => {
         expect(r.x, sels[i]).toBeGreaterThanOrEqual(0);
         expect(r.x + r.width, sels[i]).toBeLessThanOrEqual(PHONE.width);
@@ -735,7 +734,6 @@ test.describe('controls take a tap on 44 × 44px', () => {
       await size(page, '#burger');
       await size(page, '#cta');
       await size(page, '#snd');
-      await size(page, '#pick button');
       await size(page, '.ft [data-lang-switch] a');
       await size(page, '.ft [data-consent-open]');
       // The cookie card's buttons (it asks past the first screen on a phone).

@@ -13,7 +13,6 @@ import { pricingPage } from './pricingRender';
 import { deviceOf, doorOrder, isPhone } from '../core/device';
 import { INAPP_CLOSED_KEY, chromeIntentUrl, inAppBrowser } from '../core/inApp';
 import * as H from './home';
-import { ASK } from './homeData';
 import { homeAcademy, ACADEMY_COUNT } from './homeAcademy';
 import { featurePage, appActs } from './featurePage';
 import { communityMain } from './community';
@@ -239,20 +238,11 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'made-by': () => madeBy(),
   'inapp-bar': inAppBar,
   // Home (content/home.ts): every word in the page, the scripts only animate it.
-  'home-pick': H.heroPick,
   'home-six': H.sixThread,
   'home-when': H.sixWhen,
   'home-pads': H.padsKit,
   'home-tools': () => JSON.stringify(H.TOOLS).replace(/</g, '\\u003c'),
   'home-patch': H.patchRig,
-  'home-feeds': H.pageFeeds,
-  'home-site': H.pageSite,
-  'home-sen': () => H.askSentence(ASK[0]),
-  'home-tabs': H.subTabs,
-  'home-pins': () => H.askPins(ASK[0]),
-  'home-rq': H.agencyQuestion,
-  'home-grid': () => H.agencyGrid(),
-  'home-grid-text': H.agencySummary,
   'home-plans': H.homePlans,
   'home-academy': homeAcademy,
   'foot-tools': H.footTools,

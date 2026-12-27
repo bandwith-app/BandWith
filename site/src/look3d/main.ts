@@ -1,14 +1,12 @@
 // @ts-nocheck
-// Home's motion: the 3D pads (stage.ts), the six questions, the patchbay, the page that builds itself, the map,
-// the roster, the prices. Every word is already in the page (content/home.ts): this animates it and answers the buttons.
+// Home's motion: the 3D pads (stage.ts), the six questions, the patchbay, the prices. Every word is already in the page (content/home.ts): this animates it and answers the buttons.
 import gsap from 'gsap'; import { ScrollTrigger } from 'gsap/ScrollTrigger'; import { SplitText } from 'gsap/SplitText'; import Lenis from 'lenis';
 import { createStage } from './stage'; import { SCREENS, COVER, ic } from './app-ui'; import { faces, forPhone } from './print'; import { faceTr } from './faces';
 import { more } from './home-more';
-import { t, th } from '../i18n/runtime';
+import { t } from '../i18n/runtime';
 import { ownScroll } from '../core/ownScroll';
-import { setStart } from '../core/startDoor';
 import { pause } from '../core/pause';
-import { WORDS, SRC_ON, patchRows, ASK, SAT, BANDS, ST, AGENCY_DAY, freeOn, PLANS_HOME, priceSpans, planUnit } from '../content/homeData';
+import { HERO_FACES, SRC_ON, patchRows, PLANS_HOME, priceSpans, planUnit } from '../content/homeData';
 // Starts in short pieces with a pause between them (core/pause.ts): one long task kept a slow phone from answering for seconds.
 export async function start(frame) {
 await pause();
@@ -22,15 +20,8 @@ let lenis = null; frame.onMenu(v => v ? lenis?.stop() : lenis?.start()); if (!st
 /* ---------- hero: the sentence and the pads ---------- */
 let stage = null; try { stage = await createStage($('#gl'), { faces, reduced: still, tr: faceTr }); } catch (e) { console.warn('3D off', e); $('#gl').remove(); }
 
-const word = $('#word'), pick = $('#pick'); word.setAttribute('data-i18n-skip', ''); /* written whole through t(), letter by letter */ let cur = 0, auto = null;
-const pb = $$('button', pick); $('#snd').hidden = false;
-const chars = t => [...t].map(c => `<span class="ch" data-i18n-skip>${c}</span>`).join(''); /* each letter of a word already in the language */
-function setWord(i, user) { const n = WORDS[i], old = $$('.ch', word); if (user) { clearInterval(auto); pick.classList.remove('auto'); } if (i === cur && word.firstChild?.className === 'ch') return; cur = i;
-  pb.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); stage && stage.words(n[5], still); setWord.sync && setWord.sync(i);
-  const inn = () => { word.innerHTML = chars(t(n[0])); word.setAttribute('aria-label', t(n[0])); if (!still) gsap.from($$('.ch', word), { yPercent: 112, stagger: .028, duration: .75 }); };
-  if (old.length && !still) gsap.to(old, { yPercent: -112, stagger: .016, duration: .3, ease: 'power3.in', onComplete: inn }); else inn();
-  const s = $('#say'), put = () => { $('b', s).textContent = t(n[1]); $('span', s).textContent = t(n[2]); $('#cta span').textContent = t(n[3]); setStart($('#cta'), n[4]); $('.hero .viaweb').classList.toggle('off', !n[4].includes('start=signup')); }; still ? put() : gsap.to(s, { opacity: 0, y: -8, duration: .25, ease: 'power2.in', onComplete() { put(); gsap.fromTo(s, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .6 }); } }); }
-pb.forEach((b, i) => { b.setAttribute('aria-pressed', i === 0); b.onclick = () => setWord(i, true); });
+const word = $('#word'); word.setAttribute('data-i18n-skip', ''); /* in the page's language already, split letter by letter */ $('#snd').hidden = false;
+const chars = t => [...t].map(c => `<span class="ch" data-i18n-skip>${c}</span>`).join('');
 
 /* ---------- sound: each pad plays, only when asked ---------- */
 let ac = null, on = false; const PAT = [[1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0], [0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], [.7, 0, 0, .7, 0, 0, .7, 0, 0, 0, 0, .7, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, .8, 0, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0, 0, 0, .7, 0, 0, 0, 0, .7, 0], [0, 0, 0, 0, 0, .6, 0, 0, 0, 0, 0, 0, 0, .6, 0, 0], [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]];
@@ -79,26 +70,6 @@ const rig = $('#rig'); let hlT = 0;
 function focus(i) { const ds = LINK.filter(l => l[0] === i).map(l => l[1]); sb.forEach((b, k) => b.classList.toggle('hl', k === i)); dl.forEach((l, d) => l.classList.toggle('hl', ds.includes(d))); $$('g', cab).forEach(g => g.classList.toggle('hl', g.dataset.k[0] === String(i))); rig.classList.add('focus'); clearTimeout(hlT); hlT = setTimeout(() => rig.classList.remove('focus'), 2800); }
 let touched = false; sb.forEach((b, i) => b.onclick = () => { touched = true; focus(i); flip(i); });
 
-/* ---------- the page that builds itself ---------- */
-$('.toast .ic').style.color = '#000';
-
-/* ---------- sub: the map of players ---------- */
-/* A name tag never sits on the words: on a narrow or short screen the pad it points at can be under the sentence, the tabs or the bottom line (Duo pass 12-11). */
-const pinHits = (s) => { const r = s.getBoundingClientRect(), pad = 6; const rg = document.createRange(); rg.selectNodeContents(sen); const boxes = [...rg.getClientRects(), ...[tabs, $('.sub .bt')].filter(Boolean).map(e => e.getBoundingClientRect())]; return boxes.some(a => a.width && r.left < a.right + pad && r.right > a.left - pad && r.top < a.bottom + pad && r.bottom > a.top - pad); };
-const tabs = $('#tabs'), sen = $('#sen'), pins = $('#pins');
-/* translated here, whole (th): the motion that follows adds inline styles the page's observer would not recognise */
-if (sen) sen.setAttribute('data-i18n-skip', ''); if (pins) pins.setAttribute('data-i18n-skip', ''); let ids = [], atab = -1;
-function ask(i) { if (i === atab) return; atab = i; $$('button', tabs).forEach((b, k) => b.setAttribute('aria-pressed', k === i)); const a = ASK[i]; if (i || sen.dataset.n) { sen.innerHTML = th(a[1].map((w, k) => k % 2 ? `<em><b>${w}</b></em>` : w).join('')); pins.innerHTML = a[2].map(p => `<span>${th(`${p[0]}<small>${p[1]}</small>`)}</span>`).join(''); } sen.dataset.n = '1';
-  if (stage) { const pt = stage.portrait; ids = stage.match(a[2].map((p, k) => pt ? (innerWidth > 600 ? [[-3, 2, -2][k], [-1, -3, -5][k]] : [[-3, 2, -2][k], [-3, -4, -6][k]]) : innerHeight < 520 ? [[2, 6, 4][k], [0, -2, -4][k]] : [p[2], p[3]])); } if (!still) { gsap.from($$('em b', sen), { yPercent: 115, stagger: .12, duration: .8 }); gsap.fromTo($$('span', pins), { opacity: 0, scale: .6 }, { opacity: 1, scale: 1, transformOrigin: '0 100%', stagger: .12, delay: .45, duration: .6, ease: 'back.out(1.800)' }); } else gsap.set($$('span', pins), { opacity: 1 }); }
-$$('button', tabs).forEach((b, i) => b.onclick = () => ask(i));
-
-/* ---------- agency: the roster ---------- */
-const ORD = [2, 3, 4, 5, 6, 0, 1, 7, 8, 9];
-const grid = $('#grid'), rq = $('#rq'); if (small()) grid.innerHTML = '<span></span>' + ORD.map((d, k) => `<button data-d="${d}" class="${k > 4 ? 'far' : ''}" aria-label="Sat, ${SAT[d]}">${SAT[d].split(' ')[0]}<small>${SAT[d].split(' ')[1]}</small></button>`).join('') + BANDS.map((b, r) => `<span class="n">${b}</span>` + ORD.map((d, k) => `<i data-d="${d}" data-r="${r}" class="${ST[r][d]}${k > 4 ? ' far' : ''}"></i>`).join('')).join('');
-/* wide screens keep the page's grid, the dates in order */
-let day = -1; const dayTo = d => { if (d === day) return; day = d; rq.textContent = t(freeOn(d)); $$('button', grid).forEach(b => b.setAttribute('aria-pressed', +b.dataset.d === d)); $$('i', grid).forEach(c => { const a = +c.dataset.d === d; c.style.transitionDelay = a ? c.dataset.r * 38 + 'ms' : '0ms'; c.classList.toggle('on', a); }); };
-grid.addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { scan && scan.kill(); dayTo(+b.dataset.d); } }); grid.addEventListener('pointerover', e => { const b = e.target.closest('[data-d]'); if (b && e.pointerType === 'mouse') { scan && scan.kill(); dayTo(+b.dataset.d); } }); let scan = null; dayTo(AGENCY_DAY);
-
 /* ---------- pricing ---------- */
 const PL = PLANS_HOME, plans = $('#plans'), price = a => priceSpans(t(a));
 $$('.plan .pr', plans).forEach(p => { p.setAttribute('aria-label', p.textContent); p.innerHTML = priceSpans(p.textContent); }); const unit = y => $$('.plan .u').forEach((u, i) => { u.textContent = t(planUnit(i, !!y)); });
@@ -114,7 +85,7 @@ let glue = null, keysT = [], cover = [], vhPx = innerHeight;
 // where the pads may go: never under the sentence, the bar or the buttons, at any width
 const ruler = document.createElement('b'); ruler.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-weight:inherit;pointer-events:none'; ruler.setAttribute('aria-hidden', 'true');
 const longest = (h, list) => { h.append(ruler); let w = 0; for (const t of list) { ruler.textContent = t; w = Math.max(w, ruler.offsetWidth); } ruler.textContent = ''; return w; };
-function heroBox() { const n = $('.nav'), h = $('.hero h1'), top = n.offsetTop + n.offsetHeight, g = n.offsetLeft, w = innerWidth; if (w < vhPx * .95) return [g + 2, top + 12, w - g - 2, h.offsetTop - 14]; return [h.offsetLeft + longest(h, [$('.l>b', h).textContent, ...pb.map(b => b.textContent)]) + w * .035, top + 18, w - g * .8, vhPx - 34]; }
+function heroBox() { const n = $('.nav'), h = $('.hero h1'), top = n.offsetTop + n.offsetHeight, g = n.offsetLeft, w = innerWidth; if (w < vhPx * .95) return [g + 2, top + 12, w - g - 2, h.offsetTop - 14]; return [h.offsetLeft + longest(h, $$('.l>b', h).map(b => b.textContent)) + w * .035, top + 18, w - g * .8, vhPx - 34]; }
 /* The pads at the end use only the free space: above the kicker on a tall screen, right of every line of text on a wide one (Duo pass 12-11). */
 function endBox() { const n = $('.nav'), h = $('.end h2'), sb = $('.end .st'), top = n.offsetTop + n.offsetHeight, g = n.offsetLeft, w = innerWidth, st = sb.offsetHeight, kids = [...sb.children].filter(e => e.offsetWidth && !e.hidden);
   if (w < vhPx * .95) { const b = Math.min(...kids.map(e => e.offsetTop)) - 18; return b - (top + 12) < 90 ? [g + 2, -vhPx * .6, w - g - 2, -vhPx * .2] : [g + 2, top + 12, w - g - 2, b]; } // no room above the words: the pads wait above the screen
@@ -123,16 +94,15 @@ await pause();
 const api = more({ gsap, ScrollTrigger, ic, still, small, $, $$, clamp, lenis: () => lenis, stage: () => stage, shift: () => onScroll.d || 0 });
 /* the veil over the year ends under the words, however short the screen (phones inside a browser bar, the Duo closed) */
 function veilTo() { const st = $('.date .st'), l = $('.date .lead'); if (st && l) st.style.setProperty('--dtb', l.offsetTop + l.offsetHeight + 22 + 'px'); }
-function measure() { veilTo(); if (!stage) return; stage.box = heroBox(); stage.endBox = endBox(); const top = e => { let y = 0; while (e) { y += e.offsetTop; e = e.offsetParent; } return y; }, v = vhPx, d = top($('#date')), s = top($('#six')), sH = $('#six').offsetHeight, u = top($('#sub')), uH = $('#sub').offsetHeight, e = top($('#end')), k = top($('#all')), kH = $('#all').offsetHeight;
-  keysT = still ? [[0, 0], [d - 1, 0], [d, 1], [s - 1, 1], [s, 3], [k - v - 1, 3], [k - v, 4], [u - v - 1, 4], [u - v, 5], [e - v, 5], [e - v + 1, 7]] : [[0, 0], [v * .12, 0], [d + v * .12, 1], [s - v * 1.15, 1], [s - 2, 2], [s + v * .35, 3], [s + sH, 3], [k - v, 3], [k - v * .22, 4], [u - v - 1, 4], [u - v, 5], [u + uH, 5], [e - v * 1.02, 5], [e - v, 6], [e + v * .28, 7]];
+function measure() { veilTo(); if (!stage) return; stage.box = heroBox(); stage.endBox = endBox(); const top = e => { let y = 0; while (e) { y += e.offsetTop; e = e.offsetParent; } return y; }, v = vhPx, d = top($('#date')), s = top($('#six')), sH = $('#six').offsetHeight, e = top($('#end')), k = top($('#all')), kH = $('#all').offsetHeight;
+  keysT = still ? [[0, 0], [d - 1, 0], [d, 1], [s - 1, 1], [s, 3], [k - v - 1, 3], [k - v, 4], [e - v, 4], [e - v + 1, 7]] : [[0, 0], [v * .12, 0], [d + v * .12, 1], [s - v * 1.15, 1], [s - 2, 2], [s + v * .35, 3], [s + sH, 3], [k - v, 3], [k - v * .22, 4], [e - v * 1.02, 4], [e - v, 6], [e + v * .28, 7]];
   const p = $('#phone'), b = p.getBoundingClientRect(), st = $('#six .st').getBoundingClientRect(); stage.rect = { x: b.left, y: b.top - st.top, w: b.width, h: b.height, r: b.width * .142 };
   const kb = $('#pbox').getBoundingClientRect(), ka = $('#all').getBoundingClientRect(); stage.kitBox = [kb.left, kb.top - ka.top, kb.right, kb.bottom - ka.top];
-  cover = [[top($('#new')) + 90, k - v], [top($('#patch')) + 90, u - v], [top($('#agency')) + 4, e - v]]; glue = [still ? [-1e9, -1e9, v] : [u, u + uH - v, v], [k, k + kH + v, v]]; }
+  cover = [[top($('#new')) + 90, k - v], [top($('#patch')) + 90, e - v]]; glue = [k, k + kH + v]; }
 const Tat = y => { for (let i = 1; i < keysT.length; i++) if (y < keysT[i][0]) { const [a, p] = keysT[i - 1], [b, q] = keysT[i]; return p + (q - p) * clamp((y - a) / (b - a || 1)); } return keysT[keysT.length - 1][1]; };
 function onScroll() { const y = scrollY; if (!stage || !keysT.length) return; const t = Tat(y); Math.abs(t - stage.T) > 1.2 ? stage.jump(t) : stage.T = t; stage.live = !cover.some(([a, b]) => y > a && y < b);
-  // the map of players belongs to its section: it arrives and leaves with it, so the names stay on their pads
   // the tools ride with their section the whole way: the pads stay inside their box while the page scrolls
-  if (glue) { let d = 0; const [[a, b, v], [ka, kb]] = glue; if (y > ka - v && y < kb) d = ka - y; else d = y > a - v && y < a ? a - y : y > b && y < b + v ? b - y : 0; if (d !== onScroll.d) { onScroll.d = d; stage.canvas.style.transform = d ? `translateY(${d}px)` : ''; } } }
+  if (glue) { const [a, b] = glue, d = y > a - vhPx && y < b ? a - y : 0; if (d !== onScroll.d) { onScroll.d = d; stage.canvas.style.transform = d ? `translateY(${d}px)` : ''; } } }
 
 async function scenes() {
   if (!still) {
@@ -152,22 +122,7 @@ async function scenes() {
   if (!still) { gsap.from('#patch', { borderRadius: '50vw 50vw 0 0', ease: 'none', scrollTrigger: { trigger: '#patch', start: 'top bottom', end: 'top 30%', scrub: true } }); gsap.from(sb.concat(dl), { y: small() ? 26 : 90, opacity: 0, stagger: .05, duration: 1, clearProps: 'transform,opacity', scrollTrigger: { trigger: '#rig', start: 'top 78%' }, onComplete() { gsap.delayedCall(.6, () => { cables(); gsap.to('#cab', { opacity: 1, duration: .4 }); }); } }); gsap.set('#cab', { opacity: 0 });
     ScrollTrigger.create({ trigger: '#rig', start: 'top 45%', once: true, onEnter: () => [1, 2].forEach((k, n) => gsap.delayedCall(1 + n * 3, () => { if (!touched) { focus(k); flip(k); } })) }); }
   await pause();
-  /* page */
-  const fd = $$('#feeds li'), roll = $('.roll'), mg = $('.msg'); const off = s => () => { const e = $(s), h = $('.win').offsetHeight; return -clamp(e.offsetTop + e.offsetHeight - h + 40, 0, 1e5); };
-  if (!still) { mg.setAttribute('data-i18n-skip', ''); mg.innerHTML = [...mg.textContent].map(c => `<span>${c}</span>`).join(''); /* typed letter by letter: the message is in the page's language already */ const tl = gsap.timeline({ defaults: { ease: 'power2.out' }, scrollTrigger: { trigger: '#page', start: 'top top', end: 'bottom bottom', scrub: .6, invalidateOnRefresh: true, onUpdate: s => { const p = s.progress; fd.forEach((f, i) => f.classList.toggle('on', p > .02 + i * .235)); } } });
-    tl.from('.bs li', { x: -220, opacity: 0, stagger: .12, duration: .5 }, .2).from('.bs .hit .ic', { scale: 0, transformOrigin: '50% 50%', duration: .3, ease: 'back.out(3)' }, 1.15)
-      .from('.free', { scale: .4, opacity: 0, duration: .45, transformOrigin: '0 50%', ease: 'back.out(1.600)' }, 1.4)
-      .to(roll, { y: off('.bm'), duration: .9, ease: 'power2.inOut' }, 2.05).from('.five span', { yPercent: 130, opacity: 0, stagger: .1, duration: .5, ease: 'back.out(1.300)' }, 2.45)
-      .to(roll, { y: off('.bw'), duration: .8, ease: 'power2.inOut' }, 3.3).from('.msg span', { opacity: 0, duration: .01, stagger: .010, ease: 'none' }, 3.75).fromTo('.toast', { autoAlpha: 0, y: 130, scale: .8 }, { autoAlpha: 1, y: 0, scale: 1, duration: .4, ease: 'back.out(1.500)' }, 4.75).to({}, { duration: .45 });
-    gsap.from('.win', { yPercent: 60, ease: 'none', scrollTrigger: { trigger: '#page', start: 'top 90%', end: 'top top', scrub: true } }); gsap.from('.bn .l>b', { yPercent: 105, stagger: .1, duration: 1.1, scrollTrigger: { trigger: '#page', start: 'top 35%' } });
-  } else { fd.forEach(f => f.classList.add('on')); gsap.set('.toast', { autoAlpha: 1 }); }
-  /* sub */
-  ScrollTrigger.create({ trigger: '#sub', start: 'top 70%', once: true, onEnter: () => ask(0) });
-  let subK = -1;
-  if (!still) ScrollTrigger.create({ trigger: '#sub', start: 'top top', end: 'bottom bottom', onUpdate(s) { const i = Math.min(2, Math.floor(s.progress * 3)); if (s.direction && i !== subK) { subK = i; ask(i); } } });
-  await pause();
-  /* agency */
-  if (!still) { gsap.from('#grid i', { scale: 0, duration: .6, ease: 'back.out(1.400)', stagger: { grid: 'auto', from: 'start', amount: .7 }, clearProps: 'transform', scrollTrigger: { trigger: '#ros', start: 'top 72%' } }); ScrollTrigger.create({ trigger: '#ros', start: 'top 50%', once: true, onEnter() { const o = small() ? [2, 3, 4, 5, 6, 3] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 3], v = { i: 0 }; scan = gsap.to(v, { i: o.length - 1, duration: 2.6, delay: .8, ease: 'power1.inOut', onUpdate: () => dayTo(o[Math.round(v.i)]) }); } });
+  if (!still) {
     gsap.from('.plan', { rotateX: -55, y: 160, opacity: 0, transformOrigin: '50% 100%', stagger: .12, duration: 1.2, scrollTrigger: { trigger: '#plans', start: 'top 82%' } });
     ScrollTrigger.create({ trigger: '.two', start: 'top 60%', once: true, onEnter: () => { [0, 2, 4, 7, 9, 11, 9, 7, 4].forEach((k, i) => gsap.delayedCall(.4 + i * .13, () => press(k))); sv.forEach((_, i) => gsap.delayedCall(1.6 + i * .07, () => pluck(i, 380))); } });
     gsap.from('.end .l>b', { yPercent: 105, stagger: .12, duration: 1.2, scrollTrigger: { trigger: '#end', start: 'top 40%' } }); gsap.from('.end .btn', { scale: .6, opacity: 0, duration: .8, ease: 'back.out(1.700)', scrollTrigger: { trigger: '#end', start: 'top 25%' } }); }
@@ -175,14 +130,14 @@ async function scenes() {
 
 /* ---------- start ---------- */
 async function run() {
-  await Promise.all(['400', '500', '700'].map(w => document.fonts.load(w + ' 40px neue-haas-grotesk-display', 'Ab'))).catch(() => { }); document.fonts.addEventListener?.('loadingdone', () => { if (!stage) return; stage.numbers(); WORDS[Math.max(0, cur)][5].forEach((d, i) => stage.print(i, d)); measure(); });
+  await Promise.all(['400', '500', '700'].map(w => document.fonts.load(w + ' 40px neue-haas-grotesk-display', 'Ab'))).catch(() => { }); document.fonts.addEventListener?.('loadingdone', () => { if (!stage) return; stage.numbers(); HERO_FACES.forEach((d, i) => stage.print(i, d)); measure(); });
   stage && stage.numbers(); const size = () => { if (small() && Math.abs(innerHeight - vhPx) < 130 && size.w === innerWidth) return; size.w = innerWidth; vhPx = innerHeight; root.style.setProperty('--vh', small() ? vhPx + 'px' : '100svh'); stage && stage.resize(innerWidth, small() ? $('#gl').clientHeight : innerHeight); cables(); measure(); };
-  size(); await pause(); splitHeads(); await pause(); await scenes(); api.scenes(); await pause(); ScrollTrigger.addEventListener('refresh', () => { measure(); cables(); onScroll(); }); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { size(); ScrollTrigger.refresh(); atab >= 0 && (atab = -1, ask(0)); }, 160); });
-  word.innerHTML = chars(word.textContent); if (stage) { stage.words(WORDS[0][5], true); stage.groove = PAT; let face = 0; const faceTo = n => { if (n === face) return; face = n; WORDS[n][5].forEach((d, i) => stage.print(i, d)); }; setWord.sync = i => { face = i; }; stage.onStep = T => { api.kitT && api.kitT(T); if (T > .04) { if (T > 3.3 && T < 4.7) { face = 9; } else if (T > .5) faceTo(0); else if (face && face === cur) stage.print(7, WORDS[0][5][7]), face = -1; } else if (face !== cur && T < .02) { face = cur; WORDS[cur][5].forEach((d, i) => stage.print(i, d)); }  if (T > 4.9 && T < 5.1) $$('span', pins).forEach((s, i) => { if (ids[i] === undefined) return; const [x, y] = stage.project(ids[i]), w = innerWidth; s.style.left = clamp(x - 14, 10, w - s.offsetWidth - 10) + 'px'; s.style.top = y - 62 + 'px'; s.style.visibility = pinHits(s) ? 'hidden' : ''; }); }; }
+  size(); await pause(); splitHeads(); await pause(); await scenes(); api.scenes(); await pause(); ScrollTrigger.addEventListener('refresh', () => { measure(); cables(); onScroll(); }); let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { size(); ScrollTrigger.refresh(); }, 160); });
+  word.innerHTML = chars(word.textContent); if (stage) { stage.words(HERO_FACES, true); stage.groove = PAT;
+    // over "Tap a pad" the pads show the tools (home-more.ts): away from it, the hero's words again
+    let tools = false; stage.onStep = T => { api.kitT && api.kitT(T); if (T > 3.3 && T < 4.7) tools = true; else if (tools && (T > .5 || T < .02)) { tools = false; HERO_FACES.forEach((d, i) => stage.print(i, d)); } }; }
   let seen = false; gsap.ticker.add((t) => { stage && stage.frame(performance.now()); if (sv.some(s => s.a > .15)) { strs(t); seen = true; } else if (seen) { strs(0); seen = false; } });
   await pause(); addEventListener('scroll', onScroll, { passive: true }); ScrollTrigger.refresh(); onScroll();
-  // 12-17 (BetaBloom review): no auto-rotation. The hero stays on "a plan", what works today; "a page", "a sub" and
-  // "an agency" (coming soon) show only when a visitor taps them.
   window.__bw = { stage, lenis, ScrollTrigger };
 }
 await run();

@@ -19,7 +19,6 @@ import { CHANNELS } from '../src/content/features';
 import { DEFINITION } from '../src/content/answers';
 import { operatingSystems } from '../src/content/store';
 import { PLAY_URL, APP_URL, ACADEMY_HOME, shot } from '../src/content/site';
-import { CHAPTERS, FILM_END, FILM_YT } from '../src/content/homeData';
 import { FIGURES } from '../src/content/pricing';
 import { APPS } from '../src/content/guides/compareData';
 

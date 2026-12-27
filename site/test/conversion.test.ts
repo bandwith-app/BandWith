@@ -31,10 +31,9 @@ describe('home hero', () => {
   const doc = page('index.html');
   const hero = doc.querySelector('.hero')!;
 
-  it('keeps its headline: "Band with a plan" (the word changes with the buttons under it)', () => {
+  it('keeps its headline: "Band with a plan"', () => {
     expect(text(hero.querySelector('h1'))).toBe('Band with a plan');
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
-    expect([...hero.querySelectorAll('#pick button')].map(text)).toEqual(['a plan', 'a page', 'a sub', 'an agency']);
   });
 
   it('says what it is, for whom, and that it is free', () => {
@@ -150,10 +149,10 @@ describe('"What is BandWith?" comes right after the prices', () => {
     const what = doc.querySelector('#pricing')!.nextElementSibling!;
     expect(what.id).toBe('what');
     expect(what.querySelector('h2')!.innerHTML).toBe('What is<br>BandWith?');
-    // 12-17 (BetaBloom review): what is not open yet (a page, a sub, an agency) comes after what works today and its answers.
-    expect(what.nextElementSibling!.id).toBe('page');
-    expect([...doc.querySelectorAll('main > section')].map((s) => s.id).filter((id) => ['patch', 'pricing', 'what', 'page', 'sub', 'agency', 'guide'].includes(id)))
-      .toEqual(['patch', 'pricing', 'what', 'page', 'sub', 'agency', 'guide']);
+    // 12-26: only what works today is on the home. What is not open yet is one line in the footer (previews.test.ts).
+    expect(what.nextElementSibling!.id).toBe('guide');
+    expect([...doc.querySelectorAll('main > section')].map((s) => s.id).filter((id) => ['patch', 'pricing', 'what', 'guide'].includes(id)))
+      .toEqual(['patch', 'pricing', 'what', 'guide']);
     expect([...what.querySelectorAll('summary')].slice(0, 2).map(text)).toEqual(['Who is BandWith for?', 'Is BandWith free?']);
   });
 

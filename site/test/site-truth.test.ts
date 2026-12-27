@@ -162,7 +162,7 @@ describe('findings 2, 3, 4: Home says Your turn, payouts go Mark as sent, Sent, 
 describe('finding 5: the band page is coming, not here', () => {
   it('no button or line says the page can be made today', () => {
     expect(home).not.toMatch(/Make your page|Your page, May 15|Songs on your page|and your page find out/);
-    expect(home).toMatch(/Soon: your band’s own page/);
+    expect(home).not.toMatch(/your band’s own page|Your page/); // 12-26: off the home until it exists (previews.test.ts)
   });
 });
 

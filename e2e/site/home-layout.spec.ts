@@ -122,16 +122,8 @@ test.describe('home: the pads never sit on the words', () => {
       await page.evaluate(() => document.fonts.ready);
       await settle(page);
 
-      // Hero: each word of "Band with …" in turn; the boxes of all four count (the pads don't move with the word).
-      const picks = page.locator('#pick button');
-      await expect(picks).toHaveCount(4);
-      const hero: Rect[] = [];
-      for (let k = 0; k < 4; k++) {
-        await picks.nth(k).click();
-        await expect(picks.nth(k)).toHaveAttribute('aria-pressed', 'true');
-        await page.evaluate(() => window.scrollTo(0, 0));
-        hero.push(...await boxes(page, ['.hero h1 .l b', '.hero .say p b', '.hero .say p span'], ['.hero .cta .btn:not(.cta-full)', '#snd', '#pick button']));
-      }
+      // Hero: the pads stay clear of the title, the words and the buttons.
+      const hero = await boxes(page, ['.hero h1 .l b', '.hero .say p b', '.hero .say p span'], ['.hero .cta .btn:not(.cta-full)', '#snd']);
       const top = await padPixelsIn(page, hero);
       expect(top.lit, 'the pads are on the first screen').toBeGreaterThan(500);
       clear(top.hits, 'hero');
