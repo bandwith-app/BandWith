@@ -587,7 +587,7 @@ const music: AreaText = {
           title: "Zeichen für die Band",
           items: [
             "Tippe in **Text & Akkorde** auf ein Wort oder den Namen eines Teils, dann auf **Zeichen**.",
-            "Wähle **Stopp**, **Halten**, **Steigern** oder **Leise** oder schreib eigene Worte, zum Beispiel „nur Schlagzeug“.",
+            "Wähle auf einem Wort **Stopp**, **Halten**, **Steigern** oder **Leise**; auf einem Teil **Ohne Drums**, **Nur Bass**, **Steigern** oder **Leise**. Oder schreib eigene Worte, zum Beispiel „nur Schlagzeug“.",
             "Ein Song mit Chart hat seine Zeichen auf den Takten: Tippe auf einen Takt, dann auf **Zeichen**. Kommt ein Teil wieder, wähle, ob das Zeichen jedes Mal gilt oder nur beim 1., beim 2. Mal und so weiter.",
             "Die Band liest sie über dem Text, im Chart und auf den Akkordfeldern, nicht auf Noten. Jeder kann sie in **Meine Ansicht** mit **Zeichen der Band** ausschalten.",
           ],
@@ -596,7 +596,7 @@ const music: AreaText = {
           type: "steps",
           title: "Griffe für Gitarre",
           items: [
-            "Tippe auf dem Handy auf einen Akkord unter **Text & Akkorde** oder auf seinen Takt im **Chart** und dann auf **Griff zeichnen**. Auf einem größeren Bildschirm, etwa einem Tablet, tippe auf **Griffe**. Es gibt eine Karte für jeden Akkord des Songs. Die Pfeile gehen durch die Griffe, die die App kennt; mit **Zeichnen** zeichnest du einen eigenen.",
+            "Tippe über dem Text auf **Griffe**. Auf dem Handy kannst du auch auf einen Akkord unter **Text & Akkorde** oder auf seinen Takt im **Chart** tippen und dann auf **Griff zeichnen**. Es gibt eine Karte für jeden Akkord des Songs. Die Pfeile gehen durch die Griffe, die die App kennt; mit **Zeichnen** zeichnest du einen eigenen.",
             "Schalte **Im Song zeigen** ein, und die ganze Band sieht sie bei den Akkorden. Ist es aus, kann trotzdem jeder auf einen Akkord tippen, über dem Text oder im Chart, um den Griff zu sehen.",
             "**Zeichnen** steht auf jeder Karte: Tippe dorthin, wo die Finger liegen, und über eine Saite für leer oder nicht gespielt. **Ab Bund** geht den Hals hinauf. **Diesen nehmen** behält deinen Griff.",
           ],
@@ -627,7 +627,7 @@ const music: AreaText = {
             "Der Editor sagt, wenn die Akkorde in einer anderen Tonart klingen als der Song, mit einem Button zum Transponieren, und welche Akkorde über dem Text stehen, aber nicht im Chart.",
           ],
         },
-        { type: "p", text: "Auf einem Tablet oder Computer zeigt **Vorschau** beim Schreiben, wie sich der Song liest, neben dem Editor oder an seiner Stelle. Tippe auf **Speichern**, wenn du fertig bist: Die Band bekommt eine Push-Nachricht, dass sich die Akkorde geändert haben. Der Pfeil oben macht den letzten Schritt rückgängig." },
+        { type: "p", text: "**Vorschau** zeigt beim Schreiben, wie sich der Song liest: anstelle des Editors oder, auf einem breiten Bildschirm, daneben. Tippe auf **Speichern**, wenn du fertig bist: Die Band bekommt eine Push-Nachricht, dass sich die Akkorde geändert haben. Der Pfeil oben macht den letzten Schritt rückgängig." },
         {
           type: "roles",
           rows: [
@@ -656,10 +656,10 @@ const music: AreaText = {
           head: ["Stimme", "Wie sie aussieht"],
           rows: [
             ["**Hauptstimme**", "Normaler Text. Zeilen ohne Stimme sind die Hauptstimme."],
-            ["**Zweite Stimme**", "Eine farbige Linie unter den Wörtern."],
-            ["**Chor**", "Kursiv und blasser, mit einem farbigen Balken links."],
-            ["**Alle**", "Fett: Alle singen."],
-            ["**Gesprochen**", "Kleine Großbuchstaben, in Grau."],
+            ["**Zweite Stimme**", "Eine durchgezogene farbige Linie unter den Wörtern."],
+            ["**Chor**", "Eine gestrichelte farbige Linie unter den Wörtern."],
+            ["**Alle**", "Fett, mit einer farbigen Linie: Alle singen."],
+            ["**Gesprochen**", "Eine gepunktete farbige Linie unter den Wörtern."],
           ],
         },
         {
@@ -683,7 +683,7 @@ const music: AreaText = {
             "Deine Notizen und die Probennotizen bleiben bei ihrer Zeile, wenn Stimmen hinzukommen.",
           ],
         },
-        { type: "shot", id: "voice-parts-stage", caption: "Ein Song mit Gesangsstimmen in Live: oben die Legende, Chorzeilen kursiv mit Balken, die zweite Stimme unterstrichen." },
+        { type: "shot", id: "voice-parts-stage", caption: "Ein Song mit Gesangsstimmen in Live: oben die Legende, die zweite Stimme auf einer durchgezogenen Linie, der Chor auf einer gestrichelten." },
       ],
     },
     {
@@ -710,7 +710,7 @@ const music: AreaText = {
           title: "Namen und Farben",
           items: [
             "**Stile benennen** gibt **Zweite Stimme**, **Chor**, **Alle** und **Gesprochen** für diesen Song die Namen, die du willst, zum Beispiel „Theo und Sam“. Alle sehen sie.",
-            "Auf einem Tablet oder Computer kannst du auch den ausgewählten Wörtern, einem Akkord oder allen Akkorden und jedem Stil eine Farbe geben.",
+            "Gib den ausgewählten Wörtern, einem Akkord oder allen Akkorden eine Farbe und unter **Stile benennen** jedem Stil.",
           ],
         },
         {
@@ -1658,7 +1658,7 @@ const music: AreaText = {
             "Die **Setlist** mit Nummern, Titeln, Tonart und Dauer. Der aktuelle Song ist hervorgehoben. Heute ausgelassene Songs sind durchgestrichen.",
             "**Zurück** und **Weiter** sind unten, dazwischen die Taste **Taktlicht** und, für den Admin, der leitet, **Play**.",
             "Um zum Song zurückzugehen, tippe auf den Tab, der nach deiner Song-Ansicht benannt ist (**Songtext**, **Text & Akkorde** oder **Akkordchart**), neben **Setlist**.",
-            "Wo Platz ist (ein Handy im Querformat, ein Tablet im Querformat, ein Dual-Screen-Gerät, aufgeklappt wie ein Buch), bleibt die Setlist stattdessen in einer Spalte neben dem Song. Tippe dort auf einen Song, um zu ihm zu gehen.",
+            "Auf einem mindestens 1000 px breiten Bildschirm im Querformat und auf einem Dual-Screen-Gerät, aufgeklappt wie ein Buch, bleibt die Setlist stattdessen in einer Spalte neben dem Song. Tippe dort auf einen Song, um zu ihm zu gehen. Ein Handy im Querformat hat nur den Streifen.",
           ],
         },
         {
@@ -1696,7 +1696,7 @@ const music: AreaText = {
             "**Timer pausieren** hält die Zeit an (eine Pause zählt nicht) und **Timer fortsetzen** macht weiter; der Song hat seine eigene **Pause**. **Beenden** fragt zuerst: **Weitermachen** oder **Jetzt beenden**.",
             "Am Ende sehen alle die **Probenübersicht**: die geprobte Zeit ohne Pausen und die gespielten Songs (jeder Song, der lief, während die Zeit lief, zählt einmal). Der Admin kann noch **Probe fortsetzen**.",
             "Die Session wird gespeichert: Live schließen oder die App neu starten behält sie, und die Seite der Probe zeigt sie unter **PROBENSESSION**. Eine wiederkehrende Probe hat eine Session pro Datum.",
-            "Ohne Internet läuft die Zeit des Admins weiter und wird gespeichert, sobald er wieder online ist. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, zeigt der Bodenbildschirm die Zeit und für den Admin **Timer pausieren** / **Timer fortsetzen** und **Probe beenden** (mit Rückfrage: **Probe beenden?**, **Weitermachen** oder **Jetzt beenden**). Mit dem Text auf dem Bildschirm nennt er den nächsten Song. Nach der Probe öffnet **Übersicht** die Zusammenfassung wieder, die immer über Live erscheint.",
+            "Ohne Internet läuft die Zeit des Admins weiter und wird gespeichert, sobald er wieder online ist. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, zeigt der Bodenbildschirm die Zeit und für den Admin **Timer pausieren** / **Timer fortsetzen** und **Probe beenden** (mit Rückfrage: **Probe beenden?**, **Weitermachen** oder **Jetzt beenden**). Eine Karte über den Buttons nennt den nächsten Song. Nach der Probe öffnet **Übersicht** die Zusammenfassung wieder, die immer über Live erscheint.",
           ],
         },
         {
@@ -1717,7 +1717,7 @@ const music: AreaText = {
           type: "list",
           title: "Zum Üben, und die nächste Probe",
           items: [
-            "Auf Start hat die Liste Du bist dran jeden Song mit offenen Notizen für dich oder die Band (**Zum Üben: …**), neueste Probe zuerst; sein Button öffnet die Seite des Songs. **Zum Üben** · **Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Geübt** tippst. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, stehen die Songs unter **Zu erledigen** auf dem Schreibtisch.",
+            "Auf Start hat die Liste Du bist dran jeden Song mit offenen Notizen für dich oder die Band (**Zum Üben: …**), neueste Probe zuerst; sein Button öffnet die Seite des Songs. **Zum Üben** · **Alle ansehen** unter der Liste öffnet die Seite **Zum Üben** (auch aus dem Repertoire und der Seite des Songs), wo du bei einer Notiz für dich **Geübt** tippst. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, stehen die Songs unter **Du bist dran** auf dem Schreibtisch.",
             "Tippe auf der Seite **Zum Üben** bei einem Song auf das durchgestrichene Auge (**Auf der Startseite ausblenden**). Er wartet unter **Ausgeblendet**; **Auf der Startseite zeigen** holt ihn zurück. Nur du siehst das, auf all deinen Geräten, und eine neue Notiz zum Song zeigt ihn wieder auf der Startseite.",
             "Die Seite des Songs zeigt **Aus den Proben** über dem Song, unter der Notiz der Band. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …** (dann steht dort **Gespeichert: …** und der Song zeigt den neuen Wert sofort), Mitglieder **Der Band vorschlagen**.",
             "Die Seite der nächsten Probe zeigt **VOM LETZTEN MAL**: offene Notizen aus früheren Proben zu ihren Songs. Admins tippen **OK**, wenn die Band es kann. In Live öffnet ein Abzeichen an jedem Song seine Notizen vom letzten Mal.",
@@ -2355,7 +2355,7 @@ const music: AreaText = {
           type: "list",
           title: "Was du siehst",
           items: [
-            "Eine Leiste oben zählt alles, was auf diesem Gerät wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen** (bei einer einzigen **Offline · wartet auf Empfang: 1 Änderung**). Wartet nichts, sagt sie, wann die App zuletzt aktualisiert wurde, zum Beispiel „Offline · aktualisiert 7:05 PM“, oder **Offline · letzter geladener Stand**, wenn sie es nicht weiß. Sie erscheint auch über Live.",
+            "Eine Leiste oben zählt alles, was auf diesem Gerät wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen** (bei einer einzigen **Offline · wartet auf Empfang: 1 Änderung**). Wartet nichts, sagt sie, wann die App zuletzt aktualisiert wurde, zum Beispiel „Offline · aktualisiert 7:05 PM“, oder **Offline · letzter geladener Stand**, wenn sie es nicht weiß. Während Live kommt und geht sie nicht, damit sich nichts bewegt, während du spielst: Über Live steht sie nur, wenn sie schon beim Öffnen da war. Fällt das Netz mitten im Gig aus, sagt Live es mit seinem eigenen Hinweis.",
             "Die Leiste zählt diese Änderungen zusammen mit Gigs und Proben, die ohne Empfang erstellt oder geändert wurden (siehe [[offline-mode]]). Chat-Nachrichten zählen nicht mit: Jede Nachricht zeigt in ihrem Chat **Warte auf Verbindung** oder **Nicht gesendet**.",
             "Ein Hinweis zählt nur den Teil aus Live und Proben, zum Beispiel **2 Änderungen warten auf Empfang**: Wartet auch eine Gig-Änderung, ist die Zahl der Leiste höher. In Live steht der Hinweis in der Setlist (tippe auf die Leiste), unter dem Titel; die Leiste selbst zeigt „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden. Auf der Seite des Gigs oder der Probe steht er unter der Setlist, in der Offline-Zeile.",
             "Zieht der Leader ohne Empfang einen Song, zeigt der Status **Auf diesem Gerät gespeichert** und dann **Gespeichert**, sobald es die Setlist der Band erreicht.",

@@ -575,7 +575,7 @@ const music: AreaText = {
           title: "Señales para la banda",
           items: [
             "En **Letra y acordes**, toca una palabra, o el nombre de una sección, y luego **Señales**.",
-            "Elige **Parar**, **Sostener**, **Crecer** o **Suave**, o escribe tus propias palabras, como «solo batería».",
+            "En una palabra, elige **Parar**, **Sostener**, **Crecer** o **Suave**; en una sección, **Sin batería**, **Solo bajo**, **Crecer** o **Suave**. O escribe tus propias palabras, como «solo batería».",
             "Una canción con cuadro lleva sus señales en los compases: toca un compás y luego **Señales**. Si una parte vuelve, elige si la señal vale siempre o solo la 1.ª, la 2.ª vez, etc.",
             "La banda las lee sobre la letra, en el cuadro y en las casillas de acordes, no en una partitura. Cada uno puede apagarlas en **Mis ajustes**, con **Marcas de la banda**.",
           ],
@@ -584,7 +584,7 @@ const music: AreaText = {
           type: "steps",
           title: "Posiciones de acordes para guitarra",
           items: [
-            "En un teléfono, toca un acorde en **Letra y acordes**, o su compás en **Cuadro**, y luego **Dibujar su posición**. En una pantalla más grande, como una tableta, toca **Posiciones**. Hay una tarjeta por cada acorde de la canción. Las flechas pasan por las posiciones que la app conoce; **Dibujar** crea la tuya.",
+            "Toca **Posiciones**, encima de la letra. En un teléfono también puedes tocar un acorde en **Letra y acordes**, o su compás en **Cuadro**, y luego **Dibujar su posición**. Hay una tarjeta por cada acorde de la canción. Las flechas pasan por las posiciones que la app conoce; **Dibujar** crea la tuya.",
             "Activa **Mostrarlas en la canción** y toda la banda las ve con los acordes. Si está apagado, cualquiera puede tocar un acorde, sobre la letra o en el cuadro, para ver su posición.",
             "**Dibujar** está en cada tarjeta: toca donde van los dedos, y encima de una cuerda para decir si va al aire o no se toca. **Desde el traste** sube por el mástil. **Usar esta** guarda tu posición.",
           ],
@@ -615,7 +615,7 @@ const music: AreaText = {
             "El editor avisa cuando los acordes suenan en otro tono que el de la canción, con un botón para transportarlos, y qué acordes están sobre la letra pero no en el cuadro.",
           ],
         },
-        { type: "p", text: "En una tableta o un ordenador, **Vista previa** muestra cómo se leerá la canción mientras escribes, junto al editor o en su lugar. Toca **Guardar** cuando termines: la banda recibe un aviso push de que los acordes han cambiado. La flecha de arriba deshace el último paso." },
+        { type: "p", text: "**Vista previa** muestra cómo se leerá la canción mientras escribes: en el lugar del editor, o a su lado en una pantalla ancha. Toca **Guardar** cuando termines: la banda recibe un aviso push de que los acordes han cambiado. La flecha de arriba deshace el último paso." },
         {
           type: "roles",
           rows: [
@@ -644,10 +644,10 @@ const music: AreaText = {
           head: ["Parte", "Cómo se ve"],
           rows: [
             ["**Voz principal**", "Texto normal. Las líneas sin parte son de la voz principal."],
-            ["**Segunda voz**", "Una línea de color debajo de las palabras."],
-            ["**Coros**", "En cursiva y más suave, con una barra de color a la izquierda."],
-            ["**Todos**", "En negrita: canta todo el mundo."],
-            ["**Hablado**", "En versalitas, en gris."],
+            ["**Segunda voz**", "Una línea de color continua debajo de las palabras."],
+            ["**Coros**", "Una línea de color discontinua debajo de las palabras."],
+            ["**Todos**", "En negrita, con una línea de color: canta todo el mundo."],
+            ["**Hablado**", "Una línea de color de puntos debajo de las palabras."],
           ],
         },
         {
@@ -671,7 +671,7 @@ const music: AreaText = {
             "Tus notas y las notas de ensayo se quedan en su línea cuando se añaden partes.",
           ],
         },
-        { type: "shot", id: "voice-parts-stage", caption: "Una canción con partes vocales en el Live: la leyenda arriba, las líneas de coros en cursiva con una barra y la segunda voz subrayada." },
+        { type: "shot", id: "voice-parts-stage", caption: "Una canción con partes vocales en el Live: la leyenda arriba, la segunda voz sobre una línea continua y los coros sobre una discontinua." },
       ],
     },
     {
@@ -698,7 +698,7 @@ const music: AreaText = {
           title: "Nombres y colores",
           items: [
             "**Poner nombre a los estilos** da a **Segunda voz**, **Coros**, **Todo** y **Hablado** los nombres que quieras para esta canción, por ejemplo «Theo y Sam». Los ven todos.",
-            "En una tableta o un ordenador también puedes dar color a las palabras que selecciones, a un acorde o a todos, y a cada estilo.",
+            "Da un color a las palabras que selecciones, a un acorde o a todos y, en **Poner nombre a los estilos**, a cada estilo.",
           ],
         },
         {
@@ -1597,7 +1597,7 @@ const music: AreaText = {
             "El **Setlist** con números, títulos, tonalidad y duración. La canción actual está resaltada. Las canciones saltadas esta noche aparecen tachadas.",
             "**Anterior** y **Siguiente** están abajo, con el botón **Luz del pulso** entre los dos y, para el admin que dirige, **Play**.",
             "Para volver a la canción, toca la pestaña con el nombre de tu vista de canción (**Letra**, **Letra y acordes** o **Cuadro de acordes**), junto a **Setlist**.",
-            "Donde hay sitio (un móvil en horizontal, una tablet en horizontal, un dispositivo de doble pantalla abierto como un libro), la setlist se queda en una columna junto a la canción. Toca ahí una canción para ir a ella.",
+            "En una pantalla en horizontal de al menos 1000 px de ancho, y en un dispositivo de doble pantalla abierto como un libro, la setlist se queda en una columna junto a la canción. Toca ahí una canción para ir a ella. Un móvil en horizontal solo tiene la franja.",
           ],
         },
         {
@@ -1635,7 +1635,7 @@ const music: AreaText = {
             "**Pausar temporizador** detiene el reloj (un descanso no cuenta) y **Reanudar temporizador** sigue; la canción tiene su propia **Pausa**. **Terminar** pregunta antes: **Seguir** o **Terminar ahora**.",
             "Al final todos ven el **Resumen del ensayo**: el tiempo ensayado sin descansos y las canciones tocadas (cada canción en pantalla mientras corría el reloj cuenta una vez). El admin aún puede **Reanudar el ensayo**.",
             "La sesión se guarda: cerrar el Live o reiniciar la app la mantiene, y la página del ensayo la muestra en **SESIÓN DE ENSAYO**. Un ensayo recurrente tiene una sesión por fecha.",
-            "Sin internet el reloj del admin sigue y se guarda al volver a estar en línea. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo muestra el reloj y, para el admin, **Pausar temporizador** / **Reanudar temporizador** y **Terminar el ensayo** (pregunta: **¿Terminar el ensayo?**, **Seguir** o **Terminar ahora**). Con la letra en la pantalla, dice la siguiente canción. Terminado el ensayo, **Resumen** vuelve a abrir el resumen, que siempre aparece sobre Live.",
+            "Sin internet el reloj del admin sigue y se guarda al volver a estar en línea. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo muestra el reloj y, para el admin, **Pausar temporizador** / **Reanudar temporizador** y **Terminar el ensayo** (pregunta: **¿Terminar el ensayo?**, **Seguir** o **Terminar ahora**). Una tarjeta encima de los botones dice la siguiente canción. Terminado el ensayo, **Resumen** vuelve a abrir el resumen, que siempre aparece sobre Live.",
           ],
         },
         {
@@ -1656,7 +1656,7 @@ const music: AreaText = {
           type: "list",
           title: "Para practicar, y el próximo ensayo",
           items: [
-            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar: …**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Pendientes** del escritorio.",
+            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar: …**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Te toca**, en el escritorio.",
             "En la página **Para practicar**, toca el ojo tachado de una canción para **Ocultar de Inicio**. La encuentras en **Oculto**; **Mostrar en Inicio** la devuelve. Solo lo ves tú, en todos tus dispositivos, y una nota nueva en la canción la vuelve a mostrar en Inicio.",
             "La página de la canción muestra **De los ensayos** encima de la canción, debajo de la nota de la banda. Una nota de **Tempo** o **Tono** que indica el valor (por ejemplo “Tempo: 96” o “Tono: Bb”) tiene un botón: los admins **Poner en la canción: …** (dice **Guardada: …** y la canción muestra el nuevo valor al momento), los miembros **Sugerir a la banda**.",
             "La página del próximo ensayo muestra **DE LA ÚLTIMA VEZ**: las notas abiertas de ensayos anteriores sobre sus canciones. Los admins tocan **OK** cuando la banda ya lo tiene. En el Live una insignia en cada canción abre sus notas de la última vez.",
@@ -2309,7 +2309,7 @@ const music: AreaText = {
           type: "list",
           title: "Qué ves",
           items: [
-            "Una barra arriba cuenta todo lo que espera en este dispositivo, por ejemplo **Sin conexión · 2 cambios esperando señal** (con uno solo, **Sin conexión · 1 cambio esperando señal**). Si no hay nada pendiente, dice cuándo se actualizó la app por última vez, por ejemplo «Sin conexión · actualizado 19:05», o **Sin conexión · ves la copia guardada** cuando no puede saberlo. También aparece encima del Live.",
+            "Una barra arriba cuenta todo lo que espera en este dispositivo, por ejemplo **Sin conexión · 2 cambios esperando señal** (con uno solo, **Sin conexión · 1 cambio esperando señal**). Si no hay nada pendiente, dice cuándo se actualizó la app por última vez, por ejemplo «Sin conexión · actualizado 19:05», o **Sin conexión · ves la copia guardada** cuando no puede saberlo. Durante el Live ni aparece ni desaparece, así nada se mueve mientras tocas: está encima del Live solo si ya estaba al abrirlo. Si se va la señal en pleno concierto, el Live lo dice con su propia etiqueta.",
             "La barra cuenta estos cambios junto con los conciertos y ensayos creados o editados sin señal (consulta [[offline-mode]]). Los mensajes de chat no entran en el número: cada mensaje dice **Esperando conexión** o **No enviado** en su chat.",
             "Una etiqueta cuenta solo la parte de escenario, en vivo y ensayos, por ejemplo **2 cambios esperando señal**: si también espera un cambio en un concierto, el número de la barra es mayor. En el Live la etiqueta está en la setlist (toca la franja), debajo del título; la propia franja dice «Sin conexión · contenido de …» con la hora en que las canciones se guardaron en el dispositivo. En la página del concierto o del ensayo está debajo de la setlist, en la fila de sin conexión.",
             "Cuando el líder arrastra una canción sin señal, el estado dice **Guardado en este dispositivo**, y luego **Guardado** cuando llega a la setlist de la banda.",
