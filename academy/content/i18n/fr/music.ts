@@ -58,7 +58,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Voit **Ajouter le morceau** en bas de la liste Morceaux et **Nouvelle setlist** en bas de la liste Setlists. **Options** (•••), en haut, contient **Importer une liste de morceaux**. Peut modifier, changer le statut et supprimer tous les morceaux." },
-            { role: "member", text: "Lit tous les morceaux et toutes les setlists. Le bouton en bas de la liste Morceaux est **Suggérer un morceau** ; il n’y a pas de bouton sur la liste Setlists." },
+            { role: "member", text: "Lit tous les morceaux et toutes les setlists. Le bouton en bas de la liste Morceaux est **Suggérer** ; il n’y a pas de bouton sur la liste Setlists." },
             { role: "deputy", text: "Un remplaçant n’est pas membre du groupe et n’a pas de Répertoire. Il ne voit que les concerts qu’on lui a demandé de jouer et, une fois engagé, leurs répétitions (voir [[deputy-gigs]])." },
           ],
         },
@@ -291,7 +291,7 @@ const music: AreaText = {
           title: "L’ouvrir et le remplir",
           items: [
             "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Il est aussi sous **Toi seulement** sur la page **Groupe**.",
-            "Touche **Ajouter le morceau** (**Ajouter à mes morceaux** quand la liste a déjà des morceaux) pour en écrire un nouveau : voir [[add-a-song]].",
+            "Touche **Ajouter le morceau** pour en écrire un nouveau : voir [[add-a-song]].",
             "Pour prendre des morceaux d’un groupe, touche **Importer d’un groupe** (ensuite, c’est dans **Options**). Choisis le groupe, coche les morceaux ou choisis une setlist entière, puis apporte-les. Un morceau que tu as déjà le dit et reste comme le tien.",
             "Depuis un morceau d’un groupe, touche **Options**, puis **Créer ma version**.",
           ],
@@ -1163,7 +1163,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, sur **Morceaux**, touche **Suggérer un morceau**.",
+            "Dans le Répertoire, sur **Morceaux**, touche **Suggérer**.",
             "Saisis le **Titre du morceau \\*** (le seul champ obligatoire) et l’**Artiste original**. Pour que le groupe puisse l’écouter, colle un lien dans **Lien (YouTube, Spotify ou un enregistrement)**.",
             "Touche **Suggérer**. La fiche se ferme et la page du morceau s’ouvre.",
           ],

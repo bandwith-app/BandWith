@@ -58,7 +58,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Vede **Aggiungi brano** in fondo all’elenco dei brani e **Nuova scaletta** in fondo a quello delle scalette. **Opzioni** (•••) in alto contiene **Importa lista brani**. Può modificare, cambiare stato ed eliminare ogni brano." },
-            { role: "member", text: "Legge tutti i brani e le scalette. Il pulsante in fondo all’elenco dei brani è **Suggerisci un brano**; nell’elenco delle scalette non c’è nessun pulsante." },
+            { role: "member", text: "Legge tutti i brani e le scalette. Il pulsante in fondo all’elenco dei brani è **Suggerisci**; nell’elenco delle scalette non c’è nessun pulsante." },
             { role: "deputy", text: "Un sostituto non è membro della band e non ha un Repertorio. I sostituti vedono solo i gig per cui sono stati chiamati e, una volta ingaggiati, le relative prove (vedi [[deputy-gigs]])." },
           ],
         },
@@ -291,7 +291,7 @@ const music: AreaText = {
           title: "Aprirlo e riempirlo",
           items: [
             "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. C’è anche sotto **Solo tu** nella pagina **Band**.",
-            "Tocca **Aggiungi brano** (**Aggiungi ai miei brani** quando la lista ha già dei brani) per scriverne uno nuovo: vedi [[add-a-song]].",
+            "Tocca **Aggiungi brano** per scriverne uno nuovo: vedi [[add-a-song]].",
             "Per prendere brani da una band, tocca **Porta da una band** (poi è in **Opzioni**). Scegli la band, spunta i brani o scegli una scaletta intera, poi portali. Un brano che hai già lo dice e resta com’è.",
             "Da un brano di una band, tocca **Opzioni**, poi **Crea la mia versione**.",
           ],
@@ -1163,7 +1163,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **Suggerisci un brano**.",
+            "Nel Repertorio, su **Brani**, tocca **Suggerisci**.",
             "Scrivi il **Titolo del brano \\*** (l’unico campo obbligatorio) e l’**Artista originale**. Per farlo ascoltare alla band, incolla un link in **Link (YouTube, Spotify o una registrazione)**.",
             "Tocca **Suggerisci**. Il foglio si chiude e si apre la pagina del brano.",
           ],

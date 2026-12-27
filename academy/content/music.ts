@@ -68,7 +68,7 @@ const music: AreaModule = {
           type: "roles",
           rows: [
             { role: "admin", text: "Sees **Add song** at the bottom of the Songs list and **New setlist** at the bottom of the Setlists list. **Options** (•••) at the top has **Import song list**. Can edit, change the status of and delete every song." },
-            { role: "member", text: "Reads every song and setlist. The button at the bottom of the Songs list is **Suggest a song**; there is no button on the Setlists list." },
+            { role: "member", text: "Reads every song and setlist. The button at the bottom of the Songs list is **Suggest**; there is no button on the Setlists list." },
             { role: "deputy", text: "A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play and, once booked, their rehearsals (see [[deputy-gigs]])." },
           ],
         },
@@ -301,7 +301,7 @@ const music: AreaModule = {
           title: "Open it and fill it",
           items: [
             "In the Repertoire, tap **My songs** beside the band's name at the top. It is also under **Only you** on the **Band** page.",
-            "Tap **Add song** (**Add to My songs** once the list has songs) to write a new one: see [[add-a-song]].",
+            "Tap **Add song** to write a new one: see [[add-a-song]].",
             "To take songs from a band, tap **Bring from a band** (later it is in **Options**). Pick the band, tick the songs or choose a whole setlist, then bring them in. A song you already have says so and stays as yours.",
             "From a band's song, tap **Options**, then **Make my version**.",
           ],
@@ -1168,7 +1168,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, on **Songs**, tap **Suggest a song**.",
+            "In the Repertoire, on **Songs**, tap **Suggest**.",
             "Type the **Song title \\*** (the only required field) and the **Original artist**. To let the band hear it, paste one link in **Link (YouTube, Spotify or a recording)**.",
             "Tap **Suggest**. The sheet closes and the song's page opens.",
           ],

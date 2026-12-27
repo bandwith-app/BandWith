@@ -53,7 +53,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Ve **Añadir canción** al pie de la lista de canciones y **Nueva setlist** al pie de la lista de setlists. **Opciones** (•••), arriba, tiene **Importar lista de canciones**. Puede editar, cambiar el estado y eliminar cualquier canción." },
-            { role: "member", text: "Lee todas las canciones y setlists. El botón al pie de la lista de canciones es **Sugerir una canción**; en la lista de setlists no hay botón." },
+            { role: "member", text: "Lee todas las canciones y setlists. El botón al pie de la lista de canciones es **Sugerir**; en la lista de setlists no hay botón." },
             { role: "deputy", text: "Un sustituto no es miembro de la banda y no tiene Repertorio. Los sustitutos solo ven los conciertos que se les ha pedido tocar y, una vez contratados, sus ensayos (consulta [[deputy-gigs]])." },
           ],
         },
@@ -286,7 +286,7 @@ const music: AreaText = {
           title: "Ábrelo y llénalo",
           items: [
             "En el repertorio, toca **Mis canciones** junto al nombre de la banda, arriba. También está en **Solo tú**, en la página **Banda**.",
-            "Toca **Añadir canción** (**Añadir a mis canciones** cuando la lista ya tiene canciones) para escribir una nueva: consulta [[add-a-song]].",
+            "Toca **Añadir canción** para escribir una nueva: consulta [[add-a-song]].",
             "Para traer canciones de una banda, toca **Traer de una banda** (después está en **Opciones**). Elige la banda, marca las canciones o elige una setlist entera y tráelas. Una canción que ya tienes lo dice y se queda como está.",
             "Desde una canción de una banda, toca **Opciones** y luego **Crear mi versión**.",
           ],
@@ -1135,7 +1135,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, en **Canciones**, toca **Sugerir una canción**.",
+            "En el Repertorio, en **Canciones**, toca **Sugerir**.",
             "Escribe el **Título de la canción \\*** (el único campo obligatorio) y el **Artista original**. Para que la banda la escuche, pega un enlace en **Enlace (YouTube, Spotify o una grabación)**.",
             "Toca **Sugerir**. La hoja se cierra y se abre la página de la canción.",
           ],

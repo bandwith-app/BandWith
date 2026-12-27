@@ -58,7 +58,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Vê **Adicionar música** no pé da lista de músicas e **Nova setlist** no pé da lista de setlists. **Opções** (•••), no alto, tem **Importar lista de músicas**. Pode editar, mudar o status e excluir todas as músicas." },
-            { role: "member", text: "Lê todas as músicas e setlists. O botão no pé da lista de músicas é **Sugerir uma música**; na lista de setlists não há botão." },
+            { role: "member", text: "Lê todas as músicas e setlists. O botão no pé da lista de músicas é **Sugerir**; na lista de setlists não há botão." },
             { role: "deputy", text: "Um substituto não é membro da banda e não tem Repertório. Os substitutos só veem os shows para os quais foram chamados e, depois de reservados, os ensaios deles (veja [[deputy-gigs]])." },
           ],
         },
@@ -291,7 +291,7 @@ const music: AreaText = {
           title: "Abrir e preencher",
           items: [
             "No repertório, toque em **Minhas músicas** ao lado do nome da banda, no alto. Também fica em **Só você**, na página **Banda**.",
-            "Toque em **Adicionar música** (**Adicionar às minhas músicas** quando a lista já tem músicas) para escrever uma nova: veja [[add-a-song]].",
+            "Toque em **Adicionar música** para escrever uma nova: veja [[add-a-song]].",
             "Para trazer músicas de uma banda, toque em **Trazer de uma banda** (depois fica em **Opções**). Escolha a banda, marque as músicas ou uma setlist inteiro e traga. Uma música que você já tem avisa e fica como está.",
             "Em uma música de uma banda, toque em **Opções** e depois em **Criar minha versão**.",
           ],
@@ -1163,7 +1163,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, em **Músicas**, toque em **Sugerir uma música**.",
+            "No Repertório, em **Músicas**, toque em **Sugerir**.",
             "Digite o **Título da música \\*** (o único campo obrigatório) e o **Artista original**. Para a banda ouvir, cole um link em **Link (YouTube, Spotify ou uma gravação)**.",
             "Toque em **Sugerir**. A janela fecha e a página da música abre.",
           ],

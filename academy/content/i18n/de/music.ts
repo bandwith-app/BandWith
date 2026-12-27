@@ -58,7 +58,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Sieht unten in der Songliste **Song hinzufügen** und unten in der Setlist-Liste **Neue Setlist**. **Optionen** (•••) oben enthält **Songliste importieren**. Kann jeden Song bearbeiten, seinen Status ändern und ihn löschen." },
-            { role: "member", text: "Liest jeden Song und jede Setlist. Der Button unten in der Songliste ist **Song vorschlagen**; in der Setlist-Liste gibt es keinen Button." },
+            { role: "member", text: "Liest jeden Song und jede Setlist. Der Button unten in der Songliste ist **Vorschlagen**; in der Setlist-Liste gibt es keinen Button." },
             { role: "deputy", text: "Eine Vertretung ist kein Bandmitglied und hat kein Repertoire. Vertretungen sehen nur die Gigs, für die sie angefragt wurden, und sobald sie gebucht sind, deren Proben (siehe [[deputy-gigs]])." },
           ],
         },
@@ -291,7 +291,7 @@ const music: AreaText = {
           title: "Öffnen und füllen",
           items: [
             "Tippe im Repertoire oben neben dem Bandnamen auf **Meine Songs**. Es steht auch unter **Nur du** auf der Seite **Band**.",
-            "Tippe auf **Song hinzufügen** (**Zu meinen Songs hinzufügen**, sobald die Liste Songs hat), um einen neuen zu schreiben: siehe [[add-a-song]].",
+            "Tippe auf **Song hinzufügen**, um einen neuen zu schreiben: siehe [[add-a-song]].",
             "Um Songs aus einer Band zu holen, tippe auf **Von einer Band übernehmen** (später in **Optionen**). Wähle die Band, hake die Songs an oder nimm eine ganze Setlist, dann hol sie. Ein Song, den du schon hast, sagt es und bleibt, wie er ist.",
             "Tippe bei einem Song einer Band auf **Optionen**, dann auf **Meine Version erstellen**.",
           ],
@@ -1163,7 +1163,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire bei **Songs** auf **Song vorschlagen**.",
+            "Tippe im Repertoire bei **Songs** auf **Vorschlagen**.",
             "Gib den **Songtitel \\*** (das einzige Pflichtfeld) und den **Originalinterpret** ein. Damit die Band ihn hören kann, füge einen Link in **Link (YouTube, Spotify oder eine Aufnahme)** ein.",
             "Tippe auf **Vorschlagen**. Das Fenster schließt sich und die Seite des Songs öffnet sich.",
           ],
