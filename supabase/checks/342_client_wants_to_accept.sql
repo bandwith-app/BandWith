@@ -35,6 +35,11 @@ SELECT 'a sub''s email and the notice of who left don''t name a first night take
          WHERE p.oid IN (to_regprocedure('public.bw_sub_email_gate(uuid,text,text,date,timestamptz,jsonb,jsonb)'), to_regprocedure('public.bw_sub_email_withdrawn(uuid)'), to_regprocedure('public.bw_trg_band_member_left_spots()'))
            AND strpos(p.prosrc, CASE WHEN p.proname = 'bw_trg_band_member_left_spots' THEN '(f.day IS NOT NULL OR f.first IS NULL)' ELSE 'public.bw_event_notice_day(' END) > 0)
 UNION ALL
+SELECT 'a deposit an admin said was less counts as that, for the balance and on the client''s page',
+       (SELECT count(*) = 2 FROM pg_proc p
+         WHERE p.oid IN (to_regprocedure('public.bw_quote_balance_publish_checked(uuid,jsonb,jsonb,jsonb)'), to_regprocedure('public.bw_quote_link_view(text)'))
+           AND strpos(p.prosrc, 'round(e.kept_amount, 2)') > 0)
+UNION ALL
 SELECT 'an invitation is accepted, declined and listed only by who is signed in; a song''s trigger is called by nobody',
        (SELECT count(*) = 4 AND NOT bool_or(has_function_privilege('anon', p.oid, 'EXECUTE'))
                AND bool_and(has_function_privilege('authenticated', p.oid, 'EXECUTE') = (p.proname <> 'bw_trg_song_updated_by'))
