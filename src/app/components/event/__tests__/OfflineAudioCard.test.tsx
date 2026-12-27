@@ -118,9 +118,14 @@ describe('Audio on this device (gig setlist)', () => {
     });
 
     it('auto: the Wi-Fi goes in the middle, the next song doesn’t start', async () => {
+      // Gone while the first song comes down, whatever the machine's speed.
+      vi.mocked(downloadAudio).mockImplementationOnce(async (ref) => {
+        net.mobile = true;
+        store.add(ref);
+        return { ok: true };
+      });
       render(<OfflineAudioCard songs={songs} auto userId="admin-1" />);
       await waitFor(() => expect(downloadAudio).toHaveBeenCalledTimes(1));
-      net.mobile = true;
       await tick();
       expect(downloadAudio).toHaveBeenCalledTimes(1);
       expect(screen.getByRole('button', { name: 'Download audio' })).toBeTruthy();
