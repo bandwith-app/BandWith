@@ -238,6 +238,8 @@ export const rowFailure = (regia: StageRegia, song: { title: string; audio?: str
 
 /** What the stage manager's screens have to say. `short`: for a small screen, the rest one tap away. */
 export interface RegiaSays {
+  /** Two or three words, for a small phone at large text (else `short`). */
+  brief?: string;
   short: string;
   full: string;
   /** Something to do about it: the warning sign, and said as it comes. */
@@ -250,19 +252,21 @@ export interface RegiaSays {
 
 export const outputSays = (warning: NonNullable<StageRegia['outputWarning']>, t: ReturnType<typeof useT>): RegiaSays =>
   warning === 'speaker'
-    ? { alert: true, short: t('Sound from this device. Plug in the mixer.'), full: t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.') }
-    : { alert: true, short: t('Bluetooth sound is late. Use a cable.'), full: t('The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.') };
+    ? { alert: true, brief: t('Plug in the mixer'), short: t('Sound from this device. Plug in the mixer.'), full: t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.') }
+    : { alert: true, brief: t('Use a cable'), short: t('Bluetooth sound is late. Use a cable.'), full: t('The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.') };
 
 /** The song plays for the band and this device is silent: a call, another app, the cable. "Back in sync" is the button beside it; `weak`: why it can't. */
 export const silencedSays = (t: ReturnType<typeof useT>, weak = false): RegiaSays =>
   weak
     ? {
         alert: true,
+        brief: t('Weak signal'),
         short: t('Signal too weak for the track.'),
         full: t('The signal is too weak: the track can’t catch up with the song. Try again in a moment, or once the song is on this device.'),
       }
     : {
         alert: true,
+        brief: t('No sound'),
         short: t('No sound here. The song goes on.'),
         full: t('No sound here: maybe a call, the cable or a weak signal. The song goes on for the band.'),
       };
@@ -279,7 +283,7 @@ export function useSmallCard(): boolean {
  * The messages, always whole: every one where there is room; on a small screen the first `lines`, in short
  * words, and a tap opens them all. Never in lime: lime is what to press.
  */
-export const RegiaMessages: React.FC<{ says: RegiaSays[]; small: boolean; lines?: number; onOpen: () => void; accent: string }> = ({ says, small, lines = 1, onOpen, accent }) => {
+export const RegiaMessages: React.FC<{ says: RegiaSays[]; small: boolean; /** In two or three words. */ brief?: boolean; lines?: number; onOpen: () => void; accent: string }> = ({ says, small, brief, lines = 1, onOpen, accent }) => {
   const t = useT();
   const shown = small ? says.slice(0, lines) : says;
   const more = says.length - shown.length;
@@ -289,7 +293,7 @@ export const RegiaMessages: React.FC<{ says: RegiaSays[]; small: boolean; lines?
         const words = (
           <>
             {m.alert && <AlertTriangle className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />}
-            <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{small ? m.short : m.full}</span>
+            <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{brief ? m.brief ?? m.short : small ? m.short : m.full}</span>
             {/* How many more are behind the tap. */}
             {more > 0 && m === shown[shown.length - 1] && (
               <span className="shrink-0 text-white">
@@ -303,7 +307,7 @@ export const RegiaMessages: React.FC<{ says: RegiaSays[]; small: boolean; lines?
         const look = cn('w-full flex items-center gap-2 bw-body-sm text-left', m.alert ? 'text-white' : 'text-white/70');
         return (
           <div key={m.full} role={m.alert ? 'alert' : m.status ? 'status' : undefined} data-regia-says className="shrink-0 min-w-0">
-            {small && (m.short !== m.full || m.row || says.length > shown.length) ? (
+            {small && (brief || m.short !== m.full || m.row || says.length > shown.length) ? (
               // 28 px to see, 44 to touch: the setlist's rows need the room.
               <button
                 type="button"

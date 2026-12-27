@@ -318,12 +318,15 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const bandIs = away ? t('On your own') : plays ? t('The band is playing {title}', { title: onAirSong?.title ?? '' }) : t('The band still sees {title}', { title: onAirSong?.title ?? '' });
   // Where Live is, this is (the Duo as a book and a tablet with two panes: always the rail).
   const layout = laptop ? 'deck' : twoPane ? 'rail' : liveLayout({ width: w, height: h });
-  // A phone at large text: no room for a sentence over the bar, which would go off the screen. Its first half is said over the name, and a warning goes first in what scrolls.
-  const tight = layout === 'strip' && (sideways ? scale >= 1.25 : h / scale < 400);
+  // A phone at large text: no room for a sentence over the bar, which would leave no word of the song. Its first half is said over the name.
+  const roomFor = (px: number) => layout !== 'strip' || (sideways ? scale < 1.25 : h / scale >= px);
+  const cueShort = !roomFor(480);
+  // Shorter still: a warning in two or three words, right under the song.
+  const tight = !roomFor(400);
 
   // What this screen is or does, in the place that in Live says who leads.
   const state: StripStatus = cued
-    ? { text: tight ? bandIs : t('Cued · not sent'), lit: false, elsewhere: true }
+    ? { text: cueShort ? bandIs : t('Cued · not sent'), lit: false, elsewhere: true }
     : (at.playing || at.synced) && !at.silent
       ? { text: t('Playing in sync'), lit: true }
       : at.paused || (at.here && regia.status === 'paused')
@@ -372,7 +375,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const noticeSays: RegiaSays | null = at.silent
     ? silencedSays(t, weak)
     : notice
-    ? { alert: true, full: notice, short: regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: regia.error.title }) : notice }
+    ? { alert: true, brief: regia.error?.kind === 'insert' ? t('Not added') : regia.error?.kind === 'changed' ? t('Pick it again') : t('Can’t be played'), full: notice, short: regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: regia.error.title }) : notice }
     : null;
   const outSays = regia.outputWarning ? outputSays(regia.outputWarning, t) : null;
   // While something plays, where it sounds comes first (as on the card), and always before a pick not added; no sound at all, that.
@@ -397,7 +400,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   // A song cued while the band is elsewhere: what is true now, then what the two buttons do. The first thing to read.
   // (On their own, what the band plays isn't known here: the bar's button takes them back.)
-  const cueLine = cued && !tight ? (
+  const cueLine = cued && !cueShort ? (
     <div role="status" data-regia-cue className="w-full shrink-0 flex flex-col gap-1 [overflow-wrap:anywhere]">
       <p className={cn(layout === 'topDeck' ? 'bw-h1 text-balance' : small ? 'bw-h3' : 'bw-h2', 'text-white')}>{bandIs}</p>
       {!away && (
@@ -412,7 +415,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   // (Short of room, it scrolls: the bar is never pushed off the screen.)
   const noticeLine = (
     <div className="flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain empty:hidden">
-      {says.length > 0 ? <RegiaMessages says={says} small={small} onOpen={openSays} accent={accent} /> : quietRow}
+      {says.length === 0 ? quietRow : !tight && <RegiaMessages says={says} small={small} onOpen={openSays} accent={accent} />}
       {regia.error?.kind === 'load' && regia.error.reason === 'slow' && noticeSays && !(small && says.length > 1) && <RegiaTryAgain regia={regia} />}
       {!noticeSays && at.loaded && regia.previous && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -427,11 +430,19 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   const notes = !!withNotes && !!shown.songId;
   const body = (ref: React.RefObject<HTMLDivElement | null>) => (
-    <SongScroll box={ref}>
-      {tight && <div className="pb-2 empty:hidden">{noticeLine}</div>}
-      {notes && <MyNotesBar className="pb-2" parts="content" />}
-      {renderSong(shown, shownIndex, columns)}
-    </SongScroll>
+    <>
+      <SongScroll box={ref}>
+        {tight && <div className="pb-2 empty:hidden">{noticeLine}</div>}
+        {notes && <MyNotesBar className="pb-2" parts="content" />}
+        {renderSong(shown, shownIndex, columns)}
+      </SongScroll>
+      {/* Out of what scrolls: someone halfway down the song sees it come, and the words stay where they are. */}
+      {tight && says.length > 0 && (
+        <div className="shrink-0 pt-1">
+          <RegiaMessages brief small says={says} onOpen={openSays} accent={accent} />
+        </div>
+      )}
+    </>
   );
   const inNotes = (node: React.ReactNode) => <>{notes ? withNotes!(shown, node) : node}</>;
 
@@ -443,7 +454,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       {/* Beside the buttons it is about; the words above never move for it. (A tablet upright has the head's place for it.) */}
       {layout !== 'topDeck' && cueLine}
       {/* (A cued song's is only 0:00: at large text its room goes to the words.) */}
-      {!(tight && cued) && <TrackTime positionMs={at.loaded ? regia.positionMs : 0} durationMs={at.loaded ? regia.durationMs : null} length={shown.duration} accent={accent} />}
+      {!(cueShort && cued) && <TrackTime positionMs={at.loaded ? regia.positionMs : 0} durationMs={at.loaded ? regia.durationMs : null} length={shown.duration} accent={accent} />}
       {away ? (
         <StageV2Transport
           state={away.state}

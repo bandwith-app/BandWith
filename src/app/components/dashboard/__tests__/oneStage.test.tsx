@@ -140,7 +140,11 @@ describe('Live and the stage manager’s screen are one stage', () => {
   it.each([
     ['a small phone at 200%', 320, 568, 2, true],
     ['a small phone', 320, 568, 1, false],
-    ['a phone at 200%', 393, 852, 2, false],
+    ['a phone at 200%', 393, 852, 2, true],
+    ['a narrow phone at 200%', 360, 800, 2, true],
+    ['the Duo closed at 200%', 466, 678, 2, true],
+    ['the Duo closed on its side at 200%', 678, 466, 2, true],
+    ['a phone at 130%', 393, 852, 1.3, false],
     ['a phone on its side at 200%', 667, 375, 2, true],
     ['an iPad upright at 200%', 820, 1180, 2, false],
   ])('%s, a song cued while another plays: the bar stays on the screen', (_, innerWidth, innerHeight, scale, short) => {
@@ -153,13 +157,31 @@ describe('Live and the stage manager’s screen are one stage', () => {
     // Said all the same, whole: over the name where there is no room beside the bar.
     expect(!root.querySelector('[data-regia-cue]')).toBe(short);
     expect(root).toHaveTextContent('The band is playing Low Tide in Red Hook');
-    // The warning is in what scrolls, there; the bar never shrinks and never scrolls.
-    expect(!!within(root).getByRole('alert').closest('[data-regia-song]')).toBe(short);
+    // The warning is under the words, never in what scrolls: read halfway down, it is seen as it comes. The bar never shrinks and never scrolls.
+    expect(within(root).getByRole('alert').closest('[data-regia-song]')).toBeNull();
     for (let e = root.querySelector('[data-v2-transport]')!.parentElement!; e !== root; e = e.parentElement!) expect(e.className).not.toContain('overflow-y-auto');
     expect(root.querySelector('.bw-regia-dock')!.className).toContain('shrink-0');
     // "SYNCHRON ABSPIELEN" beside Stop: whole, or Stop goes over it.
     expect(within(root).getByRole('button', { name: /^Stop/ }).parentElement!.className).toMatch(/flex-wrap-reverse.*min-w-min/);
     expect(root.querySelector('[data-play-words]')).toHaveTextContent('Play in sync');
+  });
+
+  // With large text three lines of warning left no word of the song: two or three words there, the rest behind the tap.
+  it.each([
+    ['upright', 320, 568],
+    ['on its side', 667, 375],
+  ])('a small phone at 200%%, %s: the warning in a few words right under the song, all of it at a tap', (_, innerWidth, innerHeight) => {
+    Object.assign(window, { innerWidth, innerHeight });
+    size.scale = 2;
+    localStorage.setItem('bw-regia-full-v1', '1');
+    render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={live} regia={{ ...regia, status: 'playing', loadedId: 'r1', outputWarning: 'speaker' } as StageRegia} onClose={vi.fn()} />);
+    const root = document.querySelector<HTMLElement>('[data-regia-full]')!;
+    const alert = within(root).getByRole('alert');
+    expect(alert).toHaveTextContent(/^Plug in the mixer$/);
+    expect(root.querySelector('[data-regia-song]')!.nextElementSibling).toContainElement(alert);
+    fireEvent.click(within(alert).getByRole('button'));
+    // (The stage manager's screen is a dialog of the same name: the sheet is the last of them.)
+    expect(screen.getAllByRole('dialog', { name: 'Stage manager' }).pop()).toHaveTextContent('The sound is coming from this device’s speaker. Plug in the cable to the mixer.');
   });
 
   // The Duo as a laptop and as a book, seen Dec 27: "SUPERSTITIO / N" beside a wide button.
