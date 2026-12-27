@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Na horizontal, uma coluna à esquerda tem a busca, **Músicas** e **Setlists**, os filtros por status e **Adicionar música**; a música ou a setlist aberta fica ao lado da lista. Na vertical, as músicas são uma tabela com **Tom**, **Andamento**, **Status** e **Duração**, e a música aberta desliza por cima." },
+            { devices: ["tablet"], text: "Na horizontal, uma coluna à esquerda tem a busca, **Músicas** e **Setlists**, os filtros por status e **Adicionar música**; uma música ou uma setlist fica sempre aberta ao lado da lista, primeiro a música que você está aprendendo. Na vertical, as músicas são uma tabela com **Tom**, **Andamento**, **Status** e **Duração**, e a música aberta desliza por cima." },
             { devices: ["duoBook", "duoLand"], text: "O Repertório é a página da esquerda: o cabeçalho, a busca com **Adicionar música** ao lado, as abas, os filtros e a lista. A página da direita mostra a música ou a setlist aberta; até você abrir uma, ela diz “Toque em uma música para ouvi-la, abrir a letra ou editá-la.”" },
             { devices: ["duoLaptop"], text: "O cartão **Repertório da banda** vai para a metade de cima (o Display), e as listas ficam na metade de baixo." },
           ],

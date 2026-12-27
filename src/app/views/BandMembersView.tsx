@@ -1414,8 +1414,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           actions={<AcademyHelpButton article="band-members" />}
           search={members.length > 0 ? { value: memberFind, onChange: setMemberFind, placeholder: t('Name, instrument…') } : undefined}
           tabs={memberTabs}
-          // A member has no Everyone: what is listed is the band, so its tab is the one selected.
-          tab={memberTabs.some((x) => x.key === memberTab) ? memberTab : 'band'}
+          // Not `memberTab`: a member has no Everyone, and no tab was marked (the band's is what is listed).
+          tab={activeTab}
           closeDetailOnTab={false}
           onTab={(k) =>
             runGuarded(() => {

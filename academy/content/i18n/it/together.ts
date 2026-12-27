@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Con due pannelli (un tablet in orizzontale o un telefono a doppio schermo aperto), un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione {count}/{total}** e chi è online, con **Apri il gig**.",
+              text: "Su uno schermo grande (largo almeno 1400 px) o su un telefono a doppio schermo aperto, un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione {count}/{total}** e chi è online, con **Apri il gig**.",
             },
           ],
         },

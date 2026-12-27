@@ -56,7 +56,7 @@ const people: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['duoLaptop'], text: 'The three counters sit on the top half; the list of people is on the bottom half.' },
-            { devices: ['tablet'], text: 'In landscape a rail on the left holds the title, the search (**Name, instrument…**), the tabs **Everyone**, **Band**, **Subs** and **Admins** with their counts (**Everyone** and **Subs** for admins only) and **Invite member** at its foot. The list is beside it and a person’s page opens beside the list. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.' },
+            { devices: ['tablet'], text: 'In landscape a column on the left holds the title, the search (**Name, instrument…**), the tabs **Everyone**, **Band**, **Subs** and **Admins** with their counts (**Everyone** and **Subs** for admins only), the list and **Invite member** at its foot. A person’s page is always open beside it. In portrait the tabs run across the top and the person’s page slides over the list from the right. The open person’s row is highlighted with a check.' },
             { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search, **Invite member** beside it and the same tabs. A person’s page opens on the right page.' },
             { devices: ['android'], text: 'The Back gesture closes a person’s page first, then Members.' },
           ],
@@ -697,7 +697,7 @@ const people: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: '**Next gig**, **Items** and **Kits** are tabs. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear**, or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
+            { devices: ['tablet'], text: '**Next gig**, **Items** and **Kits** are tabs. In landscape a column on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear**, or **New kit** on **Kits**. A kit, or the form to add or edit an item, is always open beside the list; in portrait it slides over the list from the right.' },
             { devices: ['duoBook', 'duoLand'], text: 'The gear list is the left page, with the search and the main button beside it, then the **Next gig**, **Items** and **Kits** tabs. A kit, or the form to add or edit an item, opens on the right page.' },
           ],
         },

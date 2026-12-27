@@ -366,7 +366,7 @@ const gigs: AreaText = {
             "Toca **Crear concierto**, o **Guardar borrador** para terminarlo más tarde.",
           ],
         },
-        { type: "p", text: "**Crear concierto** solo necesita una fecha. En horizontal, las filas, lo que añades y la vista previa son tres columnas; en vertical, la vista previa va al lado de las filas." },
+        { type: "p", text: "**Crear concierto** solo necesita una fecha. La vista previa queda a la vista al lado de las filas, con **Crear concierto** debajo." },
         { type: "note", tone: "tip", text: "**Rider y escenario** te deja preparar el plano del escenario y el rider antes de que exista el concierto. Se guardan con el concierto cuando lo creas. Consulta [[rider-and-stage]]." },
       ],
     },

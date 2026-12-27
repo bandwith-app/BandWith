@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Mit zwei Bereichen (Tablet im Querformat oder aufgeklapptes Dual-Screen-Handy) zeigt ein Kontextbereich neben dem Verlauf die Zeiten (**Load-in**, **Soundcheck**, **Show**, **Ende**), den Ort, den Status, **In diesem Chat · Besetzung {count}/{total}** und wer online ist, mit **Gig öffnen**.",
+              text: "Auf einem großen Bildschirm (ab 1400 px Breite) oder einem aufgeklappten Dual-Screen-Handy zeigt ein Kontextbereich neben dem Verlauf die Zeiten (**Load-in**, **Soundcheck**, **Show**, **Ende**), den Ort, den Status, **In diesem Chat · Besetzung {count}/{total}** und wer online ist, mit **Gig öffnen**.",
             },
           ],
         },

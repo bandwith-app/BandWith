@@ -61,8 +61,8 @@ test('@smoke Gear: the category filters are one row that scrolls sideways', asyn
   await openHubPage(app, 'Gear & inventory');
   const group = app.page.getByRole('group', { name: app.t('Category') }).filter({ visible: true }).first();
   await expect(group).toBeVisible();
-  // In the tablet rail the chips wrap (U1.5 c): the rail is narrow and tall.
-  if (await app.page.locator('[data-bw-hub-shell="rail"]').count()) {
+  // With a mouse, which can't push the row aside, the chips wrap.
+  if (await app.page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches) && (await app.page.locator('[data-bw-hub-shell="rail"]').count())) {
     await expect(group).toHaveCSS('flex-wrap', 'wrap');
     return;
   }

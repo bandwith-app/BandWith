@@ -18,7 +18,7 @@ vi.mock('@/lib/AuthContext', () => ({
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
-const shell = vi.hoisted(() => ({ hub: null as null | 'top' }));
+const shell = vi.hoisted(() => ({ hub: null as null | 'top' | 'rail' }));
 vi.mock('@/app/components/bw/HubLayout', async (orig) => ({
   ...(await orig<typeof import('@/app/components/bw/HubLayout')>()),
   useHubShell: () => shell.hub,
@@ -212,15 +212,13 @@ describe('gear on a tablet: another row asks first (267)', () => {
     expect(screen.queryByRole('dialog', { name: /^Save / })).toBeNull();
   });
 
-  it('changes in the side form: Add gear (over the list, 265) asks first too', async () => {
-    shell.hub = 'top';
+  it('changes in the side form: Add gear (under the list, 265) asks first too', async () => {
+    shell.hub = 'rail';
     rail.on = true;
     renderGear();
     fireEvent.click(await screen.findByRole('button', { name: 'Edit PA speakers' }));
     const pane = await screen.findByTestId('gear-item-detail');
-    fireEvent.click(within(pane).getByRole('button', { name: /^Details/ }));
     fireEvent.change(within(pane).getByLabelText(/Location/), { target: { value: 'Room 2' } });
-    expect(document.querySelector('[data-bw-hub-folded]')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add gear' }));
     const question = await screen.findByRole('dialog', { name: 'Save PA speakers?' });
     expect((within(screen.getByTestId('gear-item-detail')).getByLabelText(/Location/) as HTMLInputElement).value).toBe('Room 2');
@@ -322,5 +320,23 @@ describe('review: saves that are already running', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
     expect((await screen.findAllByText('Club kit')).length).toBeGreaterThan(0);
     svc.kits = kits;
+  });
+});
+
+describe('two columns: an item is always there beside the list (owner, Dec 27)', () => {
+  it('the first by itself, whole; another row takes its place; none in the list: nothing beside', async () => {
+    shell.hub = 'rail';
+    renderGear();
+    const pane = await screen.findByRole('region', { name: /PA speakers/ });
+    expect(within(pane).getByLabelText(/Location/)).toBeTruthy();
+    expect(pane.contains(document.activeElement)).toBe(false);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Snare' }));
+    expect(await screen.findByRole('region', { name: /Snare/ })).toBeTruthy();
+    await waitFor(() => expect(document.querySelectorAll('[data-bw-beside]')).toHaveLength(1));
+    cleanup();
+    svc.list.mockResolvedValue({ data: [], error: null });
+    renderGear();
+    await screen.findByText('What do you take to a gig?');
+    expect(document.querySelector('[data-bw-beside]')).toBeNull();
   });
 });

@@ -737,7 +737,7 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'In landscape a rail on the left holds the search, the tabs **All**, **Contracts** and **Riders** with their counts, the three totals and **New contract** at its foot. The document you tap opens beside the list and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.' },
+            { devices: ['tablet'], text: 'In landscape a column on the left holds the search, the tabs **All**, **Contracts** and **Riders** with their counts, the three totals and **New contract** at its foot. A document is always open beside the list, the one that needs you first, and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.' },
             { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search and **New contract** beside it. The document you tap opens on the right page.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the three totals sit on the top half.' },
           ],

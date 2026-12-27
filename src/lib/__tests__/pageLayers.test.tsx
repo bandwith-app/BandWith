@@ -29,7 +29,7 @@ const Sheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   useFocusTrap(ref, true);
   return <div ref={ref} role="dialog" aria-label="Sheet" tabIndex={-1}><button onClick={onClose}>Close sheet</button></div>;
 };
-const App: React.FC<{ width?: number; heading?: string }> = ({ width, heading = 'New rehearsal' }) => {
+const App: React.FC<{ width?: number; heading?: string; beside?: boolean }> = ({ width, heading = 'New rehearsal', beside }) => {
   usePageLayers();
   const [page, setPage] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -38,7 +38,7 @@ const App: React.FC<{ width?: number; heading?: string }> = ({ width, heading = 
       <button onClick={() => setPage(true)}>Create</button>
       <button>Another on Home</button>
       {page && (
-        <div className="bw-pane-detail" data-testid="page" {...(width ? { 'data-w': width } : {})}>
+        <div className="bw-pane-detail" data-testid="page" {...(width ? { 'data-w': width } : {})} {...(beside ? { 'data-bw-beside': '' } : {})}>
           {heading && <h1>{heading}</h1>}
           <button onClick={() => setPage(false)}>Back</button>
           <button onClick={() => setSheet(true)}>Hours</button>
@@ -239,4 +239,11 @@ describe('a page in the other half of a full page (tablet, computer: a contract\
       delete doc.elementFromPoint;
     }
   });
+});
+
+it('a row’s page beside its own list leaves the focus on the row (two columns)', async () => {
+  render(<App width={window.innerWidth / 2} beside />);
+  await open();
+  await act(() => new Promise((r) => setTimeout(r, 50)));
+  expect(at()).toBe(button('Create'));
 });

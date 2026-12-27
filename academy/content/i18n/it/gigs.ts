@@ -369,7 +369,7 @@ const gigs: AreaText = {
             "Tocca **Crea gig**, oppure **Salva bozza** per finire più tardi.",
           ],
         },
-        { type: "p", text: "**Crea gig** ha bisogno solo di una data. In orizzontale le righe, le aggiunte e l’anteprima sono tre colonne; in verticale l’anteprima sta accanto alle righe." },
+        { type: "p", text: "**Crea gig** ha bisogno solo di una data. L’anteprima resta in vista accanto alle righe, con **Crea gig** sotto." },
         { type: "note", tone: "tip", text: "**Rider & palco** ti permette di preparare la pianta del palco e il rider prima che il gig esista. Vengono salvati con il gig quando lo crei. Vedi [[rider-and-stage]]." },
       ],
     },

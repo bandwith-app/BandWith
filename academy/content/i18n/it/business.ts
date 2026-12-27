@@ -729,7 +729,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene la ricerca, le schede **Tutto**, **Contratti** e **Rider** con i loro conteggi, i tre totali e **Nuovo contratto** in fondo. Il documento che tocchi si apre accanto all’elenco e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l’elenco e il documento scorre sopra l’elenco da destra." },
+            { devices: ["tablet"], text: "In orizzontale una colonna a sinistra contiene la ricerca, le schede **Tutto**, **Contratti** e **Rider** con i loro conteggi, i tre totali e **Nuovo contratto** in fondo. Accanto all’elenco è sempre aperto un documento, per primo quello che aspetta te, e la sua riga è evidenziata con un segno di spunta. In verticale le schede stanno in alto, i totali sopra l’elenco e il documento scorre sopra l’elenco da destra." },
             { devices: ["duoBook", "duoLand"], text: "L’elenco è la pagina sinistra, con la ricerca e **Nuovo contratto** accanto. Il documento che tocchi si apre sulla pagina destra." },
             { devices: ["duoLaptop"], text: "In posizione laptop i tre totali stanno nella metà alta." },
           ],

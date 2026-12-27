@@ -147,7 +147,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const [ref, width] = useWidth<HTMLDivElement>();
   const plots = stage?.plots ?? [];
   const plot = plots.find((p) => p.id === plotId) ?? plots[0];
-  const cols = layout === 'stack' ? 1 : width >= 900 ? 3 : width >= 560 ? 2 : 1;
+  const cols = layout === 'stack' ? 1 : width >= 560 ? 2 : 1;
 
   // Plot changes wait for SAVE PLOT. Back, Escape, the tab bar or closing the
   // gig ask first instead of throwing them away (iPad: Back closed the gig).
@@ -973,23 +973,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       <div ref={ref} className="flex flex-col gap-4">
         {feedback}
         {/* The rider and its sending actions first, then plot, inputs, who brings what. */}
-        {cols === 3 ? (
-          <>
-            {riderBlock}
-            <div className="grid grid-cols-[1.15fr_1fr_1fr] gap-4 items-start">
-              <div className="min-w-0">{has.plot && plotCard}</div>
-              <div className="flex flex-col gap-4 min-w-0">
-                {inputsCard}
-                {mixesCard}
-              </div>
-              <div className="flex flex-col gap-4 min-w-0">
-                {dayCard}
-                {bringsCard}
-                {template?.after}
-              </div>
-            </div>
-          </>
-        ) : cols === 2 ? (
+        {cols === 2 ? (
           <>
             {riderBlock}
             <div className="grid grid-cols-2 gap-4 items-start">

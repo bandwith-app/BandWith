@@ -37,8 +37,11 @@ export async function addByEnter(app: App, form: Locator, line: string, name = l
   await expect(field).toBeFocused();
 }
 
-/** An item open to change: its page is named after it. */
-export const itemForm = (app: App, name: string) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(name)) }).filter({ visible: true }).last();
+/** An item open to change: its page is named after it (beside the list on two columns, over it elsewhere). */
+export const itemForm = (app: App, name: string) => {
+  const named = { name: new RegExp(escapeRe(name)) };
+  return app.page.getByRole('dialog', named).or(app.page.getByRole('region', named)).filter({ visible: true }).last();
+};
 
 /** The Details row of a form, opened. */
 export async function openDetails(app: App, form: Locator) {

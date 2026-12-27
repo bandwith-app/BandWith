@@ -4,9 +4,9 @@ import { isWide } from '../support/flows';
 
 /**
  * Part U · U1.5 (c) Contracts and Gear in the tablet hub shell (as Members
- * and Repertoire). Landscape: a rail (title, search, tabs with counts,
- * filters, the numbers, the one primary at its foot) | the list | the detail
- * beside it. Portrait: tabs across the top, the list full width, the detail
+ * and Repertoire). Landscape and computer (12-27): two columns, the list with its title,
+ * tabs, search and filters and the one primary at its foot, and always something open beside
+ * it. Portrait: tabs across the top, the list full width, the detail
  * sliding over the hub and the tab bar.
  */
 
@@ -14,7 +14,7 @@ const shell = (app: App) => app.page.locator('[data-bw-hub-shell]');
 const tab = (app: App, name: string) => shell(app).getByRole('tab', { name: new RegExp(`^${app.t(name)}`) });
 const detail = (app: App) => app.page.locator('.bw-pane-detail').filter({ visible: true });
 
-/** The list sits after the rail (landscape) or fills the width (portrait); the primary is in the rail. */
+/** The list and the primary share a column (landscape), or the list fills the width (portrait). */
 async function checkShell(app: App, primary: string, statsId?: string) {
   const { width: W, height: H } = app.page.viewportSize()!;
   const landscape = W > H;
@@ -23,10 +23,12 @@ async function checkShell(app: App, primary: string, statsId?: string) {
   await expect(add).toHaveCount(1);
   const list = (await shell(app).locator('.bw-hub-list').boundingBox())!;
   if (landscape) {
-    const rail = (await shell(app).locator('.bw-hub-rail').boundingBox())!;
-    expect(list.x).toBeGreaterThanOrEqual(rail.x + rail.width - 1);
+    const column = (await shell(app).locator('.bw-hub-column').boundingBox())!;
+    expect(list.x + list.width).toBeLessThanOrEqual(column.x + column.width + 1);
     const a = (await add.boundingBox())!;
-    expect(a.x + a.width).toBeLessThanOrEqual(rail.x + rail.width + 1);
+    expect(a.x + a.width).toBeLessThanOrEqual(column.x + column.width + 1);
+    // Never an empty column.
+    await expect(detail(app)).toHaveCount(1);
     if (statsId) await expect(shell(app).getByTestId(statsId)).toBeVisible();
   } else {
     expect(list.width).toBeGreaterThan(W * 0.85);
@@ -40,11 +42,10 @@ async function checkDetail(app: App, list: { x: number; width: number }, W: numb
   const d = (await detail(app).boundingBox())!;
   expect(Math.round(d.x + d.width)).toBe(W);
   if (landscape) {
-    // Two columns (12-20 case 2): the rail folds, the detail follows the list.
-    await expect(shell(app).locator('.bw-hub-rail')).toHaveCount(0);
-    const folded = (await shell(app).locator('.bw-hub-list').boundingBox())!;
-    expect(folded.x).toBeLessThanOrEqual(list.x);
-    expect(d.x).toBeGreaterThanOrEqual(folded.x + folded.width - 1);
+    // Two columns: the detail follows the list, which stays where it was.
+    const now = (await shell(app).locator('.bw-hub-list').boundingBox())!;
+    expect(now.x).toBe(list.x);
+    expect(d.x).toBeGreaterThanOrEqual(now.x + now.width - 1);
   } else {
     expect(d.width).toBeLessThanOrEqual(561);
     expect(Math.round(d.y + d.height)).toBe(H);
@@ -80,7 +81,7 @@ test('@smoke Contracts on a tablet: tabs with counts, the document beside the li
   const title = (await first.getByRole('heading').textContent())!.trim();
   await first.getByRole('heading').click();
   await app.settle();
-  await expect(app.page.getByRole('dialog', { name: title, exact: true })).toHaveClass(/bw-pane-detail/);
+  await expect(app.page.getByRole(landscape ? 'region' : 'dialog', { name: title, exact: true })).toHaveClass(/bw-pane-detail/);
   await expect(detail(app).getByRole('button', { name: 'PDF' })).toBeVisible();
   if (landscape) await expect(first.locator('[aria-current="true"]')).toHaveCount(1);
   await checkDetail(app, list, W, H, landscape);

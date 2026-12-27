@@ -310,3 +310,38 @@ describe('"Marta joined" opens on her row, lit (owner, Dec 22)', () => {
     }
   });
 });
+
+describe('two columns: someone is always there beside the list (owner, Dec 27)', () => {
+  beforeEach(() => void (shell.now = 'rail'));
+  afterEach(() => void (shell.now = null));
+  const row = (name: string) => screen.findByRole('button', { name: `Open ${name}` });
+  const beside = () => document.querySelectorAll<HTMLElement>('[data-bw-beside]');
+
+  it('the first one by itself: its row says so, the focus stays in the list and Back leaves the page', async () => {
+    render(<BandMembersView onClose={() => {}} />);
+    const first = await row('Leo M.');
+    await screen.findByRole('region', { name: 'Leo M.' });
+    expect(first.getAttribute('aria-current')).toBe('true');
+    expect(beside()).toHaveLength(1);
+    expect(beside()[0].contains(document.activeElement)).toBe(false);
+    expect(within(beside()[0]).queryByRole('button', { name: 'Back' })).toBeNull();
+    expect(handleBackFromStack()).toBe(false);
+    expect(screen.queryByText('Pick someone to see their gigs and pay.')).toBeNull();
+  });
+
+  it('another row takes the column; what is typed there asks first, also from the page’s Back', async () => {
+    const onClose = vi.fn();
+    render(<BandMembersView onClose={onClose} />);
+    fireEvent.click(await row('Marta Diaz'));
+    const marta = await screen.findByRole('region', { name: 'Marta Diaz' });
+    await waitFor(() => expect(beside()).toHaveLength(1));
+    fireEvent.change(within(marta).getByLabelText('Default fee'), { target: { value: '333' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Keep editing' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Save your changes?' })).toBeNull());
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(await row('Leo M.'));
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save your changes?' })).getByRole('button', { name: 'Discard' }));
+    expect(await screen.findByRole('region', { name: 'Leo M.' })).toBeTruthy();
+  });
+});

@@ -1,0 +1,65 @@
+/**
+ * One system on wide screens (owner, Dec 27; ASPETTO 11): beside the app's bar two columns at most, and the
+ * second never empty. A page that breaks it fails here. An exception needs its reason written next to it.
+ */
+import { describe, expect, it } from 'vitest';
+
+const SOURCES = import.meta.glob(['/src/app/**/*.tsx', '!/src/app/**/__tests__/**'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const code = Object.fromEntries(Object.entries(SOURCES).map(([f, src]) => [f, src.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')]));
+const using = (what: RegExp) => Object.keys(code).filter((f) => what.test(code[f])).sort();
+/** Vitest hands styles over empty, so they are read from the disk (as in pagesOffTheFold). */
+const readCss = async (file: string) => {
+  const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
+  return readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/src/styles/${file}`, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+};
+
+describe('a page with a list and what is open beside it', () => {
+  const hubs = using(/<HubLayout\b/);
+  it('is a HubLayout', () => {
+    expect(hubs).toEqual(['BandMembersView', 'ContractsView', 'InventoryView', 'SetlistManagerView'].map((v) => `/src/app/views/${v}.tsx`));
+  });
+  it.each(hubs)('%s: something is open by itself, the list may still be loading, and the open row is marked', (f) => {
+    expect(code[f]).toMatch(/useRestingId\(/);
+    expect(code[f]).toMatch(/useRestingTouch\(/);
+    expect(code[f]).toMatch(/\bwaiting=\{/);
+    expect(code[f]).toMatch(/\bdata-hub-row\b/);
+    expect(code[f]).toMatch(/bw-row-open|\bselected=\{/);
+  });
+});
+
+/** "Tap a song…" on an empty page is for the open Duo, whose second page is there anyway. */
+const SENTENCE: Record<string, string> = {
+  '/src/app/components/bw/HubLayout.tsx': 'the open Duo, held like a book',
+  '/src/app/AuthenticatedApp.tsx': 'the open Duo; on a wide screen Home, the calendar and Chat hide it (tablet.css)',
+  '/src/app/components/notifications/NotificationDetailModal.tsx': 'the open Duo; on a wide screen the inbox is one page',
+};
+it('no other page has an empty column with a sentence', () => {
+  expect(using(/<EmptyPane\b/).filter((f) => !/\/EmptyPane\.tsx$/.test(f))).toEqual(Object.keys(SENTENCE).sort());
+});
+
+/** Three columns, and why. */
+const THIRD: Record<string, string> = {
+  'bw-chat-context-pane': 'a gig’s chat from 1400 px: its times and place are what is talked about, read while writing',
+};
+it('no page has a third column beside the app’s bar', async () => {
+  const css = `${await readCss('tablet.css')}\n${await readCss('index.css')}`;
+  expect(css).not.toMatch(/bw-hub-rail|data-bw-hub-folded/);
+  // Something pinned at the right with a width of its own, on two columns.
+  const third = [...css.matchAll(/^[^{}@]*\[data-bw-two-pane\][^{}]*\{([^{}]*)\}/gm)]
+    .filter(([, body]) => /left:\s*auto/.test(body) && /(?:^|\s)width:/.test(body))
+    .flatMap(([rule]) => rule.split('{')[0].match(/\.bw-[\w-]+/g)!.slice(-1))
+    .map((c) => c.slice(1));
+  expect([...new Set(third)]).toEqual(Object.keys(THIRD));
+  expect(code['/src/app/components/chat/ChatDetailModal.tsx']).toMatch(/innerWidth >= 1400/);
+});
+
+/** The parts of a page set side by side: two at most. Rows of small things (times, fields, buttons) are not columns of a page. */
+it('no form or gig page is laid out in three columns', () => {
+  const pages = using(/ComposerShell\b[^]*items-start|useWidth</).filter((f) => !/\/ComposerShell\.tsx$/.test(f));
+  expect(pages).toEqual(expect.arrayContaining(['CreateEventModal', 'RehearsalCreationWizard', 'RehearsalPollModal', 'QuoteCreationWizard', 'RiderStage'].map((n) => expect.stringContaining(`/${n}.tsx`))));
+  for (const f of pages)
+    for (const [grid] of code[f].matchAll(/grid[^"'`]*items-start/g)) {
+      const fr = grid.match(/grid-cols-\[([^\]]+)\]/)?.[1].split('_').length ?? Number(grid.match(/grid-cols-(\d+)/)?.[1] ?? 1);
+      expect(fr, `${f}: ${grid}`).toBeLessThanOrEqual(2);
+    }
+});

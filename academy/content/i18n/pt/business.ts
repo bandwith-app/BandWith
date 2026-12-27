@@ -729,7 +729,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Em paisagem, uma coluna à esquerda traz a busca, as abas **Tudo**, **Contratos** e **Riders** com as suas contagens, os três totais e **Novo contrato** no pé. O documento que você toca abre ao lado da lista e a linha dele fica destacada, com um visto. Em retrato as abas ficam no topo, os totais acima da lista e o documento desliza sobre a lista a partir da direita." },
+            { devices: ["tablet"], text: "Em paisagem, uma coluna à esquerda traz a busca, as abas **Tudo**, **Contratos** e **Riders** com as suas contagens, os três totais e **Novo contrato** no pé. Ao lado da lista há sempre um documento aberto, primeiro o que espera por você, e a linha dele fica destacada, com um visto. Em retrato as abas ficam no topo, os totais acima da lista e o documento desliza sobre a lista a partir da direita." },
             { devices: ["duoBook", "duoLand"], text: "A lista é a página da esquerda, com a busca e **Novo contrato** ao lado. O documento que você toca abre na página da direita." },
             { devices: ["duoLaptop"], text: "Na posição notebook, os três totais ficam na metade de cima." },
           ],
