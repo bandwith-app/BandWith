@@ -2160,29 +2160,26 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               </fieldset>
             )}
             {(!!editingId || draftSlot === 'other' || draftSlot === 'new') && (linkableEvents.length > 0 || formEventId || eventsFailed) && (
-              <fieldset className="flex flex-col gap-2">
+              <fieldset className="min-w-0 flex flex-col gap-2">
                 <legend className="bw-label-sm text-muted-foreground mb-2">{t('For a band event')}</legend>
                 {eventsFailed && (
                   <LoadFailed compact message={t('Couldn’t load your gigs')} onRetry={() => setEventsAttempt((n) => n + 1)} />
                 )}
                 {(!eventsFailed || formEventId) && (
-                <div className="flex gap-2 overflow-x-auto -mx-4 px-4 py-1 [scrollbar-width:none]">
-                  <Selector size="md" selected={!formEventId} onClick={() => linkEvent(null)} className="shrink-0">
-                    {t('None')}
-                  </Selector>
-                  {formEventId && !linkableEvents.some((e) => e.id === formEventId) && (
-                    <Selector size="md" selected className="shrink-0">
-                      {formEventName || t('Linked event')}
-                    </Selector>
-                  )}
-                  {linkableEvents.map((ev) => (
-                    <Selector key={ev.id} size="md" selected={formEventId === ev.id} onClick={() => linkEvent(ev)} className="shrink-0 max-w-[260px]">
-                      {ev.title}
-                      {/* " · " between the gig and its date: the chip's label is one line of text. */}
-                      {ev.event_date && <span className="opacity-60">{` · ${formatContractDate(ev.event_date, intlLocale())}`}</span>}
-                    </Selector>
-                  ))}
-                </div>
+                <FilterRow
+                  label={t('For a band event')}
+                  choices={[
+                    { key: '', label: t('None') },
+                    // The one it has isn't in the list (over, or not read yet): it is still named.
+                    ...(formEventId && !linkableEvents.some((e) => e.id === formEventId) ? [{ key: formEventId, label: formEventName || t('Linked event'), end: '' }] : []),
+                    ...linkableEvents.map((ev) => ({ key: ev.id, label: ev.title, end: ev.event_date ? formatContractDate(ev.event_date, intlLocale()) : '' })),
+                  ]}
+                  value={formEventId ?? ''}
+                  onPick={(id) => {
+                    const gig = linkableEvents.find((e) => e.id === id);
+                    if (gig || !id) linkEvent(gig ?? null);
+                  }}
+                />
                 )}
                 {!eventsFailed && <p className="bw-body-sm text-muted-foreground">{t('Fills in the event, date and client from the gig.')}</p>}
               </fieldset>
@@ -2597,8 +2594,15 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             ) : undefined
           }
           waiting={loading}
-          detailOpen={!!viewingContract}
-          onCloseDetail={() => setViewingId(null)}
+          // Also a document being made or edited: upright, the list behind it is dimmed too, and a tap there
+          // leaves it as its Back does (something written asks first).
+          detailOpen={!!viewingContract || pickerOpen || preparing || showCreateModal}
+          onCloseDetail={() =>
+            leaveForm(() => {
+              setPicking(null);
+              setViewingId(null);
+            })
+          }
           emptyDetail={t('Pick a document to see it, send it or mark it signed.')}
         >
           {docList}

@@ -267,3 +267,27 @@ export const RowMenu: React.FC<{
     </>
   );
 };
+
+/** A filter menu's choices, one in force: the arrows, Home and End go through them, Tab leaves. */
+export function MenuChoices({ label, onTab, children }: { label: string; onTab: () => void; children: React.ReactNode }) {
+  const list = React.useRef<HTMLDivElement>(null);
+  const items = () => Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? []);
+  return (
+    <div
+      ref={list}
+      role="group"
+      aria-label={label}
+      onKeyDown={(e) => {
+        if (e.key === 'Tab') return onTab();
+        const all = items();
+        const now = all.indexOf(document.activeElement as HTMLElement);
+        const to = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: all.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        all[(to + all.length) % all.length]?.focus();
+      }}
+    >
+      {children}
+    </div>
+  );
+}

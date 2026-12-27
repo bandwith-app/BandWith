@@ -241,6 +241,32 @@ describe('a page in the other half of a full page (tablet, computer: a contract\
   });
 });
 
+it('the tablet turned: the list drawn again under a song leaves the focus on the song', async () => {
+  const Turned: React.FC = () => {
+    usePageLayers();
+    const [flat, setFlat] = useState(false);
+    return (
+      <>
+        <button onClick={() => setFlat(true)}>Turn</button>
+        <div key={String(flat)} className="bw-hub-shell" data-testid={flat ? 'flat' : 'upright'}><h1>Repertoire</h1><button>Search</button></div>
+        <div className="bw-pane-detail" data-testid="song" data-w={400} tabIndex={-1}><h1>Night train</h1><button>Edit</button></div>
+      </>
+    );
+  };
+  const doc = document as unknown as { elementFromPoint?: () => Element | null };
+  doc.elementFromPoint = () => document.querySelector('[data-testid="song"] button');
+  try {
+    render(<Turned />);
+    await waitFor(() => expect(screen.getByTestId('upright').hasAttribute('data-bw-page')).toBe(true));
+    act(() => screen.getByTestId('song').focus());
+    fireEvent.click(button('Turn'));
+    await waitFor(() => expect(screen.getByTestId('flat').hasAttribute('data-bw-page')).toBe(true));
+    expect(at()).toBe(screen.getByTestId('song'));
+  } finally {
+    delete doc.elementFromPoint;
+  }
+});
+
 it('a row’s page beside its own list leaves the focus on the row (two columns)', async () => {
   render(<App width={window.innerWidth / 2} beside />);
   await open();

@@ -111,10 +111,27 @@ it('a finger pushes the row: every filter is on it, no More', () => {
   expect(more()).toBeNull();
 });
 
-/** Gear, Repertoire and Contracts & docs show this one, and no style puts their filters on a second line. */
-it('the three lists use it', () => {
-  const views = import.meta.glob('/src/app/views/{InventoryView,SetlistManagerView,ContractsView}.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+it('a gig has its date: on its chip after the name, never cut, and in More', () => {
+  room = 260;
+  const picked = vi.fn();
+  render(<FilterRow label="For a band event" choices={[{ key: '', label: 'None' }, { key: 'a', label: 'Rooftop', end: 'Jan 8' }, { key: 'b', label: 'Hudson Valley Wedding', end: 'Jan 9' }, { key: 'c', label: 'No day yet', end: '' }]} value="a" onPick={picked} />);
+  const chip = screen.getByRole('button', { name: 'Rooftop · Jan 8' });
+  expect([...chip.querySelectorAll('.shrink-0')].some((x) => x.textContent === '· Jan 8')).toBe(true);
+  expect(chip.parentElement!.hasAttribute('data-named')).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'More: For a band event' }));
+  const wedding = screen.getByRole('menuitemradio', { name: /Hudson Valley Wedding/ });
+  expect(wedding.textContent).toBe('Hudson Valley WeddingJan 9');
+  fireEvent.click(wedding);
+  expect(picked).toHaveBeenCalledWith('b');
+});
+
+/** Every list shows this one, and no style puts their filters on a second line. */
+it('every list’s filters use it, and the gigs of a contract', () => {
+  const views = import.meta.glob('/src/app/views/{InventoryView,SetlistManagerView,ContractsView,PastEventsView,EventsView}.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
   const css = import.meta.glob('/src/styles/*.css', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-  expect(Object.values(views).filter((s) => s.includes('<FilterRow')).length).toBe(3);
+  expect(Object.values(views).filter((s) => s.includes('<FilterRow')).length).toBe(5);
+  // The contract's gigs too; no row of its own that slides sideways.
+  expect(Object.entries(views).find(([k]) => k.includes('Contracts'))![1].match(/<FilterRow/g)).toHaveLength(2);
+  for (const s of Object.values(views)) expect(s).not.toMatch(/overflow-x-auto[^"]*-mx-4/);
   for (const s of Object.values(css)) for (const [, body] of s.matchAll(/\.bw-(?:chip|filter)-row[^{}]*\{([^}]*)\}/g)) expect(body).not.toMatch(/wrap/);
 });

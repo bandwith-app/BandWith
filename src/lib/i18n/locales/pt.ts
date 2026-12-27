@@ -3939,6 +3939,7 @@ const dict: Dictionary = {
   // Calendar band filter
   "All bands": "Todas as bandas",
   "Filter by band": "Filtrar por banda",
+  "Filter by payment": "Filtrar por pagamento",
   "Filter by type": "Filtrar por tipo",
   "{count} gig": "{count} show",
   "{count} gigs": "{count} shows",

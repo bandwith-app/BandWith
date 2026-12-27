@@ -150,6 +150,13 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   flex: none;
   max-width: none;
 }
+/* Names of any length (gigs), so more than one is in sight. */
+:is(.bw-chip-row, .bw-filter-row:not([data-measuring])) > [data-named] {
+  max-width: min(100%, 18.75rem);
+}
+.bw-filter-row[data-measuring] > [data-named] {
+  max-width: 18.75rem;
+}
 /* The row that is open beside its list, on every page: inverse, with a check, and its quieter words,
    lines and marks with it (it changes the colors they are made of, so a row needs no second look). */
 .bw-row-open {

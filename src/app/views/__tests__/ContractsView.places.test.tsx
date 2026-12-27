@@ -1,5 +1,5 @@
 /** The documents by whose turn it is: yours first, then the client's, then what is done (folded when long). */
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 const doc = (id: string, title: string, over: Record<string, unknown>) => ({
@@ -19,7 +19,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-const shell = vi.hoisted(() => ({ now: null as 'rail' | null }));
+const shell = vi.hoisted(() => ({ now: null as 'rail' | 'top' | null }));
 vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => shell.now }));
 
 import { ContractsView } from '../ContractsView';
@@ -87,5 +87,45 @@ describe('two columns: the paper whose turn it is stands beside the list (owner,
     draw([]);
     expect(await screen.findByText('No documents yet')).toBeTruthy();
     expect(document.querySelector('[data-bw-beside]')).toBeNull();
+  });
+});
+
+describe('upright, the list behind a paper being made or edited is dimmed, as Repertoire’s is', () => {
+  const page = document as unknown as { elementFromPoint?: () => Element | null };
+  beforeEach(() => void (page.elementFromPoint = () => null));
+  afterEach(() => {
+    shell.now = null;
+    delete page.elementFromPoint;
+  });
+  const scrim = () => document.querySelector<HTMLElement>('.bw-hub-scrim');
+  const draw = async () => {
+    docs = [doc('d', 'Rooftop agreement', {})];
+    shell.now = 'top';
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await screen.findByRole('heading', { level: 3, name: 'Rooftop agreement' });
+    expect(scrim()).toBeNull();
+  };
+
+  it('choosing its gig: a tap there leaves it', async () => {
+    await draw();
+    fireEvent.click(screen.getByRole('button', { name: /^New contract/ }));
+    await waitFor(() => expect(scrim()).toBeTruthy());
+    fireEvent.click(scrim()!);
+    await waitFor(() => expect(scrim()).toBeNull());
+    expect(screen.queryByText('Which gig is it for?')).toBeNull();
+  });
+
+  it('written in: a tap there asks first, and the words stay', async () => {
+    await draw();
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Rooftop agreement' }));
+    fireEvent.click(within(await screen.findByTestId('doc-detail')).getByRole('button', { name: /^Edit/ }));
+    const form = await screen.findByTestId('contract-form');
+    expect(scrim()).toBeTruthy();
+    const title = within(form).getByDisplayValue('Rooftop agreement');
+    fireEvent.change(title, { target: { value: 'Pier agreement' } });
+    fireEvent.click(scrim()!);
+    expect(await screen.findByRole('button', { name: /^Discard/ })).toBeTruthy();
+    expect(screen.getByTestId('contract-form').contains(title)).toBe(true);
+    expect((title as HTMLInputElement).value).toBe('Pier agreement');
   });
 });

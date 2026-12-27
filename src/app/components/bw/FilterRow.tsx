@@ -1,5 +1,6 @@
 /**
- * The filters over a list, on one row, everywhere the same (Gear, Repertoire, Contracts & docs).
+ * The filters over a list, on one row, everywhere the same (Gear, Repertoire, Contracts & docs, Past
+ * events, the Calendar's search), and the gigs a contract can be for.
  *
  * - A finger pushes the row aside, and the choice in force is brought in sight.
  * - A mouse can't push it, and with larger text one or two words fill it: there the row keeps as many
@@ -15,13 +16,15 @@ import { onFontsChanged } from '@/lib/fontsChanged';
 import { useT } from '@/lib/i18n';
 import { useLargeText } from '@/lib/textScale';
 import { watchSize } from '@/lib/watchSize';
-import { AnchoredMenu } from './AnchoredMenu';
+import { AnchoredMenu, MenuChoices } from './AnchoredMenu';
 import { Selector } from './Form';
 
 export interface FilterRowChoice<K extends string> {
   key: K;
   label: string;
   count?: number;
+  /** After the label and never cut (a gig's date): a long name gives way on its chip, and is whole in More. */
+  end?: string | null;
 }
 
 const GAP = 8;
@@ -73,7 +76,7 @@ export function FilterRow<K extends string>({
   /** Picked in the menu: the focus goes to its chip, once it is on the row. */
   const picked = React.useRef<K | null>(null);
   const at = choices.findIndex((c) => c.key === value);
-  const words = choices.map((c) => `${c.key}|${c.label}|${c.count ?? ''}`).join('\n');
+  const words = choices.map((c) => `${c.key}|${c.label}|${c.end ?? ''}|${c.count ?? ''}`).join('\n');
 
   React.useLayoutEffect(() => {
     const [el, last] = [row.current, more.current];
@@ -134,8 +137,8 @@ export function FilterRow<K extends string>({
   return (
     <div ref={row} role="group" aria-label={label} className={fits ? 'bw-filter-row' : 'bw-chip-row'}>
       {choices.map((c, i) => (
-        <span key={c.key} data-chosen={i === at || undefined} style={{ display: onRow && !onRow.has(i) && i !== at ? 'none' : undefined }}>
-          <Selector size={size} selected={i === at} count={c.count} onClick={() => onPick(c.key)}>
+        <span key={c.key} data-chosen={i === at || undefined} data-named={c.end != null || undefined} style={{ display: onRow && !onRow.has(i) && i !== at ? 'none' : undefined }}>
+          <Selector size={size} selected={i === at} count={c.count} end={c.end} onClick={() => onPick(c.key)}>
             {c.label}
           </Selector>
         </span>
@@ -159,7 +162,7 @@ export function FilterRow<K extends string>({
       </span>
       {menu && (
         <AnchoredMenu id={menuId} anchor={moreButton()} onClose={close} className="min-w-[200px] max-w-[calc(100vw-32px)] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border">
-          <MenuList label={label} onTab={close}>
+          <MenuChoices label={label} onTab={close}>
             {rest.map((c) => (
               <button
                 key={c.key}
@@ -174,36 +177,13 @@ export function FilterRow<K extends string>({
                 className="w-full min-h-11 px-3 py-1.5 rounded-[12px] flex items-center gap-4 text-left bw-body-md cursor-pointer hover:bg-muted focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
               >
                 <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">{c.label}</span>
+                {c.end && <span className="shrink-0 bw-body-sm text-muted-foreground">{c.end}</span>}
                 {c.count != null && <span className="shrink-0 bw-label-sm text-muted-foreground">{c.count}</span>}
               </button>
             ))}
-          </MenuList>
+          </MenuChoices>
         </AnchoredMenu>
       )}
-    </div>
-  );
-}
-
-/** The menu's choices: the arrows, Home and End go through them, Tab leaves. */
-function MenuList({ label, onTab, children }: { label: string; onTab: () => void; children: React.ReactNode }) {
-  const list = React.useRef<HTMLDivElement>(null);
-  const items = () => Array.from(list.current?.querySelectorAll<HTMLElement>('[role="menuitemradio"]') ?? []);
-  return (
-    <div
-      ref={list}
-      role="group"
-      aria-label={label}
-      onKeyDown={(e) => {
-        if (e.key === 'Tab') return onTab();
-        const all = items();
-        const now = all.indexOf(document.activeElement as HTMLElement);
-        const to = { ArrowDown: now + 1, ArrowUp: now - 1, Home: 0, End: all.length - 1 }[e.key];
-        if (to === undefined) return;
-        e.preventDefault();
-        all[(to + all.length) % all.length]?.focus();
-      }}
-    >
-      {children}
     </div>
   );
 }

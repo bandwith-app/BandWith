@@ -24,6 +24,7 @@ import {
 import { createPortal } from 'react-dom';
 import { IconButton, NavBackButton, SearchField, Card } from '@/app/components/bw/Screen';
 import { useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
+import { FilterRow } from '@/app/components/bw/FilterRow';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { declinedRowsOf } from '@/lib/declinedDates';
@@ -2083,7 +2084,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 </div>
 
                 <div
-                  className="flex-1 overflow-y-auto px-4 pt-2 flex flex-col gap-4 bw-status-clear"
+                  // It scrolls: a long list must not squeeze the field and the filters over it.
+                  className="flex-1 overflow-y-auto px-4 pt-2 flex flex-col gap-4 *:shrink-0 bw-status-clear"
                   style={{ paddingBottom: railOwnsChrome ? 'calc(var(--safe-bottom) + 48px)' : 'calc(var(--safe-bottom) + 112px)' }}
                 >
                   {/* The field stays in the screen on every device: it's the screen's purpose. */}
@@ -2104,19 +2106,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
                     }}
                   />
 
-                  <div className="flex gap-2 items-center shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
-                    {tabs.map((tab) => (
-                      <Selector
-                        key={tab}
-                        size="md"
-                        selected={searchTab === tab}
-                        onClick={() => setSearchTab(tab)}
-                        count={searchTab === tab && q ? all.filter((e) => inTab(e, tab)).length : undefined}
-                      >
-                        {filterLabel(tab)}
-                      </Selector>
-                    ))}
-                  </div>
+                  <FilterRow
+                    label={t('Filter by type')}
+                    choices={tabs.map((tab) => ({ key: tab, label: filterLabel(tab), count: searchTab === tab && q ? all.filter((e) => inTab(e, tab)).length : undefined }))}
+                    value={searchTab}
+                    onPick={setSearchTab}
+                  />
 
                   {q ? (
                     <>
