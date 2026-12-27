@@ -593,7 +593,7 @@ const together: AreaModule = {
           head: ['Stage', 'What it means', 'Who sees it'],
           rows: [
             ['Proposal (**Pending admin**)', 'A member asked for a rehearsal.', 'The member who proposed it and the admins.'],
-            ['Poll (**Poll · Active**)', 'An admin published dates to vote on.', 'Invited members and the admins.'],
+            ['Poll (**Rehearsal poll · Active**)', 'An admin published dates to vote on.', 'Invited members and the admins.'],
             ['Confirmed (**Rehearsal · Confirmed**)', 'A date was locked in; the rehearsal is in the calendar.', 'Everyone on the rehearsal.'],
             ['Declined, expired or deleted', 'Closed without a rehearsal (a proposal expires after the day in **Open until**).', 'Nobody: it leaves the lists.'],
           ],

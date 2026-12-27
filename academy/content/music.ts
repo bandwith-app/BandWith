@@ -1725,10 +1725,10 @@ const music: AreaModule = {
           type: "list",
           title: "To practice, and the next rehearsal",
           items: [
-            "On Home, the Your turn list has each song with open notes for you or the band (**To practice: …**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in **Your turn** on the desk.",
+            "On Home, the Your turn list has each song with open notes for you or the band (**To practice**), newest rehearsal first; its button opens the song's page. **To practice** · **See all** under the list opens the **To practice** page (also from the Repertoire and the song's page), where you tap **Practiced** on a note for you. On a dual-screen phone folded like a laptop, the songs are in **Your turn** on the desk.",
             "On the **To practice** page, tap the crossed-out eye on a song to **Hide from Home**. It waits under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
             "The song's page shows **From rehearsals** above the song, under the band's note. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …** (it says **Saved: …** and the song shows the new value at once), members **Suggest to the band**.",
-            "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **Done** when the band has it. In Live a badge on each song opens its notes from last time.",
+            "On the next rehearsal's page, the open notes from earlier rehearsals are right under their song. Admins tap **Done** when the band has it, and the note closes for everyone. In Live, a badge on the song opens the same notes, under **From last time**.",
             "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes, one tap each to add them. A new rehearsal poll picks them in advance; remove the ones you don't need.",
             "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications**, under **Band** › **Notifications**, turns it off.",
           ],
@@ -1782,7 +1782,7 @@ const music: AreaModule = {
           type: "table",
           head: ["Status in the setlist", "Meaning"],
           rows: [
-            ["**Live**", "You are leading (**Band follows you**): over the internet or, with no internet, over Bluetooth (phone and tablet apps)."],
+            ["**Live**", "You are leading: over the internet or, with no internet, over Bluetooth (phone and tablet apps)."],
             ["**Offline**", "No internet and no Bluetooth: nothing reaches the band right now."],
             ["**Saving…**, **Saved**, **Not saved**", "After a drag: the new order is saved shortly after your last move. **Saved** shows for a moment, then the status returns."],
           ],

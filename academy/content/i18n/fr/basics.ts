@@ -551,7 +551,7 @@ const basics: AreaText = {
             ["**{name} n’a pas répondu**", "Admins, pour les événements du groupe des 14 prochains jours", "**Ouvrir** ouvre l’événement"],
             ["Tout autre devis sous **À toi** dans Devis : une question, un changement que le client ignore, un concert à une autre date ou heure, un devis expiré, un lien désactivé, un solde à demander", "Admins, avec les mêmes mots et le même bouton que dans Devis ([[quotes-overview]])", "Ouvre le devis"],
             ["**Envoyé, pas encore ouvert**, **Ouvert, pas encore de réponse**", "Admins, quand un client ne dit rien depuis 3 jours", "**Relancer** ouvre le devis"],
-            ["**À travailler : …**", "Toute personne avec des notes de répétition ouvertes", "**Ouvrir** ouvre la page du morceau"],
+            ["**À travailler**", "Toute personne avec des notes de répétition ouvertes", "**Ouvrir** ouvre la page du morceau"],
           ],
         },
         {
@@ -707,12 +707,12 @@ const basics: AreaText = {
         { type: "p", text: "Une notification d’un autre groupe demande d’abord s’il faut changer de groupe ([[several-bands]])." },
         {
           type: "list",
-          title: "Les nouvelles d’argent ont leur propre carte (admins)",
+          title: "Un devis accepté a sa propre carte (admins)",
           items: [
-            "Quand un client accepte un devis, ou qu’un autre admin enregistre un paiement, les admins voient une carte vert citron à la prochaine ouverture de l’app : **DEVIS ACCEPTÉ** ou **PAIEMENT REÇU**, ce qui s’est passé (par exemple « Emma Parker a accepté le devis »), le montant, le concert et le numéro du devis.",
-            "Touche **Ouvrir le devis** (**Ouvrir les finances** pour un paiement) pour y aller directement, ou **Plus tard** pour fermer la carte et laisser la notification dans les alertes.",
+            "Quand un client accepte un devis, les admins voient une carte vert citron à la prochaine ouverture de l’app : **DEVIS ACCEPTÉ**, ce qui s’est passé (par exemple « Emma Parker a accepté le devis »), le montant, le concert et le numéro du devis.",
+            "Touche **Ouvrir le devis** pour y aller directement, ou **Plus tard** pour fermer la carte et laisser la notification dans les alertes.",
             "S’il y en a plusieurs, elles partagent une seule carte, **Pendant ton absence** : touche une ligne pour l’ouvrir. Au-delà de quatre, la carte indique combien d’autres t’attendent dans les alertes.",
-            "Chaque carte s’affiche une seule fois par personne sur chaque appareil, et pas du tout si tu as déjà lu la notification dans les alertes. Les nouvelles mineures, comme le client qui ouvre le devis ou envoie un message, restent uniquement dans les alertes.",
+            "Chaque carte s’affiche une seule fois par personne sur chaque appareil, et pas du tout si tu as déjà lu la notification dans les alertes. Les autres nouvelles, comme le client qui ouvre le devis ou envoie un message, ou un autre admin qui enregistre un paiement, restent uniquement dans les alertes.",
           ],
         },
         {

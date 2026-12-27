@@ -586,7 +586,7 @@ const together: AreaText = {
           head: ["Fase", "O que significa", "Quem vê"],
           rows: [
             ["Proposta (**Aguarda admin**)", "Um membro pediu um ensaio.", "O membro que propôs e os admins."],
-            ["Enquete (**Enquete · Ativa**)", "Um admin publicou datas para enquete.", "Os membros convidados e os admins."],
+            ["Enquete (**Enquete de ensaio · Ativa**)", "Um admin publicou datas para enquete.", "Os membros convidados e os admins."],
             ["Confirmado (**Ensaio · Confirmado**)", "Uma data foi fixada; o ensaio está no calendário.", "Todos que estão no ensaio."],
             ["Recusada, expirada ou excluída", "Fechada sem ensaio (uma proposta expira depois do dia em **Aberta até**).", "Ninguém: sai das listas."],
           ],
