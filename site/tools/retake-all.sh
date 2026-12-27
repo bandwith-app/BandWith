@@ -9,6 +9,8 @@
 #   --academy mac            takes them here, 13 at a time (about two hours)
 #   --academy keep           the Academy's pictures are already right: leaves them
 #   --from 4                 goes on from a step, after fixing what stopped it: 1 academy, 2 lists, 3 site, 4 pieces, 5 cards, 6 checks
+#   --to 3                   stops after that step: --from 3 --to 3 takes the site's own pictures while GitHub is still at the
+#                            Academy's; then --from 1 --to 2, then --from 4
 #   --ok songs/2,stage/0     pieces looked at and right where they are (step 4 says which ones it can't find)
 #   DAY=2026-12-22           the day in the Academy's pictures (calendar-month has the same one)
 #   SAME=1                   the run's app differs from this commit's, and that is all right for the pictures
@@ -18,9 +20,9 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 COMMIT=${1:?the commit}; shift
-ACADEMY=; FROM=1; OK=
+ACADEMY=; FROM=1; TO=6; OK=
 while [ $# -gt 0 ]; do case "$1" in
-  --academy) ACADEMY=${2:-}; shift 2 ;; --from) FROM=${2:-}; shift 2 ;; --ok) OK=${2:-}; shift 2 ;; *) echo "Unknown: $1" >&2; exit 2 ;;
+  --academy) ACADEMY=${2:-}; shift 2 ;; --from) FROM=${2:-}; shift 2 ;; --to) TO=${2:-}; shift 2 ;; --ok) OK=${2:-}; shift 2 ;; *) echo "Unknown: $1" >&2; exit 2 ;;
 esac; done
 DAY=${DAY:-2026-12-22}
 LOGS=$PWD/site/.retake; mkdir -p "$LOGS"
@@ -30,7 +32,7 @@ work() { if [ -x "$HEAVY" ]; then "$HEAVY" "$@"; else "$@"; fi; }
 pics() { if [ -x "$HEAVY" ]; then "$HEAVY" --pics "$@"; else "$@"; fi; }
 STEP=0
 stop() { echo; echo "STOPPED at step $STEP: $*"; [ "$STEP" = 0 ] || echo "Fix it, then the same command with --from $STEP."; exit 1; }
-say() { STEP=$1; echo; echo "── $1 · $2 ($(date +%H:%M))"; }
+say() { [ "$1" -le "$TO" ] || { echo; echo "Step $TO done ($(date +%H:%M)). Go on with --from $1, or the step still missing."; exit 0; }; STEP=$1; echo; echo "── $1 · $2 ($(date +%H:%M))"; }
 # run <log> <command…>: its output in the log, its end on the screen when it fails.
 run() { local log="$LOGS/$1.log"; shift; "$@" > "$log" 2>&1 || { tail -25 "$log"; stop "$* (whole log: $log)"; }; }
 changed() { git status --porcelain -- "$@" | wc -l | tr -d ' '; }
@@ -39,11 +41,12 @@ whole() { local n=0 f; for f in $(git ls-files "$1" | grep '\.webp$'); do { [ -s
 
 # ── 0 · before anything is touched
 case "$FROM" in 1|2|3|4|5|6) ;; *) stop "--from takes 1 to 6" ;; esac
+case "$TO" in 1|2|3|4|5|6) ;; *) stop "--to takes 1 to 6" ;; esac
 WANT=$(git rev-parse --verify --quiet "$COMMIT^{commit}") || stop "$COMMIT is not in this checkout"
 if [ "$(git rev-parse HEAD)" != "$WANT" ]; then
   [ -z "$(git status --porcelain)" ] || stop "this checkout has changes, and is not on $COMMIT"
   git merge --ff-only "$WANT" > /dev/null 2>&1 || stop "this checkout is not on $COMMIT, and can't simply follow it there"
-elif [ "$FROM" = 1 ] && [ -n "$(git status --porcelain)" ]; then stop "this checkout has changes: commit or drop them first"; fi
+elif [ "$FROM" = 1 ] && [ -n "$(git status --porcelain -- . ':!site/public/shots')" ]; then stop "this checkout has changes: commit or drop them first"; fi
 for tool in node npm cwebp dwebp gh git; do command -v $tool > /dev/null || stop "$tool is not installed"; done
 [ -d node_modules ] || stop "no node_modules here"
 [ "$FROM" -gt 3 ] || [ -f "${STORE_TOOLS:-}/store-shots.mjs" ] || stop "STORE_TOOLS is not the folder of store-shots.mjs"
