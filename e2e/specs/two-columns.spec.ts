@@ -36,6 +36,36 @@ for (const [size, w, h] of sizes)
     }
   });
 
+test('@smoke two columns: Repertoire opens on its songs, and the search stays while they scroll', async ({ app }) => {
+  await wide(app, 1180, 820);
+  await openHubPage(app, 'Repertoire');
+  const column = shell(app).locator('.bw-hub-column');
+  // Four whole songs with suggestions waiting, five without (the line of the suggestions is 56 px).
+  const seen = await column.evaluate((c) => {
+    const foot = c.querySelector('.bw-sticky-cta')!.getBoundingClientRect().top;
+    return [...c.querySelectorAll('[data-song-row]')].filter((r) => r.getBoundingClientRect().bottom <= foot + 1).length;
+  });
+  expect(seen).toBeGreaterThanOrEqual(4);
+  await column.evaluate((c) => c.scrollTo(0, 600));
+  await app.settle();
+  const [box, top] = [(await column.boundingBox())!, (await column.getByRole('searchbox').boundingBox())!];
+  expect(top.y - box.y).toBeLessThan(100);
+  await expect(column.locator('.bw-head-name')).toBeVisible();
+});
+
+test('two columns: one head for whatever is open', async ({ app }) => {
+  await wide(app, 1180, 820);
+  const heads: string[] = [];
+  for (const page of ['Members', 'Repertoire', 'Gear & inventory', 'Contracts & docs']) {
+    await openHubPage(app, page);
+    const head = beside(app).locator('[data-pane-head]');
+    await expect(head, page).toHaveCount(1);
+    heads.push(await head.evaluate((h) => `${Math.round(h.getBoundingClientRect().height / 4)} ${getComputedStyle(h.querySelector('h1')!).fontSize}`));
+    await systemBack(app);
+  }
+  expect(new Set(heads).size, heads.join(' | ')).toBe(1);
+});
+
 test('two columns: arrow keys go through the list, Enter opens beside it and the focus stays on the row', async ({ app }) => {
   await wide(app, 1440, 900);
   await openHubPage(app, 'Members');

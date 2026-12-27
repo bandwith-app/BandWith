@@ -9,6 +9,25 @@ export async function openRepertoire(app: App) {
   await app.settle();
 }
 
+/** Whose songs: the chips under the title, or on two columns the button beside Back. Nothing to do where there is one place only. */
+export async function pickPlace(app: App, name: string) {
+  const button = app.page.getByTestId('place-button').filter({ visible: true });
+  if (await button.count()) {
+    if (((await button.textContent()) ?? '').trim().toLowerCase() !== name.toLowerCase()) {
+      await button.click();
+      await app.page.getByTestId('place-sheet').getByRole('button', { name, exact: true }).click();
+      await expect(app.page.getByTestId('place-sheet')).toHaveCount(0);
+    }
+    await expect(button).toHaveText(name);
+  } else {
+    const chip = app.page.getByRole('tablist', { name: app.t('Whose songs') }).filter({ visible: true }).getByRole('tab', { name, exact: true });
+    if (!(await chip.count())) return;
+    if ((await chip.first().getAttribute('aria-selected')) !== 'true') await chip.first().click();
+    await expect(chip.first()).toHaveAttribute('aria-selected', 'true');
+  }
+  await app.settle();
+}
+
 /** The open song page (Part U · U2.4). */
 export const songPage = (app: App) => app.page.getByTestId('song-page').filter({ visible: true });
 

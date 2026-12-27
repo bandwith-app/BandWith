@@ -91,7 +91,7 @@ test('@smoke Contracts on a tablet: tabs with counts, the document beside the li
 test('@smoke Gear on a tablet: Items and Kits as tabs, the kit beside the list', async ({ app }) => {
   test.skip(!(await isWide(app)), 'tablet windows only');
   await openHubPage(app, 'Gear & inventory');
-  const { W, H, landscape, list } = await checkShell(app, 'Add gear', 'gear-stats');
+  const { W, H, landscape, list } = await checkShell(app, 'Add gear', 'hub-total');
 
   await expect(tab(app, 'Items')).toHaveAttribute('aria-selected', 'true');
   await expect(shell(app).getByRole('group', { name: app.t('Category') })).toBeVisible();
@@ -112,7 +112,7 @@ test('@smoke Gear on a tablet: Items and Kits as tabs, the kit beside the list',
 test('@smoke Gear on a tablet: an item opens its edit beside the list, as a kit does', async ({ app }) => {
   test.skip(!(await isWide(app)), 'tablet windows only');
   await openHubPage(app, 'Gear & inventory');
-  const { W, H, landscape, list } = await checkShell(app, 'Add gear', 'gear-stats');
+  const { W, H, landscape, list } = await checkShell(app, 'Add gear', 'hub-total');
 
   const prefix = app.t('Edit {name}', { name: '' }).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const item = shell(app).locator('.bw-hub-list').getByRole('button', { name: new RegExp(`^${prefix}`) }).first();

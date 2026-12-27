@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { escapeRe, openEvent } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
 import { backToSong, exitLive, expectSong, openSetlistView } from '../support/live';
-import { openSong, openSongMenus, openSongOptions, pagePlay, playOnPage, songPage, turnTo } from '../support/songs';
+import { openSong, openSongMenus, openSongOptions, pagePlay, pickPlace, playOnPage, songPage, turnTo } from '../support/songs';
 import { asPerson, asToni, BAND, BAND_ID, diary, notices, onServer, person, sql, type Person } from './people';
 import { closeInbox, openInbox, openNotice } from './sees';
 import { addPages, addSounds, AUDIO, bandsSheet, chordsRead, CLICK, inEditor, openAdd, openFromSet, openPencil, openSet, openView, pad, PAGES, part, penDown, putChord, putSign, shiftKey, songState, starts, tapBar, tapWord, tool, toRepertoire, writeWords, writing } from './songDay';
@@ -34,13 +34,10 @@ const pagesOf = (title: string) => sql<{ pages: unknown[]; starts: unknown; char
 const marksOf = (user: string) => sql<{ mark: { k: string; a: string } }>(`select m.mark from song_personal_marks m join songs s on s.id = m.song_id where m.user_id = '${user}' and s.band_id = '${BAND_ID}' and s.title = '${SONG}'`).map((r) => r.mark.k).sort();
 const told = (who: string, words: string) => sql<{ type: string; title: string; body: string }>(`select type, title, body from notifications where user_id = '${who}' and (title || ' ' || body) ilike '%${words}%' order by created_at`);
 const visible = (p: Person, name: string | RegExp) => p.page.getByRole('button', { name: typeof name === 'string' ? p.t(name) : name, exact: typeof name === 'string' }).filter({ visible: true });
-const places = (p: Person, name: string) => p.page.getByRole('tablist', { name: p.t('Whose songs') }).getByRole('tab', { name, exact: true });
 
 async function openIt(p: Person, title: string, where: 'band' | 'mine' = 'band') {
   await toRepertoire(p);
-  const tab = places(p, where === 'mine' ? p.t('My songs') : BAND);
-  if (await tab.count()) await tab.click();
-  await p.settle();
+  await pickPlace(p, where === 'mine' ? p.t('My songs') : BAND);
   await openSong(p, title);
 }
 /** Her own version saved while the band plays the song too: asked once if the band should have it. She says no; what goes to the band is proposed on its own. */
@@ -646,9 +643,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await marta.page.getByRole('button', { name: new RegExp(`^${marta.t('My songs')}`) }).filter({ visible: true }).first().click();
     await marta.settle();
     await marta.shot('repertoire-with-no-band');
-    const tab = places(marta, marta.t('My songs'));
-    if (await tab.count()) await tab.click();
-    await marta.settle();
+    await pickPlace(marta, marta.t('My songs'));
     await expect(marta.page.getByTestId('rep-song-row').filter({ visible: true })).toHaveCount(2);
     await openSong(marta, SONG);
     await chordsOn(marta);

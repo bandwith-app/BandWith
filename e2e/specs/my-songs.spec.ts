@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { editorPart, openRepertoire, openSong, openSongMenus, openSongOptions, songPage, turnTo } from '../support/songs';
+import { editorPart, openRepertoire, openSong, openSongMenus, openSongOptions, pickPlace, songPage, turnTo } from '../support/songs';
 
 /**
  * My songs (Repertoire 2.0, migrations 325 to 327; flag my_songs, on for everyone): a musician's own songs beside the bands', and what goes from one to the other.
@@ -12,9 +12,8 @@ async function open(app: App) {
   });
   await openRepertoire(app);
 }
-const place = (app: App, name: string) => app.page.getByRole('tablist', { name: app.t('Whose songs') }).getByRole('tab', { name, exact: true });
 const mine = async (app: App) => {
-  await place(app, app.t('My songs')).click();
+  await pickPlace(app, app.t('My songs'));
   await expect(app.page.getByTestId('rep-song-row').filter({ hasText: 'Kitchen Radio' })).toBeVisible();
   await app.settle();
 };
@@ -83,7 +82,7 @@ const version = (app: App) => songPage(app).locator('[data-testid="version-label
 
 test('all the songs in one list: a song two places have is one row, and a tap opens mine', async ({ app }) => {
   await open(app);
-  await place(app, app.t('All')).click();
+  await pickPlace(app, app.t('All'));
   // Two bands, none of mine: their names. With mine: said. Only mine: said.
   await expect(row(app, 'Last Train to Bay Ridge')).toHaveCount(1);
   await expect(row(app, 'Last Train to Bay Ridge')).toContainText('Night Owls');
