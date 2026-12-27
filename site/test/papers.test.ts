@@ -714,7 +714,8 @@ describe('one word for one thing', () => {
   });
   it('what the app itself sends has the app’s own name on every page', () => {
     for (const [lang, no] of [['it', /fattur[ae]\b(?! annuale)/i], ['es', /facturas?\b/i]] as const) for (const p of ['index', 'pricing/index', 'faq/index', 'agencies/index', 'compare/bandhelper/index', 'compare/onsong/index']) {
-      const page = words(`${p}.html`, lang);
+      // Saying what it is not is fine: "Non è una fattura fiscale".
+      const page = words(`${p}.html`, lang).replace(/Non è una fattura fiscale|No es una factura fiscal/g, '');
       expect(page.match(new RegExp(`.{40}${no.source}`, 'i'))?.[0], `${lang} ${p}`).toBeUndefined();
     }
     for (const d of [IT, ES]) for (const k of ['Overtime started. It goes on the final invoice.', 'Everyone is done. Invoices go out Sunday at 9.']) expect(d[k]).toMatch(/richiest|solicitud/);

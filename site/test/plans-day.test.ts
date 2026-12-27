@@ -9,6 +9,8 @@ import { describe, expect, it } from 'vitest';
 import { PAGES, englishPage } from '../tools/pages';
 import { finalizePage } from '../tools/i18n';
 import { PLANS_START, llmsFullTxt, llmsTxt } from '../tools/seo';
+import { LIMITS } from '../src/content/limits';
+import { PAGES as CONTENT } from '../src/content/pages';
 import { FOUNDING, PAID_SOON } from '../src/content/pricing';
 
 /** Words that are true before the day and false after it (or the other way round). "What bands ask before they start" is about a band. */
@@ -44,5 +46,15 @@ describe('the night the paid plans start', () => {
     expect(named).toBe(PLANS_START);
     for (const s of [PAID_SOON.button, PAID_SOON.help, FOUNDING.who, FOUNDING.steps[0][0]]) expect(s).toContain('January 1, 2027');
     for (const { rel, html } of built.filter((b) => b.lang === 'en' && /paid plans?/i.test(words(b.html)) && ['index.html', 'pricing/index.html', 'band-management-app/index.html'].includes(b.rel))) expect(words(html), rel).toContain('Paid plans from January 1, 2027.');
+  });
+});
+
+describe('the Money and Quotes pages say the plans’ limits as they are', () => {
+  it('one client event a month, 30 days of charts, the money itself complete on Free', () => {
+    const say = (slug: string) => CONTENT[slug].details.groups.flatMap((g) => g.items).map((x) => x.line).join('\n');
+    expect(LIMITS.free.clientEvents).toBe(1);
+    expect(say('quotes-contracts')).toMatch(/One new client event a month, from the quote to the receipt/);
+    expect(say('money')).toContain(`The last ${LIMITS.free.chartDays} days on Free, the full history on Pro.`);
+    expect(say('money')).toMatch(/exports and the year-end totals are complete on the Free plan too/);
   });
 });
