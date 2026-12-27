@@ -562,7 +562,9 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     fireEvent.click(await screen.findByText('Stage rider'));
     fireEvent.click(await screen.findByRole('button', { name: 'Send' }));
     const sheet = (await screen.findByTestId('contract-send')).closest('[role="dialog"]') as HTMLElement;
-    expect(within(sheet).getByText('Needed for Email only.')).toBeTruthy();
+    // The hint names a button that is there: no way to send it is called Email any more.
+    expect(within(sheet).getByText('Only Send needs an email address.')).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Send by email' }).textContent).toBe('Send');
   });
 });
 

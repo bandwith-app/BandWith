@@ -1407,7 +1407,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                 }
               : autoNote ??
               (linkError || generateError || !canLink
-                ? { text: t('The quote could not be sent automatically. Pick a channel below.'), tone: 'error' as const }
+                ? { text: t('The quote could not be sent automatically. Send it from here.'), tone: 'error' as const }
                 : null);
             return (
             <p

@@ -518,7 +518,7 @@ export const ContractSendSheet: React.FC<ContractSendSheetProps> = ({ contract, 
                 placeholder="events@venue.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                hint={byLink ? t('BandWith emails the client a link to the contract, with the PDF on its page.') : t('Needed for Email only.')}
+                hint={byLink ? t('BandWith emails the client a link to the contract, with the PDF on its page.') : t('Only Send needs an email address.')}
                 error={email.trim() && !isValidEmail(email) ? t('Enter a valid email address.') : null}
               />
               <DocLanguagePicker value={lang} onChange={setLang} labelClassName="text-sheet-foreground/70" />

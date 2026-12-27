@@ -3198,7 +3198,7 @@ const dict: Dictionary = {
   "How to send it": "Cómo enviarlo",
   "Marked as signed": "Marcado como firmado",
   "Moderate, as in the quote": "Moderada, como en el presupuesto",
-  "Needed for Email only.": "Solo hace falta para el email.",
+  "Only Send needs an email address.": "El email solo hace falta para Enviar.",
   "Not in the gig, add it": "No está en el concierto, añádelo",
   "Preview the PDF": "Vista previa del PDF",
   "Replace the signed copy": "Reemplazar la copia firmada",
@@ -4646,7 +4646,7 @@ const dict: Dictionary = {
   "Send quote": "Enviar presupuesto",
   "Sending the quote to {email}…": "Enviando el presupuesto a {email}…",
   "Preparing the quote…": "Preparando el presupuesto…",
-  "The quote could not be sent automatically. Pick a channel below.": "No se pudo enviar el presupuesto automáticamente. Elige un canal abajo.",
+  "The quote could not be sent automatically. Send it from here.": "No se pudo enviar el presupuesto automáticamente. Envíalo desde aquí.",
   // Chat thread: load and send errors, lost access
   "Could not load the messages": "No se pudieron cargar los mensajes",
   "Message not sent. Check your connection and try again.": "Mensaje no enviado. Comprueba tu conexión e inténtalo de nuevo.",
