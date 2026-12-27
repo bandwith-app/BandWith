@@ -166,7 +166,8 @@ const TRIES = 12;
 
 /** `values`: names, values and labels too, not only titles (the phone's own larger text). `also`: what else is a title on this page. */
 export function installWholeWords(scale: number, { values = false, also }: { values?: boolean; also?: string } = {}): () => void {
-  if (typeof MutationObserver === 'undefined') return () => {};
+  // Nothing here draws words that could be measured (tests).
+  if (typeof MutationObserver === 'undefined' || typeof Range.prototype.getClientRects !== 'function') return () => {};
   const READ = [TITLES, ...(values ? [VALUES] : []), ...(also ? [also] : [])].join(', ');
   /** Measured already, at this width and with these words. */
   let known = new WeakMap<HTMLElement, string>();

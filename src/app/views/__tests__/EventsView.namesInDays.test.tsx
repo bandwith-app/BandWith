@@ -56,8 +56,6 @@ describe('a name inside its day', () => {
   it('at twice the text a day has no room for a name: the dots, as on a phone', () => {
     expect(host.querySelector('[data-month-day]')).not.toBeNull();
     const drawn = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40);
-    // jsdom draws no words.
-    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
     let stop = () => {};
     act(() => {
       stop = installTextScale();
