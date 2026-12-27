@@ -46,6 +46,16 @@ describe('"2 songs aren’t ready for Live": each row opens its song (case 248)'
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ songId: 'song-ferry' }), 'tempo');
   });
 
+  it('no tempo and lines to time again: the lyrics wait for the tempo, no way to a row that is off', () => {
+    const onOpen = vi.fn();
+    render(<SetlistReadinessRow songs={[{ ...valerie, bpm: null }]} isAdmin onOpen={onOpen} />);
+    fireEvent.click(screen.getByRole('button', { name: /1 song isn’t ready for Live/ }));
+    const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
+    expect(within(sheet).getByText('Set the tempo first.')).toBeTruthy();
+    expect(within(sheet).queryByRole('button', { name: /Time the lyrics again/ })).toBeNull();
+    expect(within(sheet).getByRole('button', { name: /^Set the tempo: tap it/ })).toBeTruthy();
+  });
+
   it('members can open the song too (to see it, or tell the admin)', () => {
     const onOpen = vi.fn();
     render(<SetlistReadinessRow songs={[valerie]} isAdmin={false} onOpen={onOpen} />);
