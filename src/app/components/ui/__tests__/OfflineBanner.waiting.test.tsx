@@ -13,7 +13,7 @@ vi.mock('@/app/hooks/useLiveOutbox', async (orig) => ({
 }));
 
 import { AppOfflineBanner } from '../OfflineBanner';
-import { queueLiveOp, writeLiveOutbox } from '@/lib/liveOutbox';
+import { flushLiveOutbox, queueLiveOp, writeLiveOutbox, type LiveOutboxApi } from '@/lib/liveOutbox';
 import { queueNoteOp } from '@/lib/rehearsalNotesOutbox';
 import { whileSending } from '@/lib/sendingNow';
 import { setLocalePref } from '@/lib/i18n';
@@ -134,6 +134,9 @@ describe('the offline bar counts every change waiting on this phone', () => {
       expect(strip().querySelector('.animate-spin')).toBeNull();
       expect(button()).toHaveTextContent('Send now');
       expect(button()).toHaveClass('py-4', 'min-w-11');
+      // Large text: the button goes under a word too long to stand beside it (seen in French: one over the other).
+      expect(strip()).toHaveClass('flex-wrap');
+      expect(screen.getByText('Not sent yet: 2 changes')).toHaveClass('min-w-min');
       // No arrows while nothing moves: they read as progress.
       const still = strip().querySelector('svg')!.innerHTML;
       fireEvent.click(button()!);
@@ -148,6 +151,27 @@ describe('the offline bar counts every change waiting on this phone', () => {
       await wait(0);
       expect(screen.queryByRole('img', { name: 'Sending…' })).toBeNull();
       expect(screen.getByText('Send now')).not.toHaveClass('invisible');
+    });
+
+    it('a tap that never gets an answer: after a minute it can be tapped again', async () => {
+      syncQueue.mockImplementation(() => new Promise(() => {}));
+      back();
+      await wait(2000);
+      fireEvent.click(button()!);
+      await wait(59_000);
+      expect(screen.getByText('Send now')).toHaveClass('invisible');
+      await wait(2000);
+      expect(screen.getByText('Send now')).not.toHaveClass('invisible');
+    });
+
+    it('Live’s change waits for its retry time after a server error: never said as sending', async () => {
+      queueLiveOp(ME, note('n1'));
+      const api = new Proxy({}, { get: (_t, k) => (k === 'isSessionUser' || k === 'then' ? undefined : async () => ({ error: { status: 503, message: 'busy' } })) }) as LiveOutboxApi;
+      await act(async () => void (await flushLiveOutbox(ME, api, { force: true })));
+      const { rerender } = render(bar(false, 0));
+      rerender(bar(true, 0));
+      expect(strip()).toHaveTextContent('Not sent yet: 1 change');
+      expect(strip().querySelector('.animate-spin')).toBeNull();
     });
 
     it('a look at the queue that sends nothing makes nothing blink', async () => {

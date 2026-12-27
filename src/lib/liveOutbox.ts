@@ -543,6 +543,8 @@ const backoff = (userId: string) => {
   const n = (retryAfter.get(userId)?.n ?? 0) + 1;
   retryAfter.set(userId, { n, at: Date.now() + Math.min(5000 * 2 ** (n - 1), 300_000) });
 };
+/** Of what waits, the changes that wait for their retry time: they don't go with the signal back. */
+export const retryingLater = (userId: string) => ((retryAfter.get(userId)?.at ?? 0) > Date.now() ? waitingOps(userId).length : 0);
 
 // One tab sends at a time (two tabs would send the same change twice):
 // the Web Locks API where there is one, else a flag that expires.
