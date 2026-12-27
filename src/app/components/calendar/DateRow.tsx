@@ -10,6 +10,7 @@ import { Check, Loader2, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BandDot, EventMark, type EventKind } from '@/app/components/bw';
 import { Facts } from '@/app/components/strong/Facts';
+import { WordsBeside } from '@/app/components/bw/WordsBeside';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import type { BandColor } from '@/lib/bandColor';
 import { dateName, useT } from '@/lib/i18n';
@@ -40,13 +41,13 @@ export const DayColumn: React.FC<{ date?: string | null }> = ({ date }) => {
   );
 };
 
-/** "Today · 9 PM–12 AM · Rooftop Bar" on one line, or more: each part whole while it fits, on two lines at most. */
+/** "Today · 9 PM–12 AM · Rooftop Bar" on one line, or more: each part whole, never cut. */
 export const DotLine: React.FC<{ parts: (string | null | undefined | false)[]; className?: string }> = ({ parts, className }) => (
   // Words only: a tap on them goes to the card's button under them (its parts are positioned, so they would stand over it).
   <Facts className={cn('bw-label-sm pointer-events-none', className)}>
     {parts.filter((p): p is string => !!p).map((p, i) => (
       <span key={i} className="min-w-0 max-w-full">
-        <span className="line-clamp-2">{p.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')}</span>
+        <span data-name="" className="block [overflow-wrap:break-word]">{p.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')}</span>
       </span>
     ))}
   </Facts>
@@ -66,7 +67,7 @@ export const Fact: React.FC<{ children: React.ReactNode; className?: string } & 
 export const BandFact: React.FC<{ name: string; color?: BandColor }> = ({ name, color }) => (
   <Fact data-band-chip className="gap-1.5">
     {color && <BandDot color={color} />}
-    <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{name}</span>
+    <span data-name="" className="min-w-0 [overflow-wrap:break-word]">{name}</span>
   </Fact>
 );
 
@@ -134,9 +135,9 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
         aria-current={selected ? 'true' : undefined}
       />
       <DayColumn date={date} />
-      {/* Answer stands beside the words while they have the room of a long one ("CONCIERTO"), else under them. */}
-      <div id={`${domId}-name`} className={cn('flex-1 flex flex-col gap-1.5', asks ? 'min-w-[104px]' : 'min-w-0')}>
-        <h3 className={cn(ROW_TITLE, 'line-clamp-2')} style={{ '--longest': longestWord(title) } as React.CSSProperties}>{title}</h3>
+      {/* Answer stands beside the words while its names have the room to be whole, else under them. */}
+      <WordsBeside id={`${domId}-name`} on={asks} lead={52} className="flex flex-col gap-1.5">
+        <h3 data-name="" className={cn(ROW_TITLE, '[overflow-wrap:break-word]')} style={{ '--longest': longestWord(title) } as React.CSSProperties}>{title}</h3>
         <DotLine parts={meta} />
         {/* What is missing stands beside the facts while there is room, else under them. */}
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
@@ -189,7 +190,7 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
             {action.label}
           </button>
         )}
-      </div>
+      </WordsBeside>
       {asks && (
         <button
           type="button"

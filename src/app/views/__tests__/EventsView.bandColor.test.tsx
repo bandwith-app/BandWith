@@ -140,13 +140,13 @@ describe('Calendar, several bands: each band’s mark', () => {
     expect(within(screen.getByTestId('day-picker')).getByRole('button', { name: /Late Set/ })).toBeTruthy();
   });
 
-  it('a day with several events: a long title takes a second line instead of being cut', () => {
+  it('a day with several events: a long title goes on on the next line, never cut', () => {
     renderCalendar();
     fireEvent.click(cell(12));
     const title = within(within(screen.getByTestId('day-picker')).getByRole('button', { name: /Matinee/ })).getByText(/Matinee/);
     // "HUDSON VALLEY WEDDI…" on the closed Duo: one line was not enough.
-    expect(title.className).not.toMatch(/(^| )truncate( |$)/);
-    expect(title.className).toMatch(/line-clamp-2/);
+    expect(title.className).not.toMatch(/(^| )(truncate|line-clamp)/);
+    expect(title.className).toContain('[overflow-wrap:break-word]');
   });
 
   it('the band filter doubles as the legend: a dot on each band, none on All and Personal', () => {
