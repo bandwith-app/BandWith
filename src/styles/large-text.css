@@ -867,6 +867,12 @@
     font-size: calc(12px * min(1, 1.6 / var(--bw-text-scale)));
     line-height: 1.15;
   }
+  /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */
+  @media (max-width: 359px) {
+    .bw-large-text button:has(> span > [data-play-words]) > svg {
+      display: none;
+    }
+  }
 
   /* ── A band to choose: its name whole ── */
   .bw-large-text [data-band-name] {

@@ -129,6 +129,8 @@ describe('words that are never cut', () => {
     expect(css).toMatch(/\[data-sort-row\] > :first-child \{\s*--words: calc\(150px \* var\(--bw-text-scale\)\);\s*flex: 1 1 min\(100%, /);
     // A round button is as tall as its words.
     expect(css).toMatch(/\.rounded-full:where\(\.h-7, \.h-8, \.h-9, \.h-10, \.h-11, \.h-12\)[^{]*\{\s*height: auto;/);
+    // The stage manager's Play at 320: words before the triangle.
+    expect(css).toMatch(/button:has\(> span > \[data-play-words\]\) > svg \{\s*display: none;/);
     // Open Duo's Home: the times by their length, on one line ("6:30 / PM"), so who is in stays above the fold.
     expect(desk).toContain('data-desk-times');
     expect(css).toMatch(/\[data-desk-times\] > \* \{\s*flex: 1 0 auto;/);
