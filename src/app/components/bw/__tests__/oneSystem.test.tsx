@@ -3,8 +3,8 @@
  * sources is held here; a page that needs an exception writes it here, with its reason.
  */
 import React from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { PillButton } from '@/app/components/bw/Form';
 import { BottomAction } from '@/app/components/bw/BottomAction';
 import { InPageAction, PageAction } from '@/app/components/bw/PageAction';
@@ -72,33 +72,49 @@ describe('nothing here yet: one look', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  const none = (over: Partial<React.ComponentProps<typeof NoMatch>> = {}) => <NoMatch read when query=" zither " onClear={() => {}} {...over} />;
+
   it('a search with no match is read out: its place is there, empty, before it says it', () => {
-    const { rerender } = render(<NoMatch read when={false}><EmptyState title="No matches" /></NoMatch>);
+    const { rerender } = render(none({ when: false }));
     const place = screen.getByRole('status');
     expect(place).toBeEmptyDOMElement();
     // Out of sight, not out of the page: `hidden` would take it from the reader too.
     expect(place.className).toContain('empty:sr-only');
-    rerender(<NoMatch read when><EmptyState title="No matches" /></NoMatch>);
+    rerender(none());
     expect(screen.getByRole('status')).toBe(place);
-    expect(place).toHaveTextContent('No matches');
+    expect(within(place).getByRole('heading', { name: 'No match for “zither”' })).toBeTruthy();
   });
 
   it('a list not read never says no match: what stands there instead does', () => {
-    render(<NoMatch read={false} when unread={<p>Couldn’t load your songs</p>}><EmptyState title="No matches" /></NoMatch>);
-    expect(screen.queryByText('No matches')).toBeNull();
+    render(none({ read: false, unread: <p>Couldn’t load your songs</p> }));
+    expect(screen.queryByText(/No match/)).toBeNull();
     expect(screen.getByText('Couldn’t load your songs')).toBeTruthy();
   });
 
-  it('every search says it that way', () => {
-    const says = /t\((['"])(?:No match(?:es)?|No matches found\.|No match for “\{query\}”|No songs match\.|No gig matches|No one matches "\{query\}"\.|No matching events|No documents match your search or filter\.|No quotes match your search\.|No chats or messages match\.|No chats match\.|NO BANDS FOUND|NO EVENTS FOUND|Nothing here with that name)\1/g;
-    const silent = sources.flatMap(([path, text]) =>
-      [...text.matchAll(says)].filter((m) => {
-        const before = text.slice(0, m.index);
-        const open = Math.max([...before.matchAll(/<NoMatch\s/g)].pop()?.index ?? -1, before.lastIndexOf('data-no-match'));
-        return open < 0 || before.slice(open).includes('</NoMatch>');
-      }).map((m) => `${path.split('/').pop()}: ${m[0]}`));
-    expect(silent).toEqual([]);
-    // The stage manager's own search ("No songs found") is with Live's author.
+  it('Clear empties the search and keeps the place; a filter is named, and has its own way out', () => {
+    const onClear = vi.fn();
+    const filter = { name: 'Learning', onClear: vi.fn() };
+    const { rerender } = render(none({ onClear }));
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Clear']);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(onClear).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(screen.getByRole('status'));
+    // Typed under a filter: it may be there without it.
+    rerender(none({ filter }));
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Clear', 'Clear filter']);
+    // The filter alone.
+    rerender(none({ query: ' ', onClear, filter }));
+    expect(screen.getByRole('heading', { name: 'No match for “Learning”' })).toBeTruthy();
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Clear filter']);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
+    expect(filter.onClear).toHaveBeenCalledTimes(1);
+    expect(onClear).toHaveBeenCalledTimes(1);
+  });
+
+  it('every search says it that way: no words of its own', () => {
+    const own = sources.flatMap(([path, text]) =>
+      path.endsWith('ui/EmptyState.tsx') ? [] : [...text.matchAll(/\bt\((['"`])(No (?:one |gig |songs? |quotes |chats |documents |setlists |events )?(?:[a-z ]+ )?match(?:es|ing)?\b(?:(?!\1).)*|No matches(?:(?!\1).)*|Nothing here with that name)\1/g)].map((m) => `${path.split('/').pop()}: ${m[2]}`));
+    expect(own).toEqual([]);
     expect(sources.filter(([, text]) => /<NoMatch\s/.test(text)).length).toBeGreaterThanOrEqual(15);
   });
 

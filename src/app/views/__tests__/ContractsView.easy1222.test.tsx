@@ -248,7 +248,9 @@ describe('A new contract starts from its gig', () => {
     fireEvent.change(await within(picker).findByRole('searchbox', { name: 'Search gigs' }), { target: { value: 'bowery' } });
     expect(within(picker).getAllByRole('listitem')).toHaveLength(1);
     fireEvent.change(within(picker).getByRole('searchbox', { name: 'Search gigs' }), { target: { value: 'zzz' } });
-    expect(within(picker).getAllByText('No gig matches').length).toBeGreaterThan(0);
+    expect(within(picker).getByRole('heading', { name: 'No match for “zzz”' })).toBeTruthy();
+    fireEvent.click(within(picker).getByRole('button', { name: 'Clear' }));
+    expect(within(picker).getAllByRole('listitem')).toHaveLength(12);
   });
 });
 

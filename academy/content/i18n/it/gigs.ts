@@ -111,7 +111,7 @@ const gigs: AreaText = {
             "Tocca **Chiudi ricerca** (in alto a sinistra) o premi Esc per tornare indietro. Chiudendo, la ricerca si azzera.",
           ],
         },
-        { type: "p", text: "I risultati mostrano prima gli eventi in arrivo, dal più vicino, poi quelli passati, dal più recente. Se non c’è nessuna corrispondenza vedi **Nessun evento trovato**." },
+        { type: "p", text: "I risultati mostrano prima gli eventi in arrivo, dal più vicino, poi quelli passati, dal più recente. Se non c’è nessun risultato la pagina te lo dice, e **Cancella** svuota la ricerca." },
         {
           type: "devices",
           rows: [

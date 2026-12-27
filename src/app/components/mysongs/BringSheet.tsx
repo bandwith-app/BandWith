@@ -128,9 +128,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
             {setlists.map((s) => row(s.id, setlist === s.id, s.name, (s.song_count ?? 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.song_count ?? 0 }), false, 'radio', () => setSetlist(s.id)))}
           </ul>
         )}
-        <NoMatch read={!!here && !failed} when={!!q && none}>
-          <EmptyState>{t('No matches')}</EmptyState>
-        </NoMatch>
+        <NoMatch read={!!here && !failed} when={!!q && none} query={query} onClear={() => setQuery('')} />
         {here && !failed && !q && none && <EmptyState>{what === 'songs' ? t('No songs in library') : t('No setlists yet')}</EmptyState>}
         {what === 'setlists' && setlists.length > 0 && <p className="bw-body-sm text-muted-foreground">{t('Songs you already have stay as yours.')}</p>}
       </div>

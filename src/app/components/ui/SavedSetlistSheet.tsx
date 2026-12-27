@@ -111,9 +111,8 @@ export const SavedSetlistSheet: React.FC<{
             {fromGigs.map(row)}
           </div>
         )}
-        <NoMatch read when={saved.length === 0 && fromGigs.length === 0}>
-          <EmptyState sheet>{t('No matches found.')}</EmptyState>
-        </NoMatch>
+        <NoMatch read when={saved.length === 0 && fromGigs.length === 0} query={query} onClear={() => setQuery('')} sheet />
+        {count === 0 && <EmptyState sheet>{t('No setlists yet')}</EmptyState>}
       </div>
     </BwSheet>
   );

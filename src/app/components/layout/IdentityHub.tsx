@@ -79,6 +79,7 @@ import { isHiddenAppleEmail } from '@/lib/appleAccount';
 import { wipeAfterFailedSignOut } from '@/lib/signOutWipe';
 import { markSignOutFailed } from '@/lib/signOutNotice';
 import { useT } from '@/lib/i18n';
+import { NoMatch } from '@/app/components/ui/EmptyState';
 import { useAppVersion } from '@/lib/appVersion';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, statusPartText } from '@/lib/assetStatus';
@@ -1207,9 +1208,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           {/* ═══ SCROLLABLE CONTENT: the band's, then mine, then the app's (2.0) ═══ */}
           <div className="px-4 pt-4 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-8">
             {!laptop && searchField}
+            <NoMatch read when={found.length === 0} query={query} onClear={() => setQuery('')} />
             {/* There before it says something, as NoMatch: a reader says only what changes in a place it knows. */}
-            <p role="status" data-no-match="" className="bw-label-sm text-muted-foreground -mb-5 empty:sr-only">
-              {!query.trim() ? null : found.length === 0 ? t('Nothing here with that name') : found.length === 1 ? t('1 result') : t('{count} results', { count: found.length })}
+            <p role="status" className="bw-label-sm text-muted-foreground -mb-5 empty:sr-only">
+              {!query.trim() || found.length === 0 ? null : found.length === 1 ? t('1 result') : t('{count} results', { count: found.length })}
             </p>
             {query.trim() ? (
               results

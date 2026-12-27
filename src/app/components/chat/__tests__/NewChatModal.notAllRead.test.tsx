@@ -35,11 +35,11 @@ const searchFor = async (name: string) => {
 
 it('one band wasn’t read: says so, with Try again', async () => {
   await searchFor('Dana');
-  expect(screen.queryByText(/No one matches/)).toBeNull();
+  expect(screen.queryByText(/^No match for/)).toBeNull();
   expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
 });
 it('all read: nobody has that name', async () => {
   people.b2 = { data: [], error: null };
   await searchFor('Dana');
-  expect(screen.getByText(/No one matches/)).toBeTruthy();
+  expect(screen.getByText(/^No match for/)).toBeTruthy();
 });

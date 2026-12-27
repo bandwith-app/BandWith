@@ -171,8 +171,8 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
   useBackOnline(loadAllData, notRead || savedAt !== null);
 
   const filteredMembers = useMemo(() => {
-    if (!searchQuery) return allMembers;
-    const q = searchQuery.toLowerCase();
+    if (!searchQuery.trim()) return allMembers;
+    const q = searchQuery.trim().toLowerCase();
     return allMembers.filter(m => 
       m.full_name?.toLowerCase().includes(q) ||
       m.email.toLowerCase().includes(q) ||
@@ -181,14 +181,14 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
   }, [allMembers, searchQuery]);
 
   const filteredBands = useMemo(() => {
-    if (!searchQuery) return allBands;
-    const q = searchQuery.toLowerCase();
+    if (!searchQuery.trim()) return allBands;
+    const q = searchQuery.trim().toLowerCase();
     return allBands.filter(b => b.name.toLowerCase().includes(q));
   }, [allBands, searchQuery]);
 
   const filteredEvents = useMemo(() => {
-    if (!searchQuery) return allEvents;
-    const q = searchQuery.toLowerCase();
+    if (!searchQuery.trim()) return allEvents;
+    const q = searchQuery.trim().toLowerCase();
     return allEvents.filter(e => 
       e.title.toLowerCase().includes(q) ||
       e.bandName?.toLowerCase().includes(q)
@@ -451,9 +451,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                       );
                     })}
                     
-                    <NoMatch read={!notRead} when={filteredMembers.length === 0 && !!searchQuery.trim()}>
-                      <EmptyState>{t('No one matches "{query}".', { query: searchQuery.trim() })}</EmptyState>
-                    </NoMatch>
+                    <NoMatch read={!notRead} when={filteredMembers.length === 0} query={searchQuery} onClear={() => setSearchQuery('')} />
                     {filteredMembers.length === 0 && searchQuery.trim() ? null : filteredMembers.length === 0 && canMessageAnyMember ? (
                       <EmptyState>{t('No one else is in your bands yet.')}</EmptyState>
                     ) : !canMessageAnyMember && (
@@ -495,9 +493,8 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                       );
                     })}
 
-                    <NoMatch read={!notRead} when={filteredBands.length === 0}>
-                      <EmptyState title={t('NO BANDS FOUND')} />
-                    </NoMatch>
+                    <NoMatch read={!notRead} when={filteredBands.length === 0} query={searchQuery} onClear={() => setSearchQuery('')} />
+                    {!notRead && filteredBands.length === 0 && !searchQuery.trim() && <EmptyState title={t('NO BANDS FOUND')} />}
                   </div>
                 )}
 
@@ -540,9 +537,10 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                         {t('Past events ({count})', { count: eventGroups.past.length })}
                       </PillButton>
                     )}
-                    <NoMatch read={!notRead} when={filteredEvents.length === 0}>
+                    <NoMatch read={!notRead} when={filteredEvents.length === 0} query={searchQuery} onClear={() => setSearchQuery('')} />
+                    {!notRead && filteredEvents.length === 0 && !searchQuery.trim() && (
                       <EmptyState title={t('NO EVENTS FOUND')}>{t('You can only chat in events you are participating in.')}</EmptyState>
-                    </NoMatch>
+                    )}
                   </div>
                 )}
               </>

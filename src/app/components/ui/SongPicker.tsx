@@ -134,7 +134,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   );
   const filtered = useMemo(() => {
     if (!search.trim()) return listed;
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return listed.filter(s =>
       s.title.toLowerCase().includes(q) ||
       (s.artist && s.artist.toLowerCase().includes(q))
@@ -328,9 +328,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
             </div>
 
             {/* Song list */}
-            <NoMatch read={!loading && !loadError} when={songs.length > 0 && displayed.length === 0}>
-              <EmptyState sheet>{t('No matches found.')}</EmptyState>
-            </NoMatch>
+            <NoMatch read={!loading && !loadError} when={songs.length > 0 && displayed.length === 0} query={search} onClear={() => setSearch('')} filter={filterCategory ? { name: filterCategory, onClear: () => setFilterCategory(null) } : null} sheet />
             {loading ? (
               <p className="py-12 text-center bw-body-md text-sheet-foreground/70">{t('Loading songs…')}</p>
             ) : loadError ? (

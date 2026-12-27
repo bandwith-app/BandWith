@@ -120,7 +120,7 @@ const gigs: AreaModule = {
             'Tap **Close search** (top left) or press Escape to go back. Closing clears the search.',
           ],
         },
-        { type: 'p', text: 'Results show upcoming events first, soonest first, then past ones, most recent first. With no match you see **No matching events**.' },
+        { type: 'p', text: 'Results show upcoming events first, soonest first, then past ones, most recent first. With no match the page says so, and **Clear** empties the search.' },
         {
           type: 'devices',
           rows: [

@@ -842,16 +842,20 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
 
         {/* Inventory list */}
         {/* Dec 20 feedback 269: a search with no match isn't an empty gear list. */}
-        <NoMatch read={!loading && !loadError} when={noMatch}>
-          <EmptyState title={t('No match for “{query}”', { query: searchQuery.trim() })} actions={[{ label: t('Clear'), onClick: () => setSearchQuery('') }]} />
-        </NoMatch>
+        <NoMatch
+          read={!loading && !loadError}
+          when={noMatch}
+          query={searchQuery}
+          onClear={() => setSearchQuery('')}
+          filter={activeCategory === 'All' && !lookingOnly ? null : { name: lookingOnly ? t('Needs a look') : gearCategoryLabel(activeCategory), onClear: () => { setSelectedCategory('All'); setLookOnly(false); } }}
+        />
         {loading ? (
           <SkeletonRows />
         ) : loadError ? (
           <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
         ) : noMatch ? null : filteredItems.length === 0 ? (
-          <EmptyState title={items.length === 0 ? t('What do you take to a gig?') : t('No equipment found')}>
-            {items.length > 0 ? undefined : canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.')}
+          <EmptyState title={t('What do you take to a gig?')}>
+            {canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.')}
           </EmptyState>
         ) : (
           <ul className="flex flex-col gap-2">

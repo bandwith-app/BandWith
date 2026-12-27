@@ -69,11 +69,12 @@ const OnlyYou: React.FC = () => {
 };
 
 /** "All": every song once, mine and the bands' (oneList.ts); every setlist by itself, with whose it is. A–Z. */
-export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; openId: string | null; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, openId, onOpen }) => {
+export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; onClear: () => void; openId: string | null; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, onClear, openId, onOpen }) => {
   const marks = useBandMarks();
   const t = useT();
   const { bands, lists, one, mineId, openBand, nameOf, refresh, retry, mineState, gone } = places;
-  const has = (...texts: (string | null | undefined)[]) => !query || texts.some((x) => x?.toLowerCase().includes(query));
+  const q = query.trim().toLowerCase();
+  const has = (...texts: (string | null | undefined)[]) => !q || texts.some((x) => x?.toLowerCase().includes(q));
   const songs = view === 'songs' ? one.filter((r) => versionsOf(r).some((s) => has(s.title, s.artist))) : [];
   const placeIds = React.useMemo(() => [...bands.map((b) => b.id), ...(mineId ? [mineId] : [])], [bands, mineId]);
   const saves = useWaitingSaves(placeIds);
@@ -91,10 +92,8 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
         <LoadFailed key={b.id} message={t('Could not load {band}’s songs and setlists', { band: b.name })} noSignal={t('No signal. Open {band}’s repertoire once with signal and it stays on this device.', { band: b.name })} onRetry={refresh} />
       ))}
       {mineState === 'failed' && <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={retry} />}
-      <NoMatch read={read} when={none && !!query}>
-        <EmptyState title={t('No matches')} />
-      </NoMatch>
-      {read && none && !query && <EmptyState title={view === 'songs' ? t('No songs yet') : t('No setlists yet')} />}
+      <NoMatch read={read} when={none && !!q} query={query} onClear={onClear} />
+      {read && none && !q && <EmptyState title={view === 'songs' ? t('No songs yet') : t('No setlists yet')} />}
       {(songs.length > 0 || setlists.length > 0) && (
         <ul className={cn('flex flex-col', view === 'songs' ? '-mt-2 divide-y divide-border' : 'gap-4')} aria-label={t('All')} data-testid="all-bands-list">
           {songs.map((r) => {

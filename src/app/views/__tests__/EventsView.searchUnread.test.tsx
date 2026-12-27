@@ -1,4 +1,4 @@
-/** The calendar's search says "No matching events" only of a calendar that was read. */
+/** The calendar's search says "No match" only of a calendar that was read. */
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
@@ -25,20 +25,20 @@ const open = (events: EventData[], q: string, over: Partial<React.ComponentProps
 
 describe('searching a calendar', () => {
   it('read, and nothing is called that', () => {
-    expect(open([gig], 'zzz').getByText('No matching events')).toBeTruthy();
+    expect(open([gig], 'zzz').getByText('No match for “zzz”')).toBeTruthy();
   });
   it('read, and there is nothing in it', () => {
-    expect(open([], 'zzz').getByText('No matching events')).toBeTruthy();
+    expect(open([], 'zzz').getByText('No match for “zzz”')).toBeTruthy();
   });
   it('still loading: not "no match", nor "0 results"', () => {
     const s = open([], 'zzz', { loading: true });
-    expect(s.queryByText('No matching events')).toBeNull();
+    expect(s.queryByText('No match for “zzz”')).toBeNull();
     expect(s.queryByText(/0 results/)).toBeNull();
   });
   it('couldn’t be read: says so, with Try again', () => {
     const onRetryLoad = vi.fn();
     const s = open([], 'zzz', { loadFailed: true, onRetryLoad });
-    expect(s.queryByText('No matching events')).toBeNull();
+    expect(s.queryByText('No match for “zzz”')).toBeNull();
     fireEvent.click(within(s.getByRole('alert')).getByRole('button', { name: 'Try again' }));
     expect(onRetryLoad).toHaveBeenCalledTimes(1);
   });
@@ -49,7 +49,7 @@ describe('searching a calendar', () => {
   });
   it('the copy kept here was searched: the result, and how old the copy is', () => {
     const s = open([gig], 'zzz', { loadFailed: true, staleSince: Date.now() - 3 * 3600_000 });
-    expect(s.getByText('No matching events')).toBeTruthy();
+    expect(s.getByText('No match for “zzz”')).toBeTruthy();
     expect(s.getByText(/Couldn’t update|saved|Saved/)).toBeTruthy();
   });
 });

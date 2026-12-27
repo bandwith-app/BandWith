@@ -176,9 +176,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
         ) : (
           <>
             {gigs.length >= SEARCH_FROM && <SearchField inline value={query} onChange={setQuery} label={t('Search gigs')} placeholder={t('Search gigs')} />}
-            <NoMatch read when={shown.length === 0}>
-              <EmptyState>{t('No gig matches')}</EmptyState>
-            </NoMatch>
+            <NoMatch read when={shown.length === 0} query={query} onClear={() => setQuery('')} />
             {shown.length > 0 && (
               <ul className="flex flex-col gap-2" aria-label={t('Upcoming gigs')}>
                 {shown.map((g) => (

@@ -2105,7 +2105,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   {q ? (
                     <>
                       {loadFailed && !nothingRead && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
-                      {(!unread || results.length > 0) && <p className="bw-label-sm text-muted-foreground">
+                      {results.length > 0 && <p className="bw-label-sm text-muted-foreground">
                         {results.length === 1 ? t('{count} result for “{query}”', { count: results.length, query: q }) : t('{count} results for “{query}”', { count: results.length, query: q })}
                       </p>}
                       <ul className="flex flex-col gap-4">
@@ -2168,9 +2168,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   ) : (
                     <p className="bw-body-sm text-muted-foreground">{t('Search by title, venue, city, client or notes.')}</p>
                   )}
-                  <NoMatch read={!unread} when={!!q && results.length === 0}>
-                    <EmptyState title={t('No matching events')}>{t('Try a title, venue or client name.')}</EmptyState>
-                  </NoMatch>
+                  <NoMatch
+                    read={!unread}
+                    when={!!q && results.length === 0}
+                    query={q}
+                    onClear={() => setEventSearch('')}
+                    filter={searchTab === 'ALL' ? null : { name: filterLabel(searchTab), onClear: () => setSearchTab('ALL') }}
+                  />
                   {/* Beside what is found among the dates read apart (holds, sub gigs) too. */}
                   {!!q && unread && (loadFailed && !loading ? <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : <EventsSkeleton />)}
                   {/* Its end scrolls clear of the mini player (gate 3, N4: in a phone held sideways the only result lay under it). */}

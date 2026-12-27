@@ -229,9 +229,7 @@ export const ReceivedChartSheet: React.FC = () => {
             {error}
           </p>
         )}
-        <NoMatch read={!loadFailed && !!songs} when={!!songs?.length && matches.length === 0}>
-          <p className="bw-body-sm text-sheet-foreground/75">{t('No songs match.')}</p>
-        </NoMatch>
+        <NoMatch read={!loadFailed && !!songs} when={!!songs?.length && matches.length === 0} query={search} onClear={() => setSearch('')} sheet />
         {loadFailed ? (
           <div role="alert" className="flex flex-col gap-3 p-3 rounded-[16px] border-2 border-destructive">
             <p className="flex gap-3 items-start bw-body-md font-medium">

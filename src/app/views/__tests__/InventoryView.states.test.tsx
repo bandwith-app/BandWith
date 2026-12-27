@@ -245,7 +245,6 @@ describe('gear search with no match (269)', () => {
     await screen.findByRole('button', { name: 'Edit PA speakers' });
     fireEvent.change(screen.getByLabelText('Search equipment'), { target: { value: 'zither' } });
     expect(await screen.findByText('No match for “zither”')).toBeTruthy();
-    expect(screen.queryByText('No equipment found')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(await screen.findByRole('button', { name: 'Edit Snare' })).toBeTruthy();
   });
