@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Non viene scritto nulla finché non tocchi **Salva**. Poi la formazione del gig (tutti quelli che non hanno rifiutato) riceve una sola push, per esempio “Scaletta aggiornata · Rooftop Session” e “Leo M.: 1 brano spostato, 1 aggiunto.”",
             "Un gig che non ha ancora una scaletta ne riceve una quando salvi, con il nome del gig.",
             "Se esci dal gig con modifiche non salvate, l’app chiede “Salvare le modifiche alla scaletta?”.",
-            "**+ altri … brani** sotto l’anteprima apre la scaletta completa da leggere, come in **Scalette**, con **Suona la scaletta** e **Modifica** in fondo. **Opzioni** (•••) in alto ha **Nuova prova**, con gli stessi brani, ed **Esporta scaletta in PDF**.",
+            "**+ altri … brani** sotto l’anteprima, o **Vedi i brani** quando ci sono già tutti, apre la scaletta completa da leggere, come in **Scalette**, con **Suona la scaletta** e **Modifica** in fondo. **Opzioni** (•••) in alto ha **Nuova prova**, con gli stessi brani, ed **Esporta scaletta in PDF**.",
             "La panoramica non modifica mai la scaletta: lì non ci sono maniglie né X. La pagina di un preventivo non ha la sezione della scaletta; i brani di una prova si aprono con **MODIFICA** accanto al loro titolo, come **BRANI DI DOMANI**.",
           ],
         },
@@ -1500,7 +1500,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Modifica la scaletta dei gig della band con **MODIFICA** accanto a **SCALETTA**." },
-            { role: "member", text: "Vede i primi brani nella panoramica e la scaletta completa con **+ altri … brani**. Lì ha **Suona la scaletta** e, in **Opzioni**, **Esporta scaletta in PDF**, ma non Modifica. Senza scaletta, il foglio dice “L’admin della band non ha ancora collegato una scaletta.”" },
+            { role: "member", text: "Vede i primi brani nella panoramica e la scaletta completa con **+ altri … brani** o **Vedi i brani**. Lì ha **Suona la scaletta** e, in **Opzioni**, **Esporta scaletta in PDF**, ma non Modifica. Senza scaletta, il foglio dice “L’admin della band non ha ancora collegato una scaletta.”" },
           ],
         },
         {
@@ -1521,7 +1521,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca **Scalette** e apri una scaletta. Oppure aprila da un gig: **+ altri … brani** sotto l’anteprima o, su uno schermo largo, la scheda **SCALETTA**.",
+            "Nel Repertorio, tocca **Scalette** e apri una scaletta. Oppure aprila da un gig: **+ altri … brani** o **Vedi i brani** sotto l’anteprima o, su uno schermo largo, la scheda **SCALETTA**.",
             "Tocca **Opzioni** (•••) in alto a destra, poi **Esporta scaletta in PDF**.",
             "Su un telefono, scegli dove mandarlo nel foglio di condivisione. Sul web, il PDF viene scaricato.",
           ],

@@ -683,7 +683,7 @@ const gigs: AreaText = {
             "I primi brani con numero, titolo, artista, tonalità e durata. Con i set, ogni set mostra il suo nome, quanti brani ha e i suoi primi brani.",
             "**ANDAMENTO · ENERGIA**: una colonna di punti per brano, alta quanto il brano è lungo, da **APERTURA → BIS** (da 2 a 24 brani).",
             "**{duration} TOTALE** per l’intero set.",
-            "**+ altri … brani** sotto l’anteprima apre tutta la scaletta da leggere, con **Suona la scaletta**. **Opzioni** (•••) ha **Esporta scaletta in PDF** e, per gli admin, **Nuova prova** con gli stessi brani.",
+            "**+ altri … brani** sotto l’anteprima, o **Vedi i brani** quando ci sono già tutti, apre tutta la scaletta da leggere, con **Suona la scaletta**. **Opzioni** (•••) ha **Esporta scaletta in PDF** e, per gli admin, **Nuova prova** con gli stessi brani.",
           ],
         },
         {

@@ -683,7 +683,7 @@ const gigs: AreaText = {
             "As primeiras músicas com número, título, artista, tom e duração. Com sets, cada set mostra o nome, o número de músicas e as primeiras músicas.",
             "**FLUXO DO SET · ENERGIA**: uma coluna de pontos por música, tão alta quanto a música é longa, de **ABERTURA → BIS** (de 2 a 24 músicas).",
             "**{duration} AO TODO** para o set inteiro.",
-            "**+ … músicas a mais**, abaixo da prévia, abre a setlist inteira para ler, com **Tocar a setlist**. **Opções** (•••) tem **Exportar setlist em PDF** e, para admins, **Novo ensaio** com as mesmas músicas.",
+            "**+ … músicas a mais**, abaixo da prévia, ou **Ver as músicas** quando já estão todas ali, abre a setlist inteira para ler, com **Tocar a setlist**. **Opções** (•••) tem **Exportar setlist em PDF** e, para admins, **Novo ensaio** com as mesmas músicas.",
           ],
         },
         {

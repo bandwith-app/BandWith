@@ -683,7 +683,7 @@ const gigs: AreaText = {
             "Les premiers morceaux avec leur numéro, leur titre, l’artiste, la tonalité et la durée. Avec des sets, chaque set affiche son nom, son nombre de morceaux et ses premiers morceaux.",
             "**DÉROULÉ · ÉNERGIE** : une colonne de points par morceau, aussi haute que le morceau est long, de **OUVERTURE → RAPPEL** (2 à 24 morceaux).",
             "**{duration} AU TOTAL** pour tout le set.",
-            "**+ … autres morceaux** sous l’aperçu ouvre toute la setlist pour la lire, avec **Jouer la setlist**. **Options** (•••) contient **Exporter la setlist en PDF** et, pour les admins, **Nouvelle répétition** avec les mêmes morceaux.",
+            "**+ … autres morceaux** sous l’aperçu, ou **Voir les morceaux** quand ils y sont tous, ouvre toute la setlist pour la lire, avec **Jouer la setlist**. **Options** (•••) contient **Exporter la setlist en PDF** et, pour les admins, **Nouvelle répétition** avec les mêmes morceaux.",
           ],
         },
         {

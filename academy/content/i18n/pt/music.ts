@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Nada é gravado até você tocar em **Salvar**. Aí a formação do show (todos que não recusaram) recebe um único push, por exemplo “Setlist atualizada · Rooftop Session” e “Leo M.: 1 música movida, 1 adicionada.”",
             "Um show ainda sem setlist ganha uma quando você salva, com o nome do show.",
             "Sair do show com alterações não salvas pergunta “Salvar as alterações da setlist?”.",
-            "**+ … músicas a mais** embaixo da prévia abre a setlist inteira para ler, como em **Setlists**, com **Tocar a setlist** e **Editar** embaixo. **Opções** (•••), no alto, tem **Novo ensaio**, com as mesmas músicas, e **Exportar setlist em PDF**.",
+            "**+ … músicas a mais** embaixo da prévia, ou **Ver as músicas** quando já estão todas ali, abre a setlist inteira para ler, como em **Setlists**, com **Tocar a setlist** e **Editar** embaixo. **Opções** (•••), no alto, tem **Novo ensaio**, com as mesmas músicas, e **Exportar setlist em PDF**.",
             "A visão geral nunca edita a setlist: ali não há alças nem X. A página de um orçamento não tem seção de setlist; as músicas de um ensaio abrem com **EDITAR** ao lado do título delas, como **MÚSICAS DE AMANHÃ**.",
           ],
         },
@@ -1500,7 +1500,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Edita a setlist dos shows da banda com **EDITAR** ao lado de **SETLIST**." },
-            { role: "member", text: "Vê as primeiras músicas na visão geral e a setlist inteira com **+ … músicas a mais**. Ali tem **Tocar a setlist** e, em **Opções**, **Exportar setlist em PDF**, mas não Editar. Sem setlist, a janela diz “O admin da banda ainda não anexou uma setlist.”" },
+            { role: "member", text: "Vê as primeiras músicas na visão geral e a setlist inteira com **+ … músicas a mais** ou **Ver as músicas**. Ali tem **Tocar a setlist** e, em **Opções**, **Exportar setlist em PDF**, mas não Editar. Sem setlist, a janela diz “O admin da banda ainda não anexou uma setlist.”" },
           ],
         },
         {
@@ -1521,7 +1521,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque em **Setlists** e abra uma setlist. Ou abra pelo show: **+ … músicas a mais** embaixo da prévia ou, em uma tela larga, a aba **SETLIST**.",
+            "No Repertório, toque em **Setlists** e abra uma setlist. Ou abra pelo show: **+ … músicas a mais** ou **Ver as músicas** embaixo da prévia ou, em uma tela larga, a aba **SETLIST**.",
             "Toque em **Opções** (•••) no canto superior direito e depois em **Exportar setlist em PDF**.",
             "No celular, escolha para onde enviá-lo na janela de compartilhamento. Na web, o PDF é baixado.",
           ],

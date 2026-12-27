@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Gespeichert wird erst, wenn du auf **Speichern** tippst. Dann bekommt die Besetzung des Gigs (alle, die nicht abgesagt haben) eine Push-Mitteilung, zum Beispiel „Setlist aktualisiert · Rooftop Session“ und „Leo M.: 1 Song verschoben, 1 hinzugefügt.“",
             "Ein Gig ohne Setlist bekommt beim Speichern eine, benannt nach dem Gig.",
             "Verlässt du den Gig mit ungespeicherten Änderungen, fragt die App „Änderungen an der Setlist speichern?“.",
-            "**+ … weitere Songs** unter der Vorschau öffnet die ganze Setlist zum Lesen, wie in **Setlists**, mit **Setlist spielen** und **Ändern** unten. **Optionen** (•••) oben hat **Neue Probe**, mit denselben Songs, und **Setlist als PDF exportieren**.",
+            "**+ … weitere Songs** unter der Vorschau, oder **Songs ansehen**, wenn schon alle da sind, öffnet die ganze Setlist zum Lesen, wie in **Setlists**, mit **Setlist spielen** und **Ändern** unten. **Optionen** (•••) oben hat **Neue Probe**, mit denselben Songs, und **Setlist als PDF exportieren**.",
             "Die Übersicht bearbeitet die Setlist nie selbst: dort gibt es keine Griffe und kein X. Die Seite eines Angebots hat keinen Bereich für die Setlist; die Songs einer Probe öffnest du mit **ÄNDERN** neben ihrem Titel, wie **SONGS FÜR MORGEN**.",
           ],
         },
@@ -1500,7 +1500,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Bearbeitet die Setlist von Band-Gigs mit **ÄNDERN** neben **SETLIST**." },
-            { role: "member", text: "Sieht die ersten Songs in der Übersicht und die ganze Setlist mit **+ … weitere Songs**. Dort gibt es **Setlist spielen** und unter **Optionen** **Setlist als PDF exportieren**, aber kein Ändern. Ohne Setlist sagt das Fenster „Der Band-Admin hat noch keine Setlist angehängt.“" },
+            { role: "member", text: "Sieht die ersten Songs in der Übersicht und die ganze Setlist mit **+ … weitere Songs** oder **Songs ansehen**. Dort gibt es **Setlist spielen** und unter **Optionen** **Setlist als PDF exportieren**, aber kein Ändern. Ohne Setlist sagt das Fenster „Der Band-Admin hat noch keine Setlist angehängt.“" },
           ],
         },
         {
@@ -1521,7 +1521,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf **Setlists** und öffne eine Setlist. Oder öffne sie von einem Gig aus: **+ … weitere Songs** unter der Vorschau oder, auf einem breiten Bildschirm, der Tab **SETLIST**.",
+            "Tippe im Repertoire auf **Setlists** und öffne eine Setlist. Oder öffne sie von einem Gig aus: **+ … weitere Songs** oder **Songs ansehen** unter der Vorschau oder, auf einem breiten Bildschirm, der Tab **SETLIST**.",
             "Tippe oben rechts auf **Optionen** (•••) und dann auf **Setlist als PDF exportieren**.",
             "Auf dem Handy wählst du im Teilen-Menü, wohin du es schickst. Im Web wird das PDF heruntergeladen.",
           ],

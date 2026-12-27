@@ -1495,7 +1495,7 @@ const music: AreaModule = {
             "Nothing is written until you tap **Save**. Then the gig's lineup (everyone not declined) gets one push, for example “Setlist updated · Rooftop Session” and “Leo M.: 1 song moved, 1 added.”",
             "A gig with no setlist yet gets one when you save, named after the gig.",
             "Leaving the gig with changes not saved asks “Save the setlist changes?”.",
-            "**+ … more songs** under the preview opens the whole setlist to read, like in **Setlists**, with **Play setlist** and **Edit** at the bottom. **Options** (•••) at the top has **New rehearsal**, with the same songs, and **Export setlist as PDF**.",
+            "**+ … more songs** under the preview, or **See songs** when they are all there, opens the whole setlist to read, like in **Setlists**, with **Play setlist** and **Edit** at the bottom. **Options** (•••) at the top has **New rehearsal**, with the same songs, and **Export setlist as PDF**.",
             "The overview never edits the setlist itself: no grips and no X there. A quote's page has no setlist section; a rehearsal’s songs open with **EDIT** next to their title, like **SONGS FOR TOMORROW**.",
           ],
         },
@@ -1503,7 +1503,7 @@ const music: AreaModule = {
           type: "roles",
           rows: [
             { role: "admin", text: "Edits the setlist of band gigs with **EDIT** next to **SETLIST**." },
-            { role: "member", text: "Sees the first songs in the overview and the whole setlist with **+ … more songs**. There they have **Play setlist** and, under **Options**, **Export setlist as PDF**, but no Edit. With no setlist, the sheet says “The band admin has not attached a setlist yet.”" },
+            { role: "member", text: "Sees the first songs in the overview and the whole setlist with **+ … more songs** or **See songs**. There they have **Play setlist** and, under **Options**, **Export setlist as PDF**, but no Edit. With no setlist, the sheet says “The band admin has not attached a setlist yet.”" },
           ],
         },
         {
@@ -1524,7 +1524,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap **Setlists** and open a setlist. Or open it from a gig: **+ … more songs** under its preview or, on a wide screen, the **SETLIST** tab.",
+            "In the Repertoire, tap **Setlists** and open a setlist. Or open it from a gig: **+ … more songs** or **See songs** under its preview or, on a wide screen, the **SETLIST** tab.",
             "Tap **Options** (•••) at the top right, then **Export setlist as PDF**.",
             "On a phone, pick where to send it in the share sheet. On the web, the PDF downloads.",
           ],
