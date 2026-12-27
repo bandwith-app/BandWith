@@ -330,7 +330,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
       overline={t('Setlist from the website')}
       title={title}
       footer={
-        <div className="flex flex-col gap-2">
+        <div data-site-foot="" className="flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
           {done && !undone && (undoSays || !online) && (
             <p className="bw-body-sm text-sheet-foreground/80 text-center">{online ? undoSays : t('Undo needs internet: you’re offline.')}</p>

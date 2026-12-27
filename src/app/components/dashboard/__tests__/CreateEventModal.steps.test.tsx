@@ -137,6 +137,24 @@ describe('the phone’s new gig: one page (2.0)', () => {
     }
   });
 
+  it('at the normal size the page moves only as much as it must; with large text the date is centered, or shown from its top', () => {
+    const blocks: unknown[] = [];
+    const real = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = function (this: Element, o) { blocks.push((o as ScrollIntoViewOptions).block); };
+    try {
+      open();
+      fireEvent.click(bar());
+      cleanup();
+      document.body.classList.add('bw-large-text');
+      open();
+      fireEvent.click(bar());
+      expect(blocks).toEqual(['nearest', 'center']);
+    } finally {
+      Element.prototype.scrollIntoView = real;
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   it('with the day, what is missing is said and never blocks', () => {
     const d = draftAt(0, 4);
     d.state.details.venue = '';

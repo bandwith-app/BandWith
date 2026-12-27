@@ -1105,7 +1105,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   }, [details.title, details.clientName, details.venue, eventType, modalCategory, t]);
 
   // Create without a date: say a date is needed, instead of a dead button.
-  const { nudged: dateNudge, nudge: askDate, settle: dateSettled } = useNudge('gig-row-date');
+  const { nudged: dateNudge, nudge: askDate, settle: dateSettled } = useNudge('gig-row-date', 'nearest');
 
   const toggleMember = (memberId: string) => {
     lineupTouchedRef.current = true;

@@ -525,13 +525,25 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   };
 
   // The day just picked stays in view over what the footer says of it: with large text the footer leaves few weeks.
+  // Once for that day, and once more when "3 of 5 free" makes the footer taller: turning the month stays where it is.
   const large = useLargeText();
   const weeksRef = useRef<HTMLDivElement>(null);
+  const broughtRef = useRef({ day: '', withFree: false });
+  const withFree = !!selectedFree;
+  const dayOnScreen = !!value && monthsBetween(base, value) === offset;
   useEffect(() => {
-    if (!open || !large || !value) return;
-    const at = requestAnimationFrame(() => weeksRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: 'center', inline: 'nearest' }));
+    if (!open) broughtRef.current = { day: '', withFree: false };
+    if (!open || !large || !dayOnScreen) return;
+    const was = broughtRef.current;
+    if (was.day === value && (was.withFree || !withFree)) return;
+    const at = requestAnimationFrame(() => {
+      const day = weeksRef.current?.querySelector('[aria-pressed="true"]');
+      if (!day) return;
+      broughtRef.current = { day: value, withFree };
+      day.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+    });
     return () => cancelAnimationFrame(at);
-  }, [open, large, value, freeDays]);
+  }, [open, large, value, dayOnScreen, withFree]);
 
   const selectedLabel = useMemo(() => {
     if (!value) return '';
