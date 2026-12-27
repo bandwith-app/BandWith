@@ -119,7 +119,8 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     const sw = within(transport()).getByRole('switch', { name: 'Following the leader. Tap to stay on your own' });
     expect(sw).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(sw);
-    expect(controls.stayHere).toHaveBeenCalled();
+    // (Not `stayHere`, which only answers someone looking around: until Dec 27 this tap did nothing.)
+    expect(controls.setFollowing).toHaveBeenCalledWith(false);
   });
 
   it('member peeking: "Back now · auto in N s" and Stay here on the strip', () => {

@@ -1325,7 +1325,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         place={pausedAt}
         calm={trackPlay}
         onFollow={() => live.setFollowing(true)}
-        onStayOwn={() => (live.stayHere ? live.stayHere() : live.setFollowing(false))}
+        onStayOwn={() => live.setFollowing(false)}
         playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(countInSong ?? currentSong, { marks: true }) ?? currentSong.bpm) }) : undefined}
         hint={
           track && track.state.songId === currentSong?.id ? <TrackHint nowPlaying={fileTimed ?? track} clockOffset={trackOffset} /> : follow.paused && !live.isLeader ? t('Paused') : trackOn ? t('Track + band') : undefined
