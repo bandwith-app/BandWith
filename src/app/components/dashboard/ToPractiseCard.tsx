@@ -1,7 +1,7 @@
 import React from 'react';
 import { Check, EyeOff } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
-import { useT, intlLocale } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import { cn } from '@/app/components/ui/utils';
 import { myNoteState, type RehearsalNote } from '@/lib/rehearsalNotes';
@@ -14,7 +14,7 @@ const MAX_SONGS = 4;
 
 export const shortDay = (date: string) => {
   const d = parseLocalDate(date);
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' });
+  return isNaN(d.getTime()) ? '' : dateName(d, { day: 'numeric', month: 'short' });
 };
 
 /** One note: what, from which rehearsal, and Practised (when it's mine to tick). */

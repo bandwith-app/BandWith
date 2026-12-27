@@ -137,7 +137,8 @@ describe('what is saved against what the client has', () => {
     tables.money = new Error('unreadable');
     expect(await getQuoteSignals(BAND, [q])).toBeNull();
     tables.money = null;
-    expect((await getQuoteSignals(BAND, [q]))![Q].gig).toBe('confirmed');
+    // With its times: a show still on after midnight hasn't been played.
+    expect((await getQuoteSignals(BAND, [q]))![Q]).toMatchObject({ gig: 'confirmed', gigStart: '20:00:00', gigEnd: '23:00:00' });
   });
 
   it('moved from the gig’s page, tied from the quote’s side only', async () => {

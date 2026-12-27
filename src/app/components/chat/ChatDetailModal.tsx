@@ -53,7 +53,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useOnlinePresence } from '@/lib/services/presence';
 import { getBandMembersForChat } from '@/lib/services/bands';
 import { Capacitor } from '@capacitor/core';
-import { useT, intlLocale, clockTime } from '@/lib/i18n';
+import { dateName, useT, clockTime } from '@/lib/i18n';
 import { CHAT_EVENT_COLUMNS, chatEventContext, type ChatEventContext } from '@/lib/chatEventContext';
 import { createPortal } from 'react-dom';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -1624,7 +1624,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     yesterday.setDate(yesterday.getDate() - 1);
     if (date.toDateString() === today.toDateString()) return t('Today');
     if (date.toDateString() === yesterday.toDateString()) return t('Yesterday');
-    return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+    return dateName(date, { month: 'short', day: 'numeric' });
   };
 
   const groupMessagesByDate = (msgs: Message[]) => {
@@ -2406,7 +2406,7 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
       ? t('Today')
       : context.when === 'tomorrow'
         ? t('Tomorrow')
-        : new Date(`${context.day}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+        : dateName(new Date(`${context.day}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short' })
     : null;
   const timeLabel = context.time
     ? context.time.kind === 'loadIn'

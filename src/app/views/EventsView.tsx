@@ -253,7 +253,7 @@ const formatEventDate = (dateStr: string): string => {
   if (!dateStr) return t('TBD');
   const d = parseLocalDate(dateStr);
   // Other languages put the day first ("20 MAR"); English stays "MAR 20".
-  if (getLocale() !== 'en') return d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }).toUpperCase();
+  if (getLocale() !== 'en') return dateName(d, { day: 'numeric', month: 'short' }).toUpperCase();
   const month = dateName(d, { month: 'short' }).toUpperCase();
   const day = d.getDate();
   return `${month} ${day}`;
@@ -1139,7 +1139,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   /** "Nov 23 – Nov 29": the week an arrow goes to, in its name (a poll's own "Next week" can lie over the calendar). */
   const weekDates = (offset: number) => {
     const week = weekOf(offset);
-    return [week[0], week[6]].map((d) => d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' })).join(' – ');
+    return [week[0], week[6]].map((d) => dateName(d, { month: 'short', day: 'numeric' })).join(' – ');
   };
   /** "November 2026"; a week across two months names both. */
   const periodName = (() => {

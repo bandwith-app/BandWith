@@ -14,7 +14,7 @@ import { cn } from '@/app/components/ui/utils';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import type { ResolvedMember } from '@/app/components/event/parts';
 import { useBand } from '@/lib/BandContext';
-import { useT, intlLocale } from '@/lib/i18n';
+import { dateName, useT, intlLocale } from '@/lib/i18n';
 import { getActiveSymbol as sym } from '@/lib/currency';
 import { venueFields } from '@/lib/services/location';
 import { getBandPricing, hasBandRates, unreadPricing, type BandPricingSettings } from '@/lib/services/pricing';
@@ -259,7 +259,7 @@ const timeOverlineOf = (t: ReturnType<typeof useT>, kind: EditKind, date: string
   const label = kind === 'rehearsal' ? t('Rehearsal') : t('Gig');
   const d = date ? new Date(date + 'T00:00:00') : null;
   if (!d || isNaN(d.getTime())) return label;
-  return `${label} · ${d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}`;
+  return `${label} · ${dateName(d, { weekday: 'short', day: 'numeric', month: 'short' })}`;
 };
 
 /**

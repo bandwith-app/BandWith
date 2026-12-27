@@ -21,7 +21,7 @@
  * it could be a pay.
  */
 import { parseLocalDate } from '@/lib/dates';
-import { intlLocale, t } from '@/lib/i18n';
+import { dateName, t } from '@/lib/i18n';
 import { payoutDay } from '@/lib/payouts';
 import { clientPayments, countsAsMusician, countsInCash, gigOtherCurrency, isPaidOut, isSentUnconfirmed, type OverviewRows, type TypedMoney } from '@/lib/moneyOverview';
 
@@ -246,7 +246,7 @@ export function onceOnGig(
 /** Why a typed entry isn't added: the payment is already on a gig. Said the same on Money flow and on the gig. */
 export function onceWords(type: 'income' | 'expense', m: CountedOnce): string {
   const gig = m.gig || t('Untitled');
-  const date = parseLocalDate(m.date).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  const date = dateName(parseLocalDate(m.date), { month: 'short', day: 'numeric' });
   if (type === 'income') return t('Counted once: it’s the client’s payment for {gig}, {date}.', { gig, date });
   return m.musician
     ? t('Counted once: it’s {name}’s pay for {gig}, {date}.', { name: m.musician, gig, date })

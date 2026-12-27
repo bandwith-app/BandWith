@@ -20,7 +20,7 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { todayLocal } from '../../../../lib/dates';
 import { parseLocalDate } from '@/lib/dates';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
-import { useT, intlLocale, localDecimal } from '@/lib/i18n';
+import { dateName, useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { parseAmount } from '@/lib/amount';
 import { isRefusal, requireWritten, useSaveAction } from '@/lib/saveAction';
 import { newLocalId } from '@/lib/sessionUser';
@@ -450,7 +450,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
             uuidToNumericId(tr.id),
           row: tr,
           title: tr.title,
-          date: parseLocalDate(tr.date).toLocaleDateString(intlLocale(), {
+          date: dateName(parseLocalDate(tr.date), {
             month: 'short',
             day: 'numeric',
           }),
@@ -467,7 +467,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
     const abs = Math.abs(v);
     return `${v < 0 ? '-' : ''}${sym()}${abs >= 1000 ? `${localDecimal((abs / 1000).toFixed(1))}k` : abs.toFixed(0)}`;
   };
-  const dayOf = (ymd: string) => parseLocalDate(ymd).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  const dayOf = (ymd: string) => dateName(parseLocalDate(ymd), { month: 'short', day: 'numeric' });
 
   // A failed read: nothing loaded yet -> "Couldn’t load"; older totals on screen -> kept, with a note.
   const readFailed = !!error && !loading;

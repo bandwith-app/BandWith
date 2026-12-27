@@ -16,7 +16,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useSystemBack } from '@/lib/backStack';
 import { useBeneath, usePageInFront } from '@/app/nav/useBeneath';
 import { supabase } from '@/lib/supabase';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { personName } from '@/lib/personName';
 import { openReport } from '@/lib/moderation';
 import { showAppToast } from '@/lib/appToast';
@@ -503,7 +503,7 @@ const kindLabel = ({ kind: k, message }: Pick<SongSuggestion, 'kind' | 'message'
 const shortDate = (iso?: string | null) => {
   if (!iso) return '';
   try {
-    return new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short' }).format(new Date(iso));
+    return dateName(new Date(iso), { day: 'numeric', month: 'short' });
   } catch {
     return '';
   }

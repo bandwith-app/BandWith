@@ -42,7 +42,7 @@ import { personName } from '@/lib/personName';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
-import { useT, dateName, intlLocale, formatList, shortWeekday } from '@/lib/i18n';
+import { useT, dateName, formatList, shortWeekday } from '@/lib/i18n';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { userMessage } from '@/lib/userError';
 import type { AppToast } from '@/lib/appToast';
@@ -369,7 +369,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   const totalMembers = poll?.total_members_count || 1;
   /** The first day most people can: said when another one is about to be locked in. */
   const better = maxVotes > 0 ? poll?.options?.find((o) => (o.vote_count || 0) === maxVotes) : undefined;
-  const dayName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+  const dayName = (iso: string) => dateName(new Date(`${iso}T12:00:00`), { weekday: 'short', month: 'short', day: 'numeric' });
 
   // rehearsal_polls.vote_by (migration 058); absent on older databases.
   const voteByLabel = useMemo(() => {
@@ -377,7 +377,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (!raw) return null;
     const d = new Date(String(raw).slice(0, 10) + 'T12:00:00');
     if (isNaN(d.getTime())) return null;
-    const day = d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
+    const day = dateName(d, { weekday: 'short', day: 'numeric', month: 'short' });
     // vote_by_time (098): "Fri 11 Dec, 18:00".
     const time = clockLabel((poll as RehearsalPoll).vote_by_time);
     return time ? `${day}, ${time}` : day;

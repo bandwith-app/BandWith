@@ -23,7 +23,7 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { toLocalDateString } from '@/lib/dates';
 import { personFirstName, personName } from '@/lib/personName';
-import { useT, intlLocale } from '@/lib/i18n';
+import { dateName, useT, intlLocale } from '@/lib/i18n';
 import type { BandMember } from '@/lib/services/bands';
 import { clockLabel } from '@/lib/clock';
 import { instrumentText } from '@/lib/instruments';
@@ -213,7 +213,7 @@ export const MemberDetail: React.FC<{
   const sent = stats?.sent ?? 0;
   const owed = stats ? stillOwed(stats) : 0;
   const dayLabel = (day: string) =>
-    new Date(`${day}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
+    dateName(new Date(`${day}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short' });
   const kindVar = (type: string, status: string) =>
     type === 'rehearsal' ? 'rehearsal' : type === 'personal' ? 'personal' : status === 'tentative' || status === 'pending' || status === 'quote' ? 'quote' : 'gig';
 

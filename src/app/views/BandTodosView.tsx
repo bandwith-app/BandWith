@@ -27,12 +27,12 @@ import { userMessage } from '@/lib/userError';
 import { isRefusal } from '@/lib/saveAction';
 import { haptic } from '@/lib/haptics';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { NoteText } from '@/app/components/ui/Accidentals';
 
 const MANY = 8;
 
-const shortDay = (iso: string) => parseLocalDate(iso).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+const shortDay = (iso: string) => dateName(parseLocalDate(iso), { weekday: 'short', month: 'short', day: 'numeric' });
 /** A date stays on one line: "Tue, Nov" with "17" alone under it reads badly. */
 const whole = (date: string) => date.replace(/ /g, '\u00a0');
 

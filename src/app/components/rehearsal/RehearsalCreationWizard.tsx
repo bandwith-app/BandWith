@@ -54,7 +54,7 @@ import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { personName, personInitials } from '@/lib/personName';
 import { parseGenres } from '@/lib/songGenres';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
-import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
+import { dateName, t, useT, intlLocale, getLocale } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { builtinText } from '@/lib/i18n/builtins';
@@ -1499,7 +1499,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   // A rehearsal is a day, a time and a place, already proposed; its name writes itself
   // and everybody comes. The rest waits, closed, saying what it holds: the same rows as New gig.
   const placeSet = !!data.location.trim() && data.location !== builtinText('TBD');
-  const dayText = (d: string) => new Date(d + 'T00:00:00').toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+  const dayText = (d: string) => dateName(new Date(d + 'T00:00:00'), { weekday: 'short', month: 'short', day: 'numeric' });
 
   /** What the day holds already, by name; or why this day and not the one before. */
   const dayNote = (() => {
@@ -1608,7 +1608,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const hoursRow = hourFree && barWindow && (
     <div className="px-4 pt-3 pb-3 flex flex-col gap-2">
       <span className="bw-label-xs text-muted-foreground">
-        {t("Who's free · {date}", { date: new Date(data.date + 'T00:00:00').toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) })}
+        {t("Who's free · {date}", { date: dateName(new Date(data.date + 'T00:00:00'), { weekday: 'short', day: 'numeric', month: 'short' }) })}
       </span>
       <div className="flex gap-1.5" role="list">
         {hourFree.map(r => {
