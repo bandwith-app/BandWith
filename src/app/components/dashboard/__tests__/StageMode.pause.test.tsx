@@ -19,6 +19,8 @@ import { nowMs } from '@/lib/stageClick';
 import { buildTimeline, movePause, pausePlayhead, startPlayhead, type PlayheadState } from '@/lib/playhead';
 import { MAX_OVERLAP_BARS } from '@/lib/lineOverlap';
 import { lyricsHash } from '@/lib/lineTiming';
+import { quietNow } from '@/lib/liveMode';
+import { __resetQuietLive, startQuietLive } from '@/lib/quietLive';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
 import { SYNC_CONFIRM_MS, SYNC_PRESS_MS } from '../StageFollow';
@@ -824,5 +826,50 @@ describe('a member, while the leader counts a paused song in', () => {
     s.undo();
     vi.restoreAllMocks();
     expect(s.out.some((v) => v < 100)).toBe(true);
+  });
+});
+
+describe('a member’s phone left on Live for hours, on the song the leader then plays', () => {
+  const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  /** The clock alone moves: hours of a song's frames would take minutes here. */
+  const threeHours = async () => {
+    const now = performance.now.bind(performance);
+    vi.spyOn(performance, 'now').mockImplementation(() => now() + 3.1 * 3_600_000);
+    await pass(61_000);
+    expect(quietNow()).toBe('normal');
+  };
+  const song = () => startPlayhead({ from: 'x', songId: 'r1', bpm: 120, startAt: nowMs() });
+  let end = () => {};
+  beforeEach(() => {
+    __resetQuietLive();
+    end = startQuietLive();
+  });
+  afterEach(() => {
+    end();
+    vi.restoreAllMocks();
+  });
+  const quietAgain = async (heard: () => void) => {
+    act(heard);
+    await pass(50);
+    expect(quietNow()).toBe('silent');
+  };
+
+  it('counted in', async () => {
+    render(<Live start={null} kind="gig" leader={false} />);
+    expect(quietNow()).toBe('silent');
+    await threeHours();
+    await quietAgain(() => wire.count(startCountIn({ from: 'x', songId: 'r1', bpm: 120, bars: 1, meter: meterOf('4/4'), now: nowMs() })));
+  });
+
+  it('started with no count', async () => {
+    render(<Live start={null} kind="gig" leader={false} />);
+    await threeHours();
+    await quietAgain(() => wire.head(song()));
+  });
+
+  it('started again, with nothing else that changes', async () => {
+    render(<Live start={song()} kind="gig" leader={false} />);
+    await threeHours();
+    await quietAgain(() => wire.head(song()));
   });
 });
