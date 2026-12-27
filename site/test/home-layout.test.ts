@@ -79,4 +79,12 @@ describe('the home’s two .ask blocks keep their own looks (Duo pass 12-11)', (
     expect(sels.length).toBeGreaterThan(0);
     for (const s of sels) for (const part of s.replace('{', '').split(',')) if (/\.ask\b/.test(part)) expect(part.trim(), part).toMatch(/^\.gd \.ask\b/);
   });
+  it('the last screen grows with its words: a fixed height pushed the title under the header on a short phone (12-26)', () => {
+    const css = readFileSync(path.resolve(__dirname, '../src/look/style.css'), 'utf8'), rules = [...css.matchAll(/\.end \.st\{([^}]*)\}/g)].map((m) => m[1]);
+    expect(rules).toHaveLength(3);
+    for (const r of rules) {
+      expect(r).not.toMatch(/(^|;)height:/);
+      expect(Number(/padding(?:-top)?:(\d+)px/.exec(r)?.[1]), r).toBeGreaterThanOrEqual(84); // the header's own height and its gap
+    }
+  });
 });
