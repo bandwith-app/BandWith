@@ -539,6 +539,9 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     // Said where its artist was, on every screen that names it: nothing on them moves.
     return said ? all.map((s) => (s === gone ? { ...s, artist: t('Removed from the setlist') } : s)) : all;
   }, [inSetlist, order, gone, said, backId]);
+  /** The order on this screen, for `send`. */
+  const shownRef = useRef<string[]>([]);
+  shownRef.current = ordered.map((s) => s.id).filter((id): id is string => !!id);
   /** What `send` adds while the band is on it. */
   const goneRef = useRef<{ id: string; ids: string[]; removed: RemovedSong } | null>(null);
   goneRef.current = gone?.id && gone.songId
@@ -855,7 +858,9 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       // Removed ones the band has left are in no order any more (over Bluetooth one unknown row stops the whole state).
       const has = new Set(saveCtx.current.songs.map((s) => s.id));
       const left = new Set(seenRef.current.rows.map((s) => s.id).filter((id) => !has.has(id) && id !== off?.id));
-      const inOrder = next.order && left.size ? next.order.filter((id) => !left.has(id)) : next.order;
+      // An order still to be saved is on this device only: every state says it, or who joins now reads the saved one.
+      const said = next.order ?? (waitingLiveOrder(deviceAccount(), saveCtx.current.setlistId) ? shownRef.current : null);
+      const inOrder = said && left.size ? said.filter((id) => !left.has(id)) : said;
       // Moving on from one: the order said with it is taken back, or a phone would hold on to it.
       const nextOrder = inOrder ?? (lastRef.current?.removed && !off ? saveCtx.current.songs.map((s) => s.id!) : null);
       const state: StageLiveState = {

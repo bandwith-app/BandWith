@@ -187,6 +187,29 @@ describe('useStageLive: a reorder with no signal (audit #11)', () => {
     expect(late.result.current.songs[late.result.current.index].id).toBe(leader.result.current.songs[leader.result.current.index].id);
   });
 
+  // Read again on Dec 27: the order went out once, and only if the leader hadn't changed song yet.
+  it('Live opened again with an order that waits, and the next song at once: the band reads that order, who comes later too', async () => {
+    localStorage.clear();
+    setDeviceAccount('u-admin');
+    queueLiveOp('u-admin', { kind: 'order', setlistId: 'list-1', eventId: 'gig-1', rows: kept([3, 1, 2]), before: was([1, 2, 3]) });
+    const early = phone(false);
+    const leader = renderHook(() => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: at([3, 1, 2]), open: true, isLeader: true }));
+    act(() => leader.result.current.go(1));
+    expect(ids(early)).toEqual(['row-3', 'row-1', 'row-2']);
+    const late = phone(false);
+    await waitFor(() => expect(ids(late)).toEqual(['row-3', 'row-1', 'row-2']));
+    expect(late.result.current.songs[late.result.current.index].id).toBe('row-1');
+  });
+
+  it('nothing waits: the next song says no order, as always', () => {
+    localStorage.clear();
+    setDeviceAccount('u-admin');
+    const early = phone(false);
+    const leader = renderHook(() => useStageLive({ eventId: 'gig-1', setlistId: 'list-1', songs: at([3, 1, 2]), open: true, isLeader: true }));
+    act(() => leader.result.current.go(1));
+    expect(ids(early)).toEqual(['row-1', 'row-2', 'row-3']);
+  });
+
   it('the app goes away while the first is on its way and a second waits: the second is the one kept', async () => {
     localStorage.clear();
     setDeviceAccount('u-admin');
