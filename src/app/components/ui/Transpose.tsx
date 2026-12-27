@@ -85,12 +85,14 @@ export const TransposeControl: React.FC<{
   own?: string | null;
   /** Classes for dark stages. */
   tone?: 'default' | 'stage';
+  /** It can't be changed now (the page says why). */
+  disabled?: boolean;
   className?: string;
-}> = ({ semitones, onChange, songKey, own, tone = 'default', className }) => {
+}> = ({ semitones, onChange, songKey, own, tone = 'default', disabled, className }) => {
   const t = useT();
   const stage = tone === 'stage';
   const btn = cn(
-    'w-11 h-11 flex items-center justify-center rounded-full border shrink-0',
+    'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 disabled:opacity-40',
     stage ? 'border-white/30 text-white' : 'border-border text-foreground',
   );
   // "Ab" → "A♭": the label style is upper case, so a plain "b" would read as "AB".
@@ -99,20 +101,20 @@ export const TransposeControl: React.FC<{
   const inSet = setShift(songKey, own);
   return (
     <div role="group" aria-label={t('Transpose')} className={cn('flex items-center gap-1', className)}>
-      <button type="button" className={btn} onClick={() => onChange(semitones - 1)} aria-label={t('Transpose down a semitone')}>
+      <button type="button" className={btn} disabled={disabled} onClick={() => onChange(semitones - 1)} aria-label={t('Transpose down a semitone')}>
         <Minus className="w-5 h-5" />
       </button>
       <button
         type="button"
         onClick={() => onChange(0)}
-        disabled={!semitones}
+        disabled={!semitones || disabled}
         aria-label={inSet ? (semitones ? t('Back to {key}', { key: drawn(songKey!) }) : key!) : semitones ? t('Back to the original key') : t('Original key')}
         className={cn('min-w-[4.5rem] h-11 px-2 flex flex-col items-center justify-center rounded-full leading-none', semitones && (stage ? 'bg-white/10' : 'bg-muted'))}
       >
         <span className="bw-label-sm normal-case whitespace-nowrap">{key ?? t('Key')}</span>
         <span className={cn('bw-label-xs mt-0.5', stage ? 'text-white/60' : 'text-muted-foreground')}>{semitoneLabel(inSet ? foldSemitones(inSet + semitones) : semitones)}</span>
       </button>
-      <button type="button" className={btn} onClick={() => onChange(semitones + 1)} aria-label={t('Transpose up a semitone')}>
+      <button type="button" className={btn} disabled={disabled} onClick={() => onChange(semitones + 1)} aria-label={t('Transpose up a semitone')}>
         <Plus className="w-5 h-5" />
       </button>
     </div>

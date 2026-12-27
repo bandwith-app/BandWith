@@ -21,6 +21,12 @@ export interface OrderRow {
   set_number: number;
 }
 
+/** A setlist as it was seen, in play order. */
+export type OrderSeen = { songId: string; setNumber?: number; id?: string };
+const TRIED_MAX = 8;
+export const seenOf = (rows: OrderRow[]): OrderSeen[] =>
+  [...rows].sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position).map((r) => ({ id: r.id, songId: r.song_id, setNumber: r.set_number ?? 1 }));
+
 /**
  * Server problems met by a waiting change (not "no signal"): how many tries,
  * since when. Past the stuck cap it is set aside as not saved.
@@ -41,8 +47,9 @@ export type LiveOp = (
   /**
    * The leader's new order; `before`: the order the server had (for the
    * band's summary push, and saved only over it: with `id`, row by row, 188).
+   * `sent`: on its way once. `tried`: earlier ones of mine that may have landed, saved over too (setlistOver.ts).
    */
-  | { kind: 'order'; setlistId: string; eventId?: string; rows: OrderRow[]; before: { songId: string; setNumber?: number; id?: string }[] }
+  | { kind: 'order'; setlistId: string; eventId?: string; rows: OrderRow[]; before: OrderSeen[]; tried?: OrderSeen[][]; sent?: boolean }
   /**
    * The key a song is played in, in one setlist only (330): by its row. `was`: the key it had when it was
    * changed; it is written over that one only, or over one of mine that may have landed (`tried`).
@@ -116,7 +123,12 @@ export function addLiveOp(ops: LiveOp[], next: LiveOp): LiveOp[] {
   // answer (or be on its way), and the note would come back (final audit M5). No such note: nothing to do there.
   if (op.kind === 'note' && prev?.kind === 'note' && prev.isNew) return [...kept, { ...op, isNew: true }];
   if (op.kind === 'marks' && prev?.kind === 'marks') return [...kept, { ...op, set: { ...prev.set, ...op.set } }];
-  if (op.kind === 'order' && prev?.kind === 'order') return [...kept, { ...op, before: prev.before }];
+  if (op.kind === 'order' && prev?.kind === 'order') {
+    // One already on its way may have landed: this one goes over it too.
+    const all = [...(prev.tried ?? []), ...(prev.sent ? [seenOf(prev.rows)] : []), ...(op.tried ?? [])];
+    const tried = all.filter((o, i) => all.findIndex((x) => JSON.stringify(x) === JSON.stringify(o)) === i).slice(-TRIED_MAX);
+    return [...kept, { ...op, before: prev.before, ...(tried.length ? { tried } : {}) }];
+  }
   if (op.kind === 'setKey') {
     const before = prev?.kind === 'setKey' ? prev : null;
     // One already on its way may have landed: this one goes over it too.
@@ -605,7 +617,7 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
       for (let op = waitingOps(userId)[0], n = 0; op && n < 500; op = waitingOps(userId)[0], n++) {
         if (await notMine()) break;
         // Written down before it goes: closed in between, the next change knows this one may have landed.
-        if (op.kind === 'setKey' && !op.sent) {
+        if ((op.kind === 'setKey' || op.kind === 'order') && !op.sent) {
           const was = JSON.stringify(op);
           const out: LiveOp = { ...op, sent: true };
           if (writeLiveOutbox(userId, readLiveOutbox(userId).map((o) => (JSON.stringify(o) === was ? out : o)))) op = out;
@@ -621,6 +633,8 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
         // Refused because the session changed meanwhile: kept for its account, not dropped.
         if (error && (await notMine())) break;
         const same = JSON.stringify(op);
+        // Moved again meanwhile, or saved with its setlist: only the newer one has something to say.
+        if (error && op.kind === 'order' && !readLiveOutbox(userId).some((o) => JSON.stringify(o) === same)) continue;
         // Not a refusal for good (a server error): kept, tried again later,
         // until the stuck cap sets it aside (then the next change goes).
         let why: 'refused' | 'stuck' = 'refused';

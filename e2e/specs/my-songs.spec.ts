@@ -126,7 +126,8 @@ test('my version saved: no band changes until I say so', async ({ app, profileId
   const ask = app.page.getByRole('dialog').filter({ has: app.page.getByTestId('update-bands-sheet') });
   await expect(ask.getByRole('switch')).toHaveCount(2);
   for (const s of await ask.getByRole('switch').all()) await expect(s).not.toBeChecked();
-  await expect(ask.getByRole('button', { name: app.t('Choose a band'), exact: true })).toBeDisabled();
+  await expect(ask.getByText(app.t('Choose a band'), { exact: true })).toBeVisible();
+  await expect(ask.getByRole('button', { name: app.t('Update'), exact: true })).toBeDisabled();
   await app.check('mine saved, the bands asked');
   await ask.getByRole('switch', { name: 'Velvet Static' }).click();
   await ask.getByRole('button', { name: app.t('Update {band}', { band: 'Velvet Static' }), exact: true }).click();

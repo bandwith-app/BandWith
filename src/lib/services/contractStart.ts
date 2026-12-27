@@ -6,9 +6,12 @@ import { quoteContractTerms, type QuoteTerms } from '@/lib/contractForm';
 import { depositToCount } from '@/lib/paidAmount';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { acceptedView, readAcceptedVersions } from '@/lib/services/acceptedVersion';
-import type { ClientVersion } from '@/lib/services/quoteVersion';
+import type { ClientVersion, QuoteDifference } from '@/lib/services/quoteVersion';
 import { dbQuoteToAppQuote, getQuotes } from '@/lib/services/quotes';
 import type { Quote } from '@/app/data/quotes';
+
+/** What a contract, or the terms it stands on, says of a quote. */
+const IN_CONTRACT = new Set<QuoteDifference['fact']>(['price', 'deposit', 'tax', 'cancellation', 'payment', 'hotel', 'terms', 'day', 'hours', 'place', 'city', 'address', 'client']);
 
 /**
  * A contract's terms from an accepted quote: what the client accepted, with the quote's own sums, and which of
@@ -17,8 +20,8 @@ import type { Quote } from '@/app/data/quotes';
  */
 export async function acceptedTerms(quote: Partial<Quote>, recorded: number | null, read?: ClientVersion | null): Promise<QuoteTerms> {
   const { patch, apart } = await acceptedView(quote, read);
-  // The contract doesn't list what's included.
-  const lines = apart.filter((d) => d.fact === 'price' || (d.fact === 'deposit' && recorded == null));
+  // The contract doesn't list what's included, who plays or who comes.
+  const lines = apart.filter((d) => IN_CONTRACT.has(d.fact) && (d.fact !== 'deposit' || recorded == null));
   return { ...quoteContractTerms({ ...quote, ...patch }, recorded), ...(lines.length && quote.id ? { apart: { quoteId: String(quote.id), lines } } : {}) };
 }
 

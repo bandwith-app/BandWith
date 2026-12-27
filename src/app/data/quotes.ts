@@ -320,6 +320,8 @@ export interface Quote {
    * quotes don't have it and are guessed from their fees.
    */
   musicianFeesTyped?: boolean;
+  /** What the quote said at the client's yes, for each term changed since (lib/acceptedAs). */
+  acceptedAs?: import('@/lib/acceptedAs').AcceptedAs;
   /** 245 (point 8): the option the client chose on the quote page (its id in quoteOptions); the quote is that option now. */
   acceptedOptionId?: string;
 }

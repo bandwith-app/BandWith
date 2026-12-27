@@ -125,7 +125,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Il foglio ha **Vedi il tuo piano** e **Non ora**, e **Prova Pro gratis per … giorni** quando la band può provare Pro." },
+          { role: "admin", text: "Il foglio ha **Vedi il tuo piano** e **Non ora**, e **Prova Pro** quando la band può provare Pro." },
           { role: "member", text: "Il foglio indica l’admin, per esempio “Del piano si occupa Alex Kim, l’admin.”, con un pulsante per scrivergli, e **OK**." },
         ],
       },
@@ -148,7 +148,7 @@ export const plansTexts: AreaText['articles'] = [
           "Sotto **Prova Pro gratis per … giorni**, tocca **Prova Pro**. La band è subito su Pro.",
         ],
       },
-      { type: "p", text: "Anche il foglio di un limite offre la prova: lì tocca **Prova Pro gratis per … giorni**." },
+      { type: "p", text: "Anche il foglio di un limite offre la prova: lì tocca **Prova Pro**." },
       {
         type: "list",
         items: [

@@ -7,7 +7,7 @@ import { isStoredSongFile } from '@/lib/services/songFiles';
 import { linesPlacedAgain } from '@/lib/lrc';
 import { loadPracticeTiming } from '@/lib/services/practiceTiming';
 import { clockOn, countedWith, draftOf, frontFile, linesOn, partsOn, type SongDraft } from '@/lib/songDraft';
-import { countedOtherwise, linesKey, NO_TIME, partsKey, sameBpm, sameTime, scaledTime, tempoLines, timeKey, timeOf, type DraftParts, type RecordingTime, type TempoLine } from '@/lib/songClock';
+import { countedOtherwise, linesKey, NO_TIME, partsKey, sameBpm, sameTime, scaledTime, startsAsSaid, tempoLines, timeKey, timeOf, type DraftParts, type RecordingTime, type TempoLine } from '@/lib/songClock';
 import { scaleBpm } from '@/lib/songFields';
 import type { SongBeats } from '@/lib/songSound';
 import { trackArrangementFor } from '@/lib/arrangement';
@@ -89,7 +89,11 @@ export function useSongClock(edit: Pick<SongEdit, 'draft' | 'setDraft' | 'loaded
   const stored = React.useMemo(() => timeOf(row, storedOn), [row, storedOn]);
   const set = clockOn(draft);
   const time: RecordingTime = set ?? stored;
-  const put = (d: SongDraft, next: RecordingTime): SongDraft => (on ? { ...d, clock: sameTime(next, stored) ? null : { ...next, on, ...(mine ? { was: timeKey(row) } : {}) } } : d);
+  const put = (d: SongDraft, next: RecordingTime): SongDraft => {
+    if (!on) return d;
+    const time = startsAsSaid(next);
+    return { ...d, clock: sameTime(next, stored) || sameTime(time, stored) ? null : { ...time, on, ...(mine ? { was: timeKey(row) } : {}) } };
+  };
   const setTime = (next: RecordingTime) => setDraft((d) => put(d, next));
 
   const use = (value: number, next: RecordingTime) => setDraft((d) => put({ ...d, bpm: String(value) }, next));

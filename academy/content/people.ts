@@ -61,7 +61,7 @@ const people: AreaModule = {
             { devices: ['android'], text: 'The Back gesture closes a person’s page first, then Members.' },
           ],
         },
-        { type: 'note', tone: 'tip', text: 'An empty band shows **No members yet** and, for admins, **Invite first member**.' },
+        { type: 'note', tone: 'tip', text: 'An empty band shows **No members yet** and, for admins, **Invite member**.' },
       ],
     },
     {
@@ -134,7 +134,7 @@ const people: AreaModule = {
           title: 'You are new to BandWith',
           items: [
             'Open the invite link from the message or email. Or, on the welcome screen, tap **Join my band (invite or email)**, paste the code or link in **Invite code or link** and tap **Join**.',
-            'Check the band card and tap **Accept & continue** (or **Decline invitation**).',
+            'Check the band card and tap **Accept** (or **Decline invitation**).',
             'Create your account or sign in with the email address the invite was sent to. You are in the band as soon as the account is ready.',
           ],
         },
@@ -330,7 +330,7 @@ const people: AreaModule = {
             'Under **The band**, tap **Band details**.',
             'Under **Band logo**, tap **Upload** (or **Change**) and pick an image. Tap the bin (**Remove logo**) to take it off.',
             'Change **Band name**, **Home base city** (pick one of the **Suggested places** so travel fees can use its location) and **Band bio / tagline (optional)**.',
-            'Tap **Save changes**. If you go back with changes not saved, **Save your changes?** asks first.',
+            'Tap **Save**. If you go back with changes not saved, **Save your changes?** asks first.',
           ],
         },
         { type: 'p', text: 'The logo shows on the band card, in the band switcher and on quote PDFs. The home base city also becomes the starting point for travel fees in your pricing. If another admin changes the same details while you edit, the form tells you.' },
@@ -718,7 +718,7 @@ const people: AreaModule = {
             'On **Gear**, tap **Add gear** (admins) or **Add my gear** (members).',
             'Under **What is it?**, type the name and press Enter, or tap **Add**. The field is ready for the next item right away.',
             'More than one? Write how many after the name, like “Shure SM58 x4”. A line under the field says how it was read, and **Keep as typed** puts it back.',
-            'Have a list already? Paste it, one item per line. Check the lines, leave out what you don’t want, then tap **Add {count} items**.',
+            'Have a list already? Paste it, one item per line. Check the lines, leave out what you don’t want, then tap **Add**.',
             '**Details** is already filled in: whose it is, the category taken from the name, how many. Open it to change them, or to add **Status**, **Location / who has it**, **Serial number**, **Purchase date**, **Purchase price** and **Notes**. Admins also choose **The band** or **Me (personal)** there. Members’ items are always theirs.',
             'No category fits? In **Details**, tap **Custom** and type a **Category name** (up to 40 characters). It then shows as a chip for the whole band.',
             'What you added is listed under the field, each with **Undo**. Tap **Done** when you have finished.',
@@ -729,7 +729,7 @@ const people: AreaModule = {
           type: 'steps',
           title: 'Edit or delete',
           items: [
-            'Tap the item (**Edit {name}**), change it and tap **Save changes**.',
+            'Tap the item (**Edit {name}**), change it and tap **Save**.',
             'To delete, tap **Delete item** in the sheet, or **…** on the item’s row, then **Delete item**.',
           ],
         },
@@ -792,7 +792,7 @@ const people: AreaModule = {
           title: 'Edit or delete',
           items: [
             'Tap the kit to open it, then tap **Edit**.',
-            'Change the name, notes or items and tap **Save changes**.',
+            'Change the name, notes or items and tap **Save**.',
             'To delete, tap **Delete kit**. When upcoming gigs use the kit, **Delete {name}?** lists them with their dates first: tap **Delete**, or **Keep** to leave it. The kit then leaves the list, with **Undo** for 10 seconds. The items stay in the inventory.',
           ],
         },
@@ -803,7 +803,7 @@ const people: AreaModule = {
             'Counters: **Items**, **Cases** and **Ready**.',
             '**Next gig with this kit**, and a warning when items are in repair or missing.',
             'The list of items with their status.',
-            '**Use for a gig** ([[kit-for-a-gig]]).',
+            '**Choose gig** ([[kit-for-a-gig]]).',
           ],
         },
         {
@@ -838,7 +838,7 @@ const people: AreaModule = {
           type: 'steps',
           title: 'From the kit',
           items: [
-            'Open the kit and tap **Use for a gig**.',
+            'Open the kit and tap **Choose gig**.',
             'Tap **Add kit** next to each upcoming gig. Tap **Done**.',
           ],
         },

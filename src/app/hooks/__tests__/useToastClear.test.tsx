@@ -5,6 +5,10 @@ import { useToastClear } from '../useToastClear';
 
 /** A bar `h` high, `under` px above the bottom of the screen (a tab bar under it). */
 const Bar = ({ h, under = 0 }: { h: number; under?: number }) => <div ref={useToastClear()} data-h={h} data-under={under} />;
+/** A sheet from `top` to `bottom`, with its bar. */
+const Sheet = ({ top, bottom }: { top: number; bottom: number }) => (
+  <div role="dialog" data-h={bottom - top} data-under={window.innerHeight - bottom}><div ref={useToastClear(true)} data-h={80} /></div>
+);
 const clear = () => document.documentElement.style.getPropertyValue('--bw-answer-bar-h');
 
 beforeEach(() => {
@@ -37,6 +41,18 @@ describe('useToastClear', () => {
 
   it('a bar not shown in this pose takes nothing', () => {
     render(<Bar h={0} under={80} />);
+    expect(clear()).toBe('0px');
+  });
+
+  it('a sheet with its controls at the top: over all of it; no room there, over its bar; a card in the middle covers nothing', () => {
+    const end = window.innerHeight;
+    render(<Sheet top={end - 400} bottom={end} />);
+    expect(clear()).toBe('400px');
+    cleanup();
+    render(<Sheet top={60} bottom={end} />);
+    expect(clear()).toBe('80px');
+    cleanup();
+    render(<Sheet top={200} bottom={end - 200} />);
     expect(clear()).toBe('0px');
   });
 });

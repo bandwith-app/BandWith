@@ -129,7 +129,14 @@ export const RidersView: React.FC<{
     const n = daysTo(g.date, today);
     return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : longDay(g.date);
   };
-  const nextAction = next && (!next.g.rider ? t('Prepare the rider') : next.g.rider.answer ? t('See what the venue asks') : t('SHARE LINK WITH THE VENUE'));
+  const nextButton = next && (
+    <PillButton
+      spoken={!next.g.rider ? t('Prepare the rider') : next.g.rider.answer ? t('See what the venue asks') : t('SHARE LINK WITH THE VENUE')}
+      onClick={() => setOpenGig(next.g)}
+    >
+      {!next.g.rider ? t('Prepare') : next.g.rider.answer ? t('See answer') : t('Share link')}
+    </PillButton>
+  );
 
   const nextText = next && (
     <div className="flex flex-col gap-1.5">
@@ -165,11 +172,11 @@ export const RidersView: React.FC<{
       </ScreenHeader>
       <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
         <SavedCopyLine savedAt={savedAt} />
-        {next && laptop && <PillButton onClick={() => setOpenGig(next.g)}>{nextAction}</PillButton>}
+        {laptop && nextButton}
         {next && !laptop && (
           <section aria-label={t('Next to do')} className="rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4" data-testid="rider-next">
             {nextText}
-            <PillButton onClick={() => setOpenGig(next.g)}>{nextAction}</PillButton>
+            {nextButton}
           </section>
         )}
         {gigs === null ? (

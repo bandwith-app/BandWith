@@ -61,7 +61,7 @@ afterEach(cleanup);
 const openAdd = async (canEdit = true) => {
   render(<InventoryView onBack={() => {}} bandId="band-1" canEdit={canEdit} />);
   await screen.findByText('Snare');
-  fireEvent.click(screen.getByRole('button', { name: canEdit ? 'Add gear' : 'Add my gear' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add gear' }));
   const sheet = await screen.findByRole('dialog', { name: /Add (my )?gear/ });
   return { sheet, field: within(sheet).getByLabelText('What is it?') as HTMLInputElement };
 };

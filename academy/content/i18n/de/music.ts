@@ -58,7 +58,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Sieht unten in der Songliste **Song hinzufügen** und unten in der Setlist-Liste **Neue Setlist**. **Optionen** (•••) oben enthält **Songliste importieren**. Kann jeden Song bearbeiten, seinen Status ändern und ihn löschen." },
-            { role: "member", text: "Liest jeden Song und jede Setlist. Der Button unten in der Songliste ist **Song vorschlagen**; in der Setlist-Liste gibt es keinen Button." },
+            { role: "member", text: "Liest jeden Song und jede Setlist. Der Button unten in der Songliste ist **Vorschlagen**; in der Setlist-Liste gibt es keinen Button." },
             { role: "deputy", text: "Eine Vertretung ist kein Bandmitglied und hat kein Repertoire. Vertretungen sehen nur die Gigs, für die sie angefragt wurden, und sobald sie gebucht sind, deren Proben (siehe [[deputy-gigs]])." },
           ],
         },
@@ -291,7 +291,7 @@ const music: AreaText = {
           title: "Öffnen und füllen",
           items: [
             "Tippe im Repertoire oben neben dem Bandnamen auf **Meine Songs**. Es steht auch unter **Nur du** auf der Seite **Band**.",
-            "Tippe auf **Song hinzufügen** (**Zu meinen Songs hinzufügen**, sobald die Liste Songs hat), um einen neuen zu schreiben: siehe [[add-a-song]].",
+            "Tippe auf **Song hinzufügen**, um einen neuen zu schreiben: siehe [[add-a-song]].",
             "Um Songs aus einer Band zu holen, tippe auf **Von einer Band übernehmen** (später in **Optionen**). Wähle die Band, hake die Songs an oder nimm eine ganze Setlist, dann hol sie. Ein Song, den du schon hast, sagt es und bleibt, wie er ist.",
             "Tippe bei einem Song einer Band auf **Optionen**, dann auf **Meine Version erstellen**.",
           ],
@@ -819,7 +819,7 @@ const music: AreaText = {
             "Tippe in **Text & Akkorde** auf **Importieren**. In **Details** heißt der Button **Akkorde importieren** und in **Chart**, solange es kein Chart gibt, **Chart importieren**.",
             "**Datei auswählen**: MusicXML, ChordPro, Text, ein PDF oder ein Foto. Oder füge Akkorde über dem Text oder einen iReal-Pro-Link ein und tippe auf **Lesen**.",
             "**Was drin ist** zeigt, was gefunden wurde, jedes mit seinem Schalter: Text und Akkorde, Chart, Noten, Aufnahme. Bei jedem steht, ob es ersetzt, was der Song hat, oder es behält.",
-            "Tippe auf **Zum Song hinzufügen**, dann auf **Speichern**.",
+            "Tippe auf **Hinzufügen**, dann auf **Speichern**.",
           ],
         },
         {
@@ -857,7 +857,7 @@ const music: AreaText = {
           items: [
             "Öffne im Editor des Songs **Akkorde importieren** in **Details**, dann **Im iReal-Pro-Forum suchen**.",
             "Prüfe den Titel und tippe auf **Im iReal-Pro-Forum suchen**. Das Forum öffnet sich mit dieser Suche: Tippe auf einen Song, und seine Akkorde kommen direkt zurück.",
-            "Prüfe **Was drin ist**, tippe auf **Zum Song hinzufügen**, dann auf **Speichern**.",
+            "Prüfe **Was drin ist**, tippe auf **Hinzufügen**, dann auf **Speichern**.",
           ],
         },
         {
@@ -901,7 +901,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Für einen neuen Song legst du zuerst den Song an. Tippe dann in seinem Editor unter **Details** auf **Akkorde importieren**: Die Datei steht dort, mit ihrem Namen und **Mit BandWith geöffnet**. Tippe sie an, sieh nach, **Was drin ist**, tippe auf **Zum Song hinzufügen** und dann auf **Speichern**.",
+            "Für einen neuen Song legst du zuerst den Song an. Tippe dann in seinem Editor unter **Details** auf **Akkorde importieren**: Die Datei steht dort, mit ihrem Namen und **Mit BandWith geöffnet**. Tippe sie an, sieh nach, **Was drin ist**, tippe auf **Hinzufügen** und dann auf **Speichern**.",
             "Tippe auf **Datei verwerfen**, wenn du sie nicht willst.",
             "Noten mit Text, aber ohne Akkordsymbole ergeben kein Chart; um den Text zu nutzen, importiere die Datei in **Text & Akkorde** (siehe [[import-chords-and-lyrics]]).",
             "Wenn deine Songs nicht laden, zeigt das Fenster „Deine Songs konnten nicht geladen werden“ mit **Erneut versuchen**. Es sagt nie, dass das Repertoire leer ist, wenn es nur nicht gelesen werden konnte.",
@@ -1163,9 +1163,9 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire bei **Songs** auf **Song vorschlagen**.",
+            "Tippe im Repertoire bei **Songs** auf **Vorschlagen**.",
             "Gib den **Songtitel \\*** (das einzige Pflichtfeld) und den **Originalinterpret** ein. Damit die Band ihn hören kann, füge einen Link in **Link (YouTube, Spotify oder eine Aufnahme)** ein.",
-            "Tippe auf **Song vorschlagen**. Das Fenster schließt sich und die Seite des Songs öffnet sich.",
+            "Tippe auf **Vorschlagen**. Das Fenster schließt sich und die Seite des Songs öffnet sich.",
           ],
         },
         {
@@ -1195,13 +1195,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf den Song, öffne das Menü, dann **Optionen** und **Änderung vorschlagen**.",
-            "Wähle **Text oder Akkorde**, **Tonart, Tempo oder Länge** oder **Notiz für die Band**. Du kannst mehr als eins ausfüllen: Jeder ausgefüllte Tab zeigt eine Zahl auf seinem Button, etwa **Notiz für die Band · 1**.",
-            "Für eine neue Tonart, ein neues Tempo oder eine neue Länge stellst du **Tonart**, **BPM** oder **Dauer** ein: Die Zeile darunter sagt, was sich ändert, zum Beispiel „BPM: von 96 auf 104“. Der Admin sieht die neuen Werte und übernimmt sie mit **In Song-Infos übernehmen**.",
-            "Bei Text oder Akkorden änderst du den Text in **Text mit Akkorden**. Akkorde stehen in Klammern vor dem Wort: [Am]Wort. Die Zeile unter dem Feld sagt, was du geändert hast, zum Beispiel „Akkorde in 2 Zeilen geändert“.",
-            "Füge eine **Nachricht an den Admin (optional)** hinzu, wenn das hilft.",
-            "Eine Notiz schreibst du in **Notiz für die ganze Band**.",
-            "Tippe auf **Vorschlag senden**. Hast du mehr als einen Tab ausgefüllt, heißt der Button **2 Änderungen senden** und schickt sie zusammen; jede kommt als eigener Vorschlag an. Das Fenster zeigt **An den Admin gesendet** und schließt sich.",
+            "Tippe im Repertoire auf den Song, öffne das Menü, dann **Optionen** und **Änderung vorschlagen**. Der Song öffnet sich im Editor, so wie er jetzt ist, mit **Dein Vorschlag** unter dem Titel.",
+            "Tippe in **Text & Akkorde** auf ein Wort, dann auf **Akkord**, und wähle den Akkord. Auch den Text und die Abschnitte änderst du dort, wie in [[chord-editor]].",
+            "In **Chart** änderst du die Takte. Ein Vorschlag kann das Chart der Band ändern, aber nicht entfernen.",
+            "In **Details** stellst du **Tonart**, **BPM** oder **Dauer** neu ein. Dazu gibt es eine **Notiz für die ganze Band** und, wenn es hilft, eine **Nachricht an den Admin (optional)**.",
+            "Tippe auf **An den Admin senden** (auf dem Handy **Senden**). Die App sagt „Gesendet. Der Song der Band ändert sich, wenn ein Admin zustimmt.“",
           ],
         },
         {
@@ -1211,7 +1209,11 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Schließt du das Fenster, wenn schon etwas geschrieben ist, fragt es **Deinen Vorschlag senden?**: **2 Änderungen senden** (oder **Vorschlag senden**), **Als Entwurf behalten** oder **Verwerfen**. Ein Entwurf bleibt auf diesem Gerät und ist wieder da, wenn du das nächste Mal eine Änderung an diesem Song vorschlägst. Wurde der Song inzwischen geändert, sagt das Fenster das und zeigt den Entwurf, mit **Meinen Entwurf nutzen** oder **Den Entwurf löschen**.",
+          text: "Wer welche Zeile singt, steht hier nur zum Lesen: „Um zu ändern, wer eine Zeile singt, schreib es in die Nachricht an den Admin.“ Auch Aufnahmen, Notenseiten und Farben können nicht Teil eines Vorschlags sein.",
+        },
+        {
+          type: "p",
+          text: "Gehst du raus, ohne zu senden, behält die App einen Entwurf auf diesem Gerät: „Entwurf behalten. Noch nicht gesendet.“ Er ist wieder da, wenn du das nächste Mal eine Änderung an diesem Song vorschlägst, mit **Verwerfen**, um ihn wegzuwerfen. Hat die Band den Song inzwischen geändert, sagt die App es: So gesendet, nimmt deine Version den Platz der neuen ein.",
         },
         {
           type: "p",
@@ -1219,7 +1221,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Die Admins bekommen eine Push-Mitteilung, die nach der Art benannt ist: „Korrektur am Songtext · …“, „Korrektur an den Akkorden · …“ oder „Notiz für die Band · …“.",
+          text: "Text und Chart kommen als ein Vorschlag an; Tonart, Tempo und Länge als ein weiterer; die Notiz für sich. Die Admins bekommen eine Push-Mitteilung, die nach der Art benannt ist: „Korrektur am Songtext · …“, „Korrektur an den Akkorden · …“ oder „Notiz für die Band · …“.",
         },
       ],
     },
@@ -1272,7 +1274,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire bei **Songs** auf **Vorschläge der Mitglieder** (dort steht „… zu prüfen“). Du kannst auch auf die Push-Mitteilung tippen, die du bekommen hast.",
             "Tippe bei **Offen** auf einen Vorschlag. Er zeigt, wer ihn wann gemacht hat, mit der Nachricht.",
-            "Sieh dir **Änderungen** (hinzugefügte und entfernte Zeilen), **Vorher** und **Nachher** an. Bei einem neuen Song zeigt eine Liste, was er hat, zum Prüfen, bevor du entscheidest: **Songtext**, **Akkordchart** und **Noten** öffnen sich mit **Öffnen**, und **Aufnahme** spielt mit **Abspielen 2:58** (ihre Länge).",
+            "Sieh dir **Änderungen** an: den Song, wie er sich liest, das Neue markiert und das, was wegfällt, durchgestrichen, dazu die geänderten Takte im Chart. **Vorher** und **Nachher** zeigen jede Version ganz. Bei einem neuen Song zeigt eine Liste, was er hat, zum Prüfen, bevor du entscheidest: **Songtext**, **Akkordchart** und **Noten** öffnen sich mit **Öffnen**, und **Aufnahme** spielt mit **Abspielen 2:58** (ihre Länge).",
             "Schreib, wenn du magst, einen **Grund (optional, … sieht ihn)**.",
             "Tippe auf **Annehmen**, **Mit Änderungen annehmen** oder **Ablehnen**. Die App sagt, was passiert ist („Angenommen. Jetzt hat es die ganze Band.“), und bringt dich dorthin zurück, wo du warst.",
           ],
@@ -1282,7 +1284,7 @@ const music: AreaText = {
           head: ["Button", "Was passiert"],
           rows: [
             ["**Annehmen**", "Die Änderung wird auf den Song der Band angewendet. Ein neuer Song wechselt auf Wird geübt."],
-            ["**Mit Änderungen annehmen**", "Du bearbeitest zuerst den Text und tippst dann auf **Mit diesen Änderungen annehmen**; tippst du mit Änderungen auf **Zurück**, fragt es **Deine Änderungen behalten?**, mit **Behalten** und **Verwerfen**. Bei einem neuen Song öffnet sich das Fenster **Song-Infos**: Ändere, was du brauchst, und tippe auf **Speichern**, dann wird der Song so angenommen, wie du ihn bearbeitet hast."],
+            ["**Mit Änderungen annehmen**", "Der Vorschlag öffnet sich im Editor des Songs: Korrigiere Text, Akkorde oder Chart und tippe dann auf **Mit diesen Änderungen annehmen** (auf dem Handy **Annehmen**); tippst du mit Änderungen auf **Zurück**, fragt es **Deine Änderungen behalten?**, mit **Behalten** und **Verwerfen**. Eine Notiz öffnet sich als Text. Bei einem neuen Song öffnet sich das Fenster **Song-Infos**: Ändere, was du brauchst, und tippe auf **Speichern**, dann wird der Song so angenommen, wie du ihn bearbeitet hast."],
             ["**Ablehnen**", "Es ändert sich nichts. Ein vorgeschlagener neuer Song wird mit seinen Dateien gelöscht."],
           ],
         },
@@ -1290,8 +1292,8 @@ const music: AreaText = {
           type: "list",
           items: [
             "Das Mitglied bekommt eine Push-Mitteilung mit dem Ergebnis und deiner Begründung.",
-            "Hat sich der Song nach dem Vorschlag geändert, warnt der Bildschirm, dass du mit der aktuellen Version vergleichst. Hat jemand den Song gespeichert, nachdem du den Vorschlag geöffnet hast, wird beim Annehmen einer Änderung an Text oder Akkorden nichts übernommen: **Der Song wurde inzwischen geändert** zeigt beide Versionen. Tippe auf **Den Song lassen, wie er ist** (der Vorschlag wartet weiter) oder auf **Den Vorschlag nutzen** (**Deine Version nutzen**, wenn du mit Änderungen annehmen wolltest).",
-            "Eine Notiz für die Band wird zu den Notizen des Songs hinzugefügt. Eine neue Tonart, ein neues Tempo oder eine neue Länge zeigt die Werte, mit **In Song-Infos übernehmen** und **Ablehnen**: **In Song-Infos übernehmen** öffnet **Song-Infos** mit den neuen Werten, und Speichern dort nimmt den Vorschlag an. Er kommt nicht in die Notizen.",
+            "Hat sich der Song nach dem Vorschlag geändert, warnt der Bildschirm, dass du mit der aktuellen Version vergleichst. Hat jemand den Song gespeichert, nachdem du den Vorschlag geöffnet hast, wird beim Annehmen einer Änderung an Text oder Akkorden nichts übernommen: **Der Song wurde inzwischen geändert** zeigt beide Versionen. Tippe auf **Behalten** (der Vorschlag wartet weiter) oder auf **Den Vorschlag nutzen** (**Deine Version nutzen**, wenn du mit Änderungen annehmen wolltest).",
+            "Eine Notiz für die Band wird zu den Notizen des Songs hinzugefügt. Eine neue Tonart, ein neues Tempo oder eine neue Länge zeigt die Werte, und **Annehmen** setzt sie im Song. Bei einem neuen Tempo für einen Song mit Tempo-Map oder Aufnahme heißt der Button **In Song-Infos übernehmen**, und die Zeile darüber sagt, warum: Er öffnet **Song-Infos** mit den neuen Werten zum Prüfen, und Speichern dort nimmt den Vorschlag an.",
             "Ein Vorschlag mit Akkordchart ersetzt auch das Chart des Songs.",
             "Geprüfte Vorschläge bleiben unter **Geprüft**. Eine lange Liste zeigt die neuesten zuerst: Tippe unten auf **Ältere Vorschläge laden**, um die übrigen zu sehen.",
             "Während die Liste lädt, steht das da. Lädt sie nicht, zeigt sie „Die Vorschläge konnten nicht geladen werden“ mit **Erneut versuchen**, nie, dass es nichts zu prüfen gibt.",
@@ -1323,11 +1325,11 @@ const music: AreaText = {
             "Tippe im Repertoire auf **Setlists** und dann auf **Neue Setlist**. Gibt es noch keine Setlists, kannst du auch auf **Erste Setlist erstellen** tippen.",
             "Gib einen **Name der Setlist \\*** ein, zum Beispiel Jazzabend 1. Set, und tippe auf **Setlist erstellen**.",
             "Die neue Setlist öffnet sich, mit der Songauswahl darüber.",
-            "Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **… Songs hinzufügen**. Für weitere Songs später öffne die Setlist, tippe auf **Ändern** und dann auf **Songs hinzufügen**.",
+            "Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **Hinzufügen**. Für weitere Songs später öffne die Setlist, tippe auf **Ändern** und dann auf **Songs hinzufügen**.",
             "Für ein zweites Set tippst du auf **Neues Set**: Set 2 entsteht, und **Songs hinzufügen** öffnet sich dafür. Danach hat jedes Set unter seinen Songs sein eigenes **Songs zu Set … hinzufügen**.",
             "Um einen Song zu verschieben, drück lange darauf und zieh ihn innerhalb seines Sets. Um ihn in ein anderes Set zu verschieben, tippe in seiner Zeile auf :move: und wähle das Set. Tippe in einer Zeile auf X, um sie zu entfernen.",
             "Ändere oben den **Name der Setlist**, wenn du willst.",
-            "Tippe auf **Setlist speichern**: Die Taste ist aus, bis sich etwas ändert. Danach öffnet sich die Setlist auf ihrer eigenen Seite, mit **Spielen**.",
+            "Tippe auf **Speichern**: Die Taste ist aus, bis sich etwas ändert. Danach öffnet sich die Setlist auf ihrer eigenen Seite, mit **Spielen**.",
           ],
         },
         {
@@ -1446,7 +1448,7 @@ const music: AreaText = {
             "Leg einen Gig an (siehe [[create-a-gig]]). Bei einem bestehenden Gig öffnest du ihn und nutzt stattdessen seinen Bereich **SETLIST**, der genauso funktioniert.",
             "Tippe bei einem neuen Gig auf **Setlist** unter **Nur wenn du es brauchst**.",
             "Um mit einer gespeicherten Setlist zu starten, tippe auf **Mit einer gespeicherten Setlist starten** und wähle eine aus. Sobald Songs drin sind, heißt derselbe Button **Durch eine gespeicherte Setlist ersetzen**.",
-            "Um Songs hinzuzufügen, tippe auf **Songs hinzufügen**, hake sie an und tippe dann auf **… Songs hinzufügen**. Ein Song, der noch nicht in der Bibliothek ist: Gib seinen Titel ein und tippe auf **„…“ als neuen Song hinzufügen**.",
+            "Um Songs hinzuzufügen, tippe auf **Songs hinzufügen**, hake sie an und tippe dann auf **Hinzufügen**. Ein Song, der noch nicht in der Bibliothek ist: Gib seinen Titel ein und tippe auf **„…“ als neuen Song hinzufügen**.",
             "Für ein weiteres Set tippst du auf **Neues Set**: **Songs hinzufügen** öffnet sich dafür. Jedes Set hat sein eigenes **Songs zu Set … hinzufügen**; sein Button ••• verschiebt oder entfernt es.",
             "Speichere den Gig.",
           ],
@@ -1478,7 +1480,7 @@ const music: AreaText = {
             "Tippe auf **ÄNDERN** neben **SETLIST**. Die Setlist öffnet sich in einem Fenster.",
             "Um einen Song innerhalb seines Sets zu verschieben, drück lange darauf und zieh ihn. Mit einer Tastatur setzt du den Fokus auf seinen Griff und nutzt die Pfeiltasten nach oben und unten. Um ihn in ein anderes Set zu verschieben, tippe in seiner Zeile auf :move: und wähle das Set.",
             "Um einen Song zu entfernen, tippe auf sein X (**Song entfernen**).",
-            "Um Songs hinzuzufügen, tippe unter dem Set auf **Songs hinzufügen** (**Songs zu Set … hinzufügen**, wenn es mehrere gibt). Hake die Songs an und tippe dann auf **… Songs hinzufügen**. Songs, die schon in diesem Set sind, zeigen **Im Set**; Songs aus einem anderen Set zeigen **In Set …** und wechseln hierher, wenn du sie anhakst.",
+            "Um Songs hinzuzufügen, tippe unter dem Set auf **Songs hinzufügen** (**Songs zu Set … hinzufügen**, wenn es mehrere gibt). Hake die Songs an und tippe dann auf **Hinzufügen**. Songs, die schon in diesem Set sind, zeigen **Im Set**; Songs aus einem anderen Set zeigen **In Set …** und wechseln hierher, wenn du sie anhakst.",
             "Für ein weiteres Set tippst du unter dem letzten auf **Neues Set**. Der Button ••• eines Sets bietet **Set nach oben**, **Set nach unten** und **Set entfernen**.",
             "Tippe in der Leiste **Ungespeicherte Änderungen** auf **Speichern** oder auf **Abbrechen**, um die Änderungen zu verwerfen.",
           ],
@@ -1634,7 +1636,7 @@ const music: AreaText = {
           type: "steps",
           title: "Live öffnen",
           items: [
-            "Öffne einen kommenden Band-Gig und tippe oben rechts auf **Live**. Am Gig-Tag ist es der große Button unten, **Live öffnen**.",
+            "Öffne einen kommenden Band-Gig und tippe oben rechts auf **Live**. Am Gig-Tag ist es der große Button unten, **Live**.",
             "Oder tippe am Tag des Gigs auf Start auf der Karte **Als Nächstes** auf **Live**.",
             "Eine kommende Bandprobe öffnest du in Live genauso.",
             "Zum Beenden tippe oben rechts auf das X (**Live beenden**) oder in **Optionen** auf **Live beenden**.",
@@ -2091,7 +2093,7 @@ const music: AreaText = {
             "**Synchron abspielen** funktioniert wie **Play** in Live: Die Band wird eingezählt, dann starten das Audio und alle Bildschirme zusammen auf Takt 1, Akkorde und gesungene Zeile leuchten im Schlag. Die große Taste heißt dann **Stopp** und stoppt den Song für die ganze Band; in der Probe heißt sie **Pause**, dann **Fortsetzen** und **Von vorn**, wie in Live. Ein Song ohne BPM kann nicht eingezählt werden: Sein Audio läuft allein.",
             "Ein Song ohne Audio, oder einer, der hier nicht abspielbar ist, zeigt das im Player, und aus **Abspielen** wird **Nächsten abspielen** mit dem ersten Song, der laufen kann. Die Band spielt ihn so lange live.",
             "Für einen Song, der nicht in der Setlist ist, tippe auf + (**Song außerhalb der Setlist spielen**) und wähle ihn im Repertoire. Er kommt direkt nach dem aktuellen Song in die Setlist, für alle.",
-            "Zum Übergeben tippt der andere Admin auf seinem Gerät auf **Regie: Audio von hier** und dann auf **Übernehmen**: dein Audio stoppt. **Deaktivieren** beendet die Regie auf deinem Gerät. Während ein Song läuft, muss **Deaktivieren** gehalten werden (**Zum Deaktivieren halten**), wie **Stopp**. Wer Live verlässt, während der Sound läuft (**Live beenden**, Zurück oder ein anderer Tab), wird zuerst gefragt: **Den Sound der Band stoppen?** **In Live bleiben** lässt ihn laufen, **Stoppen und beenden** stoppt ihn.",
+            "Zum Übergeben tippt der andere Admin auf seinem Gerät auf **Regie: Audio von hier** und dann auf **Übernehmen**: dein Audio stoppt. **Deaktivieren** beendet die Regie auf deinem Gerät. Während ein Song läuft, muss **Deaktivieren** gehalten werden (**Zum Deaktivieren halten**), wie **Stopp**. Wer Live verlässt, während der Sound läuft (**Live beenden**, Zurück oder ein anderer Tab), wird zuerst gefragt: **Den Sound der Band stoppen?** **Bleiben** lässt ihn laufen, **Stoppen und beenden** stoppt ihn.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "Der Vollbildschirm der Regie: links die Setlist, rechts Paper Boats vorgemerkt, und Synchron abspielen." },
@@ -2214,7 +2216,7 @@ const music: AreaText = {
           items: [
             "Etwa eine Woche vor dem Gig bekommst du eine Push-Mitteilung, zum Beispiel „Die Setlist für Samstag, auch ohne Netz bereit · Lade Texte, Akkorde und Abläufe für The Loft, Brooklyn herunter (11 Songs). Tippe, um zu sehen, was dabei ist.“",
             "Tippe darauf. Der Gig öffnet sich mit einem Fenster: **Die Setlist dabei, auch ohne Empfang.** Es sagt, was gespeichert wird, wo und wie viel Platz es ungefähr braucht.",
-            "Tippe auf **Laden und automatisch lassen**. Diese Setlist und die nächsten kommen von selbst, ohne weitere Fragen.",
+            "Tippe auf **Herunterladen**, unter **Ab jetzt lädt sie von selbst**. Diese Setlist und die nächsten kommen von selbst, ohne weitere Fragen.",
             "Oder tippe auf **Nur diesen Gig** (bei einer Probe **Nur diese Probe**), um nur diese zu behalten.",
             "Oder tippe auf **Nicht jetzt**. Du wirst am Tag davor noch einmal gefragt.",
           ],
@@ -2232,7 +2234,7 @@ const music: AreaText = {
           type: "list",
           title: "Auf der Bühne ohne Empfang",
           items: [
-            "Öffne den Gig oder die Probe wie immer und tippe auf **Live öffnen** oder am Tag selbst auf Start auf **Live**. Er öffnet sich aus der Kopie auf deinem Gerät.",
+            "Öffne den Gig oder die Probe wie immer und tippe auf seiner Seite auf **Live**, am Tag selbst auch auf Start. Er öffnet sich aus der Kopie auf deinem Gerät.",
             "Ein Hinweis oben zeigt **Offline · Inhalte von …** mit der Uhrzeit, zu der die Kopie gespeichert wurde.",
             "In den Apps für Handy und Tablet klappt auch ein Gig, den du nie geöffnet hast: Live stellt ihn aus den auf deinem Gerät gespeicherten Songs der Band zusammen, mit Text und Akkorden. Deine eigenen Notizen und Dateien sind in dieser Kopie nicht dabei.",
             "Die Songwechsel des Leaders erreichen dich weiter per Bluetooth: siehe [[stage-bluetooth-sync]].",
@@ -2262,7 +2264,7 @@ const music: AreaText = {
             { devices: ["web"], text: "Im Web öffnet sich die App auch ohne Empfang, auf einem Computer, auf dem du sie schon benutzt hast. Nichts wird von selbst heruntergeladen, aber ein Gig, den du online geöffnet hast, bleibt gespeichert, und Live öffnet sich aus dieser Kopie. Noten über 5 MB warten, bis du auf der Seite des Gigs auf **Für offline laden** tippst. Deine Dateien, Bluetooth-Sync und den automatischen Download gibt es nur in den Apps für Handy und Tablet: Nimm auf der Bühne diese." },
           ],
         },
-        { type: "shot", id: "live-pack-consent", caption: "Die Frage beim ersten Mal: Laden und automatisch lassen, Nur diesen Gig oder Nicht jetzt." },
+        { type: "shot", id: "live-pack-consent", caption: "Die Frage beim ersten Mal: Herunterladen, Nur diesen Gig oder Nicht jetzt." },
         { type: "shot", id: "live-offline-ready", caption: "Unter der Setlist: Offline bereit und, für Admins, wie viele Mitglieder bereit sind." },
       ],
     },
@@ -2282,7 +2284,7 @@ const music: AreaText = {
             "Schalte **Automatischer Download** ein, um jede Setlist deiner nächsten 7 Tage mit ihren Dateien von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
             "Schalte **Nur über WLAN** ein, wenn alles, was von selbst lädt, auf WLAN warten soll: Setlists samt Dateien, Aufnahmen, Songs sowie die Dateien und Aufnahmen, die beim Öffnen eines Gigs geladen werden. Mobile Daten, ein persönlicher Hotspot und ein WLAN, das das Gerät als getaktet markiert, zählen nicht als WLAN. Öffnest du einen Gig über mobile Daten, werden Text, Akkorde und Notizen trotzdem gespeichert (wenige KB). Was du selbst anforderst, kommt immer. Im Browser wird keine Datei im Voraus geladen; kann er nicht erkennen, ob du im WLAN bist, fragt **Fehlendes laden** vorher.",
             "Um Platz zu schaffen, tippe auf **Alle löschen** und zur Bestätigung noch einmal auf **Alle löschen**. Die Setlists kommen zurück, wenn du den Gig mit Empfang öffnest. **Aufnahmen** zeigt das auf diesem Gerät gespeicherte Audio der Songs; **Aufnahmen löschen** entfernt es nur von hier.",
-            "**Deine nächsten 7 Tage** listet die anstehenden Gigs und Proben, jeweils mit dem, was auf diesem Gerät ist: zum Beispiel **Ohne Netz bereit**, **Songs noch nicht geladen** oder **Noch keine Setlist**. Tippe auf **Fehlendes laden**, um den Rest zu holen: Wie viel es ungefähr ist, steht unter der Schaltfläche. Ist **Nur über WLAN** an und WLAN nicht sicher, fragt die App vorher: **Jetzt herunterladen** oder **Auf WLAN warten**.",
+            "**Deine nächsten 7 Tage** listet die anstehenden Gigs und Proben, jeweils mit dem, was auf diesem Gerät ist: zum Beispiel **Ohne Netz bereit**, **Songs noch nicht geladen** oder **Noch keine Setlist**. Tippe auf **Fehlendes laden**, um den Rest zu holen: Wie viel es ungefähr ist, steht unter der Schaltfläche. Ist **Nur über WLAN** an und WLAN nicht sicher, fragt die App vorher: **Jetzt herunterladen** oder **Warten**.",
           ],
         },
         {
@@ -2348,7 +2350,7 @@ const music: AreaText = {
             "Eine **Notiz für die Band** und vorgeschlagene Änderungen an einem Song.",
             "Probennotizen und Markierungen.",
             "Die neue Setlist-Reihenfolge des Leaders in Live.",
-            "Neue Songs und Setlists aus dem Repertoire und Setlist-Änderungen: Jeder Eintrag zeigt **Wartet auf Senden** in der Liste, bis er bei der Band ankommt. Dateien brauchen eine Verbindung: **Ohne die Datei hinzufügen** fügt den Song jetzt hinzu und die Datei später. Ohne Empfang kann die App nicht prüfen, ob ein Song schon in deiner Bibliothek ist, und sagt das auch.",
+            "Neue Songs und Setlists aus dem Repertoire und Setlist-Änderungen: Jeder Eintrag zeigt **Wartet auf Senden** in der Liste, bis er bei der Band ankommt. Dateien brauchen eine Verbindung: **Song hinzufügen**, unter **Ohne die Datei**, fügt den Song jetzt hinzu und die Datei später. Ohne Empfang kann die App nicht prüfen, ob ein Song schon in deiner Bibliothek ist, und sagt das auch.",
             "Änderungen an einem Song (Editor, Akkorde) und Setlist-Änderungen auf der Seite eines Gigs.",
             "Stimmen zu Probenterminen, eine neue Gig-Ausgabe, das Absagen oder Löschen eines Gigs und Änderungen an Bühnenplan und Kanälen: siehe [[offline-mode]].",
           ],
@@ -2397,7 +2399,7 @@ const music: AreaText = {
             { devices: ["phone", "phoneLand", "duoClosed"], text: "Eine Spalte: die Leiste oben, der Song und unten **Zurück**, die mittlere Taste und **Weiter**. Auf einem schmalen Bildschirm sind **Zurück** und **Weiter** nur Pfeile. Tippe auf die Leiste für die Setlist und den Ablauf." },
             { devices: ["tablet", "web", "duoBook"], text: "Auf einem breiten Bildschirm im Querformat und auf einem Dual-Screen-Gerät, aufgeklappt wie ein Buch, nimmt Live den ganzen Bildschirm ein. Eine Spalte neben dem Song zeigt den Ort, **Setlist** mit allen Songs (der aktuelle hervorgehoben), den Akkord für jetzt und den nächsten in groß, wo die Band ist und eine Karte der Teile des Songs. Tippe in der Spalte auf einen Song, um dorthin zu gehen. **Optionen** rückt ans Ende der unteren Reihe." },
             { devices: ["tablet"], text: "Im Hochformat zeigt ein Deck über dem Song einen Punkt pro Song der Setlist, den Akkord für jetzt und den nächsten in groß, wo die Band ist, die Teile mit Namen und den Einstieg des nächsten Songs. Der Songtext läuft in zwei Spalten, wenn der Bildschirm breit genug ist." },
-            { devices: ["duoClosed"], text: "**Live öffnen** sitzt in der Leiste; am Gig-Tag ist es die Hauptaktion der Leiste. Live selbst blendet die Leiste aus." },
+            { devices: ["duoClosed"], text: "**Live öffnen** sitzt in der Leiste; am Gig-Tag ist es **Live**, der große Button unten. Live selbst blendet die Leiste aus." },
             { devices: ["duoLaptop"], text: "Bodenmonitor: Stell das Gerät wie einen Monitor auf den Bühnenboden. Der Song steht auf der aufrechten Hälfte. Die flache Hälfte zeigt den Akkord für jetzt und den nächsten, wo die Band ist, die Karte der Teile, den Einstieg des nächsten Songs und die Tasten. Pfeiltasten und Bild auf/ab blättern ebenfalls, sodass Bluetooth-Pageturner-Pedale funktionieren." },
             { devices: ["web"], text: "Live-Sync über das Internet und das Taktlicht funktionieren. Keine Bluetooth-Synchronisierung, und nichts wird von selbst heruntergeladen: Ein Gig, den du online geöffnet hast, öffnet sich in Live trotzdem aus seiner Kopie. Noten über 5 MB warten, bis du auf der Seite des Gigs auf **Für offline laden** tippst. **Vollbild** blendet auch die Leisten des Browsers aus, wo der Browser es erlaubt." },
           ],
@@ -2442,7 +2444,7 @@ const music: AreaText = {
     },
     {
       q: "Lädt mein Handy die Setlists, ohne zu fragen?",
-      a: "Nein. Beim ersten Mal fragt ein Fenster. Wähle „Laden und automatisch lassen“, und die nächsten Setlists kommen von selbst. Du kannst das jederzeit unter Band › Einstellungen › Offline & live ändern.",
+      a: "Nein. Beim ersten Mal fragt ein Fenster. Wähle „Herunterladen“, und die nächsten Setlists kommen von selbst. Du kannst das jederzeit unter Band › Einstellungen › Offline & live ändern.",
     },
     {
       q: "Enthalten die Setlists auf meinem Handy Gagen oder Verträge?",

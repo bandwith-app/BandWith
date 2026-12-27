@@ -527,7 +527,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Tocca il pulsante quando inizia ogni riga. Una riga di accordi senza nulla di cantato dopo, come un intro o un assolo, si tocca quando partono i suoi accordi; una riga con righe cantate dopo parte con loro.",
           "Toccato troppo presto? **Annulla** toglie l’ultimo tocco. Hai perso il punto? **Indietro 5 s** riporta indietro la traccia e toglie le righe toccate dopo quel punto. **Ricomincia** le toglie tutte.",
           "Quando tutte le righe sono segnate, tocca **Fatto**, poi **Salva** in alto nel brano.",
-          "Serve una pausa? Chiudi (X, Indietro o un tocco fuori): chiede, per esempio, “Salvare 12 righe?”. **Salva e finisci dopo** tiene i tuoi tap su questo dispositivo, e riaprendo **Tempi del testo** riprendi dalla riga successiva. **Continua** resta, **Scarta** li toglie.",
+          "Serve una pausa? Chiudi (X, Indietro o un tocco fuori): chiede, per esempio, “Salvare 12 righe?”. **Salva**, sotto **Finisci più tardi**, tiene i tuoi tap su questo dispositivo, e riaprendo **Tempi del testo** riprendi dalla riga successiva. **Continua** resta, **Scarta** li toglie.",
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Tempi del testo mentre suona la traccia: tre righe toccate, la successiva sul pulsante grande." },

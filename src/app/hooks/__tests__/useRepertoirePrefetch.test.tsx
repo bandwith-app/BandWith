@@ -6,7 +6,14 @@ const m = vi.hoisted(() => ({ native: true, cellular: false, change: null as nul
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => m.native } }));
 vi.mock('@/lib/appResume', () => ({ onAppResume: () => () => {} }));
 vi.mock('@/lib/livePackConsent', () => ({ LIVE_PACK_CHOICE_EVENT: 'x', readChoice: () => m.choice, waitsForWifi: () => m.choice.wifiOnly && m.cellular }));
-vi.mock('@/lib/offline/repertoire', () => ({ refreshKeptRepertoire: m.refresh }));
+const rep = vi.hoisted(() => ({ kept: {} as Record<string, { songs: unknown[]; setlists: { id: string; rows: { id: string; song_id: string }[] }[]; savedAt: number }>, songs: [] as unknown[] }));
+vi.mock('@/lib/offline/repertoire', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/offline/repertoire')>()),
+  refreshKeptRepertoire: m.refresh,
+  readRepertoire: async (_u: string, b: string) => rep.kept[b] ?? null,
+  keepRepertoire: async (_u: string, b: string, v: never) => void (rep.kept[b] = v),
+}));
+vi.mock('@/lib/services/songs', () => ({ getSetlist: async () => ({ data: { songs: rep.songs }, error: null }) }));
 vi.mock('@/lib/score/ahead', () => ({ keepRepertoireScores: m.keep, keepRepertoireStaff: m.staff, scoresKeptSince: () => () => m.kept }));
 vi.mock('@/lib/connection', () => ({ onConnectionChange: (fn: () => void) => ((m.change = fn), () => undefined) }));
 import { useRepertoirePrefetch } from '../useRepertoirePrefetch';
@@ -128,5 +135,15 @@ describe('the digital scores of the setlists kept (320)', () => {
     m.keep.mockRejectedValueOnce(new Error('offline'));
     await run();
     expect(m.keep).toHaveBeenCalledTimes(2);
+  });
+  it('an order made in Live has reached the server: the setlist kept here has it at once', async () => {
+    const row = (id: string) => ({ id, song_id: `song-${id}` });
+    rep.kept = { 'band-a': { songs: [], setlists: [{ id: 'other', rows: [] }], savedAt: 1 }, 'band-b': { songs: [], setlists: [{ id: 'sl', rows: [row('a'), row('b')] }], savedAt: 1 } };
+    rep.songs = [{ ...row('b'), song: { title: 'Night Ferry' } }, row('a')];
+    await run();
+    window.dispatchEvent(new CustomEvent('bw:setlist-order-saved', { detail: { setlistId: 'sl' } }));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(rep.kept['band-b'].setlists[0].rows.map((r) => r.id)).toEqual(['b', 'a']);
+    expect(rep.kept['band-b'].setlists[0].rows[0]).not.toHaveProperty('song');
   });
 });

@@ -58,7 +58,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Vede **Aggiungi brano** in fondo all’elenco dei brani e **Nuova scaletta** in fondo a quello delle scalette. **Opzioni** (•••) in alto contiene **Importa lista brani**. Può modificare, cambiare stato ed eliminare ogni brano." },
-            { role: "member", text: "Legge tutti i brani e le scalette. Il pulsante in fondo all’elenco dei brani è **Suggerisci un brano**; nell’elenco delle scalette non c’è nessun pulsante." },
+            { role: "member", text: "Legge tutti i brani e le scalette. Il pulsante in fondo all’elenco dei brani è **Suggerisci**; nell’elenco delle scalette non c’è nessun pulsante." },
             { role: "deputy", text: "Un sostituto non è membro della band e non ha un Repertorio. I sostituti vedono solo i gig per cui sono stati chiamati e, una volta ingaggiati, le relative prove (vedi [[deputy-gigs]])." },
           ],
         },
@@ -291,7 +291,7 @@ const music: AreaText = {
           title: "Aprirlo e riempirlo",
           items: [
             "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. C’è anche sotto **Solo tu** nella pagina **Band**.",
-            "Tocca **Aggiungi brano** (**Aggiungi ai miei brani** quando la lista ha già dei brani) per scriverne uno nuovo: vedi [[add-a-song]].",
+            "Tocca **Aggiungi brano** per scriverne uno nuovo: vedi [[add-a-song]].",
             "Per prendere brani da una band, tocca **Porta da una band** (poi è in **Opzioni**). Scegli la band, spunta i brani o scegli una scaletta intera, poi portali. Un brano che hai già lo dice e resta com’è.",
             "Da un brano di una band, tocca **Opzioni**, poi **Crea la mia versione**.",
           ],
@@ -819,7 +819,7 @@ const music: AreaText = {
             "In **Testo e accordi**, tocca **Importa**. In **Dettagli** il pulsante è **Importa gli accordi**, e in **Griglia**, se non c’è ancora una griglia, **Importa una griglia**.",
             "**Scegli un file**: MusicXML, ChordPro, testo, un PDF o una foto. Oppure incolla gli accordi sopra le parole, o un link di iReal Pro, e tocca **Leggi**.",
             "**Cosa c’è dentro** elenca quello che è stato trovato, ognuno con il suo interruttore: testo e accordi, griglia, spartito, registrazione. Ognuno dice se sostituisce quello che il brano ha già o se lo tiene.",
-            "Tocca **Aggiungi al brano**, poi **Salva**.",
+            "Tocca **Aggiungi**, poi **Salva**.",
           ],
         },
         {
@@ -857,7 +857,7 @@ const music: AreaText = {
           items: [
             "Nell’editor del brano, apri **Importa gli accordi** in **Dettagli**, poi **Cercalo nel forum di iReal Pro**.",
             "Controlla il titolo e tocca **Cerca nel forum di iReal Pro**. Il forum si apre su quella ricerca: tocca un brano e i suoi accordi arrivano subito.",
-            "Controlla **Cosa c’è dentro**, tocca **Aggiungi al brano**, poi **Salva**.",
+            "Controlla **Cosa c’è dentro**, tocca **Aggiungi**, poi **Salva**.",
           ],
         },
         {
@@ -901,7 +901,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Per un brano nuovo, aggiungi prima il brano. Poi, nel suo editor, tocca **Importa gli accordi** in **Dettagli**: il file è lì, con il suo nome e **Aperto con BandWith**. Toccalo, guarda **Cosa c’è dentro**, tocca **Aggiungi al brano** e poi **Salva**.",
+            "Per un brano nuovo, aggiungi prima il brano. Poi, nel suo editor, tocca **Importa gli accordi** in **Dettagli**: il file è lì, con il suo nome e **Aperto con BandWith**. Toccalo, guarda **Cosa c’è dentro**, tocca **Aggiungi** e poi **Salva**.",
             "Tocca **Scarta il file** se non ti serve.",
             "Uno spartito con il testo ma senza sigle degli accordi non dà una griglia; per usare il testo, importa il file in **Testo e accordi** (vedi [[import-chords-and-lyrics]]).",
             "Se i tuoi brani non si caricano, il foglio dice “Impossibile caricare i tuoi brani” con **Riprova**. Non ti dice mai che il repertorio è vuoto quando semplicemente non è riuscito a leggerlo.",
@@ -1163,9 +1163,9 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **Suggerisci un brano**.",
+            "Nel Repertorio, su **Brani**, tocca **Suggerisci**.",
             "Scrivi il **Titolo del brano \\*** (l’unico campo obbligatorio) e l’**Artista originale**. Per farlo ascoltare alla band, incolla un link in **Link (YouTube, Spotify o una registrazione)**.",
-            "Tocca **Suggerisci un brano**. Il foglio si chiude e si apre la pagina del brano.",
+            "Tocca **Suggerisci**. Il foglio si chiude e si apre la pagina del brano.",
           ],
         },
         {
@@ -1195,13 +1195,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel repertorio, tocca il brano, apri il menu, poi **Opzioni** e **Suggerisci una modifica**.",
-            "Scegli **Testo o accordi**, **Tonalità, tempo o durata** oppure **Nota per la band**. Puoi compilarne più di uno: ogni scheda compilata mostra un numero sul suo pulsante, come **Nota per la band · 1**.",
-            "Per una nuova tonalità, un nuovo tempo o una nuova durata, imposta **Tonalità**, **BPM** o **Durata**: la riga sotto dice cosa cambia, per esempio “BPM: da 96 a 104”. L’admin vede i nuovi valori e li applica con **Applica in Info sul brano**.",
-            "Per testo o accordi, cambia il testo in **Testo con accordi**. Gli accordi vanno tra parentesi quadre prima della parola: [Am]parola. La riga sotto la casella dice cosa hai cambiato, per esempio “Accordi cambiati su 2 righe”.",
-            "Aggiungi un **Messaggio per l’admin (facoltativo)** se può aiutare.",
-            "Per una nota, scrivila in **Nota per tutta la band**.",
-            "Tocca **Invia suggerimento**. Con più di una scheda compilata, il pulsante dice **Invia 2 modifiche** e le invia insieme; ognuna arriva come suggerimento a sé. Il foglio dice **Inviato all’admin** e si chiude.",
+            "Nel repertorio, tocca il brano, apri il menu, poi **Opzioni** e **Suggerisci una modifica**. Il brano si apre nell’editor com’è adesso, con **Il tuo suggerimento** sotto il titolo.",
+            "In **Testo e accordi**, tocca una parola, poi **Accordo**, e scegli l’accordo. Lì si cambiano anche le parole e le parti del brano, come in [[chord-editor]].",
+            "In **Griglia**, cambia le battute. Un suggerimento può cambiare la griglia della band, non toglierla.",
+            "In **Dettagli**, imposta **Tonalità**, **BPM** o **Durata** nuovi. Ci sono anche la **Nota per tutta la band** e, se può aiutare, un **Messaggio per l’admin (facoltativo)**.",
+            "Tocca **Invia all’admin** (**Invia** sul telefono). L’app dice “Inviato. Il brano della band cambia quando un admin lo accetta.”",
           ],
         },
         {
@@ -1211,7 +1209,11 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Se chiudi il foglio con qualcosa di scritto, ti chiede **Inviare il tuo suggerimento?**: **Invia 2 modifiche** (o **Invia suggerimento**), **Tieni come bozza** o **Scarta**. La bozza resta su questo dispositivo e la ritrovi la prossima volta che suggerisci una modifica a quel brano. Se intanto il brano è cambiato, il foglio lo dice e mostra la bozza, con **Usa la mia bozza** o **Elimina la bozza**.",
+          text: "Chi canta ogni riga qui si legge soltanto: “Per cambiare chi canta una riga, scrivilo nel messaggio per l’admin.” Nemmeno registrazioni, pagine dello spartito e colori possono far parte di un suggerimento.",
+        },
+        {
+          type: "p",
+          text: "Se esci senza inviare, l’app tiene una bozza su questo dispositivo: “Bozza conservata. Non ancora inviata.” La ritrovi la prossima volta che suggerisci una modifica a quel brano, con **Scarta** per buttarla. Se intanto la band ha cambiato il brano, l’app lo dice: inviata così, la tua versione prende il posto di quella nuova.",
         },
         {
           type: "p",
@@ -1219,7 +1221,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Gli admin ricevono una push che prende il nome dal tipo: “Correzione al testo · …”, “Correzione agli accordi · …” o “Nota per la band · …”.",
+          text: "Testo e griglia arrivano come un solo suggerimento; tonalità, tempo e durata nuovi come un altro; la nota a parte. Gli admin ricevono una push che prende il nome dal tipo: “Correzione al testo · …”, “Correzione agli accordi · …” o “Nota per la band · …”.",
         },
       ],
     },
@@ -1272,7 +1274,7 @@ const music: AreaText = {
           items: [
             "Nel Repertorio, su **Brani**, tocca **Suggerimenti dei membri** (mostra “… da rivedere”). Puoi anche toccare la push che hai ricevuto.",
             "In **In attesa**, tocca un suggerimento. Mostra chi l’ha proposto e quando, con il suo messaggio.",
-            "Guarda **Modifiche** (righe aggiunte e tolte), **Prima** e **Dopo**. Per un nuovo brano, un elenco mostra cosa contiene, da controllare prima di decidere: **Testo**, **Griglia accordi** e **Spartito** si aprono con **Apri**, e **Registrazione** si ascolta con **Riproduci 2:58** (la sua durata).",
+            "Guarda **Modifiche**: il brano come si legge, con le novità evidenziate e ciò che va via barrato, e le battute che cambiano nella griglia. **Prima** e **Dopo** mostrano ogni versione intera. Per un nuovo brano, un elenco mostra cosa contiene, da controllare prima di decidere: **Testo**, **Griglia accordi** e **Spartito** si aprono con **Apri**, e **Registrazione** si ascolta con **Riproduci 2:58** (la sua durata).",
             "Se vuoi, scrivi un **Motivo (facoltativo, lo vedrà …)**.",
             "Tocca **Accetta**, **Accetta con modifiche** o **Rifiuta**. L’app dice cosa è successo (“Accettato. Ora ce l’ha tutta la band.”) e ti riporta dov’eri.",
           ],
@@ -1282,7 +1284,7 @@ const music: AreaText = {
           head: ["Pulsante", "Cosa succede"],
           rows: [
             ["**Accetta**", "La modifica viene applicata al brano della band. Un nuovo brano passa a In studio."],
-            ["**Accetta con modifiche**", "Prima modifichi il testo, poi tocchi **Accetta con queste modifiche**; se tocchi **Indietro** con delle modifiche, ti chiede **Tenere le tue modifiche?**, con **Tieni** e **Scarta**. Per un nuovo brano si apre il foglio **Info sul brano**: cambia quello che ti serve e tocca **Salva**, e il brano viene accettato come l’hai modificato."],
+            ["**Accetta con modifiche**", "Il suggerimento si apre nell’editor del brano: correggi parole, accordi o griglia, poi tocca **Accetta con queste modifiche** (**Accetta** sul telefono); se tocchi **Indietro** con delle modifiche, ti chiede **Tenere le tue modifiche?**, con **Tieni** e **Scarta**. Una nota si apre come testo. Per un nuovo brano si apre il foglio **Info sul brano**: cambia quello che ti serve e tocca **Salva**, e il brano viene accettato come l’hai modificato."],
             ["**Rifiuta**", "Non cambia nulla. Un nuovo brano suggerito viene eliminato, con i suoi file."],
           ],
         },
@@ -1290,8 +1292,8 @@ const music: AreaText = {
           type: "list",
           items: [
             "Il membro riceve una push con l’esito e il tuo motivo.",
-            "Se il brano è cambiato dopo il suggerimento, la schermata avvisa che stai confrontando con la sua versione attuale. Se qualcuno ha salvato il brano dopo che hai aperto il suggerimento, accettando una modifica al testo o agli accordi non si accetta niente: **Il brano è cambiato nel frattempo** mostra le due versioni. Tocca **Tieni il brano com’è adesso** (il suggerimento resta in attesa) o **Usa il suggerimento** (**Usa la tua versione** se stavi accettando con modifiche).",
-            "Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, con **Applica in Info sul brano** e **Rifiuta**: **Applica in Info sul brano** apre **Info sul brano** con i nuovi valori, e salvando lì il suggerimento è accettato. Non viene aggiunto alle note.",
+            "Se il brano è cambiato dopo il suggerimento, la schermata avvisa che stai confrontando con la sua versione attuale. Se qualcuno ha salvato il brano dopo che hai aperto il suggerimento, accettando una modifica al testo o agli accordi non si accetta niente: **Il brano è cambiato nel frattempo** mostra le due versioni. Tocca **Tienilo** (il suggerimento resta in attesa) o **Usa il suggerimento** (**Usa la tua versione** se stavi accettando con modifiche).",
+            "Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, e **Accetta** li imposta sul brano. Per un nuovo tempo su un brano con una mappa del tempo o una registrazione, il pulsante è **Applica in Info sul brano** e la riga sopra dice perché: apre **Info sul brano** con i nuovi valori, da controllare, e salvando lì il suggerimento è accettato.",
             "Un suggerimento che contiene una griglia sostituisce anche quella del brano.",
             "I suggerimenti rivisti restano in **Rivisti**. Un elenco lungo mostra prima i più recenti: tocca **Carica suggerimenti precedenti** in fondo per vedere gli altri.",
             "Mentre l’elenco si carica, lo dice. Se non si carica, dice “Impossibile caricare i suggerimenti” con **Riprova**, mai che non c’è nulla da rivedere.",
@@ -1323,11 +1325,11 @@ const music: AreaText = {
             "Nel Repertorio, tocca **Scalette**, poi **Nuova scaletta**. Se non hai ancora scalette, puoi anche toccare **Crea la prima scaletta**.",
             "Scrivi un **Nome scaletta \\***, per esempio Serata jazz primo set, e tocca **Crea scaletta**.",
             "La nuova scaletta si apre, con la scelta dei brani in primo piano.",
-            "Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi … brani**. Per aggiungerne altri dopo, apri la scaletta, tocca **Modifica**, poi **Aggiungi brani**.",
+            "Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi**. Per aggiungerne altri dopo, apri la scaletta, tocca **Modifica**, poi **Aggiungi brani**.",
             "Per un secondo set, tocca **Nuovo set**: viene creato il Set 2 e si apre **Aggiungi brani** per quel set. Da lì ogni set ha il suo **Aggiungi brani al Set …** sotto i suoi brani.",
             "Per spostare un brano, tienilo premuto e trascinalo all’interno del suo set. Per spostarlo in un altro set, tocca :move: sulla sua riga e scegli il set. Tocca la X su una riga per toglierlo.",
             "Se vuoi, cambia il **Nome scaletta** in alto.",
-            "Tocca **Salva scaletta**: è spento finché non cambia qualcosa. Poi la scaletta si apre nella sua pagina, con **Suona**.",
+            "Tocca **Salva**: è spento finché non cambia qualcosa. Poi la scaletta si apre nella sua pagina, con **Suona**.",
           ],
         },
         {
@@ -1446,7 +1448,7 @@ const music: AreaText = {
             "Crea un gig (vedi [[create-a-gig]]). Per un gig che hai già, aprilo e usa invece la sua sezione **SCALETTA**, che funziona allo stesso modo.",
             "In un nuovo gig, tocca **Scaletta** sotto **Aggiungi solo se ti serve**.",
             "Per partire da una scaletta salvata, tocca **Parti da una scaletta salvata** e scegline una. Quando ci sono già dei brani, lo stesso pulsante diventa **Sostituisci con una scaletta salvata**.",
-            "Per aggiungere brani, tocca **Aggiungi brani**, spuntali, poi tocca **Aggiungi … brani**. Per un brano che non è ancora nella libreria, scrivi il titolo e tocca **Aggiungi “…” come nuovo brano**.",
+            "Per aggiungere brani, tocca **Aggiungi brani**, spuntali, poi tocca **Aggiungi**. Per un brano che non è ancora nella libreria, scrivi il titolo e tocca **Aggiungi “…” come nuovo brano**.",
             "Per un altro set, tocca **Nuovo set**: si apre **Aggiungi brani** per quel set. Ogni set ha il suo **Aggiungi brani al Set …**; il suo pulsante ••• lo sposta o lo rimuove.",
             "Salva il gig.",
           ],
@@ -1478,7 +1480,7 @@ const music: AreaText = {
             "Tocca **MODIFICA** accanto a **SCALETTA**. La scaletta si apre in un foglio.",
             "Per spostare un brano all’interno del suo set, tienilo premuto e trascinalo. Con la tastiera, metti il focus sulla sua maniglia e usa le frecce su e giù. Per spostarlo in un altro set, tocca :move: sulla sua riga e scegli il set.",
             "Per togliere un brano, tocca la sua X (**Rimuovi brano**).",
-            "Per aggiungere brani, tocca **Aggiungi brani** sotto il set (**Aggiungi brani al Set …** quando ce n’è più di uno). Spunta i brani, poi tocca **Aggiungi … brani**. I brani già in quel set mostrano **Nel set**; quelli di un altro set mostrano **Nel Set …** e, se li spunti, si spostano qui.",
+            "Per aggiungere brani, tocca **Aggiungi brani** sotto il set (**Aggiungi brani al Set …** quando ce n’è più di uno). Spunta i brani, poi tocca **Aggiungi**. I brani già in quel set mostrano **Nel set**; quelli di un altro set mostrano **Nel Set …** e, se li spunti, si spostano qui.",
             "Per un altro set, tocca **Nuovo set** sotto l’ultimo. Il pulsante ••• di un set ha **Sposta il set su**, **Sposta il set giù** e **Rimuovi set**.",
             "Tocca **Salva** nella barra **Modifiche non salvate**, oppure **Annulla** per scartare le modifiche.",
           ],
@@ -1634,7 +1636,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aprire Live",
           items: [
-            "Apri un gig di band in arrivo e tocca **Live** in alto a destra. Il giorno del gig è il pulsante grande in basso, **Apri Live**.",
+            "Apri un gig di band in arrivo e tocca **Live** in alto a destra. Il giorno del gig è il pulsante grande in basso, **Live**.",
             "Oppure, il giorno del gig, tocca **Live** nella scheda **A seguire** della Home.",
             "Una prova di band in arrivo si apre in Live allo stesso modo.",
             "Per uscire, tocca la X (**Esci da Live**) in alto a destra, o **Esci da Live** in **Opzioni**.",
@@ -2101,7 +2103,7 @@ const music: AreaText = {
             "**Play in sync** funziona come **Play** in Live: la band riceve il conteggio, poi l’audio e tutti gli schermi partono insieme sulla battuta 1, con gli accordi e la riga cantata accesi sul movimento. Il pulsante grande diventa **Stop** e ferma il brano per tutta la band; in prova dice **Pausa**, poi **Riprendi** e **Dall’inizio**, come in Live. Un brano senza BPM non può avere il conteggio: il suo audio suona da solo.",
             "Un brano senza audio, o che qui non si può suonare, lo dice sul player, e **Riproduci** diventa **Riproduci il prossimo** con il primo brano che si può suonare. Intanto la band lo suona dal vivo.",
             "Per un brano che non è in scaletta, tocca + (**Suona un brano fuori scaletta**) e sceglilo dal repertorio. Entra in scaletta subito dopo il brano attuale, per tutti.",
-            "Per passare la regia, l’altro admin tocca **Regia: audio da qui** sul suo dispositivo e poi **Prendila**: il tuo audio si ferma. **Disattiva** chiude la regia sul tuo dispositivo. Mentre un brano suona, **Disattiva** va tenuto premuto (**Tieni premuto per disattivare**), come **Stop**. Se lasci Live mentre l’audio suona (**Esci da Live**, Indietro o un’altra scheda), prima ti chiede **Fermare l’audio della band?**: **Resta in Live** lo lascia suonare, **Ferma ed esci** lo ferma.",
+            "Per passare la regia, l’altro admin tocca **Regia: audio da qui** sul suo dispositivo e poi **Prendila**: il tuo audio si ferma. **Disattiva** chiude la regia sul tuo dispositivo. Mentre un brano suona, **Disattiva** va tenuto premuto (**Tieni premuto per disattivare**), come **Stop**. Se lasci Live mentre l’audio suona (**Esci da Live**, Indietro o un’altra scheda), prima ti chiede **Fermare l’audio della band?**: **Resta** lo lascia suonare, **Ferma ed esci** lo ferma.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "Lo schermo della regia: la scaletta a sinistra, Paper Boats in attesa a destra, e Play in sync." },
@@ -2235,7 +2237,7 @@ const music: AreaText = {
           items: [
             "Circa una settimana prima del gig ricevi una push, per esempio “La scaletta di sabato, pronta anche senza segnale · Scarica testi, accordi e strutture per The Loft, Brooklyn (11 brani). Tocca per vedere cosa include.”",
             "Toccala. Il gig si apre con un foglio: **La scaletta con te, anche senza campo.** Dice cosa viene salvato, dove, e quanto spazio occupa più o meno.",
-            "Tocca **Scarica e lascia automatico**. Questa scaletta e le prossime si scaricano da sole, senza altre domande.",
+            "Tocca **Scarica**, sotto **D’ora in poi si scarica da sola**. Questa scaletta e le prossime si scaricano da sole, senza altre domande.",
             "Oppure tocca **Solo questo gig** (a una prova, **Solo questa prova**) per tenere solo questa.",
             "Oppure tocca **Non ora**. Te lo chiede ancora una volta, il giorno prima.",
           ],
@@ -2253,7 +2255,7 @@ const music: AreaText = {
           type: "list",
           title: "Sul palco senza campo",
           items: [
-            "Apri il gig o la prova come sempre e tocca **Apri Live**, oppure **Live** nella Home il giorno dell’evento. Si apre dalla copia sul tuo dispositivo.",
+            "Apri il gig o la prova come sempre e tocca **Live** nella sua pagina, o nella Home il giorno dell’evento. Si apre dalla copia sul tuo dispositivo.",
             "Un’etichetta in alto dice **Offline · contenuti di …**, con l’ora in cui la copia è stata salvata.",
             "Nelle app per telefono e tablet funziona anche un gig che non hai mai aperto: Live lo compone dai brani della band salvati sul dispositivo, con testi e accordi. Le tue note e i tuoi file non ci sono in quella copia.",
             "I cambi di brano del leader ti arrivano comunque via Bluetooth: vedi [[stage-bluetooth-sync]].",
@@ -2285,7 +2287,7 @@ const music: AreaText = {
           type: "devices",
           rows: [{ devices: ["web"], text: "Sul web l’app si apre anche senza campo, su un computer dove l’hai già usata. Non si scarica nulla da solo, ma un gig che hai aperto mentre eri online resta salvato, e Live si apre da quella copia. Uno spartito oltre i 5 MB aspetta che tu tocchi **Scarica per l’offline** nella pagina del gig. I tuoi file, la sincronizzazione Bluetooth e il download automatico ci sono solo nelle app per telefono e tablet: sul palco usa quelle." }],
         },
-        { type: "shot", id: "live-pack-consent", caption: "La domanda della prima volta: Scarica e lascia automatico, Solo questo gig o Non ora." },
+        { type: "shot", id: "live-pack-consent", caption: "La domanda della prima volta: Scarica, Solo questo gig o Non ora." },
         { type: "shot", id: "live-offline-ready", caption: "Sotto la scaletta: Pronto offline e, per gli admin, quanti membri sono pronti." },
       ],
     },
@@ -2305,7 +2307,7 @@ const music: AreaText = {
             "Attiva **Download automatico** per ricevere da sola ogni scaletta dei tuoi prossimi 7 giorni, con i suoi file. Spegnilo perché te lo chieda per ogni gig.",
             "Attiva **Solo con Wi-Fi** se quello che si scarica da solo deve aspettare il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che chiedi tu arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se sei in Wi-Fi, **Scarica quello che manca** chiede prima.",
             "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo. **Registrazioni** mostra gli audio dei brani salvati su questo dispositivo; **Elimina registrazioni** li toglie solo da qui.",
-            "**I tuoi prossimi 7 giorni** elenca i gig e le prove in arrivo, ognuno con ciò che c’è su questo dispositivo: per esempio **Pronto anche senza rete**, **Brani non ancora scaricati** o **Ancora nessuna scaletta**. Tocca **Scarica quello che manca** per avere il resto: quanto pesa, circa, è scritto sotto il pulsante. Con **Solo con Wi-Fi** attivo e un Wi-Fi non certo, chiede prima: **Scarica ora** o **Aspetta il Wi-Fi**.",
+            "**I tuoi prossimi 7 giorni** elenca i gig e le prove in arrivo, ognuno con ciò che c’è su questo dispositivo: per esempio **Pronto anche senza rete**, **Brani non ancora scaricati** o **Ancora nessuna scaletta**. Tocca **Scarica quello che manca** per avere il resto: quanto pesa, circa, è scritto sotto il pulsante. Con **Solo con Wi-Fi** attivo e un Wi-Fi non certo, chiede prima: **Scarica ora** o **Aspetta**.",
           ],
         },
         {
@@ -2374,7 +2376,7 @@ const music: AreaText = {
             "Una **Nota per la band** e le modifiche suggerite a un brano.",
             "Le note e i segni della prova.",
             "Il nuovo ordine della scaletta del leader in Live.",
-            "Brani e scalette nuovi creati in Repertorio, e le modifiche alle scalette: ognuno mostra **In attesa di invio** nell’elenco finché non arriva alla band. I file richiedono una connessione: **Aggiungi senza il file** aggiunge ora il brano e il file più tardi. Senza segnale l’app non può controllare se un brano è già nella tua libreria, e te lo dice.",
+            "Brani e scalette nuovi creati in Repertorio, e le modifiche alle scalette: ognuno mostra **In attesa di invio** nell’elenco finché non arriva alla band. I file richiedono una connessione: **Aggiungi brano**, sotto **Senza il file**, aggiunge ora il brano e il file più tardi. Senza segnale l’app non può controllare se un brano è già nella tua libreria, e te lo dice.",
             "Le modifiche a un brano (l’editor, gli accordi) e quelle alla scaletta fatte dalla pagina di un gig.",
             "I voti sulle date di prova, una nuova spesa di un gig, l’annullamento o l’eliminazione di un gig e le modifiche a stage plot e canali: vedi [[offline-mode]].",
           ],
@@ -2427,7 +2429,7 @@ const music: AreaText = {
             { devices: ["phone", "phoneLand", "duoClosed"], text: "Una colonna: la striscia in alto, il brano, e **Indietro**, il pulsante centrale e **Avanti** in basso. Su uno schermo stretto **Indietro** e **Avanti** sono solo frecce. Tocca la striscia per la scaletta e il programma della serata." },
             { devices: ["tablet", "web", "duoBook"], text: "Su uno schermo largo in orizzontale e su un dispositivo a doppio schermo aperto a libro, Live prende tutto lo schermo. Una colonna accanto al brano contiene il locale, **Scaletta** con tutti i brani (quello in corso evidenziato), l’accordo da suonare ora e il successivo in grande, il punto in cui è la band e una mappa delle sezioni del brano. Tocca un brano nella colonna per andarci. **Opzioni** si sposta in fondo alla riga in basso." },
             { devices: ["tablet"], text: "In verticale, un deck sopra il brano contiene un punto per ogni brano della scaletta, l’accordo di adesso e il successivo in grande, il punto in cui è la band, le sezioni per nome e l’attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo." },
-            { devices: ["duoClosed"], text: "**Apri Live** si trova nella barra laterale; il giorno del gig è la sua azione principale. Live stesso nasconde la barra." },
+            { devices: ["duoClosed"], text: "**Apri Live** si trova nella barra laterale; il giorno del gig è **Live**, il pulsante grande in basso. Live stesso nasconde la barra." },
             { devices: ["duoLaptop"], text: "Spia da palco: appoggia il dispositivo sul pavimento del palco come un monitor. Il brano è sulla metà verticale. La metà piana contiene l’accordo di adesso e il successivo, il punto in cui è la band, la mappa delle sezioni, l’attacco del brano successivo e i pulsanti. Anche le frecce e Pagina su/giù fanno avanzare, quindi funzionano i pedali voltapagine Bluetooth." },
             { devices: ["web"], text: "Funzionano la sincronizzazione live via internet e la luce del tempo. Niente sincronizzazione Bluetooth, e non si scarica nulla da solo: un gig che hai aperto mentre eri online si apre comunque in Live dalla sua copia. Uno spartito oltre i 5 MB aspetta che tu tocchi **Scarica per l’offline** nella pagina del gig. **Schermo intero** nasconde anche le barre del browser, dove il browser lo permette." },
           ],
@@ -2472,7 +2474,7 @@ const music: AreaText = {
     },
     {
       q: "Il mio telefono scarica le scalette senza chiedere?",
-      a: "No. La prima volta te lo chiede un foglio. Scegli Scarica e lascia automatico e le scalette successive si scaricano da sole. Puoi cambiarlo quando vuoi in Band › Impostazioni › Offline e live.",
+      a: "No. La prima volta te lo chiede un foglio. Scegli Scarica e le scalette successive si scaricano da sole. Puoi cambiarlo quando vuoi in Band › Impostazioni › Offline e live.",
     },
     {
       q: "Le scalette sul mio telefono contengono compensi o contratti?",

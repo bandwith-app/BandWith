@@ -90,7 +90,7 @@ test.describe('Final balance as admin', () => {
     expect(await gig(app)).toMatchObject({ payment_status: 'paid', paid_amount: 3600 });
     await checkWholeScreen(app, 'balance paid, not settled');
 
-    await sheet.getByRole('button', { name: app.t('Say how much was paid') }).click();
+    await sheet.getByRole('button', { name: app.t('Enter amount') }).click();
     const ask = sheetTitled(app, app.t('How much did the client pay?'));
     await ask.getByRole('radio', { name: app.t('What was marked as paid') }).click();
     await checkWholeScreen(app, 'how much did the client pay');

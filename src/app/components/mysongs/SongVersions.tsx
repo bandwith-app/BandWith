@@ -1,5 +1,5 @@
 import React from 'react';
-import { BottomAction } from '@/app/components/bw/BottomAction';
+import { ActionAbout, BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
@@ -245,13 +245,16 @@ export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: VersionAsk[];
     onClose();
   };
   const updates = picked.filter((a) => a.admin);
-  const main =
-    !picked.length ? t('Choose a band')
+  // Bands of both kinds: one button for both, told over it.
+  const verb = updates.length && updates.length < picked.length ? t('Send') : (picked.length ? updates.length : rows.some((a) => a.admin)) ? t('Update') : t('Suggest');
+  const spoken =
+    !picked.length ? undefined
     : updates.length && updates.length < picked.length ? t('Update and suggest')
     : updates.length > 1 ? t('Update {count} bands', { count: updates.length })
     : updates.length ? t('Update {band}', { band: updates[0].name })
     : single ? t('Suggest to {band}', { band: picked[0].name })
     : t('Suggest');
+  const about = !picked.length ? t('Choose a band') : updates.length && updates.length < picked.length ? t('Update and suggest') : single ? picked[0].name : null;
   const title = rows.some((a) => a.admin) ? (single ? t('Update the band too?') : t('Update the bands too?')) : single ? t('Suggest it to the band too?') : t('Suggest it to the bands too?');
   const onlyMine = () => {
     if (mine) {
@@ -271,9 +274,12 @@ export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: VersionAsk[];
       zIndex={165}
       portal
       footer={
-        <div className="flex flex-wrap items-center gap-2 [&>*]:flex-[1_1_13rem]">
-          <PillButton onClick={() => void send()} loading={busy} disabled={!picked.length} className="!flex-[2_1_13rem]">{main}</PillButton>
-          <PillButton variant="ghost" size="md" onClick={onlyMine} disabled={busy}>{t('Only my version')}</PillButton>
+        <div className="flex flex-col gap-2">
+          {about && <ActionAbout>{about}</ActionAbout>}
+          <div className="flex flex-wrap items-center gap-2 [&>*]:flex-[1_1_13rem]">
+            <PillButton spoken={spoken} onClick={() => void send()} loading={busy} disabled={!picked.length} className="!flex-[2_1_13rem]">{verb}</PillButton>
+            <PillButton variant="ghost" size="md" onClick={onlyMine} disabled={busy}>{t('Only my version')}</PillButton>
+          </div>
         </div>
       }
     >

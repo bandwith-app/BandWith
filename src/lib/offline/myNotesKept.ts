@@ -1,6 +1,7 @@
 /**
  * My notes on the songs, all of them on this device, as my pencil is (songPage/myMarks.ts): on stage with
  * no signal a song in no saved gig has its notes too. Read when the app opens and the signal is back.
+ * Only on songs I can read (bands I'm in, My songs): a note on a line quotes its words, and those of a band left don't come back.
  */
 import { supabase } from '../supabase';
 import { deviceAccount } from '../deviceAccount';
@@ -9,7 +10,7 @@ import { readAllPages } from '../services/allPages';
 import { changeCopy, keptRead, readCopy } from './keptCopy';
 
 const COPY = 'my_notes';
-const COLUMNS = 'id, song_id, anchor, body, created_at, updated_at';
+const COLUMNS = 'id, song_id, anchor, body, created_at, updated_at, song:songs!inner(id)';
 
 export async function keepMyNotes(): Promise<void> {
   const me = deviceAccount();
@@ -18,7 +19,10 @@ export async function keepMyNotes(): Promise<void> {
   await keptRead<{ data: PersonalNote[]; error: unknown }>(
     COPY,
     null,
-    () => readAllPages<PersonalNote>((from, to) => supabase.from('song_personal_notes').select(COLUMNS).eq('user_id', me).order('id').range(from, to)),
+    async () => {
+      const res = await readAllPages<PersonalNote & { song?: unknown }>((from, to) => supabase.from('song_personal_notes').select(COLUMNS).eq('user_id', me).order('id').range(from, to) as never);
+      return { ...res, data: (res.data ?? []).filter((n) => n.song).map(({ song: _song, ...n }) => n as PersonalNote) };
+    },
     () => true,
   ).catch(() => undefined);
 }

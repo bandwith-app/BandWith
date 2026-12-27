@@ -473,9 +473,9 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           <div className="flex flex-col gap-2">
             {isAdmin && (rider || !riderUnread) &&
               (rider ? (
-                <PillButton variant={midway || rider.sentAt || rider.answer || changed ? 'dark' : 'primary'} size="md" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
+                <PillButton spoken={t('SHARE LINK WITH THE VENUE')} variant={midway || rider.sentAt || rider.answer || changed ? 'dark' : 'primary'} size="md" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
                   <Link className="w-4 h-4" />
-                  {t('SHARE LINK WITH THE VENUE')}
+                  {t('Share link')}
                 </PillButton>
               ) : (
                 // First the rider, then its link: one next step at a time.

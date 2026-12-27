@@ -3,6 +3,7 @@ import { cn } from '@/app/components/ui/utils';
 import { onFontsChanged } from '@/lib/fontsChanged';
 import { watchSize } from '@/lib/watchSize';
 import { tryStyles } from '@/lib/tryStyles';
+import { useLargeText, useTextScale } from '@/lib/textScale';
 import { ownSizeFirst } from '@/lib/wholeWords';
 
 /**
@@ -73,6 +74,10 @@ export const FitText: React.FC<FitTextProps> = ({
   onClick,
   ...rest
 }) => {
+  const large = useLargeText();
+  const scale = useTextScale();
+  /** With the phone's larger text: the size it has without, as seen, when no step fits (at 130% a title went from 44 to 36). */
+  const [least, setLeast] = useState<number | null>(null);
   const ref = useRef<HTMLElement | null>(null);
   const [tier, setTier] = useState(0);
   const [clamped, setClamped] = useState(false);
@@ -91,6 +96,7 @@ export const FitText: React.FC<FitTextProps> = ({
       lastWidth = width;
       let chosen = steps.length - 1;
       let fits = false;
+      let floor: number | null = null;
       ownSizeFirst(el);
       tryStyles(el, () => {
         el.style.display = 'block';
@@ -98,18 +104,22 @@ export const FitText: React.FC<FitTextProps> = ({
         el.style.overflow = 'visible';
         el.style.whiteSpace = 'normal';
         if (wholeWords) el.style.overflowWrap = 'normal';
-        for (let i = 0; i < steps.length; i++) {
-          el.style.fontSize = `${steps[i].size}px`;
-          if (steps[i].lines > 1 && i >= sizes.length) el.style.overflowWrap = 'normal';
-          const lh = parseFloat(getComputedStyle(el).lineHeight) || steps[i].size;
-          const lines = Math.round(el.scrollHeight / lh);
-          if (lines <= steps[i].lines && el.scrollWidth <= el.clientWidth + 1) {
-            chosen = i;
-            fits = true;
-            break;
-          }
-        }
+        /** The first step that fits, each size divided by `by`; -1: none. */
+        const first = (by: number) => steps.findIndex(({ size, lines: most }, i) => {
+          el.style.fontSize = `${size / by}px`;
+          if (most > 1 && i >= sizes.length) el.style.overflowWrap = 'normal';
+          const lh = parseFloat(getComputedStyle(el).lineHeight) || size;
+          return Math.round(el.scrollHeight / lh) <= most && el.scrollWidth <= el.clientWidth + 1;
+        });
+        const i = first(1);
+        fits = i >= 0;
+        if (fits) chosen = i;
+        if (!large) return;
+        const normal = first(scale);
+        const size = steps[normal < 0 ? steps.length - 1 : normal].size / scale;
+        if (size > steps[chosen].size) floor = size;
       });
+      setLeast(floor);
       setTier(chosen);
       setClamped(!fits);
     };
@@ -124,23 +134,25 @@ export const FitText: React.FC<FitTextProps> = ({
       stopFonts();
       stop();
     };
-  }, [text, key, maxLines, wholeWords]);
+  }, [text, key, maxLines, wholeWords, large, scale]);
 
-  const step = steps[Math.min(tier, steps.length - 1)];
+  const at = steps[Math.min(tier, steps.length - 1)];
+  const step = least === null ? at : { ...at, size: least };
   const onStepRef = useRef(onStep);
   onStepRef.current = onStep;
   useLayoutEffect(() => {
     onStepRef.current?.({ size: step.size, lines: step.lines });
   }, [step.size, step.lines]);
 
-  const clamp = clamped && !expanded;
+  // With the phone's larger text nothing is cut: every line of it, and lib/wholeWords.ts gives a word room.
+  const clamp = clamped && !expanded && !large;
   const canExpand = expandable && clamped;
 
   return (
     <Tag
       ref={ref as React.Ref<never>}
       data-fit-tier={tier}
-      className={cn('min-w-0', (wholeWords || tier >= sizes.length) && !clamped ? '[overflow-wrap:normal]' : '[overflow-wrap:anywhere]', canExpand && 'cursor-pointer', className)}
+      className={cn('min-w-0', (wholeWords || tier >= sizes.length) && !clamped || large ? '[overflow-wrap:normal]' : '[overflow-wrap:anywhere]', canExpand && 'cursor-pointer', className)}
       style={{
         fontSize: step.size,
         ...(clamp

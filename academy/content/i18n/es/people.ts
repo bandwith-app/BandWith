@@ -54,7 +54,7 @@ const people: AreaText = {
             { devices: ["android"], text: "El gesto Atrás cierra primero la página de una persona y luego Miembros." },
           ],
         },
-        { type: "note", tone: "tip", text: "Una banda vacía muestra **Aún no hay miembros** y, para los admins, **Invitar al primer miembro**." },
+        { type: "note", tone: "tip", text: "Una banda vacía muestra **Aún no hay miembros** y, para los admins, **Invitar miembro**." },
       ],
     },
     {
@@ -127,7 +127,7 @@ const people: AreaText = {
           title: "Eres nuevo en BandWith",
           items: [
             "Abre el enlace de invitación del mensaje o del email. O, en la pantalla de bienvenida, toca **Unirme a mi banda (invitación o email)**, pega el código o el enlace en **Código o enlace de invitación** y toca **Unirme**.",
-            "Revisa la tarjeta de la banda y toca **Aceptar y continuar** (o **Rechazar invitación**).",
+            "Revisa la tarjeta de la banda y toca **Aceptar** (o **Rechazar invitación**).",
             "Crea tu cuenta o inicia sesión con la dirección de email a la que se envió la invitación. Estás en la banda en cuanto la cuenta está lista.",
           ],
         },
@@ -323,7 +323,7 @@ const people: AreaText = {
             "En **La banda**, toca **Datos de la banda**.",
             "En **Logo de la banda**, toca **Subir** (o **Cambiar**) y elige una imagen. Toca la papelera (**Quitar logo**) para quitarlo.",
             "Cambia el **Nombre de la banda**, la **Ciudad de origen** (elige uno de los **Lugares sugeridos** para que los gastos de desplazamiento puedan usar su ubicación) y la **Bio / eslogan de la banda (opcional)**.",
-            "Toca **Guardar cambios**. Si vuelves atrás con cambios sin guardar, antes pregunta **¿Guardar los cambios?**.",
+            "Toca **Guardar**. Si vuelves atrás con cambios sin guardar, antes pregunta **¿Guardar los cambios?**.",
           ],
         },
         { type: "p", text: "El logo aparece en la tarjeta de la banda, en el selector de bandas y en los PDF de los presupuestos. La ciudad de origen también pasa a ser el punto de partida de los gastos de desplazamiento en tus precios. Si otro admin cambia los mismos datos mientras editas, el formulario te lo dice." },
@@ -707,7 +707,7 @@ const people: AreaText = {
             "En **Equipo**, toca **Añadir equipo** (admins) o **Añadir mi equipo** (miembros).",
             "En **¿Qué es?**, escribe el nombre y pulsa Intro, o toca **Añadir**. El campo queda listo enseguida para el siguiente.",
             "¿Más de uno? Escribe cuántos después del nombre, por ejemplo «Shure SM58 x4». Una línea debajo del campo dice cómo se ha leído, y **Dejar como está** lo deja como estaba.",
-            "¿Ya tienes una lista? Pégala, un elemento por línea. Revisa las líneas, quita lo que no quieras y toca **Añadir {count} elementos**.",
+            "¿Ya tienes una lista? Pégala, un elemento por línea. Revisa las líneas, quita lo que no quieras y toca **Añadir**.",
             "**Detalles** ya está relleno: de quién es, la categoría sacada del nombre y cuántos hay. Ábrelo para cambiarlo o para añadir **Estado**, **Ubicación / quién lo tiene**, **Número de serie**, **Fecha de compra**, **Precio de compra** y **Notas**. Los admins eligen ahí también **La banda** o **Mío (personal)**. Los elementos de los miembros son siempre suyos.",
             "¿Ninguna categoría encaja? En **Detalles**, toca **Personalizada** y escribe un **Nombre de la categoría** (hasta 40 caracteres). Después aparece como etiqueta para toda la banda.",
             "Lo que has añadido aparece debajo del campo, cada uno con **Deshacer**. Toca **Listo** cuando termines.",
@@ -718,7 +718,7 @@ const people: AreaText = {
           type: "steps",
           title: "Edita o elimina",
           items: [
-            "Toca el elemento (**Editar {name}**), cámbialo y toca **Guardar cambios**.",
+            "Toca el elemento (**Editar {name}**), cámbialo y toca **Guardar**.",
             "Para eliminarlo, toca **Eliminar artículo** en la hoja, o **…** en la fila del elemento y luego **Eliminar artículo**.",
           ],
         },
@@ -781,7 +781,7 @@ const people: AreaText = {
           title: "Edita o elimina",
           items: [
             "Toca el kit para abrirlo y luego toca **Editar**.",
-            "Cambia el nombre, las notas o los elementos y toca **Guardar cambios**.",
+            "Cambia el nombre, las notas o los elementos y toca **Guardar**.",
             "Para eliminarlo, toca **Eliminar kit**. Si próximos conciertos usan el kit, **¿Eliminar {name}?** primero los lista con sus fechas: toca **Eliminar**, o **Conservar** para dejarlo. Luego el kit sale de la lista, con **Deshacer** durante 10 segundos. Los elementos siguen en el inventario.",
           ],
         },
@@ -792,7 +792,7 @@ const people: AreaText = {
             "Contadores: **Artículos**, **Estuches** y **Lista**.",
             "**Próximo concierto con este kit**, y un aviso cuando hay elementos en reparación o que faltan.",
             "La lista de elementos con su estado.",
-            "**Usar en un concierto** ([[kit-for-a-gig]]).",
+            "**Elegir concierto** ([[kit-for-a-gig]]).",
           ],
         },
         {
@@ -827,7 +827,7 @@ const people: AreaText = {
           type: "steps",
           title: "Desde el kit",
           items: [
-            "Abre el kit y toca **Usar en un concierto**.",
+            "Abre el kit y toca **Elegir concierto**.",
             "Toca **Añadir kit** junto a cada próximo concierto. Toca **Listo**.",
           ],
         },
