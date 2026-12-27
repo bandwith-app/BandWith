@@ -706,7 +706,7 @@ const gigs: AreaText = {
       keywords: ["Rider", "Technical Rider", "Bühnenplan", "Stageplot", "Kanalliste", "Kanäle", "Backline", "Location-Link", "wer bringt was"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen. Die Rider aller kommenden Gigs stehen auf der Seite **Band** unter **Rider & Bühne**: Dort führt der Button unten Admins zum nächsten, bei dem etwas zu tun ist." },
+        { type: "p", text: "Jeder Band-Gig hat einen Abschnitt **RIDER & BÜHNE**. Tippe auf **ÖFFNEN**, um Rider, Bühnenplan, Kanalliste und „Wer bringt was“ zu sehen. Die Rider aller kommenden Gigs stehen auf der Seite **Band** unter **Rider & Bühne**: Dort führt der Button unten Admins zum nächsten, bei dem etwas zu tun ist; darüber steht, welcher: **Vorbereiten**, **Link teilen** oder **Antwort ansehen**." },
         { type: "p", text: "Ein neuer Gig startet mit deinem Band-Rider, wenn die Band einen hat ([[band-rider]]); ein Solo-Gig startet stattdessen mit dem eigenen Setup seines Musikers. Wer auf der Bühne was hört, steht in [[monitor-mixes]]." },
         {
           type: "steps",
@@ -739,7 +739,7 @@ const gigs: AreaText = {
             "Die Location öffnet den Link im Browser, ohne Konto.",
             "Die Seite zeigt den Rider, Zeiten und Location des Gigs, den Bühnenplan, die Kanalliste (mit Stativ, 48V und Notizen jedes Kanals) und „Wer bringt was“, wenn verfügbar in der Sprache der Location. Maße und Strom stehen in den Bühneneinheiten der Band.",
             "Sie zeigt auch, wen man am Showtag anruft, Einlass und Sperrstunde, und Buttons zum Herunterladen von PDF und CSV ([[venue-rider-page]]).",
-            "Die Location kann gleich dort antworten, **Passt so** oder **Änderungen nötig**, und du siehst es im Gig ([[venue-answers-the-rider]]). Die Zustimmung gilt für die Version, die die Location gesehen hat: Änderst du danach den Plan, die Kanäle oder wer was mitbringt, zeigt der Gig **Geändert, nachdem die Location zugestimmt hat**; tippe auf **Neue Version senden**.",
+            "Die Location kann gleich dort antworten, **Passt so** oder **Änderungen nötig**, und du siehst es im Gig ([[venue-answers-the-rider]]). Die Zustimmung gilt für die Version, die die Location gesehen hat: Änderst du danach den Plan, die Kanäle oder wer was mitbringt, zeigt der Gig **Geändert, nachdem die Location zugestimmt hat**; tippe unten auf **Senden**, unter „Die neue Version, an“ und dem Namen der Location (am Tablet **Neue Version senden** im Hinweis).",
             "Sie zeigt nie den Kunden oder irgendeine Gage.",
           ],
         },
@@ -1160,7 +1160,7 @@ const gigs: AreaText = {
           title: "Was du im Gig siehst",
           items: [
             "Admins bekommen eine Mitteilung, und eine Push-Mitteilung, wenn sie eingeschaltet sind, sobald die Location antwortet.",
-            "Die Rider-Karte zeigt **PASST SO** oder **ÄNDERUNGEN NÖTIG**. Darunter steht eine Zeile wie Freigegeben von Jane D., Produktionsleitung, 1. Dez., mit der Notiz der Location. Ändert sich die Bühne nach der Zustimmung der Location, zeigt die Karte **NICHT BESTÄTIGT** und bietet **Neue Version senden** an.",
+            "Die Rider-Karte zeigt **PASST SO** oder **ÄNDERUNGEN NÖTIG**. Darunter steht eine Zeile wie Freigegeben von Jane D., Produktionsleitung, 1. Dez., mit der Notiz der Location. Ändert sich die Bühne nach der Zustimmung der Location, zeigt die Karte **NICHT BESTÄTIGT**, und **Senden** unten (am Tablet **Neue Version senden**) schickt der Location den aktuellen Rider.",
             "Ein gesendeter Rider ohne Antwort auf seine aktuelle Version zeigt **Warten auf die Location**.",
             "Die Show-Bereitschaft zeigt **Rider v{version} · für die Location passt er** oder **Rider v{version} · die Location wünscht Änderungen** ([[show-readiness]]). Nach einer Änderung an einer Bühne, der die Location zugestimmt hatte, zeigt sie **Rider v{version} · geändert, nachdem die Location zugestimmt hat**, bis die Location wieder antwortet.",
           ],

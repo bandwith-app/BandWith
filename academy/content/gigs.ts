@@ -715,7 +715,7 @@ const gigs: AreaModule = {
       keywords: ['rider', 'technical rider', 'stage plot', 'input list', 'channels', 'backline', 'venue link', 'who brings what'],
       related: ['band-rider', 'monitor-mixes', 'venue-answers-the-rider', 'stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
       body: [
-        { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what. The riders of all the gigs coming up are on the **Band** page, under **Riders & stage**: there admins find the next one to deal with on the button at the bottom.' },
+        { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what. The riders of all the gigs coming up are on the **Band** page, under **Riders & stage**: there the button at the bottom takes admins to the next one to deal with, named over it: **Prepare**, **Share link** or **See answer**.' },
         { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]); a solo gig starts from its musician’s own setup instead. For who hears what on stage, see [[monitor-mixes]].' },
         {
           type: 'steps',
@@ -748,7 +748,7 @@ const gigs: AreaModule = {
             'The venue opens the link in a browser, with no account.',
             'It shows the rider, the gig’s times and venue, the stage plot, the input list (with each channel’s stand, 48V and notes) and who brings what, in the venue’s language when available. Sizes and power are in the band’s stage units.',
             'It also has who to call on the day, the doors and curfew times, and buttons to download the PDF and the CSV ([[venue-rider-page]]).',
-            'The venue can answer right there, **Looks good** or **Needs changes**, and you see it on the gig ([[venue-answers-the-rider]]). An agreement holds for the version the venue saw: change the plot, the inputs or who brings what afterwards and the gig shows **Changed after the venue agreed**; tap **Send the new version**.',
+            'The venue can answer right there, **Looks good** or **Needs changes**, and you see it on the gig ([[venue-answers-the-rider]]). An agreement holds for the version the venue saw: change the plot, the inputs or who brings what afterwards and the gig shows **Changed after the venue agreed**; tap **Send** at the bottom, under “The new version, to” and the venue’s name (on a tablet, **Send the new version** in the notice).',
             'It never shows the client or any fee.',
           ],
         },
@@ -1169,7 +1169,7 @@ const gigs: AreaModule = {
           title: 'What you see on the gig',
           items: [
             'Admins get a notification, and a push when pushes are on, as soon as the venue answers.',
-            'The rider card shows **LOOKS GOOD** or **NEEDS CHANGES**. Under it, a line such as Approved by Jane D., production manager, Dec 1, with the venue’s note. If the stage changes after the venue agreed, the card reads **NOT CONFIRMED** and offers **Send the new version**.',
+            'The rider card shows **LOOKS GOOD** or **NEEDS CHANGES**. Under it, a line such as Approved by Jane D., production manager, Dec 1, with the venue’s note. If the stage changes after the venue agreed, the card reads **NOT CONFIRMED**, and **Send** at the bottom (on a tablet, **Send the new version**) sends the venue the new version.',
             'A rider you sent, with no answer on its current version, says **Waiting for the venue**.',
             'Show readiness reads **Rider v{version} · the venue says it looks good** or **Rider v{version} · the venue asks for changes** ([[show-readiness]]). After a change to a stage the venue had agreed to, it reads **Rider v{version} · changed after the venue agreed** until the venue answers again.',
           ],

@@ -311,7 +311,7 @@ const business: AreaModule = {
         },
         { type: 'shot', id: 'quote-share', caption: 'The send screen: client language, the ways to send and, below, PDF only.' },
         { type: 'p', text: '"A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer." WhatsApp and text messages use the client phone on the quote.' },
-        { type: 'p', text: 'A draft becomes **Sent** as soon as something actually leaves: a link message through any channel, or the PDF through **Share PDF document**. **Open PDF** alone does not change the status. If the PDF went out but the quote could not be marked, the screen says "Shared, but not marked as sent." with **Mark as sent**.' },
+        { type: 'p', text: 'A draft becomes **Sent** as soon as something actually leaves: a link message through any channel, or the PDF through **Share PDF document**. **Open PDF** alone does not change the status. If the PDF went out but the quote could not be marked, the screen says "Shared, but not marked as sent." with **Mark as sent** at the bottom. Tap it, and the button becomes **Done**.' },
         { type: 'note', tone: 'warning', text: 'A quote with a deposit and no way to pay it (no bank details, no payment link) says **No payment details on this quote** before you send it: the client page then tells the client you will send the payment details, instead of promising them. Tap **Add payment details** to add them first.' },
         { type: 'note', tone: 'tip', text: 'When the plan has no room for another client this month, nothing is sent and the plan sheet opens. After **Try Pro**, the send screen says **Pro is on** with **Send now**: one tap sends it the way you had picked.' },
         { type: 'note', tone: 'tip', text: 'Opening the share screen does not send anything. If the client link could not be prepared, it says "The client link could not be prepared. Check your connection and try again." with **Try again** under it, and the PDF channels still work.' },
@@ -737,7 +737,7 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'In landscape a column on the left holds the search, the tabs **All**, **Contracts** and **Riders** with their counts, the three totals and **New contract** at its foot. A document is always open beside the list, the one that needs you first, and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.' },
+            { devices: ['tablet'], text: 'In landscape a column on the left holds the search, the tabs **All**, **Contracts** and **Riders** with their counts, the list with the three totals at its end and, at the foot, **New contract** (**New rider** on the riders tab). A document is always open beside the list, the one that needs you first, and its row is highlighted with a check. In portrait the tabs run across the top, the totals sit above the list and the document slides over the list from the right.' },
             { devices: ['duoBook', 'duoLand'], text: 'The list is the left page, with the search and **New contract** beside it. The document you tap opens on the right page.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the three totals sit on the top half.' },
           ],

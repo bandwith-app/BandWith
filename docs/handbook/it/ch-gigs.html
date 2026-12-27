@@ -191,7 +191,7 @@
     <li>Controllare la <b class="ui">Live preview</b> (<b class="ui">As the band sees it</b>) e la riga sotto, che dice cosa manca ancora.</li>
     <li><b class="ui">Create gig</b>, oppure <b class="ui">Save draft</b> per finire dopo.</li>
   </ol>
-  <p><b class="ui">Create gig</b> richiede solo una data. In orizzontale le righe, le aggiunte e l’anteprima sono tre colonne; in verticale l’anteprima sta accanto alle righe.</p>
+  <p><b class="ui">Create gig</b> richiede solo una data. L’anteprima sta accanto alle righe, in orizzontale e in verticale.</p>
   <aside class="note tip">Con <b class="ui">Rider &amp; stage</b> pianta palco e rider si preparano prima che il gig esista e vengono salvati alla creazione (<a data-ref="rider-and-stage">rider e pianta palco</a>).</aside>
 
   <h3 id="art-gig-drafts" data-roles="admin">Bozze di gig</h3>
@@ -377,7 +377,7 @@
   <p>Scalette da zero, set e scalette salvate: <a data-ref="build-a-setlist">costruire una scaletta</a>.</p>
 
   <h3 id="art-rider-and-stage" data-roles="admin,member">Rider e pianta palco</h3>
-  <p>Ogni gig di band ha <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> mostra rider, pianta palco, input list e chi porta cosa. I rider di tutti i gig in arrivo sono nella pagina <b class="ui">Band</b>, in <b class="ui">Riders &amp; stage</b>: lì gli admin trovano il prossimo da sistemare nel pulsante in basso.</p>
+  <p>Ogni gig di band ha <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> mostra rider, pianta palco, input list e chi porta cosa. I rider di tutti i gig in arrivo sono nella pagina <b class="ui">Band</b>, in <b class="ui">Riders &amp; stage</b>: lì il pulsante in basso porta gli admin al prossimo da sistemare, con il suo nome sopra: <b class="ui">Prepare</b>, <b class="ui">Share link</b> o <b class="ui">See answer</b>.</p>
   <p>Un nuovo gig parte dal <a data-ref="band-rider">rider della band</a>, quando la band ne ha uno. Chi sente cosa sul palco sta nei <a data-ref="monitor-mixes">mix monitor</a>.</p>
   <p class="steps-title">Preparazione (admin)</p>
   <ol class="steps">
@@ -394,7 +394,7 @@
     <li><b class="ui">Share link</b> in basso (su tablet, <b class="ui">SHARE</b>) o <b class="ui">Share rider link</b> per il link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> per un file la cui prima pagina è il <a data-ref="tech-pack-and-day-of-show">tech pack</a>, <b class="ui">CSV</b> sotto <b class="ui">Input list</b> per il mixer del fonico. Un palco che è ancora un suggerimento viene salvato prima (<b class="ui">Stage saved. Link shared</b>), così il locale vede la pianta e i canali che vede la band.</li>
     <li>Il rider mostra <b class="ui">SENT</b> con la data (su tablet, <b class="ui">SENT TO THE VENUE {date}</b>) e la preparazione passa a <b class="ui">Rider v{version} · sent to the venue</b>. Anche condividere il PDF conta come invio; salvarlo sul telefono no.</li>
     <li>Il locale apre il link nel browser, senza account, e vede rider, orari e locale del gig, pianta palco, input list (con asta, 48V e note di ogni canale) e chi porta cosa, nella sua lingua quando disponibile, con misure e corrente nelle unità del palco della band. Ha anche chi chiamare il giorno dello show, apertura porte e fine tassativa, e i pulsanti per scaricare il PDF e il CSV (<a data-ref="venue-rider-page">la pagina del rider per il locale</a>). Mai cliente né compensi.</li>
-    <li>Il locale può rispondere direttamente lì, <b class="ui">Looks good</b> o <b class="ui">Needs changes</b>, e la risposta compare sul gig (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>). L'approvazione vale per la versione che il locale ha visto: cambiando poi la pianta, i canali o chi porta cosa, il gig mostra <b class="ui">Changed after the venue agreed</b>; toccare <b class="ui">Send the new version</b>.</li>
+    <li>Il locale può rispondere direttamente lì, <b class="ui">Looks good</b> o <b class="ui">Needs changes</b>, e la risposta compare sul gig (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>). L'approvazione vale per la versione che il locale ha visto: cambiando poi la pianta, i canali o chi porta cosa, il gig mostra <b class="ui">Changed after the venue agreed</b>; toccare <b class="ui">Send</b> in basso, sotto «The new version, to» e il nome del locale (su un tablet, <b class="ui">Send the new version</b> nell'avviso).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Crea e modifica tutto, pianta palco compreso, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura. Se un altro admin ha salvato il palco durante la modifica, nulla viene scritto sopra: l'app mostra chi lo ha cambiato, con <b class="ui">See both</b> e <b class="ui">Use mine</b> (le proprie modifiche sopra le sue).</div>
@@ -565,7 +565,7 @@
   <p class="steps-title">Cosa vede la band sul gig</p>
   <ul>
     <li>Gli admin ricevono una notifica, e una push se le push sono attive, appena il locale risponde.</li>
-    <li>La scheda del rider mostra <b class="ui">LOOKS GOOD</b> o <b class="ui">NEEDS CHANGES</b>; sotto, una riga come Approved by Jane D., production manager, Dec 1, con la nota del locale. Se il palco cambia dopo l'approvazione del locale, la scheda dice <b class="ui">NOT CONFIRMED</b> e propone <b class="ui">Send the new version</b>. Un rider inviato senza risposta sulla versione attuale dice <b class="ui">Waiting for the venue</b>.</li>
+    <li>La scheda del rider mostra <b class="ui">LOOKS GOOD</b> o <b class="ui">NEEDS CHANGES</b>; sotto, una riga come Approved by Jane D., production manager, Dec 1, con la nota del locale. Se il palco cambia dopo l'approvazione del locale, la scheda dice <b class="ui">NOT CONFIRMED</b>, e <b class="ui">Send</b> in basso (su un tablet, <b class="ui">Send the new version</b>) manda al locale il rider aggiornato. Un rider inviato senza risposta sulla versione attuale dice <b class="ui">Waiting for the venue</b>.</li>
     <li>La preparazione dello show dice <b class="ui">Rider v{version} · the venue says it looks good</b> oppure <b class="ui">Rider v{version} · the venue asks for changes</b>. Dopo una modifica a un palco approvato, dice <b class="ui">Rider v{version} · changed after the venue agreed</b> finché il locale non risponde di nuovo.</li>
     <li><b class="ui">Looks good</b> segna la conferma del locale sotto <b class="ui">Who brings what</b> e chiude la voce del rider nella preparazione dello show; <b class="ui">Needs changes</b> la toglie e rimette il rider tra le cose da fare. Una nuova versione toglie un <b class="ui">Looks good</b> dato su quella vecchia; una spunta messa a mano resta.</li>
   </ul>

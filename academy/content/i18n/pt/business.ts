@@ -303,7 +303,7 @@ const business: AreaText = {
         },
         { type: "shot", id: "quote-share", caption: "A tela de envio: idioma do cliente, formas de envio e, abaixo, só o PDF." },
         { type: "p", text: "“Um link pessoal onde {name} pode aceitar o orçamento, recusar ou fazer perguntas. Você recebe uma notificação a cada resposta.” O WhatsApp e o SMS usam o telefone do cliente registrado no orçamento." },
-        { type: "p", text: "Um rascunho passa a **Enviado** assim que algo sai de fato: uma mensagem com o link por qualquer canal, ou o PDF por **Compartilhar o PDF**. Só **Abrir PDF** não muda o status. Se o PDF saiu mas o orçamento não pôde ser marcado, a tela diz “Compartilhado, mas não marcado como enviado.” com **Marcar como enviado**." },
+        { type: "p", text: "Um rascunho passa a **Enviado** assim que algo sai de fato: uma mensagem com o link por qualquer canal, ou o PDF por **Compartilhar o PDF**. Só **Abrir PDF** não muda o status. Se o PDF saiu mas o orçamento não pôde ser marcado, a tela diz “Compartilhado, mas não marcado como enviado.” com **Marcar como enviado** embaixo. Toque nele, e o botão passa a ser **Pronto**." },
         { type: "note", tone: "warning", text: "Um orçamento com sinal e sem forma de pagá-lo (sem dados bancários nem link de pagamento) mostra **Nenhum dado de pagamento neste orçamento** antes do envio: a página do cliente vai dizer que você enviará os dados de pagamento, em vez de prometê-los. Toque em **Adicionar dados de pagamento** para incluí-los antes." },
         { type: "note", tone: "tip", text: "Quando o plano não tem espaço para outro cliente neste mês, nada é enviado e a folha do plano abre. Depois de **Testar o Pro**, a tela de envio diz **O Pro está ativo** com **Enviar agora**: um toque envia pela forma que você tinha escolhido." },
         { type: "note", tone: "tip", text: "Abrir a tela de compartilhamento não envia nada. Se o link do cliente não puder ser preparado, ela diz “Não foi possível preparar o link do cliente. Verifique a conexão e tente de novo.” com **Tentar de novo** embaixo, e os canais do PDF continuam funcionando." },
@@ -729,7 +729,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Em paisagem, uma coluna à esquerda traz a busca, as abas **Tudo**, **Contratos** e **Riders** com as suas contagens, os três totais e **Novo contrato** no pé. Ao lado da lista há sempre um documento aberto, primeiro o que espera por você, e a linha dele fica destacada, com um visto. Em retrato as abas ficam no topo, os totais acima da lista e o documento desliza sobre a lista a partir da direita." },
+            { devices: ["tablet"], text: "Em paisagem, uma coluna à esquerda traz a busca, as abas **Tudo**, **Contratos** e **Riders** com as suas contagens, a lista com os três totais no fim e, no pé, **Novo contrato** (**Novo rider** na aba dos riders). Ao lado da lista há sempre um documento aberto, primeiro o que espera por você, e a linha dele fica destacada, com um visto. Em retrato as abas ficam no topo, os totais acima da lista e o documento desliza sobre a lista a partir da direita." },
             { devices: ["duoBook", "duoLand"], text: "A lista é a página da esquerda, com a busca e **Novo contrato** ao lado. O documento que você toca abre na página da direita." },
             { devices: ["duoLaptop"], text: "Na posição notebook, os três totais ficam na metade de cima." },
           ],
