@@ -141,7 +141,8 @@ test.describe('a member is made admin: same device, cache kept', () => {
     await row.click();
     await app.settle();
     await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
-    await expect(app.page.getByTestId('contract-paper')).toContainText(SEED.clients[0]);
+    // (The form's own: on two columns the contract open beside the list waits under it.)
+    await expect(app.page.getByTestId('contract-form').getByTestId('contract-paper')).toContainText(SEED.clients[0]);
     await app.check('new admin: new contract for the gig');
   });
 });

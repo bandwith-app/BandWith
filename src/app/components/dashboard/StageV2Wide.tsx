@@ -386,7 +386,7 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
         const facts = [said, s.artist].filter(Boolean).join(' · ');
         return (
           <li key={s.id ?? i} data-setlist-row={current ? 'now' : after ? 'next' : ''}>
-            <div className="flex items-center gap-1">
+            <div data-one-row className="flex items-center gap-1">
               <button
                 type="button"
                 aria-current={current || undefined}

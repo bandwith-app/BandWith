@@ -325,11 +325,14 @@ export function useStageRegia({
   rowRef.current = rowHere;
   leadsRef.current = leads;
   /** What waits for the lead: a song of the live order, or a song added on stage. */
-  const waitingLead = useRef<{ index: number } | { extra: RegiaExtraSong } | null>(null);
+  const waitingLead = useRef<{ row?: string } | { extra: RegiaExtraSong } | null>(null);
+  /** Live's own Play of a song, on this screen now (counted in, the shared playhead): false when it can't. */
+  const startWith = useRef<((i: number) => boolean) | null>(null);
   /** Play asked on standby: the song's index (-1: a song added on stage) until the lead is taken or Cancel. */
   const [leadAsk, setLeadAsk] = useState<number | null>(null);
   const askLead = useCallback((wait: { index: number } | { extra: RegiaExtraSong }) => {
-    waitingLead.current = wait;
+    // (By its row: the setlist may move while the question is open.)
+    waitingLead.current = 'index' in wait ? { row: ctx.current.songs[wait.index]?.id } : wait;
     setLeadAsk('index' in wait ? wait.index : -1);
   }, []);
   const cancelLeadAsk = useCallback(() => {
@@ -1369,8 +1372,10 @@ export function useStageRegia({
     if (!leads) return;
     waitingLead.current = null;
     setLeadAsk(null);
-    if ('index' in wait) void play(wait.index);
-    else void playExtra(wait.extra);
+    if ('extra' in wait) return void playExtra(wait.extra);
+    const i = ctx.current.songs.findIndex((s) => !!s.id && s.id === wait.row);
+    if (i < 0) setError({ kind: 'changed' });
+    else if (!startWith.current?.(i)) void play(i);
   }, [leads, on, play, playExtra]);
 
   const readiness: RegiaReadiness = useMemo(() => regiaReadiness(songs, cached), [songs, cached]);
@@ -1437,6 +1442,8 @@ export function useStageRegia({
      */
     leadAsk,
     cancelLeadAsk,
+    /** Set by Live: how a song waiting for the lead starts, as any other Play. */
+    startWith,
     /** What the Regia (another device) is playing, for the musicians' "Now playing". */
     nowPlaying: !on && playingThere?.state.songId ? playingThere : null,
     /** A phone plays the songs' files, this one or another. */

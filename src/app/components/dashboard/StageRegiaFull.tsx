@@ -19,7 +19,7 @@ import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { outputSays, RegiaMessages, RegiaOptionsEntry, RegiaPlayPrevious, regiaReady, RegiaRowPlay, RegiaRowWhy, RegiaSheet, RegiaTryAgain, rowFailure, rowSays, silencedSays, TrackTime, type RegiaSays, useSmallCard } from './StageRegia';
-import { canStop, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, type RegiaSync } from './StageRegiaTransport';
+import { canStop, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, stopAll, type RegiaSync } from './StageRegiaTransport';
 import type { TransportState } from '@/lib/liveTransport';
 import { MyNotesBar } from '@/app/components/songs/PersonalLayer';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
@@ -199,7 +199,20 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const { w, h } = useViewport();
   const { twoPane } = useRailLayout();
   const laptop = useLaptopPose();
-  const [cue, setCue] = useState<number | null>(null);
+  // The song prepared, by its row: another admin may move the setlist meanwhile. (A song with no row: its place.)
+  const [cuedRow, setCuedRow] = useState<{ row?: string; at: number; title: string } | null>(null);
+  /** It was prepared and it left the setlist: its name, until something else is done. */
+  const [gone, setGone] = useState<string | null>(null);
+  const rowOf = useCallback((i: number) => (rowKey ? rowKey(songs[i]?.id) : songs[i]?.id), [rowKey, songs]);
+  const setCue = useCallback(
+    (i: number | null) => {
+      setGone(null);
+      setCuedRow(i === null || !songs[i] ? null : { row: rowOf(i), at: i, title: songs[i].title });
+    },
+    [rowOf, songs],
+  );
+  const cueAt = !cuedRow ? null : cuedRow.row === undefined ? (cuedRow.at < songs.length ? cuedRow.at : -1) : songs.findIndex((_, i) => rowOf(i) === cuedRow.row);
+  const cue = cueAt === -1 ? null : cueAt;
   const [confirming, setConfirming] = useState(false);
   const [listOpen, setListOpen] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -222,11 +235,14 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   // A cue the band has reached is no cue any more.
   useEffect(() => {
-    if (cue !== null && cue === onAir) setCue(null);
+    if (cue !== null && cue === onAir) setCuedRow(null);
   }, [cue, onAir]);
+  const left = cueAt === -1 ? cuedRow!.title : null;
   useEffect(() => {
-    if (cue !== null && cue >= total) setCue(null);
-  }, [cue, total]);
+    if (left === null) return;
+    setCuedRow(null);
+    setGone(left);
+  }, [left]);
 
   const step = useCallback(
     (d: Step) => {
@@ -235,9 +251,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       haptic.tap();
       setCue(to);
     },
-    [songs, shownIndex, skipped],
+    [songs, shownIndex, skipped, setCue],
   );
-  const shownRow = (rowKey ? rowKey(songs[shownIndex]?.id) : songs[shownIndex]?.id) ?? shownIndex;
+  const shownRow = rowOf(shownIndex) ?? shownIndex;
   const contentRef = useRef<HTMLDivElement | null>(null);
   const laptopContentRef = useRef<HTMLDivElement | null>(null);
   useSwipeNav(contentRef, !laptop, step);
@@ -297,8 +313,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   const [myKey, setMyKey] = useSongTranspose(shown?.songId);
   const { facts, shownKey, printedKey } = useSongFacts(shown, shown?.key || null, myKey, sync && !away ? countHint?.(shownIndex) : undefined);
-  // The list moves with the band: the second tap of a double one never lands on another song.
-  const noStray = useNoStrayTaps([shown && onAir, regiaNow(regia, sync)].join());
+  // The list moves with the band, or with another admin: a tap on its way never lands on another song.
+  const moved = [left ?? gone, songs.map((s) => s.id)].join();
+  const noStray = useNoStrayTaps([shown && onAir, regiaNow(regia, sync), moved].join());
   const sideways = useSideways();
   const small = useSmallCard();
   const scale = useTextScale();
@@ -332,7 +349,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const tight = !roomFor(400);
 
   // What this screen is or does, in the place that in Live says who leads.
-  const state: StripStatus = cued
+  const goneText = left ?? gone;
+  const goneSays = goneText !== null && !cued ? t('{title} was removed from the setlist', { title: goneText }) : null;
+  const state: StripStatus = goneSays && cueShort
+    ? { text: goneSays, lit: false, elsewhere: true }
+    : cued
     ? { text: cueShort ? bandIs : t('Cued · not sent'), lit: false, elsewhere: true }
     : (at.playing || at.synced) && !at.silent
       ? { text: t('Playing in sync'), lit: true }
@@ -452,6 +473,10 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         </p>
       )}
     </div>
+  ) : goneSays && !cueShort ? (
+    <p role="status" className={cn(small ? 'bw-body-sm' : 'bw-body-lg', 'shrink-0 text-white [overflow-wrap:anywhere]')}>
+      {goneSays}
+    </p>
   ) : null;
 
   // Under the words, over the controls: it comes and goes, and the words being read stay where they are.
@@ -528,6 +553,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           canNext={reach(1)}
           onPrev={() => step(-1)}
           onNext={() => step(1)}
+          guard={moved}
           onSent={() => setCue(null)}
           onOptions={withOptions ? openOptions : undefined}
           accent={accent}
@@ -591,6 +617,10 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           <>
           <RegiaOptionsEntry
             regia={regia}
+            stop={canStop(regia, sync, cued) ? { forAll: !!sync?.stop, press: () => {
+              setOptionsOpen(false);
+              stopAll(regia, sync);
+            } } : undefined}
             onAddSong={canAddSongs ? () => {
               setOptionsOpen(false);
               onAddSong();
@@ -729,7 +759,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         <section aria-label={t('Song')} className="flex-1 min-w-0 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-6 px-4 pt-3 pb-3">
           {/* Short of room (large text), what is over the bar scrolls: the bar stays. */}
           <div className="flex flex-col min-h-0 min-w-0 gap-2">
-            <div className="min-h-14 overflow-y-auto overscroll-contain">{strip}</div>
+            <div className="min-h-16 -m-1 p-1 overflow-y-auto overscroll-contain">{strip}</div>
             <div className="mt-auto max-h-full min-h-0 shrink-0 flex flex-col">{dock(false)}</div>
           </div>
           <div className="flex flex-col min-h-0 min-w-0">{body(contentRef)}</div>

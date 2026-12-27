@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { SEED, isWide, openCreate } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
+import { NOTICE, withNotice } from '../support/notices';
 import { isLaptop } from '../support/live';
 import type { Locator } from '@playwright/test';
 
@@ -169,12 +170,20 @@ test('@smoke Create band from the band switcher takes the focus (Duo: beside the
 });
 
 test('@smoke inbox: one dialog over both pages, Tab moves between the list and the detail', async ({ app }) => {
+  // On a tablet the list is one page until one is picked (never an empty half), so one that opens beside it is there.
+  const tablet = (await app.page.locator('html[data-bw-wide][data-bw-two-pane]').count()) > 0;
+  if (tablet) await withNotice(app);
   await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}, \\d`) }).first().click();
   const inbox = app.page.getByRole('dialog', { name: app.t('Notifications'), exact: true });
   await expect(inbox).toBeVisible();
   test.skip(!(await app.page.locator('html[data-bw-two-pane]').count()), 'one page: the inbox is a single dialog');
   // 2.0: nothing is opened until one is tapped (a tap on news with no page of its own opens it here).
-  await expect(inbox.getByText(app.t('Tap a notification to open it here.'))).toBeVisible();
+  await expect(inbox.getByText(app.t('Tap a notification to open it here.'))).toHaveCount(tablet ? 0 : 1);
+  if (tablet) {
+    await inbox.getByText(NOTICE).first().click();
+    await expect(inbox.getByRole('region', { name: NOTICE })).toBeVisible();
+    await app.settle();
+  }
   // Two pages: the open notification is a region inside the inbox, not a dialog of its own.
   await expect(app.page.getByRole('dialog', { name: app.t('Notifications'), exact: true })).toHaveCount(1);
   await expect.poll(() => focusInside(inbox), 'focus moves into the inbox').toBe(true);

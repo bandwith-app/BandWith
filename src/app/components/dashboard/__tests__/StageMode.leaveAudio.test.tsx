@@ -178,7 +178,8 @@ describe('242 · while playing, Turn off is held (like Stop)', { timeout: 30_000
     expect(screen.queryByRole('button', { name: 'Turn off' })).toBeNull();
     const off = screen.getByRole('button', { name: 'Turn off · Hold to turn off' });
     expect(off).toHaveTextContent('Hold to turn off');
-    fireEvent.click(off);
+    // (A finger's tap; a click with no press behind it is a screen reader's, and acts.)
+    fireEvent.click(off, { detail: 1 });
     expect(r.turnOff).not.toHaveBeenCalled();
     fireEvent.pointerDown(off);
     act(() => {
@@ -210,7 +211,7 @@ describe('242 · while playing, Turn off is held (like Stop)', { timeout: 30_000
     );
     const offs = screen.getAllByRole('button', { name: 'Turn off · Hold to turn off' });
     expect(offs).toHaveLength(2);
-    offs.forEach((b) => fireEvent.click(b));
+    offs.forEach((b) => fireEvent.click(b, { detail: 1 }));
     expect(r.turnOff).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Turn off' })).toBeNull();
   });

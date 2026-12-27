@@ -69,7 +69,11 @@ export function useJustBack(regia: Pick<StageRegia, 'silenced' | 'status'>): boo
   }, [back]);
   return back && !silent && regia.status === 'playing';
 }
-/** A button that acts only once held down for HOLD_MS. */
+/**
+ * A button that acts only once held down for HOLD_MS, by a finger or a key: a tap, or a pedal's Space, is harmless. A click
+ * with no press behind it (`detail` 0: a screen reader's, Voice Control's, Switch Control's) acts; some of those
+ * press as a finger does, so what is held here has a way with a tap too (Stop: in Options).
+ */
 export const HoldButton: React.FC<{
   label: string;
   hint?: string;
@@ -99,6 +103,8 @@ export const HoldButton: React.FC<{
     window.clearTimeout(timer.current);
     setHolding(false);
   };
+  // What it holds for has changed under the finger, or it is off now.
+  useEffect(() => cancel, [label, disabled]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const start = () => {
     if (disabled || tap) return;
@@ -116,20 +122,27 @@ export const HoldButton: React.FC<{
       data-count-stop={countStop}
       aria-label={hint ? `${label} · ${hint}` : label}
       title={hint}
-      onClick={tap ? () => {
+      onClick={(e) => {
+        if (!tap && e.detail !== 0) return;
+        cancel();
         haptic.medium();
         onHold();
-      } : undefined}
+      }}
       onPointerDown={start}
       onPointerUp={cancel}
       onPointerLeave={cancel}
       onPointerCancel={cancel}
-      // Keyboard and screen readers: Enter / Space act at once (no hold possible).
+      onBlur={cancel}
+      // (Neither ends in a click: that would act at once.)
       onKeyDown={(e) => {
-        if (!tap && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          onHold();
-        }
+        if (tap || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        if (!e.repeat) start();
+      }}
+      onKeyUp={(e) => {
+        if (tap || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        cancel();
       }}
       onContextMenu={(e) => e.preventDefault()}
       className={cn('relative overflow-hidden touch-none', className)}
@@ -347,7 +360,7 @@ export const RegiaMessages: React.FC<{ says: RegiaSays[]; small: boolean; /** In
  * the floor, the recording with no count-in); from Live the way back to that screen (release gate 2: Options had no
  * Regia entry while it was on, so Exit Live was the only way out).
  */
-export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen?: () => void; onAddSong?: () => void; onPlayNow?: () => void }> = ({ regia, onFullScreen, onAddSong, onPlayNow }) => {
+export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen?: () => void; onAddSong?: () => void; onPlayNow?: () => void; /** Something plays: Stop with a tap, for who can't hold a button. */ stop?: { forAll: boolean; press: () => void } }> = ({ regia, onFullScreen, onAddSong, onPlayNow, stop }) => {
   const t = useT();
   if (!regia.available || !regia.on) return null;
   const go = (name: string, says: string | null, press: () => void, spoken?: string) => (
@@ -370,6 +383,7 @@ export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen?: () 
         <OptionsWords name={t('Stage manager')} says={regiaReady(regia, t)} />
         <RegiaTurnOff regia={regia} />
       </div>
+      {stop && go(stop.forAll ? t('Stop the song for everyone') : t('Stop'), null, stop.press)}
       {onFullScreen && go(t('Stage manager full screen'), null, onFullScreen)}
       {onPlayNow && go(t('Play without the count-in'), t('The recording starts at once, for everyone'), onPlayNow)}
       {onAddSong && go(t('Play a song not in the setlist'), null, onAddSong)}

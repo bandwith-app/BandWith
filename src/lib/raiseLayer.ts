@@ -20,7 +20,8 @@ function raise(probe: HTMLElement | null, panes: string): void {
   // Put on an element inside the screen: a ref on AnimatePresence's direct
   // child makes motion read `props.ref`, which React 18 warns about.
   const el = probe?.closest<HTMLElement>('.bw-pane-detail') ?? null;
-  if (!el || typeof window === 'undefined') return;
+  // One shown by itself beside its list never comes over what somebody opened (restingPane.ts).
+  if (!el || typeof window === 'undefined' || el.matches('[data-bw-beside="resting"]')) return;
   const was = lifted.get(el);
   const own = was?.own ?? (Number.parseInt(window.getComputedStyle(el).zIndex, 10) || 0);
   let top = own;
