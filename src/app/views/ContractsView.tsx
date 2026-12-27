@@ -380,6 +380,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   latest.current = contracts;
 
   const today = todayLocal();
+  /** A gig's date on its chip: with no year when it is this season's, so its name has the room. */
+  const chipDay = (iso: string) => {
+    const day = parseLocalDate(iso.slice(0, 10));
+    return Math.abs(day.getTime() - Date.now()) < 183 * 86_400_000 ? dateName(day, { month: 'short', day: 'numeric' }) : formatContractDate(iso, intlLocale());
+  };
   // Dec 20 feedback 164: a long form keeps a draft on this device (Back, a
   // reload, the app closed); reopening the same document brings it back.
   const userId = useOptionalAuth()?.user?.id;
@@ -2152,7 +2157,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                     { key: '', label: t('None') },
                     // The one it has isn't in the list (over, or not read yet): it is still named.
                     ...(formEventId && !linkableEvents.some((e) => e.id === formEventId) ? [{ key: formEventId, label: formEventName || t('Linked event'), end: '' }] : []),
-                    ...linkableEvents.map((ev) => ({ key: ev.id, label: ev.title, end: ev.event_date ? formatContractDate(ev.event_date, intlLocale()) : '' })),
+                    ...linkableEvents.map((ev) => ({ key: ev.id, label: ev.title, end: ev.event_date ? chipDay(ev.event_date) : '' })),
                   ]}
                   value={formEventId ?? ''}
                   onPick={(id) => {

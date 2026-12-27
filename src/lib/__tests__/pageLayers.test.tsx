@@ -267,6 +267,38 @@ it('the tablet turned: the list drawn again under a song leaves the focus on the
   }
 });
 
+it('a full page that slides in over another one takes the focus, though the one behind is still in sight', async () => {
+  // A narrow window: New quote, then the band's prices; a gig's page, then its chat.
+  const Prices: React.FC = () => {
+    usePageLayers();
+    const [prices, setPrices] = useState(false);
+    return (
+      <>
+        <div className="bw-pane-detail" data-testid="quote"><h1>New quote</h1><button onClick={() => setPrices(true)}>Edit prices</button></div>
+        {prices && <div className="bw-pane-detail" data-testid="prices"><h1>Prices</h1><button>Save</button></div>}
+      </>
+    );
+  };
+  // Its first frame is off the screen's right side: every point shows the quote.
+  const doc = document as unknown as { elementFromPoint?: () => Element | null };
+  doc.elementFromPoint = () => document.querySelector('[data-testid="quote"] button');
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const left = this.closest('[data-testid="prices"]') ? window.innerWidth : 0;
+    return { left, right: left + 100, top: 0, bottom: 40, width: 100, height: 40, x: left, y: 0, toJSON: () => ({}) } as DOMRect;
+  });
+  try {
+    render(<Prices />);
+    await waitFor(() => expect(screen.getByTestId('quote').hasAttribute('data-bw-page')).toBe(true));
+    act(() => button('Edit prices').focus());
+    fireEvent.click(button('Edit prices'));
+    const prices = await screen.findByTestId('prices');
+    await waitFor(() => expect(prices.hasAttribute('data-bw-page')).toBe(true));
+    expect(at()).toBe(prices);
+  } finally {
+    delete doc.elementFromPoint;
+  }
+});
+
 it('a row’s page beside its own list leaves the focus on the row (two columns)', async () => {
   render(<App width={window.innerWidth / 2} beside />);
   await open();

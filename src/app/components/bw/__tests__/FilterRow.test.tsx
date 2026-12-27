@@ -112,11 +112,14 @@ it('a finger pushes the row: every filter is on it, no More', () => {
 });
 
 it('a gig has its date: on its chip after the name, never cut, and in More', () => {
-  room = 260;
+  room = 320;
   const picked = vi.fn();
   render(<FilterRow label="For a band event" choices={[{ key: '', label: 'None' }, { key: 'a', label: 'Rooftop', end: 'Jan 8' }, { key: 'b', label: 'Hudson Valley Wedding', end: 'Jan 9' }, { key: 'c', label: 'No day yet', end: '' }]} value="a" onPick={picked} />);
   const chip = screen.getByRole('button', { name: 'Rooftop · Jan 8' });
-  expect([...chip.querySelectorAll('.shrink-0')].some((x) => x.textContent === '· Jan 8')).toBe(true);
+  // The chosen one's name is never cut away: two lines when it must, the date under it.
+  expect(chip.querySelector('[data-chip-name]')!.textContent).toBe('Rooftop');
+  expect(chip.querySelector('[data-chip-name]')!.className).toContain('line-clamp-2');
+  expect(chip.querySelector('.truncate')).toBeNull();
   expect(chip.parentElement!.hasAttribute('data-named')).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'More: For a band event' }));
   const wedding = screen.getByRole('menuitemradio', { name: /Hudson Valley Wedding/ });

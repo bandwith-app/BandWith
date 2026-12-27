@@ -154,8 +154,20 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 :is(.bw-chip-row, .bw-filter-row:not([data-measuring])) > [data-named] {
   max-width: min(100%, 18.75rem);
 }
-.bw-filter-row[data-measuring] > [data-named] {
+.bw-filter-row[data-measuring] > [data-named]:not([data-chosen]) {
   max-width: 18.75rem;
+}
+/* The chosen gig has its name whatever the size of the text: where More would leave it less than this, More goes under it. */
+.bw-filter-row:not([data-measuring]):has(> [data-named][data-chosen]) {
+  flex-wrap: wrap;
+}
+.bw-filter-row:not([data-measuring]) > [data-named][data-chosen] {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: max-content;
+}
+.bw-large-text .bw-filter-row:not([data-measuring]) > [data-named][data-chosen] {
+  flex-basis: 20rem;
 }
 /* The row that is open beside its list, on every page: inverse, with a check, and its quieter words,
    lines and marks with it (it changes the colors they are made of, so a row needs no second look). */

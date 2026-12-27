@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { drawnOnTop, isTextEntry, trapPage, trapsItself } from './focusTrap';
+import { drawnOnTop, fillsWindow, isTextEntry, trapPage, trapsItself } from './focusTrap';
 
 /**
  * Full pages that open over another (2.0): an event, New rehearsal, a hub, a song. They cover
@@ -29,7 +29,7 @@ interface Held {
 
 let nameCounter = 0;
 
-const covers = (el: HTMLElement): boolean => el.offsetLeft <= 1 && el.offsetTop <= 1 && el.offsetWidth >= window.innerWidth - 2 && el.offsetHeight >= window.innerHeight - 2;
+const covers = fillsWindow;
 /** Made inert here, under another page of its column. */
 const UNDER = 'data-bw-under';
 const onScreen = (el: HTMLElement): boolean => el.offsetWidth > 0 && el.offsetHeight > 0 && !(el.hasAttribute(UNDER) ? el.parentElement?.closest('[hidden],[inert],[aria-hidden="true"]') : el.closest('[hidden],[inert],[aria-hidden="true"]'));

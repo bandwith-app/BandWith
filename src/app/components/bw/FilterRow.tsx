@@ -23,7 +23,7 @@ export interface FilterRowChoice<K extends string> {
   key: K;
   label: string;
   count?: number;
-  /** After the label and never cut (a gig's date): a long name gives way on its chip, and is whole in More. */
+  /** After the label and never cut (a gig's date). A long name gives way on its chip, and is whole in More; the chosen one's is always there, on two lines when it must. */
   end?: string | null;
 }
 
@@ -135,10 +135,10 @@ export function FilterRow<K extends string>({
   }, [value, at, shown]);
 
   return (
-    <div ref={row} role="group" aria-label={label} className={fits ? 'bw-filter-row' : 'bw-chip-row'}>
+    <div ref={row} data-one-row role="group" aria-label={label} className={fits ? 'bw-filter-row' : 'bw-chip-row'}>
       {choices.map((c, i) => (
         <span key={c.key} data-chosen={i === at || undefined} data-named={c.end != null || undefined} style={{ display: onRow && !onRow.has(i) && i !== at ? 'none' : undefined }}>
-          <Selector size={size} selected={i === at} count={c.count} end={c.end} onClick={() => onPick(c.key)}>
+          <Selector size={size} selected={i === at} count={c.count} end={c.end} whole={i === at && c.end != null} onClick={() => onPick(c.key)}>
             {c.label}
           </Selector>
         </span>

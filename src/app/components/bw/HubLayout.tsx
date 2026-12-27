@@ -342,6 +342,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
               // Owner 12-18: a tap on the dimmed tab bar or on another
               // row of the list goes where it was aimed at once, instead
               // of only closing the detail and needing a second tap.
+              // What does something (Send, Mark as signed, Delete) is never pressed through it.
               const under = elementUnderScrim(e.currentTarget, e.clientX, e.clientY);
               onCloseDetail?.();
               under?.click();
@@ -355,8 +356,10 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
 };
 
 /**
- * The tab or list row under the slide-over's scrim at (x, y), if any: the
- * controls a tap there was meant for (the tab bar, the hub's own list).
+ * The tab or list row under the slide-over's scrim at (x, y), if any: what a tap there may
+ * open (the tab bar, the hub's tabs, a row of its list). A button that acts at once (a row's Send,
+ * Mark as signed, its "…") is not one: the tap only closes the detail, or it sent a contract behind
+ * the question about what was typed.
  */
 export function elementUnderScrim(scrim: HTMLElement, x: number, y: number): HTMLElement | null {
   const prev = scrim.style.pointerEvents;
@@ -371,5 +374,5 @@ export function elementUnderScrim(scrim: HTMLElement, x: number, y: number): HTM
   if (!target || target === scrim) return null;
   // The row whose detail is open: the tap closes it, as before.
   if (target.getAttribute('aria-current') === 'true' || target.getAttribute('aria-selected') === 'true') return null;
-  return target.closest('.bw-nav-bar, .bw-hub-list') ? target : null;
+  return target.closest('.bw-nav-bar') || (target.closest('.bw-hub-list') && target.matches('[data-hub-row], [role="tab"]')) ? target : null;
 }

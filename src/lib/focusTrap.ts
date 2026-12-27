@@ -138,6 +138,8 @@ const includedFor = (root: HTMLElement): HTMLElement[] => {
   const of = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((el) => !root.contains(el) && !el.contains(root));
   return layer?.page ? [...of(BESIDE).filter(drawnOnTop), ...of(INCLUDED), ...of(OVER_PAGES).filter(drawnOnTop)] : of(INCLUDED);
 };
+/** By where it is laid out: a page still sliding in fills it too. */
+export const fillsWindow = (el: HTMLElement): boolean => el.offsetLeft <= 1 && el.offsetTop <= 1 && el.offsetWidth >= window.innerWidth - 2 && el.offsetHeight >= window.innerHeight - 2;
 /** A page open in a full page's other half (tablet, computer): a contract's gigs beside the contracts. */
 const BESIDE = '.bw-pane-detail';
 /** What a page can have over it: the menu (tablet, computer), the player, a message with its Undo. */
@@ -572,7 +574,8 @@ export function trapPage(el: HTMLElement, opener: HTMLElement | null): (closed: 
   stack.splice(i, 0, layer);
   start();
   // In the page beside it (a song open over its setlist, as the tablet turns): the focus is where it should be.
-  const isBeside = Array.from(document.querySelectorAll<HTMLElement>(BESIDE)).some((p) => !p.contains(el) && p.contains(document.activeElement) && drawnOnTop(p));
+  // One as large as the window is what `el` opened over, still in sight while `el` slides in.
+  const isBeside = Array.from(document.querySelectorAll<HTMLElement>(BESIDE)).some((p) => !p.contains(el) && p.contains(document.activeElement) && !fillsWindow(p) && drawnOnTop(p));
   if (topLayer() === layer && !el.contains(document.activeElement) && !isBeside) {
     if (!el.hasAttribute('tabindex')) el.tabIndex = -1;
     el.focus({ preventScroll: true });
