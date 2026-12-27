@@ -2,7 +2,7 @@
 // database, to check its layout. `state` picks where the answer stands:
 // (none) not answered, ok, changes, changed (a new version since the answer),
 // full (a seven-piece with everything on the plot),
-// closed (the gig is over). Never part of the production page: rider.ts loads
+// closed (the gig is over), called_off (the gig was cancelled). Never part of the production page: rider.ts loads
 // it behind import.meta.env.DEV.
 
 const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -117,7 +117,7 @@ let current: ReturnType<typeof given> | null | undefined;
 export async function demoRiderRpc(fn: string, body: Record<string, unknown>, state: string): Promise<unknown> {
   if (current === undefined) current = state === 'ok' || state === 'changes' ? given(state) : null;
   const answerState = () => ({ version: 4, open: state !== 'closed', answer: current, answered_version: state === 'changed' && !current ? 3 : null });
-  if (fn === 'bw_rider_view') return state === 'closed' ? { ...view, event_date: day(-3) } : state === 'full' ? { ...view, stage: fullStage } : view;
+  if (fn === 'bw_rider_view') return state === 'closed' ? { ...view, event_date: day(-3) } : state === 'called_off' ? { ...view, called_off: true } : state === 'full' ? { ...view, stage: fullStage } : view;
   if (fn === 'bw_rider_answer_view') return answerState();
   if (fn === 'bw_rider_answer') {
     await new Promise((r) => setTimeout(r, 400));

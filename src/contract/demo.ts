@@ -1,4 +1,4 @@
-// Local development only: /contract.html?t=demo (`&state=signed|updating`) shows the page without a
+// Local development only: /contract.html?t=demo (`&state=signed|updating|called_off`) shows the page without a
 // database. The demo band's own contract (src/lib/demo/seed.ts): same client, same day, same amounts.
 import type { ContractView } from '../contract';
 import { springGalaDay } from '../lib/demo/springGala';
@@ -21,5 +21,6 @@ export function demoContract(state: string): ContractView {
     stage_units: 'imperial',
   };
   if (state === 'updating') return { updating: true, title: view.title, band_name: view.band_name };
+  if (state === 'called_off') return { ...view, called_off: true };
   return state === 'signed' ? { ...view, status: 'signed', signed_at: ago(1) } : view;
 }

@@ -29,6 +29,9 @@ every screen, in the messages the band gets and in the Academy.
 - Portuguese is Brazilian: "arquivo", "salvar", "compartilhar", "você".
 - For the client a gig is their event: "evento", "concerto", "Veranstaltung".
   In a residency Italian says "serata" for one night.
+- A gig the band cancelled, on the pages outside the app (quote, rider, contract): "This date has been called off",
+  "Questa data è stata annullata", "Dieser Termin wurde abgesagt", "Esta fecha se ha cancelado", "Cette date a été
+  annulée", "Esta data foi cancelada". The same sentence on the three, and no word about giving money back.
 - Italian: how many of a group is "su" ("3 su 5 ci sono"), where you are is "di" ("Pagina 1 di 3").
 - "Are you in?" and its answer say the same verb: "Ci sei?" "Ci sono", "Bist du dabei?" "Bin dabei",
   "¿Te apuntas?" "Me apunto", "Tu viens ?" "Je viens". Never "Tu en es".

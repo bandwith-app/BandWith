@@ -35,6 +35,8 @@ interface View {
   /** The band's stage units (migration 209); absent on a database before it. */
   stage_units?: string | null;
   stage: Record<string, unknown> | null;
+  /** 344: the band cancelled the gig; absent on a database before it. */
+  called_off?: boolean;
 }
 
 /** The venue's answer to the rider (migration 210, plan R8). */
@@ -139,7 +141,7 @@ const longDate = (v?: string | null) => {
   return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(y, m - 1, d));
 };
 
-// Local development only: /rider.html?t=demo&state=ok|changes|changed|closed shows the page without a database.
+// Local development only: /rider.html?t=demo&state=ok|changes|changed|closed|called_off shows the page without a database.
 const demo = import.meta.env.DEV && token === 'demo';
 
 async function rpc<T>(fn: string, body: Record<string, unknown>): Promise<T> {
@@ -434,10 +436,12 @@ let oneMain = () => {};
  */
 function answerCard(v: View): HTMLElement | null {
   const state = answerState;
-  if (!state || (!state.open && !state.answer)) return null;
+  // Called off (344): nothing to answer any more; an answer given stays.
+  const open = !!state?.open && !v.called_off;
+  if (!state || (!open && !state.answer)) return null;
   const card = h('section', {});
   const given = state.answer;
-  let editing = !given || (!!kept && state.open);
+  let editing = !given || (!!kept && open);
   let choice: Answer['answer'] | null = kept?.choice ?? null;
   let busy = false;
   /** The last send got no reply: it may have landed, and the rider may have moved on. */
@@ -455,7 +459,7 @@ function answerCard(v: View): HTMLElement | null {
         h('p', { class: 'who' }, fill(S.answeredBy, { name: given.name, role: given.role, date: shortDay(given.at) })),
         ...[given.note ? h('p', { class: 'pre quote' }, given.note) : null, h('p', { class: 'mute small' }, fill(S.sentToBand, { band: v.band_name }))].filter((x) => !!x),
       );
-      if (state.open && !preview) {
+      if (open && !preview) {
         card.append(
           h(
             'div',
@@ -613,6 +617,9 @@ function render(v: View | null, offline = false) {
   }
   if (v.stage_units === 'metric' || v.stage_units === 'imperial') units = v.stage_units;
   const st = asStageData(v.stage as any);
+  if (v.called_off) {
+    app.append(h('section', { class: 'card', role: 'status', 'data-testid': 'called-off' }, h('h2', {}, S.offTitle), h('p', {}, fill(S.offBody, { band: v.band_name }))));
+  }
   app.append(headerCard(v, st));
   const cards = stageCards(st);
   if (cards.length) app.append(...cards);
