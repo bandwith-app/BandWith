@@ -101,7 +101,7 @@ test.describe('The client\'s contract page', () => {
     await app.page.goto('/contract.html?t=demo');
     await expect(app.page.getByRole('heading', { level: 1, name: 'Spring gala agreement' })).toBeVisible();
     await expect(app.page.getByText('Northwind Conferences')).toBeVisible();
-    await expect(app.page.getByTestId('terms')).toContainText('A $1,080 deposit confirms the date');
+    await expect(app.page.getByTestId('terms')).toContainText('A $1,410 deposit confirms the date');
     await expect(app.page.getByTestId('download')).toBeEnabled();
     await app.check('contract page: the contract and its PDF');
   });

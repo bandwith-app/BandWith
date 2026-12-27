@@ -22,7 +22,7 @@ describe('a build into another folder', () => {
     try {
       // As pnpm e2e:site does (e2e/site.config.ts), in its own process: esbuild needs plain Node.
       execFileSync(VITE, ['build', '--config', 'site/vite.config.ts', '--outDir', out, '--emptyOutDir', '--logLevel', 'error'], { cwd: ROOT, stdio: 'pipe' });
-      for (const f of ['index.html', 'robots.txt', 'sitemap.xml', 'sitemap-pages.xml', 'llms.txt', 'llms-full.txt', 'vercel.json']) {
+      for (const f of ['index.html', 'robots.txt', 'sitemap.xml', 'sitemap-pages.xml', 'llms.txt', 'llms-full.txt', 'vercel.json', 'api/geo.js', 'shots']) {
         expect(existsSync(path.join(out, f)), f).toBe(true);
       }
       expect(readFileSync(path.join(out, 'llms-full.txt'), 'utf8')).toContain('URL: https://bandwith.fun/faq/');
@@ -31,4 +31,16 @@ describe('a build into another folder', () => {
       rmSync(out, { recursive: true, force: true });
     }
   }, 120_000);
+
+  // 12-27: a test runner opens and closes a server with a made-up output folder. 305 copies were committed that way.
+  it('a server that closes writes no output', () => {
+    const out = path.join(mkdtempSync(path.join(tmpdir(), 'bw-site-')), 'never');
+    try {
+      const run = `import('vite').then(async ({ createServer }) => { const s = await createServer({ configFile: 'site/vite.config.ts', logLevel: 'error', server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true }, build: { outDir: process.argv[1] } }); await s.close(); })`;
+      execFileSync('node', ['-e', run, out], { cwd: ROOT, stdio: 'pipe' });
+      expect(existsSync(out)).toBe(false);
+    } finally {
+      rmSync(path.dirname(out), { recursive: true, force: true });
+    }
+  }, 60_000);
 });

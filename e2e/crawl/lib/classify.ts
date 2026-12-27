@@ -82,7 +82,9 @@ export const PRIVATE_WORDS: { word: string; what: string }[] = [
   { word: '€4.5k', what: 'gig price' },
   { word: '€1,600', what: 'quote total' },
   { word: '€3,800', what: 'quote total' },
-  { word: 'Q-2026-00', what: 'quote number' },
+  // The demo numbers a quote with the year it was made in: this one, or the last in January.
+  { word: `Q-${new Date().getFullYear()}-00`, what: 'quote number' },
+  { word: `Q-${new Date().getFullYear() - 1}-00`, what: 'quote number' },
   { word: '€250', what: "another musician's fee" },
   { word: '€1,300', what: 'band payouts' },
   { word: '€1.3k', what: 'band payouts' },

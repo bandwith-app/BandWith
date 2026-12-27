@@ -738,7 +738,7 @@
    "layers": [
     {
      "kind": "detail",
-     "name": "Summer Fest Opening"
+     "name": "Uptown Fest Opening"
     },
     {
      "kind": "sheet",
@@ -746,7 +746,7 @@
     }
    ],
    "url": "/",
-   "sig": "/ |  | detail:Summer Fest Opening > sheet:Fee & payouts | ",
+   "sig": "/ |  | detail:Uptown Fest Opening > sheet:Fee & payouts | ",
    "screenshot": "screens/admin.phone-portrait.fee-payouts.1a2v07.png",
    "steps": [
     "Home tab",

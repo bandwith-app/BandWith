@@ -88,11 +88,13 @@ function partials(): Plugin {
   };
 }
 
+/** Copies are for a build only: a test runner closes a server, whose output folder is a made-up name ("dummy-non-existing-folder"). */
 function academyShots(): Plugin {
+  let building = false;
   let outDir = path.resolve(root, 'dist');
   return {
     name: 'bw-academy-shots',
-    configResolved(c) { outDir = path.resolve(c.root, c.build.outDir); },
+    configResolved(c) { building = c.command === 'build'; outDir = path.resolve(c.root, c.build.outDir); },
     configureServer(server) {
       server.middlewares.use('/shots', (req, res, next) => {
         const file = path.join(SHOTS, decodeURIComponent((req.url ?? '').split('?')[0]));
@@ -102,6 +104,7 @@ function academyShots(): Plugin {
       });
     },
     closeBundle() {
+      if (!building) return;
       const out = path.join(outDir, 'shots');
       mkdirSync(out, { recursive: true });
       for (const f of readdirSync(SHOTS)) if (f.endsWith('.webp')) copyFileSync(path.join(SHOTS, f), path.join(out, f));
@@ -116,6 +119,7 @@ function academyShots(): Plugin {
  * any page previews the popup without it).
  */
 function geoApi(): Plugin {
+  let building = false;
   let outDir = path.resolve(root, 'dist');
   const answer = (_req: unknown, res: import('http').ServerResponse) => {
     const [country = null, region = ''] = (process.env.BW_GEO ?? '').toUpperCase().split('-').filter(Boolean);
@@ -125,10 +129,11 @@ function geoApi(): Plugin {
   };
   return {
     name: 'bw-geo',
-    configResolved(c) { outDir = path.resolve(c.root, c.build.outDir); },
+    configResolved(c) { building = c.command === 'build'; outDir = path.resolve(c.root, c.build.outDir); },
     configureServer(server) { server.middlewares.use('/api/geo', answer); },
     configurePreviewServer(server) { server.middlewares.use('/api/geo', answer); },
     closeBundle() {
+      if (!building) return;
       mkdirSync(path.join(outDir, 'api'), { recursive: true });
       copyFileSync(path.resolve(root, 'api/geo.js'), path.join(outDir, 'api/geo.js'));
     },
