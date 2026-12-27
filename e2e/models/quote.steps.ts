@@ -64,7 +64,7 @@ export const quoteSteps = stepsFor(quote, {
     },
     accepted: async ({ app }) => {
       // The gig first, as in the list; the deposit is marked from its row.
-      await expect(btn(app, 'Mark deposit received')).toBeVisible();
+      await expect(btn(app, 'Mark deposit received', false)).toBeVisible();
       await expect(btn(app, 'Create gig from quote')).toBeVisible();
       await expect(btn(app, 'Prepare contract')).toBeVisible();
       expect((await dbQuote(app)).status).toBe('accepted');

@@ -175,7 +175,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     accepted.gig = { payment_status: 'paid', fee: 600, paid_amount: 6000, paid_later_amount: null, kept_amount: null };
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     expect((await screen.findByTestId('balance-gap')).textContent).toContain('Not settled');
-    fireEvent.click(screen.getByRole('button', { name: 'Enter amount: Say how much was paid' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enter amount' }));
     expect(await screen.findByRole('dialog', { name: 'How much did the client pay?' })).toBeTruthy();
   });
 

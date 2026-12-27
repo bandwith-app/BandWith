@@ -31,7 +31,8 @@ const VARIANT: Record<PillVariant, string> = {
 
 const SIZE: Record<PillSize, string> = {
   /** The page's one main action (BottomAction): one or two large words, on two lines when they need it. */
-  main: 'min-h-14 py-2 px-5 text-[18px] leading-[1.1] tracking-[-0.01em] whitespace-normal gap-2 [&_svg]:w-5 [&_svg]:h-5',
+  // min-w-0: beside another button it keeps its share of the row, and a long word ("ERSTELLEN" at 320 px) takes a smaller step.
+  main: 'min-w-0 min-h-14 py-2 px-5 text-[18px] leading-[1.1] tracking-[-0.01em] whitespace-normal gap-2 [&_svg]:w-5 [&_svg]:h-5',
   lg: 'h-14 px-5 text-[14px] gap-2',
   md: 'h-11 px-4 text-[14px] gap-2',
   // 36 px to see, 44 px to tap (U1.6): the hit area reaches 4 px above and below, never over the row 8 px away (SM_AREA).
@@ -97,7 +98,8 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
       <span className={cn('inline-flex items-center gap-2', main && 'min-w-0 max-w-full [&>svg]:shrink-0')}>
         {loading ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : icon}
         {main ? (
-          <span ref={words} className={cn('min-w-0 [overflow-wrap:anywhere]', !trailingIcon && 'text-center')} style={fitted ? { fontSize: fitted } : undefined}>
+          // break-word, not anywhere: in a row with min-w-min the button then asks for its longest word whole, as when it is measured.
+          <span ref={words} className={cn('min-w-0 [overflow-wrap:break-word]', !trailingIcon && 'text-center')} style={fitted ? { fontSize: fitted } : undefined}>
             {children}
           </span>
         ) : (

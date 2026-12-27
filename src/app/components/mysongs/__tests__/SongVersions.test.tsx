@@ -69,7 +69,7 @@ describe('the versions of a song', () => {
     calls.bring.mockReturnValue(new Promise((go) => (made = go)));
     const on = show({ versions: [NO, VS], mine: null, shown: VS, links: [] });
     await waitFor(() => expect(rows()[0]).toContain('Key: A instead of G'));
-    const make = screen.getByRole('button', { name: 'Make mine: Make my version' }) as HTMLButtonElement;
+    const make = screen.getByRole('button', { name: 'Make mine' }) as HTMLButtonElement;
     React.act(() => {
       make.click();
       make.click();

@@ -23,7 +23,7 @@ describe('BandSwitchPrompt', () => {
       />,
     );
     expect(screen.getByText(/You’re in Velvet Static right now/)).toBeTruthy();
-    fireEvent.click(screen.getByText('Switch to Mirage'));
+    fireEvent.click(screen.getByRole('button', { name: 'Switch to Mirage' }));
     expect(onChoose).toHaveBeenCalledWith('switch');
   });
 

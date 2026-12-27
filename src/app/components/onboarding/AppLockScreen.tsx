@@ -245,12 +245,12 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
           </AnimatePresence>
 
           {info?.canCheck && (
-            <PillButton
+            <PillButton spoken={t('Unlock with {name}', { name: deviceName })}
               onClick={() => void unlockWithDevice()}
               loading={busy}
               icon={<DeviceIcon className="w-6 h-6" strokeWidth={1.75} />}
             >
-              {t('Unlock with {name}', { name: deviceName })}
+              {t('Unlock')}
             </PillButton>
           )}
 

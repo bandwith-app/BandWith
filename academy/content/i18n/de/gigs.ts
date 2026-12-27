@@ -588,7 +588,7 @@ const gigs: AreaText = {
           items: [
             "Noch nicht geantwortet? Eine feste Leiste unten fragt **Bist du dabei?** mit **Bin dabei** und **Ich kann nicht** ([[answer-a-gig-invitation]]).",
             "Vor dem Gig, Admins: **Offene Punkte ansehen** listet, was noch fehlt, jeweils mit dem Weg dorthin ([[show-readiness]]). Fehlt nichts, gibt es keinen Button.",
-            "Vor dem Gig, Mitglieder: die Aufgaben, die du bekommen hast, oder **Songs durchgehen**.",
+            "Vor dem Gig, Mitglieder: die Aufgaben, die du bekommen hast, oder **Songs ansehen**.",
             "Am Tag selbst: **Live öffnen**. Die Seite beginnt mit der nächsten Zeit, **Route** und, in einer Zeile, was noch offen ist.",
             "Danach, für Admins: **Als gesendet markieren**, solange Musiker noch Geld bekommen und sobald der Kunde bezahlt hat. Vorher steht auf dem Button **Geld**, mit **Der Kunde** · **Noch nicht bezahlt** ([[fee-and-payouts-on-a-gig]]).",
           ],
@@ -650,7 +650,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Ein Tipp auf eine Zeile öffnet den passenden Ort: die Besetzung, die Setlist (auch von der Textzeile aus), den Rider oder **Verträge & Docs**. **Noch kein Vertrag** öffnet einen neuen, für diesen Gig schon ausgefüllten Vertrag: Titel, Event, Kunde, E-Mail und Datum. Lies ihn und tippe auf **Senden**. Zurück führt zum Gig." },
-            { role: "member", text: "Sieht diese Liste nicht: Was dort offen ist, klären die Admins. Der Button unten beim Gig zeigt die eigenen Aufgaben des Mitglieds oder **Songs durchgehen**." },
+            { role: "member", text: "Sieht diese Liste nicht: Was dort offen ist, klären die Admins. Der Button unten beim Gig zeigt die eigenen Aufgaben des Mitglieds oder **Songs ansehen**." },
           ],
         },
         { type: "p", text: "Die Bereitschaft erscheint erst, wenn Besetzung und Setlist geladen sind, damit nie kurz fälschlich „keine Setlist“ aufblitzt." },

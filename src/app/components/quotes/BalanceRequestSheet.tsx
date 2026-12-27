@@ -915,7 +915,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   );
   const footer =
     !loaded || loadError || changed ? undefined : gap && gig ? (
-      <PillButton spoken={gap.owed ? t('Mark the rest as paid') : t('Say how much was paid')}
+      <PillButton spoken={gap.owed ? t('Mark the rest as paid') : undefined}
         variant="primary"
         loading={payment.busy === gig.id}
         disabled={!payment.online || !!busy}

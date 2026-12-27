@@ -157,7 +157,7 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
 
   const footer =
     step === 'beat' ? (
-      <PillButton spoken={t('Find the chords')} onClick={() => void analyze()} disabled={!grid?.edgesMs.length}>
+      <PillButton onClick={() => void analyze()} disabled={!grid?.edgesMs.length}>
         {t('Find chords')}
       </PillButton>
     ) : step === 'analyzing' ? (

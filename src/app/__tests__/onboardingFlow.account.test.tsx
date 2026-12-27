@@ -177,7 +177,7 @@ describe('sign-up', () => {
     await tap('Guitar');
     if (!document.querySelector('input[autocomplete=name]')) throw new Error('the name is asked');
     await act(async () => { fireEvent.change(document.querySelector('input[autocomplete=name]')!, { target: { value: 'Lena Moss' } }); });
-    await tap('Create the band');
+    await tap('Create band');
     await waitFor(() => expect(h.band).toBeTruthy());
     await be(view, 'B');
     await act(async () => { h.steps?.startOnboarding('creator'); h.steps?.goToStep(1); });

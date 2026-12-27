@@ -3022,7 +3022,7 @@
  "Your turn · {n}": "Te toca · {n}",
  "Your turn": "Te toca",
  "Still to collect": "Por cobrar",
- "Ask for the balance": "Pedir el saldo",
+ "Request balance": "Pedir el saldo",
  "The client · Not paid yet": "El cliente · Aún sin pagar",
  "The client hasn’t paid yet. Mark the payment, then pay the band.": "El cliente aún no ha pagado. Marca el pago y luego paga a la banda.",
  "Pay": "Pagar",

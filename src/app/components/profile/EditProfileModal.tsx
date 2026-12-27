@@ -426,8 +426,8 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
             <SaveStatus save={persist} />
-            <PillButton onClick={handleSave} loading={saving} idle={!dirty && !persist.unsettled} icon={<Check className="w-[18px] h-[18px]" />}>
-              {tr('Save changes')}
+            <PillButton spoken={tr('Save changes')} onClick={handleSave} loading={saving} idle={!dirty && !persist.unsettled} icon={<Check className="w-[18px] h-[18px]" />}>
+              {tr('Save')}
             </PillButton>
           </div>
         </div>

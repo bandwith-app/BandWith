@@ -65,7 +65,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Band members with no band', () => {
-  it('ends in "Band required" with Create a band, not in a loader', async () => {
+  it('ends in "Band required" with Create band, not in a loader', async () => {
     const onCreateBand = vi.fn();
     render(<BandMembersView onClose={() => {}} onCreateBand={onCreateBand} />);
     expect(await screen.findByRole('heading', { name: /band required/i })).toBeTruthy();
@@ -75,7 +75,7 @@ describe('Band members with no band', () => {
     expect(screen.queryByRole('button', { name: /invite member/i })).toBeNull();
     expect(screen.queryByText(/no members yet/i)).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /create a band/i }));
+    fireEvent.click(screen.getByRole('button', { name: /create band/i }));
     expect(onCreateBand).toHaveBeenCalledTimes(1);
   });
 

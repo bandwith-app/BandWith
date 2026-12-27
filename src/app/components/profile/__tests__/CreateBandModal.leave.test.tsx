@@ -57,7 +57,7 @@ describe('New band: a move while it is being created (review)', () => {
     render(<CreateBandModal isOpen onClose={vi.fn()} />);
     fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Hudson Line' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guitar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
     const go = vi.fn();
     const cancel = vi.fn();
     act(() => runGuarded(go, cancel));

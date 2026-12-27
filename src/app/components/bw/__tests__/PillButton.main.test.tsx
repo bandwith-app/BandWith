@@ -28,3 +28,9 @@ it('it shows the verb; a screen reader has the sentence, always with the words t
   rerender(<PillButton>Save</PillButton>);
   expect(screen.getByRole('button').hasAttribute('aria-label')).toBe(false);
 });
+
+it('beside another button it keeps its share of the row: the word is measured in the room it really has', () => {
+  render(<div className="flex"><PillButton variant="outline">Abbrechen</PillButton><PillButton>Erstellen</PillButton></div>);
+  expect(screen.getByRole('button', { name: 'Erstellen' }).className).toMatch(/\bmin-w-0\b/);
+  expect(screen.getByText('Erstellen').className).toContain('[overflow-wrap:break-word]');
+});

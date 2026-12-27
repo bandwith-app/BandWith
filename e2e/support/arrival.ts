@@ -12,7 +12,7 @@ export const bandName = (app: App) => app.page.getByLabel(app.t('Band name'), { 
 /** A row of "How do you start?": its name starts with the words given. */
 export const startWith = (app: App, source: 'I have an invite' | 'Create a band' | 'No band yet') =>
   app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(source))}`, 'i') }).filter({ visible: true }).first();
-export const createTheBand = (app: App) => app.page.getByRole('button', { name: app.t('Create the band'), exact: true }).filter({ visible: true }).first();
+export const createTheBand = (app: App) => app.page.getByRole('button', { name: app.t('Create band'), exact: true }).filter({ visible: true }).first();
 
 export async function onHome(app: App) {
   await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });

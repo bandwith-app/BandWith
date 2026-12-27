@@ -53,6 +53,8 @@ every screen, in the messages the band gets and in the Academy.
 - The same action, the same word: "Save" for what is already there (never "Save changes", "Save chords"),
   "Add" for what goes into a list, "Create" for something new, "Send" for what leaves for a person, "Remind"
   for asking again, "Continue" to go on, "Stay" to not leave, "Create band" everywhere.
+- `src/lib/i18n/__tests__/mainButtons.test.ts` reads every main button in the six languages. The few kept long are
+  listed there, each with its reason.
 
 ## Money has a direction
 

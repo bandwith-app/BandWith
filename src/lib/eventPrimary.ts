@@ -4,7 +4,7 @@
  *
  * - before the gig, admins: what is still missing ("Complete: setlist, rider"),
  *   opening the first of it;
- * - before the gig, members on it: their own to-dos, else "Go over the songs" (never what only an admin can do);
+ * - before the gig, members on it: their own to-dos, else "See songs" (never what only an admin can do);
  * - on the day, a rehearsal with no songs, whoever edits it: Pick songs;
  * - on the day: Live (the existing Stage / live-mode entry, same gesture);
  * - after the gig, admins: "Mark as sent" while musicians are still owed, then the client's payment.

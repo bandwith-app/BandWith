@@ -145,7 +145,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Öffne **Band › Tarif**.",
-          "Tippe unter **Pro … Tage kostenlos testen** auf **Testphase starten**. Die Band ist sofort auf Pro.",
+          "Tippe unter **Pro … Tage kostenlos testen** auf **Pro testen**. Die Band ist sofort auf Pro.",
         ],
       },
       { type: "p", text: "Auch ein Blatt zu einer Grenze bietet die Testphase an: Tippe dort auf **Pro … Tage kostenlos testen**." },

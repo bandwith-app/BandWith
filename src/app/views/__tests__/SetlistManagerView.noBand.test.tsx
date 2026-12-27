@@ -66,7 +66,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Repertoire with no band', () => {
-  it('ends in "Band required" with Create a band, not in a loader', async () => {
+  it('ends in "Band required" with Create band, not in a loader', async () => {
     const onCreateBand = vi.fn();
     render(<SetlistManagerView onClose={() => {}} onCreateBand={onCreateBand} />);
     expect(await screen.findByRole('heading', { name: /band required/i })).toBeTruthy();
@@ -76,7 +76,7 @@ describe('Repertoire with no band', () => {
     expect(screen.queryByRole('button', { name: /suggest a song|add song|new setlist/i })).toBeNull();
     expect(screen.queryByRole('tab', { name: /^setlists/i })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /create a band/i }));
+    fireEvent.click(screen.getByRole('button', { name: /create band/i }));
     expect(onCreateBand).toHaveBeenCalledTimes(1);
   });
 

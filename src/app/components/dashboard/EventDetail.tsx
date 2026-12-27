@@ -2769,7 +2769,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         : primary.kind === 'songs'
         ? {
             title: t('See songs'),
-            spoken: t('Go over the songs'),
             sub: [numSongs === 1 ? t('1 song') : t('{count} songs', { count: numSongs }), totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : ''].filter(Boolean).join(' · '),
           }
         : {

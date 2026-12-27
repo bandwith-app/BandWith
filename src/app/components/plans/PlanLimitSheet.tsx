@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet, PillButton } from '@/app/components/bw';
 import { announceTrialStarted, confirmStorageLimit, inLiveMode, onOpenPlanScreen, onPlanLimit, type PlanLimitHit } from '@/lib/planLimit';
 import { showAppToast } from '@/lib/appToast';
@@ -121,9 +122,7 @@ export const PlanLimitSheet: React.FC<{
       footer={
         <div className="flex flex-col gap-2" data-testid="plan-limit-actions">
           {canOpenPlan && offer && (
-            <PillButton onClick={() => void tryPro()} loading={starting}>
-              {t('Try Pro free for {days} days', { days: offer.days })}
-            </PillButton>
+            <BottomAction words={t('Try Pro')} about={t('Free for {days} days', { days: offer.days })} spoken={t('Try Pro free for {days} days', { days: offer.days })} onClick={() => void tryPro()} loading={starting} />
           )}
           {canOpenPlan ? (
             <>
@@ -143,14 +142,12 @@ export const PlanLimitSheet: React.FC<{
           ) : (
             <>
               {!isAdmin && admin && onMessageAdmin && (
-                <PillButton
+                <BottomAction words={t('Message')} about={admin.name} spoken={t('Message {name}', { name: admin.name })}
                   onClick={() => {
                     close();
                     onMessageAdmin(admin.userId);
                   }}
-                >
-                  {t('Message {name}', { name: admin.name })}
-                </PillButton>
+                 />
               )}
               <PillButton variant={!isAdmin && admin && onMessageAdmin ? 'outline' : undefined} onClick={close}>
                 {t('OK')}

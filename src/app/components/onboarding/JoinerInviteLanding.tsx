@@ -97,8 +97,8 @@ export const JoinerInviteLanding: React.FC<JoinerInviteLandingProps> = ({
           <PillButton variant="outline" size="sm" onClick={onDecline} loading={declining}>
             {t('Decline invitation')}
           </PillButton>
-          <PillButton onClick={onAccept} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
-            {t('Accept & continue')}
+          <PillButton spoken={t('Accept & continue')} onClick={onAccept} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
+            {t('Accept')}
           </PillButton>
         </>
       }

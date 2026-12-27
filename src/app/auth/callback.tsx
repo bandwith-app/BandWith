@@ -188,7 +188,7 @@ function CallbackProblemScreen({ problem, recovery }: { problem: AuthCallbackPro
         bodyClassName="pt-10"
         footer={
           <>
-            {recovery && <PillButton onClick={() => go('forgot-password')}>{t('Send a new link')}</PillButton>}
+            {recovery && <PillButton onClick={() => go('forgot-password')}>{t('Send link')}</PillButton>}
             <PillButton variant={recovery ? 'ghost' : 'primary'} size={recovery ? 'md' : 'lg'} onClick={() => go('sign-in')}>
               {t('Back to sign in')}
             </PillButton>
