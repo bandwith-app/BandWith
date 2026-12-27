@@ -11,7 +11,7 @@ import { SongPlace, SongWords, songRow } from '@/app/components/strong/SongRows'
 import { useBandMarks } from '@/lib/useBandMarks';
 import { formatDuration } from '@/lib/songFields';
 import { listOf } from '@/lib/mySongs/lists';
-import { formatHoursMinutes } from '@/lib/songGenres';
+import { setlistLine, setlistShown } from '@/lib/setlistSeconds';
 import type { Song } from '@/lib/services/songs';
 import { keysSaid, opens, versionsOf, type OneSong } from '@/lib/mySongs/oneList';
 import { allSetlists, type PlaceTarget, type RepertoirePlace } from './RepertoirePlaces';
@@ -75,6 +75,8 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
   const has = (...texts: (string | null | undefined)[]) => !query || texts.some((x) => x?.toLowerCase().includes(query));
   const songs = view === 'songs' ? one.filter((r) => versionsOf(r).some((s) => has(s.title, s.artist))) : [];
   const setlists = view === 'setlists' ? allSetlists(lists, bands, mineId).filter((s) => has(s.name)) : [];
+  /** The songs beside them, as they are now: a setlist is counted from them (setlistSeconds.ts). */
+  const songsById = React.useMemo(() => new Map([...bands.map((b) => b.id), ...(mineId ? [mineId] : [])].flatMap((id) => listOf(lists, id)?.songs ?? []).map((s) => [s.id, s])), [lists, bands, mineId]);
   const waiting = bands.some((b) => !lists[b.id]);
   const failed = bands.filter((b) => lists[b.id] === 'failed');
   const none = !songs.length && !setlists.length && !waiting && failed.length < bands.length;
@@ -106,7 +108,7 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-1">
                   <span className={LIST_TITLE}>{s.name}</span>
-                  <span className="bw-label-sm text-muted-foreground">{(s.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.song_count || 0 })}{s.total_duration_seconds ? ` · ${formatHoursMinutes(s.total_duration_seconds)}` : ''}</span>
+                  <span className="bw-label-sm text-muted-foreground">{setlistLine(setlistShown(s, songsById), t)}</span>
                   <span className="flex items-center gap-1.5 bw-label-xs">
                     {s.band_id === mineId ? <OnlyYou /> : (
                       <>

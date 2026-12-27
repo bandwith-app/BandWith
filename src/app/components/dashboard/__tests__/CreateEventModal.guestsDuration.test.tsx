@@ -76,11 +76,11 @@ const saved = (onCreate: ReturnType<typeof vi.fn>) => ((onCreate.mock.calls[0] a
 afterEach(() => cleanup());
 
 describe('performance duration', () => {
-  it('starts from the start and end times (8 PM to 11:30 PM = 3 h 30)', () => {
+  it('starts from the start and end times (8 PM to 11:30 PM = 3 h 30 min)', () => {
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={review() as any} currentUserId="me" bandMembers={roster} />);
     openLogistics();
     expect(duration().value).toBe('210');
-    expect(screen.getByText(/3 h 30/)).toBeTruthy();
+    expect(screen.getByText(/3 h 30 min/)).toBeTruthy();
   });
 
   it('follows the times until set by hand: nothing saved then', async () => {
@@ -99,7 +99,7 @@ describe('performance duration', () => {
     openLogistics();
     fireEvent.change(guests(), { target: { value: '120' } });
     fireEvent.change(duration(), { target: { value: '240' } });
-    expect(screen.getByText('Longer than the time from start to end (3 h 30).')).toBeTruthy();
+    expect(screen.getByText('Longer than the time from start to end (3 h 30 min).')).toBeTruthy();
     fireEvent.change(duration(), { target: { value: '90' } });
     expect(screen.queryByText(/Longer than the time/)).toBeNull();
     fireEvent.click(screen.getByText('Create gig'));

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Pause, Play } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
+import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/app/components/ui/utils';
 import { durations, easings } from '@/styles/motion';
@@ -33,7 +34,7 @@ export function useSessionSeconds(state: SessionState | null, status: SessionSta
 /** "1 h 52 min", "45 min". */
 export const formatSpan = (sec: number, t: ReturnType<typeof useT>) => {
   const { h, m } = spanParts(sec);
-  return h > 0 ? t('{h} h {m} min', { h, m }) : t('{m} min', { m });
+  return durationLabel(h * 60 + m, t);
 };
 
 const statusLabel = (status: SessionStatus, t: ReturnType<typeof useT>) =>

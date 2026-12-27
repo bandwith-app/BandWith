@@ -1091,7 +1091,6 @@ const dict: Dictionary = {
   "Fee to be discussed (TBD)": "Cachet à définir",
   // Gig guests & duration (247, 12-15)
   "{h} h": "{h} h",
-  "{h} h {m}": "{h} h {m}",
   "Longer than the time from start to end ({window}).": "Plus long que le temps entre le début et la fin ({window}).",
   // Phone gig wizard in two steps (12-15)
   "When & where": "Quand et où",
@@ -7598,6 +7597,7 @@ const dict: Dictionary = {
   "My part": "Ma partie",
   "Part": "Partie",
   "Singers": "Chanteurs",
+  "Singers for this gig": "Chanteurs de ce concert",
   "New voice": "Nouvelle voix",
   "Their part": "Sa partie",
   "Harmony above": "Harmonie au-dessus",
@@ -8365,7 +8365,7 @@ const dict: Dictionary = {
   "Chords in the text go on their words.": "Les accords du texte se placent sur leurs mots.",
   "Tap another word to put a chord there. Done goes back to writing.": "Touche un autre mot pour y mettre un accord. OK revient à l’écriture.",
   "Select words to mark who sings them.": "Sélectionne des mots pour marquer qui les chante.",
-  "Select words to mark them for the band.": "Sélectionne des mots pour les marquer pour le groupe.",
+  "Select words to mark or color them.": "Sélectionne des mots pour les marquer ou les colorer.",
   "Tap a chord to change it.": "Touche un accord pour le changer.",
   "Chord puts one on a word.": "Accord en met un sur un mot.",
   "Section names and chords can be tidied up. Saving does it too.": "Les noms des parties et les accords peuvent être mis en ordre. L’enregistrement le fait aussi.",

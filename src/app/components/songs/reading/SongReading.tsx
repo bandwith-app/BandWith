@@ -166,6 +166,8 @@ const ON_ITS_OWN = 'button, a, input, textarea, select, summary, label, iframe, 
 export const SongReading: React.FC<SongReadingProps> = (p) => {
   const { song, isAdmin, pane, read, semitones, songKey, digital, content, play } = p;
   const set = p.setlist ?? null;
+  /** Opened from its gig: tonight's singers. */
+  const gig = set?.gig;
   const soon = p.soon?.state ? p.soon : null;
   const [came] = React.useState(() => {
     const was = set ? left : null;
@@ -648,7 +650,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         // The score on paper: its pages move with the song too.
         <ScoreView score={content.score} songId={song.id} title={song.title} song={content} still={still} />
       ) : read.view ? (
-        <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
+        // Known as the page opens (they come with the song): what stands over the words is there with them, and moves nothing later.
+        <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics} songParts={song.vocal_parts} setlistSongId={gig?.rowId} setlistParts={gig?.singers} gig={!!gig}>
           <div data-fit={fits || undefined}>
             <SongBody
               page
@@ -656,14 +659,13 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               view={read.view}
               size={shownSize}
               assign={!live}
-              // Who sings what comes after the words: the first line is the first thing.
-              className={cn('w-full flex flex-col pt-2', chartHere ? 'gap-6' : 'gap-8 [&>[data-voice-legend]]:order-last')}
+              className={cn('w-full flex flex-col pt-2', chartHere ? 'gap-6' : 'gap-8 [&>[data-voice-switch]]:-mb-4')}
               chartClassName="w-full flex flex-col gap-6 pt-2"
             />
           </div>
         </VoiceAssignmentScope>
       ) : null,
-    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title, still],
+    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title, song.vocal_parts, gig?.rowId, gig?.singers, still],
   );
   const followed = (
     <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>

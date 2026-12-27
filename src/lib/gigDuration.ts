@@ -42,11 +42,11 @@ export function longerThanWindow(minutes: number, start: string | null | undefin
   return w != null && minutes > w;
 }
 
-/** "3 h 30", "45 min", "2 h". */
+/** "3 h 30 min", "45 min", "2 h": how hours are written, everywhere in the app. */
 export function durationLabel(minutes: number, t: (s: string, v?: Record<string, string | number>) => string): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   if (h === 0) return t('{m} min', { m });
   if (m === 0) return t('{h} h', { h });
-  return t('{h} h {m}', { h, m: String(m).padStart(2, '0') });
+  return t('{h} h {m} min', { h, m });
 }

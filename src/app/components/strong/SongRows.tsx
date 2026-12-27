@@ -140,7 +140,7 @@ export const SetlistDisplay: React.FC<{ songs: DisplaySong[]; className?: string
   return (
     <section data-testid="setlist-display" aria-label={t('Setlist')} className={cn(DISPLAY, 'rounded-[24px] px-5 pt-5 pb-4 flex flex-col gap-3.5', className)}>
       <span className="flex items-end gap-2">
-        <DotText text={long ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : String(minutes)} size={48} air={2} label={t('Total running time {duration}', { duration: long ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min` })} />
+        <DotText text={long ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : String(minutes)} size={48} air={2} label={t('Total running time {duration}', { duration: durationLabel(minutes, t) })} />
         <span aria-hidden className="bw-display !text-[20px]">{long ? 'h' : 'min'}</span>
         {/* One set has no line of its own to say how many songs it has. */}
         <span className="flex-1 text-right bw-label-sm">{sets > 1 ? t('{count} sets', { count: sets }) : songs.length === 1 ? t('1 song') : t('{count} songs', { count: songs.length })}</span>

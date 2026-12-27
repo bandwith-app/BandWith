@@ -256,9 +256,9 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     bars.open([s, b], 'signs', time);
   };
   openSigns.current = () => {
-    const { sign } = words;
+    if (!draft.chart) return words.toggleSigns();
+    const sign = words.signsAt();
     if (!sign) return;
-    if (!draft.chart) return words.setSigning(true);
     const to = barOf(draft.chart, draft.lyrics, sign.nth, sign.word);
     if (!to) return void showAppToast(t('These words have no bar in the chart'), 'info');
     go('chart');
@@ -428,7 +428,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     : inking && chordInk && !wide ? <ChordInks chordInk={chordInk} onDone={() => setInking(false)} />
     : placer.picker;
   // Over the phone's keys while the words are written; a big screen has the tools over the page.
-  const bar = tab === 'words' && !shaping && !wide && !picker && words.focused ? <WordsBar words={words} low={low} onNames={() => setNaming(true)} /> : null;
+  const bar = tab === 'words' && !shaping && !wide && !picker && words.focused ? <WordsBar words={words} low={low} onSigns={() => openSigns.current()} onNames={() => setNaming(true)} /> : null;
   const foot = picker ? 'picker' : bar ? 'bar' : tabsInHead ? null : 'tabs';
   const notes = (edit.keptBack || thrown || notice) && (
       <div className={cn('flex flex-col gap-3 max-w-3xl', laptop ? 'px-4 pb-2' : 'pb-5')}>
@@ -482,7 +482,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const look = wide ? undefined : <LookRow onPreview={openPeek} onShapes={() => openShapes()} />;
   const tools = wide && tab === 'words' && !shaping && (
     <div data-editor-tools className="shrink-0 px-4 @min-[760px]:px-6 py-3 border-t border-border">
-      <WordsTools words={words} onNames={() => setNaming(true)} onShapes={() => openShapes()} />
+      <WordsTools words={words} onSigns={() => openSigns.current()} onNames={() => setNaming(true)} onShapes={() => openShapes()} />
     </div>
   );
   return (

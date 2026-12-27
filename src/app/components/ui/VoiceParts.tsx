@@ -67,6 +67,8 @@ export interface VoiceAssignment {
   onAssign?: () => void;
   /** Live mode: nothing about voices is added to a song with no marks and no singers. */
   live?: boolean;
+  /** They sing it at this gig, not as usual: said over the words. */
+  forGig?: boolean;
 }
 const AssignmentContext = React.createContext<VoiceAssignment | null>(null);
 export const VoiceAssignmentProvider: React.FC<{ value: VoiceAssignment | null; children: React.ReactNode }> = ({ value, children }) => (
@@ -192,7 +194,9 @@ const hintSeen = () => {
 /**
  * The legend at the top of a song that uses parts ("Lead · 2nd voice ·
  * Backing"), each name drawn in its own style, with the Everyone / My part
- * switch when I sing one of them.
+ * switch when I sing one of them. On the song page in two: over the words
+ * what changes them (`only="switch"`: the switch, why lines are dimmed, and
+ * that these are this gig's singers), after them who sings what (`"names"`).
  */
 export const VoiceLegend: React.FC<{
   parts: VoicePart[];
@@ -200,7 +204,8 @@ export const VoiceLegend: React.FC<{
   highlight: boolean;
   onHighlight: (on: boolean) => void;
   muted?: string;
-}> = ({ parts, mine, highlight, onHighlight, muted = 'text-muted-foreground' }) => {
+  only?: 'switch' | 'names';
+}> = ({ parts, mine, highlight, onHighlight, muted = 'text-muted-foreground', only }) => {
   const t = useT();
   const assignment = useVoiceAssignment();
   const names = useMemberNames();
@@ -232,7 +237,49 @@ export const VoiceLegend: React.FC<{
       {t('Who sings what')}
     </button>
   );
-  const dims = !!mine && highlight && parts.some((p) => !isMyPart(p, mine));
+  // (No part marked: the lines given to somebody else by name.)
+  const dims = !!mine && highlight && (parts.length ? parts.some((p) => !isMyPart(p, mine)) : singersOf(assignment?.parts).length > 1);
+  /** Everyone / My part (case 54): every line alike, or mine bright and the others dimmed. */
+  const toggle = mine && (
+    <span className={cn('inline-flex items-center gap-1.5', !only && 'ml-auto')}>
+      {([false, true] as const).map((on) => (
+        <button
+          key={String(on)}
+          type="button"
+          aria-pressed={highlight === on}
+          onClick={() => {
+            markSeen();
+            onHighlight(on);
+          }}
+          className={cn(
+            "relative min-h-9 px-3 rounded-full border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']",
+            highlight === on ? 'border-current' : cn('border-current/30', muted),
+          )}
+        >
+          {highlight === on && <Check className="w-4 h-4" aria-hidden />}
+          {on ? t('My part') : t('Everyone')}
+        </button>
+      ))}
+      {/* What My part does; in with the chips, so it never wraps to a line of its own. */}
+      <AcademyHelpButton article="highlight-my-part" size="sm" variant="event" className={muted} />
+    </span>
+  );
+  const why = dims && !seen && (
+    <p role="note" className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 font-sans bw-body-sm normal-case tracking-normal">
+      <span className={muted}>{t('Lines you don’t sing are dimmed. Tap Everyone to see them all.')}</span>
+      <button type="button" onClick={markSeen} className="min-h-9 px-3 rounded-full border border-current/30 bw-label-sm">
+        {t('Got it')}
+      </button>
+    </p>
+  );
+  if (only === 'switch')
+    return (
+      <div role="group" aria-label={t('My part')} data-voice-switch className="flex flex-wrap items-center gap-x-3 gap-y-2 bw-label-sm" style={{ lineHeight: 1.3 }}>
+        {assignment?.forGig && <span className="py-2">{t('Singers for this gig')}</span>}
+        {toggle}
+        {why}
+      </div>
+    );
   return (
     <div
       role="group"
@@ -250,31 +297,7 @@ export const VoiceLegend: React.FC<{
         </span>
       ))}
       {mine && assign}
-      {/* Everyone / My part (case 54): every line alike, or mine bright and the others dimmed. */}
-      {mine && (
-        <span className="ml-auto inline-flex items-center gap-1.5">
-          {([false, true] as const).map((on) => (
-            <button
-              key={String(on)}
-              type="button"
-              aria-pressed={highlight === on}
-              onClick={() => {
-                markSeen();
-                onHighlight(on);
-              }}
-              className={cn(
-                'min-h-9 px-3 rounded-full border inline-flex items-center gap-1.5 whitespace-nowrap transition-colors',
-                highlight === on ? 'border-current' : cn('border-current/30', muted),
-              )}
-            >
-              {highlight === on && <Check className="w-4 h-4" aria-hidden />}
-              {on ? t('My part') : t('Everyone')}
-            </button>
-          ))}
-          {/* What My part does; in with the chips, so it never wraps to a line of its own. */}
-          <AcademyHelpButton article="highlight-my-part" size="sm" variant="event" className={muted} />
-        </span>
-      )}
+      {!only && toggle}
       {/* Nobody to highlight: the marks themselves. */}
       {!mine && (
         // Together: the ? never stands on a line of its own.
@@ -283,14 +306,7 @@ export const VoiceLegend: React.FC<{
           <AcademyHelpButton article="voice-parts" size="sm" variant="event" className={muted} />
         </span>
       )}
-      {dims && !seen && (
-        <p role="note" className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 font-sans bw-body-sm normal-case tracking-normal">
-          <span className={muted}>{t('Lines you don’t sing are dimmed. Tap Everyone to see them all.')}</span>
-          <button type="button" onClick={markSeen} className="min-h-9 px-3 rounded-full border border-current/30 bw-label-sm">
-            {t('Got it')}
-          </button>
-        </p>
-      )}
+      {!only && why}
     </div>
   );
 };

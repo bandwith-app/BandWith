@@ -38,7 +38,7 @@ describe('81: Client & notes edits guests, length, dress code and the client’s
     open();
     expect(field('Guests').value).toBe('150');
     expect(field('Length').value).toBe('150');
-    expect(screen.getByText(/2 h 30/)).toBeTruthy();
+    expect(screen.getByText(/2 h 30 min/)).toBeTruthy();
     expect(field('Dress code').value).toBe('All black');
     expect(field('Client phone').value).toBe('917 555 0134');
     expect(field('Client email').value).toBe('events@aurora.example');

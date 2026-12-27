@@ -382,6 +382,7 @@ const asSetlist = (p: QueuedSetlist): KeptSetlist =>
     song_count: p.songs.length,
     created_at: stamp(),
     updated_at: stamp(),
+    lengths: {},
     // Rows never saved have no id (the editor treats them as new): none is made up here.
     rows: p.songs.map((s, i) => ({ ...(s.id ? { id: s.id } : {}), setlist_id: p.setlistId, song_id: s.song_id, set_number: s.set_number, position: i + 1, ...(s.key !== undefined ? { key: s.key } : {}), created_at: stamp() })),
   }) as unknown as KeptSetlist;

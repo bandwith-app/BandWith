@@ -137,13 +137,6 @@ export const DURATION_15M_OPTIONS = [
   15, 30, 45, 60, 75, 90, 105, 120, 135, 150, 165, 180, 195, 210, 225, 240, 270, 300, 360,
 ];
 
-export const formatDurationOption = (m: number): string => {
-  if (m < 60) return `${m}m`;
-  const hrs = Math.floor(m / 60);
-  const mins = m % 60;
-  return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
-};
-
 interface CreateEventModalProps {
   onClose: () => void;
   /** Closes the form without going anywhere (a navigation move goes on after it). */
@@ -1057,15 +1050,15 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   );
 
   const calculatedDurationBadge = useMemo(() => {
-    if (!details.startTime || !details.endTime) return formatDurationOption(details.duration);
+    if (!details.startTime || !details.endTime) return durationLabel(details.duration, t);
     const [sh, sm] = details.startTime.split(':').map(Number);
     const [eh, em] = details.endTime.split(':').map(Number);
-    if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return formatDurationOption(details.duration);
+    if (isNaN(sh) || isNaN(sm) || isNaN(eh) || isNaN(em)) return durationLabel(details.duration, t);
     let totalMinutes = eh * 60 + em - (sh * 60 + sm);
     if (totalMinutes < 0) totalMinutes += 24 * 60;
-    if (totalMinutes === 0) return formatDurationOption(details.duration);
-    return formatDurationOption(totalMinutes);
-  }, [details.startTime, details.endTime, details.duration]);
+    if (totalMinutes === 0) return durationLabel(details.duration, t);
+    return durationLabel(totalMinutes, t);
+  }, [details.startTime, details.endTime, details.duration, t]);
 
   const formattedDateStr = useMemo(() => {
     if (!details.date) return t('DATE TBD');

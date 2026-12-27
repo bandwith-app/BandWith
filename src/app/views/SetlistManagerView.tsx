@@ -144,7 +144,7 @@ import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
 import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { keepRepertoire, keptSetlist, readRepertoire, rowsInOrder, savedOrder, type KeptSetlist } from '@/lib/offline/repertoire';
-import { setlistSeconds } from '@/lib/setlistSeconds';
+import { setlistLine, setlistShown } from '@/lib/setlistSeconds';
 import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire, waitingSongEdit } from '@/lib/offline/repertoireQueue';
 import { asEdited, draftOf } from '@/lib/songDraft';
 import { enqueueMutation, getPendingMutations, removeQueuedMutations, type OfflineMutation } from '@/lib/offline/syncQueue';
@@ -238,6 +238,8 @@ interface CameFor {
   id: string;
   title: string | null;
   setlistId: string | null;
+  /** That setlist is a gig's. */
+  gig?: boolean;
   back?: () => void;
   practise?: boolean;
 }
@@ -324,7 +326,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const shownSetlists = useMemo(() => {
     const base = setlists.map((sl) => {
       const save = pending.saves[sl.id];
-      return save ? { ...sl, name: save.name ?? sl.name, song_count: save.songs.length } : sl;
+      // Its songs as the save that waits has them, once per row.
+      return save ? { ...sl, name: save.name ?? sl.name, song_count: save.songs.length, rows: rowsInOrder(sl.id, save.songs, sl.rows), lengths: sl.lengths ?? {} } : sl;
     });
     const here = new Set(base.map((s) => s.id));
     const extra = [...pending.setlists, ...pending.refusedSetlists].filter((s) => !here.has(s.id) && !hiddenWaiting.has(s.id) && (here.add(s.id), true));
@@ -428,7 +431,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const take = () => {
       const target = takeSongTarget();
       if (!target) return;
-      const from = target.page && (target.back || target.setlistId) ? { id: target.id, title: target.title ?? null, setlistId: target.setlistId ?? null, back: target.back, practise: target.practise } : null;
+      const from = target.page && (target.back || target.setlistId) ? { id: target.id, title: target.title ?? null, setlistId: target.setlistId ?? null, gig: target.gig, back: target.back, practise: target.practise } : null;
       setCameFor(from);
       closeSetPageRef.current();
       if (!from && goToSongsOfRef.current(target.bandId, { kind: 'song', id: target.id })) return;
@@ -773,6 +776,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       return;
     }
     setSongs((prev) => prev.filter((s) => s.id !== songId));
+    // Out of every setlist too: neither shown nor counted there.
+    setEditorOwnSongs((prev) => prev.filter((s) => s.id !== songId));
+    setSetlists((prev) => prev.map((sl) => (sl.rows?.some((r) => r.song_id === songId) ? { ...sl, rows: sl.rows.filter((r) => r.song_id !== songId) } : sl)));
   };
 
   /**
@@ -1280,6 +1286,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       : null);
     setAllAbout(false);
     setEditingSetlistName(data.name);
+    // One out of the repertoire (archived) and still in this setlist is played, so it is shown.
+    const here = new Set(shownSongsRef.current.map((s) => s.id));
+    const beside = withoutGone('song', ordered.flatMap((s) => { const { song } = s as { song?: Song | null }; return song && !here.has(song.id) ? [song] : []; }));
+    if (beside.length) setEditorOwnSongs((prev) => [...prev, ...beside]);
     setEditorBlocks(blocksOf(ordered.map((s) => ({ uid: s.id || newEditorKey(), songId: s.song_id, ...(s.id ? { rowId: s.id } : {}), key: s.key ?? null })), ordered.map((s) => s.set_number ?? 1)));
     setEditorBaseline(editorSnapshot(data.name, ordered.map((s) => s.song_id), ordered.map((s) => s.set_number ?? 1), ordered.map((s) => s.id || undefined)));
     setEditorLoadFailed(false);
@@ -1585,7 +1595,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           ? {
               ...sl,
               name,
-              song_count: editorItems.length,
+              song_count: editorRows.length,
               total_duration_seconds: editorItems.reduce((sum, it) => sum + (songsById.get(it.songId)?.duration_seconds || 0), 0),
               // The order kept for offline: as saved, or read again next time.
               ...savedOrder(sl as KeptSetlist, savedRows, askedAt),
@@ -1835,7 +1845,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position || String(a.id).localeCompare(String(b.id)))
       .flatMap((r) => {
         const s = songsById.get(r.song_id) ?? (r as { song?: Song }).song;
-        return s ? [{ ...s, rowId: r.id, setKey: r.key ?? null }] : [];
+        return s ? [{ ...s, rowId: r.id, setKey: r.key ?? null, setSingers: (r as { vocal_parts?: unknown }).vocal_parts ?? null }] : [];
       });
     const index = rows.findIndex((s) => s.id === from.id);
     // Another one asked for, or its Back pressed, meanwhile.
@@ -1847,7 +1857,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       return;
     }
     setOpenSongId(null);
-    startPractice(rows, index, { name: data.name?.trim() || t('Setlist'), setlistId: from.setlistId, page: true, back: from.back });
+    startPractice(rows, index, { name: data.name?.trim() || t('Setlist'), setlistId: from.setlistId, page: true, back: from.back, gig: from.gig });
     setCameFor(null);
     setSetPageOpen(true);
   };
@@ -1996,6 +2006,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       key: list[index]?.setKey ?? null,
       // On another version of the song: not from there, the setlist plays the band's.
       changeKey: isAdmin && rowId && !look ? () => setKeyRow({ rowId, songId: id, setlistId: setlistId ?? null, name }) : undefined,
+      gig: setPage.gig && rowId && !look ? { rowId, singers: list[index]?.setSingers } : undefined,
       prev: of(index - 1),
       next: of(index + 1),
       go: (dir, start) => void practiceStep(dir, { auto: start }),
@@ -2392,7 +2403,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       )}
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
                         <span className={LIST_TITLE}>{setlist.name}</span>
-                        <span className={cn('bw-label-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}{setlistSeconds(setlist, songsById) ? ` · ${formatHoursMinutes(setlistSeconds(setlist, songsById))}` : ''}</span>
+                        <span className={cn('bw-label-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{setlistLine(setlistShown(setlist, songsById), t)}</span>
                         <RowState state={rowState(setlist.id)} />
                       </span>
                       {hubShell && setlist.id === editingSetlistId
