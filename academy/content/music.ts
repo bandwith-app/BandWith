@@ -1447,7 +1447,7 @@ const music: AreaModule = {
             "Create a gig (see [[create-a-gig]]). For a gig you already have, open it and use its **SETLIST** section instead, which works the same way.",
             "In a new gig, tap **Setlist** under **Add only if you need it**.",
             "To start from a saved setlist, tap **Start from a saved setlist** and pick one. Once there are songs, the same button reads **Replace with a saved setlist**.",
-            "To add songs, tap **Add songs**, tick them, then tap **Add … songs**. A song that isn't in the library yet: type its title and tap **+ Add … as a new song**.",
+            "To add songs, tap **Add songs**, tick them, then tap **Add … songs**. A song that isn't in the library yet: type its title and tap **Add “…” as a new song**.",
             "For another set, tap **New set**: **Add songs** opens for it. Each set has its own **Add songs to Set …**; its ••• button moves or removes it.",
             "Save the gig.",
           ],

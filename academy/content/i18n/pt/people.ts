@@ -12,14 +12,14 @@ const people: AreaText = {
     // ── Membros ──────────────────────────────────────────────────────────
     {
       id: 'band-members',
-      title: 'A tela Membros da banda',
+      title: 'A tela Membros',
       summary: 'Todos da banda, com função e instrumento, mais o botão de convite e a lista de substitutos para os admins.',
       roles: ['admin', 'member'],
       kind: 'reference',
       keywords: ['membros', 'formação', 'elenco', 'lista da banda', 'pessoas'],
       related: ['invite-members', 'member-detail', 'member-roles', 'deputies', 'who-sees-what'],
       body: [
-        { type: 'p', text: '**Membros da banda** lista todos da banda que você selecionou. O nome da banda fica acima do título.' },
+        { type: 'p', text: '**Membros** lista todos da banda que você selecionou. O nome da banda fica acima do título.' },
         {
           type: 'steps',
           title: 'Abrir',
@@ -34,7 +34,7 @@ const people: AreaText = {
           items: [
             'Uma linha abaixo do título com o tamanho da banda, como “5 membros · 1 admin”. Um celular de duas telas dobrado como notebook mostra três contadores no lugar: **Total**, **Admins** e **Membros**.',
             'Uma linha por pessoa: foto ou iniciais, nome (o nome artístico, quando houver), instrumento e função (**Admin** ou **Membro**).',
-            'Toque numa linha para abrir a página da pessoa: **Mensagem**, o e-mail dela e, na sua, **Sair da banda**. Os admins têm também **⋯** (**Ações para …**) em cada linha, que abre **Opções**: **E-mail**; na própria linha, **Sair da banda**; nas linhas dos outros, **Tornar admin** ou **Tornar membro** e **Remover da banda**. Veja [[member-detail]].',
+            'Toque numa linha para abrir a página da pessoa: **Mensagem**, o e-mail dela e, na sua, **Sair da banda**. Os admins têm também **⋯** (**Ações para {name}**) em cada linha, que abre **Opções**: **E-mail**; na própria linha, **Sair da banda**; nas linhas dos outros, **Tornar admin** ou **Tornar membro** e **Remover da banda**. Veja [[member-detail]].',
             'Os admins também veem o botão **Convidar membro** embaixo e, abaixo da lista, a seção **Substitutos**. Veja [[deputies]].',
           ],
         },
@@ -45,14 +45,14 @@ const people: AreaText = {
             { role: 'member', text: 'Vê todos e os contatos deles, e pode mandar e-mail. Sem botão de convite, sem mudança de função, sem lista de substitutos.' },
           ],
         },
-        { type: 'shot', id: 'people-band-members', caption: 'Membros da banda como admin: o tamanho da banda, a formação e o botão Convidar membro.' },
+        { type: 'shot', id: 'people-band-members', caption: 'Membros como admin: o tamanho da banda, a formação e o botão Convidar membro.' },
         {
           type: 'devices',
           rows: [
             { devices: ['duoLaptop'], text: 'Os três contadores ficam na metade de cima; a lista de pessoas fica na metade de baixo.' },
             { devices: ['tablet'], text: 'Em paisagem, uma coluna à esquerda traz o título, a busca (**Nome, instrumento…**), as abas **Todos**, **Banda**, **Substitutos** e **Admins** com as suas contagens (**Todos** e **Substitutos** só para admins) e **Convidar membro** no pé. A lista fica ao lado e a página de uma pessoa abre ao lado da lista. Em retrato as abas ficam no topo e a página da pessoa desliza sobre a lista a partir da direita. A linha da pessoa aberta fica destacada, com um visto.' },
             { devices: ['duoBook', 'duoLand'], text: 'A lista é a página da esquerda, com a busca, **Convidar membro** ao lado e as mesmas abas. A página de uma pessoa abre na página da direita.' },
-            { devices: ['android'], text: 'O gesto Voltar fecha primeiro a página da pessoa e depois Membros da banda.' },
+            { devices: ['android'], text: 'O gesto Voltar fecha primeiro a página da pessoa e depois Membros.' },
           ],
         },
         { type: 'note', tone: 'tip', text: 'Uma banda vazia mostra **Nenhum membro ainda** e, para os admins, **Convidar o primeiro membro**.' },
@@ -71,7 +71,7 @@ const people: AreaText = {
         {
           type: 'steps',
           items: [
-            'Em **Membros da banda**, toque em **Convidar membro**, embaixo.',
+            'Em **Membros**, toque em **Convidar membro**, embaixo.',
             'Primeiro escolha o acesso em **Acesso**: **Membro** (“Vê shows, ensaios e músicas, e apenas o próprio cachê”) ou **Admin** (“Edita tudo, vê clientes e dinheiro”). Membro vem selecionado.',
             'Digite pelo menos 3 caracteres de um nome ou de um endereço de e-mail no campo de busca.',
             'Se a pessoa já está no BandWith, ela aparece em **Encontrados no BandWith**. Se houver mais de um nome, toque no dela e depois em **Convidar {name}** embaixo.',
@@ -94,7 +94,7 @@ const people: AreaText = {
           type: 'list',
           title: 'Veja quem ainda não entrou',
           items: [
-            'Os admins veem os convites abertos em **Membros da banda**, em **Convidados**: o nome da pessoa com um e-mail parcialmente oculto quando ela já usa o BandWith (o e-mail completo para quem é novo), a função e **Ainda não aceito**, **Expirado** ou **Recusado**. Um convite cujo e-mail nunca saiu mostra **Email não enviado**.',
+            'Os admins veem os convites abertos em **Membros**, em **Convidados**: o nome da pessoa com um e-mail parcialmente oculto quando ela já usa o BandWith (o e-mail completo para quem é novo), a função e **Ainda não aceito**, **Expirado** ou **Recusado**. Um convite cujo e-mail nunca saiu mostra **Email não enviado**.',
             'Toque em ⋯ ao lado de um convite e depois em **Enviar de novo**: o convite vale mais 7 dias e é enviado de novo. Para um convite expirado ou recusado, o botão é **Convidar de novo**. Se o e-mail não puder sair, um cartão mostra “Email não enviado para {name}” com **Compartilhar o link** e **Tentar de novo**.',
             '**Copiar link** copia o link do convite para você mesmo enviar a alguém novo no BandWith.',
             '**Cancelar convite** e depois **Sim, cancelar**: o link e o código deixam de funcionar.',
@@ -102,7 +102,7 @@ const people: AreaText = {
         },
         { type: 'note', tone: 'privacy', text: 'Os resultados da busca mostram os e-mails parcialmente ocultos (por exemplo gi•••@…), a não ser que você digite o endereço exato. Quem já está na banda não aparece.' },
         { type: 'shot', id: 'people-invite', caption: 'A janela Convidar membro com a busca, os resultados e a escolha da função.' },
-        { type: 'note', tone: 'tip', text: 'O convite fica ligado ao endereço de e-mail. Quem o abre com outro endereço só pode pedir para entrar: cada admin da banda recebe um cartão **Pedido para entrar** com esse endereço e toca em **Aprovar** ou **Recusar**. Se for recusado, o convite continua aberto para o endereço convidado. Enquanto ninguém responde, o pedido espera em **Membros da banda**, em **Pediram para entrar**.' },
+        { type: 'note', tone: 'tip', text: 'O convite fica ligado ao endereço de e-mail. Quem o abre com outro endereço só pode pedir para entrar: cada admin da banda recebe um cartão **Pedido para entrar** com esse endereço e toca em **Aprovar** ou **Recusar**. Se for recusado, o convite continua aberto para o endereço convidado. Enquanto ninguém responde, o pedido espera em **Membros**, em **Pediram para entrar**.' },
       ],
     },
     {
@@ -169,7 +169,7 @@ const people: AreaText = {
     {
       id: 'make-admin',
       title: 'Tornar alguém admin, ou voltar um admin a membro',
-      summary: 'Mude a função de uma pessoa na lista Membros da banda ou na página dela.',
+      summary: 'Mude a função de uma pessoa na lista Membros ou na página dela.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['tornar admin', 'tirar admin', 'rebaixar', 'promover', 'mudar função'],
@@ -178,7 +178,7 @@ const people: AreaText = {
         {
           type: 'steps',
           items: [
-            'Em **Membros da banda**, toque em **⋯** na linha da pessoa. Ou toque na linha para abrir a página dela.',
+            'Em **Membros**, toque em **⋯** na linha da pessoa. Ou toque na linha para abrir a página dela.',
             'Toque em **Tornar admin** para dar direitos de admin, ou em **Tornar membro** para tirá-los.',
           ],
         },
@@ -200,7 +200,7 @@ const people: AreaText = {
         {
           type: 'steps',
           items: [
-            'Em **Membros da banda**, toque em **⋯** na linha da pessoa e em **Remover da banda**. Ou abra a página dela e toque em **Remover da banda** embaixo.',
+            'Em **Membros**, toque em **⋯** na linha da pessoa e em **Remover da banda**. Ou abra a página dela e toque em **Remover da banda** embaixo.',
             'Leia a janela **Remover da banda?**: ela lista os shows por vir que a perdem. Toque em **Remover**, ou em **Cancelar** para mantê-la. Depois, cada um desses shows tem **Substituir**, e os outros admins recebem uma notificação com a lista.',
           ],
         },
@@ -236,7 +236,7 @@ const people: AreaText = {
         {
           type: 'steps',
           items: [
-            'Abra **Membros da banda** dessa banda.',
+            'Abra **Membros** dessa banda.',
             'Toque na sua própria linha e depois em **Sair da banda** embaixo. (Um admin também pode usar **⋯** na linha.)',
             'A janela pergunta “Sair de {band}?”: você perde o acesso aos eventos, aos chats e ao repertório da banda. Toque em **Sair da banda** para confirmar, ou em **Cancelar**.',
           ],
@@ -254,7 +254,7 @@ const people: AreaText = {
       keywords: ['perfil do membro', 'estatísticas do membro', 'pago este ano', 'contato', 'telefone', 'e-mail'],
       related: ['band-members', 'my-money', 'who-sees-what', 'make-admin'],
       body: [
-        { type: 'p', text: 'Toque numa pessoa em **Membros da banda** para abrir a página dela.' },
+        { type: 'p', text: 'Toque numa pessoa em **Membros** para abrir a página dela.' },
         {
           type: 'list',
           items: [
@@ -297,14 +297,14 @@ const people: AreaText = {
           type: 'steps',
           title: 'Admins: mudar o instrumento ou o cachê padrão de um membro',
           items: [
-            'Em **Membros da banda**, toque na linha da pessoa.',
+            'Em **Membros**, toque na linha da pessoa.',
             'Em **Na banda**, digite o **Instrumento nesta banda** (vazio: aparece o instrumento do perfil) e o **Cachê padrão** (opcional, um número como 150).',
             'Toque em **Salvar**. O cachê padrão é usado nos novos shows.',
           ],
         },
         { type: 'p', text: 'Um membro que abre a própria linha vê “Seu cachê padrão nesta banda: {fee}” quando tem um.' },
         { type: 'p', text: 'O seu instrumento principal fica no seu perfil: na página **Banda**, toque no seu nome em **Só você** e escolha-o em **Instrumentos / funções**. A página mostra o instrumento ao lado do seu nome.' },
-        { type: 'p', text: 'O instrumento ao lado de cada nome em **Membros da banda** é o que está guardado para aquela pessoa nesta banda. O cartão **Quem cobre o quê** dos substitutos agrupa a banda por esses instrumentos. Um pequeno ícone mostra cada instrumento (guitarra, baixo, bateria, voz, teclados, sax, trompete, violino, violoncelo, percussão e uma nota para todo o resto) nas linhas dos membros, na página de cada membro, nas listas de substitutos e em **Achar substituto**.' },
+        { type: 'p', text: 'O instrumento ao lado de cada nome em **Membros** é o que está guardado para aquela pessoa nesta banda. O cartão **Quem cobre o quê** dos substitutos agrupa a banda por esses instrumentos. Um pequeno ícone mostra cada instrumento (guitarra, baixo, bateria, voz, teclados, sax, trompete, violino, violoncelo, percussão e uma nota para todo o resto) nas linhas dos membros, na página de cada membro, nas listas de substitutos e em **Achar substituto**.' },
         { type: 'note', tone: 'privacy', text: 'Os cachês padrão seguem a regra do dinheiro: os admins veem os de todos, um membro vê só o próprio.' },
       ],
     },
@@ -348,7 +348,7 @@ const people: AreaText = {
           type: 'list',
           title: 'Como funciona',
           items: [
-            'Um admin adiciona substitutos em **Membros da banda**, na seção **Substitutos** ([[add-a-deputy]]).',
+            'Um admin adiciona substitutos em **Membros**, na seção **Substitutos** ([[add-a-deputy]]).',
             'Quando um membro recusa um show, o admin toca em **Achar substituto** na formação do show e envia um pedido por WhatsApp, SMS ou e-mail ([[ask-a-deputy]]).',
             'A mensagem leva um link privado para uma página de resposta. O substituto responde ali com um toque, sem conta ([[deputy-reply-page]]).',
             'Os admins recebem uma notificação com a resposta.',
@@ -379,7 +379,7 @@ const people: AreaText = {
         {
           type: 'steps',
           items: [
-            'Em **Membros da banda**, role até **Substitutos**.',
+            'Em **Membros**, role até **Substitutos**.',
             'Toque em **Adicionar substituto** (o + ao lado do título). Em **Quem cobre o quê**, o + ao lado de um instrumento com “Sem substituto” abre o formulário com esse instrumento preenchido.',
             'Preencha **Nome** (obrigatório), **Instrumento**, **Telefone (WhatsApp)**, **E-mail**, **Cachê habitual** e **Notas** (por exemplo “Lê partitura, tem equipamento próprio”).',
             'Toque em **Adicionar substituto**.',
@@ -577,7 +577,7 @@ const people: AreaText = {
         {
           type: 'steps',
           items: [
-            'Em **Membros da banda**, na seção **Substitutos**, toque no substituto com a etiqueta **No BandWith**.',
+            'Em **Membros**, na seção **Substitutos**, toque no substituto com a etiqueta **No BandWith**.',
             'Na caixa **No BandWith**, toque em **Desvincular conta**.',
             'Leia “Desvincular a conta BandWith?” e toque em **Desvincular**.',
           ],
@@ -912,17 +912,17 @@ const people: AreaText = {
 
   faq: [
     { q: 'Os membros podem ver quanto os outros recebem?', a: 'Não. Um membro vê só o próprio cachê em cada show e os próprios totais do ano. Os admins veem os de todos.' },
-    { q: 'Como saio de uma banda?', a: 'Em **Membros da banda**, toque na sua própria linha, depois em **Sair da banda** embaixo e confirme. Um admin pode sair enquanto a banda tiver outro admin. Veja [[leave-a-band]].', roles: ['admin', 'member'] },
+    { q: 'Como saio de uma banda?', a: 'Em **Membros**, toque na sua própria linha, depois em **Sair da banda** embaixo e confirme. Um admin pode sair enquanto a banda tiver outro admin. Veja [[leave-a-band]].', roles: ['admin', 'member'] },
     { q: 'Por que não consigo remover o último admin?', a: 'Toda banda precisa de pelo menos um admin. Primeiro torne outra pessoa admin, depois mude ou remova o primeiro.', roles: ['admin'] },
     { q: 'Por quanto tempo um convite vale?', a: '7 dias. No dia 7 ele é renovado sozinho uma vez por mais 7 dias, com um lembrete ao endereço convidado. Convidar o mesmo endereço de novo também renova o convite.', roles: ['admin'] },
     { q: 'A pessoa que convidei diz que o convite não funciona.', a: 'Ela precisa entrar com exatamente o endereço de e-mail que você convidou. Se o convite expirou, convide de novo.', roles: ['admin'] },
     { q: 'Um substituto precisa do app?', a: 'Não. O link do pedido abre uma página web em que ele responde com um toque. Com o app, ele recebe notificações e vê todos os pedidos em Shows como substituto. Sem o app, o BandWith manda um email quando mudam a data, os horários ou o local ou o show é cancelado, e na véspera se ele disse sim.' },
     { q: 'Um substituto pode ver o preço do show ou o cliente?', a: 'Não. Um substituto vê só a logística, a função e o cachê oferecido a ele. O endereço aparece depois que ele diz sim.' },
-    { q: 'A pessoa errada abriu um link de substituto. O que eu faço?', a: 'Abra o substituto em Membros da banda, toque em Desvincular conta e confirme (para um substituto sem conta, Revogar links enviados). Todos os links antigos param de funcionar; envie o próximo pedido por mensagem.', roles: ['admin'] },
+    { q: 'A pessoa errada abriu um link de substituto. O que eu faço?', a: 'Abra o substituto em Membros, toque em Desvincular conta e confirme (para um substituto sem conta, Revogar links enviados). Todos os links antigos param de funcionar; envie o próximo pedido por mensagem.', roles: ['admin'] },
     { q: 'Os membros podem adicionar equipamento?', a: 'Sim, o próprio equipamento pessoal, com Adicionar meu equipamento. Eles só podem mudar ou excluir esse. O equipamento da banda é gerenciado pelos admins.', roles: ['member'] },
     { q: 'Os membros veem os substitutos?', a: 'Não. A lista de substitutos e os pedidos são só para admins.' },
     { q: 'Onde mudo o logo da banda?', a: 'Na página Banda, toque em Dados da banda e depois em Logo da banda. Ele também sai nos PDFs dos seus orçamentos.', roles: ['admin'] },
-    { q: 'Onde defino o cachê padrão de um membro?', a: 'Em **Membros da banda**, toque na pessoa e depois em **Na banda**: **Cachê padrão** e **Salvar**. Ele é usado nos novos shows.', roles: ['admin'] },
+    { q: 'Onde defino o cachê padrão de um membro?', a: 'Em **Membros**, toque na pessoa e depois em **Na banda**: **Cachê padrão** e **Salvar**. Ele é usado nos novos shows.', roles: ['admin'] },
     { q: "Quem vê os arquivos da banda?", a: "Todo membro da banda pode abrir; só os admins adicionam, renomeiam ou excluem. Os substitutos e outras bandas não veem nada. Veja [[band-files]].", roles: ["admin", "member"] },
   ],
 

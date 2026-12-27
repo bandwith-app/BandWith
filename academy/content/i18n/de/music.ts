@@ -935,7 +935,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire bei **Songs** oben auf **Optionen** (•••) und dann auf **Songliste importieren**. Ist die Bibliothek leer, kannst du auch auf **Liste importieren (CSV/TXT)** tippen.",
             "Wähle eine .csv-, .tsv- oder .txt-Datei bis 2 MB.",
-            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (einzelne Buchstaben, Überschriften wie „Set 1“; Leerzeilen werden nicht gezählt) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Songs hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu. Schlägt das Hinzufügen fehl, bleibt die Vorschau mit deinen Haken, sagt, dass der Import nicht geklappt hat, und bietet **Erneut versuchen** an. **Erneut versuchen** fügt nie dieselben Songs zweimal hinzu.",
+            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (einzelne Buchstaben, Überschriften wie „Set 1“; Leerzeilen werden nicht gezählt) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu. Schlägt das Hinzufügen fehl, bleibt die Vorschau mit deinen Haken, sagt, dass der Import nicht geklappt hat, und bietet **Erneut versuchen** an. **Erneut versuchen** fügt nie dieselben Songs zweimal hinzu.",
             "Doch anders entschieden? Tippe in der Zeile, die den Import bestätigt, auf **Rückgängig**: Die eben hinzugefügten Songs werden entfernt.",
           ],
         },
@@ -965,7 +965,7 @@ const music: AreaText = {
           title: "Viele Songs auf einmal löschen",
           items: [
             "Tippe im Repertoire bei **Songs** auf **Optionen** (•••) und dann auf **Songs löschen**.",
-            "Hake die Songs an oder tippe auf **Alle wählen**. Tippe dann auf **Songs löschen** (mit der Zahl der angehakten Songs) und bestätige. Aufnahmen und Dateien werden mitgelöscht, und das lässt sich nicht rückgängig machen.",
+            "Hake die Songs an oder tippe auf **Alle wählen**. Tippe dann auf **Löschen** (mit der Zahl der angehakten Songs) und bestätige. Aufnahmen und Dateien werden mitgelöscht, und das lässt sich nicht rückgängig machen.",
           ],
         },
         {
@@ -1444,7 +1444,7 @@ const music: AreaText = {
             "Leg einen Gig an (siehe [[create-a-gig]]). Bei einem bestehenden Gig öffnest du ihn und nutzt stattdessen seinen Bereich **SETLIST**, der genauso funktioniert.",
             "Tippe bei einem neuen Gig auf **Setlist** unter **Nur wenn du es brauchst**.",
             "Um mit einer gespeicherten Setlist zu starten, tippe auf **Mit einer gespeicherten Setlist starten** und wähle eine aus. Sobald Songs drin sind, heißt derselbe Button **Durch eine gespeicherte Setlist ersetzen**.",
-            "Um Songs hinzuzufügen, tippe auf **Songs hinzufügen**, hake sie an und tippe dann auf **… Songs hinzufügen**. Ein Song, der noch nicht in der Bibliothek ist: Gib seinen Titel ein und tippe auf **+ … als neuen Song hinzufügen**.",
+            "Um Songs hinzuzufügen, tippe auf **Songs hinzufügen**, hake sie an und tippe dann auf **… Songs hinzufügen**. Ein Song, der noch nicht in der Bibliothek ist: Gib seinen Titel ein und tippe auf **„…“ als neuen Song hinzufügen**.",
             "Für ein weiteres Set tippst du auf **Neues Set**: **Songs hinzufügen** öffnet sich dafür. Jedes Set hat sein eigenes **Songs zu Set … hinzufügen**; sein Button ••• verschiebt oder entfernt es.",
             "Speichere den Gig.",
           ],

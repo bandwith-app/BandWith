@@ -258,7 +258,7 @@ const music: AreaText = {
           title: "Excluir uma música",
           items: [
             "Toque na música e depois em **Opções** (•••) e **Excluir**.",
-            "A música sai da lista e embaixo aparece **Excluída “…”** com **Desfazer** e uma contagem de 10 segundos.",
+            "A música sai da lista e embaixo aparece **“…” excluído** com **Desfazer** e uma contagem de 10 segundos.",
             "Toque em **Desfazer** para trazê-la de volta. Passados os 10 segundos, ou ao sair da tela, ela é excluída.",
           ],
         },
@@ -1444,7 +1444,7 @@ const music: AreaText = {
             "Crie um show (veja [[create-a-gig]]). Para um show que você já tem, abra-o e use a seção **SETLIST** dele, que funciona do mesmo jeito.",
             "Em um show novo, toque em **Setlist** em **Adicione só se precisar**.",
             "Para começar de uma setlist salva, toque em **Começar de uma setlist salva** e escolha uma. Quando já há músicas, o mesmo botão vira **Substituir por uma setlist salva**.",
-            "Para adicionar músicas, toque em **Adicionar músicas**, marque-as e toque em **Adicionar … músicas**. Uma música que ainda não está na biblioteca: digite o título e toque em **+ Adicionar … como nova música**.",
+            "Para adicionar músicas, toque em **Adicionar músicas**, marque-as e toque em **Adicionar … músicas**. Uma música que ainda não está na biblioteca: digite o título e toque em **Adicionar “…” como nova música**.",
             "Para mais um set, toque em **Novo set**: **Adicionar músicas** abre para ele. Cada set tem o seu próprio **Adicionar músicas ao Set …**; o botão ••• dele o move ou o remove.",
             "Salve o show.",
           ],

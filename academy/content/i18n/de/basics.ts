@@ -248,7 +248,7 @@ const basics: AreaText = {
       summary: "Ein paar kurze Schritte für deine Rolle beim ersten Öffnen der App, jeder zeigt auf ein echtes Bedienelement.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
-      keywords: ["Tour", "Einführung", "Rundgang", "geführte Tour", "Willkommen", "Tour erneut ansehen", "erste Schritte"],
+      keywords: ["Tour", "Einführung", "Rundgang", "geführte Tour", "Willkommen", "Tour noch einmal zeigen", "erste Schritte"],
       related: ["whats-new", "create-your-band", "first-gig-in-10-minutes", "roles-overview", "deputy-in-the-app"],
       body: [
         { type: "p", text: "Beim ersten Öffnen von BandWith zeigt eine kleine Karte auf jeweils ein Bedienelement, mit einem Ring darum: die Tabs, **+**, die Einstellungen. Alles andere funktioniert weiter, und ein Tippen auf das markierte Element zählt als **Weiter**. Blättere mit **Weiter** und **Zurück**." },
@@ -262,7 +262,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Ohne Band (Solo-Kalender) zeigt die Tour deinen Start, deine Termine, wie du einer Band beitrittst oder eine gründest, und endet mit **Ersten Gig hinzufügen**." },
         { type: "p", text: "**Später** oder das X legen die Tour weg: Sie kommt beim nächsten Öffnen der App am selben Schritt wieder, bis du sie ganz gesehen hast. Nach dreimal Überspringen bleibt sie weg, bis du sie selbst aufrufst. Solange ein Sheet oder ein anderer Bildschirm offen ist, wartet die Tour und kommt danach wieder. Jeder Schritt hat **Mehr dazu in der Academy**, das die passende Anleitung öffnet." },
-        { type: "note", tone: "tip", text: "Zum erneuten Ansehen: Einstellungen, **Hilfe & Support**, **Tour erneut ansehen**. Ohne Band bekommt eine Vertretung die Vertretungs-Tour, über **Vertretungs-Gigs**." },
+        { type: "note", tone: "tip", text: "Zum erneuten Ansehen: Einstellungen, **Hilfe & Support**, **Tour noch einmal zeigen**. Ohne Band bekommt eine Vertretung die Vertretungs-Tour, über **Vertretungs-Gigs**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Auf einem aufgeklappten Dual-Screen-Handy bleibt die Karte auf der Seite des Elements, auf das sie zeigt. In der Laptop-Haltung liegt sie auf der unteren Hälfte, nie über dem Falz." }] },
       ],
     },
@@ -346,7 +346,7 @@ const basics: AreaText = {
         { type: "p", text: "Ohne den Link registriert? Tippe auf **Wie fängst du an?** auf **Ich habe eine Einladung**. Füge Code oder Link bei **Einladungscode oder -link** ein und tippe auf **Beitreten**. Noch keine Einladung: Tippe auf **Bandleitung fragen**, um deine E-Mail zu schicken, und auf **Erneut prüfen**, sobald du eingeladen bist." },
         { type: "note", tone: "tip", text: "Du bist in der Band, sobald dein Konto bereit ist. Schließt du die App vor dem letzten Bildschirm, ist die Band beim nächsten Öffnen schon da." },
         { type: "p", text: "Klappt der Beitritt nicht (abgelaufene Einladung, keine Verbindung), bleibt die App auf dem letzten Bildschirm und sagt dir, warum. Der Button wird zu **Erneut versuchen**." },
-        { type: "p", text: "Admins können statt einer E-Mail auch einen Einladungscode teilen: Bei **Bandmitglieder** zeigt die Einladung **Code kopieren** und **Teilen**. Die Person installiert BandWith, registriert sich und fügt den Code ein." },
+        { type: "p", text: "Admins können statt einer E-Mail auch einen Einladungscode teilen: Bei **Mitglieder** zeigt die Einladung **Code kopieren** und **Teilen**. Die Person installiert BandWith, registriert sich und fügt den Code ein." },
       ],
     },
     {
@@ -433,7 +433,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Alles, was du siehst, gehört zur Band, in der du gerade bist: Start, die Setlists, Mitglieder und Ressourcen. Der Kalender kann mit seinem Bandfilter alle deine Bands auf einmal zeigen ([[filter-the-calendar]])." },
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst: **Das gehört zu …** mit der Band, dazu **Zu … wechseln**, **Nur ansehen** (öffnet sie ohne Wechsel, wenn sie sich ansehen lässt) oder **Abbrechen**." },
-        { type: "note", tone: "tip", text: "Um eine Band zu verlassen, öffne ihre **Bandmitglieder** und tippe auf deine eigene Zeile, dann auf **Band verlassen** ([[leave-a-band]])." },
+        { type: "note", tone: "tip", text: "Um eine Band zu verlassen, öffne ihre **Mitglieder** und tippe auf deine eigene Zeile, dann auf **Band verlassen** ([[leave-a-band]])." },
       ],
     },
     {
@@ -695,7 +695,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe oben rechts auf Start auf die Glocke. Der Posteingang (**Posteingang**, **Aktivität & Updates**) öffnet sich.",
+            "Tippe oben rechts auf Start auf die Glocke. Der Eingang (**Eingang**, **Aktivität & Updates**) öffnet sich.",
             "Wechsle zwischen **Alle** und **Ungelesen**. Ungelesene Einträge haben einen roten Punkt. Das Öffnen der Glocke markiert nichts als gelesen: Öffnest du einen Eintrag, zählt er nicht mehr mit.",
             "Gig-Einladungen und Probenumfragen, die du noch nicht beantwortet hast, bleiben oben unter **Du bist dran**, bis du antwortest, auch wenn du sie schon geöffnet hast.",
             "Tippe auf einen Eintrag. Eine Gig-Einladung öffnet zuerst ihre Detailseite; die meisten anderen Einträge öffnen direkt ihren Bildschirm (einen Chat, einen Termin, eine Umfrage, ein Angebot). Geht es um etwas Bestimmtes (eine Aufgabe, einen Song, eine Antwort), leuchtet diese Stelle etwa zwei Sekunden lang auf. Der Eintrag bleibt in der Glocke, aber nicht mehr als ungelesen.",
@@ -759,7 +759,7 @@ const basics: AreaText = {
       keywords: ["offline", "keine Verbindung", "synchronisieren", "Flugmodus", "zwischengespeichert", "Sync"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Deine Bands, Gigs, Songs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste sagt **Offline · letzter geladener Stand**. Sobald die App einmal mit Verbindung geladen hat, sagt er stattdessen, von wann: **Offline · Stand 19:05** (oder **gestern 19:05**, oder das Datum). In einem Netz ohne Internet dahinter steht **Kein Internet · aktualisiert 19:05**. Wenn der Empfang zurück ist, aktualisiert sich alles von selbst." },
+        { type: "p", text: "Deine Bands, Gigs, Songs und Setlists bleiben auch ohne Verbindung verfügbar: Die App zeigt, was sie zuletzt auf diesem Gerät geladen hat. Ein Streifen unter der Statusleiste sagt **Offline · letzter geladener Stand**. Sobald die App einmal mit Verbindung geladen hat, sagt er stattdessen, von wann: **Offline · aktualisiert 19:05** (oder **gestern 19:05**, oder das Datum). In einem Netz ohne Internet dahinter steht **Kein Internet · aktualisiert 19:05**. Wenn der Empfang zurück ist, aktualisiert sich alles von selbst." },
         { type: "p", text: "Schon geöffnete Seiten kannst du wieder lesen: Besetzung, Rider, Bühnenplan, Aufgaben, Proben und Ausgaben eines Gigs, die neuesten Nachrichten eines Chats, deine Mitteilungen, die Bandmitglieder, Vertretungen, Equipment, Aufgabenlisten, Verträge und Probenumfragen, und für Vertretungen ihre Vertretungs-Gigs. Eine gespeicherte Seite sagt, von wann sie ist, zum Beispiel **Gespeicherte Kopie: 19:05**. Eine Seite, die du 60 Tage nicht geöffnet hast, wird nicht behalten. In den Apps für Handy und Tablet bleiben Songs und Setlists auch dann, wenn du sie nie geöffnet hast; im Web öffne das Repertoire einmal mit Verbindung. Auch Start, Kalender, Geldfluss und die Liste der Banddateien zeigen ihre letzte Kopie; zum Öffnen einer Banddatei braucht es eine Verbindung." },
         { type: "list", title: "Wartet auf deinem Gerät und wird dann gesendet", items: [
             "Ein neuer Gig oder eine neue Probe und Änderungen daran. Die App sagt **Offline gespeichert · Wird bei Verbindung synchronisiert**.",
@@ -1075,7 +1075,7 @@ const basics: AreaText = {
       keywords: ["Hilfe", "Support", "Version", "Info", "Nutzungsbedingungen", "Datenschutzerklärung", "FAQ"],
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "**Hilfe & Support** (im Menü und unter **Einstellungen & Konto**) enthält **BandWith Academy** (diese Anleitungen, in deiner Sprache), **Tour erneut ansehen** und **Kontakt & FAQ**: die Hilfeseite mit Anmelden, einer Band beitreten, BandWith offline nutzen, deinen Daten und wie du uns schreibst. Sie ist in der App enthalten und öffnet sich deshalb auch offline." },
+        { type: "p", text: "**Hilfe & Support** (im Menü und unter **Einstellungen & Konto**) enthält **BandWith Academy** (diese Anleitungen, in deiner Sprache), **Tour noch einmal zeigen** und **Kontakt & FAQ**: die Hilfeseite mit Anmelden, einer Band beitreten, BandWith offline nutzen, deinen Daten und wie du uns schreibst. Sie ist in der App enthalten und öffnet sich deshalb auch offline." },
         { type: "p", text: "Das **?** oben auf Start, Chat und Kalender öffnet die Anleitung zu diesem Bildschirm." },
         { type: "p", text: "**Nutzungsbedingungen** und **Datenschutzerklärung** findest du unter **Datenschutz & Konto**; sie sind auch im Registrierungsformular verlinkt." },
         { type: "p", text: "**Info** zeigt das BandWith-Logo und die Version (**Version** mit der Nummer dahinter). Das Menü zeigt sie auch ganz unten. Gib diese Nummer an, wenn du ein Problem meldest." },
@@ -1235,7 +1235,7 @@ const basics: AreaText = {
             "Die Tabs sind angedockt, mit Symbolen und Beschriftungen: eine Leiste am linken Rand im Querformat, eine Leiste unten im Hochformat. Nichts liegt darunter.",
             "Fenster öffnen sich als zentrierte Karten ohne Griff. **Erstellen** öffnet sich als Popover über seinem Button im Hochformat, neben der Leiste im Querformat.",
             "Das Menü, der Posteingang und andere Übersichten füllen das ganze Fenster, bis du etwas öffnest; dann treten sie in die Listenspalte zurück.",
-            "**Bandmitglieder**, **Verträge & Docs** und **Equipment** haben dasselbe Layout. Im Querformat: links eine Spalte mit Titel, Suche, den Tabs mit ihren Zählern und einem einzigen Hauptbutton am Fuß, dann die Liste, dann das, was du öffnest. Im Hochformat: Die Tabs stehen oben, die Liste nimmt die ganze Breite ein, und was du öffnest, schiebt sich von rechts darüber, die Liste dahinter abgedunkelt. Im Querformat klappt die linke Spalte weg, solange etwas geöffnet ist.",
+            "**Mitglieder**, **Verträge & Docs** und **Equipment** haben dasselbe Layout. Im Querformat: links eine Spalte mit Titel, Suche, den Tabs mit ihren Zählern und einem einzigen Hauptbutton am Fuß, dann die Liste, dann das, was du öffnest. Im Hochformat: Die Tabs stehen oben, die Liste nimmt die ganze Breite ein, und was du öffnest, schiebt sich von rechts darüber, die Liste dahinter abgedunkelt. Im Querformat klappt die linke Spalte weg, solange etwas geöffnet ist.",
             "Neuer Gig, neue Probe und neues Angebot öffnen sich auf einem Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben eine Live-Vorschau. Gespeichert wird genau wie auf dem Handy.",
             "Event-Chats zeigen im Querformat drei Spalten: die Chatliste, den Verlauf und die Details des Termins.",
             "Mit einer Hardware-Tastatur schließt Escape die oberste Ebene.",
@@ -1285,7 +1285,7 @@ const basics: AreaText = {
             "Band wechseln: Das Fenster öffnet sich auf der rechten Seite neben Start.",
             "Ein neuer Gig zeigt links den Gig so, wie er gespeichert wird, während du tippst; ein neues Angebot zeigt das Angebot so, wie der Kunde es liest.",
             "Registrierung und Einrichtung: links die Markenseite mit den benannten Schritten.",
-            "**Bandmitglieder**, **Verträge & Docs** und **Equipment**: Die linke Seite enthält Kopfzeile, Suche mit dem einen Hauptbutton daneben, die Tabs, die Filter und die Liste. Die rechte Seite zeigt, was du öffnest, oder einen kurzen Hinweis, solange nichts geöffnet ist.",
+            "**Mitglieder**, **Verträge & Docs** und **Equipment**: Die linke Seite enthält Kopfzeile, Suche mit dem einen Hauptbutton daneben, die Tabs, die Filter und die Liste. Die rechte Seite zeigt, was du öffnest, oder einen kurzen Hinweis, solange nichts geöffnet ist.",
           ],
         },
         { type: "p", text: "Die seitliche Leiste bleibt in der Systemspalte, wie im zugeklappten Zustand." },

@@ -794,7 +794,7 @@ const people: AreaText = {
           type: "list",
           title: "La pagina del kit",
           items: [
-            "Contatori: **Elementi**, **Custodie** e **Pronto**.",
+            "Contatori: **Oggetti**, **Custodie** e **Pronto**.",
             "**Prossimo gig con questo kit**, e un avviso quando degli oggetti sono in riparazione o mancanti.",
             "L’elenco degli oggetti con il loro stato.",
             "**Usa per un gig** ([[kit-for-a-gig]]).",

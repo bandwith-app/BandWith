@@ -671,8 +671,8 @@ const together: AreaText = {
           items: [
             "In **Chat**, tocca il pulsante a matita (**Nuova chat**) in alto.",
             "Scegli il **Tipo di chat**: **DIRETTE**, **BAND** o **EVENTO**. Il foglio si apre su **BAND**.",
-            "Cerca e seleziona una persona (**Cerca admin…** o **Cerca membri…**), una band (**Cerca band…**) o un evento (**Cerca eventi…**).",
-            "Tocca il pulsante in basso: **Scrivi a …** o **Apri la chat …**.",
+            "Cerca una persona (**Cerca admin…** o **Cerca membri…**), una band (**Cerca band…**) o un evento (**Cerca eventi…**).",
+            "Tocca la riga: la chat si apre.",
           ],
         },
         {
@@ -724,7 +724,7 @@ const together: AreaText = {
           title: "Rispondere a un messaggio",
           items: [
             "Su un telefono o un tablet, scorri il messaggio verso destra, oppure tieni premuto il suo fumetto e tocca **Rispondi**. Con il mouse, passaci sopra e fai clic su **Rispondi al messaggio**.",
-            "Il campo di scrittura mostra **Rispondi a …**. Scrivi e invia. Tocca **Annulla risposta** per lasciar perdere.",
+            "Il campo di scrittura mostra **Rispondi a {name}**. Scrivi e invia. Tocca **Annulla risposta** per lasciar perdere.",
           ],
         },
         {
@@ -776,7 +776,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Una striscia in alto mostra l’evento: titolo, **Oggi** / **Domani** o la data, **Carico …** (o **Inizio …**) e il luogo, più **Annullato** o **Evento passato** quando serve. Toccala per aprire l’evento.",
+          text: "Una striscia in alto mostra l’evento: titolo, **Oggi** / **Domani** o la data, **Carico {time}** (o **Inizio {time}**) e il luogo, più **Annullato** o **Evento passato** quando serve. Toccala per aprire l’evento.",
         },
         {
           type: "note",
@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Con due pannelli (un tablet in orizzontale o un telefono a doppio schermo aperto), un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione …/…** e chi è online, con **Apri il gig**.",
+              text: "Con due pannelli (un tablet in orizzontale o un telefono a doppio schermo aperto), un pannello accanto alla conversazione mostra gli orari (**Carico**, **Soundcheck**, **Show**, **Fine**), il luogo, lo stato, **In questa chat · Formazione {count}/{total}** e chi è online, con **Apri il gig**.",
             },
           ],
         },

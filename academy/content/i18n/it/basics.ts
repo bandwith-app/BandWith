@@ -275,7 +275,7 @@ const basics: AreaText = {
       keywords: ["novità", "nuova versione", "aggiornamento", "cambiamenti", "note di rilascio", "nuovo"],
       related: ["welcome-tour", "offline-mode"],
       body: [
-        { type: "p", text: "La prima volta che apri una nuova versione, alcune schede mostrano cosa è cambiato; con **Salta** o **Fatto** non tornano più. Una piccola etichetta **Novità** resta sui punti cambiati finché non li apri." },
+        { type: "p", text: "La prima volta che apri una nuova versione, alcune schede mostrano cosa è cambiato; con **Salta** o **Fatto** non tornano più. Una piccola etichetta **Nuovo** resta sui punti cambiati finché non li apri." },
         {
           type: "list",
           title: "In questa versione",

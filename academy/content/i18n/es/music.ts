@@ -253,7 +253,7 @@ const music: AreaText = {
           title: "Elimina una canción",
           items: [
             "Toca la canción y luego **Opciones** (•••) y **Eliminar**.",
-            "La canción sale de la lista y abajo aparece **Eliminada “…”** con **Deshacer** y una cuenta atrás de 10 segundos.",
+            "La canción sale de la lista y abajo aparece **Eliminado «…»** con **Deshacer** y una cuenta atrás de 10 segundos.",
             "Toca **Deshacer** para recuperarla. Pasados los 10 segundos, o al salir de la pantalla, se elimina.",
           ],
         },
@@ -1403,7 +1403,7 @@ const music: AreaText = {
             "Crea un concierto (consulta [[create-a-gig]]). Para un concierto que ya tienes, ábrelo y usa su sección **SETLIST**, que funciona igual.",
             "En un concierto nuevo, toca **Setlist** en **Añade solo lo que necesites**.",
             "Para partir de una setlist guardada, toca **Empezar con una setlist guardada** y elige una. Cuando ya hay canciones, el mismo botón dice **Reemplazar con una setlist guardada**.",
-            "Para añadir canciones, toca **Añadir canciones**, márcalas y toca **Añadir … canciones**. Si una canción aún no está en la biblioteca, escribe su título y toca **+ Añadir … como canción nueva**.",
+            "Para añadir canciones, toca **Añadir canciones**, márcalas y toca **Añadir … canciones**. Si una canción aún no está en la biblioteca, escribe su título y toca **Añadir “…” como canción nueva**.",
             "Para otro set, toca **Nuevo set**: se abre **Añadir canciones** para él. Cada set tiene su propio **Añadir canciones al Set …**; su botón ••• lo mueve o lo quita.",
             "Guarda el concierto.",
           ],

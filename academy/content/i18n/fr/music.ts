@@ -258,7 +258,7 @@ const music: AreaText = {
           title: "Supprimer un morceau",
           items: [
             "Touche le morceau, puis **Options** (•••) et **Supprimer**.",
-            "Le morceau quitte la liste et **Supprimé « … »** s’affiche en bas avec **Annuler** et un compte à rebours de 10 secondes.",
+            "Le morceau quitte la liste et **« … » supprimé** s’affiche en bas avec **Annuler** et un compte à rebours de 10 secondes.",
             "Touche **Annuler** pour le récupérer. Une fois les 10 secondes passées, ou l’écran quitté, il est supprimé.",
           ],
         },
@@ -1444,7 +1444,7 @@ const music: AreaText = {
             "Crée un concert (voir [[create-a-gig]]). Pour un concert existant, ouvre-le et utilise plutôt sa section **SETLIST**, qui fonctionne de la même façon.",
             "Dans un nouveau concert, touche **Setlist** sous **À ajouter si besoin**.",
             "Pour partir d’une setlist enregistrée, touche **Partir d'une setlist enregistrée** et choisis-en une. Une fois qu’il y a des morceaux, le même bouton devient **Remplacer par une setlist enregistrée**.",
-            "Pour ajouter des morceaux, touche **Ajouter morceaux**, coche-les, puis touche **Ajouter … morceaux**. Pour un morceau qui n’est pas encore dans la bibliothèque, saisis son titre et touche **+ Ajouter … comme nouveau morceau**.",
+            "Pour ajouter des morceaux, touche **Ajouter morceaux**, coche-les, puis touche **Ajouter … morceaux**. Pour un morceau qui n’est pas encore dans la bibliothèque, saisis son titre et touche **Ajouter « … » comme nouveau morceau**.",
             "Pour un autre set, touche **Nouveau set** : **Ajouter morceaux** s’ouvre pour lui. Chaque set a son propre **Ajouter des morceaux au Set …** ; son bouton ••• le déplace ou le retire.",
             "Enregistre le concert.",
           ],

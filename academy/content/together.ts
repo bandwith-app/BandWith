@@ -678,8 +678,8 @@ const together: AreaModule = {
           items: [
             'In **Chat**, tap the pencil button (**New chat**) at the top.',
             'Pick the **Chat type**: **DIRECT**, **BAND** or **EVENT**. The sheet opens on **BAND**.',
-            'Search and select a person (**Search admins…** or **Search members…**), a band (**Search bands…**) or an event (**Search events…**).',
-            'Tap the button at the bottom: **Message {name}** or **Open {name} chat**.',
+            'Find a person (**Search admins…** or **Search members…**), a band (**Search bands…**) or an event (**Search events…**).',
+            'Tap the row: the chat opens.',
           ],
         },
         {
