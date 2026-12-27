@@ -374,6 +374,19 @@ describe('what the sheet says follows what went from it, not only the quote it w
     expect(alert.textContent).not.toContain('marked as sent');
   });
 
+  it('sent by text, the signal goes, then the PDF is shared: it is marked already, so never "not marked as sent"', async () => {
+    open();
+    await ready();
+    fireEvent.click(button('Text message'));
+    await waitFor(() => expect(inBar()).toEqual(['Done']));
+    mocks.sendQuote.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
+    fireEvent.click(button('Share PDF document'));
+    await waitFor(() => expect(mocks.sendQuote).toHaveBeenCalledTimes(1));
+    await screen.findByText('Quote shared');
+    expect(screen.queryByTestId('quote-not-marked')).toBeNull();
+    expect(inBar()).toEqual(['Done']);
+  });
+
   it('given to another client after it went (a draft again), the PDF shared from the same sheet: marked, never Done on a draft', async () => {
     const onSent = vi.fn();
     const sheet = (isOpen: boolean, q = quote) => <QuoteShareModal isOpen={isOpen} quote={q} bandId={BAND} bandName="Velvet Static" onClose={() => {}} onSent={onSent} />;

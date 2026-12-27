@@ -1017,6 +1017,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     const { data, error, sent } = await sendQuote(id);
     if (error || !data) {
       console.warn('[QuoteShareModal] Could not mark the quote as sent:', error);
+      // Its link went from here already, and marked it: nothing is missing.
+      if (!isDraft()) return true;
       setNotMarked(true);
       return false;
     }
