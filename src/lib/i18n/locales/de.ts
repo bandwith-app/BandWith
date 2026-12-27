@@ -2,6 +2,16 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // 2.0: short main buttons, what they are about in the line above (gigs and rehearsals)
+  "See songs": "Songs ansehen",
+  "To the band’s admins": "An die Admins der Band",
+  "1 sub gets an invite": "1 Vertretung bekommt eine Einladung",
+  "{count} subs get an invite": "{count} Vertretungen bekommen eine Einladung",
+  "For all the nights": "Für alle Abende",
+  "I can't make 1 night": "An 1 Abend kann ich nicht",
+  "I can't make {n} nights": "An {n} Abenden kann ich nicht",
+  "For the nights added later": "Für später hinzugefügte Abende",
+  "From now on it downloads by itself": "Ab jetzt lädt sie von selbst",
   // Case 145: the client answered while the quote was open.
   "{client} chose {option} while you were editing. The total is now {total}.": "{client} hat {option} gewählt, während du bearbeitet hast. Der Gesamtbetrag ist jetzt {total}.",
   "{client} accepted the quote while you were editing. The total is now {total}.": "{client} hat das Angebot angenommen, während du bearbeitet hast. Der Gesamtbetrag ist jetzt {total}.",
@@ -840,7 +850,6 @@ const dict: Dictionary = {
   "REMOVE FROM ARCHIVE": "AUS ARCHIV ENTFERNEN",
   "DELETE": "LÖSCHEN",
   "SHARE QUOTE": "TEILEN",
-  "CONFIRM AS GIG": "GIG BESTÄTIGEN",
   "EDIT QUOTE": "ANGEBOT ÄNDERN",
   "Revert to quote?": "Zurück zum Angebot?",
   "Back to a quote: the gig leaves the musicians' calendars ({count} in the lineup) until you confirm it again. Their answers are kept.": "Zurück zum Angebot: Der Gig verschwindet aus den Kalendern der Musiker ({count} in der Besetzung), bis du ihn wieder bestätigst. Ihre Antworten bleiben erhalten.",
@@ -1274,7 +1283,6 @@ const dict: Dictionary = {
   "Pick a time": "Uhrzeit wählen",
   "Time": "Uhrzeit",
   "Clear": "Löschen",
-  "Set {time}": "{time} festlegen",
   "Hours": "Stunden",
   "Minutes": "Minuten",
   "personal event": "privater Termin",

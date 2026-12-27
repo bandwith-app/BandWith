@@ -104,7 +104,7 @@ export const quoteSteps = stepsFor(quote, {
     },
     quoteAgain: async (c) => {
       const { app } = c;
-      await expect(eventDetail(app).getByRole('button', { name: app.t('CONFIRM AS GIG') })).toBeVisible();
+      await expect(eventDetail(app).getByRole('button', { name: app.t('Confirm gig') })).toBeVisible();
       expect(await eventOptionRows(app), 'no Revert to quote').not.toContain('revert');
       await expect.poll(async () => (await dbEvent(app, EVENT))?.status).toBe('tentative');
       await expect.poll(async () => (await dbQuote(app)).status).toBe('sent');
@@ -113,7 +113,7 @@ export const quoteSteps = stepsFor(quote, {
     tentativeQuote: async (c) => {
       const { app } = c;
       c.data.title = JAZZ;
-      await expect(eventDetail(app).getByRole('button', { name: app.t('CONFIRM AS GIG') })).toBeVisible();
+      await expect(eventDetail(app).getByRole('button', { name: app.t('Confirm gig') })).toBeVisible();
       expect(await eventOptionRows(app), 'no Revert to quote').not.toContain('revert');
       await app.check('tentative gig (quote)');
     },
@@ -192,7 +192,7 @@ export const quoteSteps = stepsFor(quote, {
       await app.settle();
     },
     CONFIRM_AS_GIG: async ({ app }) => {
-      await eventDetail(app).getByRole('button', { name: app.t('CONFIRM AS GIG') }).click();
+      await eventDetail(app).getByRole('button', { name: app.t('Confirm gig') }).click();
     },
     UNDO: async ({ app }) => {
       await btn(app, 'UNDO').click();

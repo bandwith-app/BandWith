@@ -4,6 +4,7 @@
  * "can't make it" on the gig, which shows admins "Find a deputy" as for any gig.
  */
 import React, { useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { AboveButton } from '@/app/components/bw/AboveButton';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { PillButton } from '@/app/components/bw/Form';
@@ -159,13 +160,7 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
               </p>
             )}
             {movedNote}
-            <PillButton loading={busy} disabled={!nights?.length} onClick={() => send([...cant])}>
-              {cant.size === 0
-                ? t("I'm in for all nights")
-                : cant.size === 1
-                  ? t("Save: I can't make 1 night")
-                  : t("Save: I can't make {n} nights", { n: cant.size })}
-            </PillButton>
+            <BottomAction words={cant.size === 0 ? t("I'm in") : t('Save')} about={cant.size === 0 ? t('For all the nights') : cant.size === 1 ? t("I can't make 1 night") : t("I can't make {n} nights", { n: cant.size })} spoken={cant.size === 0 ? t("I'm in for all nights") : cant.size === 1 ? t("Save: I can't make 1 night") : t("Save: I can't make {n} nights", { n: cant.size })} loading={busy} disabled={!nights?.length} onClick={() => send([...cant])} />
           </div>
         </BwSheet>
       )}

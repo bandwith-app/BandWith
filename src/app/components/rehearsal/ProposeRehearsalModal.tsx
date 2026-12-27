@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { Clock, Mail, Send } from '@/app/components/icons';
 import { PillButton, PillField, Selector, Tag, Card, FormError } from '@/app/components/bw';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -186,9 +187,7 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
                 retrying={resending}
               />
             ) : (
-              <PillButton type="submit" form="propose-rehearsal" loading={submitting} icon={<Send className="w-[18px] h-[18px]" />}>
-                {submitting ? t('Submitting…') : t('Submit to admin')}
-              </PillButton>
+              <BottomAction words={t('Send')} about={t('To the band’s admins')} spoken={t('Submit to admin')} type="submit" form="propose-rehearsal" loading={submitting} icon={<Send className="w-[18px] h-[18px]" />} />
             )}
           </div>
         ) : undefined

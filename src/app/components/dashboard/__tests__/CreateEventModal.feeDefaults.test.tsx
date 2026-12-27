@@ -92,7 +92,7 @@ const pricingLoaded = async () => {
 };
 const sentWith = async (onCreate: ReturnType<typeof vi.fn>, button: string) => {
   // From Who and fees, on to Check and create.
-  fireEvent.click(screen.getByText(button));
+  fireEvent.click(screen.getByRole('button', { name: button }));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   return (onCreate.mock.calls[0] as unknown[])[0] as { details: { pay: string }; members: { memberId: string; fee: string }[] };
 };

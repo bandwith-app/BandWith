@@ -270,10 +270,10 @@ export const pollTitle = (app: App) => app.page.getByRole('textbox', { name: app
 /** The place of a new rehearsal or of its poll. */
 export const rehearsalPlace = (app: App) => app.page.getByPlaceholder(app.t('Studio or address')).filter({ visible: true }).first();
 
-/** Create, whatever it says: "Create rehearsal", or "Create and invite" when a gig's subs are asked too. */
+/** Create: "Create rehearsal", said "Create rehearsal: Create and invite" when a gig's subs are asked too. */
 export const createRehearsal = (app: App) =>
   app.page
-    .getByRole('button', { name: new RegExp(`^(${['Create rehearsal', 'Create and invite'].map((w) => escapeRe(app.t(w))).join('|')})$`, 'i') })
+    .getByRole('button', { name: new RegExp(`(^|: )(${['Create rehearsal', 'Create and invite'].map((w) => escapeRe(app.t(w))).join('|')})$`, 'i') })
     .filter({ visible: true })
     .last();
 

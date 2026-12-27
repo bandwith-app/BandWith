@@ -2,6 +2,16 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // 2.0: short main buttons, what they are about in the line above (gigs and rehearsals)
+  "See songs": "Ver as músicas",
+  "To the band’s admins": "Para os admins da banda",
+  "1 sub gets an invite": "1 substituto recebe o convite",
+  "{count} subs get an invite": "{count} substitutos recebem o convite",
+  "For all the nights": "Para todas as noites",
+  "I can't make 1 night": "1 noite não posso",
+  "I can't make {n} nights": "{n} noites não posso",
+  "For the nights added later": "Para as noites adicionadas depois",
+  "From now on it downloads by itself": "A partir de agora, baixa sozinha",
   // Case 145: the client answered while the quote was open.
   "{client} chose {option} while you were editing. The total is now {total}.": "{client} escolheu {option} enquanto você editava. Agora o total é {total}.",
   "{client} accepted the quote while you were editing. The total is now {total}.": "{client} aceitou o orçamento enquanto você editava. Agora o total é {total}.",
@@ -840,7 +850,6 @@ const dict: Dictionary = {
   "REMOVE FROM ARCHIVE": "REMOVER DO ARQUIVO",
   "DELETE": "EXCLUIR",
   "SHARE QUOTE": "COMPARTILHAR",
-  "CONFIRM AS GIG": "CONFIRMAR SHOW",
   "EDIT QUOTE": "EDITAR ORÇAMENTO",
   "Revert to quote?": "Voltar para orçamento?",
   "Back to a quote: the gig leaves the musicians' calendars ({count} in the lineup) until you confirm it again. Their answers are kept.": "Volta a ser orçamento: o show sai do calendário dos músicos ({count} na formação) até você confirmar de novo. As respostas deles são mantidas.",
@@ -1274,7 +1283,6 @@ const dict: Dictionary = {
   "Pick a time": "Escolha um horário",
   "Time": "Horário",
   "Clear": "Limpar",
-  "Set {time}": "Definir {time}",
   "Hours": "Horas",
   "Minutes": "Minutos",
   "personal event": "evento pessoal",

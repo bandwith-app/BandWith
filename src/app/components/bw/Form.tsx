@@ -3,6 +3,7 @@ import React from 'react';
 import { AlertCircle, ArrowLeft, Check, Loader2 } from '@/app/components/icons';
 import { HintField } from '@/app/components/bw/HintField';
 import { cn } from '@/app/components/ui/utils';
+import { useWordFit } from '@/app/components/bw/useWordFit';
 import { useRailBack } from '@/lib/railActions';
 import { t, useT } from '@/lib/i18n';
 
@@ -30,36 +31,51 @@ const VARIANT: Record<PillVariant, string> = {
 
 const SIZE: Record<PillSize, string> = {
   /** The page's one main action (BottomAction): one or two large words, on two lines when they need it. */
-  main: 'min-h-14 py-2 px-5 text-[18px] leading-[1.1] tracking-[-0.01em] whitespace-normal gap-2',
+  main: 'min-h-14 py-2 px-5 text-[18px] leading-[1.1] tracking-[-0.01em] whitespace-normal gap-2 [&_svg]:w-5 [&_svg]:h-5',
   lg: 'h-14 px-5 text-[14px] gap-2',
   md: 'h-11 px-4 text-[14px] gap-2',
   // 36 px to see, 44 px to tap (U1.6): the hit area reaches 4 px above and below, never over the row 8 px away (SM_AREA).
   sm: "h-9 px-3 text-[12px] tracking-[0.02em] gap-2 after:absolute after:inset-x-0 after:content-['']",
 };
 
+/** Smaller sizes for one word that is wider than the button (German on a small phone, large text). */
+const MAIN_STEPS = [16, 14, 12] as const;
+
 /** The hit area starts inside the border: an outlined button needs its 1.5 px more. */
 const SM_AREA = (variant: PillVariant) => (variant === 'outline' ? 'after:-inset-y-[5.5px]' : 'after:-inset-y-1');
 
 export interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: PillVariant;
+  /** A lime button as wide as its page is that page's main one: `lg` is `main` there, large words. */
   size?: PillSize;
   /** Icon before the label (label stays centred). */
   icon?: React.ReactNode;
   /** Icon pushed to the far edge (Figma primary CTA: label left, ↗ right). */
   trailingIcon?: React.ReactNode;
+  /** The whole sentence, for a screen reader, when the button shows less ("Send to Dana Wells" on "Send"). */
+  spoken?: string;
   loading?: boolean;
   /** A Save with nothing changed yet: in its place, faded, said to a screen reader, and a tap does nothing. */
   idle?: boolean;
   fullWidth?: boolean;
 }
 
+/** The name has the words that are seen (WCAG 2.5.3), so saying them to the phone presses it. */
+const nameOf = (seen: React.ReactNode, spoken?: string) =>
+  !spoken || spoken === seen ? undefined : typeof seen !== 'string' || spoken.toLocaleLowerCase().includes(seen.toLocaleLowerCase()) ? spoken : `${seen}: ${spoken}`;
+
 export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
-  ({ variant = 'primary', size = 'lg', icon, trailingIcon, loading, idle = false, fullWidth = true, className, children, disabled, type = 'button', onClick, ...rest }, ref) => (
+  ({ variant = 'primary', size = 'lg', icon, trailingIcon, loading, idle = false, fullWidth = true, spoken, className, children, disabled, type = 'button', onClick, ...rest }, ref) => {
+    const main = size === 'main' || (size === 'lg' && variant === 'primary' && fullWidth);
+    const words = React.useRef<HTMLSpanElement | null>(null);
+    const fitted = useWordFit(words, main ? MAIN_STEPS : undefined);
+    return (
     <button
       ref={ref}
       type={type}
       disabled={disabled || loading}
       aria-disabled={idle || undefined}
+      aria-label={nameOf(children, spoken)}
       // Prevented, so a submit button (and Enter in its form) saves nothing either.
       onClick={idle ? (e) => e.preventDefault() : onClick}
       data-variant={variant}
@@ -70,7 +86,7 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
         // The focus ring in the surface's ink too (black on a dark sheet in light mode, before).
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--bw-pill-ink,var(--fg))]',
         VARIANT[variant],
-        SIZE[size],
+        SIZE[main ? 'main' : size],
         size === 'sm' && SM_AREA(variant),
         trailingIcon ? 'justify-between' : 'justify-center',
         fullWidth && 'w-full',
@@ -78,13 +94,20 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
       )}
       {...rest}
     >
-      <span className="inline-flex items-center gap-2">
+      <span className={cn('inline-flex items-center gap-2', main && 'min-w-0 max-w-full [&>svg]:shrink-0')}>
         {loading ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : icon}
-        {children}
+        {main ? (
+          <span ref={words} className={cn('min-w-0 [overflow-wrap:anywhere]', !trailingIcon && 'text-center')} style={fitted ? { fontSize: fitted } : undefined}>
+            {children}
+          </span>
+        ) : (
+          children
+        )}
       </span>
       {trailingIcon && !loading && <span className="inline-flex shrink-0">{trailingIcon}</span>}
     </button>
-  ),
+    );
+  },
 );
 PillButton.displayName = 'PillButton';
 

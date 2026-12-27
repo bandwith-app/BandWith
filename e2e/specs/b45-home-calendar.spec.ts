@@ -105,8 +105,8 @@ test.describe('E4 home and calendar (admin)', () => {
     const quoteCard = app.page.getByRole('button', { name: new RegExp(SEED.tentativeGig, 'i') }).filter({ visible: true }).first();
     test.skip(!(await quoteCard.isVisible()), 'the Planner shows one day; the quote is on another');
     await openEventHere(app, SEED.tentativeGig);
-    await eventDetail(app).getByRole('button', { name: new RegExp(app.t('CONFIRM AS GIG'), 'i') }).first().click();
-    await expect(eventDetail(app).getByRole('button', { name: new RegExp(app.t('CONFIRM AS GIG'), 'i') })).toHaveCount(0);
+    await eventDetail(app).getByRole('button', { name: new RegExp(app.t('Confirm gig'), 'i') }).first().click();
+    await expect(eventDetail(app).getByRole('button', { name: new RegExp(app.t('Confirm gig'), 'i') })).toHaveCount(0);
     await back(app);
     await shows(app, 'All types');
     await expect(app.page.getByText(app.t('Nothing scheduled'), { exact: false })).toHaveCount(0);

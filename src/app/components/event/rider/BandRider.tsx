@@ -90,8 +90,8 @@ export const UpdateGigsSheet: React.FC<{
             >
               {t('SKIP')}
             </PillButton>
-            <PillButton loading={busy} onClick={update}>
-              {t('UPDATE THIS GIG')}
+            <PillButton spoken={t('UPDATE THIS GIG')} loading={busy} onClick={update}>
+              {t('Update')}
             </PillButton>
           </div>
         )

@@ -67,7 +67,7 @@ it('its to-dos and songs are in the form, and the save says which ones it showed
   fireEvent.click(screen.getByText('Setlist, to-dos & notes'));
   await waitFor(() => expect(screen.getAllByText('Autumn Leaves').length).toBeGreaterThan(0));
   await act(async () => {});
-  fireEvent.click(screen.getByText('Save changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
   await waitFor(() => expect(onCreate).toHaveBeenCalled());
   const sent = onCreate.mock.calls[0][0];
   expect(sent.tasks.map((x: any) => [x.id, x.title])).toEqual([['c1', 'Rent PA']]);

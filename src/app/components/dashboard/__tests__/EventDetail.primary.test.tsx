@@ -85,9 +85,9 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('No songs yet');
     // One way in: the old header Play button is gone on the day.
     expect(screen.getAllByRole('button', { name: /Open Live/ })).toHaveLength(1);
-    // WCAG 2.5.3 (axe label-content-name-mismatch, CI 11-29): the name is
-    // the words on the button, so the second line is a description only.
-    expect(spokenContent(live)).toBe('Open Live');
+    // WCAG 2.5.3 (axe label-content-name-mismatch, CI 11-29): the name has
+    // the word on the button; the line above it is a description only.
+    expect(spokenContent(live)).toBe('Live');
     fireEvent.click(live);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Live: Harbor Lights' })).not.toBeNull());
   });
@@ -131,7 +131,8 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig('2020-11-28')} />);
     await waitFor(() => expect(bar()).not.toBeNull());
     const button = within(bar()!).getByRole('button', { name: 'Mark as sent' });
-    expect(button.textContent).toMatch(/900(\.00)? to 2 musicians/);
+    // 2.0: one or two large words; the amount and to whom, in the line above.
+    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/900(\.00)? to 2 musicians/);
     expect(spokenContent(button)).toBe('Mark as sent');
     fireEvent.click(button);
     await waitFor(() => expect(screen.queryByRole('button', { name: /Mark all as (paid|sent)/ })).not.toBeNull());

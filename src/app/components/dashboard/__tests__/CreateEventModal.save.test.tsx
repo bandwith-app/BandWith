@@ -104,7 +104,7 @@ describe('editing a gig (Phase 3)', () => {
   it('keeps the setting and does not repeat the city in the address', async () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={gig} currentUserId="me" />);
-    fireEvent.click(screen.getByText('Save changes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
     expect(sent.details.address).toBe('Via Mazzini 12');
@@ -115,7 +115,7 @@ describe('editing a gig (Phase 3)', () => {
   it('a setting the form cannot show ("hybrid") is kept as it is', async () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...gig, indoorOutdoor: 'hybrid' }} currentUserId="me" />);
-    fireEvent.click(screen.getByText('Save changes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(((onCreate.mock.calls[0] as unknown[])[0] as any).setting).toBe('hybrid');
   });
@@ -138,7 +138,7 @@ describe('the to-dos of a saved gig in its form', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove Rent PA' }));
     expect(screen.queryByRole('button', { name: 'Who and when: Rent PA' })).toBeNull();
     act(() => said.find((x) => x.action?.label === 'Undo').action.onClick());
-    fireEvent.click(screen.getByText('Save changes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     window.removeEventListener(APP_TOAST_EVENT, hear);
     expect(((onCreate.mock.calls[0] as unknown[])[0] as any).tasks).toMatchObject([{ id: 'pa', title: 'Rent PA', completed: true, was: { title: 'Rent PA', done: true } }]);
@@ -161,7 +161,7 @@ describe('editing the gig setlist (audit review, Claude MINOR 9)', () => {
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...gig, setlistId: 'sl-9' }} currentUserId="me" />);
     await waitFor(() => expect(getSetlist).toHaveBeenCalledWith('sl-9'));
     await act(async () => {});
-    fireEvent.click(screen.getByText('Save changes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
     expect(sent._setlistExpected).toEqual({ id: 'sl-9', songs: [{ id: 'r1', song_id: 'A', set_number: 1, key: null }, { id: 'r2', song_id: 'A', set_number: 2, key: null }] });
@@ -172,7 +172,7 @@ describe('editing the gig setlist (audit review, Claude MINOR 9)', () => {
   it('a gig with no setlist when opened sends "none loaded"', async () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...gig, setlistId: undefined }} currentUserId="me" />);
-    fireEvent.click(screen.getByText('Save changes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(((onCreate.mock.calls[0] as unknown[])[0] as any)._setlistExpected).toEqual({ id: null, songs: [] });
   });
@@ -248,7 +248,7 @@ describe('the admin on the lineup', () => {
     fireEvent.click(screen.getByText('Band & compensation'));
     fireEvent.click(row(/Ada Admin/));
     fireEvent.click(row(/Bo Bass/));
-    fireEvent.click(screen.getByText('Save changes'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
     expect(sent.members).toEqual([]);
@@ -264,7 +264,7 @@ describe('editing when the lineup could not be read (#118)', () => {
     for (const memberUserIds of [[], ['u-2']]) {
       const onCreate = vi.fn(async () => true);
       render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} editingEvent={{ ...gig, memberUserIds, lineupKnown: false }} currentUserId="me" />);
-      fireEvent.click(screen.getByText('Save changes'));
+      fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
       await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
       const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
       expect(sent._loadedMemberIds).toEqual(memberUserIds);

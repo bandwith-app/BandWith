@@ -92,7 +92,7 @@ export const DeclinedDateSheet: React.FC<{
               onOpenEvent ? (
                 <PillButton variant="primary" onClick={() => { onClose(); onOpenEvent(date.eventId); }}>{t('Open', { context: 'verb' })}</PillButton>
               ) : (
-                <PillButton variant="primary" onClick={() => { onClose(); onMessageAdmin(date.eventId); }}>{t('Message the admin')}</PillButton>
+                <PillButton spoken={t('Message the admin')} variant="primary" onClick={() => { onClose(); onMessageAdmin(date.eventId); }}>{t('Message')}</PillButton>
               )
             ) : (
               <PillButton

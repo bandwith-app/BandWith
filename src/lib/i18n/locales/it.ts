@@ -2,6 +2,16 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // 2.0: short main buttons, what they are about in the line above (gigs and rehearsals)
+  "See songs": "Vedi i brani",
+  "To the band’s admins": "Agli admin della band",
+  "1 sub gets an invite": "1 sostituto riceve l’invito",
+  "{count} subs get an invite": "{count} sostituti ricevono l’invito",
+  "For all the nights": "Per tutte le serate",
+  "I can't make 1 night": "1 serata non posso",
+  "I can't make {n} nights": "{n} serate non posso",
+  "For the nights added later": "Per le serate aggiunte dopo",
+  "From now on it downloads by itself": "D’ora in poi si scarica da sola",
   // Case 145: the client answered while the quote was open.
   "{client} chose {option} while you were editing. The total is now {total}.": "{client} ha scelto {option} mentre lo modificavi. Ora il totale è {total}.",
   "{client} accepted the quote while you were editing. The total is now {total}.": "{client} ha accettato il preventivo mentre lo modificavi. Ora il totale è {total}.",
@@ -840,7 +850,6 @@ const dict: Dictionary = {
   "REMOVE FROM ARCHIVE": "RIMUOVI DALL’ARCHIVIO",
   "DELETE": "ELIMINA",
   "SHARE QUOTE": "CONDIVIDI",
-  "CONFIRM AS GIG": "CONFERMA GIG",
   "EDIT QUOTE": "MODIFICA PREVENTIVO",
   "Revert to quote?": "Tornare a preventivo?",
   "Back to a quote: the gig leaves the musicians' calendars ({count} in the lineup) until you confirm it again. Their answers are kept.": "Torna a preventivo: il gig sparisce dai calendari dei musicisti ({count} in formazione) finché non lo confermi di nuovo. Le loro risposte restano.",
@@ -1274,7 +1283,6 @@ const dict: Dictionary = {
   "Pick a time": "Scegli un orario",
   "Time": "Orario",
   "Clear": "Cancella",
-  "Set {time}": "Imposta {time}",
   "Hours": "Ore",
   "Minutes": "Minuti",
   "personal event": "evento personale",
