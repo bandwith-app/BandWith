@@ -20,6 +20,7 @@ import { newUuid } from '@/lib/uuid';
 import { t } from '@/lib/i18n';
 import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
 import { bandCurrencyIfActive } from '@/lib/currency';
+import { tellPriceSaved } from '@/lib/paidAmount';
 import type { CustomService } from './pricing';
 import { onBandPricingSaved } from './pricingEvents';
 import { LINEUP_BY_HAND, clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markQuoteHoldFailed, quotesOwingLineup } from '@/lib/quoteHoldFailed';
@@ -1120,6 +1121,7 @@ export const syncQuoteHoldEvent = async (
     // Round 4: confirmed by someone else since it was found: the gig is
     // theirs now; nothing more is changed or deleted.
     if (!Array.isArray(updated) || updated.length === 0) return { data: null, error: null, confirmed: true };
+    tellPriceSaved(eventId);
 
     if (Array.isArray(musicians)) {
       const { data: { user } } = await getSafeUser();

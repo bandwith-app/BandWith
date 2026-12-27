@@ -46,6 +46,7 @@ import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
 import { editedFieldsOf, editOnTop, putEditBack, same, typedByPart, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
 import { askWhenOpen } from '@/lib/askAboutChange';
+import { canAskClient, type AskClient } from '@/lib/services/acceptedVersion';
 import { dbQuoteToAppQuote, getQuote } from '@/lib/services/quotes';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -2593,7 +2594,7 @@ const QuoteWizardForm: React.FC<
    * quote, says what changed, and shows what had been typed here.
    */
   // Accepted or declined since this editor opened: the person chooses before anything is saved.
-  const [answeredSince, setAnsweredSince] = useState<{ now: Partial<Quote>; as: 'ACCEPTED' | 'DECLINED'; choose: (goOn: boolean) => void } | null>(null);
+  const [answeredSince, setAnsweredSince] = useState<{ now: Partial<Quote>; as: 'ACCEPTED' | 'DECLINED'; ask: AskClient | null; choose: (goOn: boolean) => void } | null>(null);
   const answerSince = (goOn: boolean) => {
     setAnsweredSince(null);
     answeredSince?.choose(goOn);
@@ -2604,6 +2605,9 @@ const QuoteWizardForm: React.FC<
   const saveOnTop = async (typed: Partial<Quote>, opts: NonNullable<Parameters<typeof onCreate>[1]>): Promise<void | boolean> => {
     let triedOn: string | undefined;
     let asks = false;
+    // The answer they chose to save over: remembered for the next save only once this one has held.
+    let seen = keptOverRef.current;
+    let overYes = false;
     for (let tries = 0; savedQuote?.id && editCopyRef.current && tries < 3; tries++) {
       const now = await quoteSavedNow(String(savedQuote.id));
       if (!now) break;
@@ -2613,13 +2617,18 @@ const QuoteWizardForm: React.FC<
         setGone(true);
         return false;
       }
-      const { quote, parts, answered } = editOnTop(now, typed, savedQuote, editCopyRef.current, keptOverRef.current);
+      const { quote, parts, answered } = editOnTop(now, typed, savedQuote, editCopyRef.current, seen);
       if (answered) {
-        if (!(await new Promise<boolean>((choose) => setAnsweredSince({ now, as: answered, choose })))) return false;
-        asks = answered === 'ACCEPTED';
-        if (!parts) keptOverRef.current = now;
+        // Offered only when there is something to ask and a page to ask it on.
+        const ask = answered === 'ACCEPTED' ? await canAskClient(quote).catch(() => undefined) : null;
+        if (ask === undefined) break;
+        if (!(await new Promise<boolean>((choose) => setAnsweredSince({ now, as: answered, ask, choose })))) return false;
+        asks = ask === 'ask';
+        overYes = !!ask;
+        seen = now;
         // Declined: they go on editing, and the next save is theirs to make.
-        if (!parts && !asks) {
+        if (!parts && !ask) {
+          keptOverRef.current = now;
           setKeptOverAnswer('declined');
           clientWatch.dismiss();
           return false;
@@ -2632,8 +2641,9 @@ const QuoteWizardForm: React.FC<
         return false;
       }
       triedOn = now.updatedAt;
-      const r = await onCreate(quote, { ...opts, base: now, ...(asks ? { ask: true, share: false, send: false } : {}) });
+      const r = await onCreate(quote, { ...opts, base: now, ...(asks ? { ask: true } : {}), ...(overYes ? { share: false, send: false } : {}) });
       if (r === 'moved') continue;
+      if (r !== false) keptOverRef.current = seen;
       if (asks && r !== false) askWhenOpen(String(savedQuote.id));
       return r;
     }
@@ -4712,7 +4722,7 @@ const QuoteWizardForm: React.FC<
             className={TWO_LINES}
             onClick={() => answerSince(true)}
           >
-            {answeredSince?.as === 'DECLINED' ? t('Keep editing') : t('Ask the client about the change')}
+            {answeredSince?.as === 'DECLINED' ? t('Keep editing') : answeredSince?.ask === 'ask' ? t('Ask the client about the change') : t('Save anyway')}
           </PillButton>
         </div>
       }
@@ -4720,6 +4730,15 @@ const QuoteWizardForm: React.FC<
       <div className="flex flex-col gap-2 bw-body-md">
         {answeredSince?.as === 'ACCEPTED' && (
           <p>{t('Total accepted: {total}', { total: formatQuoteMoney(Number(answeredSince.now.total) || 0, symbolOf(String(answeredSince.now.currency || quoteCurrency)), intlLocale()) })}</p>
+        )}
+        {answeredSince?.ask && answeredSince.ask !== 'ask' && (
+          <p data-testid="quote-nothing-to-ask">
+            {answeredSince.ask === 'same'
+              ? t('You didn’t change anything the client accepted, so there’s nothing to ask them.')
+              : answeredSince.ask === 'linkOff'
+                ? t('The client’s link is turned off, so you can’t ask them there. If the change matters to them, tell them yourself.')
+                : t('The client didn’t accept on their page, so you can’t ask them there. If the change matters to them, tell them yourself.')}
+          </p>
         )}
         <p className="text-muted-foreground">
           {answeredSince?.as === 'DECLINED'

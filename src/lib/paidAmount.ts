@@ -92,6 +92,13 @@ export function paidGap(g: PaidGig): PaidGap | null {
   return { paid: has / 100, price: price / 100, owed: Math.max(0, price - has) / 100, unsettled: has > price && g.keptAmount == null };
 }
 
+/**
+ * The price just went under an answer that had closed the matter ("the client paid $500" of a deposit of $800, the
+ * price $500): it is a new question. An answer that is all there is on record needs no other.
+ */
+export const answerOutrun = (g: PaidGig): boolean =>
+  !g.cancelled && g.keptAmount != null && cents(g.keptAmount) > cents(g.fee) && cents(g.keptAmount) < Math.max(paidCents(g) ?? 0, cents(g.deposit));
+
 /** The gig's columns once what was still to collect has come in: it counts on today, what came before stays on its day. */
 export function restPaid(g: PaidGig): { paid_amount: number; paid_later_amount: number | null; kept_amount: null } {
   const { rest } = moneyByMoment(g, 0);
