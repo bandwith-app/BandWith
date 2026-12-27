@@ -9,9 +9,9 @@
  */
 import { carryLineTiming, retapLineNumbers } from '@/lib/lineTimingCarry';
 import { asLineTiming, lyricsHash, validLineTiming, type LineTiming } from '@/lib/lineTiming';
-import { LINE_TIMES_PREFIX } from '@/lib/deviceAccount';
+import { deviceAccount, LINE_TIMES_PREFIX } from '@/lib/deviceAccount';
+import { t } from '@/lib/i18n';
 import { lrcTimesFor, SONG_SAVED } from '@/lib/songEdit';
-import type { SongChart } from '@/lib/ireal';
 import { supabase } from '@/lib/supabase';
 
 export interface KeptLineTimes {
@@ -51,19 +51,24 @@ const same = (a: KeptLineTimes, b: KeptLineTimes) => a.songId === b.songId && st
 export const keepLineTimes = (userId: string, k: KeptLineTimes): boolean => write(userId, [...read(userId).filter((x) => !same(x, k)), k]);
 export const forgetLineTimes = (userId: string, k: KeptLineTimes): boolean => write(userId, read(userId).filter((x) => !same(x, k)));
 
+/** The song's fields an answer writes: the words, and what the beats are counted with. */
+type Accepted = Record<string, unknown>;
+const CLOCK = ['chord_chart', 'bpm', 'time_signature'];
+
 /** What the times will be once `to` is on the song; null: nothing to move. Throws when it can't be read. */
-export async function lineTimesBefore(songId: string, title: string, to: { lyrics?: string | null; chord_chart?: SongChart | null }): Promise<KeptLineTimes | null> {
-  if (!('lyrics' in to) && !('chord_chart' in to)) return null;
+export async function lineTimesBefore(songId: string, title: string, to: Accepted): Promise<KeptLineTimes | null> {
+  if (!('lyrics' in to) && !CLOCK.some((f) => f in to)) return null;
   const { data, error } = await supabase.from('songs').select('lyrics, line_timing').eq('id', songId).maybeSingle();
   if (error) throw error;
   const row = data as { lyrics?: string | null; line_timing?: unknown } | null;
   if (!row || !validLineTiming(row.line_timing, row.lyrics)) return null;
-  const words = 'lyrics' in to ? to.lyrics : row.lyrics;
+  const words = ('lyrics' in to ? to.lyrics : row.lyrics) as string | null | undefined;
   const carried = carryLineTiming(row.lyrics, words, row.line_timing)?.timing;
   // Not one line of the old words left: nothing to carry.
   if (!carried) return null;
-  // The lines of a .lrc file keep their moment under a chart with other bars.
-  const placed = 'chord_chart' in to ? await lrcTimesFor(songId, { chord_chart: to.chord_chart ?? null } as Parameters<typeof lrcTimesFor>[1], carried) : null;
+  // The lines of a .lrc file keep their moment under a chart with other bars, or a new tempo.
+  const clock = Object.fromEntries(CLOCK.filter((f) => f in to).map((f) => [f, to[f] ?? null]));
+  const placed = Object.keys(clock).length ? await lrcTimesFor(songId, clock as Parameters<typeof lrcTimesFor>[1], carried) : null;
   // The same words with other chords: their times are still theirs.
   if (!placed && validLineTiming(row.line_timing, words)) return null;
   return { songId, title, lyrics: row.lyrics ?? null, timing: row.line_timing, next: placed ?? carried };
@@ -90,8 +95,8 @@ export async function writeLineTimes(k: KeptLineTimes): Promise<number[]> {
   }
 }
 
-/** After the answer. Never silent: what it returns is said. */
-export async function lineTimesAfter(userId: string | null | undefined, k: KeptLineTimes, kept: boolean): Promise<LineTimesAfter> {
+/** After the answer. Never silent: what it returns is said (lineTimesNotSaved). */
+async function lineTimesAfter(userId: string | null | undefined, k: KeptLineTimes, kept: boolean): Promise<LineTimesAfter> {
   for (let tries = 0; tries < 2; tries++) {
     try {
       const lines = await writeLineTimes(k);
@@ -103,6 +108,30 @@ export async function lineTimesAfter(userId: string | null | undefined, k: KeptL
   }
   return { state: kept ? 'waiting' : 'lost' };
 }
+
+/**
+ * An answer that writes `to` on the song, its line times with it. They are
+ * read before: when they can't be, it throws and nothing is accepted.
+ * `written`: false when the answer was not taken (nothing to do after it),
+ * null when nobody knows (its reply was lost): then they wait here.
+ */
+export async function withLineTimes<T>(song: { id: string; title: string }, to: Accepted, answer: () => PromiseLike<T>, written: (r: T) => boolean | null): Promise<{ res: T; times: LineTimesAfter }> {
+  const me = deviceAccount();
+  const lines = await lineTimesBefore(song.id, song.title, to);
+  const kept = !!lines && !!me && keepLineTimes(me, lines);
+  const res = await answer();
+  const done = lines ? written(res) : false;
+  if (lines && me && done === false) forgetLineTimes(me, lines);
+  return { res, times: lines && done ? await lineTimesAfter(me, lines, kept) : null };
+}
+
+/** What to tell who accepted, when the times aren't on the song. */
+export const lineTimesNotSaved = (times: LineTimesAfter | undefined): { text: string; type: 'info' | 'error' } | null =>
+  times?.state === 'waiting'
+    ? { text: t('Accepted. The line times aren’t saved yet: they’re kept on this device and go by themselves.'), type: 'info' }
+    : times?.state === 'lost'
+      ? { text: t('Accepted, but the line times couldn’t be saved. Tap them again in Tempo & track.'), type: 'error' }
+      : null;
 
 let sending = false;
 /** The ones kept here, now that there may be signal. `done`: written, or no longer needed. */

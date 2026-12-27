@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Words accepted onto a song whose lines are timed: the times follow them. Made-up song (New York).
 type Row = Record<string, unknown>;
-const srv = vi.hoisted(() => ({ song: {} as Record<string, unknown>, down: false, noRight: false, readFails: false, onReview: () => {}, reviewed: 0, writes: 0 }));
+const srv = vi.hoisted(() => ({ song: {} as Record<string, unknown>, down: false, noRight: false, readFails: false, onReview: () => {}, reviewed: 0, writes: 0, conflict: false }));
 vi.mock('../../supabase', () => {
   const from = () => {
     const is: [string, unknown][] = [];
@@ -24,8 +24,10 @@ vi.mock('../../supabase', () => {
     };
     return q;
   };
-  const rpc = async (_: string, a: { p_applied: Row | null }) => {
+  const rpc = async (_: string, a: { p_applied?: Row | null; p_decision?: string }) => {
     srv.reviewed++;
+    if (a.p_decision === 'reject') return { data: { status: 'rejected' }, error: null };
+    if (srv.conflict) return { data: { conflict: true, current: { lyrics: OLD } }, error: null };
     Object.assign(srv.song, a.p_applied ?? { lyrics: NEW }, { updated_at: 'reviewed' });
     srv.onReview();
     return { data: { status: 'accepted' }, error: null };
@@ -34,6 +36,7 @@ vi.mock('../../supabase', () => {
 });
 
 import { reviewSongSuggestion } from '../songSuggestions';
+import { reviewSongVersion } from '../mySongs';
 import { sendKeptLineTimes } from '../suggestedLineTimes';
 import { setDeviceAccount } from '@/lib/deviceAccount';
 import { timingFromBars, validLineTiming } from '@/lib/lineTiming';
@@ -47,7 +50,7 @@ const kept = () => JSON.parse(localStorage.getItem('bw-line-times:me') ?? '[]') 
 beforeEach(() => {
   localStorage.clear();
   setDeviceAccount('me');
-  Object.assign(srv, { down: false, noRight: false, readFails: false, onReview: () => {}, reviewed: 0, writes: 0 });
+  Object.assign(srv, { down: false, noRight: false, readFails: false, onReview: () => {}, reviewed: 0, writes: 0, conflict: false });
   srv.song = { id: 'song', lyrics: OLD, line_timing: timingFromBars(OLD, [2, 2, 4], 4), updated_at: 't0' };
 });
 afterEach(() => localStorage.clear());
@@ -118,5 +121,23 @@ describe('words accepted onto timed lines', () => {
     srv.song.line_timing = null;
     expect((await accept()).times).toBeUndefined();
     expect(srv.writes).toBe(0);
+  });
+
+  it('the words of a member’s own version: the same', async () => {
+    const take = () => reviewSongVersion('v', 'accept', { parts: ['words'], song: { id: 'song', title: 'Hudson Line Home', to: { lyrics: NEW } } });
+    expect((await take()).error).toBeNull();
+    expect(validLineTiming(srv.song.line_timing, NEW)).toMatchObject({ at: [0, 8, 16] });
+    srv.readFails = true;
+    expect((await take()).error).toBeTruthy();
+    expect(srv.reviewed).toBe(1);
+  });
+
+  it('a version refused, or met by a newer song: nothing is kept', async () => {
+    const song = { id: 'song', title: 'Hudson Line Home', to: { lyrics: NEW } };
+    await reviewSongVersion('v', 'reject', { song });
+    srv.conflict = true;
+    expect((await reviewSongVersion('v', 'accept', { parts: ['words'], song })).data).toMatchObject({ conflict: true });
+    expect(srv.writes).toBe(0);
+    expect(kept()).toEqual([]);
   });
 });

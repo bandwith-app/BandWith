@@ -1,7 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ review: vi.fn(async (..._a: unknown[]) => ({ data: { status: 'accepted' }, error: null })) }));
+const m = vi.hoisted(() => ({ review: vi.fn(async (..._a: unknown[]) => ({ data: { status: 'accepted' }, error: null })), toast: vi.fn() }));
+vi.mock('@/lib/appToast', () => ({ showAppToast: m.toast }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/services/mySongs', () => ({ reviewSongVersion: m.review }));
 globalThis.ResizeObserver = class {
@@ -68,6 +69,18 @@ describe('a version with other words', () => {
   const words = 'One\nPaper {bv}(ooh){/bv} boats\n{v2}Hey{/v2}';
   const showWords = (lyrics: string) =>
     render(<VersionReview s={version({ lyrics }, { lyrics: words })} song={{ ...song, lyrics: words }} onBack={vi.fn()} onDone={vi.fn()} />);
+  it('accepted: the answer knows the band’s song and what is written on it, only the parts taken', async () => {
+    render(<VersionReview s={version({ lyrics: 'One\nPaper ships', key: 'A' }, { lyrics: words, key: 'G' })} song={{ ...song, lyrics: words }} onBack={vi.fn()} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Take it: Key' }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept 1 change' })));
+    expect(m.review).toHaveBeenCalledWith('v1', 'accept', expect.objectContaining({ song: { id: 's1', title: 'Harbor Lights', to: { lyrics: 'One\nPaper ships' } } }));
+  });
+  it('the line times couldn’t go: said', async () => {
+    m.review.mockResolvedValueOnce({ data: { status: 'accepted' }, error: null, times: { state: 'lost' } } as never);
+    showWords('One\nPaper {bv}(ooh){/bv} ships\n{v2}Hey{/v2}');
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept 1 change' })));
+    expect(m.toast).toHaveBeenLastCalledWith(expect.stringContaining('the line times couldn’t be saved'), 'error');
+  });
   it('says on how many lines who sings what is lost', () => {
     showWords('One\nPaper (ooh) ships\nHey');
     expect(screen.getByText('Who sings what changes on 1 line. Mark it again after you accept.')).toBeTruthy();

@@ -11,6 +11,8 @@ import { showAppToast } from '@/lib/appToast';
 import { userMessage } from '@/lib/userError';
 import { type SongSuggestion } from '@/lib/songSuggestions';
 import { reviewSongVersion } from '@/lib/services/mySongs';
+import { lineTimesNotSaved } from '@/lib/services/suggestedLineTimes';
+import { retapLabel } from '@/lib/lineTimingCarry';
 import { PART_FIELDS, SONG_PARTS, samePart, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { SongDiff } from './SongDiff';
 import { ChartPair, canDraw } from './ChartPair';
@@ -51,7 +53,9 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
     if (busy) return;
     setBusy(decision);
     setError(null);
-    const { data, error: e } = await reviewSongVersion(s.id, decision, { parts: taken, reason, seen: now });
+    const sent = s.proposed as Record<string, unknown>;
+    const to = Object.fromEntries(taken.flatMap((p) => PART_FIELDS[p]).filter((f) => f in sent).map((f) => [f, sent[f]])) as SongFields;
+    const { data, error: e, times } = await reviewSongVersion(s.id, decision, { parts: taken, reason, seen: now, ...(s.song_id ? { song: { id: s.song_id, title: s.song_title, to } } : {}) });
     setBusy(null);
     if (e || !data) return setError(userMessage(e, t('Could not save the review.')));
     if (data.conflict) {
@@ -60,7 +64,10 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
       setTake({});
       return setError(t('The song changed while you were looking. Check it again.'));
     }
-    showAppToast(decision === 'accept' ? t('The band now has {name}’s version.', { name }) : t('{name} will see your answer.', { name }), 'success');
+    const unsaved = lineTimesNotSaved(times);
+    const again = times?.state === 'saved' && times.lines.length ? ` ${retapLabel(times.lines, t)}` : '';
+    if (unsaved) showAppToast(unsaved.text, unsaved.type);
+    else showAppToast(decision === 'accept' ? t('The band now has {name}’s version.', { name }) + again : t('{name} will see your answer.', { name }), 'success');
     onDone();
   };
 

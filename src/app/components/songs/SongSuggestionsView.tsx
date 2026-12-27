@@ -28,7 +28,7 @@ import { newsBefore } from '@/lib/tellBand';
 import type { SongField } from '@/lib/setlistChanges';
 import { userMessage } from '@/lib/userError';
 import { retapLabel } from '@/lib/lineTimingCarry';
-import { sendKeptLineTimes } from '@/lib/services/suggestedLineTimes';
+import { lineTimesNotSaved, sendKeptLineTimes } from '@/lib/services/suggestedLineTimes';
 import { useAskBeforeUnload, useUnsavedGuard } from '@/lib/unsavedGuard';
 import { openLyrics } from '@/lib/lyrics';
 import { playTrack } from '@/lib/audioPlayer';
@@ -781,8 +781,8 @@ export const SuggestionDetail: React.FC<{
     setEditing(false);
     setAnswered(true);
     // Said where it takes you back to, as for a member's version of a song.
-    if (times?.state === 'waiting') showAppToast(t('Accepted. The line times aren’t saved yet: they’re kept on this device and go by themselves.'), 'info');
-    else if (times?.state === 'lost') showAppToast(t('Accepted, but the line times couldn’t be saved. Tap them again in Tempo & track.'), 'error');
+    const unsaved = lineTimesNotSaved(times);
+    if (unsaved) showAppToast(unsaved.text, unsaved.type);
     else {
       const again = times?.state === 'saved' && times.lines.length ? ` ${retapLabel(times.lines, t)}` : '';
       showAppToast(kind !== 'reject' ? t('Accepted. The whole band has it now.') + again : s.author ? t('{name} will see your answer.', { name: author }) : t('Not accepted'), 'success');

@@ -1,4 +1,4 @@
-import { deviceAccount, onDeviceAccountLeaves } from '@/lib/deviceAccount';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 import { isNoAnswer, isOfflineError } from '../offline/networkErrors';
 import { queueLiveOp } from '../liveOutbox';
@@ -7,7 +7,7 @@ import { newLocalId, sessionUserId } from '../sessionUser';
 import { supabase } from '../supabase';
 import { UserError } from '../userError';
 import { t } from '@/lib/i18n';
-import { forgetLineTimes, keepLineTimes, lineTimesAfter, lineTimesBefore, type KeptLineTimes, type LineTimesAfter } from './suggestedLineTimes';
+import { withLineTimes, type LineTimesAfter } from './suggestedLineTimes';
 import { adoptSuggestionFiles, removeSongFiles } from './songFiles';
 import type { SongChart } from '../ireal';
 import type { SongSuggestion, SuggestionKind, SuggestionStatus } from '../songSuggestions';
@@ -174,15 +174,7 @@ export async function reviewSongSuggestion(
   decision: 'accept' | 'reject',
   opts: ReviewOptions & { edited?: boolean; song?: { audio_url?: string | null; chart_url?: string | null } | null; seen?: SongTexts } = {},
 ): Promise<{ status: SuggestionStatus | null; error: Error | null; conflict?: SongTexts; times?: LineTimesAfter }> {
-  // The song's lines are timed: their times follow the words. Not read, nothing is accepted.
-  let lines: KeptLineTimes | null = null;
-  let kept = false;
-  const me = deviceAccount();
   try {
-    if (decision === 'accept' && (suggestion.kind === 'lyrics' || suggestion.kind === 'chords') && suggestion.song_id) {
-      lines = await lineTimesBefore(suggestion.song_id, suggestion.song_title ?? '', opts.applied ?? suggestion.proposed ?? {});
-      kept = !!lines && !!me && keepLineTimes(me, lines);
-    }
     // A suggested song whose recording doesn't fit in the band's storage
     // stays pending: its move would fail (Codex review of #295, 28cb3199).
     const files = [opts.song?.audio_url, opts.song?.chart_url];
@@ -190,7 +182,7 @@ export async function reviewSongSuggestion(
       const bandId = files.find(isSuggestionFile)!.slice('sb://song-files/'.length).split('/')[0];
       if (!(await songFilesFit(bandId, files))) return { status: null, error: storageFullError(bandId) };
     }
-    const { data, error } = await supabase.rpc(opts.seen ? 'bw_review_song_suggestion_seen' : 'bw_review_song_suggestion', {
+    const send = async () => supabase.rpc(opts.seen ? 'bw_review_song_suggestion_seen' : 'bw_review_song_suggestion', {
       p_id: suggestion.id,
       p_decision: decision,
       p_reason: opts.reason?.trim() || null,
@@ -199,13 +191,15 @@ export async function reviewSongSuggestion(
       p_edited: !!(opts.edited || Object.keys(opts.applied ?? {}).length),
       ...(opts.seen ? { p_seen: opts.seen } : {}),
     });
+    // The song's lines are timed: their times follow the words. Not read, nothing is accepted.
+    const songId = decision === 'accept' && (suggestion.kind === 'lyrics' || suggestion.kind === 'chords') && suggestion.song_id;
+    const { res: sent, times } = songId
+      ? await withLineTimes({ id: songId, title: suggestion.song_title ?? '' }, opts.applied ?? suggestion.proposed ?? {}, send, (r) => (r.error ? null : !(r.data as { conflict?: boolean } | null)?.conflict))
+      : { res: await send(), times: null };
+    const { data, error } = sent;
     if (error) throw error;
     const res = (data || {}) as { status?: SuggestionStatus; song_id?: string; files?: string[]; conflict?: boolean; current?: SongTexts };
-    if (res.conflict) {
-      if (lines && kept) forgetLineTimes(me!, lines);
-      return { status: null, error: null, conflict: res.current ?? {} };
-    }
-    const times = lines ? await lineTimesAfter(me, lines, kept) : null;
+    if (res.conflict) return { status: null, error: null, conflict: res.current ?? {} };
     // A rejected suggested song is gone: so are its files.
     if (res.files?.length) await removeSongFiles(res.files);
     // An accepted one keeps them, moved into the band's folders. The review is
