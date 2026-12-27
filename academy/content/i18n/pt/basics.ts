@@ -522,7 +522,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Seção", "Admin", "Membro"],
           rows: [
-            ["**Sua vez**", "O que espera por você: suas respostas a shows e ensaios, os possíveis shows, os pagamentos pendentes depois de um show, as enquetes e propostas de ensaio, os músicos que não responderam, os orçamentos que esperam por você ou por um lembrete, as tarefas para você e as músicas para praticar", "Suas respostas a shows e ensaios, os possíveis shows, o que você tem a receber, as enquetes de ensaio para votar, as tarefas para você e as músicas para praticar"],
+            ["**Sua vez**", "O que espera por você: suas respostas a shows e ensaios, os possíveis shows, os pagamentos a fazer depois de um show, as enquetes e propostas de ensaio, os músicos que não responderam, os orçamentos que esperam por você ou por um lembrete, as tarefas para você e as músicas para praticar", "Suas respostas a shows e ensaios, os possíveis shows, o que você tem a receber, as enquetes de ensaio para votar, as tarefas para você e as músicas para praticar"],
             ["**A seguir**", "O próximo show ou ensaio: data, horários, local, montagem e passagem de som. Em um show, também quem confirmou e como está a preparação do show", "O próximo show ou ensaio: data, horários, local, montagem e passagem de som, com o seu próprio cachê"],
             ["**Em breve**", "Até 3 eventos depois desse; os shows mostram o cachê da banda", "Até 3 eventos depois desse; os shows mostram o seu próprio cachê"],
             ["**Rascunhos**", "Seus shows, ensaios e orçamentos inacabados ([[drafts]])", "Não aparece"],
@@ -539,7 +539,7 @@ const basics: AreaText = {
             ["**Data confirmada**", "Os membros fora da formação dele, quando o show de um orçamento é confirmado: a banda, o dia, o horário e o local", "**Entendi** tira a linha, em todos os seus dispositivos"],
             ["**Você topa?**", "Quem está na formação e ainda não respondeu", "**Responder** abre o show ou o ensaio"],
             ["**Possível show**", "Os músicos a quem pediram para deixar uma data livre e que não responderam", "**Responder** abre o cartão com **Estou livre** e **Não posso**"],
-            ["**Pagamentos pendentes**", "Os admins, quando o cliente pagou tudo", "**Marcar como enviado** abre o cachê e os pagamentos do show"],
+            ["**Pagamentos a fazer**", "Os admins, quando o cliente pagou tudo", "**Marcar como enviado** abre o cachê e os pagamentos do show"],
             ["**Ainda a receber**", "Os admins, quando um cliente não pagou um show já tocado. Os dias de atraso só contam depois de um vencimento que você enviou", "**Pedir o saldo** ou **Lembrar** ([[money-overview]])"],
             ["**1 pagamento ainda não recebido**", "Admins, quando um músico ainda não confirmou um pagamento", "**Abrir** abre o cachê e os pagamentos do show"],
             ["**Você tem {amount} a receber**", "Membros", "**Abrir** mostra o seu próprio pagamento"],

@@ -119,7 +119,7 @@ describe('findTempo: tempo changes', () => {
     near(f.bpm, bpm, 0.2);
   });
 
-  it('a few beats of their own at the end are no tempo; a last chorus is, and so is a first verse', () => {
+  it('a loose beat or three at the end are no tempo; a last chorus is, and so is a first verse', () => {
     const beats = [500];
     const play = (n: number, gap: number) => {
       for (let i = 0; i < n; i++) beats.push(beats[beats.length - 1] + gap);
@@ -133,6 +133,74 @@ describe('findTempo: tempo changes', () => {
     play(24, 560);
     expect(tempoLines(segmentsOf(beats)).map((l) => l.bpm)).toEqual([120, 107]);
     expect(tempoLines(segmentsOf(beats.map((ms) => beats[beats.length - 1] - ms).reverse())).map((l) => l.bpm)).toEqual([107, 120]);
+  });
+
+  describe('a short ending', () => {
+    /** 200 beats at one tempo, then these gaps (ms). */
+    const song = (bpm: number, gaps: number[]) => {
+      const beats = Array.from({ length: 201 }, (_, i) => 500 + (i * 60_000) / bpm);
+      for (const gap of gaps) beats.push(beats[beats.length - 1] + gap);
+      return beats;
+    };
+    const steady = (n: number, bpm: number) => Array<number>(n).fill(60_000 / bpm);
+    /** Slower at each beat, down to `to`. */
+    const ritardando = (n: number, from: number, to: number) => Array.from({ length: n }, (_, i) => 60_000 / (from + ((to - from) * (i + 1)) / n));
+    const tempos = (beats: number[]) => segmentsOf(beats).map((s) => Math.round(s.bpm));
+    /** How far the click of the map is from the furthest beat played at the end (ms). */
+    const off = (beats: number[]) => Math.max(...beats.map((ms, i) => Math.abs(msForBeats(segmentsOf(beats), beats[0], i) - ms)));
+
+    it.each([4, 8, 11])('%d beats at a tempo of their own are one, from the beat they start on', (n) => {
+      const beats = song(120, steady(n, 80));
+      expect(tempos(beats)).toEqual([120, 80]);
+      expect(segmentsOf(beats)[1].at).toBeCloseTo(beats[200], 0);
+      expect(off(beats)).toBeLessThan(10);
+      expect(tempoLines(segmentsOf(beats)).map((l) => l.bpm)).toEqual([120, 80]);
+      // Played by hands, and faster too.
+      const hands = song(120, steady(n, 132).map((gap, i) => gap + [9, -12, 6, -4][i % 4]));
+      expect(tempos(hands)[0]).toBe(120);
+      near(tempos(hands).pop()!, 132, 2);
+      expect(off(hands)).toBeLessThan(30);
+    });
+
+    it('a dozen, heard as three beats on the way and eleven after them, are one too', () => {
+      const beats = song(120, steady(12, 100));
+      expect(tempos(beats)).toEqual([120, 100]);
+      expect(off(beats)).toBeLessThan(10);
+    });
+
+    it('fewer than 4 never are', () => {
+      expect(tempos(song(120, steady(3, 80)))).toEqual([120]);
+    });
+
+    it.each([
+      [112, 60, 8],
+      [120, 90, 8],
+      [72, 50, 6],
+      [120, 60, 16],
+    ])('a ritardando from %d to %d over %d beats: slower and slower, and the click stays with the band', (from, to, n) => {
+      const beats = song(from, ritardando(n, from, to));
+      const got = tempos(beats);
+      expect(got[0]).toBe(from);
+      expect(got.length).toBeGreaterThan(2);
+      expect([...got].sort((a, b) => b - a)).toEqual(got);
+      near(got[got.length - 1], to, 5);
+      expect(off(beats)).toBeLessThan(60);
+      const shown = tempoLines(segmentsOf(beats)).map((l) => l.bpm);
+      expect(shown.length).toBeLessThanOrEqual(n > 8 ? 5 : 3);
+      expect(shown[shown.length - 1]).toBeLessThan(from * 0.9);
+    });
+
+    it('beats that only wobble, or are hardly apart, leave the tempo as it was', () => {
+      // Over a held chord there is little to hear: gaps as the finder gives them there.
+      for (const gaps of [
+        [498, 506, 523, 540, 613, 520, 544, 537, 495, 524, 518],
+        [467, 475, 455, 460, 465, 500, 509, 489],
+        [500, 500, 500, 430],
+        [500, 500, 500, 500, 620],
+        steady(9, 116),
+      ])
+        expect(tempos(song(120, gaps)), gaps.join()).toEqual([120]);
+    });
   });
 
   it('a medley: each song’s tempo from where it starts, and the song is called by the first', () => {

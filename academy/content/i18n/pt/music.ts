@@ -2134,7 +2134,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Se o cabo se soltar, o som pode parar ou passar para o alto-falante do aparelho. O app mostra um aviso na hora: ligue o cabo de novo. Depois de uma chamada ou de um cabo solto, a música continua para a banda: se a faixa não voltar sozinha, toque em **Voltar ao tempo** e ela toca de onde a banda está.",
+          text: "Se o cabo se soltar, o som pode parar ou passar para o alto-falante do aparelho. O app mostra um aviso na hora: ligue o cabo de novo. Depois de uma chamada, de um cabo solto ou de um sinal fraco, a música continua para a banda: se a faixa não voltar sozinha, toque em **Voltar ao tempo** e ela toca de onde a banda está.",
         },
         {
           type: "devices",

@@ -50,6 +50,18 @@ export const readAcceptedVersion = async (quoteId: string): Promise<ClientVersio
 export const acceptedDifferences = async (quote: Partial<Quote>, version: ClientVersion | null): Promise<QuoteDifference[]> =>
   version ? (await clientVersionDifferences(quote, version)).filter((d) => !UNSAID.has(d.fact)) : [];
 
+/** What a quote saved over the client's yes can do: ask them, or why not. */
+export type AskClient = 'ask' | 'same' | 'byBand' | 'linkOff';
+/** The rule of the quote's own "Ask the client about the change", before the quote is saved. Throws when it can't be read. */
+export async function canAskClient(quote: Partial<Quote>): Promise<AskClient> {
+  const version = await readAcceptedVersion(String(quote.id));
+  if (!version) return 'byBand';
+  if (!(await acceptedDifferences(quote, version)).length) return 'same';
+  const { data, error } = await supabase.from('quote_links').select('revoked_at').eq('quote_id', String(quote.id)).maybeSingle();
+  if (error) throw error;
+  return !data || (data as { revoked_at?: string | null }).revoked_at ? 'linkOff' : 'ask';
+}
+
 const text = (v: unknown): string | null => String(v ?? '').trim() || null;
 
 /** "Quartet", "5-piece band" back to its number, in the client's language. */

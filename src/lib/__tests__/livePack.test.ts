@@ -323,6 +323,16 @@ describe('prefetchCandidates', () => {
   });
 });
 
+describe('prefetchCandidates past midnight', () => {
+  it('last night’s gig, still on, comes down until it ends; nothing older, nothing with no end', () => {
+    const ev = (eventId: string, date: string, end_time?: string) => ({ eventId, bandId: 'b1', setlistId: 's', eventType: 'gig', date, row: { event_date: date, start_time: '22:00', end_time } });
+    const list = [ev('on', '2026-11-20', '01:00'), ev('older', '2026-11-19', '01:00'), ev('no-end', '2026-11-20')];
+    const at = (h: number, m: number) => prefetchCandidates(list, new Date(2026, 10, 21, h, m)).map((e) => e.eventId);
+    expect(at(0, 30)).toEqual(['on']);
+    expect(at(1, 0)).toEqual([]);
+  });
+});
+
 // Codex review 12-13 A11: the app's event list holds a series once, on its
 // first date; the pack must come down for the next date still on.
 describe('upcomingOccurrences', () => {
@@ -341,6 +351,16 @@ describe('upcomingOccurrences', () => {
     expect(upcomingOccurrences([skipped], now).map((e) => e.date)).toEqual(['2026-12-21']);
     const ended = { ...weekly, recurrence_rule: { frequency: 'weekly', until: '2026-12-10' } };
     expect(upcomingOccurrences([ended], now)).toEqual([]);
+  });
+
+  it('a night still on past midnight is last night’s until it ends, not next week’s', () => {
+    const late = { ...weekly, time: '22:00', endTime: '01:00' };
+    const on = (h: number, m: number) => upcomingOccurrences([late], new Date(2026, 11, 15, h, m)).map((e) => e.date);
+    expect([on(0, 30), on(0, 59), on(1, 0)]).toEqual([['2026-12-14'], ['2026-12-14'], ['2026-12-21']]);
+    // The first night of all, and one taken out.
+    expect(upcomingOccurrences([late], new Date(2026, 11, 8, 0, 30))).toEqual([late]);
+    const off = { ...late, recurrence_rule: { frequency: 'weekly', skip_dates: ['2026-12-14'] } };
+    expect(upcomingOccurrences([off], new Date(2026, 11, 15, 0, 30)).map((e) => e.date)).toEqual(['2026-12-21']);
   });
 
   it('leaves events that do not repeat as they are', () => {

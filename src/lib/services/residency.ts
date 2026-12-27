@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { readInChunks } from '@/lib/services/allPages';
 import { personName } from '@/lib/personName';
 import { sessionUserId } from '@/lib/sessionUser';
+import { getEventPrivate } from './eventPrivate';
+import { keepAnswer } from './gigPayment';
 
 export interface GigSeries {
   id: string;
@@ -443,10 +445,13 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
 /** Admins: the venue paid these nights (or not). A plain update: no notice goes out. */
 export async function markNightsPaid(eventIds: string[], paid: boolean, today: string): Promise<{ error: Error | null }> {
   if (eventIds.length === 0) return { error: null };
+  // What an admin had said of a night's deposit stays said (setGigPaid's rule). Not read: it is asked again.
+  const before = paid ? await getEventPrivate(eventIds).catch(() => null) : null;
   const { error } = await supabase
     .from('events')
     .update(paid ? { payment_status: 'paid', paid_on: today } : { payment_status: 'pending', paid_on: null })
     .in('id', eventIds);
+  if (!error) for (const n of before?.data ?? []) await keepAnswer(n.event_id, n.private);
   return { error: error ? new Error(error.message) : null };
 }
 

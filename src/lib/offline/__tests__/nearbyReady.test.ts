@@ -48,6 +48,13 @@ describe('the near dates', () => {
     );
     expect(list.map((d) => d.eventId)).toEqual(['g1', 'reh']);
   });
+  it('last night’s, still on past midnight, is there until it ends', () => {
+    const late = { date: '2026-12-24', time: '22:00', endTime: '01:00' };
+    const weekly = { ...late, eventId: 'reh', eventType: 'rehearsal', status: 'REHEARSAL', is_recurring: true, recurrence_rule: { frequency: 'weekly' } };
+    const at = (h: number, min: number) => nearbyDates([gig(late), gig(weekly)], 'me', () => true, new Date(2026, 11, 25, h, min)).map((d) => `${d.eventId} ${d.date}`);
+    expect(at(0, 30)).toEqual(['g1 2026-12-24', 'reh 2026-12-24']);
+    expect(at(1, 0)).toEqual(['reh 2026-12-31']);
+  });
 });
 
 describe('ready, or what is missing', () => {

@@ -39,6 +39,25 @@ every screen, in the messages the band gets and in the Academy.
   and `src/lib/handbookLabels.test.ts` compare them with the app.
 - "sub" for a subwoofer (the PA package) is not a musician: leave it.
 
+- On the Spanish site a chord chart is a "cifrado" ("cifrados de iReal Pro"): it is what people say and
+  type. "Cuadro de acordes" is the app's screen, "Cuadro" its tab. "Bolos" stays in titles, descriptions
+  and big headings, where people search for it; "conciertos" everywhere else.
+
+## Money has a direction
+
+English says "owed" and "due" both ways. Every other language says who pays whom:
+
+| Way | Who reads it | Italian | German | Spanish | French | Portuguese |
+| --- | --- | --- | --- | --- | --- | --- |
+| the band pays its musicians | an admin (`toPay`) | da pagare | auszuzahlen | por pagar | à verser | a pagar |
+| a musician waits for the fee | the musician | da ricevere | offen | pendiente | dû | a receber |
+| the client pays the band | an admin (`toCollect`) | da incassare | offen | por cobrar | à encaisser | a receber |
+| the client pays the band | the client | da pagare | offen | pendiente | à payer | a pagar |
+
+A screen that both an admin and the musician open passes the context by who is reading:
+`t('Owed', { ...(isAdmin && { context: 'toPay' }) })`. A new text about money still to move goes in the
+table of `oneWord.test.ts` ("who pays whom").
+
 ## One English word, two meanings
 
 When a word means two things, give each its own key with a context,
