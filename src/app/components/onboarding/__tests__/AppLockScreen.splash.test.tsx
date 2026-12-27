@@ -65,7 +65,7 @@ describe('the lock is the still logo of the splash', () => {
     const onUnlock = vi.fn();
     render(<AppLockScreen onUnlock={onUnlock} />);
     const again = await screen.findByRole('button', { name: 'Unlock with Face ID' });
-    expect(buttons()).toEqual(['Unlock with Face ID', 'Use password', 'Sign out']);
+    expect(buttons()).toEqual(['Unlock', 'Use password', 'Sign out']);
     // The logo is parked right after the choices are drawn: on a loaded machine that is a moment later.
     await waitFor(() => expect(splash.park).toHaveBeenCalled());
     fireEvent.click(again);

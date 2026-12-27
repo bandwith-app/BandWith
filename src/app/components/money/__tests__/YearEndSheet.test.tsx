@@ -146,7 +146,7 @@ describe('YearEndSheet (plan F7)', () => {
     expect(screen.queryByRole('switch')).toBeNull();
     expect(document.body.textContent).not.toContain('1099');
     expect(document.body.textContent).not.toContain('W-9');
-    fireEvent.click(screen.getByRole('button', { name: 'Year-end totals (CSV)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download: Year-end totals (CSV)' }));
     await waitFor(() => expect(mocks.share).toHaveBeenCalled());
     const csv = await textOf(mocks.share.mock.calls[0][0]);
     expect(csv).not.toContain('W-9');
@@ -172,7 +172,7 @@ describe('YearEndSheet (plan F7)', () => {
     await waitFor(() => expect(mocks.share).toHaveBeenCalledTimes(2));
     fireEvent.click(screen.getByTestId('export-payouts'));
     await waitFor(() => expect(mocks.share).toHaveBeenCalledTimes(3));
-    fireEvent.click(screen.getByRole('button', { name: 'Year-end totals (CSV)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download: Year-end totals (CSV)' }));
     await waitFor(() => expect(mocks.share).toHaveBeenCalledTimes(4));
     const [income, expenses, payouts, yearEnd] = mocks.share.mock.calls;
     expect([income[1], expenses[1], payouts[1], yearEnd[1]]).toEqual([
@@ -222,7 +222,7 @@ describe('YearEndSheet (plan F7)', () => {
     expect(income).toContain('Festival Lyon,Payment,3000.00,EUR,');
     expect(income).toContain(',,,,Total,3500.00,USD,');
     expect(income).toContain(',,,,Total,3000.00,EUR,');
-    fireEvent.click(screen.getByRole('button', { name: 'Year-end totals (CSV)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download: Year-end totals (CSV)' }));
     await waitFor(() => expect(mocks.share).toHaveBeenCalledTimes(2));
     const pack = await textOf(mocks.share.mock.calls[1][0]);
     expect(pack).toContain('Nina K.,Musician,1,2500.00,0.00,,EUR,,');

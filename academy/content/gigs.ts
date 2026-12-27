@@ -597,7 +597,7 @@ const gigs: AreaModule = {
           items: [
             'Still to answer? A bar fixed at the bottom asks **Are you in?** with **I\'m in** and **I can\'t** ([[answer-a-gig-invitation]]).',
             'Before the gig, admins: **See what\'s open** lists what is still missing, each with its way there ([[show-readiness]]). When nothing is open there is no button.',
-            'Before the gig, members: the to-dos given to you, or **Go over the songs**.',
+            'Before the gig, members: the to-dos given to you, or **See songs**.',
             'On the day: **Open Live**. The page starts with the time that comes next, **Directions**, and in one row what is still open.',
             'After it, for admins: **Mark as sent** while musicians are still owed, once the client has paid. Before that the button says **Money**, with **The client** · **Not paid yet** ([[fee-and-payouts-on-a-gig]]).',
           ],
@@ -659,7 +659,7 @@ const gigs: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Tapping a line opens its place: the lineup, the setlist (also from the lyrics line), the rider or **Contracts & docs**. **No contract yet** opens a new contract already filled in for this gig: title, event, client, email and date. Read it and tap **Send**. Back returns to the gig.' },
-            { role: 'member', text: 'Doesn’t see this list: what is open there is the admins’ to fix. The button at the bottom of the gig shows the member’s own to-dos, or **Go over the songs**.' },
+            { role: 'member', text: 'Doesn’t see this list: what is open there is the admins’ to fix. The button at the bottom of the gig shows the member’s own to-dos, or **See songs**.' },
           ],
         },
         { type: 'p', text: 'Readiness appears once the lineup and the setlist have loaded, so it never flashes a wrong "no setlist".' },
@@ -1242,7 +1242,7 @@ const gigs: AreaModule = {
           items: [
             'After a band gig that took place, every confirmed musician with a fee above zero and not marked paid is due. Pending and declined musicians are not owed anything.',
             'Shows that end after midnight count once they are really over.',
-            'Admins see **Payouts due** under Your turn on Home with **Mark as sent**: a tap on the line opens the gig on this sheet. While the client has not paid, the line is **Still to collect** instead, with **Ask for the balance** or **Remind**. A payment a musician has not confirmed yet shows as **1 payout not received yet**.',
+            'Admins see **Payouts due** under Your turn on Home with **Mark as sent**: a tap on the line opens the gig on this sheet. While the client has not paid, the line is **Still to collect** instead, with **Request balance** or **Remind**. A payment a musician has not confirmed yet shows as **1 payout not received yet**.',
             'Members see **You\'re owed {amount}** with **Open**. Once an admin has paid, the line reads **{amount} sent to you** with **Confirm**.',
           ],
         },

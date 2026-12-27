@@ -45,7 +45,7 @@ describe('the currency of a new band', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guitar' }));
     expect(screen.getByRole('radio', { name: new RegExp(code) })).toHaveProperty('checked', true);
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Nina Ortiz Live' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
     await waitFor(() => expect(h.createBand).toHaveBeenCalledWith(expect.objectContaining({ currency: code })));
   });
 
@@ -56,7 +56,7 @@ describe('the currency of a new band', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guitar' }));
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Nina Ortiz Live' } });
     fireEvent.click(screen.getByRole('radio', { name: /EUR/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
     await waitFor(() => expect(h.createBand).toHaveBeenCalledWith(expect.objectContaining({ currency: 'EUR' })));
   });
 });

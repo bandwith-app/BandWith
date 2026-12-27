@@ -1,4 +1,5 @@
 import React from 'react';
+import { ActionAbout, BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet, IconButton } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { ArrowLeft, ChevronRight } from '@/app/components/icons';
@@ -169,20 +170,21 @@ export const SongBandsSheet: React.FC<{
         : { label: r.state === 'news' || r.state === 'waiting' ? t('See') : sendLabel(r), run: () => go(r.id) };
 
   const footer = !at ? null : state === 'news' ? (
+    <div className="flex flex-col gap-2">
+    {unanswered.length > 0 && <ActionAbout>{t('Choose first: {part}', { part: partLabel(unanswered[0].part, t) })}</ActionAbout>}
     <div className="flex flex-wrap items-center gap-2 [&>*]:flex-[1_1_13rem]">
-      <PillButton onClick={() => void take(taken)} loading={busy} disabled={unanswered.length > 0} className="!flex-[2_1_13rem]">
-        {unanswered.length > 0 ? t('Choose first: {part}', { part: partLabel(unanswered[0].part, t) }) : news.length === 1 ? t('Take their change') : t('Take their changes')}
+      <PillButton spoken={news.length === 1 ? t('Take their change') : t('Take their changes')} onClick={() => void take(taken)} loading={busy} disabled={unanswered.length > 0} className="!flex-[2_1_13rem]">
+        {t('Take')}
       </PillButton>
       <PillButton variant="ghost" size="md" onClick={() => void take([])} disabled={busy}>{t('Keep mine', { context: 'version' })}</PillButton>
+    </div>
     </div>
   ) : state === 'accepted' || state === 'same' ? (
     <PillButton variant="outline" onClick={() => onOpenInBand(at.id, link!.source_song_id!)}>{t('Open it in {band}', { band: at.name })}</PillButton>
   ) : state === 'waiting' ? (
     <PillButton variant="outline" onClick={() => void withdraw()} loading={busy}>{t('Withdraw suggestion')}</PillButton>
   ) : state === 'left' ? null : (
-    <PillButton onClick={() => void send()} loading={busy} disabled={!canSend}>
-      {at.admin ? (link?.song ? t('Update {band}’s song', { band: at.name }) : t('Add to {band}', { band: at.name })) : t('Suggest to {band}', { band: at.name })}
-    </PillButton>
+    <BottomAction words={sendLabel(at)} about={at.name} spoken={at.admin ? (link?.song ? t('Update {band}’s song', { band: at.name }) : t('Add to {band}', { band: at.name })) : t('Suggest to {band}', { band: at.name })} onClick={() => void send()} loading={busy} disabled={!canSend} />
   );
   const title = at
     ? at.name

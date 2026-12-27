@@ -51,10 +51,10 @@ describe('New band', () => {
 
   it('the button always answers: it says what is missing', () => {
     render(<CreateBandModal isOpen onClose={() => {}} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Give your band a name');
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Brass Tacks' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Pick at least one');
     expect(h.createBand).not.toHaveBeenCalled();
   });
@@ -65,7 +65,7 @@ describe('New band', () => {
     render(<CreateBandModal isOpen onClose={() => {}} />);
     expect(screen.getByRole('button', { name: 'Remove Banjo' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: '  Brass Tacks ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
     await waitFor(() => expect(h.createBand).toHaveBeenCalledWith({ name: 'Brass Tacks', currency: placeCurrency(), logo_url: undefined, instrument: 'guitar, Banjo' }));
   });
 });

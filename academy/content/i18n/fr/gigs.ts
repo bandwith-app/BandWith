@@ -588,7 +588,7 @@ const gigs: AreaText = {
           items: [
             "Pas encore répondu ? Une barre fixe en bas demande **Tu viens ?** avec **Je viens** et **Je ne peux pas** ([[answer-a-gig-invitation]]).",
             "Avant le concert, les admins : **Voir ce qui manque** liste ce qui manque encore, chaque chose avec son chemin ([[show-readiness]]). S’il ne manque rien, il n’y a pas de bouton.",
-            "Avant le concert, les membres : les tâches qu’on t’a confiées, ou **Revoir les morceaux**.",
+            "Avant le concert, les membres : les tâches qu’on t’a confiées, ou **Voir les morceaux**.",
             "Le jour même : **Ouvrir Live**. La page commence par le prochain horaire, **Itinéraire** et, sur une ligne, ce qui manque encore.",
             "Après, pour les admins : **Marquer comme envoyé** tant qu’il reste des musiciens à payer, une fois que le client a payé. Avant, le bouton dit **Argent**, avec **Le client** · **Pas encore payé** ([[fee-and-payouts-on-a-gig]]).",
           ],
@@ -650,7 +650,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Toucher une ligne ouvre son endroit : la formation, la setlist (aussi depuis la ligne des paroles), la fiche technique ou **Contrats & docs**. **Pas encore de contrat** ouvre un nouveau contrat déjà rempli pour ce concert : titre, événement, client, e-mail et date. Lis-le et touche **Envoyer**. Retour ramène au concert." },
-            { role: "member", text: "Ne voit pas cette liste : ce qui y manque revient aux admins. Le bouton en bas du concert montre les tâches du membre, ou **Revoir les morceaux**." },
+            { role: "member", text: "Ne voit pas cette liste : ce qui y manque revient aux admins. Le bouton en bas du concert montre les tâches du membre, ou **Voir les morceaux**." },
           ],
         },
         { type: "p", text: "La préparation s’affiche une fois la formation et la setlist chargées : elle n’affiche donc jamais un faux « pas de setlist »." },

@@ -145,7 +145,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Abra **Banda › Plano**.",
-          "Em **Experimente o Pro grátis por … dias**, toque em **Começar o teste**. A banda passa para o Pro na hora.",
+          "Em **Experimente o Pro grátis por … dias**, toque em **Testar o Pro**. A banda passa para o Pro na hora.",
         ],
       },
       { type: "p", text: "Um painel de limite também oferece o teste: toque ali em **Experimente o Pro grátis por … dias**." },

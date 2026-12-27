@@ -159,7 +159,7 @@ describe('From a file with no signal', () => {
       fireEvent.change(input, { target: { files: [new File([new Uint8Array(2048)], 'hudson-demo.mp3', { type: 'audio/mpeg' })] } });
     });
     await screen.findByText('Files need a connection. Add the song now and the file later.');
-    expect(screen.getByRole('button', { name: 'Add without the file' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add song: Add without the file' })).toBeTruthy();
   });
 });
 

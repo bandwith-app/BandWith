@@ -153,7 +153,7 @@ export const plansArticles: Article[] = [
         type: "steps",
         items: [
           "Open **Band** (the last tab) and tap the **Your band’s plan** card.",
-          "Under **Try Pro free for … days**, tap **Start the trial**. The band is on Pro at once.",
+          "Under **Try Pro free for … days**, tap **Try Pro**. The band is on Pro at once.",
         ],
       },
       { type: "p", text: "A limit sheet offers the trial too: tap **Try Pro free for … days** there." },

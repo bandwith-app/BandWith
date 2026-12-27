@@ -1094,12 +1094,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
       {/* Fits a 360 px phone and the Duo's pane: Practice gives way first, a member's Suggest a change moves to Options. */}
       <div className="bw-sticky-cta @container sticky bottom-0 px-4 pt-3 bg-background flex items-center gap-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <PillButton className="flex-1 min-w-0 px-4 [&>span]:min-w-0" icon={<Play className="w-[18px] h-[18px] shrink-0" />} onClick={practice}>
-          <span className="flex flex-col items-start leading-tight min-w-0">
-            <span>{t('Practice')}</span>
-            {/* Wraps on a narrow phone; the number stays with its unit, never cut. */}
-            <span className="bw-label-xs opacity-80 font-mono normal-case max-w-full whitespace-normal text-left">{current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }).replace(' BPM', '\u00a0BPM') : t('Full screen')}</span>
-          </span>
+        <PillButton spoken={`${t('Practice')}: ${current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }) : t('Full screen')}`} className="flex-1 min-w-0 px-4 [&>span]:min-w-0" icon={<Play className="w-[18px] h-[18px] shrink-0" />} onClick={practice}>
+          {t('Practice')}
         </PillButton>
         {isAdmin ? (
           <PillButton variant="outline" fullWidth={false} className="shrink-0 px-4" icon={<Pencil className="w-[18px] h-[18px]" />} onClick={() => edit(null)}>

@@ -96,7 +96,7 @@ test('gear at 200% text: a kit open, and the gigs it can go on @smoke', async ({
   await app.settle();
   expect.soft(await cutText(page), 'a kit').toEqual([]);
   await shot(app, 'gear-text-9-kit');
-  await page.getByRole('button', { name: app.t('Use for a gig'), exact: true }).click();
+  await page.getByRole('button', { name: app.t('Use for a gig') }).click();
   const gigs = app.page.getByRole('dialog', { name: new RegExp(app.t('Use for a gig')) }).last();
   await expect(gigs.getByRole('checkbox').first()).toBeVisible();
   await app.settle();

@@ -43,6 +43,19 @@ every screen, in the messages the band gets and in the Academy.
   type. "Cuadro de acordes" is the app's screen, "Cuadro" its tab. "Bolos" stays in titles, descriptions
   and big headings, where people search for it; "conciertos" everywhere else.
 
+## The main button
+
+- The main button of a page or a sheet is one or two large words, the verb a person would say: "Save", "Send",
+  "Reply", "Mark as paid". What it is about goes in the line above it (`BottomAction`, `about`), only when the
+  screen doesn't already say it. Screen readers hear the whole sentence (`spoken`).
+- What sends to somebody, takes money, deletes or can't be undone keeps who or what in sight, on the button or
+  in that line. A delete is never a bare "Yes".
+- The same action, the same word: "Save" for what is already there (never "Save changes", "Save chords"),
+  "Add" for what goes into a list, "Create" for something new, "Send" for what leaves for a person, "Remind"
+  for asking again, "Continue" to go on, "Stay" to not leave, "Create band" everywhere.
+- `src/lib/i18n/__tests__/mainButtons.test.ts` reads every main button in the six languages. The few kept long are
+  listed there, each with its reason.
+
 ## Money has a direction
 
 English says "owed" and "due" both ways. Every other language says who pays whom:

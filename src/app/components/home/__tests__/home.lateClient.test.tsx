@@ -126,7 +126,7 @@ describe('a client late to pay: the row on Home', () => {
     expect(text).toContain('Still to collect');
     expect(text).toMatch(/\$600/);
     expect(text).not.toMatch(/late/);
-    expect(screen.getByRole('button', { name: 'Ask for the balance: Marco Bell, Still to collect' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Request balance: Marco Bell, Still to collect' })).toBeTruthy();
   });
 
   it('below others, its button of three words goes under the name, which was cut in two beside it', () => {

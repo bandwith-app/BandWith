@@ -86,7 +86,7 @@ vi.mock('@/app/components/event/QuoteSections', async (orig) => ({
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
   BalanceRequestSheet: ({ open, onOpenGig }: { open: boolean; onOpenGig?: (id: string) => void }) =>
     open ? (
-      <div role="dialog" aria-label="Ask for the balance">
+      <div role="dialog" aria-label="Request balance">
         <button type="button" onClick={() => onOpenGig?.('evt-a')}>
           Open this gig
         </button>
@@ -129,7 +129,7 @@ describe('EventDetail: the balance sheet opens a gig (review 4 M2)', () => {
     render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="admin" onOpenEvent={onOpenEvent} />);
     fireEvent.click(screen.getAllByRole('button', { name: /FINAL BALANCE/ })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Open this gig' }));
-    expect(screen.queryByRole('dialog', { name: 'Ask for the balance' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Request balance' })).toBeNull();
     expect(onOpenEvent).not.toHaveBeenCalled();
   });
 
@@ -139,7 +139,7 @@ describe('EventDetail: the balance sheet opens a gig (review 4 M2)', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /FINAL BALANCE/ })[0]);
     fireEvent.click(await screen.findByRole('button', { name: 'Open another gig' }));
     expect(onOpenEvent).toHaveBeenCalledWith('evt-b');
-    expect(screen.queryByRole('dialog', { name: 'Ask for the balance' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Request balance' })).toBeNull();
   });
 });
 

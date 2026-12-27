@@ -49,7 +49,7 @@ const quote = {
 const reachOpenGig = async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Mark deposit received' }));
   await screen.findByText('Amount received');
-  const buttons = screen.getAllByRole('button', { name: 'Mark deposit received' });
+  const buttons = screen.getAllByRole('button', { name: /Mark deposit received$/ });
   fireEvent.click(buttons[buttons.length - 1]);
   fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
 };

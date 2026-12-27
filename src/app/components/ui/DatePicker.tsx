@@ -599,8 +599,8 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             </p>
           )}
           <DayConflictHint value={value} events={events} onPick={handleSelectShortcut} />
-          <PillButton icon={<Check className="w-5 h-5" />} disabled={!value} onClick={() => setOpen(false)}>
-            {value ? t('Select {date}', { date: selectedLabel }) : t('Select a day')}
+          <PillButton spoken={value ? t('Select {date}', { date: selectedLabel }) : t('Select a day')} icon={<Check className="w-5 h-5" />} disabled={!value} onClick={() => setOpen(false)}>
+            {t('Select')}
           </PillButton>
         </div>
       }

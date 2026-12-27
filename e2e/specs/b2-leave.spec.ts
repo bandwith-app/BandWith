@@ -222,7 +222,7 @@ test.describe('leaving a form asks', () => {
 
   test('@smoke 237: to-do list form, Back asks "Save this list?" and closes only the form', async ({ app }) => {
     await openHubPage(app, 'To-do lists');
-    const add = app.page.getByRole('button', { name: app.t('New to-do list') }).filter({ visible: true }).first();
+    const add = app.page.getByRole('button', { name: app.t('New list') }).filter({ visible: true }).first();
     await add.click();
     const name = app.page.getByLabel(app.t('List name'));
     await name.fill('Festival load-in');
@@ -238,7 +238,7 @@ test.describe('leaving a form asks', () => {
     await discardChanges(app, await expectQuestion(app, 'Save this list?', 'Save'));
     await expect(name).toHaveCount(0);
     // Only the form went: the To-do lists page is still there.
-    await expect(visible(app.page.getByRole('button', { name: app.t('New to-do list') })).first()).toBeVisible();
+    await expect(visible(app.page.getByRole('button', { name: app.t('New list') })).first()).toBeVisible();
   });
 
   test('@smoke 267: gear item form, leaving with a change asks "Save <item>?"', async ({ app }) => {

@@ -112,7 +112,7 @@ const openLineup = () => {
 
 /** Save, then the lineup the online save writes over what is on the server. */
 async function save(onCreate: ReturnType<typeof vi.fn>) {
-  fireEvent.click(screen.getByText('Save changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
   // AuthenticatedApp writes no lineup for an empty one that was not cleared on purpose.

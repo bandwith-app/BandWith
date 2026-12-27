@@ -26,11 +26,11 @@ test.describe('auth callback errors', () => {
     await signedOut(app);
     await app.page.goto(EXPIRED);
     await expect(alert(app)).toContainText(app.t('Link expired'));
-    await expect(app.button('Send a new link').first()).toBeVisible();
+    await expect(app.button('Send link').first()).toBeVisible();
     await expect(app.button('Back to sign in').first()).toBeVisible();
     await app.check('expired reset link');
 
-    await app.button('Send a new link').first().click();
+    await app.button('Send link').first().click();
     await expect(app.page).not.toHaveURL(/auth\/callback/);
     // The forgot-password screen: an email field and a way to send.
     await expect(app.page.getByRole('textbox').or(app.page.locator('input[type=email]')).first()).toBeVisible();
@@ -52,7 +52,7 @@ test.describe('auth callback errors', () => {
     await app.settle();
     await app.page.goto(SERVER_ERROR);
     await expect(alert(app)).toContainText(app.t('Sign-in didn’t complete'));
-    await expect(app.button('Send a new link')).toHaveCount(0);
+    await expect(app.button('Send link')).toHaveCount(0);
     await app.check('sign-in error');
 
     await app.button('Back to sign in').first().click();

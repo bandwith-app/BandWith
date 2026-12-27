@@ -110,8 +110,8 @@ export default function SetNewPasswordScreen() {
         />
         <div className="flex-1 min-h-6" />
         <div className="flex flex-col gap-2" style={{ paddingBottom: 'var(--safe-bottom)' }}>
-          <PillButton type="submit" loading={saving}>
-            {saving ? t('Saving…') : t('Save new password')}
+          <PillButton spoken={saving ? undefined : t('Save new password')} type="submit" loading={saving}>
+            {saving ? t('Saving…') : t('Save')}
           </PillButton>
           {/* Opened the link by mistake, or it's an old one: keep the current password. */}
           <PillButton variant="ghost" size="md" onClick={dismissPasswordRecovery} disabled={saving} className="text-muted-foreground">

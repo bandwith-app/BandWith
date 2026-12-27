@@ -145,7 +145,7 @@ describe('ResidencyScreen', () => {
     expect(await screen.findByText('3 upcoming nights change.')).toBeTruthy();
     expect(screen.getByText('1 night you edited on its own keeps its own values.')).toBeTruthy();
     expect(svc.updateResidency).toHaveBeenLastCalledWith('s1', { start_time: '22:00', end_time: '23:30', defaults_key: 'd1' }, false, '2026-12-15');
-    fireEvent.click(screen.getByRole('button', { name: 'Change 3 nights' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save: Change 3 nights' }));
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith('3 upcoming nights updated.'));
     expect(svc.updateResidency).toHaveBeenLastCalledWith('s1', expect.objectContaining({ start_time: '22:00', end_time: '23:30', defaults_key: 'd1' }), true, '2026-12-15');
   });
@@ -343,7 +343,7 @@ describe('ResidencyScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Review changes' }));
     fireEvent.change(fee, { target: { value: '2' } });
     answer({ data: { nights: 2, changed: 2, kept: 0, kept_event_ids: [], plan_key: 'p1' }, error: null });
-    fireEvent.click(await screen.findByRole('button', { name: 'Change 2 nights' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Save: Change 2 nights' }));
     await waitFor(() => expect(svc.updateResidency).toHaveBeenCalledTimes(2));
     const sent = svc.updateResidency.mock.calls[1][1] as { lineup: { user_id: string; fee: number }[]; plan_key: string };
     expect(sent.plan_key).toBe('p1');
@@ -400,7 +400,7 @@ describe('ResidencyScreen', () => {
     render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" onNotify={onNotify} />);
     fireEvent.click(within(await screen.findByTestId('residency-ends-soon')).getByRole('button', { name: 'Extend' }));
     fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Extend: Add 2 nights' }));
     await waitFor(() => expect(onNotify).toHaveBeenCalledWith(typeof says === 'string' ? says : expect.stringMatching(says)));
     expect(carry).toHaveBeenLastCalledWith('s1', ['a', 'b'], expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/));
   });
@@ -413,7 +413,7 @@ describe('ResidencyScreen', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Extend' }));
     fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '2' } });
     expect(screen.getByTestId('residency-extend-summary').textContent).toBe('2 nights · every Fri & Sat · Jan 8 – Jan 9 · Blue Note');
-    fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Extend: Add 2 nights' }));
     // Round 7: with the first night it showed (Jan 8), so the server adds those or nothing.
     await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledWith('s1', { count: 2 }, expect.any(String), '2027-01-08'));
   });
@@ -426,7 +426,7 @@ describe('ResidencyScreen', () => {
     fireEvent.click(within(await screen.findByTestId('residency-ends-soon')).getByRole('button', { name: 'Extend' }));
     const loads = svc.loadResidency.mock.calls.length;
     fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Extend: Add 2 nights' }));
     expect(await screen.findByText('Something changed meanwhile. Check the nights again.')).toBeTruthy();
     await waitFor(() => expect(svc.loadResidency.mock.calls.length).toBeGreaterThan(loads));
   });
@@ -437,16 +437,16 @@ describe('ResidencyScreen', () => {
     render(<ResidencyScreen seriesId="s1" isAdmin currentUserId="u-ada" names={names} onClose={() => {}} today="2026-12-21" />);
     fireEvent.click(within(await screen.findByTestId('residency-ends-soon')).getByRole('button', { name: 'Extend' }));
     fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '2' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Extend: Add 2 nights' }));
     await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Add 2 nights' })).not.toBeDisabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Add 2 nights' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Extend: Add 2 nights' })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Extend: Add 2 nights' }));
     await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledTimes(2));
     const ids = svc.extendResidency.mock.calls.map((c) => c[2]);
     expect(typeof ids[0] === 'string' && ids[0].length > 0).toBe(true);
     expect(ids[1]).toBe(ids[0]);
     fireEvent.change(screen.getByLabelText('Number of nights'), { target: { value: '4' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Add 4 nights' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Extend: Add 4 nights' }));
     await waitFor(() => expect(svc.extendResidency).toHaveBeenCalledTimes(3));
     expect(svc.extendResidency.mock.calls[2][2]).not.toBe(ids[0]);
   });

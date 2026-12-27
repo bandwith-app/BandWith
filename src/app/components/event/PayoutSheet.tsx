@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -86,8 +87,9 @@ export const PayoutSheet: React.FC<{
   formatAmount?: (n: number) => string;
   /** The sheet's title and its button, when the caller asks it as a question. */
   title?: string;
-  confirmLabel?: string;
-}> = ({ open, onClose, who, amount, today, editing, initial, onConfirm, old, saving, error, pay, awaitsReceipt, bulk, onUndo, lines, formatAmount, title, confirmLabel }) => {
+  /** Confirming tells the musicians: said over the button. */
+  tells?: boolean;
+}> = ({ open, onClose, who, amount, today, editing, initial, onConfirm, old, saving, error, pay, awaitsReceipt, bulk, onUndo, lines, formatAmount, title, tells = false }) => {
   const t = useT();
   const { methods, old: oldLine } = usePayoutWords();
   const [method, setMethod] = useState<PayoutMethod | null>(null);
@@ -195,9 +197,15 @@ export const PayoutSheet: React.FC<{
       overline={t('Admin only')}
       title={editing ? t('Payout details') : title ?? markLabel}
       footer={
-        <PillButton variant="primary" onClick={confirm} idle={editing && !dirty && !error} disabled={!dateOk || old} loading={saving}>
-          {editing ? t('Save') : confirmLabel ?? markLabel}
-        </PillButton>
+        <BottomAction
+          words={editing ? t('Save') : tells ? t('Confirm') : markLabel}
+          about={!editing && tells ? t('Each musician gets a notification') : null}
+          spoken={editing ? undefined : tells ? t('Confirm and tell them') : undefined}
+          onClick={confirm}
+          idle={editing && !dirty && !error}
+          disabled={!dateOk || old}
+          loading={saving}
+        />
       }
     >
       <div className="flex flex-col gap-4">

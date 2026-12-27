@@ -93,7 +93,7 @@ describe.each([['phone', false], ['tablet and computer', true]])('no signal on a
     await start(<RehearsalPollModal isOpen onClose={() => {}} bandId="band-1" adminId="u1" />);
     expect(screen.getByRole('button', { name: 'Publish poll' })).toBeTruthy();
     act(() => reportNetworkStatus(false));
-    expect((screen.getByRole('button', { name: 'Waiting for signal' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Publish poll' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText('No signal: the poll can’t go out now. Keep this page open and publish it when you’re back online.')).toBeTruthy();
     expect(screen.queryByText(/get a notification to vote/)).toBeNull();
     act(() => reportNetworkStatus(true));

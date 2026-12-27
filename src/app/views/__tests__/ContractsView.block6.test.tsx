@@ -340,7 +340,7 @@ describe('Contracts & docs · block 6 review', () => {
     expect(ask.textContent).toContain('Update the signed contract?');
     expect(ask.textContent).toContain('The client signed the Nov 21, 2026 version. It goes back to Draft and needs signing again.');
     expect(h.updates).toEqual([]);
-    fireEvent.click(within(ask).getByRole('button', { name: 'Update and send again' }));
+    fireEvent.click(within(ask).getByRole('button', { name: 'Update' }));
     await waitFor(() => expect(h.updates[h.updates.length - 1]?.patch).toMatchObject({ event_date: '2026-11-28', status: 'draft', signed_at: null, content: 'When and where: Nov 28 · Glenwood Manor.' }));
     expect(await screen.findByTestId('contract-send')).toBeTruthy();
     // The copy the client signed stays in sight, as the earlier version's.

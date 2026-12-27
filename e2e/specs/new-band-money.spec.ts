@@ -317,7 +317,7 @@ test.describe('another band, made in London', () => {
     await shot(app, 'm4-new-band');
     await picker(app).locator('label').filter({ hasText: 'EUR' }).click();
     await expect(choice(app, 'EUR')).toBeChecked();
-    await button(app, 'Create the band').click();
+    await button(app, 'Create band').click();
     await expect.poll(async () => (await band(app))?.pricing_currency, { timeout: 15_000 }).toBe('EUR');
   });
 });

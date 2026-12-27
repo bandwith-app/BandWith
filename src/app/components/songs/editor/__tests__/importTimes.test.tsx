@@ -48,7 +48,7 @@ describe('a lead sheet for a trumpet', () => {
   };
   const BB = '<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic></transpose>';
   const sheets = (onTake = vi.fn()) => [
-    [<ImportSheet open what="all" onClose={() => {}} title="Harbor" artist="" words="" chart={null} hasScore={false} hasRecording={false} timesFor={{ bpm: '120', lyrics: '' }} onTake={onTake} />, '[data-import-file]', 'Add to the song'],
+    [<ImportSheet open what="all" onClose={() => {}} title="Harbor" artist="" words="" chart={null} hasScore={false} hasRecording={false} timesFor={{ bpm: '120', lyrics: '' }} onTake={onTake} />, '[data-import-file]', 'Add'],
     [<ChordImportSheet open onClose={() => {}} onPick={onTake} title="" initialTab="file" />, 'input[type="file"]', 'Preview'],
   ] as const;
   it('says in one line that it comes in as it sounds, and brings that in', async () => {

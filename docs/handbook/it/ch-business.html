@@ -268,7 +268,7 @@
   <p class="steps-title">Dal calendario</p>
   <ol class="steps">
     <li>Aprire l'evento del preventivo sul suo giorno.</li>
-    <li>Toccare <b class="ui">CONFIRM AS GIG</b>. Sul messaggio <b class="ui">Quote confirmed as Gig!</b> si può toccare <b class="ui">UNDO</b> per 8 secondi.</li>
+    <li>Toccare <b class="ui">Confirm gig</b>. Sul messaggio <b class="ui">Quote confirmed as Gig!</b> si può toccare <b class="ui">UNDO</b> per 8 secondi.</li>
   </ol>
   <p>L'evento provvisorio diventa un gig confermato. Se il preventivo non aveva un evento (preventivo vecchio), viene creato un nuovo gig confermato con data, luogo, cliente e totale, e i musicisti del preventivo ne diventano la formazione con i rispettivi compensi. Chi lo crea risulta confermato; gli altri ricevono la richiesta di RSVP.</p>
   <aside class="note tip">Il sì del cliente sulla pagina non conferma il gig da solo: il momento si sceglie con uno dei pulsanti sopra. Registrare <b class="ui">Accepted</b> nell'app, invece, lo conferma subito. In ogni caso i musicisti lo sanno solo quando il gig è confermato, mai prima, e una volta sola: la sua formazione riceve <b class="ui">Gig confirmed</b>, gli altri membri <b class="ui">Date confirmed</b> (solo giorno, orario e luogo).</aside>
@@ -282,7 +282,7 @@
   <p>Dopo il sì, la stessa pagina del preventivo torna al cliente con quanto resta da pagare e come pagarlo: bonifico, il link di pagamento Stripe della band o contanti. BandWith non riceve mai i soldi.</p>
   <p class="steps-title">Inviare il saldo</p>
   <ol class="steps">
-    <li>Aprire il gig nato dal preventivo accettato e toccare <b class="ui">FINAL BALANCE</b> nella scheda del compenso (o, sul preventivo accettato, <b class="ui">Ask for the balance</b> oppure <b class="ui">Open</b> sulla riga del saldo).</li>
+    <li>Aprire il gig nato dal preventivo accettato e toccare <b class="ui">FINAL BALANCE</b> nella scheda del compenso (o, sul preventivo accettato, <b class="ui">Request balance</b> oppure <b class="ui">Open</b> sulla riga del saldo).</li>
     <li>Controllare l'importo: il totale accettato, meno l'acconto ricevuto, meno <b class="ui">Other payments received</b>. Se il compenso del gig è diverso dal preventivo, <b class="ui">Use the gig fee</b> o <b class="ui">Use the quote total</b> sceglie la base.</li>
     <li>Scegliere la scadenza: <b class="ui">On the gig day</b>, <b class="ui">7 days after</b>, <b class="ui">14 days after</b> o <b class="ui">Pick a date</b>.</li>
     <li>Scegliere i modi di pagamento: <b class="ui">Bank transfer</b>, <b class="ui">Card · Stripe link</b> e <b class="ui">Cash</b>, con una nota facoltativa.</li>
@@ -599,7 +599,7 @@
   <table class="grid">
     <thead><tr><th>Parte della pagina</th><th>Cosa mostra</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Clients owe you</b></td><td>Chi deve ancora pagare la band, prima chi è in ritardo, con <b class="ui">Ask for the balance</b> o <b class="ui">Remind</b>. Un gig senza preventivo ha <b class="ui">Mark as paid</b>. Un tocco sulla riga apre il gig. Vedere <a data-ref="money-overview">panoramica dei soldi: confermato, incassato e utile previsto</a>.</td></tr>
+      <tr><td><b class="ui">Clients owe you</b></td><td>Chi deve ancora pagare la band, prima chi è in ritardo, con <b class="ui">Request balance</b> o <b class="ui">Remind</b>. Un gig senza preventivo ha <b class="ui">Mark as paid</b>. Un tocco sulla riga apre il gig. Vedere <a data-ref="money-overview">panoramica dei soldi: confermato, incassato e utile previsto</a>.</td></tr>
       <tr><td><b class="ui">You owe musicians</b></td><td>Una riga per ogni gig finito che deve ancora pagare i musicisti. Un tocco mostra a chi spetta cosa; <b class="ui">Mark as sent</b> registra il pagamento, quando il cliente ha pagato. Vedere <a data-ref="payouts-due">pagamenti dovuti ai musicisti</a>.</td></tr>
       <tr><td><b class="ui">My money</b></td><td>I compensi personali con questa band. Vedere <a data-ref="my-money">i miei compensi: i propri gig, i compensi e l'estratto</a>.</td></tr>
       <tr><td><b class="ui">This year · 2026</b></td><td>Sei numeri: <b class="ui">Booked</b> (lo stesso della Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> e <b class="ui">Expected profit</b>. Sotto, quanti eventi ha la band e la variazione rispetto al periodo precedente. Vedere <a data-ref="money-overview">panoramica dei soldi: confermato, incassato e utile previsto</a>.</td></tr>
@@ -636,7 +636,7 @@
     <li>Se il cliente aveva pagato qualcosa per un gig poi annullato, il gig chiede <b class="ui">How much did you keep?</b> Toccare <b class="ui">Say how much</b> e scegliere <b class="ui">All of it</b>, <b class="ui">Half of it</b>, <b class="ui">A quarter of it</b>, <b class="ui">None of it</b> o <b class="ui">Another amount</b>. <b class="ui">Change</b> lo corregge dopo. Finché un admin non risponde, conta tutto.</li>
     <li>I riquadri contano i gig con data nell'anno, pagati o no; il grafico e i suoi totali vanno per il giorno in cui i soldi si sono mossi, quindi <b class="ui">Expected profit</b> e <b class="ui">Left</b> possono essere diversi.</li>
     <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. Un gig senza compenso dice <b class="ui">No fee set</b>, mai una perdita. <b class="ui">Musicians</b> elenca i gig di ogni musicista, il totale, quanto ha ricevuto, quanto è inviato ma non ancora ricevuto e quanto resta da pagare.</li>
-    <li><b class="ui">Clients owe you</b> è la prima lista della pagina. Un cliente è in ritardo, con i giorni, solo dopo una scadenza che gli è stata inviata; senza scadenza, un gig già suonato dice <b class="ui">Still to collect</b>, uno futuro <b class="ui">Coming up</b>. Un tocco sulla riga apre il gig. Su un gig nato da un preventivo accettato, <b class="ui">Ask for the balance</b> (o <b class="ui">Remind</b> se già chiesto) apre il foglio del saldo finale; su un gig senza preventivo, <b class="ui">Remind</b> apre un messaggio da mandare per email, WhatsApp o come si preferisce, e <b class="ui">Mark as paid</b> lo chiude. Niente parte mai da solo.</li>
+    <li><b class="ui">Clients owe you</b> è la prima lista della pagina. Un cliente è in ritardo, con i giorni, solo dopo una scadenza che gli è stata inviata; senza scadenza, un gig già suonato dice <b class="ui">Still to collect</b>, uno futuro <b class="ui">Coming up</b>. Un tocco sulla riga apre il gig. Su un gig nato da un preventivo accettato, <b class="ui">Request balance</b> (o <b class="ui">Remind</b> se già chiesto) apre il foglio del saldo finale; su un gig senza preventivo, <b class="ui">Remind</b> apre un messaggio da mandare per email, WhatsApp o come si preferisce, e <b class="ui">Mark as paid</b> lo chiude. Niente parte mai da solo.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Vede tutta la panoramica.</div>
@@ -772,7 +772,7 @@
     <dt>Un preventivo accettato equivale a un contratto firmato?</dt>
     <dd>No. Registra nome, data e versione accettata. Per una firma si prepara un contratto dal preventivo accettato.</dd>
     <dt>Il cliente ha accettato: perché il gig non è ancora in calendario?</dt>
-    <dd>Il sì sulla pagina del cliente non conferma il gig da solo. Occorre aprire il preventivo e toccare <b class="ui">Create gig from quote</b>, oppure <b class="ui">CONFIRM AS GIG</b> sull'evento del preventivo.</dd>
+    <dd>Il sì sulla pagina del cliente non conferma il gig da solo. Occorre aprire il preventivo e toccare <b class="ui">Create gig from quote</b>, oppure <b class="ui">Confirm gig</b> sull'evento del preventivo.</dd>
     <dt>Se si modifica un preventivo già inviato, il cliente vede la modifica?</dt>
     <dd>Sì: la sua pagina mostra la nuova versione con <b class="ui">Updated on</b>. <b class="ui">Send the update</b> sul preventivo lo avvisa.</dd>
     <dt>Si può inviare il preventivo in italiano con l'app in inglese?</dt>

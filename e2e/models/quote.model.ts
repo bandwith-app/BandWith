@@ -20,11 +20,11 @@ import { defineLifecycle } from './lifecycle.ts';
  * - EventDetail.tsx: an upcoming band gig has Options → Revert to quote → "Revert to
  *   quote?" (Revert to quote / Keep the gig); rehearsals, personal gigs and
  *   past gigs don't (canRevertToQuote, isPast branch). A quote event has
- *   CONFIRM AS GIG; AuthenticatedApp.tsx handleConfirmQuote toasts "Quote
+ *   Confirm gig; AuthenticatedApp.tsx handleConfirmQuote toasts "Quote
  *   confirmed as Gig!" with UNDO; handleRevertQuote sets the event back to
  *   tentative and the quote to Viewed / Sent / Draft.
  * - Academy: business.ts "Quotes" (Mark as sent first; Accepted confirms the
- *   gig; CONFIRM AS GIG + UNDO for 8 seconds; no Revert to quote (Options) on
+ *   gig; Confirm gig + UNDO for 8 seconds; no Revert to quote (Options) on
  *   rehearsals and personal gigs).
  */
 export const quote = defineLifecycle({
@@ -72,11 +72,11 @@ export const quote = defineLifecycle({
       on: { KEEP_GIG: 'gig', CONFIRM_REVERT: 'quoteAgain' },
     },
     quoteAgain: {
-      see: 'A quote again: CONFIRM AS GIG, no Revert to quote (Options); event tentative, quote back to sent.',
+      see: 'A quote again: Confirm gig, no Revert to quote (Options); event tentative, quote back to sent.',
       on: { CONFIRM_AS_GIG: 'confirmed' },
     },
     tentativeQuote: {
-      see: 'Jazz Club Night is a quote: CONFIRM AS GIG, no Revert to quote (Options).',
+      see: 'Jazz Club Night is a quote: Confirm gig, no Revert to quote (Options).',
       on: { CONFIRM_AS_GIG: 'confirmed' },
     },
     confirmed: {
@@ -103,7 +103,7 @@ export const quote = defineLifecycle({
     REVERT: { do: 'Options → Revert to quote.' },
     KEEP_GIG: { do: 'Tap Keep the gig.' },
     CONFIRM_REVERT: { do: 'Tap Revert to quote.' },
-    CONFIRM_AS_GIG: { do: 'Tap CONFIRM AS GIG.' },
+    CONFIRM_AS_GIG: { do: 'Tap Confirm gig.' },
     UNDO: { do: 'Tap UNDO on the toast.' },
     OPEN_TENTATIVE: { do: 'Open Jazz Club Night (a tentative gig: a quote) from the calendar.' },
     OPEN_PAST_GIG: { do: 'Open Summer Fest Opening (past) from the calendar\'s search.' },

@@ -468,9 +468,9 @@ export const MyMoneySheet: React.FC<{
                 <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">
                   {makeError && <FormError>{makeError}</FormError>}
                   {/* One lime button: the money to confirm or still owed, when there is some. */}
-                  <PillButton variant={asks ? 'outline' : 'primary'} onClick={download} disabled={!rows} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
+                  <PillButton spoken={Capacitor.isNativePlatform() ? t('Share statement') : t('Download statement')} variant={asks ? 'outline' : 'primary'} onClick={download} disabled={!rows} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
                     {/* Phones open the share sheet (D-12). */}
-                    {Capacitor.isNativePlatform() ? t('Share statement') : t('Download statement')}
+                    {Capacitor.isNativePlatform() ? t('Share PDF') : t('Download PDF')}
                   </PillButton>
                 </div>
               </div>

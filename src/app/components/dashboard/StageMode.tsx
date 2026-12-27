@@ -2499,7 +2499,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         zIndex={188}
         footer={
           <div className="flex flex-col gap-2">
-            <PillButton onClick={stayInLive}>{t('Stay in Live')}</PillButton>
+            <PillButton spoken={t('Stay in Live')} onClick={stayInLive}>{t('Stay')}</PillButton>
             <PillButton variant="outline" onClick={stopAndExit}>
               {t('Stop and exit')}
             </PillButton>

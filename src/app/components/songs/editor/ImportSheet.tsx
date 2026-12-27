@@ -215,8 +215,13 @@ export const ImportSheet: React.FC<{
       title={found ? t('What’s inside') : what === 'chords' ? t('Import chords') : t('Import', { context: 'title' })}
       footer={
         found ? (
-          <PillButton aria-disabled={!some || needsBpm || undefined} className="aria-disabled:opacity-40" onClick={take}>
-            {suggesting ? t('Add to the suggestion') : t('Add to the song')}
+          <PillButton
+            spoken={suggesting ? t('Add to the suggestion') : t('Add to the song')}
+            aria-disabled={!some || needsBpm || undefined}
+            className="aria-disabled:opacity-40"
+            onClick={take}
+          >
+            {t('Add')}
           </PillButton>
         ) : undefined
       }

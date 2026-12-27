@@ -1,4 +1,5 @@
 import React from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet, SearchField } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -84,9 +85,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
       zIndex={160}
       portal
       footer={
-        <PillButton onClick={() => void run()} loading={busy} disabled={what === 'songs' ? n === 0 : !setlist}>
-          {what === 'setlists' ? (setlist ? t('Bring the setlist') : t('Choose a setlist')) : n === 0 ? t('Choose the songs') : n === 1 ? t('Bring 1 song') : t('Bring {count} songs', { count: n })}
-        </PillButton>
+        <BottomAction words={t('Bring')} about={what === 'setlists' ? (setlist ? null : t('Choose a setlist')) : n === 0 ? t('Choose the songs') : n === 1 ? t('1 song') : t('{count} songs', { count: n })} spoken={what === 'setlists' ? (setlist ? t('Bring the setlist') : undefined) : n === 0 ? undefined : n === 1 ? t('Bring 1 song') : t('Bring {count} songs', { count: n })} onClick={() => void run()} loading={busy} disabled={what === 'songs' ? n === 0 : !setlist} />
       }
     >
       <div className="flex flex-col gap-4" data-testid="bring-sheet">

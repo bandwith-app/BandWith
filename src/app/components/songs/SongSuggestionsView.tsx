@@ -1157,7 +1157,7 @@ const SongChangedSheet: React.FC<{ now: string; mine: string; edited: boolean; /
       footer={
         // Side by side where they fit (a phone on its side): the lyrics to compare keep their room.
         <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_18rem]">
-          <PillButton onClick={onKeep} disabled={busy}>{t('Keep the song as it is now')}</PillButton>
+          <PillButton spoken={t('Keep the song as it is now')} onClick={onKeep} disabled={busy}>{t('Keep it', { context: 'song' })}</PillButton>
           <PillButton variant="outline" onClick={onUse} loading={busy}>
             {edited ? t('Use your version') : t('Use the suggestion')}
           </PillButton>

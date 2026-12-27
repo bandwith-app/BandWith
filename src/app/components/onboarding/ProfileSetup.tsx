@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Crown, InstrumentIcon, User, X } from '@/app/components/icons';
 import { useOnboarding, INSTRUMENTS } from '@/lib/OnboardingContext';
@@ -140,16 +141,12 @@ export const ProfileSetup: React.FC<ProfileSetupProps> = ({
       top={<WizardTop onBack={onBack} step={step} total={total} />}
       bodyClassName="pt-2 gap-5"
       footer={
-        <PillButton
+        <BottomAction words={path === 'joiner' && inviteData?.band?.name ? t('Join') : t('Continue')} about={path === 'joiner' ? inviteData?.band?.name : null} spoken={path === 'joiner' && inviteData?.band?.name ? t('Join {band}', { band: inviteData.band.name }) : undefined}
           onClick={handleSubmit}
           disabled={!isValid || isSubmitting}
           loading={isSubmitting}
           trailingIcon={<ArrowUpRight className="w-5 h-5" />}
-        >
-          <span className="block max-w-[240px] truncate">
-            {path === 'joiner' && inviteData?.band?.name ? t('Join {band}', { band: inviteData.band.name }) : t('Continue')}
-          </span>
-        </PillButton>
+         />
       }
     >
       <Kicker overline={t('Your profile')} title={t('Tell us about you')} className={CLOCK_CLEAR_END} />

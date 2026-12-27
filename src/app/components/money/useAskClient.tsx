@@ -15,7 +15,7 @@ import { SkeletonRows } from '@/app/components/ui/EmptyState';
 export const canAsk = (c: OwingClient) => (!!c.quoteId && !c.rest) || c.state !== 'notYet';
 /** The word of the button, the same in Money and on Home. */
 export const askWord = (c: Pick<OwingClient, 'asked' | 'quoteId' | 'rest'>, t: ReturnType<typeof useT>) =>
-  c.asked || !c.quoteId || c.rest ? t('Remind') : t('Ask for the balance');
+  c.asked || !c.quoteId || c.rest ? t('Remind') : t('Request balance');
 
 /**
  * Loads the gig's quote, then opens the existing final balance sheet (a reminder is sent only

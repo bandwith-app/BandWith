@@ -206,7 +206,7 @@ describe('the song changed while the suggestion was open', () => {
     m.review.mockResolvedValueOnce({ error: null, conflict: { lyrics: NEWER, chord_chart: null, notes: null } });
     const onDone = open();
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Accept' })));
-    fireEvent.click(within(await sheet()).getByRole('button', { name: 'Keep the song as it is now' }));
+    fireEvent.click(within(await sheet()).getByRole('button', { name: 'Keep it: Keep the song as it is now' }));
     expect(m.review).toHaveBeenCalledTimes(1);
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Before' }));
@@ -223,7 +223,7 @@ describe('the song changed while the suggestion was open', () => {
     const d = await sheet();
     fireEvent.click(within(d).getByRole('button', { name: 'Your version' }));
     expect(d.textContent).toContain('Every horn, louder');
-    fireEvent.click(within(d).getByRole('button', { name: 'Keep the song as it is now' }));
+    fireEvent.click(within(d).getByRole('button', { name: 'Keep it: Keep the song as it is now' }));
     expect(box().value).toBe('Every horn, louder');
   });
 

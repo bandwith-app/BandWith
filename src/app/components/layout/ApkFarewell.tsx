@@ -133,7 +133,7 @@ const Farewell: React.FC = () => {
   if (step === 'get') {
     title = t('BandWith is now on Google Play');
     body = t('This version of BandWith is retiring. Get the new one from Google Play and sign in with the same account: your bands, songs and plan are all there.');
-    actions = <PillButton onClick={() => void openPlayListing()}>{t('Get it on Google Play')}</PillButton>;
+    actions = <PillButton spoken={t('Get it on Google Play')} onClick={() => void openPlayListing()}>{t('Download')}</PillButton>;
     note = t('Then come back here to remove this old version.');
   } else if (step === 'pending' && pending) {
     title = pending === 1 ? t('Almost done: 1 change still on this device') : t('Almost done: {count} changes still on this device', { count: pending });
@@ -157,8 +157,8 @@ const Farewell: React.FC = () => {
         : t('BandWith from Google Play is on this device. Remove this old version so there’s only one: nothing is lost, it’s all in your account.');
     actions = (
       <>
-        <PillButton disabled={step === 'checking'} onClick={() => void removeThisApp()}>
-          {t('Remove the old version')}
+        <PillButton spoken={t('Remove the old version')} disabled={step === 'checking'} onClick={() => void removeThisApp()}>
+          {t('Remove')}
         </PillButton>
         <PillButton variant="outline" onClick={() => void openNew()}>
           {t('Open the new BandWith')}

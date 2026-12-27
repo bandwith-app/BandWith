@@ -1,4 +1,5 @@
 import React from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BookOpen, Check, ChevronDown, ChevronLeft, ChevronRight, Edit3, FileMusic, Link as LinkIcon, Mic, Music2, Plus, RefreshCw, Upload, X } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -1023,17 +1024,15 @@ export const AddSongSheet: React.FC<{
       footer={
         // Choosing how to start, or ticking songs of a playlist: their own buttons.
         form.step === 'write' ? (
-          <PillButton onClick={() => void form.save()} disabled={!form.canSave} loading={form.saving} icon={<Check className="w-[18px] h-[18px]" />}>
-            {form.waitingId
-              ? t('Save changes')
-              : form.duplicateOf
-                ? t('Add a second copy')
-                : form.withoutFiles
-                  ? t('Add without the file')
-                  : isAdmin
-                    ? t('Add song')
-                    : t('Suggest a song')}
-          </PillButton>
+          <BottomAction
+            words={form.waitingId ? t('Save') : form.duplicateOf || form.withoutFiles || isAdmin ? t('Add song') : t('Suggest')}
+            about={form.waitingId ? null : form.duplicateOf ? t('A second copy') : form.withoutFiles ? t('Without the file') : null}
+            spoken={form.waitingId ? t('Save changes') : form.duplicateOf ? t('Add a second copy') : form.withoutFiles ? t('Add without the file') : isAdmin ? undefined : t('Suggest a song')}
+            onClick={() => void form.save()}
+            disabled={!form.canSave}
+            loading={form.saving}
+            icon={<Check />}
+          />
         ) : undefined
       }
     >
