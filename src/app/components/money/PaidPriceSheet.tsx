@@ -3,10 +3,10 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
 import { inLiveMode } from '@/lib/liveMode';
-import { paidGap, PRICE_SAVED, type PaidGap } from '@/lib/paidAmount';
+import { answerOutrun, paidGap, PRICE_SAVED, type PaidGap } from '@/lib/paidAmount';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
-import { clientMoneyOf } from '@/lib/services/gigPayment';
+import { clientMoneyOf, GIG_PAID_CHANGED, setKept } from '@/lib/services/gigPayment';
 import { AmountChoice, useAmountChoice } from './AmountChoice';
 import { overviewMoney } from './MoneyOverviewCards';
 import { useMarkPaid } from './useMarkPaid';
@@ -133,7 +133,14 @@ export const PaidPriceHost: React.FC<{ gigOf?: (eventId: string) => { title?: st
         const row = data[0]?.private;
         // A member's own save, no signal, or a database before 338: nothing to ask.
         if (!row || row.paid_amount === undefined) return;
-        const gap = paidGap({ ...(await clientMoneyOf(eventId, row)), cancelled: isCancelledStatus(gigs.current?.(eventId)?.status) });
+        let client = { ...(await clientMoneyOf(eventId, row)), cancelled: isCancelledStatus(gigs.current?.(eventId)?.status) };
+        if (answerOutrun(client)) {
+          // Open again everywhere, answered now or not: until then the price is what counts.
+          await setKept(eventId, null);
+          client = { ...client, keptAmount: null };
+          window.dispatchEvent(new Event(GIG_PAID_CHANGED));
+        }
+        const gap = paidGap(client);
         if (turn !== last.current) return;
         // Nothing opens over a gig being played; its page says it.
         if (!gap || !(gap.owed || gap.unsettled) || wasAsked(eventId, gap) || inLiveMode()) return;

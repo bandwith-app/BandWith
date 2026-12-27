@@ -150,3 +150,15 @@ describe('syncQuoteHoldEvent', () => {
     expect(db.event_members.map((m) => m.user_id).sort()).toEqual([MAYA, SAM].sort());
   });
 });
+
+it('a hold whose price follows the quote is told, as any price saved', async () => {
+  const told: string[] = [];
+  const on = (e: Event) => void told.push((e as CustomEvent<{ eventId: string }>).detail.eventId);
+  window.addEventListener('bw:gig-price-saved', on);
+  race.confirmAfterFind = false;
+  db.quotes = [{ id: QUOTE, converted_to_event_id: EVENT }];
+  db.events = [{ id: EVENT, quote_id: QUOTE, status: 'tentative', fee: 800 }];
+  await quotes.syncQuoteHoldEvent(QUOTE, { total: 500 } as never);
+  window.removeEventListener('bw:gig-price-saved', on);
+  expect(told).toEqual([EVENT]);
+});
