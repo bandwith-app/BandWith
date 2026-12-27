@@ -56,6 +56,11 @@ export async function showKeyboard(app: App, field: Locator, opts: { height?: nu
   });
   await field.click();
   await fire(app, 'keyboardWillShow', height);
+  // The page knows its new size at once, but hears of it (the resize event) with its next frame.
+  await app.page.evaluate(() => {
+    const w = window as unknown as { __kbResized?: Promise<unknown> };
+    w.__kbResized = new Promise((done) => window.addEventListener('resize', done, { once: true }));
+  });
   await app.page.setViewportSize({ width: vp.width, height: vp.height - height });
   if (opts.scrolledTo !== undefined) {
     await field.evaluate((el, y) => {
@@ -66,8 +71,12 @@ export async function showKeyboard(app: App, field: Locator, opts: { height?: nu
     }, opts.scrolledTo);
   }
   await fire(app, 'keyboardDidShow', height);
-  // keyboardInsets reveals at once and again 320 ms later (sizes settling).
+  // keyboardInsets places the field at once and again 320 ms after the last resize event: that is when it rests. On a
+  // runner that draws two frames a second the event came after a fixed 450 ms, and the song editor's note was read at
+  // 445–509, a frame before the app put it at 381–445 (CI 12-27, duo-laptop, twice).
+  await app.page.evaluate(() => (window as unknown as { __kbResized?: Promise<unknown> }).__kbResized);
   await app.page.waitForTimeout(450);
+  await app.settle();
   return {
     /** Lowers the keyboard and gives the web view its height back. */
     hide: async () => {
