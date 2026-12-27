@@ -73,7 +73,7 @@ describe('a client late to pay: which rows', () => {
 
   it('is one row, for the latest, with how many more', () => {
     const items = yourTurn({ ...base, owing: [alex, nora, soon] });
-    expect(items).toMatchObject([{ kind: 'owing', client: { client: 'Alex Rivera' }, more: 1 }]);
+    expect(items).toMatchObject([{ kind: 'owing', client: { client: 'Alex Rivera' }, others: [{ client: 'Nora Blake' }] }]);
   });
 
   it('is not there for who is only due soon, nor for a member', () => {
@@ -82,7 +82,7 @@ describe('a client late to pay: which rows', () => {
   });
 
   it('a gig played with no due date sent counts too, in the order of the money page', () => {
-    expect(yourTurn({ ...base, owing: [marco, alex] })).toMatchObject([{ client: { client: 'Marco Bell' }, more: 1 }]);
+    expect(yourTurn({ ...base, owing: [marco, alex] })).toMatchObject([{ client: { client: 'Marco Bell' }, others: [{ client: 'Alex Rivera' }] }]);
   });
 
   it('its payouts that wait for that money are not a second row; with the money unread they are', () => {

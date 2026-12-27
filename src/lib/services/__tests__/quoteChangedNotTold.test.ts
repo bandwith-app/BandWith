@@ -8,7 +8,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const tables = vi.hoisted(() => ({ rows: {} as Record<string, any[]>, updates: [] as { table: string; values: any; id?: string }[], rpc: vi.fn(), pdf: vi.fn() }));
+const tables = vi.hoisted(() => ({ rows: {} as Record<string, any[]>, updates: [] as { table: string; values: any; id?: string }[], rpc: vi.fn(), pdf: vi.fn(), money: null as Error | null }));
 vi.mock('@/lib/supabase', () => {
   const from = (table: string) => {
     const filters: ((r: any) => boolean)[] = [];
@@ -35,7 +35,7 @@ vi.mock('@/lib/supabase', () => {
   };
   return { supabase: { from, rpc: tables.rpc, functions: { invoke: vi.fn() } }, getSafeUser: async () => ({ data: { user: null } }) };
 });
-vi.mock('@/lib/services/eventPrivate', () => ({ getEventPrivate: async () => ({ data: [], error: null }) }));
+vi.mock('@/lib/services/eventPrivate', () => ({ getEventPrivate: async () => ({ data: [], error: tables.money }) }));
 vi.mock('@/lib/services/pricing', async (orig) => ({ ...(await orig<typeof import('@/lib/services/pricing')>()), getBandPricing: async () => ({}) }));
 vi.mock('@/lib/services/quotePdf', () => ({ generateQuotePdf: tables.pdf, uploadQuotePdfForSharing: async () => 'https://x.supabase.co/q.pdf' }));
 vi.mock('@/lib/usePlan', () => ({ fetchBandPlan: async () => null }));
@@ -75,6 +75,7 @@ const linkRow = (over: any = {}) => ({
 beforeEach(() => {
   tables.rows = { quote_links: [linkRow()], quote_activity: [...sent], events: [], quotes: [{ ...row }] };
   tables.updates.length = 0;
+  tables.money = null;
   tables.rpc.mockReset().mockResolvedValue({ data: null, error: null });
   tables.pdf.mockReset().mockResolvedValue({ pdfBlob: new Blob(), fileName: 'q.pdf' });
 });
@@ -128,6 +129,15 @@ describe('what is saved against what the client has', () => {
     expect(quoteTurn(q, signals![Q], '2026-11-13').group).toBe(group);
     const rows = yourTurn({ today: '2026-11-13', userId: 'u1', isAdmin: true, events: [], quotes: [q], quoteSignals: signals });
     expect(rows.map((r) => r.kind)).toEqual(['quote']);
+  });
+
+  it('the gigs’ money could not be read: nothing is said, never "balance not asked" of a gig that may be paid', async () => {
+    tables.rows.events = [{ id: GIG, quote_id: null, band_id: BAND, status: 'confirmed', event_date: '2026-10-24', start_time: '20:00:00', end_time: '23:00:00', created_at: '2026-11-01T10:00:00Z' }];
+    const q = { ...quote, status: 'ACCEPTED', eventDate: '2026-10-24', convertedToEventId: GIG };
+    tables.money = new Error('unreadable');
+    expect(await getQuoteSignals(BAND, [q])).toBeNull();
+    tables.money = null;
+    expect((await getQuoteSignals(BAND, [q]))![Q].gig).toBe('confirmed');
   });
 
   it('moved from the gig’s page, tied from the quote’s side only', async () => {

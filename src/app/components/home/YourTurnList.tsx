@@ -338,7 +338,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         meta: [
           gigMoney(c.due, c.currency ?? undefined),
           c.client ? c.title : '',
-          item.more === 0 ? '' : item.more === 1 ? t('1 more client hasn’t paid') : t('{count} more clients haven’t paid', { count: item.more }),
+          item.others.length === 0 ? '' : item.others.length === 1 ? t('1 more client hasn’t paid') : t('{count} more clients haven’t paid', { count: item.others.length }),
         ].filter(Boolean).join(' · '),
         tone: c.state === 'late' ? 'danger' : 'muted',
         action: askWord(c, t),

@@ -29,9 +29,9 @@ describe('#155: Home quote figures, one total per currency', () => {
 
   it('before the quotes load: the server stats only when they are in the band currency', () => {
     const stats = { totalPipeline: 5000, acceptedRevenue: 7000, acceptedQuotes: 2, currency: 'EUR' };
-    const inEuros = homeQuoteStats({ currency: 'EUR', quotesLoading: true, quotes: QUOTES, stats });
+    const inEuros = homeQuoteStats({ currency: 'EUR', quotes: null, stats });
     expect(inEuros.acceptedRevenue).toBe(7000);
-    const inDollars = homeQuoteStats({ currency: 'USD', quotesLoading: true, quotes: QUOTES, stats });
+    const inDollars = homeQuoteStats({ currency: 'USD', quotes: null, stats });
     expect(inDollars.acceptedRevenue).toBe(0);
     expect(inDollars.totalPipeline).toBe(0);
   });

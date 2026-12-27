@@ -7067,7 +7067,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       quoteStats: isAdmin ? homeQuoteStats({
         currency: homeCurrency,
         quotes: realQuotes,
-        quotesLoading,
         stats: dashboardData?.quoteStats,
         quoteEvents: upcomingQuoteEvents,
       }) : {
@@ -7080,7 +7079,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       memberStats: computedMemberStats || (dashboardData?.memberStats || null),
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
       // Until the quotes are read the first time, whether one was declined isn't known.
-      possibleEvents: quotesLoading && !realQuotes?.length ? [] : possibleGigs(upcomingQuoteEvents, realQuotes ?? [], todayStr),
+      possibleEvents: quotesLoading && !realQuotes ? [] : possibleGigs(upcomingQuoteEvents, realQuotes ?? [], todayStr),
       recentQuotes: isAdmin ? homeQuotes(realQuotes, dashboardData?.recentQuotes) : [],
     };
   }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap, realQuotes, quotesLoading]);

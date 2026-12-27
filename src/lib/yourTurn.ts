@@ -8,6 +8,9 @@
  * The quotes' rows are the Quotes list's own (lib/quoteTurn): what is the
  * band's turn there has its row here, with the same words. A quote accepted
  * comes first; members have "Date confirmed" (Got it, 246).
+ * What is about today, a day to come or an answer someone waits for is above
+ * anything about a day gone by; among those the newest first. Old quotes don't
+ * fill Home: the list in Quotes keeps them, and their money the clients' row.
  * Pure: no React, no fetching, no strings (the row formats them).
  */
 import { isQuoteExpired } from './quoteExpiry';
@@ -25,6 +28,13 @@ const QUOTE_SLOT: Partial<Record<QuoteStateKey, QuoteSlot>> = { no_gig: 'quoteGi
 
 /** Order of the kinds: a band's request to a sub (the first yes gets the gig), then the answers others wait on, then money, then the rest. */
 export const TURN_ORDER: (Exclude<TurnKind, 'quote'> | QuoteSlot)[] = ['sub', 'untold', 'quoteGig', 'confirmed', 'rsvp', 'hold', 'out', 'quoteQuestion', 'quoteFix', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'quoteBalance', 'owing', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quoteRemind', 'practise'];
+/** A quote about a day further back than this has no row of its own here. */
+export const QUOTE_ROW_DAYS = 60;
+/** The balances with a row of their own; the others are counted in the clients' one. */
+export const BALANCE_ROWS = 3;
+/** Waits for the band alone, with no day: once nobody touched it for QUOTE_ROW_DAYS it is only in Quotes. */
+const LEFT_ALONE = new Set<QuoteStateKey>(['no_gig', 'gig_waiting', 'expired']);
+
 const slotOf = (i: TurnItem) => (i.kind !== 'quote' ? i.kind : i.turn.group === 'turn' ? QUOTE_SLOT[i.turn.state] ?? 'quoteFix' : 'quoteRemind');
 
 export interface TurnEvent {
@@ -76,7 +86,7 @@ export type TurnItem =
   // The to-dos given to me on one event: `first` is the one its page lights.
   | { kind: 'todo'; id: string; event: TurnEvent; count: number; /** Every one of them: a notification finds its row. */ ids?: string[]; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; sortKey: string }
   // Admins: the client whose money has waited longest (as in Money), and how many more owe. One row: the rest is in Money.
-  | { kind: 'owing'; id: string; client: OwingClient; more: number; sortKey: string }
+  | { kind: 'owing'; id: string; client: OwingClient; /** The rest of them, each with what is due. */ others: OwingClient[]; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
 
 /** A member's place on a gig. */
@@ -203,6 +213,37 @@ export function possibleGigs<E extends { id?: string | null; quote_id?: string |
 ): E[] {
   const over = quotes.filter((q) => OVER.has(String(q.status || '').toLowerCase()) || isQuoteExpired(q.status, q.valid_until, today));
   return events.filter((e) => !over.some((q) => (!!e.quote_id && q.id === e.quote_id) || (!!e.id && q.converted_to_event_id === e.id)));
+}
+
+/** Nobody touched it since: only if one of these days is known, never guessed. */
+const leftAlone = (at: readonly (string | null | undefined)[], since: string) => {
+  const days = at.map(day).filter(Boolean);
+  return days.length > 0 && days.every((d) => d < since);
+};
+
+/** 0: today, a day to come, or somebody waiting for an answer. 1: about a day gone by. 2: for when there is time. */
+function stageOf(i: TurnItem, today: string): 0 | 1 | 2 {
+  const past = (d: string | null | undefined) => !!d && d < today;
+  switch (i.kind) {
+    case 'suggestions':
+    case 'practise':
+      return 2;
+    case 'quote':
+      return i.turn.step === 'remind' ? 2 : past(i.sortKey) ? 1 : 0;
+    // Money after a show.
+    case 'payout':
+    case 'received':
+    case 'notArrived':
+    case 'unconfirmed':
+    case 'owing':
+      return 1;
+    case 'untold':
+      return past(i.date) ? 1 : 0;
+    case 'todo':
+      return past(i.event.date) ? 1 : 0;
+    default:
+      return 0;
+  }
 }
 
 export function yourTurn(input: YourTurnInput): TurnItem[] {
@@ -488,37 +529,53 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   }
 
   // Admins: the quotes, by the Quotes list's own rule. What is the band's turn there is a row here, and so is a client to remind.
-  const onQuoteRow = new Set<string>();
+  const onQuoteRow = new Set<OwingClient>();
   if (isAdmin) {
+    const oldest = addDays(today, -QUOTE_ROW_DAYS);
     // An acceptance the server already told us of (246), before the list or its signals say it too.
     const told = (input.accepted ?? []).filter((a) => {
       const q = input.quotes?.find((x) => x.id === a.quoteId);
       return !q || String(q.status).toUpperCase() !== 'ACCEPTED' || !input.quoteSignals?.[a.quoteId];
     });
     for (const a of told) {
+      if (day(a.date) && day(a.date) < oldest) continue;
       items.push({
         kind: 'quote', id: `quote-${a.quoteId}`, quoteId: a.quoteId, turn: { group: 'turn', state: a.eventId ? 'gig_waiting' : 'no_gig', step: 'gig' },
         title: a.title || '', client: a.client || '', date: day(a.date) || null, sentAt: null, owed: null, sortKey: day(a.date) || '9999',
       });
     }
-    for (const q of input.quotes ?? []) {
-      if (told.some((a) => a.quoteId === q.id)) continue;
-      const turn = quoteTurn(q, input.quoteSignals?.[q.id] ?? null, today);
-      if (turn.group !== 'turn' && turn.step !== 'remind') continue;
+    const rows = (input.quotes ?? []).flatMap((q) => {
+      if (told.some((a) => a.quoteId === q.id)) return [];
+      const signals = input.quoteSignals?.[q.id] ?? null;
+      const turn = quoteTurn(q, signals, today);
+      if (turn.group !== 'turn' && turn.step !== 'remind') return [];
+      const on = day(signals?.gigDate) || day(q.eventDate);
+      if (on ? on < oldest : LEFT_ALONE.has(turn.state) && leftAlone([q.updatedAt, q.sentAt, signals?.toldAt], oldest)) return [];
+      return [{ q, turn, on }];
+    });
+    // What isn't settled first: what is due on it isn't known, so the clients' row can't count it. Then the newest.
+    const balances = rows
+      .filter((r) => r.turn.step === 'balance')
+      .sort((a, b) => Number(b.turn.state === 'not_settled') - Number(a.turn.state === 'not_settled') || b.on.localeCompare(a.on))
+      .slice(0, BALANCE_ROWS);
+    for (const r of rows) {
+      const { q, turn, on } = r;
+      const balance = turn.step === 'balance';
+      if (balance && !balances.includes(r)) continue;
       // Never asked, or the rest of a price raised after it was paid: the same money as the client's own row.
-      const owed = turn.step === 'balance' ? unpaid.find((c) => c.quoteId === q.id) ?? null : null;
-      if (turn.step === 'balance') onQuoteRow.add(q.id);
-      const date = day(q.eventDate) || null;
+      const theirs = balance ? unpaid.filter((c) => c.quoteId === q.id) : [];
+      const owed = theirs.find((c) => c.eventId === q.convertedToEventId) ?? theirs[0] ?? null;
+      if (owed) onQuoteRow.add(owed);
       items.push({
-        kind: 'quote', id: `quote-${q.id}`, quoteId: q.id, turn, title: q.eventName || '', client: q.clientName || '', date, sentAt: q.sentAt ?? null,
-        owed, sortKey: date ?? '9999',
+        kind: 'quote', id: `quote-${q.id}`, quoteId: q.id, turn, title: q.eventName || '', client: q.clientName || '', date: day(q.eventDate) || null, sentAt: q.sentAt ?? null,
+        owed, sortKey: on || '9999',
       });
     }
   }
 
-  // A balance with its quote's row above is not said twice.
-  const unasked = unpaid.filter((c) => !c.quoteId || !onQuoteRow.has(c.quoteId));
-  if (unasked.length > 0) items.push({ kind: 'owing', id: 'owing-client', client: unasked[0], more: unasked.length - 1, sortKey: '0000' });
+  // A balance with its quote's row above is not said twice, and one without it is never left out.
+  const [longest, ...others] = unpaid.filter((c) => !onQuoteRow.has(c));
+  if (longest) items.push({ kind: 'owing', id: 'owing-client', client: longest, others, sortKey: '0000' });
 
   if (isAdmin && input.suggestions) items.push({ kind: 'suggestions', id: 'suggestions', count: input.suggestions, sortKey: '9999' });
 
@@ -536,7 +593,12 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   }
 
   const rank = (i: TurnItem) => TURN_ORDER.indexOf(slotOf(i));
-  return items.sort((a, b) => rank(a) - rank(b) || a.sortKey.localeCompare(b.sortKey));
+  const newest = (i: TurnItem) => i.sortKey.slice(0, 10);
+  return items.sort((a, b) => {
+    const [x, y] = [stageOf(a, today), stageOf(b, today)];
+    if (x !== y) return x - y;
+    return (x === 1 ? newest(b).localeCompare(newest(a)) : 0) || rank(a) - rank(b) || a.sortKey.localeCompare(b.sortKey);
+  });
 }
 
 /** How many rows the phone shows before "n more" (the iPad shows them all). */

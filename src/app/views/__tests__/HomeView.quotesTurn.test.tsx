@@ -5,12 +5,19 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-const server = vi.hoisted(() => ({ signals: {} as Record<string, unknown> | null, asked: 0 }));
+const server = vi.hoisted(() => ({ signals: {} as Record<string, unknown> | null, asked: 0, money: { missing: true } as Record<string, unknown>, moneyAsked: 0 }));
 vi.mock('@/lib/services/quoteSignals', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteSignals')>()),
   getQuoteSignals: async () => {
     server.asked += 1;
     return server.signals;
+  },
+}));
+vi.mock('@/lib/services/moneyOverview', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/moneyOverview')>()),
+  getMoneyOverviewRows: async () => {
+    server.moneyAsked += 1;
+    return server.money;
   },
 }));
 vi.mock('@/lib/BandContext', async (orig) => {
@@ -25,7 +32,7 @@ import { HomeView } from '../HomeView';
 import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { QUOTE_CHANGED } from '@/lib/quoteChanged';
-import { BACK_MS } from '@/app/components/quotes/useQuoteSignals';
+import { BACK_MS } from '@/app/hooks/useBackInFront';
 import { groupQuotes, quoteStateText, quoteStepLabel, type QuoteSignals } from '@/lib/quoteTurn';
 import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 
@@ -82,6 +89,16 @@ describe('Home and the Quotes list agree on whose turn it is', () => {
     server.signals = signals;
     fireEvent.click(again);
     await waitFor(() => expect(server.asked).toBeGreaterThan(before));
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull());
+  });
+
+  it('who owes the band could not be read: said too, never “all caught up”, and Try again reads it', async () => {
+    server.signals = {};
+    server.money = { data: null, error: new Error('unreadable') };
+    render(home());
+    const again = await screen.findByRole('button', { name: /Try again/ });
+    server.money = { missing: true };
+    fireEvent.click(again);
     await waitFor(() => expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull());
   });
 
@@ -172,10 +189,13 @@ describe('Home and the Quotes list agree on whose turn it is', () => {
       expect(server.asked).toBe(before + 1);
       // Later, the other admin put it back meanwhile.
       now += BACK_MS;
+      const moneyBefore = server.moneyAsked;
       server.signals = only({});
       go(true);
       go(false);
       await waitFor(() => expect(balanceRow()).toBeTruthy());
+      // Its money with it: a row of the client's, from an older read, would ask again.
+      expect(server.moneyAsked).toBe(moneyBefore + 1);
     } finally {
       clock.mockRestore();
       hidden.mockRestore();
