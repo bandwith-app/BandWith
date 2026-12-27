@@ -20,7 +20,7 @@ import { useSongPaper } from '@/lib/pages/store';
 import type { SongDraft } from '@/lib/songDraft';
 import { UserError } from '@/lib/userError';
 import type { SongEdit } from '../useSongEdit';
-import { OpenRow, SideRow } from './parts';
+import { EditorNote, OpenRow, SideRow } from './parts';
 
 const TILE = 'relative shrink-0 w-[88px] h-[116px] rounded-[12px] overflow-hidden flex items-center justify-center active:scale-[var(--press-scale,0.97)] transition-transform';
 
@@ -63,7 +63,7 @@ const asLooked = (p: Page, l: Looked | undefined): Page => {
  * where each part starts, so that they move with the song.
  * Nothing is sent before Save (useSongEdit).
  */
-export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'loaded' | 'userId'> & { persist: { saving: boolean } } }> = ({ edit }) => {
+export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'loaded' | 'userId'> & { persist: { saving: boolean } }; /** To the song's words: pages follow by its parts. */ onWords?: () => void }> = ({ edit, onWords }) => {
   const t = useT();
   const { draft, setDraft, loaded, userId } = edit;
   const score = draft.score;
@@ -339,6 +339,21 @@ export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'l
           }
           onClick={() => setPlacing(true)}
         />
+      )}
+      {/* Neither words nor chart: no part to place on them. Said where the row above would be. */}
+      {!!total && !run.names.length && (
+        <EditorNote
+          icon={<FileMusic />}
+          action={
+            onWords && (
+              <PillButton size="sm" variant="outline" fullWidth={false} onClick={onWords}>
+                {t('Add lyrics & chords')}
+              </PillButton>
+            )
+          }
+        >
+          {t('These pages stay still while it plays.')} {t('They can follow the music once the song has its words or a chart.')}
+        </EditorNote>
       )}
       {picker}
       <ActionSheet open={at >= 0} onClose={() => setOpen(null)} title={t('Page {n} of {total}', { n: shown, total })} actions={actions} tone="light" zIndex={170} />

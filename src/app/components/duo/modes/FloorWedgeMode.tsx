@@ -13,12 +13,13 @@ import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalL
 import { SongBody, SongViewTabs, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
-import { normalizeLyrics, resolveView } from '@/lib/songFormat';
+import { hasSomethingToRead, normalizeLyrics, resolveView } from '@/lib/songFormat';
 import { keyLabel, type SongChart } from '@/lib/ireal';
 import type { BandMarks } from '@/lib/songPage/bandMarks';
 import type { WithScore } from '@/lib/score/stage';
 import { useBeOnStage } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
+import { sheetOverLive } from '@/lib/swipeNav';
 import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { exitBrowserFullScreen, requestBrowserFullScreen, useStageBarHidden, useStageSongOnly } from '@/lib/stageChrome';
@@ -243,7 +244,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
       // the band to the next song. Stage mode's own dialog (data-bw-stage) lies
       // under the wedge: focus resting there still turns the page.
       const layer = el?.closest?.('[role="dialog"]:not([data-bw-page="added"]), [role="alertdialog"], [aria-modal="true"]:not([data-bw-page="added"])');
-      if (layer && !layer.hasAttribute('data-bw-stage')) return;
+      if ((layer && !layer.hasAttribute('data-bw-stage')) || sheetOverLive()) return;
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) {
         e.preventDefault();
         go(1);
@@ -262,7 +263,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   // Song view as in Stage mode (Lyrics / Chords / Structure, transpose, My
   // notes): the same per-device preference and per-song transpose, so folding
   // from Book keeps what the player picked there.
-  const hasLyrics = songs.some((s) => !!s.lyrics?.trim() || !!s.chart || !!s.score || !!s.digital);
+  const hasLyrics = songs.some(hasSomethingToRead);
   const [ownLyricsOn, setOwnLyricsOn] = useState(false);
   const lyricsOn = lyricsOnProp ?? ownLyricsOn;
   const setLyricsOn = (on: boolean) => {

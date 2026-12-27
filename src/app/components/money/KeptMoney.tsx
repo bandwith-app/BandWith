@@ -4,6 +4,7 @@ import { PillButton } from '@/app/components/bw';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
+import { depositCameIn, keptSaid, paidCents, type PaidGig } from '@/lib/paidAmount';
 import { depositReceivedOn, setKept } from '@/lib/services/gigPayment';
 import { AmountChoice, useAmountChoice } from './AmountChoice';
 import { tellPaidChanged } from './useMarkPaid';
@@ -24,7 +25,7 @@ export function useDepositOnQuote(quoteId: string | null | undefined): number | 
 
 interface KeptProps {
   eventId: string;
-  /** What had come in: the whole payment, or the deposit. */
+  /** What had come in: the whole payment, or what came of the deposit. */
   received: number;
   /** null: no admin has said it yet. */
   kept: number | null;
@@ -35,14 +36,15 @@ interface KeptProps {
 /**
  * A cancelled gig the client had paid something for: how much of it the band kept (338). Only what the
  * admin says is recorded; until then it reads "Not answered yet" and all of it counts as received.
- * `depositOf`: only a deposit came in, on this quote; the amount recorded there as received is the one that
- * counts (Money's rule), whatever the gig's deposit says now.
+ * `quoteId`: when only a deposit came in, the amount this quote recorded as received is the one that counts
+ * (Money's rule), whatever the gig's deposit says now; less than it, when less had come in.
  */
-export const KeptMoney: React.FC<KeptProps & { depositOf?: string | null }> = ({ depositOf, ...given }) => {
+export const KeptMoney: React.FC<Omit<KeptProps, 'received' | 'kept'> & { client: PaidGig; quoteId?: string | null }> = ({ client, quoteId, ...given }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const onQuote = useDepositOnQuote(depositOf);
-  const props = { ...given, received: onQuote ?? given.received };
+  const paid = paidCents(client);
+  const onQuote = useDepositOnQuote(paid === null ? quoteId : null);
+  const props = { ...given, received: paid === null ? depositCameIn({ ...client, deposit: onQuote ?? client.deposit }) : paid / 100, kept: keptSaid(client) };
   const { received, kept, money } = props;
   if (received <= 0) return null;
   return (

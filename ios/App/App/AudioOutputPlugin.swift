@@ -21,6 +21,7 @@ import Capacitor
 ///   asked not to take the sound for ringtones and alerts. A preference: it holds when
 ///   incoming calls show as a Banner; with Full Screen iOS doesn't follow it, and an
 ///   answered call always takes the sound.
+/// - `system()` → `{ major }`: the iOS version. The steps to silence calls have other names on older ones.
 /// - `interruption` event `{ state: began | ended, resume }`: the sound was taken all the
 ///   same, and came back. The session is active again by then; what plays is JS's to say.
 @objc(AudioOutputPlugin)
@@ -31,6 +32,7 @@ public class AudioOutputPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "current", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setPlayback", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setQuiet", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "system", returnType: CAPPluginReturnPromise),
     ]
 
     private var observer: NSObjectProtocol?
@@ -99,6 +101,10 @@ public class AudioOutputPlugin: CAPPlugin, CAPBridgedPlugin {
         } catch {
             call.reject("audio session: \(error.localizedDescription)")
         }
+    }
+
+    @objc func system(_ call: CAPPluginCall) {
+        call.resolve(["major": ProcessInfo.processInfo.operatingSystemVersion.majorVersion])
     }
 
     private static func route() -> [String: Any] {

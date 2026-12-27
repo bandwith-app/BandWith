@@ -596,7 +596,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Signs for the band",
           items: [
-            "In **Lyrics & chords**, tap a word, or a section’s name, then **Signs**.",
+            "In **Lyrics & chords**, tap a word, or a section’s name, then **Signs**, beside **Chord**.",
             "On a word, pick **Stop**, **Hold**, **Build** or **Soft**; on a section, **Drums out**, **Bass only**, **Build** or **Soft**. Or write your own words, such as “drums only”.",
             "A song with a chart has its signs on the bars: tap a bar, then **Signs**. If a part comes back, choose whether the sign is for every time or only the 1st, the 2nd and so on.",
             "The band reads them over the words, on the chart and on the chord boxes, not on a score. Each person can turn them off in **My setup**, with **Band marks**.",
@@ -677,7 +677,7 @@ const music: AreaModule = {
           title: "Where you see them",
           items: [
             "On the song's page, in Live and on the floor wedge of a dual-screen device.",
-            "A legend at the top of the song names the parts it uses and who sings each one, for example “Backing · Sam, Alex”. It shows only when the song has parts.",
+            "The parts the song uses are named with who sings each one, for example “Backing · Sam, Alex”: under the last line on the song's page, at the top in Live. They show only when the song has parts.",
             "Without signal too: the parts travel with the setlist on your phone ([[live-mode-offline]]).",
             "A rehearsal note on a line names the part, for example “Backing · line 3”.",
           ],
@@ -745,11 +745,11 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the song's page, or Live. If nobody has a part yet, **Who sings what** is under the last line of the lyrics.",
-            "In the legend at the top of the lyrics, tap **Who sings what**. Each singer has a row in their own color, for example “Lena P. · Lead” or “Sam O. · Backing”.",
+            "Open the song's page and tap **Who sings what**, under the last line of the lyrics. In Live it is at the top, once the song has voice parts or singers.",
+            "Each singer has a row in their own color, for example “Lena P. · Lead” or “Sam O. · Backing”.",
             "To add a singer, tap **Add a voice**, tap a member, type their part in **Their part**, for example “Harmony above”, and tap **Add**. A song can have as many voices as it needs.",
             "Tap a name, then tap the parts they sing under it and the lyric lines they sing: each line you tap takes that singer's color. Tap a line again to take it back.",
-            "On a gig, pick **Every gig** to save it on the song, or **This gig only** for this setlist, for example when a sub sings.",
+            "In a song opened from a gig's setlist, or in Live, **This gig only** is already picked: **Save** changes only this gig, for example when a sub sings. Pick **Every gig** to change who usually sings the song.",
             "Tap **Save**.",
           ],
         },
@@ -760,6 +760,7 @@ const music: AreaModule = {
             "A line you don't give to anyone goes to the singers of its part. Lines everyone sings show Everyone.",
             "To take a singer off, tap the cross beside their name.",
             "To go back to the song's own parts on a gig, open **This gig only** and tap **Use the song’s parts**.",
+            "A song that has its own singers for the gig says **Singers for this gig** over the words, when you open it from that gig's setlist.",
             "In the lyrics, each line shows its singer's name in their color, and each singer can keep only their own lines bright ([[highlight-my-part]]).",
           ],
         },
@@ -767,7 +768,7 @@ const music: AreaModule = {
           type: "roles",
           rows: [
             { role: "admin", text: "Says who sings what, for the song or for one gig." },
-            { role: "member", text: "Sees the names in the legend and next to each line. Can't change them." },
+            { role: "member", text: "Sees the names on the song's page and next to each line. Can't change them." },
           ],
         },
         { type: "shot", id: "who-sings-what", caption: "Who sings what on a gig: Every gig or This gig only, each singer in their own color, and Add a voice." },
@@ -786,7 +787,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "Open a song with voice parts, on its page or in Live.",
-            "**My part** in the legend is on: your lines stay bright and the others are dimmed a little.",
+            "**My part**, over the words, is on: your lines stay bright and the others are dimmed a little.",
             "The first time, a hint says “Lines you don’t sing are dimmed. Tap Everyone to see them all.” Tap **Got it**.",
             "To see every line the same, tap **Everyone**. Tap **My part** to dim the others again.",
           ],
@@ -1111,7 +1112,7 @@ const music: AreaModule = {
     {
       id: "score-pages",
       title: "A score's pages, and pages that follow the song",
-      summary: "Add a PDF or photos, put the pages in order, and show once where each part starts: the pages move with the song.",
+      summary: "Add a PDF or photos and put the pages in order. When the song also has its words or chart in BandWith, the pages can move with it.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pdf", "score", "sheet music", "pages", "photos", "page order", "follow play", "turn pages", "rotate"],
@@ -1132,6 +1133,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Make them follow the song",
           items: [
+            "Check that the song has its words or chart in BandWith, with its sections: they are what moves the pages. With only a PDF or photos, **Follow Play** isn't there: the pages stay still and you scroll them. **Add lyrics & chords**, under the pages, is the way to add them.",
             "Under the pages, tap **Follow Play**: **Where each part starts** opens.",
             "Tap the page where the part it names begins. It then asks for the next one.",
             "A part that comes back is read in the same place. Tap the page only if it's written again.",
@@ -1145,7 +1147,7 @@ const music: AreaModule = {
             "When you tap **Play** on the song's page, the part being played lights up and the page moves to it.",
             "Two fingers make the pages larger.",
             "“These pages stay still while it plays.” means nobody has shown where the parts start: admins have **Show where each part starts** beside it.",
-            "The parts are the sections of the song's chart or words. With no sections, **Follow Play** isn't there.",
+            "Pages that stay still are scrolled with a finger. A pedal or a keyboard (arrow keys, Page Up, Page Down) turns them too; past the last one, Live goes to the next song.",
             "For a PDF, **Open PDF** opens the file outside the page.",
           ],
         },
@@ -1765,7 +1767,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "Open Live on the gig. It opens on the first song, or on the song where you were if you closed Live tonight: **Start from the top** takes the band back to the first one. Your middle button at the bottom says **Play**.",
-            "Tap **Next** or **Prev**, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, **Moved the band to … · Undo** shows for 3 seconds.",
+            "Tap **Next** or **Prev**, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, **Moved the band to … · Undo** shows for 3 seconds. While a song is playing, a swipe doesn't move the band.",
             "Tap **Play** to start the song: every phone counts in, then follows the song from bar 1. The button becomes **Stop** (see [[count-in]] and [[follow-the-tempo]]).",
             "In a rehearsal the button becomes **Pause** instead. It stops the song for everyone, the stage manager's audio too, and keeps the line lit: members read **Paused**. **Resume** counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); **From the top** starts again from bar 1. To resume from another place, hold that line and tap **Yes, from here**. A section on **Hold** goes on repeating after **Resume**. Another song, or closing Live, forgets the pause. A gig has **Stop** only.",
             "To jump to any song, tap the strip at the top to open the setlist and tap the song (**Go to …**).",
@@ -2479,7 +2481,7 @@ const music: AreaModule = {
     },
     {
       q: "Why are some lines of the lyrics dimmed?",
-      a: "My part is on: the lines you don't sing are dimmed a little. Tap Everyone at the top of the song to see them all.",
+      a: "My part is on: the lines you don't sing are dimmed a little. Tap Everyone over the words to see them all.",
     },
     {
       q: "Can I hear the beat light?",
@@ -2530,7 +2532,7 @@ const music: AreaModule = {
     { term: "Floor wedge", definition: "Live on a dual-screen device folded like a laptop: the song on the upright half; the chords, the sections and the buttons on the flat half.", see: "stage-mode-on-devices" },
     { term: "Offline setlist", definition: "The copy of a gig's or rehearsal's setlist kept on your phone for when there is no signal: lyrics, chords, voice parts and your own notes.", see: "live-mode-offline" },
     { term: "Voice part", definition: "Who sings a line or a few words: Lead, 2nd voice, Backing, All or Spoken, each with its own look.", see: "voice-parts" },
-    { term: "My part", definition: "The choice in a song's legend that keeps the lines you sing bright and dims the others a little. Everyone shows every line alike. Kept on each device.", see: "highlight-my-part" },
+    { term: "My part", definition: "The choice over a song's words that keeps the lines you sing bright and dims the others a little. Everyone shows every line alike. Kept on each device.", see: "highlight-my-part" },
     { term: "Count-in", definition: "The countdown on every phone, in the song's tempo and time signature, that ends with GO where the band comes in.", see: "count-in" },
     { term: "Moving highlight", definition: "In Live, the chord to play now and the line being sung light up in time with the leader. On to start with; each device can hide it in Options.", see: "follow-the-tempo" },
   ],

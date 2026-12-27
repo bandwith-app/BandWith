@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import { updateEvent } from '@/lib/services/events';
 import { tellPriceSaved } from '@/lib/paidAmount';
+import { dateName } from '@/lib/i18n';
 
 /**
  * A hold, as bw_event_is_quote (111) counts one for a quote's event: any
@@ -65,14 +66,18 @@ export async function updateLinkedQuoteEvent(
 
 type T = (key: string, vars?: Record<string, string | number>) => string;
 
+/** A quote saved; `acceptedOn`: the client had said yes meanwhile, and only what they never see changed. */
+export const quoteSavedWords = (acceptedOn: string | null | undefined, t: T): string =>
+  acceptedOn ? t('Saved. The client accepted this quote on {day}.', { day: dateName(new Date(acceptedOn), { month: 'long', day: 'numeric' }) }) : t('Quote updated');
+
 /** What the user is told after a quote edited from its event is saved. */
 export function linkedQuoteSaveToast(
-  r: { eventError: Error | null; lineupKept: boolean; heldBack: boolean },
+  r: { eventError: Error | null; lineupKept: boolean; heldBack: boolean; acceptedOn?: string },
   t: T,
 ): { message: string; type: 'success' | 'error' } {
   if (r.eventError) return { message: t('Quote updated, but the event was not: {error}', { error: r.eventError.message }), type: 'error' };
   if (r.lineupKept && r.heldBack) return { message: t('The gig was confirmed meanwhile: the quote is saved; the gig’s lineup, day and time stay.'), type: 'success' };
   if (r.lineupKept) return { message: t('The gig was confirmed meanwhile: the quote is saved, the gig’s lineup was not changed.'), type: 'success' };
   if (r.heldBack) return { message: t('The gig was confirmed meanwhile: its day and time stay.'), type: 'success' };
-  return { message: t('Quote updated'), type: 'success' };
+  return { message: quoteSavedWords(r.acceptedOn, t), type: 'success' };
 }

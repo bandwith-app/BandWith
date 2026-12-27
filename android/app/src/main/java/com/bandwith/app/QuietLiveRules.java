@@ -41,8 +41,13 @@ final class QuietLiveRules {
     static final int ALARMS_ONLY = 4;
 
     /** Turned on by Live only where none was: the person's own (a night schedule, "for one hour") is never touched. */
-    static boolean turnOn(int filter, boolean ours) {
-        return filter == ALL && !ours; // ours and off: the person turned it off during Live
+    static boolean turnOn(int filter, boolean decided) {
+        return filter == ALL && !decided; // decided: on already, or the person changed it during this Live
+    }
+
+    /** The person changed it during Live: from then on, until Live closes, it is theirs, also if they set the same one. */
+    static boolean takenBack(int filter, boolean ours) {
+        return ours && filter != ALARMS_ONLY && filter != 0;
     }
 
     /** Given back only while it is still the one Live turned on. */

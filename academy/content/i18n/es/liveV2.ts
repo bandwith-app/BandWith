@@ -50,9 +50,9 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Silencio durante Live",
         items: [
-          "Mientras Live está abierto, las notificaciones de BandWith no aparecen ni suenan: esperan en el Buzón con su número rojo, y una línea dice cuántas llegaron al cerrar Live. Fuera de Live pasa lo mismo mientras suena una canción, un clic o una cuenta.",
-          "En Android, toca **Permitir** junto a **Silencia llamadas y notificaciones durante Live**, una sola vez, y activa el acceso para BandWith. Desde entonces No molestar se activa con Live y se desactiva después: las llamadas y las otras apps quedan en silencio. En un teléfono más antiguo una llamada puede aparecer igual en la pantalla y, si tu propio No molestar ya está activado, es él quien decide quién puede sonar. Las alarmas siguen sonando.",
-          "En iPhone y iPad una app no puede activar No molestar. Toca **Cómo** junto a **Silencia las llamadas durante Live**: con esos pasos se activa solo cada vez que BandWith está abierto. En un iPad, desactiva también las llamadas que llegan de tu iPhone.",
+          "Mientras Live está en la pantalla, las notificaciones de BandWith no aparecen ni suenan: esperan en el Buzón con su número rojo, y una línea dice cuántas llegaron al cerrar Live. Fuera de Live pasa lo mismo mientras suena una canción, un clic o una cuenta.",
+          "En Android, toca **Permitir** junto a **Silencia llamadas y notificaciones durante Live**, una sola vez, y activa el acceso para BandWith. Desde entonces No molestar se activa con Live y se desactiva después: las llamadas y las otras apps quedan en silencio. En Android 10 a 14, una app que dejas pasar en No molestar suena igual. En un teléfono más antiguo una llamada puede aparecer igual en la pantalla y, si tu propio No molestar ya está activado, es él quien decide quién puede sonar. Las alarmas siguen sonando. Tras tres horas sin un toque, sin una canción nueva y sin nada que suene, las llamadas vuelven a sonar hasta el próximo toque o canción.",
+          "En iPhone y iPad una app no puede silenciar las llamadas. Toca **Cómo** junto a **Silencia las llamadas durante Live**: con esos pasos creas una vez un modo de concentración solo para BandWith, que se activa solo mientras BandWith está abierto. Deja desactivadas las Notificaciones importantes: si están activadas, los recordatorios y los envíos siguen sonando. Tu No molestar se queda como está.",
           "En un ordenador, activa tú No molestar: una página web no puede silenciar otros programas.",
           "La línea aparece antes de la primera canción, nunca sobre una que ya empezó. Si la cierras, la tienes en **Banda** › **Notificaciones**.",
         ],
@@ -287,7 +287,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Toca **Siguiente** o **Anterior** abajo.",
           "Desliza la canción de lado: hacia la izquierda para la canción siguiente, hacia la derecha para la anterior.",
-          "Pisa un pedal pasapáginas o pulsa una tecla: → y Av Pág van a la canción siguiente, ← y Re Pág a la anterior, en todas las vistas.",
+          "Pisa un pedal pasapáginas o pulsa una tecla: → y Av Pág van a la canción siguiente, ← y Re Pág a la anterior, en todas las vistas. En una partitura con las páginas quietas, primero pasan sus páginas.",
           "Toca la franja y elige una canción de la setlist.",
         ],
       },
@@ -296,7 +296,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Cada paso mueve a toda la banda. Tras deslizar, **Banda movida a … · Deshacer** se muestra 3 segundos: tócalo para devolver a la banda a la canción de antes. Mientras la banda toca una canción, o la canción está en pausa, el pedal pasa en cambio de sección en sección (ver [[live-v2-lead-a-song]]).",
+            text: "Cada paso mueve a toda la banda. Tras deslizar, **Banda movida a … · Deshacer** se muestra 3 segundos: tócalo para devolver a la banda a la canción de antes. Mientras suena una canción, tu deslizamiento no cambia de canción: usa **Anterior**, **Siguiente** o la setlist. Si no suena nada, o en pausa, sí la cambia. Mientras la banda toca una canción, o la canción está en pausa, el pedal pasa en cambio de sección en sección (ver [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Un paso es un vistazo a otra canción: tu pantalla vuelve sola a la canción del líder (ver [[live-v2-follow-the-leader]])." },
         ],
@@ -304,7 +304,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Un deslizamiento solo cuenta si es claramente lateral y no empieza en el borde de la pantalla, así que desplazar la letra no cambia de canción. En un cuadro de acordes que se desplaza de lado, el deslizamiento cambia de canción solo cuando el cuadro ha llegado al final.",
+        text: "Un deslizamiento solo cuenta si es claramente lateral y no empieza en el borde de la pantalla, así que desplazar la letra no cambia de canción. En un cuadro más ancho que la pantalla, o en páginas ampliadas, el dedo hacia un lado las mueve y la canción se queda.",
       },
     ],
   },

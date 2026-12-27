@@ -20,6 +20,7 @@ interface AudioOutputPlugin {
   current(): Promise<AudioOutput>;
   setPlayback(opts: { on: boolean }): Promise<AudioOutput>;
   setQuiet(opts: { on: boolean }): Promise<void>;
+  system(): Promise<{ major: number }>;
   addListener(event: 'change', fn: (o: AudioOutput) => void): Promise<PluginListenerHandle>;
   addListener(event: 'interruption', fn: (e: AudioInterruption) => void): Promise<PluginListenerHandle>;
 }
@@ -53,6 +54,17 @@ const devOutput = (): AudioOutput | null => {
   const o = (window as unknown as { __bwAudioOutput?: unknown }).__bwAudioOutput;
   return o ? clean(o) : null;
 };
+
+/** iPhone and iPad: the system's version (15 to 27), or null. The page alone can’t know it: on iPad it says it is a Mac. */
+export async function appleSystem(): Promise<number | null> {
+  if (Capacitor.getPlatform() !== 'ios' || !native()) return null;
+  try {
+    const { major } = await BwAudioOutput.system();
+    return Number.isFinite(major) ? major : null;
+  } catch {
+    return null; // an app without it
+  }
+}
 
 export async function currentAudioOutput(): Promise<AudioOutput | null> {
   const dev = devOutput();

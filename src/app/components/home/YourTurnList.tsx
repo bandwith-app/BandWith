@@ -614,6 +614,9 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
 const askedTodo = (item: TurnItem, ask: SpotFocus): string | undefined =>
   item.kind !== 'todo' ? undefined : ask.parts ? ask.parts.find((id) => (item.ids ?? [item.first.id]).includes(id)) : '';
 
+/** In two columns the first card starts level with Next up's, whose name has a link beside it. */
+const BESIDE = '[[data-home-columns="2"]_&]:min-h-11';
+
 export const YourTurnList: React.FC<{
   items: TurnItem[];
   isAdmin: boolean;
@@ -649,7 +652,7 @@ export const YourTurnList: React.FC<{
   if (!items.length && unread) {
     return (
       <section className={cn('flex flex-col gap-3', className)} aria-labelledby={headingId} data-testid="your-turn">
-        <HomeLabel id={headingId} turn>
+        <HomeLabel id={headingId} turn className={BESIDE}>
           {t('Your turn')}
         </HomeLabel>
         {couldNotCheck}
@@ -669,7 +672,7 @@ export const YourTurnList: React.FC<{
   }
   return (
     <section className={cn('flex flex-col gap-3', className)} aria-labelledby={headingId} data-testid="your-turn">
-      <HomeLabel id={headingId} turn>
+      <HomeLabel id={headingId} turn className={BESIDE}>
         {/* The bare words are the Academy's label for this list (Home, Band desk, My money). */}
         {t('Your turn')} · <RollNumber value={items.length} />
       </HomeLabel>

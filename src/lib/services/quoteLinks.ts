@@ -1052,6 +1052,8 @@ export interface BalanceGigRow {
   paid_amount?: number | null;
   paid_later_amount?: number | null;
   kept_amount?: number | null;
+  /** Holds what had come in of the deposit and the price an answer was given at (lib/paidAmount). */
+  internal_notes?: string | null;
   venue_name?: string | null;
   venue_city?: string | null;
 }
@@ -1096,6 +1098,7 @@ export async function getBalanceGig(quoteId: string, eventId?: string | null): P
       paid_amount: readAmount(priv.paid_amount),
       paid_later_amount: readAmount(priv.paid_later_amount),
       kept_amount: readAmount(priv.kept_amount),
+      internal_notes: (priv.internal_notes as string | null) ?? null,
     },
     error: null,
   };

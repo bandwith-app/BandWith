@@ -2,12 +2,13 @@ import React from 'react';
 import { asSongChart } from '@/lib/ireal';
 import { songMeter, type Meter } from '@/lib/meter';
 import { asLineTiming, tappedElsewhere, type LineTiming } from '@/lib/lineTiming';
-import { audioKey } from '@/lib/tempoMap';
+import { audioKey, type TempoSegment } from '@/lib/tempoMap';
 import { isStoredSongFile } from '@/lib/services/songFiles';
 import { linesPlacedAgain } from '@/lib/lrc';
 import { loadPracticeTiming } from '@/lib/services/practiceTiming';
 import { clockOn, countedWith, draftOf, frontFile, linesOn, partsOn, type SongDraft } from '@/lib/songDraft';
-import { linesKey, NO_TIME, partsKey, sameTime, scaledTime, tempoLines, timeKey, timeOf, type DraftParts, type RecordingTime, type TempoLine } from '@/lib/songClock';
+import { countedOtherwise, linesKey, NO_TIME, partsKey, sameBpm, sameTime, scaledTime, tempoLines, timeKey, timeOf, type DraftParts, type RecordingTime, type TempoLine } from '@/lib/songClock';
+import { scaleBpm } from '@/lib/songFields';
 import type { SongBeats } from '@/lib/songSound';
 import { trackArrangementFor } from '@/lib/arrangement';
 import type { SongEdit } from '../useSongEdit';
@@ -33,8 +34,12 @@ export interface SongClock {
   /** The tempo in a few lines. */
   lines: TempoLine[];
   bpm: number | null;
-  /** Typed, tapped, halved or doubled: the recording's own tempo follows it when it is the same one counted another way. */
+  /** Typed or tapped: the recording's own tempo follows it when it is the same one counted another way. */
   setBpm: (bpm: string) => void;
+  /** Half (0.5), Double (2): the two together, or neither. */
+  scale: (by: number) => void;
+  /** Why the last Half or Double did nothing: the recording's tempo that can't be counted that way. */
+  cant: (TempoSegment & { by: number }) | null;
   /** The recording goes at another tempo than the song says. */
   recordingBpm: number | null;
   meter: Meter;
@@ -50,9 +55,6 @@ export interface SongClock {
   parts: { v: 1; audio: string; order: NonNullable<DraftParts['order']> } | null;
   setParts: (order: DraftParts['order']) => void;
 }
-
-/** So close that it is the same tempo, rounded or tapped. */
-export const sameBpm = (a: number, b: number) => Math.abs(a - b) <= Math.max(2, 0.018 * Math.max(a, b));
 
 /** The same tempo counted double or half: by how much. */
 const counted = (bpm: number, was: number) => [0.5, 2].find((f) => Math.abs(bpm / was / f - 1) < 0.02) ?? null;
@@ -102,6 +104,15 @@ export function useSongClock(edit: Pick<SongEdit, 'draft' | 'setDraft' | 'loaded
       return { ...(scaled ? put(d, { segments: scaled.segments, source: scaled.source, bar1: scaled.bar1 }) : d), bpm: value };
     });
 
+  const [no, setNo] = React.useState<{ cant: TempoSegment & { by: number }; bpm: string; time: RecordingTime } | null>(null);
+  const scale = (by: number) => {
+    const next = scaleBpm(draft.bpm, by);
+    if (next === draft.bpm) return;
+    const out = countedOtherwise(Number(draft.bpm), time, by);
+    if ('cant' in out) return setNo({ cant: { ...out.cant, by }, bpm: draft.bpm, time });
+    setDraft((d) => ({ ...(out.time === time ? d : put(d, { segments: out.time.segments, source: out.time.source, bar1: out.time.bar1 })), bpm: String(out.bpm) }));
+  };
+
   const meter = React.useMemo(() => songMeter({ timeSignature: draft.timeSignature || null, chart: asSongChart(draft.chart) }), [draft.timeSignature, draft.chart]);
   const beats = React.useMemo<SongBeats>(() => ({ segments: time.segments, bpm, meter, bar1: time.bar1 }), [time, bpm, meter]);
 
@@ -128,6 +139,9 @@ export function useSongClock(edit: Pick<SongEdit, 'draft' | 'setDraft' | 'loaded
     lines,
     bpm,
     setBpm,
+    scale,
+    // Until something changes.
+    cant: no && no.bpm === draft.bpm && sameTime(no.time, time) ? no.cant : null,
     recordingBpm: bpm && first && !sameBpm(bpm, first) ? first : null,
     meter,
     beats,

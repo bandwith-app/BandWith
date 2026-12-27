@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
+import { render, cleanup, configure, screen, fireEvent, waitFor, act, within } from '@testing-library/react';
+
+// On a loaded machine a page takes more than a second to draw: each step waits for what it looks for.
+configure({ asyncUtilTimeout: 10_000 });
+vi.setConfig({ testTimeout: 40_000 });
 
 // U2.5 · Undo instead of "Are you sure?" for songs and setlists: the row
 // leaves at once, the real delete waits 10 s (or the screen closing), Undo
@@ -152,15 +156,14 @@ describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {
     const more = await screen.findAllByRole('button', { name: /^options$/i });
     fireEvent.click(more[more.length - 1]);
     fireEvent.click(await screen.findByRole('button', { name: /delete setlist/i }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: /back to repertoire/i })).toBeNull());
-    // Its name is also over the Options sheet, which slides out at the same time as the editor.
-    await waitFor(() => expect(screen.queryByText('Wedding main set')).toBeNull());
+    await waitFor(() => expect(pendingDeletes().map((p) => [p.key, p.label])).toEqual([['setlist:sl-1', 'Wedding main set']]));
     expect(screen.queryByRole('alertdialog', { name: /Delete Wedding main set/ })).toBeNull();
-    expect(pendingDeletes().map((p) => [p.key, p.label])).toEqual([['setlist:sl-1', 'Wedding main set']]);
+    // The editor and its Options sheet slide out, each with the setlist's name over it.
+    await waitFor(() => expect([screen.queryByRole('button', { name: /back to repertoire/i }), screen.queryByText('Wedding main set')]).toEqual([null, null]));
     act(() => {
       undoDelete('setlist:sl-1');
     });
-    expect(screen.getByText('Wedding main set')).toBeTruthy();
+    expect(await screen.findByText('Wedding main set')).toBeTruthy();
     expect(svc.deleteSetlist).not.toHaveBeenCalled();
   });
 

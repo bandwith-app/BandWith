@@ -13,7 +13,9 @@ import { genresOf, parseGenres } from '@/lib/songGenres';
 import type { FileSlot } from '@/lib/songDraft';
 import type { ImportedSong } from '@/lib/songImport';
 import { keyLabel } from '@/lib/ireal';
+import { cantCountText } from '@/lib/songClock';
 import { sameKey } from '@/lib/songPage/setKeys';
+import { MIN_BPM } from '@/lib/tempo';
 import { parseKey, semitoneLabel, transposeKey } from '@/lib/transpose';
 import { BPM_IN_ROW, BpmField } from '../BpmField';
 import { DurationField } from '../DurationField';
@@ -21,6 +23,7 @@ import { KeyField } from '../KeyField';
 import { drawnKey, KeyTag } from '../reading/SetKey';
 import { fileNameOf, type SongEdit } from '../useSongEdit';
 import { EditorTempo } from './EditorTempo';
+import { OtherTempo } from './TempoCard';
 import { useSongClock } from './useSongClock';
 import { PagesBox } from './PagesBox';
 import { FindChords, FindPaste } from './FindPaste';
@@ -58,13 +61,15 @@ export interface EditorDetailsProps {
   isNew?: NewSongParts;
   /** The digital score, where the band has it. */
   scoreParts?: React.ReactNode;
+  /** To the Lyrics & chords tab. */
+  onWords?: () => void;
 }
 
 const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
 const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
 
 /** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
-export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts }) => {
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts, onWords }) => {
   const t = useT();
   const { draft, set, loaded } = edit;
   const clock = useSongClock(edit, !!isNew);
@@ -154,7 +159,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
         <KeyField label={t('Key')} value={draft.key} onChange={(v) => set('key', v)} />
         {/* Where "Set the tempo" opens. */}
         <div data-editor-step="bpm" className="contents">
-          <BpmField className={BPM_IN_ROW} value={draft.bpm} onChange={clock.setBpm} />
+          <BpmField className={BPM_IN_ROW} value={draft.bpm} onChange={clock.setBpm} onScale={clock.scale} />
         </div>
         <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(v) => set('durationSeconds', v ?? 0)} />
         {keyWas && (
@@ -165,6 +170,13 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           </p>
         )}
       </div>
+      {clock.cant && (
+        <p role="status" className="bw-body-md" data-cant-count>
+          {cantCountText(clock.cant, t)}
+        </p>
+      )}
+      {/* Another BPM typed here than the recording's: said where it is typed, unless Tempo & track is open and says it. */}
+      {!tempoOpen && draft.bpm !== String(loaded.bpm ?? '') && Number(draft.bpm) >= MIN_BPM && <OtherTempo clock={clock} />}
       {clock.hearable && clock.bpm == null && (
         <PillButton
           size="md"
@@ -289,7 +301,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           {scoreLinkToAdd && add(t('Score link'), <LinkIcon className="w-4 h-4" />, () => openWay('scoreLink'))}
         </div>
       )}
-      {withPages && !draft.score.link.trim() ? <PagesBox edit={edit} /> : (slotRow('score') ?? (!draft.score.link.trim() && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />))}
+      {withPages && !draft.score.link.trim() ? <PagesBox edit={edit} onWords={onWords} /> : (slotRow('score') ?? (!draft.score.link.trim() && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />))}
       {scoreLink && linkField('score')}
       {replacing(draft.score)}
       {scoreParts}

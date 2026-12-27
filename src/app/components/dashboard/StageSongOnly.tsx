@@ -6,6 +6,7 @@ import { TransposeProvider } from '@/app/components/ui/Transpose';
 import { useFoldPanes } from '@/lib/deviceRegions';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { sheetOverLive } from '@/lib/swipeNav';
 import type { SongContent, SongView } from '@/lib/songFormat';
 import { cn } from '@/app/components/ui/utils';
 import { FollowArea, FollowStrip, type FollowTempo } from './StageFollow';
@@ -58,6 +59,7 @@ export const StageSongOnly: React.FC<{
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      if (sheetOverLive()) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') {
         e.preventDefault();
         if (can.current.canNext) step.current(1);

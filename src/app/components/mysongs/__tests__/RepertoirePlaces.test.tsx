@@ -18,7 +18,14 @@ vi.mock('@/lib/BandContext', async () => {
   };
 });
 const made = vi.hoisted(() => ({ space: true }));
-const LISTS = { lists: {}, read: async () => undefined };
+const row = (song_id: string) => ({ song_id });
+const LISTS = {
+  lists: {
+    a: { at: 1, songs: [{ id: 's1', band_id: 'a', title: 'Ferry Lights' }, { id: 's2', band_id: 'a', title: 'Hudson Line' }], setlists: [{ id: 'l1', band_id: 'a', name: 'Pier 17', rows: [row('s1'), row('s2')] }] },
+    b: { at: 1, songs: [], setlists: [] },
+  },
+  read: async () => undefined,
+};
 const ME = { user: { id: 'me' } };
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ME }));
 vi.mock('@/lib/mySongs/flag', () => ({ useMySongsOn: () => true }));
@@ -85,6 +92,19 @@ describe('whose songs the Repertoire shows', () => {
     await act(async () => seen.places.go('all', { bandId: 'b', open: { kind: 'song', id: 's' } }));
     expect(seen).toMatchObject({ band: 'b', admin: false });
     expect(seen.places).toMatchObject({ place: 'all', band: null, open: { kind: 'song', id: 's' } });
+  });
+
+  it('a song deleted here leaves “All” and its minutes at once, with no new read; Undo brings it back', async () => {
+    render(ui(A));
+    await act(async () => seen.places.go('all'));
+    const said = () => [seen.places.one.length, (seen.places.lists.a as { setlists: { rows: unknown[] }[] }).setlists.map((s) => s.rows.length)];
+    expect(said()).toEqual([2, [2]]);
+    await act(async () => seen.places.hide('s1', true));
+    expect(said()).toEqual([1, [1]]);
+    await act(async () => seen.places.hide('s1', false));
+    expect(said()).toEqual([2, [2]]);
+    await act(async () => seen.places.hide('l1', true));
+    expect(said()).toEqual([2, []]);
   });
 
   it('the first song brought from a band makes my place: it is read then', async () => {

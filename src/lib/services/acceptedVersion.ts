@@ -14,7 +14,7 @@ import { isTbdVenue } from '@/lib/venueTbd';
 import { chosenOption, quoteBandSize } from '@/lib/quoteFacts';
 import type { ClientQuoteSnapshot } from '@/lib/services/quoteLinks';
 import { clientVersionDifferences, quoteDifferences, type ClientVersion, type QuoteDifference } from '@/lib/services/quoteVersion';
-import { quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
+import { changedQuoteLineup, quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
 import type { Quote } from '@/app/data/quotes';
 
 /** Not agreements: the name of the party and how many come are said nowhere as "accepted". */
@@ -50,13 +50,27 @@ export const readAcceptedVersion = async (quoteId: string): Promise<ClientVersio
 export const acceptedDifferences = async (quote: Partial<Quote>, version: ClientVersion | null): Promise<QuoteDifference[]> =>
   version ? (await clientVersionDifferences(quote, version)).filter((d) => !UNSAID.has(d.fact)) : [];
 
-/** What a quote saved over the client's yes can do: ask them, or why not. */
-export type AskClient = 'ask' | 'same' | 'byBand' | 'linkOff';
+/**
+ * The quote's columns the client sees nowhere (page, PDF, contract, emails), and the time the edit was read. Any other
+ * one that changes, a new one too, is taken as something they accepted: not every one is compared in quoteDifferences.
+ * How to reach the client is theirs, not a term they accepted: a corrected phone or email asks them nothing.
+ */
+const OURS = new Set(['internal_notes', 'indoor_outdoor', 'edit_base_at', 'client_phone', 'client_email']);
+/** What this save writes over `now` (the quote as it is on the server) is only the band's own. */
+export const onlyOurs = (quote: Partial<Quote>, now: Partial<Quote>): boolean =>
+  Object.keys(quoteUpdateRecord(quote, '', now)).every((column) => OURS.has(column)) && !changedQuoteLineup(quote.musicians, now.musicians ?? []);
+
+/**
+ * What a quote saved over the client's yes can do: be saved with nothing to say (`same`), ask them, or why they can't
+ * be asked. `unlisted`: something they may have seen changed, and it isn't among the lines the question can name.
+ */
+export type AskClient = 'ask' | 'same' | 'unlisted' | 'byBand' | 'linkOff';
 /** The rule of the quote's own "Ask the client about the change", before the quote is saved. Throws when it can't be read. */
-export async function canAskClient(quote: Partial<Quote>): Promise<AskClient> {
+export async function canAskClient(quote: Partial<Quote>, now: Partial<Quote>): Promise<AskClient> {
+  if (onlyOurs(quote, now)) return 'same';
   const version = await readAcceptedVersion(String(quote.id));
   if (!version) return 'byBand';
-  if (!(await acceptedDifferences(quote, version)).length) return 'same';
+  if (!(await acceptedDifferences(quote, version)).length) return 'unlisted';
   const { data, error } = await supabase.from('quote_links').select('revoked_at').eq('quote_id', String(quote.id)).maybeSingle();
   if (error) throw error;
   return !data || (data as { revoked_at?: string | null }).revoked_at ? 'linkOff' : 'ask';

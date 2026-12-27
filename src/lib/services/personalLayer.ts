@@ -11,6 +11,8 @@ import { classifySongFile, safeName, songFileContentType, typedForUpload, upload
 import { UserError } from '../userError';
 import { personalFromPacks } from '../livePackStore';
 import { isOfflineError } from '../offline/networkErrors';
+import { readUnanswered } from '../offline/keptCopy';
+import { keepSongNotes, keptSongNotes } from '../offline/myNotesKept';
 import { applyNoteOps, queueLiveOp, readLiveOutbox } from '../liveOutbox';
 import { newLocalId, sessionUserId } from '../sessionUser';
 import { deviceAccount, onDeviceAccountChange, sameAccount } from '../deviceAccount';
@@ -216,14 +218,16 @@ export function usePersonalLayer(songId?: string | null) {
         const me = await sessionUserId();
         const mine = (notes: PersonalNote[]) => applyNoteOps(notes, readLiveOutbox(me), songId);
         if (!r.error) {
+          if (same()) void keepSongNotes(songId, r.notes);
           if (alive && same()) setState({ songId, notes: mine(r.notes), files: r.files });
           return;
         }
-        // No signal: my notes and files kept in a live pack (plan §3.1).
+        // No signal: my notes and files kept in a live pack (plan §3.1), and the notes of a song in none.
         const kept = (await packedLayer(songId)) ?? aheadOf(songId);
+        const own = kept || !readUnanswered(r.error) ? null : await keptSongNotes(songId);
         if (alive && same()) {
           if (kept) setState({ songId, notes: mine(kept.notes as PersonalNote[]), files: kept.files as PersonalFile[] });
-          else setState((prev) => ({ songId, notes: mine(prev.songId === songId ? prev.notes : []), files: prev.songId === songId ? prev.files : [] }));
+          else setState((prev) => ({ songId, notes: mine(prev.songId === songId ? prev.notes : (own ?? [])), files: prev.songId === songId ? prev.files : [] }));
         }
       });
     };

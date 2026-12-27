@@ -2474,7 +2474,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                     }
                   />
                   <p className="bw-body-sm text-muted-foreground">
-                    {t('Made in your Stripe account. The final balance shows it to the client as “Pay by card”; the money goes straight to you.')}
+                    {t('Made in your Stripe account. The final balance shows the client a button to pay by card; the money goes straight to you.')}
                   </p>
                   {ONLINE_DEPOSITS_ENABLED && (
                     <>

@@ -37,6 +37,15 @@ describe('Ready for live: the checks', () => {
     expect(status({ ...ready, firstDownbeatMs: null }).bar1).toEqual(['fix', 'unset']);
   });
 
+  it('chords: a song with only a PDF or photos has them on its pages, and so do plain words with one', () => {
+    const pages = 'sb://song-files/b1/chart/1.pdf';
+    expect(status({ bpm: 96, pages }).chords).toEqual(['ok', 'pages']);
+    expect(status({ bpm: 96, lyrics: 'Just words', pages }).chords).toEqual(['ok', 'pages']);
+    expect(status({ ...ready, pages }).chords).toEqual(status(ready).chords);
+    expect(readinessOfSong({ bpm: 96, chart_url: pages }).checks.find((c) => c.key === 'chords')?.detail).toBe('pages');
+    expect(readinessOfLiveSong({ title: 'Harbor Lights', bpm: 96, score: pages }).checks.find((c) => c.key === 'chords')?.detail).toBe('pages');
+  });
+
   it('chords: a chart, inline chords or chord rows are placed; words only, or nothing at all, is information', () => {
     expect(status({ ...ready, lyrics: chartSong.lyrics, chart: chartSong.chart }).chords).toEqual(['ok', 'chart']);
     expect(status({ ...ready, lyrics: chordsOverWords.lyrics, lineTiming: null }).chords).toEqual(['ok', 'inline']);

@@ -2,24 +2,24 @@ import React from 'react';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { dismissAppToast, showAppToast } from '@/lib/appToast';
 import { useAuth } from '@/lib/AuthContext';
-import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft } from '@/lib/formDraft';
+import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 import { useOnlyMine } from '@/lib/songBand';
 import { intlLocale, useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { useSaveAction } from '@/lib/saveAction';
 import { pagesOf, type PagesDraft } from '@/lib/pages/draft';
-import { quickAddSong } from '@/lib/services/quickAddSong';
+import { linkFields, quickAddSong } from '@/lib/services/quickAddSong';
 import { digitalToKeep, saveDigital } from '@/lib/score/draft';
 import { savePages, sendPageFiles } from '@/lib/services/songPages';
 import type { Song } from '@/lib/services/songs';
 import type { CatalogSong } from '@/lib/songCatalog';
-import { changedFields, clockOn, draftChanges, draftOf, hasPickedFile, linesOn, partsOn, slotValue, timesToKeep, timesWithFiles, type SongDraft } from '@/lib/songDraft';
+import { changedFields, clockOn, draftChanges, draftOf, hasPickedFile, linesOn, partsOn, slotValue, spotifyLink, timesToKeep, timesWithFiles, type SongDraft } from '@/lib/songDraft';
 import { withoutEmptyNames } from '@/lib/songPage/shownWords';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
-import { joinGenres } from '@/lib/songGenres';
+import { joinGenres, parseGenres } from '@/lib/songGenres';
 import { UserError } from '@/lib/userError';
 import { newUuid } from '@/lib/uuid';
-import type { KeptHow } from '../QuickAddSong';
+import type { KeptHow, KeptSong } from '../QuickAddSong';
 import { linkProblem, useDraftTools, type SongEdit } from '../useSongEdit';
 
 /** What is typed and not added yet, as kept on the device (files picked can't be). */
@@ -41,19 +41,54 @@ const same = (a: string | undefined, b: string) => (a ?? '').trim().toLowerCase(
 /** "What you typed is kept on this device": it goes when Add song is open again. */
 let leftToast: string | undefined;
 
+/** A song typed in the short sheet (1.1.0's Add song, or the setlist's), as this page has it. */
+function fromSheet(k: KeptSong): KeptNew {
+  const link = linkFields(k.link ?? '');
+  const empty = draftOf(blankSong(''));
+  return {
+    draft: {
+      ...empty,
+      title: k.title,
+      artist: k.artist ?? '',
+      key: k.key ?? '',
+      bpm: k.bpm ?? '',
+      durationSeconds: k.duration ?? 0,
+      genres: parseGenres(k.genre),
+      status: k.status === 'ready' ? 'ready' : 'learning',
+      lyrics: k.lyrics ?? '',
+      chart: k.chart ?? null,
+      lineTimes: k.lineTimes ?? null,
+      youtubeUrl: link.youtube_url ?? '',
+      spotify: spotifyLink(link.spotify_id),
+      audio: { ...empty.audio, link: link.spotify_id || link.youtube_url ? '' : k.link ?? '' },
+    },
+    picked: k.picked ?? null,
+    fileLost: !!k.fileLost,
+    from: k.from ?? '',
+  };
+}
+
 /**
  * Several songs can be typed and not added yet, one draft each: another song
  * never writes over the one that waits. A title brought from the search finds
  * its own again, no title the last one typed.
  */
-function lastKept(form: string | null, from: string): { key: string; value: KeptNew } | null {
+function lastKept(form: string | null, sheet: string | null, from: string): { key: string; value: KeptNew } | null {
   if (!form) return null;
-  const all = listFormDraftKeys(form).flatMap((key) => {
+  const all: { key: string; value: KeptNew; savedAt: string; was?: string }[] = listFormDraftKeys(form).flatMap((key) => {
     const d = saving.has(key) ? null : readFormDraft<KeptNew>(key);
     return d?.value?.draft ? [{ key, ...d }] : [];
   });
+  for (const was of sheet ? listFormDraftKeys(sheet) : []) {
+    const d = readFormDraft<KeptSong>(was);
+    if (typeof d?.value?.title === 'string') all.push({ key: `${form}:${newUuid()}`, value: fromSheet(d.value), savedAt: d.savedAt, was });
+  }
   const mine = from.trim() ? all.filter((d) => same(d.value.draft.title, from) || same(d.value.from, from)) : all;
-  return mine.sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0] ?? null;
+  const last = mine.sort((a, b) => b.savedAt.localeCompare(a.savedAt))[0];
+  if (!last) return null;
+  // From here on it is this page's; left as it was where the device can't store it again.
+  if (last.was && writeFormDraft(last.key, last.value, last.savedAt)) clearFormDraft(last.was);
+  return last;
 }
 
 /** The other pages of a song just added: they need the song to be there. False: none of them is. */
@@ -88,7 +123,7 @@ export function useSongAdd({
   const online = useOnline();
   const form = formDraftKey('song-new', user?.id, bandId);
   const [blank] = React.useState(() => blankSong(bandId));
-  const [atOpen] = React.useState(() => lastKept(form, initialTitle));
+  const [atOpen] = React.useState(() => lastKept(form, mine ? null : formDraftKey('song-add', user?.id, bandId), initialTitle));
   React.useEffect(() => dismissAppToast(leftToast), []);
   const [keptKey, setKeptKey] = React.useState(() => atOpen?.key ?? (form && `${form}:${newUuid()}`));
   const empty = React.useMemo(() => draftOf(blank), [blank]);

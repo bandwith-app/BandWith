@@ -48,7 +48,7 @@ export const inLiveMode = (): boolean => onStageNow() || (typeof document !== 'u
  *   song, the backing track, a click or a count sounds anywhere in the app. Nothing shows, sounds
  *   or vibrates; what arrives waits in the inbox with its red count.
  * - `muted`: a song is being read or practised with no sound. A notification shows, without sound.
- * - `normal`: everything else.
+ * - `normal`: everything else, a device left on Live for hours included (`liveRests`).
  *
  * What Live itself needs never passes here: the leader's moves, the setlist and the live pack
  * travel on Live's own channel (useStageLive, Bluetooth, `live_pack_refresh`).
@@ -80,8 +80,19 @@ const pagePlays = (): boolean =>
 
 export const soundNow = (): boolean => sounds.size > 0 || pagePlays();
 
+/** Live is open and nobody has used it for hours: the quiet is over, Live stays as it is (lib/quietLive.ts says when). */
+let resting = false;
+export const liveRests = (): boolean => resting && onStageNow();
+export function setLiveRests(on: boolean): void {
+  if (on === resting) return;
+  resting = on;
+  told();
+}
+
 export function quietNow(): Quiet {
-  if (inLiveMode() || soundNow()) return 'silent';
+  if (soundNow()) return 'silent';
+  if (liveRests()) return 'normal';
+  if (inLiveMode()) return 'silent';
   return isKeptAwake() ? 'muted' : 'normal';
 }
 

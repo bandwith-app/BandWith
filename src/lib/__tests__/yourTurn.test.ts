@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mayStillPlay, coveredKey, possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
+import { mayStillPlay, nextTurnChange, coveredKey, possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
 import { groupQuotes, quoteTurn, type QuoteSignals } from '../quoteTurn';
 import type { OwingClient } from '../moneyOverview';
 
@@ -372,6 +372,26 @@ expect(rows().map((i) => i.turn.state)).toEqual(['no_gig', 'gig_waiting', 'quest
         const input = (h: number) => ({ now: new Date(2026, 10, 28, h), events: [], lastNight: [gig('ek', ago(1))] });
         expect(mayStillPlay(owing[0], input(9))).toBe(true);
         expect(mayStillPlay(owing[0], input(12))).toBe(false);
+      });
+
+      it('a gig that repeats is owed since its first night: the morning after a later one its money doesn’t wait', () => {
+        const owing = [{ ...due('k', ago(15), 500, 'ek'), quoteId: null }];
+        const night = (over: Record<string, unknown>) => [gig('ek', ago(1), over)];
+        for (const lastNight of [undefined, night({}), night({ start_time: '20:00:00', end_time: '23:00:00' })]) {
+          expect(yourTurn(base({ now: new Date(2026, 10, 28, 9), owing, lastNight })).map((i) => i.kind)).toEqual(['owing']);
+        }
+      });
+
+      it('when the list changes by itself: a show that ends, noon after one with no hours, midnight', () => {
+        const at = (h: number, m = 0, d = 28) => new Date(2026, 10, d, h, m);
+        const last = gig('ek', ago(1), { start_time: '21:00:00', end_time: '01:30:00' });
+        const owing = [{ ...due('k', ago(1), 500, 'ek'), quoteId: null }];
+        expect(nextTurnChange(at(0, 10), { events: [], lastNight: [last], owing })).toEqual(at(1, 30));
+        expect(nextTurnChange(at(1, 30), { events: [], lastNight: [last], owing })).toEqual(at(0, 0, 29));
+        expect(nextTurnChange(at(9), { events: [], lastNight: [gig('ek', ago(1))], owing })).toEqual(at(12));
+        expect(nextTurnChange(at(9), { events: [] })).toEqual(at(0, 0, 29));
+        const quotes = [quote('n', { status: 'ACCEPTED', eventDate: ago(1), eventTimeStart: '22:00', eventTimeEnd: '02:00' })];
+        expect(nextTurnChange(at(0, 10), { events: [], quotes })).toEqual(at(2));
       });
 
       it('still on after midnight: not "played" until it ends, or until noon with no end time', () => {

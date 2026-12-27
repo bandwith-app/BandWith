@@ -1,6 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { LISTS_AGE_MS, listOf, usePlaceLists } from '../lists';
+import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
+import { stillGone } from '@/lib/heldDeletes';
+import { hold } from '@/lib/heldWrites';
+import { LISTS_AGE_MS, listOf, usePlaceLists, withoutThese, type Lists } from '../lists';
 
 const getSongs = vi.fn();
 const getSetlists = vi.fn();
@@ -43,5 +46,25 @@ describe('several bands’ lists', () => {
     await act(() => result.current.read());
     expect(listOf(result.current.lists, 'a')?.songs[0].id).toBe('new-a');
     expect(listOf(result.current.lists, 'b')?.songs[0].id).toBe('new-b');
+  });
+
+  it('what was deleted leaves the songs, the setlists and every setlist’s rows', () => {
+    const lists = { a: { at: 1, songs: [song('s1', 'a'), song('s2', 'a')], setlists: [{ id: 'l1', name: 'Pier 17', rows: [{ song_id: 's1' }, { song_id: 's2' }] }, { id: 'l2', name: 'Dyckman', rows: [] }] }, b: 'failed' } as unknown as Lists;
+    const left = withoutThese(lists, new Set(['s1', 'l2']));
+    expect(listOf(left, 'a')).toMatchObject({ songs: [{ id: 's2' }], setlists: [{ id: 'l1', rows: [{ song_id: 's2' }] }] });
+    expect(listOf(left, 'a')?.setlists).toHaveLength(1);
+    expect(left.b).toBe('failed');
+    expect(withoutThese(lists, new Set())).toBe(lists);
+  });
+
+  it('a song deleted with no signal, and waiting to be, is not listed after the app opens again', async () => {
+    setDeviceAccount('me');
+    hold({ kind: 'delete', key: 'song:new-a', what: 'song', ids: ['new-a'], title: 'Ferry Lights' });
+    const { result } = renderHook(() => usePlaceLists(['a', 'b'], 'me'));
+    await waitFor(() => expect(listOf(result.current.lists, 'b')?.songs).toHaveLength(1));
+    expect(listOf(result.current.lists, 'a')?.songs).toEqual([]);
+    expect([...stillGone(new Set(['new-a', 'new-b']))]).toEqual(['new-a']);
+    __resetDeviceAccount();
+    localStorage.clear();
   });
 });

@@ -50,7 +50,9 @@ vi.mock('../useStageBle', () => ({ useStageBle: () => bleStub }));
 vi.mock('@/lib/services/songs', () => ({ saveStageOrder: vi.fn(async () => ({ error: new TypeError('Failed to fetch') })) }));
 vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'u-admin' }));
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySetlistSaved: async () => {} }));
+const sendOrder = vi.hoisted(() => vi.fn(async (_op: unknown) => ({ error: null })));
 vi.mock('@/lib/services/liveOutboxApi', () => ({
+  liveOutboxApi: { order: sendOrder },
   keepOrderOffline: vi.fn(async (e: { message?: string }) => /fetch|network/i.test(String(e?.message))),
 }));
 
@@ -58,7 +60,7 @@ import { useStageLive } from '../useStageLive';
 import { saveStageOrder } from '@/lib/services/songs';
 import { keepOrderOffline } from '@/lib/services/liveOutboxApi';
 import { setDeviceAccount } from '@/lib/deviceAccount';
-import { readLiveOutbox } from '@/lib/liveOutbox';
+import { queueLiveOp, readLiveOutbox } from '@/lib/liveOutbox';
 
 const SONGS = [
   { id: 'row-1', songId: 'song-1', setNumber: 1 },
@@ -102,6 +104,21 @@ describe('useStageLive: a reorder with no signal (audit #11)', () => {
     await act(async () => answer({ error: null }));
     expect(readLiveOutbox('u-admin')).toEqual([]);
     expect(leader.result.current.saveState).toBe('saved');
+  });
+
+  // Live opened again on an order still waiting (update proof, Dec 26): the songs on screen are in that order already.
+  it('moved again while an order waits: this one takes its place, over the setlist the first was made on', async () => {
+    localStorage.clear();
+    setDeviceAccount('u-admin');
+    const rows = ['row-1', 'row-2', 'row-3'].map((id, i) => ({ id, setlist_id: 'list-1', song_id: `song-${i + 1}`, set_number: 1, position: i + 1 }));
+    const before = ['row-3', 'row-1', 'row-2'].map((id) => ({ id, songId: id.replace('row', 'song'), setNumber: 1 }));
+    queueLiveOp('u-admin', { kind: 'order', setlistId: 'list-1', eventId: 'gig-1', rows, before });
+    const leader = phone(true);
+    act(() => leader.result.current.move(0, 2));
+    await waitFor(() => expect(sendOrder).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    expect(saveStageOrder).not.toHaveBeenCalled();
+    expect(sendOrder.mock.calls[0][0]).toMatchObject({ kind: 'order', rows: [{ id: 'row-2' }, { id: 'row-3' }, { id: 'row-1' }], before });
+    await waitFor(() => expect(readLiveOutbox('u-admin')).toEqual([]));
   });
 
   it('any other failure (no permission) still goes back to the saved order, for everyone', async () => {

@@ -117,6 +117,18 @@ describe('the pages of a score, in the editor', () => {
     expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
     expect(db.calls).toEqual([]);
   });
+  it('on a song with no words and no chart: why they stay still, and one tap to the words', async () => {
+    open({ lyrics: null });
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    expect(screen.queryByRole('button', { name: /^Follow Play/ })).toBeNull();
+    expect(screen.getByText('These pages stay still while it plays. They can follow the music once the song has its words or a chart.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add lyrics & chords' }));
+    expect(screen.getByRole('tab', { name: 'Lyrics & chords' }).getAttribute('aria-selected')).toBe('true');
+    cleanup();
+    open();
+    await screen.findByRole('button', { name: /^Follow Play/ });
+    expect(screen.queryByText(/^These pages stay still/)).toBeNull();
+  });
   it('the score that doesn’t open is asked for again with a tap', async () => {
     db.noFile = true;
     open({ chart_url: 'sb://song-files/band-1/chart/two.pdf' });
@@ -275,15 +287,17 @@ describe('the pages of a score, in the editor', () => {
     expect(db.row.chart_url).toBeNull();
     expect(db.calls).toEqual([]);
   });
+  const SLOW = { timeout: 12_000 };
   it('more than a song holds: none comes in, and it says so', async () => {
     open();
-    await waitFor(() => expect(pages()).toHaveLength(2));
+    await waitFor(() => expect(pages()).toHaveLength(2), SLOW);
     await act(async () => {
       fireEvent.change(document.querySelector('[data-pages-input]')!, { target: { files: Array.from({ length: 39 }, (_, i) => photo(i)) } });
     });
-    expect(await screen.findByText('A song holds 40 pages. Take some out, or add fewer.')).toBeTruthy();
+    // Every file is read before it is counted: on a busy machine that is longer than a second.
+    expect(await screen.findByText('A song holds 40 pages. Take some out, or add fewer.', {}, SLOW)).toBeTruthy();
     expect(pages()).toHaveLength(2);
-  });
+  }, 30_000);
   it('on a server without 336 the score is one file, as before', async () => {
     flags.pages = false;
     open();

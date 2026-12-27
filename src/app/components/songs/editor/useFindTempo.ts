@@ -2,8 +2,8 @@ import React from 'react';
 import { MAX_BPM } from '@/lib/tempo';
 import type { FoundTempo, Known } from '@/lib/tempoFinder/find';
 import { findIn, type NotHeard } from '@/lib/tempoFinder/listen';
-import { sameTime, scaledTime, type RecordingTime } from '@/lib/songClock';
-import { sameBpm, type SongClock } from './useSongClock';
+import { sameBpm, sameTime, scaledTime, type RecordingTime } from '@/lib/songClock';
+import { type SongClock } from './useSongClock';
 import type { SongSound } from './useSongSound';
 
 /** One way the recording can be counted. */
@@ -66,7 +66,8 @@ export function useFindTempo(clock: SongClock, sound: SongSound) {
     heardBar1.current = { countIn: first.bar1.countIn, bar1Sure: first.bar1.sure };
     const timeOfFound = (f: FoundTempo): RecordingTime => {
       const time = { segments: f.segments, source: 'audio' as const, bar1: f.bar1.ms };
-      return rounded(scaledTime(time, notes) ?? time);
+      // A tempo of its that can't be counted in those notes: the song's own, all through, never another count.
+      return rounded(scaledTime(time, notes) ?? { ...time, segments: [{ at: f.segments[0].at, bpm: f.bpm * notes }] });
     };
     const choice = (bpm: number): Choice => {
       let time: Promise<RecordingTime> | null = null;

@@ -817,6 +817,14 @@ export interface SongContent {
   marks?: BandMarks | null;
 }
 
+/**
+ * Has this song something to read: words, chords, a digital score, or only a PDF or photos? The one
+ * answer for Live, the gig's page and Home (`chart`: also songs.chord_chart as stored).
+ */
+export const hasSomethingToRead = (song: { lyrics?: string | null; chart?: unknown; score?: string | null; digital?: unknown } | null | undefined): boolean =>
+  !!song &&
+  (!!song.lyrics?.trim() || !!song.score || !!song.digital || (!!song.chart && typeof song.chart === 'object' && Array.isArray((song.chart as { sections?: unknown }).sections)));
+
 /** Which views a song can show. */
 export function availableViews(song: SongContent): SongView[] {
   const words = (song.lyrics || '').trim().length > 0;

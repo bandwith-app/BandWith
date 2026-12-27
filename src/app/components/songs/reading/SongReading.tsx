@@ -26,6 +26,8 @@ import { MyPencilIcon } from '@/app/components/songs/pencil/ink';
 import { PencilInHand } from '@/lib/songPage/pencilInHand';
 import { PinchSize, PinchSizeContext } from '@/app/components/ui/PinchToRead';
 import { usePageSize } from '@/lib/songPage/pageLook';
+import { runOf } from '@/lib/pages/paper';
+import { useFlag } from '@/lib/appFlags';
 import { usePagesWritable } from '@/lib/songPage/pagesShown';
 import { songLineRefs } from '@/lib/personalNotes';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
@@ -637,6 +639,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   edit.current = p.onEdit;
   // A band's file lent to a song of mine: the band shows where its parts start.
   const canPlace = isAdmin && song.chart_url === content.score;
+  const pagesFollow = useFlag('song_pages');
   const still = React.useMemo(() => ({ onPlace: canPlace ? () => edit.current('files') : undefined }), [canPlace]);
   // The words, the chart or the score: drawn again when they change, not at every bar that lights in them.
   const music = React.useMemo(
@@ -859,6 +862,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         read={read}
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
         pages={paper && writable ? content.score : null}
+        stillPages={pagesFollow && !runOf(content).names.length ? { ours: song.chart_url === content.score, add: canPlace ? () => { setSheet(null); p.onEdit('lyrics'); } : undefined } : null}
         fit={fits ? { on: fitOn, tooLong: fit == null, words: wordsHere, set: keepFit } : null}
         repeats={(chartHere && hasRoad(content.chart)) || (read.tab === 'score' && !!digital && hasRoad(content.chart ?? digital.form?.chart)) ? { on: signs, set: keepRepeatSigns } : null}
         phrases={chartHere && hasPhrases(content.chart) ? { on: notesOn, set: keepPhrases } : null}

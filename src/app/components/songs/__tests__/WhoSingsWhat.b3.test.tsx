@@ -364,6 +364,8 @@ describe('review M2 / M8: what is saved, and a read that failed', () => {
       await act(async () => fireEvent.click(again));
       expect(saveOff()).toBe(true);
       await answer({ 'song-1': REAL });
+      // On the usual singers: for this gig nothing changed, and Save would write nothing.
+      fireEvent.click(screen.getByRole('button', { name: 'Every gig' }));
       await showsAndSavesReal();
     });
 

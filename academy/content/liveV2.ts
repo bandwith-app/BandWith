@@ -55,9 +55,9 @@ export const liveV2Articles: Article[] = [
         type: "list",
         title: "Quiet during Live",
         items: [
-          "While Live is open, BandWith’s own notifications don’t show and make no sound: they wait in the inbox with its red count, and one line says how many arrived once Live is closed. While a song, a click or a count plays outside Live it is the same.",
-          "On Android, tap **Allow** beside **Silence calls and notifications during Live**, once, and turn on the access for BandWith. From then on Do Not Disturb turns on with Live and off after it: calls and other apps stay silent. On an older phone an incoming call can still show on the screen, and if your own Do Not Disturb is already on, it decides who can ring. Alarms still ring.",
-          "On iPhone and iPad an app can’t turn on Do Not Disturb. Tap **How** beside **Silence calls during Live**: the steps make it turn on by itself whenever BandWith is open. On an iPad, also turn off the calls that come from your iPhone.",
+          "While Live is on the screen, BandWith’s own notifications don’t show and make no sound: they wait in the inbox with its red count, and one line says how many arrived once Live is closed. While a song, a click or a count plays outside Live it is the same.",
+          "On Android, tap **Allow** beside **Silence calls and notifications during Live**, once, and turn on the access for BandWith. From then on Do Not Disturb turns on with Live and off after it: calls and other apps stay silent. On Android 10 to 14, an app you let through Do Not Disturb still rings. On an older phone an incoming call can still show on the screen, and if your own Do Not Disturb is already on, it decides who can ring. Alarms still ring. After three hours with no touch, no new song and nothing playing, calls ring again until the next touch or song.",
+          "On iPhone and iPad an app can’t silence calls. Tap **How** beside **Silence calls during Live**: the steps make a Focus just for BandWith, once, and it turns on by itself while BandWith is open. Keep Time Sensitive Notifications off in it: with them on, reminders and deliveries still sound. Your own Do Not Disturb stays as it is.",
           "On a computer, turn on Do Not Disturb yourself: a web page can’t silence other programs.",
           "The row shows before the first song, never over one that has started. Once closed, find it in **Band** › **Notifications**.",
         ],
@@ -292,7 +292,7 @@ export const liveV2Articles: Article[] = [
         items: [
           "Tap **Next** or **Prev** at the bottom.",
           "Swipe the song sideways: to the left for the next song, to the right for the previous one.",
-          "Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view.",
+          "Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view. On a score whose pages stay still they turn its pages first.",
           "Tap the strip and pick a song from the setlist.",
         ],
       },
@@ -301,7 +301,7 @@ export const liveV2Articles: Article[] = [
         rows: [
           {
             role: "admin",
-            text: "Every step moves the whole band. After a swipe, **Moved the band to … · Undo** shows for 3 seconds: tap it to bring the band back to the song before. While the band plays a song, or the song is paused, the pedal steps its sections instead (see [[live-v2-lead-a-song]]).",
+            text: "Every step moves the whole band. After a swipe, **Moved the band to … · Undo** shows for 3 seconds: tap it to bring the band back to the song before. While a song is playing, your swipe doesn't change song: use **Prev**, **Next** or the setlist. With nothing playing, or in pause, it does. While the band plays a song, or the song is paused, the pedal steps its sections instead (see [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "A step is a look at another song: your screen goes back to the leader's song by itself (see [[live-v2-follow-the-leader]])." },
         ],
@@ -309,7 +309,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "note",
         tone: "tip",
-        text: "A swipe counts only when it is clearly sideways and doesn't start at the screen's edge, so scrolling the lyrics doesn't change the song. In a chord chart that scrolls sideways, the swipe changes the song only once the chart is at its end.",
+        text: "A swipe counts only when it is clearly sideways and doesn't start at the screen's edge, so scrolling the lyrics doesn't change the song. On a chart wider than the screen, or on pages made larger, a sideways finger moves them and the song stays.",
       },
     ],
   },

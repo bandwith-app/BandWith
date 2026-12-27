@@ -9,6 +9,8 @@ import { calculateDepositAmount, formatQuoteMoney, quoteDepositPercent, roundCen
 import type { Quote } from '@/app/data/quotes';
 import { getBalanceGig, getQuoteLinkState, type BalanceGigRow, type QuoteActivity } from '@/lib/services/quoteLinks';
 import { useLoad } from '@/lib/loadState';
+import { depositToCount } from '@/lib/paidAmount';
+import { setKept } from '@/lib/services/gigPayment';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { amountKeys, parseAmount } from '@/lib/amount';
 import { gigFromAcceptedQuote, recordQuoteDeposit, type DepositMethod, type QuoteDepositResult } from '@/lib/services/quotes';
@@ -54,6 +56,9 @@ function depositReceived(activity: QuoteActivity[] | undefined): { at: string | 
   }
   return { at, method };
 }
+
+/** What came in of the deposit recorded: less than it when an admin said so. */
+const cameIn = (g: BalanceGigRow | null): number => (g?.deposit_paid ? depositToCount(g.deposit_amount ?? 0, g) : g?.deposit_amount ?? 0);
 
 /** M-1: confirmed, or already played. */
 const isGigDone = (status: string | null | undefined): boolean => {
@@ -133,7 +138,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     setReceivedAt(load.data.receivedAt);
     // Review L4: Change keeps the way it arrived (the sheet doesn't offer to change it).
     if (load.data.method) setMethod(load.data.method);
-    const start = g?.deposit_amount && g.deposit_amount > 0 ? g.deposit_amount : quoteDeposit;
+    const start = g?.deposit_amount && g.deposit_amount > 0 ? cameIn(g) : quoteDeposit;
     setAmount(start > 0 ? localDecimal(String(roundCents(start))) : '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load.status === 'ready' ? load.data : null]);
@@ -165,6 +170,9 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       });
       return;
     }
+    // The amount on record typed again over a smaller answer: for the database nothing changed, so the answer is said too.
+    const answered = on && gig?.id && gig.kept_amount != null && value === gig.deposit_amount && cameIn(gig) !== value;
+    if (answered && (await setKept(gig.id, value)).error) return setFlash({ text: t('Could not save. Try again.'), tone: 'error' });
     setChanging(false);
     if (on && !received) setReceivedAt(new Date().toISOString());
     if (!on) setReceivedAt(null);
@@ -174,6 +182,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       status: data.confirmed === true ? 'confirmed' : g?.status ?? null,
       deposit_paid: data.received,
       deposit_amount: on && value ? value : g?.deposit_amount ?? null,
+      kept_amount: null,
       payment_status: g?.payment_status === 'paid' ? 'paid' : data.received ? 'partial' : 'pending',
     }));
     // A gig already played counts as confirmed for the caller too (it closes on that).
@@ -248,7 +257,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     <PillButton variant="outline" loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void save(false)}>
       {t('Mark as not received')}
     </PillButton>
-  ) : received ? (
+  ) : received && paidInFull && cameIn(gig) !== gig?.deposit_amount ? undefined : received ? (
     <PillButton variant="outline" icon={<Edit3 className="w-4 h-4" />} onClick={() => setChanging(true)}>
       {t('Change')}
     </PillButton>
@@ -272,7 +281,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
                 <span className="bw-label-sm text-muted-foreground">{t('Deposit')}</span>
               </div>
               <span className="text-[40px] leading-none font-bold tracking-[-0.02em] tabular-nums break-all">
-                {money(received && !changing ? gig?.deposit_amount || value || 0 : value || 0)}
+                {money(received && !changing ? cameIn(gig) : value || 0)}
               </span>
               {received && !changing && (
                 <span className="bw-label-md">
@@ -301,7 +310,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
                 {t('The gig is canceled: there is no deposit to record.')}
               </p>
             ) : received && !changing ? (
-              <p className="bw-body-sm">{t('The client’s page says the deposit was received. Change it if the amount is different or it did not arrive.')}</p>
+              <p className="bw-body-sm">{t(footer ? 'The client’s page says the deposit was received. Change it if the amount is different or it did not arrive.' : 'The client’s page says the deposit was received.')}</p>
             ) : (
               <>
                 <PillField

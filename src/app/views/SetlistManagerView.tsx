@@ -67,7 +67,7 @@ import {
   getSetlists, getSetlist, createSetlist, deleteSetlist,
   replaceSetlistSongs, bulkCreateSongs, deleteSongs, songsThere,
   getSongUsage, getUpcomingGigsForSetlists, updateSetlist } from '@/lib/services/songs';
-import { deleteOp, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
+import { deleteOp, stillGone, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { dismissAppToastSaying, showAppToast } from '@/lib/appToast';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
@@ -114,6 +114,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { fetchBandPlan } from '@/lib/usePlan';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
+import { withoutSongs } from '@/lib/mySongs/lists';
 import { allSetlists, useRepertoirePlace, type PlaceTarget } from '@/app/components/mysongs/RepertoirePlaces';
 import { AllBandsList, PlaceSongRow, SongOwnerRow } from '@/app/components/mysongs/AllBandsList';
 import { PlaceChips, WhereSheet } from '@/app/components/mysongs/BandPicker';
@@ -323,10 +324,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const extra = [...pending.songs, ...pending.refusedSongs].filter((s) => !here.has(s.id) && (here.add(s.id), true));
     return extra.length ? [...extra, ...songs] : songs;
   }, [songs, pending.songs, pending.refusedSongs]);
-  /** Songs deleted here: out of every setlist at once, until the lists are read again without them. */
+  /** Deleted here: a song leaves every setlist at once, in every place's lists, until they are read again without it. */
   const [deletedSongs, setDeletedSongs] = useState<ReadonlySet<string>>(() => new Set());
+  const deletedHere = (id: string, deleted: boolean) => {
+    setDeletedSongs((prev) => (prev.has(id) === deleted ? prev : new Set(deleted ? [...prev, id] : [...prev].filter((x) => x !== id))));
+    places?.hide(id, deleted);
+  };
   const shownSetlists = useMemo(() => {
-    const base = setlistsWithSaves(setlists, pending.saves).map((sl) => (deletedSongs.size && sl.rows ? { ...sl, rows: sl.rows.filter((r) => !deletedSongs.has(r.song_id)) } : sl));
+    const base = withoutSongs(setlistsWithSaves(setlists, pending.saves), deletedSongs);
     const here = new Set(base.map((s) => s.id));
     const extra = [...pending.setlists, ...pending.refusedSetlists].filter((s) => !here.has(s.id) && !hiddenWaiting.has(s.id) && (here.add(s.id), true));
     return extra.length ? [...extra, ...base] : base;
@@ -673,7 +678,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setLoading(false);
   };
   fetchDataRef.current = fetchData;
-  useDeleteRefused(fetchData);
+  // One of them wasn't deleted after all: shown again once the lists are read.
+  useDeleteRefused(async () => {
+    await fetchData();
+    setDeletedSongs(stillGone);
+  });
 
   // The website's setlist added, or taken back: the lists are read again.
   useEffect(() => {
@@ -748,7 +757,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     const index = songs.findIndex((s) => s.id === song.id);
     setSongs((prev) => prev.filter((s) => s.id !== song.id));
-    setDeletedSongs((prev) => new Set(prev).add(song.id));
+    deletedHere(song.id, true);
     scheduleDelete({
       key: `song:${song.id}`,
       label: song.title,
@@ -756,7 +765,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       run: () => deleteSongHere(song.id),
       // Not in the list of a band chosen since.
       restore: () => {
-        setDeletedSongs((prev) => new Set([...prev].filter((x) => x !== song.id)));
+        deletedHere(song.id, false);
         if (bandIdRef.current === song.band_id) setSongs((prev) => putBack(prev, song, index));
       },
     });
@@ -779,7 +788,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     setSongs((prev) => prev.filter((s) => s.id !== songId));
     setEditorOwnSongs((prev) => prev.filter((s) => s.id !== songId));
-    setDeletedSongs((prev) => new Set(prev).add(songId));
+    deletedHere(songId, true);
   };
 
   /**
@@ -1682,6 +1691,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const index = setlists.findIndex((sl) => sl.id === id);
     const removed: Setlist | undefined = setlists[index];
     setSetlists((prev) => prev.filter((sl) => sl.id !== id));
+    deletedHere(id, true);
     closeSetlistEditor();
     scheduleDelete({
       key: `setlist:${id}`,
@@ -1689,6 +1699,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       keep: deleteOp('setlist', removed ?? { id }, editingSetlistName.trim() || t('Setlist'), had),
       run: () => deleteSetlist(id),
       restore: () => {
+        deletedHere(id, false);
         if (removed && bandIdRef.current === removed.band_id) setSetlists((prev) => putBack(prev, removed, index));
       },
     });
@@ -1716,6 +1727,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       return;
     }
     setSetlists((prev) => prev.filter((sl) => sl.id !== id));
+    deletedHere(id, true);
     closeSetlistEditor();
   };
 
