@@ -280,11 +280,17 @@ test.describe('home hero: one main door, the one that fits the device', () => {
     }
   }
 
-  // The "Get the app" banner's room (partials/head.html) is kept before the first paint on an
-  // Android phone. Landing scrolled (#try) with a slow switches answer: the fixed header is never
+  // The "Get the app" banner's room (partials/head.html) is kept before the first paint on a
+  // phone. Landing scrolled (#try) with a slow switches answer: the fixed header is never
   // pushed down over the heading, and giving the room back (switch off) moves nothing on screen.
-  test('#try on Android with slow store switches: the kept banner room never covers the heading or moves the page', async ({ browser }) => {
-    const { context, page } = await visitor(browser, { ua: UA.android, touch: 5, viewport: { width: 360, height: 740 }, consent: 'denied' });
+  for (const [device, ua] of [['Android', UA.android], ['an iPhone', UA.iphone]] as const) test(`#try on ${device} with slow store switches: the kept banner room never covers the heading or moves the page`, async ({ browser }) => {
+    const { context, page } = await visitor(browser, { ua, touch: 5, viewport: { width: 360, height: 740 }, consent: 'denied' });
+    // With no answer for 6 s the <head> gives the room back by itself. Held here: on a busy machine the page alone
+    // takes longer to load, and this test is about the answer that comes late.
+    await page.addInitScript(() => {
+      const later = window.setTimeout.bind(window) as (...a: unknown[]) => number;
+      window.setTimeout = ((fn: unknown, ms?: number, ...rest: unknown[]) => (ms === 6000 ? 0 : later(fn, ms, ...rest))) as typeof window.setTimeout;
+    });
     let answer: () => void = () => {};
     const answered = new Promise<void>((r) => { answer = r; });
     await page.route('**/rest/v1/rpc/bw_store_banner', async (r) => { await answered; await r.fulfill({ contentType: 'application/json', body: '{"ios":false,"android":false}' }); });
