@@ -68,7 +68,7 @@ export function initStagePlotRiderDemo(root: HTMLElement | null, reduce: boolean
   const renderRider = () => {
     rider.innerHTML = `<p class="sp__h"><span>Technical rider</span><em>${sent ? `Sent to the venue ${monthDay(DEMO.riderSent)}` : 'Not sent yet'}</em></p>` +
       `<p class="sp__ready${sent ? ' is-done' : ''}"><span class="sp__tick" aria-hidden="true">${sent ? '<svg class="ico"><use href="#i-check"/></svg>' : ''}</span>${sent ? 'Rider v1 · sent to the venue' : 'Rider v1 · not sent yet'}${sent ? '' : '<b>To do</b>'}</p>` +
-      `<button type="button" class="sp__share" data-sp-share data-k="share"><svg class="ico" aria-hidden="true"><use href="#i-${sent ? 'eye' : 'globe'}"/></svg>${sent ? 'See what the venue opens' : 'Share link with the venue'}</button>`;
+      `<button type="button" class="sp__share" data-sp-share data-k="share"><svg class="ico" aria-hidden="true"><use href="#i-${sent ? 'eye' : 'globe'}"/></svg>${sent ? 'See what the venue opens' : 'Share link'}</button>`;
   };
 
   const renderSel = () => {

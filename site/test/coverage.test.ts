@@ -33,7 +33,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['what a sub gets after a yes', 'privacy', [/that gig’s setlist/]],
   ['rehearsal timer and summary (#207)', 'rehearsals-polls', [/Start rehearsal/, /Pause/, /Rehearsal summary/]],
   ['rehearsal notes, mark now, write later (#209)', 'rehearsals-polls', [/\bMark\b/, /To write/]],
-  ['To practice and From last time (#211)', 'rehearsals-polls', [/To practice/, /FROM LAST TIME/]],
+  ['To practice, and the open notes at the next rehearsal (#211)', 'rehearsals-polls', [/To practice/, /each open note sits under its song/]],
   ['one push when a rehearsal ends (#212)', 'rehearsals-polls', [/one push/i]],
   ['a note on a lyric line (#225)', 'songs', [/Note for me/, /Note for the band/]],
   ['From rehearsals on the song page (#211)', 'songs', [/From rehearsals/, /Set on the song/]],
