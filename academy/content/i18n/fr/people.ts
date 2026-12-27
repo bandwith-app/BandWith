@@ -34,8 +34,7 @@ const people: AreaText = {
           items: [
             "Une ligne sous le titre avec la taille du groupe, par exemple « 5 membres · 1 admin ». Un téléphone à double écran plié comme un ordinateur portable affiche à la place trois compteurs : **Total**, **Admins** et **Membres**.",
             "Une ligne par personne : photo ou initiales, nom (le nom de scène s’il y en a un), instrument et rôle (**Admin** ou **Membre**).",
-            "Touche une ligne pour ouvrir la page de la personne. Voir [[member-detail]].",
-            "Touche une ligne pour ouvrir la page de la personne : **Message**, son e-mail et, sur la tienne, **Quitter le groupe**. Les admins ont aussi **⋯** (**Actions pour …**) sur chaque ligne, qui ouvre **Options** : **E-mail** ; sur leur propre ligne **Quitter le groupe** ; sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**.",
+            "Touche une ligne pour ouvrir la page de la personne : **Message**, son e-mail et, sur la tienne, **Quitter le groupe**. Les admins ont aussi **⋯** (**Actions pour …**) sur chaque ligne, qui ouvre **Options** : **E-mail** ; sur leur propre ligne **Quitter le groupe** ; sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**. Voir [[member-detail]].",
             "Les admins voient aussi le bouton **Inviter un membre** en bas et, sous la liste, la section **Remplaçants**. Voir [[deputies]].",
           ],
         },
@@ -133,7 +132,7 @@ const people: AreaText = {
             "Crée ton compte ou connecte-toi avec l’adresse e-mail à laquelle l’invitation a été envoyée. Tu es dans le groupe dès que le compte est prêt.",
           ],
         },
-        { type: "p", text: "Inscrit sans le lien ? Quand l’app te demande ce qui t’amène, touche **Rejoindre mon groupe** : colle le code sous **Code ou lien d’invitation**, ou touche **Demander au leader** pour lui envoyer un message tout prêt. Une invitation envoyée à ton e-mail y apparaît toute seule ; **Vérifier à nouveau** la recherche." },
+        { type: "p", text: "Inscrit sans le lien ? Sur **Comment commencer ?**, touche **J’ai une invitation** : colle le code sous **Code ou lien d’invitation**, ou touche **Demander au leader** pour lui envoyer un message tout prêt. Une invitation envoyée à ton e-mail y apparaît toute seule ; **Vérifier à nouveau** la recherche." },
         {
           type: "list",
           title: "Si ça ne marche pas",
@@ -692,8 +691,8 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "L’écran s’appelle **Matériel & kits**. **Éléments** et **Kits** sont des onglets avec leur compteur. En paysage, une colonne à gauche les contient avec la recherche, les puces de catégorie, les compteurs par état et un seul bouton en bas : **Ajouter du matériel** (**Ajouter mon matériel** pour les membres), ou **Nouveau kit** dans **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre à côté de la liste ; en portrait, il glisse sur la liste depuis la droite." },
-            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et le bouton principal à côté, puis les onglets **Éléments** et **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre sur la page de droite." },
+            { devices: ["tablet"], text: "**Prochain concert**, **Articles** et **Kits** sont des onglets. En paysage, une colonne à gauche les contient avec la recherche, les puces de catégorie, les compteurs par état et un seul bouton en bas : **Ajouter du matériel** (**Ajouter mon matériel** pour les membres), ou **Nouveau kit** dans **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre à côté de la liste ; en portrait, il glisse sur la liste depuis la droite." },
+            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et le bouton principal à côté, puis les onglets **Prochain concert**, **Articles** et **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre sur la page de droite." },
           ],
         },
       ],
@@ -823,10 +822,10 @@ const people: AreaText = {
           type: "steps",
           title: "Depuis le concert",
           items: [
-            "Ouvre le concert. Dans la section **KIT MATÉRIEL**, touche **CHOISIR UN KIT** (ou **CHANGER** s’il y en a déjà un).",
+            "Ouvre le concert et touche la case **Kit matériel**. S’il y a déjà un kit, la case affiche **Tu apportes** ou **Le groupe apporte** : ouvre-la et touche **Changer le kit**.",
             "Dans **Kit pour ce concert**, touche **Ajouter le kit** à côté de chaque kit nécessaire. Touche **Kit ajouté** pour en retirer un.",
             "Touche **OK**.",
-            "Pas encore de kit dans le groupe ? Le **KIT MATÉRIEL** du concert affiche **Pas encore de kit** : touche **Créer un kit de matériel**, écris ou coche ce que vous emportez et touche **Créer le kit**. Le nouveau kit va sur ce concert.",
+            "Pas encore de kit dans le groupe ? La case en ouvre un nouveau : écris ou coche ce que vous emportez et touche **Créer le kit**. Il va sur ce concert.",
           ],
         },
         {
@@ -842,7 +841,7 @@ const people: AreaText = {
           type: "steps",
           title: "Charger le camion",
           items: [
-            "Ouvre le concert et va à **KIT MATÉRIEL**. Ce qui est en réparation ou manquant vient en premier.",
+            "Ouvre le concert et touche son matériel : **Tu apportes**, **Le groupe apporte** ou **Kit matériel**. Ce qui est en réparation ou manquant vient en premier.",
             "Touche un élément quand il est chargé : il affiche **Chargé**, qui l’a chargé et quand. Touche-le encore pour retirer la coche.",
             "Un élément en réparation peut partir aussi : il affiche alors **Chargé quand même**.",
             "Le compte en haut dit où tu en es, jusqu’à « Les 13 chargés ».",
@@ -853,11 +852,11 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Choisit et change les kits des concerts du groupe à venir, et coche ce qui est chargé." },
-            { role: "member", text: "Voit le kit du concert, sans le bouton CHOISIR UN KIT, et coche ce qui est chargé pour les concerts où il joue." },
+            { role: "member", text: "Voit le kit du concert, quand il y en a un, et coche ce qui est chargé pour les concerts où il joue." },
           ],
         },
-        { type: "note", tone: "tip", text: "Les kits sont pour les concerts du groupe : les répétitions, les devis et les concerts perso n’ont pas de section KIT MATÉRIEL. Utiliser un kit ne change pas le statut des éléments." },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "La section KIT MATÉRIEL se trouve dans l’onglet fiche technique du concert, ou dans APERÇU quand la fiche technique n’est pas nécessaire et que son onglet n’est pas là." }] },
+        { type: "note", tone: "tip", text: "Les kits sont pour les concerts du groupe : les répétitions, les devis et les concerts perso n’ont pas de kit matériel. Utiliser un kit ne change pas le statut des éléments." },
+        { type: "devices", rows: [{ devices: ["tablet", "web"], text: "Sur une tablette ou un ordinateur, le kit est une section de la page du concert : dans l’onglet fiche technique, ou dans **APERÇU** quand la fiche technique n’est pas nécessaire et que son onglet n’est pas là. **Choisir un kit** ajoute le premier, **MODIFIER** à côté du titre le change." }] },
       ],
     },
 

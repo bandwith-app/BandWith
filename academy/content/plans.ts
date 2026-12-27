@@ -191,7 +191,6 @@ export const plansArticles: Article[] = [
         rows: [
           { devices: ["web"], text: "The payment is a secure checkout in the browser. Receipts arrive by email." },
           { devices: ["phone", "tablet"], text: "The payment goes through your App Store or Google Play account. Under the buttons: when the plan renews, **Terms of Service**, **Privacy Policy** and **Restore purchases** (for a plan bought on another device with the same store account)." },
-          { devices: ["android"], text: "The app installed from bandwith.fun has no store: **See the plans on the web** opens the plans in the browser." },
         ],
       },
       {

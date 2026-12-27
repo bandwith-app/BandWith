@@ -183,7 +183,6 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           { devices: ["web"], text: "O pagamento é um checkout seguro no navegador. Os recibos chegam por e-mail." },
           { devices: ["phone", "tablet"], text: "O pagamento passa pela sua conta da App Store ou do Google Play. Abaixo dos botões: quando o plano se renova, **Termos de Serviço**, **Política de Privacidade** e **Restaurar compras** (para um plano comprado em outro aparelho com a mesma conta da loja)." },
-          { devices: ["android"], text: "O app instalado a partir de bandwith.fun não tem loja: **Ver os planos na web** abre os planos no navegador." },
         ],
       },
       {

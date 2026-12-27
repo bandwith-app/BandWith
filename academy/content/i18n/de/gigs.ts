@@ -106,7 +106,7 @@ const gigs: AreaText = {
           items: [
             "Tippe im **Kalender** auf **Termine suchen** (die Lupe oben rechts in der Kopfzeile).",
             "Tippe in das Feld. Gesucht wird in Titel, Location, Stadt, Kunde und Notizen.",
-            "Grenze die Ergebnisse mit den Tabs ein: **ALLE**, **GIGS**, **PROBEN**, **ANGEBOTE** (nur Admins) und **VERGANGEN**.",
+            "Grenze die Ergebnisse mit den Tabs ein: **ALLE**, **GIGS**, **PROBEN**, **Mögliche Gigs** (nur Admins) und **VERGANGEN**.",
             "Tippe auf ein Ergebnis, um es zu öffnen.",
             "Tippe auf **Suche schließen** (oben links) oder drück Escape, um zurückzugehen. Beim Schließen wird die Suche geleert.",
           ],
