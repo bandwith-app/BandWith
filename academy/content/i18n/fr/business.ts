@@ -295,10 +295,10 @@ const business: AreaText = {
           items: [
             "Ouvre l’écran d’envoi (**Envoyer à {name}**) : **Autres moyens** dans l’aperçu d’un nouveau devis, le grand bouton en bas d’un devis enregistré, ou **Options** › **Partager**. Sur son événement dans le calendrier, touche **PARTAGER**. Pour un devis déjà envoyé, le même écran est **Relancer {name}**.",
             "Choisis la **Langue du client**.",
-            "Choisis comment le lien personnel part : **E-mail** (le bouton principal, avec le PDF), **WhatsApp**, **SMS** ou **Copier le message et le lien**. Chacun envoie un message tout prêt avec le lien, le total et ton nom.",
+            "Touche **Envoyer** en bas (**Relancer** pour un rappel) : le client reçoit un e-mail avec le lien personnel et le PDF. Ou choisis un des **Autres moyens** : **WhatsApp**, **SMS** ou **Copier le message et le lien**. Chacun envoie un message tout prêt avec le lien, le total et ton nom. Si le devis n’a pas l’e-mail du client, le bouton du bas est **Partager**, sur WhatsApp.",
             "Ou, sous **PDF seul**, touche **Partager le PDF** (la feuille de partage du système) pour envoyer le fichier toi-même, ou **Ouvrir le PDF** pour le consulter, l’enregistrer ou l’imprimer.",
             "Pour vérifier le PDF, descends jusqu’à **Aperçu du PDF**, sous les moyens d’envoi. Fais défiler les pages avec les pastilles de page ou les flèches ; touche :refresh: (**Régénérer l’aperçu du PDF**) après un changement.",
-            "Touche **OK**.",
+            "Une fois parti, le bouton du bas est **OK**. Pour quitter sans envoyer, touche :x:.",
           ],
         },
         { type: "shot", id: "quote-share", caption: "L’écran d’envoi : langue du client, moyens d’envoi et, en dessous, PDF seul." },
@@ -332,7 +332,7 @@ const business: AreaText = {
           items: [
             "Vérifie que le devis a un **E-mail du client** (sinon, modifie le devis).",
             "Ouvre l’écran de partage et choisis la **Langue du client**.",
-            "Sur l’écran d’envoi (**Envoyer à {name}**), touche **E-mail** (« À {email}, avec le PDF »).",
+            "Sur l’écran d’envoi (**Envoyer à {name}**), touche **Envoyer** en bas. La ligne au-dessus dit où il part : « Par e-mail à {email}, avec le PDF ».",
           ],
         },
         {
@@ -500,7 +500,7 @@ const business: AreaText = {
           "Vérifie le montant : le total accepté, moins l’acompte reçu, moins **Autres paiements reçus**. Si le cachet du concert diffère du devis, touche **Utiliser le cachet du concert** ou **Utiliser le total du devis**.",
           "Choisis l’échéance : **Le jour du concert**, **7 jours après**, **14 jours après** ou **Choisir une date**.",
           "Choisis les moyens de paiement : **Virement**, **Carte · lien Stripe** et **Espèces**, avec une note facultative.",
-          "Touche **Envoyer par email**, ou envoie-le sur **WhatsApp** ou avec **Copier le lien**. **Aperçu** ouvre la page du client.",
+          "Touche **Envoyer** en bas, par e-mail, ou envoie-le sur **WhatsApp** ou avec **Copier le lien**. **Aperçu** ouvre la page du client.",
         ] },
         { type: "p", text: "Le client reçoit la même page du devis, dans la langue du devis, avec le solde en haut : le montant et l’échéance, tes coordonnées bancaires avec des boutons pour les copier et la référence, un bouton **Payer {amount} par carte** pour ton lien Stripe et la note sur les espèces. Le devis reste en dessous, avec ce qui a déjà été reçu." },
         { type: "list", title: "Ce que la fiche vérifie d’abord", items: [
@@ -537,7 +537,7 @@ const business: AreaText = {
           items: [
             "Ouvre le concert créé depuis le devis accepté et touche **SOLDE FINAL** sur la carte du cachet.",
             "Vérifie le montant, l’échéance et les moyens de paiement ([[final-balance]]). Avant le premier envoi, le panneau indique **À l’envoi, elle devient une demande de solde avec le prochain numéro de la série de ton groupe.**",
-            "Touche **Envoyer par email**, **WhatsApp** ou **Copier le lien**. Le numéro est attribué à ce moment-là.",
+            "Touche **Envoyer** (par e-mail), **WhatsApp** ou **Copier le lien**. Le numéro est attribué à ce moment-là.",
             "Le panneau affiche alors le numéro et le jour d’émission, par exemple Demande de solde n° 2026-014.",
             "Touche **PDF de la demande** pour la télécharger, ou pour envoyer le fichier toi-même.",
           ],
@@ -789,9 +789,9 @@ const business: AreaText = {
           type: "steps",
           title: "Envoyer au client",
           items: [
-            "Touche le contrat, puis **Envoyer** (ou **⋯** > **Envoyer au client**). **Envoyer à {client}** s’ouvre sur les façons de l’envoyer : **E-mail**, **Copier le lien** et **WhatsApp**. Au-dessus : le cachet, la date et la salle du contrat, et l’adresse où part l’e-mail. **Aperçu du PDF** montre le document entier.",
-            "Choisis la **Langue du client** : la page du contrat, son PDF et le message sont dans cette langue. Seul **E-mail** demande l’**E-mail du client**.",
-            "**E-mail** : BandWith envoie au client un e-mail avec le lien vers le contrat, depuis un téléphone, une tablette ou un ordinateur. Rien à joindre : le client ouvre la page du contrat et y télécharge le PDF. Sa réponse arrive sur ton e-mail, il peut donc te renvoyer la copie signée. « E-mail envoyé à {email} ».",
+            "Touche le contrat, puis **Envoyer** (ou **⋯** > **Envoyer au client**). **Envoyer à {client}** s’ouvre avec le cachet, la date et la salle du contrat. **Envoyer** est en bas, et la ligne au-dessus dit à quelle adresse part l’e-mail. **Copier le lien** et **WhatsApp** sont sous **Autres moyens**. **Aperçu du PDF** montre le document entier.",
+            "Choisis la **Langue du client** : la page du contrat, son PDF et le message sont dans cette langue. Seul **Envoyer** demande l’**E-mail du client**.",
+            "**Envoyer** : BandWith envoie au client un e-mail avec le lien vers le contrat, depuis un téléphone, une tablette ou un ordinateur. Rien à joindre : le client ouvre la page du contrat et y télécharge le PDF. Sa réponse arrive sur ton e-mail, il peut donc te renvoyer la copie signée. « E-mail envoyé à {email} ».",
             "**Copier le lien** copie le message avec le lien (« Lien copié ») ; **WhatsApp** s’ouvre avec le même message. Le contrat passe **Envoyé** dès qu’il part : « Marqué comme envoyé ».",
           ],
         },
@@ -834,7 +834,7 @@ const business: AreaText = {
             "Touche **Nouvelle fiche technique** dans l’onglet **Fiches techniques**, ou **Nouveau contrat** puis **Fiche technique**.",
             "Choisis le concert, pour que la fiche technique reprenne le plan de scène, le patch et qui apporte quoi de ce concert, ou touche **Sans concert**.",
             "Relis-la : elle part de la fiche type. Pour changer le texte, touche **Modifier le texte**, puis **OK**.",
-            "Touche **Envoyer** pour l’enregistrer et ouvrir l’écran d’envoi.",
+            "Touche **Envoyer** pour l’enregistrer et ouvrir l’écran d’envoi. Là, **Envoyer** est en bas, par e-mail ; **Copier le lien**, le lien web pour la salle, et **WhatsApp** sont sous **Autres moyens**.",
             "Pas prête ? Touche **Enregistrer pour plus tard**. Sur une fiche technique enregistrée, **Lien web** (**⋯** > **Partager le lien web**) partage une page en lecture seule pour la salle.",
           ],
         },

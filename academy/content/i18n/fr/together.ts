@@ -123,7 +123,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Fermer la feuille avec **Annuler**, :x:, Retour ou en glissant vers le bas laisse la répétition comme avant. Si tu as changé quelque chose, **Enregistrer les modifications ?** demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie demande la même chose. Les morceaux ont leur propre **Enregistrer** dans la feuille de la setlist.",
+          text: "Fermer la feuille avec :x:, Retour ou en glissant vers le bas laisse la répétition comme avant. Si tu as changé quelque chose, **Enregistrer les modifications ?** demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie demande la même chose. Les morceaux ont leur propre **Enregistrer** dans la feuille de la setlist.",
         },
         {
           type: "list",

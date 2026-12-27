@@ -429,7 +429,7 @@ const gigs: AreaText = {
           items: [
             "Öffne den Gig. Admins ändern ihn direkt auf seiner Seite: **Optionen** (der …-Button oben), der Stift neben der Location, die Zeit-Kacheln und **ÄNDERN** neben einem Bereich.",
             "Ein Fenster öffnet sich nur mit diesem Teil, zum Beispiel **Titel, Datum & Zeiten**, **Location & Adresse** oder **Besetzung**.",
-            "Nimm deine Änderungen vor und tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat. **Abbrechen**, :x:, Zurück oder nach unten wischen schließt das Fenster, und der Gig bleibt, wie er war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?** (bei der Besetzung **Besetzung speichern?**): **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil des Gigs öffnest.",
+            "Nimm deine Änderungen vor und tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat. :x:, Zurück oder nach unten wischen schließt das Fenster, und der Gig bleibt, wie er war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?** (bei der Besetzung **Besetzung speichern?**): **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil des Gigs öffnest.",
             "Die Setlist hat ihren eigenen Editor: Tippe neben **SETLIST** auf **ÄNDERN**. Er hat ein eigenes **Speichern** (siehe [[edit-a-gig-setlist]]).",
           ],
         },

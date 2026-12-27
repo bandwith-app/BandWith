@@ -130,7 +130,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Closing the sheet with **Cancel**, :x:, Back or a swipe down keeps the rehearsal as it was. If you changed something, **Save your changes?** asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the rehearsal asks the same. The songs have their own **Save** in the setlist sheet.',
+          text: 'Closing the sheet with :x:, Back or a swipe down keeps the rehearsal as it was. If you changed something, **Save your changes?** asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the rehearsal asks the same. The songs have their own **Save** in the setlist sheet.',
         },
         {
           type: 'list',

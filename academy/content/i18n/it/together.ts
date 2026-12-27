@@ -123,7 +123,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Se chiudi il foglio con **Annulla**, :x:, Indietro o trascinando in basso, la prova resta com’era. Se hai cambiato qualcosa, **Salvare le modifiche?** chiede prima: **Salva**, **Scarta** o **Continua a modificare**. Vale anche se apri un’altra parte della prova. I brani hanno il loro **Salva** nel foglio della scaletta.",
+          text: "Se chiudi il foglio con :x:, Indietro o trascinando in basso, la prova resta com’era. Se hai cambiato qualcosa, **Salvare le modifiche?** chiede prima: **Salva**, **Scarta** o **Continua a modificare**. Vale anche se apri un’altra parte della prova. I brani hanno il loro **Salva** nel foglio della scaletta.",
         },
         {
           type: "list",
