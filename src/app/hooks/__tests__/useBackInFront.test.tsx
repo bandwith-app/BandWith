@@ -36,4 +36,15 @@ describe('back in front', () => {
     back(90_000);
     expect(run).toHaveBeenCalledTimes(1);
   });
+
+  it('a clock set back by hand does not stop it', () => {
+    let now = 1_900_000_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const run = vi.fn();
+    renderHook(() => useBackInFront(run, 0));
+    now -= 3 * 3_600_000;
+    native.state?.({ isActive: false });
+    native.state?.({ isActive: true });
+    expect(run).toHaveBeenCalledTimes(1);
+  });
 });
