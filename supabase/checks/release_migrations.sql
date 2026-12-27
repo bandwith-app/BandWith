@@ -659,7 +659,8 @@ marker(m, f, txt) AS (VALUES
   ('342', 'bw_quote_save_current', 'IF FOUND AND v_at IS DISTINCT FROM p_read_at THEN'),
   ('342', 'bw_quote_apart_state', 'concat_ws(''|'', e.id, coalesce(e.event_date, e.date)'),
   ('342', 'bw_trg_quote_apart_forget', 'AND public.bw_quote_apart_state(q.id) IS NULL;'),
-  ('342', 'bw_quote_no_again', 'AND n.type::text = ''quote_declined'' AND n.created_at >= l.responded_at')
+  ('342', 'bw_quote_no_again', 'AND n.type::text = ''quote_declined'' AND n.created_at >= l.responded_at'),
+  ('343', 'bw_trg_quote_sent_kept', 'NEW.sent_at := OLD.sent_at;')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -798,7 +799,8 @@ source(m, pr) AS (VALUES
   ('339', '#814'),
   ('340', '#814'),
   ('341', '#814'),
-  ('342', '#814')
+  ('342', '#814'),
+  ('343', '#814')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1708,6 +1710,11 @@ FROM (VALUES
           AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.quote_apart_told'), 'SELECT, INSERT, UPDATE, DELETE'), true)
           AND NOT coalesce(has_table_privilege('anon', to_regclass('public.quote_apart_told'), 'SELECT, INSERT, UPDATE, DELETE'), true),
           'a line in bw_quote_link_respond, functions bw_quote_tell_apart and bw_quote_apart_text (no app calls them), table quote_apart_told (closed); bw_quote_save_current, signed-in users only; anon can’t call the invitation functions (044) nor 285’s trigger one'),
+  -- 343 (2.0): "sent" written by the app over a quote that isn't a draft keeps the status and send date there.
+  ('343', EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.quotes') AND tg.tgname = 'bw_quote_sent_kept' AND tg.tgenabled <> 'D')
+          AND EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid = to_regprocedure('public.bw_trg_quote_sent_kept()') AND NOT p.prosecdef)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_trg_quote_sent_kept()'), 'EXECUTE'), true),
+          'a trigger on quotes and its function (it runs as whoever writes; no app can call it)'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
