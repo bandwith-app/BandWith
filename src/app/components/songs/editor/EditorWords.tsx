@@ -59,7 +59,7 @@ export const EditorWords: React.FC<{
     : words.placing
       ? [words.head || words.returning ? null : words.signing ? t('Tap another word to put a sign there. Done goes back to writing.') : t('Tap another word to put a chord there. Done goes back to writing.')]
       : wide
-        ? [words.hasChords ? t('Tap a chord to change it.') : t('Chord puts one on a word.'), voicesOn && (mine ? t('Select words to mark who sings them.') : t('Select words to mark them for the band.'))]
+        ? [words.hasChords ? t('Tap a chord to change it.') : t('Chord puts one on a word.'), voicesOn && (mine ? t('Select words to mark or color them.') : t('Select words to mark who sings them.'))]
         : // On a phone Chord comes with the keys: how to get there is said, marking has its button there.
           [words.hasChords ? t('Tap a chord to change it. To add one, tap a word, then the chord.') : t('To add a chord, tap a word, then Chord.')];
   return (

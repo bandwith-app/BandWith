@@ -54,6 +54,7 @@ import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { personName, personInitials } from '@/lib/personName';
 import { parseGenres } from '@/lib/songGenres';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { durationLabel } from '@/lib/gigDuration';
 import { dateName, t, useT, intlLocale, getLocale } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { useToastClear } from '@/app/hooks/useToastClear';
@@ -606,12 +607,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       const startMins = sh * 60 + sm;
       const endMins = eh * 60 + em;
       const diff = endMins >= startMins ? endMins - startMins : (24 * 60 - startMins) + endMins;
-      const hours = Math.floor(diff / 60);
-      const mins = diff % 60;
-      const duration = mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+      const duration = durationLabel(diff, t);
       setData(prev => ({ ...prev, duration }));
     }
-  }, [data.time, endTime]);
+  }, [data.time, endTime, t]);
 
   // Smart default title helper
   const getEffectiveTitle = useCallback(() => {
@@ -892,11 +891,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       }
     });
 
-    if (totalSecs === 0) return '0m';
-    const hours = Math.floor(totalSecs / 3600);
-    const mins = Math.round((totalSecs % 3600) / 60);
-    return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
-  }, [data.setlist, data.setlistSnapshotFinal]);
+    return durationLabel(Math.round(totalSecs / 60), t);
+  }, [data.setlist, data.setlistSnapshotFinal, t]);
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -1413,7 +1409,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     const to = Math.min(from + 12 * 60, Math.ceil(e / 60) * 60 + 60);
     const hhmm = (m: number) => `${String(Math.floor((m % 1440) / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     return { start: hhmm(from), end: hhmm(to), s, e };
-  }, [data.time, endTime]);
+  }, [data.time, endTime, t]);
   const hourFree = useBandFreeSlots({
     bandId: selectedBand?.id,
     from: data.date,

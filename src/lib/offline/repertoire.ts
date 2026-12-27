@@ -14,6 +14,8 @@ export interface KeptSetlist extends Setlist {
   rows?: SetlistSong[];
   /** They couldn't be read last time: when these were (ms). */
   rowsAt?: number;
+  /** How long each song this account can read lasts, archived ones too (setlistSeconds.ts). */
+  lengths?: Record<string, number>;
 }
 export interface KeptRepertoire {
   songs: Song[];
@@ -40,7 +42,7 @@ export async function keepRepertoire(userId: string | null | undefined, bandId: 
   const had = new Map(before?.setlists.map((s) => [s.id, s]));
   const setlists = kept.setlists.map((s) => {
     const old = s.rows ? undefined : had.get(s.id);
-    return old?.rows ? { ...s, rows: old.rows, rowsAt: old.rowsAt ?? before!.savedAt } : s;
+    return old?.rows ? { ...s, rows: old.rows, lengths: old.lengths, rowsAt: old.rowsAt ?? before!.savedAt } : s;
   });
   await setOfflineItem(keyOf(userId, bandId), { ...kept, setlists, archived: kept.archived ?? before?.archived }).catch(() => undefined);
 }

@@ -332,7 +332,7 @@ const gigs: AreaText = {
             "Bei einem Gig in den nächsten sieben Tagen mit eingetragener Stadt zeigt der neue Gig **Vorhersage: {temp}° {sky}** mit der Uhrzeit des Sonnenuntergangs. Auch der Kopfbereich des Gigs zeigt das Wetter, bis der Tag vorbei ist.",
             "**Ort**: **Drinnen** oder **Draußen**. Beim Bearbeiten eines Gigs bleibt der gespeicherte Ort (auch **HYBRID** aus Angeboten), solange du ihn nicht änderst.",
             "**Geschätzte Gäste**: Tippe eine Zahl ein oder tippe auf 50, 100, 150, 200 oder 300. Jeder Musiker sieht sie beim Gig unter **NOTIZEN**.",
-            "**Spieldauer**, in Minuten: Sie beginnt mit der Zeit von Beginn bis Ende (20 bis 23:30 Uhr sind 210, 3 Std. 30) und folgt den Zeiten, bis du sie änderst. Ist sie länger, sagt es eine Zeile darunter.",
+            "**Spieldauer**, in Minuten: Sie beginnt mit der Zeit von Beginn bis Ende (20 bis 23:30 Uhr sind 210, 3 Std. 30 Min.) und folgt den Zeiten, bis du sie änderst. Ist sie länger, sagt es eine Zeile darunter.",
           ],
         },
         {

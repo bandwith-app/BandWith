@@ -1091,7 +1091,6 @@ const dict: Dictionary = {
   "Fee to be discussed (TBD)": "Compenso da definire",
   // Gig guests & duration (247, 12-15)
   "{h} h": "{h} h",
-  "{h} h {m}": "{h} h {m}",
   "Longer than the time from start to end ({window}).": "Più lungo del tempo tra inizio e fine ({window}).",
   // Phone gig wizard in two steps (12-15)
   "When & where": "Quando e dove",
@@ -7600,6 +7599,7 @@ const dict: Dictionary = {
   "My part": "La mia parte",
   "Part": "Parte",
   "Singers": "Cantanti",
+  "Singers for this gig": "Cantanti di questo gig",
   "New voice": "Nuova voce",
   "Their part": "La sua parte",
   "Harmony above": "Armonia sopra",
@@ -8367,7 +8367,7 @@ const dict: Dictionary = {
   "Chords in the text go on their words.": "Gli accordi nel testo vanno sulle loro parole.",
   "Tap another word to put a chord there. Done goes back to writing.": "Tocca un’altra parola per metterci un accordo. Fatto torna a scrivere.",
   "Select words to mark who sings them.": "Seleziona le parole per segnare chi le canta.",
-  "Select words to mark them for the band.": "Seleziona le parole per segnarle per la band.",
+  "Select words to mark or color them.": "Seleziona le parole per segnarle o colorarle.",
   "Tap a chord to change it.": "Tocca un accordo per cambiarlo.",
   "Chord puts one on a word.": "Accordo ne mette uno su una parola.",
   "Section names and chords can be tidied up. Saving does it too.": "Nomi delle parti e accordi si possono sistemare. Lo fa anche il salvataggio.",
@@ -9244,6 +9244,7 @@ const dict: Dictionary = {
   "This page isn’t on this device yet. It opens as soon as you’re online.": "Questa pagina non è ancora su questo dispositivo. Si apre appena sei online.",
   "This page can’t be shown.": "Questa pagina non si può mostrare.",
   "These pages stay still while it plays.": "Queste pagine restano ferme mentre suona.",
+  "They can follow the music once the song has its words or a chart.": "Possono seguire la musica quando il brano ha il testo o una griglia.",
   "Show where each part starts": "Mostra dove inizia ogni parte",
   "Part {n}": "Parte {n}",
   "Where each part starts": "Dove inizia ogni parte",

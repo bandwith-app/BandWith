@@ -153,7 +153,7 @@ describe('EventDetail: the setlist in the overview is a preview', () => {
     const row = await waitFor(() => screen.getAllByText('Hudson Line').map((el) => el.closest('li')?.querySelector('button')).find((b) => b?.closest('ol')?.querySelector('[aria-label^="Reorder"]'))!);
     fireEvent.click(row);
     // Back from it is this same list, not the gig's page.
-    expect(onOpenSong).toHaveBeenCalledWith({ id: 's1', page: true }, { songId: 's1', view: false, on: 'sheet' });
+    expect(onOpenSong).toHaveBeenCalledWith({ id: 's1', page: true, gig: true }, { songId: 's1', view: false, on: 'sheet' });
   });
 
   it('Back from a song: the setlist again, as it was, once', async () => {

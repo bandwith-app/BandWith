@@ -35,7 +35,7 @@ export const SetlistPreviewCard: React.FC<{
   songs: PreviewSong[];
   /** Opens the whole setlist. */
   onMore: () => void;
-  /** "1h 20m total", when the songs have durations. */
+  /** "1 h 20 min total", when the songs have durations. */
   totalLabel?: string;
   /** Set flow · energy, above the songs. */
   header?: React.ReactNode;

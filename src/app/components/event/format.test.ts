@@ -3,9 +3,7 @@ import { setLocalePref } from '@/lib/i18n';
 import {
   dayBefore,
   daysUntil,
-  durationHours,
   formatDayShort,
-  formatHours,
   formatTime12,
   formatTime24,
   parseAmount,
@@ -45,14 +43,6 @@ describe('event format helpers', () => {
     expect(daysUntil('2026-11-17', now)).toBe(7);
     expect(daysUntil('2026-11-09', now)).toBe(-1);
     expect(daysUntil(undefined, now)).toBeNull();
-  });
-
-  it('measures rehearsal length', () => {
-    expect(durationHours('19:00', '22:00')).toBe(3);
-    expect(durationHours('22:00', '00:30')).toBe(2.5);
-    expect(durationHours('19:00', undefined)).toBeNull();
-    expect(formatHours(3)).toBe('3');
-    expect(formatHours(2.5)).toBe('2.5');
   });
 
   it('parses amounts and places', () => {

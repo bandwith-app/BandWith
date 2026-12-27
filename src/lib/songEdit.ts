@@ -95,6 +95,8 @@ export interface SongTarget {
   page?: boolean;
   /** The page, in this setlist (a gig's): its place there, the songs before and after. */
   setlistId?: string | null;
+  /** That setlist is a gig's: who sings each song there tonight is shown, and can be set for it alone. */
+  gig?: boolean;
   /** What it is called, shown while it is read. */
   title?: string | null;
   /** Its Back: to where it was opened from. Without it, the Repertoire's list. */

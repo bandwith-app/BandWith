@@ -163,4 +163,35 @@ describe('voice parts in the lyrics', () => {
     );
     expect(screen.queryByRole('note')).toBeNull();
   });
+
+  it('on the song page the switch and why lines are dimmed are over the words, from the first drawing; who sings what is after them', () => {
+    const { container } = render(
+      <MyVoicePartProvider value="bv">
+        <VoiceAssignmentProvider value={{ parts: {}, onAssign: () => {}, forGig: true }}>
+          <LyricsText whole lyrics={LYRICS} size={20} />
+        </VoiceAssignmentProvider>
+      </MyVoicePartProvider>,
+    );
+    const lines = [...container.querySelectorAll('[data-line]')];
+    const over = (el: Element) => !!(el.compareDocumentPosition(lines[0]) & Node.DOCUMENT_POSITION_FOLLOWING);
+    const after = (el: Element) => !!(lines[lines.length - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(over(screen.getByRole('button', { name: 'My part' }))).toBe(true);
+    expect(over(screen.getByRole('button', { name: 'Everyone' }))).toBe(true);
+    expect(over(screen.getByRole('note'))).toBe(true);
+    expect(over(screen.getByText('Singers for this gig'))).toBe(true);
+    expect(after(screen.getByRole('group', { name: 'Voice parts' }))).toBe(true);
+    expect(after(screen.getByRole('button', { name: 'Who sings what' }))).toBe(true);
+    // One switch, not two.
+    expect(screen.getAllByRole('button', { name: 'My part' })).toHaveLength(1);
+  });
+
+  it('on the song page nothing stands over the words of someone who doesn’t sing them', () => {
+    const { container } = render(
+      <MyVoicePartProvider value={null}>
+        <LyricsText whole lyrics={LYRICS} size={20} />
+      </MyVoicePartProvider>,
+    );
+    expect(container.querySelector('[data-voice-switch]')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Voice parts' })).toHaveTextContent('Backing');
+  });
 });

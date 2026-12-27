@@ -88,23 +88,6 @@ export const parseAmount = (value?: string | number | null): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
-/**
- * Length between two "HH:MM" times in hours (crossing midnight counts as the
- * next day). null when either time is missing.
- */
-export const durationHours = (start?: string | null, end?: string | null): number | null => {
-  const s = start?.match(/^(\d{1,2}):(\d{2})/);
-  const e = end?.match(/^(\d{1,2}):(\d{2})/);
-  if (!s || !e) return null;
-  const a = parseInt(s[1], 10) * 60 + parseInt(s[2], 10);
-  let b = parseInt(e[1], 10) * 60 + parseInt(e[2], 10);
-  if (b <= a) b += 24 * 60;
-  return Math.round(((b - a) / 60) * 10) / 10;
-};
-
-/** "3" / "2.5" — hours without a trailing ".0". */
-export const formatHours = (h: number): string => (Number.isInteger(h) ? String(h) : h.toFixed(1));
-
 /** Whole days from today until `dateStr` (negative once past). null when unknown. */
 export const daysUntil = (dateStr?: string | null, now: Date = new Date()): number | null => {
   const d = validDate(dateStr);

@@ -189,7 +189,9 @@ test.describe('@smoke block 3 Practice', () => {
     await openRepertoire(app);
     await openSong(app, 'Ferry Lights');
     const page = songPage(app);
-    const legend = page.getByRole('group', { name: app.t('Voice parts') });
+    // The switch and why lines are dimmed are over the words; who sings what is after them.
+    const legend = page.getByRole('group', { name: app.t('My part'), exact: true });
+    await expect(legend.getByRole('note')).toBeInViewport();
     await expect(legend.getByRole('button', { name: app.t('My part') })).toHaveAttribute('aria-pressed', 'true');
     await expect(legend.getByRole('button', { name: app.t('Everyone') })).toBeVisible();
     const tags = page.locator('[data-line] [data-singer]');

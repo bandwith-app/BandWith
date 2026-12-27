@@ -109,6 +109,21 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it('over the words, what marking them does: who sings them for a band, their look on a private song', async () => {
+  document.documentElement.setAttribute('data-bw-wide', '');
+  try {
+    editor({}, false);
+    tab('Lyrics & chords');
+    expect(await screen.findByText('Tap a chord to change it. Select words to mark who sings them.')).toBeTruthy();
+    cleanup();
+    editor({ band_id: 'my-space' }, true);
+    tab('Lyrics & chords');
+    expect(await screen.findByText('Tap a chord to change it. Select words to mark or color them.')).toBeTruthy();
+  } finally {
+    document.documentElement.removeAttribute('data-bw-wide');
+  }
+});
+
 describe('a private song', () => {
   const mine = { band_id: 'my-space' };
 

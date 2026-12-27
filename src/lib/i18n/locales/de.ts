@@ -1091,7 +1091,6 @@ const dict: Dictionary = {
   "Fee to be discussed (TBD)": "Gage noch offen",
   // Gig guests & duration (247, 12-15)
   "{h} h": "{h} Std.",
-  "{h} h {m}": "{h} Std. {m}",
   "Longer than the time from start to end ({window}).": "Länger als die Zeit von Beginn bis Ende ({window}).",
   // Phone gig wizard in two steps (12-15)
   "When & where": "Wann & wo",
@@ -7600,6 +7599,7 @@ const dict: Dictionary = {
   "My part": "Meine Stimme",
   "Part": "Stimme",
   "Singers": "Sänger",
+  "Singers for this gig": "Sänger bei diesem Gig",
   "New voice": "Neue Stimme",
   "Their part": "Ihre Stimme",
   "Harmony above": "Harmonie darüber",
@@ -8367,7 +8367,7 @@ const dict: Dictionary = {
   "Chords in the text go on their words.": "Akkorde im Text kommen auf ihre Wörter.",
   "Tap another word to put a chord there. Done goes back to writing.": "Tippe auf ein anderes Wort, um dort einen Akkord zu setzen. Mit Fertig schreibst du weiter.",
   "Select words to mark who sings them.": "Markiere Wörter, um festzuhalten, wer sie singt.",
-  "Select words to mark them for the band.": "Wähle Wörter aus, um sie für die Band zu markieren.",
+  "Select words to mark or color them.": "Wähle Wörter aus, um sie zu markieren oder einzufärben.",
   "Tap a chord to change it.": "Tippe auf einen Akkord, um ihn zu ändern.",
   "Chord puts one on a word.": "Akkord setzt einen auf ein Wort.",
   "Section names and chords can be tidied up. Saving does it too.": "Namen der Teile und Akkorde lassen sich aufräumen. Beim Speichern passiert das auch.",
@@ -9244,6 +9244,7 @@ const dict: Dictionary = {
   "This page isn’t on this device yet. It opens as soon as you’re online.": "Diese Seite ist noch nicht auf diesem Gerät. Sie öffnet sich, sobald du online bist.",
   "This page can’t be shown.": "Diese Seite kann nicht angezeigt werden.",
   "These pages stay still while it plays.": "Diese Seiten bewegen sich beim Abspielen nicht.",
+  "They can follow the music once the song has its words or a chart.": "Sie können der Musik folgen, sobald der Song einen Text oder ein Chart hat.",
   "Show where each part starts": "Zeigen, wo jeder Teil beginnt",
   "Part {n}": "Teil {n}",
   "Where each part starts": "Wo jeder Teil beginnt",
