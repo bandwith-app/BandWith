@@ -653,6 +653,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     quote: linkedQuote,
     loading: quoteLoading,
     error: quoteError,
+    reload: reloadLinkedQuote,
   } = useLinkedQuote(
     event.eventId,
     event.quoteId,
@@ -5236,6 +5237,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         bandId={event.band_id || selectedBand?.id}
         bandName={event.band_name || selectedBand?.name}
         onClose={() => setIsShareQuoteOpen(false)}
+        // Sent (or answered already): this page and its sheet read the quote again, the calendar too.
+        onSent={() => {
+          reloadLinkedQuote();
+          onEventUpdated?.();
+        }}
         onAskClient={onOpenQuote ? (id) => {
           askWhenOpen(id);
           onOpenQuote(id);

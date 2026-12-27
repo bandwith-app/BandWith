@@ -16,6 +16,7 @@ import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { QuietLiveRow, useQuietReminder, useQuietSays } from './QuietLive';
 import { intoMixer } from '@/lib/quietLive';
+import { useNoStrayTaps } from './useNoStrayTaps';
 
 /**
  * Stage manager mode ("Regia") in Stage mode. The Regia's bar (an admin's
@@ -46,24 +47,6 @@ const Progress: React.FC<{ positionMs: number; durationMs: number | null; accent
     </span>
   );
 };
-
-/** A tap this soon after a button changed was meant for the one before. */
-export const STRAY_MS = 500;
-/**
- * A row of buttons that change under the finger (a call takes the sound, the song ends, a tap lands): for STRAY_MS
- * after `now` changes no tap on the row counts, so the second tap of a double one never pauses or stops the band.
- */
-export function useNoStrayTaps(now: string) {
-  const changed = useRef({ now, at: -Infinity });
-  useLayoutEffect(() => {
-    if (changed.current.now !== now) changed.current = { now, at: performance.now() };
-  }, [now]);
-  return useCallback((e: React.MouseEvent) => {
-    if (performance.now() - changed.current.at >= STRAY_MS) return;
-    e.preventDefault();
-    e.stopPropagation();
-  }, []);
-}
 
 const BACK_MS = 2000;
 /** The sound is back: for a moment the big button only says so, and Pause and Stop stay where they were. */

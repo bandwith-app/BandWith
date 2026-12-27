@@ -22,11 +22,11 @@ import { outcomeMessage, gigReasonText, revertRefusalText, revertDoneText, clien
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_, n) => String(v?.[n] ?? `{${n}}`));
 const missing = { code: 'PGRST202', message: 'Could not find the function' };
 
-/** from('quotes').update(...).eq(...).select().single() → row */
+/** from('quotes').update(...).eq(...).in(…).select().maybeSingle() → row */
 const quoteUpdate = (row: unknown) => {
   const chain: any = {
-    update: () => chain, eq: () => chain, select: () => chain,
-    single: async () => ({ data: row, error: null }),
+    update: () => chain, eq: () => chain, in: () => chain, select: () => chain,
+    maybeSingle: async () => ({ data: row, error: null }),
   };
   return chain;
 };

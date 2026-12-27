@@ -79,7 +79,8 @@ import { StageMode, type StageLiveControls, type StageSong } from '../StageMode'
 import { __resetCountInStyles } from '../StageCountIn';
 import { useStageLive } from '@/app/components/event/useStageLive';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { PLAYHEAD_EVENT, type PlayheadState } from '@/lib/playhead';
+import { PLAYHEAD_EVENT, startPlayhead, type PlayheadState } from '@/lib/playhead';
+import { nowMs } from '@/lib/stageClick';
 import { COUNTIN_EVENT, type CountInState } from '@/lib/countIn';
 
 globalThis.ResizeObserver = class {
@@ -245,4 +246,101 @@ it('rehearsal: Stop in Resume’s count-in from bar 1 goes back to paused, for t
   press(/^Stop$/);
   expect(member.current.playhead.state).toMatchObject({ on: false, paused: true, bar: 0, songId: 'r1' });
   expect(member.current.countIn.state?.on).toBe(false);
+});
+
+/**
+ * Dec 27: "Following" in Live's bar did nothing. The screen asked for "Stay here", which only answers
+ * someone looking around, and the tests' stand-in took the call and was happy. Here the hook is the real one.
+ */
+describe('a member taps Following: on their own, then back to the band', () => {
+  function Member() {
+    const live = useLive(false);
+    return <StageMode title="Brooklyn Bowl" dateLabel="Wed Dec 23" steps={[]} songs={songs} bandId="b1" live={live as unknown as StageLiveControls} onClose={vi.fn()} />;
+  }
+  const was = [window.innerWidth, window.innerHeight];
+  afterEach(() => void Object.assign(window, { innerWidth: was[0], innerHeight: was[1] }));
+
+  const bar = () => document.querySelector('[data-v2-transport] [data-state]') as HTMLElement;
+  const stage = () => document.querySelector('[data-bw-stage]') as HTMLElement;
+  const title = () => [...stage().querySelectorAll('[data-v2-strip-title], [data-v2-title-row] h2')].map((e) => e.textContent);
+  /** Their screen, and the leader's phone. */
+  const member = () => {
+    const leader = renderHook(() => useLive(true)).result;
+    render(<Member />);
+    act(() => leader.current.select(0));
+    wait(1_000);
+    return leader;
+  };
+
+  it.each([
+    ['a phone', 390, 844],
+    ['a tablet upright', 820, 1180],
+    ['a tablet flat', 1180, 820],
+    ['a computer', 1440, 900],
+  ])('%s', (_, innerWidth, innerHeight) => {
+    Object.assign(window, { innerWidth, innerHeight });
+    localStorage.setItem('bw-song-view', 'lyrics');
+    const leader = member();
+    expect(bar()).toHaveAttribute('data-state', 'following');
+    expect(title()).toContain('Canal Street');
+
+    fireEvent.click(bar());
+    expect(bar()).toHaveAttribute('data-state', 'follow');
+    expect(bar()).toHaveTextContent(/^Follow\s*Back to the band$/);
+    expect(stage()).toHaveTextContent('On your own');
+
+    // The band goes on without them, and plays: their song stays, dark, and it doesn't go back by itself.
+    act(() => leader.current.select(1));
+    act(() => leader.current.playhead.set(startPlayhead({ from: leader.current.playhead.clientId!, songId: 'r2', bpm: 100, startAt: nowMs() })));
+    wait(20_000);
+    expect(title()).toContain('Canal Street');
+    expect(bar()).toHaveAttribute('data-state', 'follow');
+    expect(stage().querySelector('[data-line="0:0"]')).toBeTruthy();
+    expect(stage().querySelector('[data-line][data-follow-now]')).toBeNull();
+
+    // Played again from the top; back 6 s in: the band's song, at its second line (bars of 2.4 s, two to a line).
+    act(() => leader.current.playhead.set(startPlayhead({ from: leader.current.playhead.clientId!, songId: 'r2', bpm: 100, startAt: nowMs(), prev: leader.current.playhead.state })));
+    wait(6_000);
+    fireEvent.click(bar());
+    expect(bar()).toHaveAttribute('data-state', 'following');
+    expect(title()).toContain('Low Tide in Red Hook');
+    expect(stage()).not.toHaveTextContent('On your own');
+    expect(document.querySelector('[data-line="0:1"]')).toHaveAttribute('data-follow-now');
+    expect(document.querySelector('[data-line="0:0"]')).not.toHaveAttribute('data-follow-now');
+  });
+
+  // Following, Follow and Back share one place: a tap meant for the one before lands on the next.
+  const stillWithTheBand = (leader: ReturnType<typeof member>) => {
+    expect(bar()).toHaveAttribute('data-state', 'following');
+    act(() => leader.current.select(1));
+    expect(title()).toContain('Low Tide in Red Hook');
+    // Once it has been there a moment it is a switch again.
+    wait(600);
+    fireEvent.click(bar());
+    expect(bar()).toHaveAttribute('data-state', 'follow');
+  };
+  it('a double tap on Follow follows, and stays so', () => {
+    const leader = member();
+    fireEvent.click(bar());
+    wait(5_000);
+    fireEvent.click(bar());
+    wait(150);
+    fireEvent.click(bar());
+    stillWithTheBand(leader);
+  });
+  it('a double tap on Following leaves the band, and stays so', () => {
+    member();
+    fireEvent.click(bar());
+    wait(150);
+    fireEvent.click(bar());
+    expect(bar()).toHaveAttribute('data-state', 'follow');
+  });
+  it('Back, tapped just as the look around ends by itself: with the band, not on their own', () => {
+    const leader = member();
+    fireEvent.click(screen.getByRole('button', { name: 'Next song' }));
+    expect(bar()).toHaveAttribute('data-state', 'back');
+    for (let i = 0; i < 100 && bar().dataset.state === 'back'; i++) wait(100);
+    fireEvent.click(bar());
+    stillWithTheBand(leader);
+  });
 });

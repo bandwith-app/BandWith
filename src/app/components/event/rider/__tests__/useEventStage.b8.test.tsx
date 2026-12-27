@@ -35,7 +35,7 @@ const share = vi.hoisted(() => ({ shareLink: vi.fn(), shareFile: vi.fn() }));
 vi.mock('@/lib/nativeFiles', () => share);
 vi.mock('@/lib/services/contracts', async (orig) => ({
   ...(await orig<object>()),
-  updateContract: vi.fn(async (_id: string, patch: object) => ({ data: patch, error: null })),
+  markRiderSent: vi.fn(async (id: string) => ({ data: { id, status: 'sent', sent_at: '2026-12-21T15:00:00Z' }, error: null })),
 }));
 
 import { mergeMine, useEventStage } from '../useEventStage';

@@ -94,6 +94,7 @@ import {
   contractShareLink,
   sendContractEmail,
   markContractSigned,
+  markRiderSent,
   updateContract,
   ContractChangedError,
   sameDocument,
@@ -1198,10 +1199,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
    * message says so with "Mark as sent", which saves it without sharing again.
    */
   const recordRiderSent = async (contract: Contract): Promise<boolean> => {
-    const { data, error } = await updateContract(contract.id, {
-      status: contract.status === 'viewed' ? 'viewed' : 'sent',
-      sent_at: new Date().toISOString(),
-    });
+    const { data, error } = await markRiderSent(contract.id);
     if (error || !data) {
       console.warn('[contracts] rider sent:', error);
       const message = t('Shared, but not marked as sent.');

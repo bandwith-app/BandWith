@@ -10,7 +10,7 @@ import { starterStage, isStageEmpty, type LineupPlayer, type StageData } from '@
 import { bandRiderFromGig, gigFromBandRider, hasBandRider, riderChanges, type BandRider, type RiderSection } from '@/lib/bandRider';
 import { getBandStage, getBandTerms, saveBandStage } from '@/lib/services/bandStage';
 import { getEventRider, getEventStage, newRiderVersion, riderShareLink, saveEventStageChecked, type EventRider } from '@/lib/services/eventStage';
-import { buildContractPdfReady, contractFileName, createContract, fetchBandName, standardTerms, updateContract, type Contract } from '@/lib/services/contracts';
+import { buildContractPdfReady, contractFileName, createContract, fetchBandName, standardTerms, markRiderSent, type Contract } from '@/lib/services/contracts';
 import { shareFile, shareLink } from '@/lib/nativeFiles';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { fetchBandPlan } from '@/lib/usePlan';
@@ -505,18 +505,21 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   /** Admins: a rider still in draft is marked sent once the link or the PDF has gone out. True when it is marked. */
   const markSent = useCallback(async (which: EventRider | null = rider): Promise<boolean> => {
     if (!which || which.sentAt) return true;
-    const now = new Date().toISOString();
-    const status = which.viewedAt ? 'viewed' : 'sent';
-    const { data, error: upErr } = await updateContract(which.id, { status, sent_at: now });
+    const { data, error: upErr } = await markRiderSent(which.id);
     if (upErr || !data) {
       console.warn('[rider] not marked as sent:', upErr);
       setRiderNotMarked(true);
       return false;
     }
     setRiderNotMarked(false);
-    setRider({ ...which, sentAt: now, status });
+    setRider({ ...which, status: data.status, sentAt: data.sent_at ?? null, viewedAt: data.viewed_at ?? null });
+    // The venue was quicker: what they said is read too.
+    if (data.status !== 'sent' && eventId) {
+      const again = await getEventRider(eventId);
+      if (again.data) setRider(again.data);
+    }
     return true;
-  }, [rider]);
+  }, [rider, eventId]);
 
   /**
    * Admins: share the venue's web link. A stage still only suggested (from

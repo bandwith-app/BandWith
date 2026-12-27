@@ -800,13 +800,22 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     // Never this phone's time as `updatedAt`: a clock ahead would keep the open quote from following the server's.
     setQuoteStatus(quote.id, { status: 'SENT' as QuoteStatus });
 
-    const { data, error } = await sendQuoteDB(quote.id);
+    const { data, error, sent } = await sendQuoteDB(quote.id);
     if (error || !data) {
       setQuoteStatus(quote.id, before);
       notify(errorText(error, t('Failed to mark quote as sent')), 'error');
       return;
     }
     const saved = dbQuoteToAppQuote(data);
+    if (sent === false) {
+      // This copy was behind: nothing was written, so nothing to undo. The quote as it is, and what the client said.
+      replaceQuote(quote.id, () => saved as MockQuote);
+      onQuotesChanged?.();
+      const answer = clientAnswerNotice({ ...quote, status: 'DRAFT' }, saved, t, (n) => quoteMoney({ total: n, currency: saved.currency }));
+      if (answer) notify(answer, 'success');
+      else if (saved.status === 'SENT') showAppToast(t('Marked as sent'), 'success');
+      return;
+    }
     setQuoteStatus(quote.id, { status: saved.status, sentAt: saved.sentAt, updatedAt: saved.updatedAt });
     onQuotesChanged?.();
     showAppToast(t('Marked as sent'), 'success', {
@@ -1613,8 +1622,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 onPrepareContract={onPrepareContract ? handlePrepareContract : undefined}
                 notify={(text, tone) => notify(text, tone === 'error' ? 'error' : 'success')}
                 onSent={(q) => {
-                  setQuotes(prev => prev.map(x => (x.id === q.id ? { ...x, status: 'SENT' as QuoteStatus, sentAt: new Date().toISOString() } : x)));
-                  setSelectedQuote(prev => (prev && prev.id === q.id ? { ...prev, status: 'SENT' as QuoteStatus } : prev));
+                  setQuotes(prev => prev.map(x => (x.id === q.id ? { ...x, status: q.status as QuoteStatus, sentAt: new Date().toISOString() } : x)));
+                  setSelectedQuote(prev => (prev && prev.id === q.id ? { ...prev, status: q.status } : prev));
                   onQuotesChanged?.();
                 }}
               />
@@ -1643,10 +1652,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 bandId={currentBandId || bandId || 'default'}
                 bandName={selectedBand?.name || 'Band'}
                 onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
-                onSent={(id) => {
+                onSent={(id, status) => {
                   const sentAt = new Date().toISOString();
-                  setQuotes(prev => prev.map(q => (q.id === id ? { ...q, status: 'SENT' as QuoteStatus, sentAt } : q)));
-                  setSharingQuote(prev => (prev && prev.id === id ? { ...prev, status: 'SENT' as QuoteStatus, sentAt } : prev));
+                  setQuotes(prev => prev.map(q => (q.id === id ? { ...q, status, sentAt } : q)));
+                  setSharingQuote(prev => (prev && prev.id === id ? { ...prev, status, sentAt } : prev));
                   onQuotesChanged?.();
                 }}
               />
