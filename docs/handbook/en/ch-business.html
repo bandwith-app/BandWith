@@ -214,6 +214,7 @@
       <tr><td>Accepted</td><td><b class="ui">Accepted. Thank you!</b> with who and when. Accept and decline disappear; they can still write.</td></tr>
       <tr><td>Declined</td><td><b class="ui">You declined this quote.</b> They can still accept it or write.</td></tr>
       <tr><td>Validity date passed</td><td><b class="ui">This quote expired on {date}.</b> Accept and decline disappear; they can write.</td></tr>
+      <tr><td>The gig's date or time changed, and the quote doesn't have it yet</td><td><b class="ui">This quote can’t be accepted right now.</b> Nothing is recorded, and the band is told that the client wants to accept.</td></tr>
       <tr><td>Link replaced or turned off</td><td><b class="ui">This link doesn't work.</b> with a hint to ask the band for a new one.</td></tr>
     </tbody>
   </table>
@@ -240,6 +241,7 @@
     <li><b class="ui">What happened</b>: every send, reminder, view, update, answer and link change, with the time.</li>
   </ul>
   <p>Admins get a push and an in-app notification when the client opens the quote the first time, accepts, declines or writes. An acceptance also gets a card of its own the next time an admin opens the app, with the amount and <b class="ui">Open the quote</b> (see <a data-ref="notifications-inbox">The notifications inbox</a>).</p>
+  <p>When a notification says that the client wants to accept, they tried, but the gig's date or time is no longer the one on the quote. It opens the quote: tap <b class="ui">Use the gig’s date</b> (or <b class="ui">Use the gig’s time</b>), then <b class="ui">Send the update</b>, and they can accept.</p>
   <aside class="note warning"><b class="ui">New link</b> and <b class="ui">Turn off link</b> ask first, because the client's current link stops working right away.</aside>
   <p>A quote never sent shows <b class="ui">Send to client</b> here instead.</p>
   <p>If the client accepted an earlier version, the quote says what is not the same (for example “Accepted: $6,000. Your quote says $6,200.”). <b class="ui">Keep what the client accepted</b> puts the quote back to it. <b class="ui">Ask the client about the change</b> opens a reply with the question already written: read it, then send it. The gig says it too (<b class="ui">The client accepted an earlier version</b>, with <b class="ui">Open the quote</b>), and the notification names the parts that are not the same. The PDF and the contract carry what the client accepted.</p>
@@ -297,6 +299,7 @@
   </ul>
   <p>The first send gives the balance an invoice number from the band’s own series, and once paid the same document is the receipt (<a data-ref="invoice-and-receipt">invoice and receipt</a>).</p>
   <p><b class="ui">Mark as paid</b> marks the gig paid (payment status <i>paid</i>, the deposit counted as received), so payouts, show readiness and analytics agree. <b class="ui">Undo</b> brings it back to partial or pending. The quote history records every request, reminder, update and payment.</p>
+  <p>When the client paid less, or the price changed after the gig was marked paid, the sheet says <b class="ui">Still to collect</b> with the difference, and <b class="ui">Mark the rest as paid</b> closes it when it arrives. When the app can't know the difference it says <b class="ui">Not settled</b>: tap <b class="ui">Say how much was paid</b>. When the price of a paid gig goes up, the app asks at once if the rest is still to collect: <b class="ui">Yes, still to collect</b> or <b class="ui">No, it’s all paid</b>.</p>
   <aside class="note tip">The Stripe link is set on the <b class="ui">Band</b> page, in <b class="ui">Prices &amp; quotes</b>, <b class="ui">Branding &amp; payment</b>, field <b class="ui">Stripe payment link</b>. A plain link made in the band's own Stripe account: no card data passes through BandWith.</aside>
   <div class="roles">
     <div data-role="admin">Sends the balance and marks it paid.</div>
@@ -498,7 +501,7 @@
       <tr><td><b class="ui">Played {year}</b> (members)</td><td>Your own fees for the band’s gigs played this year, paid or not. Tap it to open <b class="ui">My money</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Money flow</b> says what happened to the money this year: <b class="ui">Money in {year}</b>, <b class="ui">Money out {year}</b> and what is <b class="ui">Left</b>. Under them, <b class="ui">Recent activity</b> lists the income and expenses typed by hand. To open it, tap <b class="ui">Booked {year}</b> on Home, then <b class="ui">Open Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds an entry (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
+  <p><b class="ui">Money flow</b> says what happened to the money this year: <b class="ui">Money in {year}</b>, <b class="ui">Money out {year}</b> and what is <b class="ui">Left</b>. Under them, <b class="ui">Recent activity</b> lists the income and expenses typed by hand. To open it, tap <b class="ui">Booked {year}</b> on Home, then <b class="ui">Open Money flow</b>; on a phone, open <b class="ui">More tools</b> and tap <b class="ui">Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) adds an entry (see <a data-ref="add-a-transaction">Record income or an expense</a>).</p>
   <ul>
     <li>What is on the gigs is already in: client payments, and what you sent to musicians. It goes by the day the money moved, not by the gig’s date.</li>
     <li>Money sent to a musician who hasn’t confirmed it yet is in <b class="ui">Money out</b>, and a line says how much. If the payout is undone, it comes out at once.</li>
@@ -510,7 +513,7 @@
 
   <h3 id="art-add-a-transaction" data-roles="admin">Record income or an expense</h3>
   <ol class="steps">
-    <li>On Home, tap <b class="ui">Booked {year}</b>, then <b class="ui">Open Money flow</b>.</li>
+    <li>On Home, tap <b class="ui">Booked {year}</b>, then <b class="ui">Open Money flow</b>. On a phone, tap <b class="ui">Money flow</b> under <b class="ui">More tools</b>.</li>
     <li>Tap <b class="ui">+</b> (<b class="ui">Add transaction</b>) at the top right.</li>
     <li>Pick <b class="ui">Income</b> or <b class="ui">Expense</b>.</li>
     <li>Type a <b class="ui">Description</b> (for example <b class="ui">Jazz Night @ Blue Note</b>), the <b class="ui">Amount</b> and the <b class="ui">Date</b>.</li>
@@ -569,15 +572,17 @@
   <h3 id="art-my-money" data-roles="member,admin">My money: your gigs, fees and statement</h3>
   <p><b class="ui">My money</b> is each member’s own account with the band: every gig with their fee, and whether it was paid. Every member has it, admins included.</p>
   <ol class="steps">
-    <li>On Home, tap <b class="ui">Coming up</b> or <b class="ui">Played {year}</b>.</li>
-    <li>Or, on the <b class="ui">Band</b> page, tap <b class="ui">My money</b> under <b class="ui">Only you</b>.</li>
+    <li>On Home, members tap <b class="ui">Coming up</b> or <b class="ui">Played {year}</b>.</li>
+    <li>Or, on the <b class="ui">Band</b> page, tap <b class="ui">My money</b> under <b class="ui">Only you</b>: that is the way for admins too.</li>
     <li>Or, under <b class="ui">Your turn</b>, tap <b class="ui">Open</b> on <b class="ui">You're owed {amount}</b>: My money opens on that gig.</li>
   </ol>
   <ul>
-    <li><b class="ui">GIGS PLAYED · {year}</b> is the total of your fees for the gigs already played that year; <b class="ui">RECEIVED</b>, <b class="ui">OWED</b> and <b class="ui">COMING UP</b> are what you received, what the band still owes you and the gigs still to come. <b class="ui">NOT RECEIVED YET</b> shows too while a payment waits for your confirmation.</li>
-    <li>Each gig shows its date and your fee. A payment the admin recorded says who sent it, how and when, such as Sent by Mike · Zelle · Nov 14, with the note the admin wrote and a <b class="ui">Received</b> button: tap it when the money has arrived, and the line turns to Paid. Nothing arrived? Tap <b class="ui">I haven’t received this</b>: the band’s admins get a notification. A gig still <b class="ui">Owed</b> has <b class="ui">Remind the admins</b>, which sends them the same notification. Tapped <b class="ui">Received</b> by mistake? The message that follows has <b class="ui">Undo</b>.</li>
-    <li><b class="ui">How I get paid</b>: the method and the handle the admins see when they pay you. Tap <b class="ui">Add</b> (or <b class="ui">Change</b>) to set it. The two chips at the top switch between this year and last year.</li>
-    <li>Tap <b class="ui">Download statement</b> (<b class="ui">Share statement</b> in the phone and tablet apps) for the year on screen. For other dates, tap <b class="ui">Another period</b>, pick <b class="ui">Custom</b>, set <b class="ui">From</b> and <b class="ui">To</b>, then tap <b class="ui">Download PDF</b>.</li>
+    <li><b class="ui">Owed to you</b>, first: what the band still owes you. In several bands, <b class="ui">All bands</b> at the top adds them up and says how much each one owes.</li>
+    <li>Each gig shows its date and your fee. A payment the admin recorded says who sent it, how and when, such as Sent by Mike · Zelle · Nov 14, with the note the admin wrote and a <b class="ui">Received</b> button: tap it when the money has arrived, and the line turns to Received. Nothing arrived? Tap <b class="ui">I haven’t received this</b>: the band’s admins get a notification. A gig still <b class="ui">Owed</b> has <b class="ui">Remind the admins</b>, which sends them the same notification. Tapped <b class="ui">Received</b> by mistake? The message that follows has <b class="ui">Undo</b>.</li>
+    <li>Under the year: <b class="ui">From gigs played</b>, the total of your fees for the gigs already played; <b class="ui">Received</b>; <b class="ui">Sent, not received yet</b>, while a payment waits for your confirmation; and <b class="ui">Coming up</b>, the gigs still to come.</li>
+    <li>Under the figures, <b class="ui">Year</b> has a chip for each year: this one, last year and any other you played in. <b class="ui">Another period</b>, beside them, is for other dates: in <b class="ui">All bands</b> it is not there, pick one band first.</li>
+    <li><b class="ui">How I get paid</b>: the method and the handle the admins see when they pay you. Tap <b class="ui">Add</b> (or <b class="ui">Change</b>) to set it.</li>
+    <li>Tap <b class="ui">Download statement</b> (<b class="ui">Share statement</b> in the phone and tablet apps) for the year on screen. For other dates, tap <b class="ui">Another period</b> beside the years, pick <b class="ui">Custom</b>, set <b class="ui">From</b> and <b class="ui">To</b>, then tap <b class="ui">Download PDF</b> (<b class="ui">Share PDF</b> in the phone and tablet apps).</li>
     <li>Received adds up only what the musician confirmed. If an admin closed a payout without that, a line apart says so, such as $350 closed by the admin: here, in the statement and in the year’s totals.</li>
     <li>The statement lists the payouts the band recorded in BandWith; it is not a tax form.</li>
   </ul>
@@ -622,13 +627,13 @@
       <tr><td><b class="ui">To collect</b></td><td>Booked minus collected.</td></tr>
       <tr><td><b class="ui">Musicians</b></td><td>The fees of every musician on those gigs who has not declined.</td></tr>
       <tr><td><b class="ui">Expenses</b></td><td>The gigs’ expenses plus the band’s other expenses; the line under the tiles splits the two.</td></tr>
-      <tr><td><b class="ui">Expected profit</b></td><td>Booked minus musicians minus expenses: what stays with the band once everyone has paid and been paid. A gig with no fee yet is told apart, in a line under the numbers: its costs are counted, its fee isn’t.</td></tr>
+      <tr><td><b class="ui">Expected profit</b></td><td>Booked, plus what the band kept from canceled gigs or was paid over the price, minus musicians, minus expenses: what stays with the band once everyone has paid and been paid. A gig with no fee yet is told apart, in a line under the numbers: its costs are counted, its fee isn’t.</td></tr>
     </tbody>
   </table>
   <ul>
     <li><b class="ui">Money in and out</b> is a chart of the last six months by payment date: client payments and other income in, musicians and expenses out, with the year’s <b class="ui">Money in</b>, <b class="ui">Money out</b> and <b class="ui">Left</b> below, the same numbers as in Money flow. Each amount sits on the day it was recorded, not on the gig’s date: a December gig paid in January counts in January.</li>
     <li>Payments recorded before payment days were kept sit on the gig’s date, and the card says so. A tap on a month opens it in the calendar.</li>
-    <li>A deposit you kept from a gig canceled later stays in, on the day it came in. If you gave it back, open the quote, tap <b class="ui">Change</b> next to <b class="ui">Deposit</b>, then <b class="ui">Mark as not received</b>: it comes out.</li>
+    <li>When the client had paid something for a gig canceled later, the gig asks <b class="ui">How much did you keep?</b> Tap <b class="ui">Say how much</b> and pick <b class="ui">All of it</b>, <b class="ui">Half of it</b>, <b class="ui">A quarter of it</b>, <b class="ui">None of it</b> or <b class="ui">Another amount</b>. <b class="ui">Change</b> corrects it later. Until an admin answers, all of it counts.</li>
     <li>The tiles count the gigs dated in the year, paid or not; the chart and its totals go by the day the money moved, so <b class="ui">Expected profit</b> and <b class="ui">Left</b> can differ.</li>
     <li><b class="ui">Profit per gig</b> is each gig’s fee minus its musicians minus its expenses: the same number as the band fund on the gig’s fee card. A gig with no fee says <b class="ui">No fee set</b>, never a loss. <b class="ui">Musicians</b> lists each musician’s gigs, total, received, sent and not received yet, and still to pay.</li>
     <li><b class="ui">Clients owe you</b> is the first list of the page. A client is late, with the days, only after a due date that was sent; without one, a gig already played says <b class="ui">Still to collect</b>, one ahead <b class="ui">Coming up</b>. A tap on the row opens the gig. On a gig made from an accepted quote, <b class="ui">Ask for the balance</b> (or <b class="ui">Remind</b> once asked) opens the final balance sheet; on a gig with no quote, <b class="ui">Remind</b> opens a message to send by email, WhatsApp or any other way, and <b class="ui">Mark as paid</b> closes it. Nothing is ever sent by itself.</li>
@@ -670,7 +675,7 @@
   <figure class="shot" data-shot="exports-year-end" data-device="phone"><figcaption>Exports &amp; year-end: the three CSV files, the year’s totals per musician and W-9 on file.</figcaption></figure>
 
   <h3 id="art-member-stats" data-roles="admin,member">Member stats</h3>
-  <p>The <b class="ui">Members</b> card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their fees for the year, and how much they received, what was sent and what the band still owes them.</p>
+  <p>The <b class="ui">Musicians</b> card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their fees for the year, and how much they received, what was sent and what the band still owes them.</p>
   <p class="steps-title">How it counts</p>
   <ul>
     <li>Played: band gigs this year, confirmed or completed, that the musician confirmed and that are in the past; their fee counts as earned.</li>

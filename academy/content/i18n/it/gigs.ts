@@ -311,7 +311,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Orari",
           items: [
-            "**Inizio** e **Fine** delimitano lo show. Un orario di fine prima dell’inizio significa che lo show va oltre la mezzanotte: dalle 21:00 alle 02:00 è un unico gig che finisce la mattina dopo.",
+            "**Inizia** e **Termina** delimitano lo show. Un orario di fine prima dell’inizio significa che lo show va oltre la mezzanotte: dalle 21:00 alle 02:00 è un unico gig che finisce la mattina dopo.",
             "Un gig resta in arrivo finché il suo giorno non è finito o, dopo mezzanotte, finché lo show non finisce davvero: nella Home, nell’elenco del Calendario e nella sua pagina. L’archivio degli eventi passati va per data.",
             "**Carico (facolt.)** e **Soundcheck (facolt.)** sono orari di ritrovo. Compaiono sul gig come **Carico** e **Soundcheck**, sulla scheda Home del membro e in Live. Niente viene inventato: un orario che nessuno ha impostato dice **Da def.**.",
           ],
@@ -320,7 +320,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Locale",
           items: [
-            "Scrivi in **Locale / luogo** e scegli un suggerimento: basta un tocco, anche con la tastiera aperta. Un luogo con un nome compila il locale e la via; un indirizzo semplice diventa il locale stesso. Vengono compilati anche città, regione, CAP e paese.",
+            "Su un gig nuovo scrivi in **Luogo**, su un gig già creato in **Locale / luogo**, e scegli un suggerimento: basta un tocco, anche con la tastiera aperta. Un luogo con un nome compila il locale e la via; un indirizzo semplice diventa il locale stesso. Vengono compilati anche città, regione, CAP e paese.",
             "Sul gig, il nome del locale è un link: toccalo (o tocca **MAPPA**) per aprirlo nella tua app di mappe. **Note** ha **Copia** per l’indirizzo completo e **Mappe**.",
             "Lascia il locale vuoto o scegli **Da def.** quando non lo sai ancora: la scheda avvisa allora **Manca il locale**.",
           ],
@@ -590,7 +590,7 @@ const gigs: AreaText = {
             "Prima del gig, gli admin: **Vedi cosa manca** elenca cosa manca ancora, ogni cosa con la sua strada ([[show-readiness]]). Se non manca niente, il pulsante non c’è.",
             "Prima del gig, i membri: le cose da fare assegnate a te, oppure **Ripassa i brani**.",
             "Il giorno stesso: **Apri Live**. La pagina comincia con il prossimo orario, **Indicazioni** e, in una riga, cosa manca ancora.",
-            "Dopo, per gli admin: **Segna come inviato** finché ci sono musicisti da pagare ([[fee-and-payouts-on-a-gig]]).",
+            "Dopo, per gli admin: **Segna come inviato** finché ci sono musicisti da pagare, quando il cliente ha pagato. Prima, il pulsante dice **Soldi**, con **Il cliente** · **Non ancora pagato** ([[fee-and-payouts-on-a-gig]]).",
           ],
         },
         {

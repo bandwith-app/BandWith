@@ -434,7 +434,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Tempowechsel",
         items: [
           "Unter **Tempowechsel** sagt jede Zeile, ab wann und wie schnell. **Wechsel anhören** spielt den ersten mit dem Klick.",
-          "Der Stift korrigiert eine Zeile, der Papierkorb nimmt sie heraus, **Wechsel hinzufügen** fügt eine hinzu.",
+          "Der Stift korrigiert eine Zeile, der Papierkorb nimmt sie heraus, **Wechsel hinzufügen** fügt eine hinzu. Die App folgt dem Song, hört aber vielleicht nicht, wenn er erst auf den letzten Schlägen langsamer wird: Trag diesen Wechsel von Hand ein.",
           "Wurde die Aufnahme mit Klick gemacht? **Klickspur** liest den Klick allein und **MIDI-Datei** eine Standard-MIDI-Datei mit dem Tempo: Beide sind genau. Exportiere sie vom selben Start wie die Aufnahme.",
         ],
       },

@@ -381,6 +381,7 @@ const business: AreaText = {
             ["Date de validité dépassée", "« Ce devis a expiré le {date}. » Accepter et refuser disparaissent ; il peut t’écrire."],
             ["Lien remplacé ou désactivé", "« Ce lien ne fonctionne pas. » et une indication pour demander un nouveau lien au groupe."],
             ["La date du devis a été donnée à un autre concert", "« Cette date n’est plus disponible. » Accepter et refuser disparaissent."],
+            ["La date ou l’heure du concert a changé et le devis ne l’a pas encore", "« Ce devis ne peut pas être accepté pour l’instant. » Rien n’est enregistré, et le groupe est prévenu que le client veut accepter."],
           ],
         },
         { type: "note", tone: "privacy", text: "La page ne montre que le résumé que tu as publié, le nom du groupe et la conversation. Jamais les musiciens, leurs cachets ni tes notes internes." },
@@ -421,6 +422,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Les admins reçoivent un push et une notification dans l’app quand le client ouvre le devis pour la première fois, l’accepte, le refuse ou écrit. Une acceptation a aussi sa propre carte à la prochaine ouverture de l’app par un admin, avec le montant et **Ouvrir le devis** ([[notifications-inbox]])." },
+        { type: "p", text: "Une notification dit que le client veut accepter ? Il a essayé, mais la date ou l’heure du concert n’est plus celle du devis. Elle ouvre le devis : touche **Utiliser la date du concert** (ou **Utiliser l’heure du concert**), puis **Envoyer la mise à jour**, et il peut accepter." },
         { type: "note", tone: "warning", text: "**Nouveau lien** et **Désactiver le lien** demandent confirmation, car le lien actuel du client cesse de fonctionner aussitôt." },
         { type: "p", text: "Un devis jamais envoyé affiche ici **Envoyer au client** à la place. De même pour un devis envoyé que tu passes à un autre client (e-mail ou téléphone remplacé ou retiré, ou un nouveau nom avec un nouveau contact) : l’ancien lien ne fonctionne plus et, une fois le devis envoyé, le nouveau client ne voit que sa propre conversation. Un devis accepté garde son client, car l’acceptation, l’acompte et le solde sont les siens : tu peux encore corriger ses coordonnées (une faute dans le nom, le téléphone écrit avec l’indicatif du pays, une faute dans l’e-mail tant que tu n’as pas demandé le solde), mais pour l’envoyer à quelqu’un d’autre, utilise **Options** › **Faire une copie**." },
         { type: "p", text: "Si le client a accepté une version précédente, le devis dit ce qui n’est pas pareil, par exemple « Accepté : $6,000. Ton devis dit $6,200. » **Garder ce que le client a accepté** remet le devis à cette version. **Demander au client pour le changement** ouvre une réponse avec la question déjà écrite : lis-la, puis envoie-la. Le concert le dit aussi (**Le client a accepté une version précédente**, avec **Ouvrir le devis**), et la notification nomme les parties qui ne sont pas pareilles. Le PDF et le contrat reprennent ce que le client a accepté." },
@@ -511,6 +513,7 @@ const business: AreaText = {
         ] },
         { type: "p", text: "Le premier envoi donne au solde un numéro dans la série propre à ton groupe, et une fois payé le même document est le reçu : voir [[invoice-and-receipt]]." },
         { type: "p", text: "Quand l’argent arrive, touche **Marquer comme payé** : le concert est marqué payé (paiements des musiciens, préparation du show et statistiques suivent) et la page du client remercie. **Annuler** le rouvre." },
+        { type: "p", text: "Le client a payé moins, ou le prix a changé après que tu as marqué le concert payé ? Le panneau dit **Encore à encaisser** avec la différence, et **Marquer le reste comme payé** la clôt quand elle arrive. Quand l’app ne peut pas connaître la différence, elle dit **À préciser** : touche **Dis combien a été payé**. Si tu augmentes le prix d’un concert déjà payé, l’app demande aussitôt si le reste est encore à encaisser : **Oui, encore à encaisser** ou **Non, tout est payé**." },
         { type: "note", tone: "tip", text: "Ajoute ton **Lien de paiement Stripe** dans la page **Groupe** : **Tarifs et devis**, puis **Image et paiement**. BandWith n’encaisse jamais rien : l’argent va directement du client au groupe." },
         { type: "roles", rows: [
           { role: "admin", text: "Envoie le solde et le marque payé." },
@@ -885,7 +888,7 @@ const business: AreaText = {
             ["**Joué {year}** (membres)", "Tes propres cachets pour les concerts du groupe joués cette année, payés ou non. Touche-le pour ouvrir **Mon argent**."],
           ],
         },
-        { type: "p", text: "**Trésorerie** dit ce que l’argent est devenu cette année : **Entrées {year}**, **Sorties {year}** et ce qui **Reste**. En dessous, **Activité récente** liste les recettes et dépenses saisies à la main. Pour l’ouvrir, touche **Confirmé {year}** sur l’accueil, puis **Ouvrir la Trésorerie**. Touche **+** (**Ajouter une opération**) pour ajouter une ligne, voir [[add-a-transaction]]." },
+        { type: "p", text: "**Trésorerie** dit ce que l’argent est devenu cette année : **Entrées {year}**, **Sorties {year}** et ce qui **Reste**. En dessous, **Activité récente** liste les recettes et dépenses saisies à la main. Pour l’ouvrir, touche **Confirmé {year}** sur l’accueil, puis **Ouvrir la Trésorerie** ; sur un téléphone, ouvre **Plus d’outils** et touche **Trésorerie**. Touche **+** (**Ajouter une opération**) pour ajouter une ligne, voir [[add-a-transaction]]." },
         { type: "list", title: "Ce que comptent Entrées et Sorties", items: [
           "Ce qui est sur les concerts y est déjà : les paiements des clients et ce que tu as envoyé aux musiciens. Tu ne le saisis pas une deuxième fois.",
           "Tout suit le jour où l’argent a bougé, pas la date du concert.",
@@ -910,7 +913,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur l’accueil, touche **Confirmé {year}**, puis **Ouvrir la Trésorerie**.",
+            "Sur l’accueil, touche **Confirmé {year}**, puis **Ouvrir la Trésorerie**. Sur un téléphone, touche **Trésorerie** sous **Plus d’outils**.",
             "Touche **+** (**Ajouter une opération**) en haut à droite.",
             "Choisis **Recette** ou **Dépense**.",
             "Saisis une **Description** (par exemple « Jazz Night @ Blue Note »), le **Montant** et la **Date**.",
@@ -1021,8 +1024,8 @@ const business: AreaText = {
           type: "steps",
           title: "L’ouvrir",
           items: [
-            "Sur l’accueil, touche **À venir** ou **Joué {year}**.",
-            "Ou, dans la page **Groupe**, touche **Mon argent** sous **Toi seulement**.",
+            "Sur l’accueil, les membres touchent **À venir** ou **Joué {year}**.",
+            "Ou, dans la page **Groupe**, touche **Mon argent** sous **Toi seulement** : c’est aussi le chemin pour les admins.",
             "Ou, sous **À toi**, touche **Ouvrir** sur **On te doit {amount}** : Mon argent s’ouvre sur ce concert.",
           ],
         },
@@ -1030,11 +1033,11 @@ const business: AreaText = {
           type: "list",
           title: "Ce que tu vois",
           items: [
-            "**CONCERTS JOUÉS · {year}** : le total de tes cachets pour les concerts déjà joués cette année-là.",
-            "**REÇU**, **DÛ** et **À VENIR** : ce que tu as reçu, ce que le groupe te doit encore et les concerts qui restent à jouer. **PAS ENCORE REÇU** s’affiche aussi tant qu’un paiement attend ta confirmation.",
+            "**On te doit**, en premier : ce que le groupe te doit encore. Si tu joues dans plusieurs groupes, **Tous les groupes**, en haut, les additionne et dit combien chacun te doit.",
             "Chaque concert avec sa date et ton cachet. Un paiement noté par l’admin dit qui l’a envoyé, comment et quand, par exemple Envoyé par Mike · Zelle · 14 nov., avec la note écrite par l’admin et un bouton **Reçu** : touche-le quand l’argent est arrivé, et la ligne passe à Reçu. Rien reçu ? Touche **Je ne l’ai pas reçu** : les admins du groupe reçoivent une notification. **Reçu** touché par erreur ? Le message qui suit a **Annuler**.",
+            "Sous l’année : **Des concerts joués**, le total de tes cachets pour les concerts déjà joués ; **Reçu** ; **Envoyé, pas encore reçu**, tant qu’un paiement attend ta confirmation ; et **À venir**, les concerts qui restent à jouer.",
+            "Sous les chiffres, **Année** a une pastille par année : celle-ci, la dernière et les autres où tu as joué. À côté, **Autre période** sert pour d’autres dates : dans **Tous les groupes** il n’y est pas, choisis d’abord un groupe.",
             "**Comment on me paie** : le moyen et l’identifiant que les admins voient quand ils te paient. Touche **Ajouter** (ou **Changer**) pour le définir.",
-            "Les deux pastilles du haut passent de cette année à l’année dernière.",
           ],
         },
         {
@@ -1042,7 +1045,7 @@ const business: AreaText = {
           title: "Télécharger ton relevé",
           items: [
             "Touche **Télécharger le relevé** (**Partager le relevé** dans les apps pour téléphone et tablette) pour l’année affichée.",
-            "Pour d’autres dates, touche **Autre période**, choisis **Perso**, règle **Du** et **Au**, puis touche **Télécharger le PDF**.",
+            "Pour d’autres dates, touche **Autre période** à côté des années, choisis **Perso**, règle **Du** et **Au**, puis touche **Télécharger le PDF** (**Partager le PDF** dans les apps pour téléphone et tablette).",
             "Enregistre ou envoie le PDF comme d’habitude.",
           ],
         },
@@ -1118,7 +1121,7 @@ const business: AreaText = {
             ["**À encaisser**", "Le confirmé moins l’encaissé."],
             ["**Musiciens**", "Les cachets de chaque musicien de ces concerts qui n’a pas refusé."],
             ["**Dépenses**", "Les dépenses des concerts plus les autres dépenses du groupe. La ligne sous les tuiles sépare les deux."],
-            ["**Bénéfice prévu**", "Confirmé moins musiciens moins dépenses : ce qui reste au groupe une fois que tout le monde a payé et a été payé. Un concert encore sans cachet est signalé à part, dans une ligne sous les chiffres : ses frais comptent, son cachet non."],
+            ["**Bénéfice prévu**", "Confirmé, plus ce que le groupe a gardé des concerts annulés ou reçu au-delà du prix, moins musiciens, moins dépenses : ce qui reste au groupe une fois que tout le monde a payé et a été payé. Un concert encore sans cachet est signalé à part, dans une ligne sous les chiffres : ses frais comptent, son cachet non."],
           ],
         },
         {
@@ -1127,7 +1130,7 @@ const business: AreaText = {
           items: [
             "**Entrées et sorties** est un graphique des six derniers mois : les paiements des clients et les autres recettes en entrée, les musiciens et les dépenses en sortie.",
             "Chaque montant est placé au jour où il a été enregistré, pas à la date du concert. Un concert de décembre payé en janvier compte en janvier.",
-            "L’acompte que tu as gardé d’un concert annulé ensuite reste compté, au jour où il est arrivé. Si tu l’as rendu, ouvre le devis, touche **Changer** à côté de **Acompte**, puis **Marquer comme non reçu** : il n’est plus compté.",
+            "Le client avait payé quelque chose pour un concert annulé ensuite ? Le concert demande **Combien as-tu gardé ?** Touche **Dis combien** et choisis **Tout**, **La moitié**, **Un quart**, **Rien** ou **Un autre montant**. **Changer** le corrige plus tard. Tant que tu n’as pas répondu, tout compte.",
             "Sous le graphique : **Entrées** et **Sorties** de l’année et ce qui **Reste**. Ce sont les mêmes chiffres que dans Trésorerie ([[money-on-home]]).",
             "Les paiements enregistrés avant que les jours de paiement soient conservés sont placés à la date du concert, et la carte le dit.",
             "Touche un mois pour l’ouvrir dans le calendrier.",
@@ -1251,7 +1254,7 @@ const business: AreaText = {
       keywords: ["statistiques par membre", "présence", "concerts joués", "gagné", "dû", "ancien membre"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses cachets de l’année, et ce qu’il a reçu, ce qui a été envoyé et ce que le groupe lui doit encore." },
+        { type: "p", text: "La carte **Musiciens** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses cachets de l’année, et ce qu’il a reçu, ce qui a été envoyé et ce que le groupe lui doit encore." },
         {
           type: "list",
           title: "Comment c’est compté",
@@ -1420,7 +1423,7 @@ const business: AreaText = {
     { q: "J’ai modifié un devis après l’avoir envoyé. Le client voit-il le changement ?", a: "Oui, sa page affiche la nouvelle version avec « Mis à jour le ». Après l’enregistrement, Envoyer la mise à jour s’ouvre : touche le bouton de l’e-mail pour le prévenir.", roles: ["admin"] },
     { q: "Puis-je envoyer le devis en anglais alors que mon app est en français ?", a: "Oui. Choisis EN sous Langue du client sur l’écran de partage. Le choix est mémorisé pour ce client sur cet appareil.", roles: ["admin"] },
     { q: "Pourquoi le total de l’année sur l’accueil diffère-t-il de l’argent encaissé ?", a: "Ce total additionne les cachets des concerts confirmés de l’année, payés ou non. L’argent encaissé, dans les flux d’argent et les statistiques, est celui déjà arrivé cette année.", roles: ["admin"] },
-    { q: "Comment payer un remplaçant ou un membre ?", a: "Paie un membre en dehors de l’app, puis touche Payer sur la feuille Argent du concert (ou Tout marquer comme envoyé) et indique comment et quand : le membre confirme avec Reçu. Les remplaçants ne sont pas marqués payés dans BandWith : les totaux de fin d’année montrent le cachet convenu avec eux.", roles: ["admin"] },
+    { q: "Comment payer un remplaçant ou un membre ?", a: "Paie un membre en dehors de l’app, puis touche Marquer comme envoyé à côté de son nom sur la feuille Argent du concert (ou Tout marquer comme envoyé) et indique comment et quand : le membre confirme avec Reçu. Les remplaçants ne sont pas marqués payés dans BandWith : les totaux de fin d’année montrent le cachet convenu avec eux.", roles: ["admin"] },
     { q: "La demande de solde numérotée est-elle une facture fiscale ?", a: "Non. C’est une demande de paiement numérotée pour ton client et tes archives, et un reçu une fois payée. Là où la loi demande une facture fiscale, émets-la comme tu le fais aujourd’hui.", roles: ["admin"] },
     { q: "BandWith déclare-t-il un 1099 ou garde-t-il les formulaires W-9 ?", a: "Non. Il garde un oui ou un non pour « W-9 au dossier » et signale qui atteint ou dépasse le seuil 1099-NEC, comme rappel pour ta propre comptabilité. Ce n’est pas un conseil fiscal.", roles: ["admin"] },
     { q: "Un membre peut-il changer son propre cachet ?", a: "Non. Seuls les admins changent les cachets et les paiements.", roles: ["member"] },

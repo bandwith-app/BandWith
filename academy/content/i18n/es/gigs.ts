@@ -308,7 +308,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Horarios",
           items: [
-            "**Inicio** y **Fin** enmarcan el show. Una hora de fin anterior a la de inicio significa que el show pasa de medianoche: de 21:00 a 02:00 es un solo concierto que termina a la mañana siguiente.",
+            "**Empieza** y **Termina** enmarcan el show. Una hora de fin anterior a la de inicio significa que el show pasa de medianoche: de 21:00 a 02:00 es un solo concierto que termina a la mañana siguiente.",
             "Un concierto sigue entre los próximos hasta que acaba su día o, si pasa de medianoche, hasta que el show termina de verdad: en Inicio, en la lista del Calendario y en su propia página. El archivo de eventos pasados se guía por la fecha.",
             "**Montaje (opcional)** y **Prueba (opcional)** son horas de llegada. Aparecen en el concierto como **Montaje** y **Prueba**, y como **Prueba de sonido** en la tarjeta de Inicio del miembro y en el Live. No se inventa nada: una hora que nadie ha puesto dice **A def.**.",
           ],
@@ -317,7 +317,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Lugar",
           items: [
-            "Escribe en **Sala / lugar** y elige una sugerencia: basta con un toque, incluso con el teclado abierto. Un sitio con nombre rellena la sala y su calle; una dirección sin más se convierte en la propia sala. También se rellenan la ciudad, la región, el código postal y el país.",
+            "En un concierto nuevo escribe en **Lugar**, en uno ya creado en **Sala / lugar**, y elige una sugerencia: basta con un toque, incluso con el teclado abierto. Un sitio con nombre rellena la sala y su calle; una dirección sin más se convierte en la propia sala. También se rellenan la ciudad, la región, el código postal y el país.",
             "En el concierto, el nombre de la sala es un enlace: tócalo (o **MAPA**) para abrirlo en tu app de mapas. **Notas** tiene **Copiar** para la dirección completa y **Mapas**.",
             "Deja la sala vacía o elige **A def.** cuando aún no la sepas: la tarjeta avisará entonces **Falta la sala**.",
           ],
@@ -585,7 +585,7 @@ const gigs: AreaText = {
             "Antes del concierto, los admins: **Ver qué falta** enumera lo que falta, cada cosa con su camino ([[show-readiness]]). Si no falta nada, no hay botón.",
             "Antes del concierto, los miembros: las tareas que te dieron, o **Repasa las canciones**.",
             "El día del concierto: **Abrir Live**. La página empieza con la próxima hora, **Cómo llegar** y, en una línea, lo que falta.",
-            "Después, para los admins: **Marcar como enviado** mientras quede algún músico por pagar ([[fee-and-payouts-on-a-gig]]).",
+            "Después, para los admins: **Marcar como enviado** mientras quede algún músico por pagar, cuando el cliente ha pagado. Antes, el botón dice **Dinero**, con **El cliente** · **Aún sin pagar** ([[fee-and-payouts-on-a-gig]]).",
           ],
         },
         {
