@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextNight } from '../nextNight';
+import { lastNights, nextNight } from '../nextNight';
 
 /** Saturday, January 9, 2027, half past midnight in New York. */
 const at = (clock: string) => new Date(`2027-01-09T${clock}:00`);
@@ -32,5 +32,19 @@ describe('nextNight: the night an event counts on, now', () => {
 
   it('a day alone counts from its noon; a list’s own words for the fields', () => {
     expect(nextNight({ date: '2026-12-01T00:00:00', time: '19:00', endTime: '21:00', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } }, '2027-01-09')).toBe('2027-01-12');
+  });
+
+  it('last night’s shows, what repeats too, on that night', () => {
+    const rows = [
+      { id: 'once', event_date: '2027-01-08' },
+      { id: 'every Friday', ...weekly('2026-12-04') },
+      { id: 'first of many', ...weekly('2027-01-08') },
+      { id: 'called off', ...weekly('2026-12-04', { skip_dates: ['2027-01-08'] }) },
+      { id: 'ended', ...weekly('2026-12-04', { until: '2027-01-01' }) },
+      { id: 'Tuesdays', ...weekly('2026-12-01') },
+      { id: 'tonight', event_date: '2027-01-09' },
+      { id: 'no day', event_date: null },
+    ];
+    expect(lastNights(rows, at('09:00')).map((e) => [e.id, e.event_date])).toEqual([['once', '2027-01-08'], ['every Friday', '2027-01-08'], ['first of many', '2027-01-08']]);
   });
 });

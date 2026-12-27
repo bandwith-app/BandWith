@@ -18,8 +18,8 @@ import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 import type { OwingClient } from './moneyOverview';
 import type { SubAsk } from './subHome';
-import { hasPlayed } from './gigTiming';
-import { quoteTurn, type QuoteSignals, type QuoteStateKey, type QuoteTurn } from './quoteTurn';
+import { hasPlayed, playedFrom } from './gigTiming';
+import { quoteShow, quoteTurn, type QuoteSignals, type QuoteStateKey, type QuoteTurn } from './quoteTurn';
 
 export type TurnKind = 'sub' | 'untold' | 'confirmed' | 'rsvp' | 'hold' | 'out' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
@@ -224,12 +224,26 @@ const leftAlone = (at: readonly (string | null | undefined)[], since: string) =>
   return days.length > 0 && days.every((d) => d < since);
 };
 
-/** To collect, but its show may still be on: its own hours, or noon of the next day when nobody wrote them. */
-export function mayStillPlay(c: OwingClient, input: Pick<YourTurnInput, 'now' | 'quoteSignals' | 'events' | 'lastNight'>): boolean {
-  if (c.state !== 'collect' || !input.now) return false;
+type Shows = Pick<YourTurnInput, 'quoteSignals' | 'events' | 'lastNight'>;
+
+/** The show a client owes for, with its hours when somebody wrote them. */
+function owingShow(c: OwingClient, input: Shows) {
   const s = c.quoteId ? input.quoteSignals?.[c.quoteId] : null;
   const e = [...input.events, ...(input.lastNight ?? [])].find((x) => (x.eventId || x.id) === c.eventId);
-  return !hasPlayed({ date: c.gigDate, ...(s?.gigEnd && s.gigDate === c.gigDate ? { start: s.gigStart, end: s.gigEnd } : { start: e?.start_time, end: e?.end_time }) }, input.now);
+  return { date: c.gigDate, ...(s?.gigEnd && s.gigDate === c.gigDate ? { start: s.gigStart, end: s.gigEnd } : { start: e?.start_time, end: e?.end_time }) };
+}
+
+/** To collect, but its show may still be on: its own hours, or noon of the next day when nobody wrote them. */
+export function mayStillPlay(c: OwingClient, input: Shows & Pick<YourTurnInput, 'now'>): boolean {
+  return c.state === 'collect' && !!input.now && !hasPlayed(owingShow(c, input), input.now);
+}
+
+/** When the list, read at `now`, changes by itself next: a show with money to ask is over, or the day is. */
+export function nextTurnChange(now: Date, input: Shows & Pick<YourTurnInput, 'owing' | 'quotes'>): Date {
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return [...(input.owing ?? []).map((c) => owingShow(c, input)), ...(input.quotes ?? []).map((q) => quoteShow(q, input.quoteSignals?.[q.id]))]
+    .map(playedFrom)
+    .reduce<Date>((first, at) => (at && at > now && at < first ? at : first), midnight);
 }
 
 /** 0: today, a day to come, or somebody waiting for an answer. 1: about a day gone by. 2: for when there is time. */

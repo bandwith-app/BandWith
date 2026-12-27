@@ -150,6 +150,65 @@ describe('Home and the Quotes list agree on whose turn it is', () => {
     }
   });
 
+  describe('left open the morning after a gig nobody wrote the hours of', () => {
+    const morning = async (at: Date) => {
+      vi.useFakeTimers({ toFake: ['Date'], now: at });
+      server.signals = {};
+      server.money = { data: parseOverviewRows({ gigs: [{ id: 'e9', title: 'Dune House Party', event_date: '2026-12-25', status: 'confirmed', event_type: 'gig', fee: 600, client_name: 'Marco Bell' }] }), error: null };
+      const page = () => (
+        <HomeView
+          {...({ selectedBand: { id: 'b1', name: 'Velvet Static' }, expandedCard: null, setExpandedCard: () => {}, upcomingRehearsals: [], isHidden: false, currentUserId: 'u1', eventMembersMap: {}, onSelectEvent: () => {}, isAdmin: true } as unknown as React.ComponentProps<typeof HomeView>)}
+          dashboardData={data as never}
+        />
+      );
+      const data = {
+        upcomingEvents: [{ id: 'r1', title: 'Rehearsal', event_type: 'rehearsal', status: 'confirmed', event_date: '2026-12-29', start_time: '20:00:00', band_id: 'b1' }],
+        lastNight: [{ id: 'e9', title: 'Dune House Party', event_type: 'gig', status: 'confirmed', event_date: '2026-12-25', band_id: 'b1' }],
+        recentQuotes: [],
+      };
+      const { rerender } = render(page());
+      await act(async () => void (await new Promise((r) => setTimeout(r, 300))));
+      expect(document.querySelector('[data-turn="owing"]')).toBeNull();
+      expect(screen.queryByText(/all caught up/)).toBeNull();
+      return () => rerender(page());
+    };
+    const owed = () => list().querySelector('[data-turn="owing"]')?.textContent;
+    afterEach(() => {
+      vi.useRealTimers();
+      server.money = { missing: true };
+    });
+
+    it('at noon its money is there by itself, with nothing else changing', async () => {
+      await morning(new Date(2026, 11, 26, 11, 59, 59, 200));
+      await waitFor(() => expect(owed()).toContain('Marco Bell'), { timeout: 3000 });
+    });
+
+    it('drawn again after noon: the list and “all caught up” go by one clock', async () => {
+      const again = await morning(new Date(2026, 11, 26, 9));
+      vi.setSystemTime(new Date(2026, 11, 26, 12, 30));
+      again();
+      expect(screen.queryByText(/all caught up/)).toBeNull();
+      // The phone's timer slept: the app comes back in front.
+      await act(async () => void window.dispatchEvent(new Event('focus')));
+      expect(owed()).toContain('Marco Bell');
+      expect(screen.queryByText(/all caught up/)).toBeNull();
+    });
+  });
+
+  it('left open past midnight, what is owed is read again: tonight’s gig is to collect from tomorrow', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 26, 23, 59, 59, 200) });
+    try {
+      server.signals = {};
+      server.money = { missing: true };
+      render(home());
+      await act(async () => void (await new Promise((r) => setTimeout(r, 300))));
+      const before = server.moneyAsked;
+      await waitFor(() => expect(server.moneyAsked).toBeGreaterThan(before), { timeout: 3000 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('the same quotes, each with its words and its button, and the count is theirs', async () => {
     server.signals = signals;
     const onOpenQuote = vi.fn();

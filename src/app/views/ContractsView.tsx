@@ -2289,12 +2289,12 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               />
               {laptop && (
                 <div className="flex-1 min-h-0 overflow-y-auto">
-                  <fieldset disabled={refused} className="px-4 pt-4 pb-3 max-w-xl w-full flex flex-col gap-6">{docTop}</fieldset>
+                  <fieldset disabled={refused} className="px-4 pt-4 pb-3 w-full flex flex-col gap-6">{docTop}</fieldset>
                 </div>
               )}
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 max-w-xl w-full flex flex-col gap-6">
+            <div className={cn('flex-1 overflow-y-auto px-4 pt-6 pb-8 w-full flex flex-col gap-6', !laptop && 'max-w-xl')}>
               {offeredDraft && !refused && (
                 <div role="status" data-testid="contract-draft-offered" className="rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 max-w-full">
@@ -2367,7 +2367,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             </div>
 
             <div className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-              <div className="max-w-[544px] w-full flex flex-col gap-2">
+              <div className={cn('w-full flex flex-col gap-2', !laptop && 'max-w-[544px]')}>
                 {conflict ? (
                   <div className="flex flex-col gap-3" data-bar-panel data-testid="contract-changed">
                     <p role="alert" className="bw-body-md flex gap-3 items-start">
