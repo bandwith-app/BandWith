@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, act, fireEvent, within } from '@testing-library/react';
+import { render, screen, cleanup, act, fireEvent, within, waitFor } from '@testing-library/react';
 
 // Dec 20 feedback 60 and 304: "couldn't load" is not "gone" nor "nothing".
 // 60: the songs read fails: the suggestion says it couldn't load the song,
@@ -44,6 +44,10 @@ vi.mock('@/lib/services/songSuggestions', async (orig) => ({
     return db.rows.filter((r) => want.includes(r.status as string)).length;
   },
   getSongSuggestion: async () => ({ data: db.one, error: null }),
+  reviewSongSuggestion: async (s: { id: string }, decision: string) => {
+    db.rows = db.rows.map((r) => (r.id === s.id ? { ...r, status: decision === 'reject' ? 'rejected' : 'accepted' } : r));
+    return { error: null };
+  },
 }));
 vi.mock('@/lib/BandContext', () => ({
   useBand: () => ({ selectedBand: { id: 'b1', name: 'Velvet Static' }, isAdmin: db.admin }),
@@ -52,6 +56,7 @@ vi.mock('@/lib/BandContext', () => ({
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'admin-1' } }), useOptionalAuth: () => ({ user: { id: 'admin-1' } }) }));
 
 import { SongSuggestionsView } from '../SongSuggestionsView';
+import { runGuarded } from '@/lib/unsavedGuard';
 import { closeSongSuggestions, openSongSuggestions } from '@/lib/services/songSuggestions';
 
 const suggestion = (id: string, kind: string, songId: string, title: string): Row => ({
@@ -151,6 +156,35 @@ describe('opened from a notification', () => {
     fireEvent.click(await screen.findByText('Ferry Lights'));
     fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
     expect(await screen.findByText('Hoboken Waltz')).toBeTruthy();
+  });
+
+  it.each([['Accept', 'Accepted. The whole band has it now.'], ['Reject', 'Jordan Lee will see your answer.']])('%s says what happened, on the list with the next one to answer', async (name, words) => {
+    db.rows = [suggestion('g1', 'lyrics', 's1', 'Ferry Lights'), suggestion('g2', 'note', 's1', 'Hoboken Waltz')];
+    db.songs = [song('s1', 'Ferry Lights')];
+    const said: string[] = [];
+    const hear = (e: Event) => said.push((e as CustomEvent<{ message: string }>).detail.message);
+    window.addEventListener('bw:toast', hear);
+    render(<SongSuggestionsView />);
+    act(() => openSongSuggestions());
+    fireEvent.click(await screen.findByText('Ferry Lights'));
+    fireEvent.click(await screen.findByRole('button', { name }));
+    expect(await screen.findByText('Hoboken Waltz')).toBeTruthy();
+    expect(said).toEqual([words]);
+    await waitFor(() => expect(screen.queryByText('Ferry Lights')).toBeNull());
+    window.removeEventListener('bw:toast', hear);
+  });
+
+  it('accepted from its notification: back to where it was tapped, never asked about the edits just accepted', async () => {
+    db.rows = [suggestion('g1', 'lyrics', 's1', 'Ferry Lights')];
+    db.songs = [song('s1', 'Ferry Lights')];
+    const leave = vi.fn();
+    render(<SongSuggestionsView />);
+    act(() => openSongSuggestions({ suggestionId: 'g1', leave: () => runGuarded(leave) }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept with changes' }));
+    fireEvent.change(screen.getByRole('textbox', { name: /Text after your changes/ }), { target: { value: 'Under the Verrazzano lights' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Accept with these changes' }));
+    await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
+    expect(screen.queryByText('Keep your edits?')).toBeNull();
   });
 
   it('a member: one that is not theirs is never a row above "Waiting 0"', async () => {

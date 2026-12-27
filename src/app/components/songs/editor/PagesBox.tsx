@@ -6,6 +6,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { ActionSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { ArrowLeft, ArrowRight, FileMusic, Loader2, Plus, RotateCw, Sun, Trash2 } from '@/app/components/icons';
 import { PlaceStarts, usePartNames } from '@/app/components/pages/PlaceStarts';
+import { useOnline } from '@/lib/offline/useOnline';
 import { troubleOf, usePageFiles, type FileTrouble } from '@/app/components/pages/usePageFiles';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
@@ -73,6 +74,7 @@ export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'l
   const [own, setOwn] = React.useState<{ of: string | File; pages: Page[] } | null>(null);
   const [trouble, setTrouble] = React.useState<FileTrouble | null>(null);
   const [again, setAgain] = React.useState(0);
+  const online = useOnline();
   const asItIs = !!first && !pagesOf(draft) && ready && !paper?.pages;
   React.useEffect(() => {
     setTrouble(null);
@@ -265,7 +267,7 @@ export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'l
           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
             <span className="bw-body-lg">{t('Score', { context: 'song' })}</span>
             <span className="bw-body-sm text-muted-foreground">
-              {total ? (total === 1 ? t('1 page') : `${t('{n} pages', { n: total })} · ${t('hold and drag to change the order')}`) : trouble === 'missing' ? t('Its pages show when you’re online.') : trouble === 'password' ? t('This PDF has a password. Save a copy without it.') : trouble ? t('Its pages can’t be shown here.') : t('Opening…')}
+              {total ? (total === 1 ? t('1 page') : `${t('{n} pages', { n: total })} · ${t('hold and drag to change the order')}`) : trouble === 'missing' ? (online ? t('Could not open the score. Try again.') : t('Its pages show when you’re online.')) : trouble === 'password' ? t('This PDF has a password. Save a copy without it.') : trouble ? t('Its pages can’t be shown here.') : t('Opening…')}
             </span>
           </span>
           <IconButton label={t('Remove the score')} icon={<Trash2 />} variant="ghost" size="sm" onClick={removeAll} />

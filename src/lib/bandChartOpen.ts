@@ -30,4 +30,4 @@ export async function openBandChart(userId: string | null | undefined, song: { i
 }
 
 /** The words for an offline chart that isn't on this device. */
-export const CHART_OFFLINE_MISSING = 'You’re offline and this chart isn’t on this device. Download the gig’s files with signal before the show.';
+export const CHART_OFFLINE_MISSING = 'You’re offline and this score isn’t on this device. Download the gig’s files with signal before the show.';

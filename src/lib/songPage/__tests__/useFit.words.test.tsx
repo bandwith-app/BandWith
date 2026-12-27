@@ -5,6 +5,7 @@ import { useFit } from '../useFit';
 
 /** A page 600 px tall; each line wraps when its letters, at this size, are wider than 360 px. */
 const PAGE = 600;
+let tall = PAGE;
 const lineHeight = (chars: number, size: number) => Math.ceil((chars * size * 0.5) / 360) * size * 1.45;
 /** The page's own observer (the words have another). */
 let seenBody: () => void = () => {};
@@ -42,9 +43,10 @@ const height = (el: Element): number => {
 };
 beforeEach(() => {
   width = 360;
+  tall = PAGE;
   grown = 0;
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return height(this) + (this.hasAttribute('data-fit') ? grown : 0); });
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => PAGE);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => tall);
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     if (!this.hasAttribute('data-chars')) return { top: 0, left: 0, bottom: height(this) } as DOMRect;
@@ -112,6 +114,23 @@ describe('a song’s words, fitted to the page', () => {
       see();
       start();
     });
+    expect(size(container)).toBe(40);
+  });
+  it('opened to the whole window as it starts to play, the page has no height for a moment: the size is found once it has', async () => {
+    const { container, rerender } = render(<Song id="a" lines={[10, 10, 10]} />);
+    tall = 0;
+    // Another page to fit (`what`), and the song plays.
+    rerender(<Song id="a whole" lines={[10, 10, 10]} rest />);
+    const seen = (to: number) =>
+      act(async () => {
+        tall = to;
+        seenBody();
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+    await seen(PAGE);
+    expect(size(container)).toBe(40);
+    // Found: from here on nothing moves while it plays.
+    await seen(90);
     expect(size(container)).toBe(40);
   });
 });

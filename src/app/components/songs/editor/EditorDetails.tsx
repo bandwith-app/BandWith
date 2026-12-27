@@ -98,8 +98,9 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
   };
   const youtube = !!draft.youtubeUrl || !!ways.youtube;
   const spotify = !!draft.spotify || !!ways.spotify;
-  const recordingLink = !!draft.audio.link || !!ways.recordingLink;
-  const scoreLink = !!draft.score.link || !!ways.scoreLink;
+  // A link opened by mistake, or given up for a file, is no dead end: the file stays next to it until it is written.
+  const recordingLink = !!draft.audio.link || (!!ways.recordingLink && !hasFile(draft.audio));
+  const scoreLink = !!draft.score.link || (!!ways.scoreLink && !hasFile(draft.score));
 
   const basics = (
     <div className="flex flex-col gap-5">
@@ -242,7 +243,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       />
     </div>
   );
-  const audioThere = hasFile(draft.audio) || recordingLink;
+  const audioThere = hasFile(draft.audio) || !!draft.audio.link.trim();
   const scoreLinkToAdd = more && !scoreLink && !hasFile(draft.score);
   const add = (label: string, icon: React.ReactElement, onClick: () => void) => (
     <PillButton size="md" variant="outline" fullWidth={false} icon={icon} onClick={onClick}>
@@ -282,13 +283,13 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
         <div role="group" aria-label={t('Add')} className="flex flex-wrap items-center gap-2">
           <span className="basis-full bw-label-sm text-muted-foreground">{t('Add')}</span>
           {!audioThere && add(t('Recording'), <Mic className="w-4 h-4" />, () => edit.pick('audio'))}
-          {!audioThere && more && add(t('Recording link'), <LinkIcon className="w-4 h-4" />, () => openWay('recordingLink'))}
+          {!audioThere && more && !recordingLink && add(t('Recording link'), <LinkIcon className="w-4 h-4" />, () => openWay('recordingLink'))}
           {!youtube && add('YouTube', <Youtube className="w-4 h-4" />, () => openWay('youtube'))}
           {!spotify && add('Spotify', <Music2 className="w-4 h-4" />, () => openWay('spotify'))}
           {scoreLinkToAdd && add(t('Score link'), <LinkIcon className="w-4 h-4" />, () => openWay('scoreLink'))}
         </div>
       )}
-      {withPages && !draft.score.link.trim() && (hasFile(draft.score) || !scoreLink) ? <PagesBox edit={edit} /> : (slotRow('score') ?? (!scoreLink && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />))}
+      {withPages && !draft.score.link.trim() ? <PagesBox edit={edit} /> : (slotRow('score') ?? (!draft.score.link.trim() && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />))}
       {scoreLink && linkField('score')}
       {replacing(draft.score)}
       {scoreParts}

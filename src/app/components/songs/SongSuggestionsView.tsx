@@ -19,6 +19,7 @@ import { supabase } from '@/lib/supabase';
 import { intlLocale, useT } from '@/lib/i18n';
 import { personName } from '@/lib/personName';
 import { openReport } from '@/lib/moderation';
+import { showAppToast } from '@/lib/appToast';
 import { authorName } from '@/lib/formerMember';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
 import { newsBefore } from '@/lib/tellBand';
@@ -392,7 +393,10 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
               isAdmin={isAdmin}
               isMine={selected.created_by === user?.id}
               onBack={back}
-              onDone={() => void load()}
+              onDone={() => {
+                back();
+                void load();
+              }}
               leaveRef={detailLeave}
             />
           ) : (
@@ -679,8 +683,15 @@ export const SuggestionDetail: React.FC<{
     setConflict(null);
     if (e) return setError(userMessage(e, t('Could not save the review.')));
     setEditing(false);
-    onDone();
+    setAnswered(true);
+    // Said where it takes you back to, as for a member's version of a song.
+    showAppToast(kind !== 'reject' ? t('Accepted. The whole band has it now.') : s.author ? t('{name} will see your answer.', { name: author }) : t('Not accepted'), 'success');
   };
+  // Once the edits are let go (the page's own question would ask about them): the next one to answer, or where it was opened from.
+  const [answered, setAnswered] = React.useState(false);
+  React.useEffect(() => {
+    if (answered) onDone();
+  }, [answered]); // eslint-disable-line react-hooks/exhaustive-deps -- once per answer
 
   // The band hears of a change made in Song info after the answer: its author has just read "accepted" (327).
   const news = React.useRef<{ fields: SongField[]; held: ReturnType<typeof newsBefore> } | null>(null);
@@ -704,7 +715,6 @@ export const SuggestionDetail: React.FC<{
     setBusy(null);
     if (e) return setError(userMessage(e, t('Could not withdraw the suggestion.')));
     onDone();
-    onBack();
   };
 
   const startEdit = () => {

@@ -806,6 +806,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
       ) : (
         audios.map(({ role, ref }) => isStoredSongFile(ref) && <SavedAudioRow key={ref} audioUrl={ref} what={audios.length > 1 ? roleName(role) : undefined} bandId={placeOf(ref)} />)
       )}
+      {isAdmin && !files.length && <p className="bw-body-md text-muted-foreground">{t('A recording, a score, or a link: here for the whole band.')}</p>}
       {isAdmin && (
         <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit('files')}>
           {t('Add a file')}
