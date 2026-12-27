@@ -473,7 +473,7 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </button>}
-      <MainCell beside={beside} play={play?.label}>
+      <MainCell beside={beside} play={play?.label} pause={!!onPause}>
       <StateButton state={state} onPlay={onPlay} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} play={play} hint={hint} leaderName={leaderName} accent={accent} wrapSub={!!beside} />
       </MainCell>
       <button
@@ -498,22 +498,28 @@ export const StageV2Transport: React.FC<{
 };
 
 /**
- * The main button, and what stands beside it in the same place. `play`: Play's words; they, "Count-in" and "Playing" are
+ * `data-one-row`: large text finds room for "Pause" elsewhere (wholeWords.ts), or Stop went under it as the song started (the Duo as a book).
+ * The main button, and what stands beside it in the same place. `play`: Play's words; they, "Count-in", "Playing" and (in the narrowest) "Pause" are
  * all there, unseen, under what it says now: it is as wide and as tall for each, so Stop never moves. In the narrowest bars
  * (the closed Duo on its side) Play's longest word may not fit beside Stop ("SYNCHRON"): Stop is then over it, in each state.
  */
-const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; children: React.ReactNode }> = ({ beside, play, children }) => {
+const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; pause?: boolean; children: React.ReactNode }> = ({ beside, play, pause, children }) => {
   const t = useT();
   if (!beside) return <>{children}</>;
   const words = 'bw-button-sm @min-[440px]:text-[16px]';
   return (
-    <div className="min-w-0 flex @max-[300px]:flex-wrap-reverse items-stretch gap-2 @min-[440px]:contents">
+    <div data-one-row className="min-w-0 flex @max-[300px]:flex-wrap-reverse items-stretch gap-2 @min-[440px]:contents">
       <div data-main-room className="flex-[999_1_0%] min-w-0 @max-[300px]:min-w-min max-w-full grid items-stretch grid-cols-[minmax(min-content,1fr)] @max-[440px]:grid-cols-[minmax(0,1fr)] @max-[300px]:grid-cols-[minmax(min-content,1fr)] [&>*]:[grid-area:1/1]">
         {children}
         {play && (
           <span aria-hidden data-play-room className="invisible min-w-0 flex items-center gap-2 px-3 @max-[300px]:px-2">
             <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
             <span data-play-words className={cn(words, '@min-[440px]:whitespace-nowrap')} style={MONO}>{play}</span>
+          </span>
+        )}
+        {pause && (
+          <span aria-hidden data-play-room className="invisible min-w-0 @min-[300px]:hidden flex items-center px-2">
+            <span className={words} style={MONO}>{t('Pause')}</span>
           </span>
         )}
         {[t('Count-in'), t('Playing')].map((x) => (
@@ -528,7 +534,7 @@ const MainCell: React.FC<{ beside?: React.ReactNode; play?: string; children: Re
 };
 
 /** What the bar only says has no edge: in a narrow one its words have all the room. */
-const SAYS_ONLY = 'px-3 @max-[440px]:px-0 @max-[440px]:text-center @max-[300px]:hyphens-auto';
+const SAYS_ONLY = 'px-3 @max-[440px]:px-0 @max-[300px]:px-0 @max-[440px]:text-center @max-[300px]:hyphens-auto';
 
 /** The switch look on Following / Follow (a picture: the button itself is the switch). */
 export const Toggle: React.FC<{ on: boolean; accent: string; className?: string }> = ({ on, accent, className }) => (

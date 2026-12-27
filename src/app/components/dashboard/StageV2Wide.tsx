@@ -604,7 +604,9 @@ export const StageV2LaptopDeck: React.FC<{
   /** The stage manager's card (RegiaBar), when this device plays the audio. */
   regia?: React.ReactNode;
   children?: React.ReactNode;
-}> = ({ songs, index, skipped, follow, me, crew, accent, chordSource = null, regia, children }) => {
+  /** Prev, Play, Stop, Next: always on the screen, whatever is over it scrolls (Dec 27, at 200% "Now" pushed Stop off it). */
+  bar?: React.ReactNode;
+}> = ({ songs, index, skipped, follow, me, crew, accent, chordSource = null, regia, children, bar }) => {
   const t = useT();
   const where = useWhere(follow, t);
   // Under the Regia card the music gets what room is left: each part shows whole or not at all
@@ -640,17 +642,20 @@ export const StageV2LaptopDeck: React.FC<{
         <div ref={musicRef} className="flex-1 min-h-0 overflow-hidden flex flex-col gap-2.5" data-v2-laptop-music>
           {music}
         </div>
-        <div className="shrink-0">{children}</div>
+        <div className="shrink-0">{children}{bar}</div>
       </div>
     );
   }
   return (
-    <div data-v2-laptop-deck className="flex flex-col gap-3 px-4 py-3 min-h-full text-white">
-      {music}
-      <div data-v2-deck-bottom className="mt-auto flex flex-col gap-3">
-        {cue}
-        <div>{children}</div>
+    <div data-v2-laptop-deck className="flex flex-col px-4 py-3 h-full min-h-0 text-white">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4 -mt-3 pt-3 flex flex-col gap-3">
+        {music}
+        <div data-v2-deck-bottom className="mt-auto flex flex-col gap-3">
+          {cue}
+          <div>{children}</div>
+        </div>
       </div>
+      <div className="shrink-0">{bar}</div>
     </div>
   );
 };

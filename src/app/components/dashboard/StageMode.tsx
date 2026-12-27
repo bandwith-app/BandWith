@@ -2144,7 +2144,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   }
                   deck={
                     <TransposeProvider semitones={semitones} songKey={lyricsKey}>
-                    <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null}>
+                    <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null} bar={renderV2Transport({ onOptions: () => setOptionsOpen(true) })}>
                       {resumeLine}
                       {/* The rehearsal's Pause, End and Summary (case 245): Live's timer bar is under the fold split. */}
                       {session && <RehearsalDeckControls session={session} clock onShowSummary={() => setSummaryAsked(true)} />}
@@ -2157,7 +2157,6 @@ export const StageMode: React.FC<StageModeProps> = ({
                           onMark={markNow}
                         />
                       )}
-                      {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
                     </StageV2LaptopDeck>
                     </TransposeProvider>
                   }

@@ -89,11 +89,16 @@ describe('Stop never moves', () => {
     const { rerender } = render(bar('play'));
     const rooms = () => [...document.querySelectorAll('[data-play-room]')].map((x) => x.textContent);
     const row = () => stop().parentElement!.className;
-    expect(rooms()).toEqual(['Play', 'Count-in', 'Playing']);
+    expect(rooms()).toEqual(['Play', 'Pause', 'Count-in', 'Playing']);
     expect(row()).toMatch(/@max-\[300px\]:flex-wrap-reverse/);
     expect(row()).not.toMatch(/(^| )flex-wrap/);
+    // A rehearsal's Pause: its room is kept where Stop may go over it; elsewhere it has room, and large text never sends Stop under it.
+    expect(document.querySelectorAll('[data-play-room]')[1].className).toMatch(/@min-\[300px\]:hidden/);
+    expect(stop().parentElement).toHaveAttribute('data-one-row');
+    // On a row of its own (the closed Duo on its side) Stop is as tall as every button of the bar must be: 56 px.
+    expect(stop().className).toMatch(/(^| )min-h-14( |$)/);
     rerender(bar('count'));
-    expect(rooms()).toEqual(['Play', 'Count-in', 'Playing']);
+    expect(rooms()).toEqual(['Play', 'Pause', 'Count-in', 'Playing']);
     expect(row()).toMatch(/@max-\[300px\]:flex-wrap-reverse/);
     expect(row()).not.toMatch(/(^| )flex-wrap/);
   });
