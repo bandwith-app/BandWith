@@ -574,10 +574,12 @@
     <li>Oppure, in <b class="ui">Your turn</b>, toccare <b class="ui">Open</b> su <b class="ui">You're owed {amount}</b>: My money si apre su quel gig.</li>
   </ol>
   <ul>
-    <li><b class="ui">GIGS PLAYED · {year}</b> è il totale dei propri compensi per i gig già suonati in quell'anno; <b class="ui">RECEIVED</b>, <b class="ui">OWED</b> e <b class="ui">COMING UP</b> sono quanto si è ricevuto, quanto la band deve ancora e i gig che devono ancora arrivare. <b class="ui">NOT RECEIVED YET</b> compare anche finché un pagamento attende la conferma.</li>
+    <li><b class="ui">Owed to you</b>, per primo: quanto la band deve ancora.</li>
     <li>Ogni gig mostra la data e il proprio compenso. Un pagamento registrato dall'admin dice chi l'ha inviato, come e quando, per esempio Sent by Mike · Zelle · Nov 14, con la nota scritta dall'admin e un pulsante <b class="ui">Received</b>: toccarlo quando i soldi sono arrivati, e la riga passa a Paid. Non è arrivato nulla? Toccare <b class="ui">I haven’t received this</b>: gli admin della band ricevono una notifica. Un gig ancora <b class="ui">Owed</b> ha <b class="ui">Remind the admins</b>, che manda loro la stessa notifica. <b class="ui">Received</b> toccato per errore? Il messaggio che segue ha <b class="ui">Undo</b>.</li>
-    <li><b class="ui">How I get paid</b>: il metodo e il recapito che gli admin vedono quando pagano. Toccare <b class="ui">Add</b> (o <b class="ui">Change</b>) per impostarlo. Le due etichette in alto passano da quest'anno all'anno scorso.</li>
-    <li>Toccare <b class="ui">Download statement</b> (<b class="ui">Share statement</b> nelle app per telefono e tablet) per l'anno sullo schermo. Per altre date, toccare <b class="ui">Another period</b>, scegliere <b class="ui">Custom</b>, impostare <b class="ui">From</b> e <b class="ui">To</b>, poi toccare <b class="ui">Download PDF</b>.</li>
+    <li>Sotto l'anno: <b class="ui">From gigs played</b>, il totale dei propri compensi per i gig già suonati; <b class="ui">Received</b>; <b class="ui">Sent, not received yet</b>, finché un pagamento attende la conferma; e <b class="ui">Coming up</b>, i gig che devono ancora arrivare.</li>
+    <li>Sotto le cifre, <b class="ui">Year</b> ha un'etichetta per ogni anno: questo, l'anno scorso e gli altri in cui si è suonato. Accanto, <b class="ui">Another period</b> serve per altre date.</li>
+    <li><b class="ui">How I get paid</b>: il metodo e il recapito che gli admin vedono quando pagano. Toccare <b class="ui">Add</b> (o <b class="ui">Change</b>) per impostarlo.</li>
+    <li>Toccare <b class="ui">Download statement</b> (<b class="ui">Share statement</b> nelle app per telefono e tablet) per l'anno sullo schermo. Per altre date, toccare <b class="ui">Another period</b> accanto agli anni, scegliere <b class="ui">Custom</b>, impostare <b class="ui">From</b> e <b class="ui">To</b>, poi toccare <b class="ui">Download PDF</b>.</li>
     <li>Received conta solo quello che il musicista ha confermato. Se un admin ha chiuso un pagamento senza conferma, lo dice una riga a parte, per esempio $350 closed by the admin: qui, nell'estratto e nei totali dell'anno.</li>
     <li>L'estratto elenca i pagamenti che la band ha registrato in BandWith; non è un documento fiscale.</li>
   </ul>
@@ -670,7 +672,7 @@
   <figure class="shot" data-shot="exports-year-end" data-device="phone"><figcaption>Exports &amp; year-end: i tre file CSV, i totali dell'anno per musicista e W-9 on file.</figcaption></figure>
 
   <h3 id="art-member-stats" data-roles="admin,member">Statistiche dei membri</h3>
-  <p>La scheda <b class="ui">Members</b> in fondo ad Analytics elenca ogni musicista con una riga come “{count} played · {count} coming up · {count} rehearsals”, più rifiuti e “awaiting reply” quando presenti, i compensi dell’anno, e quanto ha ricevuto, quanto gli è stato inviato e quanto la band gli deve ancora.</p>
+  <p>La scheda <b class="ui">Musicians</b> in fondo ad Analytics elenca ogni musicista con una riga come “{count} played · {count} coming up · {count} rehearsals”, più rifiuti e “awaiting reply” quando presenti, i compensi dell’anno, e quanto ha ricevuto, quanto gli è stato inviato e quanto la band gli deve ancora.</p>
   <p class="steps-title">Come si conta</p>
   <ul>
     <li>Suonati: gig della band dell'anno, confermati o completati, confermati dal musicista e già passati; il loro compenso conta come guadagnato.</li>

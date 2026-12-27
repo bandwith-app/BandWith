@@ -899,7 +899,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Para uma música nova, adicione a música primeiro: o arquivo espera em **Importar acordes e letras** › **De um arquivo** › **Arquivo recebido**, onde **Usar** o anexa.",
+            "Para uma música nova, adicione a música primeiro. Depois, no editor dela, toque em **Importar os acordes** em **Detalhes**: o arquivo está lá, com o nome dele e **Aberto com o BandWith**. Toque nele, veja **O que tem dentro**, toque em **Adicionar à música** e depois em **Salvar**.",
             "Toque em **Descartar o arquivo** se não quiser usá-lo.",
             "Uma partitura com letra mas sem acordes não gera grade; para usar a letra, importe o arquivo em **Letra e acordes** (veja [[import-chords-and-lyrics]]).",
             "Se as suas músicas não carregarem, a janela diz “Não foi possível carregar suas músicas” com **Tentar de novo**. Ela nunca diz que o repertório está vazio quando só não conseguiu lê-lo.",
@@ -1644,7 +1644,7 @@ const music: AreaText = {
             "A música ocupa o centro, na visualização que você escolheu. Ela acompanha a banda quando a música muda.",
             "Três botões ficam embaixo: **Anterior**, **Próximo** e, entre eles, um que muda conforme a sua função. O admin que conduz vê **Play**, **Parar** (no ensaio, **Pausar**), ou **Você conduz** numa música sem BPM. Um membro vê **Seguindo**, **Voltar já** ou **Seguir**.",
             "O botão redondo da faixa é **Opções**. Tudo o que você não precisa a cada tempo está ali.",
-            "Deslizar a música para o lado também vai para a próxima música ou para a anterior; as setas e Page Up/Down também, para pedais de virar página.",
+            "Deslizar a música para o lado também vai para a próxima música ou para a anterior; as setas e Page Up/Down também, para pedais de virar página. Enquanto a música toca ou está em pausa, o pedal do líder move a banda toda por seção.",
           ],
         },
         {
@@ -1663,7 +1663,7 @@ const music: AreaText = {
           type: "list",
           title: "Em Opções",
           items: [
-            "A visualização da música: **Letra**, **Letra e acordes**, **Grade de acordes** ou **Acordes grandes**. Só aparecem as que a música tem. As três primeiras são as mesmas da página da música; **Acordes grandes** mostra só o acorde de agora e o próximo, bem grandes, em uma música com acordes e BPM.",
+            "A visualização da música: **Letra**, **Letra e acordes**, **Grade de acordes**, **Partitura** ou **Acordes grandes**. Só aparecem as que a música tem. Já a página da música tem **Letra**, **Grade** e **Partitura**, mais **Acordes** para vê-los sobre as palavras. **Acordes grandes** mostra só o acorde de agora e o próximo, bem grandes, em uma música com acordes e BPM.",
             "**Tamanho do texto**: − e + deixam o texto da música menor ou maior.",
             "**Meu tom**: − e + mudam os acordes um semitom, só para você.",
             "**Destaque em movimento**: enquanto a banda toca, o acorde a tocar agora e a linha que está sendo cantada ficam acesos. Ele começa ligado; desligue para escondê-lo neste dispositivo (veja [[follow-the-tempo]]).",
@@ -2509,7 +2509,7 @@ const music: AreaText = {
     { term: "LRC", definition: "Um arquivo de letra com um tempo para cada linha. O BandWith importa arquivos .lrc, para o Live acender as linhas sem marcá-las à mão.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "Um formato de arquivo para partituras. O BandWith lê as cifras e a letra dele.", see: "import-chords-and-lyrics" },
     { term: "Grade do iReal Pro", definition: "Uma grade de acordes compasso por compasso, com forma, tom, estilo e andamento, importada de um link do iReal Pro.", see: "import-from-ireal-pro" },
-    { term: "Visualização da música", definition: "Como uma música é mostrada: Letra, Letra e acordes ou Grade de acordes. Lembrada por dispositivo.", see: "read-a-song" },
+    { term: "Visualização da música", definition: "Como uma música é mostrada. Na página dela: Letra, Grade ou Partitura, com Acordes ligado ou não. No Live: Letra, Letra e acordes, Grade de acordes, Partitura ou Acordes grandes. Lembrada por dispositivo.", see: "read-a-song" },
     { term: "Grade de acordes", definition: "Só os acordes: as seções da música com os acordes em caixas, ou a grade do iReal compasso por compasso.", see: "read-a-song" },
     { term: "Acordes grandes", definition: "Uma visualização da música no Live: só o acorde a tocar agora e o próximo, bem grandes.", see: "stage-mode" },
     { term: "Transpor para a banda", definition: "Mudar o tom, a grade e os acordes de uma música para todos, pelo editor da música, em Tom e acordes.", see: "transpose-and-tempo" },

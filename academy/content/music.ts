@@ -909,7 +909,7 @@ const music: AreaModule = {
         {
           type: "list",
           items: [
-            "For a new song, add the song first: the file waits in **Import chords and lyrics** › **From file** › **Received file**, where **Use it** attaches it.",
+            "For a new song, add the song first. Then, in its editor, tap **Import chords** in **Details**: the file is there, with its name and **Opened with BandWith**. Tap it, check **What’s inside**, tap **Add to the song**, then **Save**.",
             "Tap **Discard the file** if you don't want it.",
             "A score with lyrics but no chord symbols gives no chart; to use its lyrics, import the file in **Lyrics & chords** (see [[import-chords-and-lyrics]]).",
             "If your songs can't load, the sheet says “Couldn’t load your songs” with **Try again**. It never tells you the repertoire is empty when it just couldn't read it.",
@@ -1647,7 +1647,7 @@ const music: AreaModule = {
             "The song fills the middle, in the view you picked. It follows the band as the song changes.",
             "Three buttons sit at the bottom: **Prev**, **Next** and, between them, one that changes with your role. The admin who leads sees **Play**, **Stop** (in a rehearsal, **Pause**), or **Leading** on a song with no BPM. A member sees **Following**, **Back now** or **Follow**.",
             "The round button on the strip is **Options**. Everything you don't need on every beat is there.",
-            "Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals.",
+            "Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals. While the song plays or is paused, the leader’s pedal moves the whole band by section instead.",
           ],
         },
         {
@@ -1666,7 +1666,7 @@ const music: AreaModule = {
           type: "list",
           title: "In Options",
           items: [
-            "The song's view: **Lyrics**, **Lyrics & chords**, **Chord chart** or **Big chords**. Only the views the song has are offered. The first three are the same as on the song's page; **Big chords** shows only the chord to play now and the next one, very large, on a song with chords and a BPM.",
+            "The song's view: **Lyrics**, **Lyrics & chords**, **Chord chart**, **Score** or **Big chords**. Only the views the song has are offered. The song's page has **Lyrics**, **Chart** and **Score** instead, with a **Chords** switch for the chords over the words. **Big chords** shows only the chord to play now and the next one, very large, on a song with chords and a BPM.",
             "**Text size**: − and + make the song's text smaller or bigger.",
             "**My key**: − and + move the chords a semitone, only for you.",
             "**Moving highlight**: while the band plays, the chord to play now and the line being sung light up. It is on to start with; turn it off to hide it on this device (see [[follow-the-tempo]]).",
@@ -2514,7 +2514,7 @@ const music: AreaModule = {
     { term: "LRC", definition: "A lyrics file with a time for each line. BandWith imports .lrc files, so Live lights the lines without timing them by hand.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "A file format for scores. BandWith reads its chord symbols and lyrics.", see: "import-chords-and-lyrics" },
     { term: "iReal Pro chart", definition: "A bar-by-bar chord chart with form, key, style and tempo, imported from an iReal Pro link.", see: "import-from-ireal-pro" },
-    { term: "Song view", definition: "How a song is shown: Lyrics, Lyrics & chords or Chord chart. Remembered per device.", see: "read-a-song" },
+    { term: "Song view", definition: "How a song is shown. On its page: Lyrics, Chart or Score, with Chords on or off. In Live: Lyrics, Lyrics & chords, Chord chart, Score or Big chords. Remembered per device.", see: "read-a-song" },
     { term: "Chord chart", definition: "The chords only: the song's sections with their chords in boxes, or the iReal chart bar by bar.", see: "read-a-song" },
     { term: "Big chords", definition: "A view of the song in Live: only the chord to play now and the next one, very large.", see: "stage-mode" },
     { term: "Transpose for the band", definition: "Moving a song's key, chart and chords for everyone, from the song's editor, under Key and chords.", see: "transpose-and-tempo" },

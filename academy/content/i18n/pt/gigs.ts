@@ -311,7 +311,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Horários",
           items: [
-            "**Início** e **Fim** delimitam o show. Um horário de término anterior ao de início indica que o show passa da meia-noite: das 21:00 às 02:00 é um único show que termina na manhã seguinte.",
+            "**Começa** e **Termina** delimitam o show. Um horário de término anterior ao de início indica que o show passa da meia-noite: das 21:00 às 02:00 é um único show que termina na manhã seguinte.",
             "Um show continua entre os próximos até o dia dele acabar ou, se passar da meia-noite, até terminar de fato: na tela Início, na lista do Calendário e na página dele. O arquivo de eventos passados segue a data.",
             "**Montagem (opcional)** e **Passagem (opcional)** são horários de chegada. Eles aparecem no show como **Montagem** e **Passagem**, e como **Passagem de som** no cartão da tela Início do membro e no Live. Nada é inventado: um horário que ninguém definiu aparece como **A def.**.",
           ],
@@ -320,7 +320,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Local",
           items: [
-            "Digite em **Local / endereço** e escolha uma sugestão: um toque basta, mesmo com o teclado aberto. Um lugar com nome preenche o local e a rua; um endereço simples vira o próprio local. A cidade, o estado, o CEP e o país também são preenchidos.",
+            "Em um show novo, digite em **Local**, em um já criado, em **Local / endereço**, e escolha uma sugestão: um toque basta, mesmo com o teclado aberto. Um lugar com nome preenche o local e a rua; um endereço simples vira o próprio local. A cidade, o estado, o CEP e o país também são preenchidos.",
             "No show, o nome do local é um link: toque nele (ou em **MAPA**) para abri-lo no app de mapas. **Notas** tem **Copiar** para o endereço completo e **Mapas**.",
             "Deixe o local vazio ou escolha **A def.** quando ainda não souber: o cartão então avisa **Falta o local**.",
           ],
@@ -590,7 +590,7 @@ const gigs: AreaText = {
             "Antes do show, os admins: **Ver o que falta** lista o que ainda falta, cada coisa com o seu caminho ([[show-readiness]]). Se não falta nada, não há botão.",
             "Antes do show, os membros: as tarefas que deram a você, ou **Repassar as músicas**.",
             "No dia: **Abrir o Live**. A página começa com o próximo horário, **Como chegar** e, em uma linha, o que ainda falta.",
-            "Depois, para os admins: **Marcar como enviado** enquanto houver músicos a pagar ([[fee-and-payouts-on-a-gig]]).",
+            "Depois, para os admins: **Marcar como enviado** enquanto houver músicos a pagar, depois que o cliente pagou. Antes disso, o botão diz **Dinheiro**, com **O cliente** · **Ainda não pago** ([[fee-and-payouts-on-a-gig]]).",
           ],
         },
         {

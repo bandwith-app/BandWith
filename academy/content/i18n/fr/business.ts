@@ -1030,11 +1030,11 @@ const business: AreaText = {
           type: "list",
           title: "Ce que tu vois",
           items: [
-            "**CONCERTS JOUÉS · {year}** : le total de tes cachets pour les concerts déjà joués cette année-là.",
-            "**REÇU**, **DÛ** et **À VENIR** : ce que tu as reçu, ce que le groupe te doit encore et les concerts qui restent à jouer. **PAS ENCORE REÇU** s’affiche aussi tant qu’un paiement attend ta confirmation.",
+            "**On te doit**, en premier : ce que le groupe te doit encore.",
             "Chaque concert avec sa date et ton cachet. Un paiement noté par l’admin dit qui l’a envoyé, comment et quand, par exemple Envoyé par Mike · Zelle · 14 nov., avec la note écrite par l’admin et un bouton **Reçu** : touche-le quand l’argent est arrivé, et la ligne passe à Reçu. Rien reçu ? Touche **Je ne l’ai pas reçu** : les admins du groupe reçoivent une notification. **Reçu** touché par erreur ? Le message qui suit a **Annuler**.",
+            "Sous l’année : **Des concerts joués**, le total de tes cachets pour les concerts déjà joués ; **Reçu** ; **Envoyé, pas encore reçu**, tant qu’un paiement attend ta confirmation ; et **À venir**, les concerts qui restent à jouer.",
+            "Sous les chiffres, **Année** a une pastille par année : celle-ci, la dernière et les autres où tu as joué. À côté, **Autre période** sert pour d’autres dates.",
             "**Comment on me paie** : le moyen et l’identifiant que les admins voient quand ils te paient. Touche **Ajouter** (ou **Changer**) pour le définir.",
-            "Les deux pastilles du haut passent de cette année à l’année dernière.",
           ],
         },
         {
@@ -1042,7 +1042,7 @@ const business: AreaText = {
           title: "Télécharger ton relevé",
           items: [
             "Touche **Télécharger le relevé** (**Partager le relevé** dans les apps pour téléphone et tablette) pour l’année affichée.",
-            "Pour d’autres dates, touche **Autre période**, choisis **Perso**, règle **Du** et **Au**, puis touche **Télécharger le PDF**.",
+            "Pour d’autres dates, touche **Autre période** à côté des années, choisis **Perso**, règle **Du** et **Au**, puis touche **Télécharger le PDF**.",
             "Enregistre ou envoie le PDF comme d’habitude.",
           ],
         },
@@ -1251,7 +1251,7 @@ const business: AreaText = {
       keywords: ["statistiques par membre", "présence", "concerts joués", "gagné", "dû", "ancien membre"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La carte **Membres** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses cachets de l’année, et ce qu’il a reçu, ce qui a été envoyé et ce que le groupe lui doit encore." },
+        { type: "p", text: "La carte **Musiciens** en bas des statistiques liste chaque musicien avec une ligne comme « {count} joués · {count} à venir · {count} répétitions », plus les refus et « sans réponse » s’il y en a, ses cachets de l’année, et ce qu’il a reçu, ce qui a été envoyé et ce que le groupe lui doit encore." },
         {
           type: "list",
           title: "Comment c’est compté",
@@ -1420,7 +1420,7 @@ const business: AreaText = {
     { q: "J’ai modifié un devis après l’avoir envoyé. Le client voit-il le changement ?", a: "Oui, sa page affiche la nouvelle version avec « Mis à jour le ». Après l’enregistrement, Envoyer la mise à jour s’ouvre : touche le bouton de l’e-mail pour le prévenir.", roles: ["admin"] },
     { q: "Puis-je envoyer le devis en anglais alors que mon app est en français ?", a: "Oui. Choisis EN sous Langue du client sur l’écran de partage. Le choix est mémorisé pour ce client sur cet appareil.", roles: ["admin"] },
     { q: "Pourquoi le total de l’année sur l’accueil diffère-t-il de l’argent encaissé ?", a: "Ce total additionne les cachets des concerts confirmés de l’année, payés ou non. L’argent encaissé, dans les flux d’argent et les statistiques, est celui déjà arrivé cette année.", roles: ["admin"] },
-    { q: "Comment payer un remplaçant ou un membre ?", a: "Paie un membre en dehors de l’app, puis touche Payer sur la feuille Argent du concert (ou Tout marquer comme envoyé) et indique comment et quand : le membre confirme avec Reçu. Les remplaçants ne sont pas marqués payés dans BandWith : les totaux de fin d’année montrent le cachet convenu avec eux.", roles: ["admin"] },
+    { q: "Comment payer un remplaçant ou un membre ?", a: "Paie un membre en dehors de l’app, puis touche Marquer comme envoyé à côté de son nom sur la feuille Argent du concert (ou Tout marquer comme envoyé) et indique comment et quand : le membre confirme avec Reçu. Les remplaçants ne sont pas marqués payés dans BandWith : les totaux de fin d’année montrent le cachet convenu avec eux.", roles: ["admin"] },
     { q: "La demande de solde numérotée est-elle une facture fiscale ?", a: "Non. C’est une demande de paiement numérotée pour ton client et tes archives, et un reçu une fois payée. Là où la loi demande une facture fiscale, émets-la comme tu le fais aujourd’hui.", roles: ["admin"] },
     { q: "BandWith déclare-t-il un 1099 ou garde-t-il les formulaires W-9 ?", a: "Non. Il garde un oui ou un non pour « W-9 au dossier » et signale qui atteint ou dépasse le seuil 1099-NEC, comme rappel pour ta propre comptabilité. Ce n’est pas un conseil fiscal.", roles: ["admin"] },
     { q: "Un membre peut-il changer son propre cachet ?", a: "Non. Seuls les admins changent les cachets et les paiements.", roles: ["member"] },

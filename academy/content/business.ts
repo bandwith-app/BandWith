@@ -1038,11 +1038,11 @@ const business: AreaModule = {
           type: 'list',
           title: 'What you see',
           items: [
-            '**GIGS PLAYED · {year}**: the total of your fees for the gigs already played that year.',
-            '**RECEIVED**, **OWED** and **COMING UP**: what you received, what the band still owes you and the gigs still to come. **NOT RECEIVED YET** shows too while a payment waits for your confirmation.',
+            '**Owed to you**, first: what the band still owes you.',
             'Each gig with its date and your fee. A payment the admin recorded says who sent it, how and when, such as Sent by Mike · Zelle · Nov 14, with the note the admin wrote and a **Received** button: tap it when the money has arrived, and the line turns to Received. Nothing arrived? Tap **I haven’t received this**: the band’s admins get a notification. Tapped **Received** by mistake? The message that follows has **Undo**.',
+            'Under the year: **From gigs played**, the total of your fees for the gigs already played; **Received**; **Sent, not received yet**, while a payment waits for your confirmation; and **Coming up**, the gigs still to come.',
+            'Under the figures, **Year** has a chip for each year: this one, last year and any other you played in. **Another period**, beside them, is for other dates.',
             '**How I get paid**: the method and the handle the admins see when they pay you. Tap **Add** (or **Change**) to set it.',
-            'The two chips at the top switch between this year and last year.',
           ],
         },
         {
@@ -1050,7 +1050,7 @@ const business: AreaModule = {
           title: 'Download your statement',
           items: [
             'Tap **Download statement** (**Share statement** in the phone and tablet apps) for the year on screen.',
-            'For other dates, tap **Another period**, pick **Custom**, set **From** and **To**, then tap **Download PDF**.',
+            'For other dates, tap **Another period** beside the years, pick **Custom**, set **From** and **To**, then tap **Download PDF**.',
             'Save or send the PDF the usual way.',
           ],
         },
@@ -1259,7 +1259,7 @@ const business: AreaModule = {
       keywords: ['member stats', 'attendance', 'gigs played', 'earned', 'owed', 'former member'],
       related: ['analytics', 'payouts-due', 'my-money'],
       body: [
-        { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their fees for the year, and how much they received, what was sent and what the band still owes them.' },
+        { type: 'p', text: 'The **Musicians** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their fees for the year, and how much they received, what was sent and what the band still owes them.' },
         {
           type: 'list',
           title: 'How it counts',
@@ -1428,7 +1428,7 @@ const business: AreaModule = {
     { q: 'I changed a quote after sending it. Does the client see the change?', a: 'Yes, their page shows the new version with "Updated on". After you save, Send the update opens: tap Email the update to let them know.', roles: ['admin'] },
     { q: 'Can I send the quote in Italian while my app is in English?', a: 'Yes. Pick IT under Client language on the share screen. It is remembered for that client on this device.', roles: ['admin'] },
     { q: 'Why does Booked on Home differ from Money in?', a: 'Booked adds up the fees of this year’s confirmed gigs, paid or not. Money in, in Money flow and in Analytics, is what has already arrived this year.', roles: ['admin'] },
-    { q: 'How do I pay a sub or a member?', a: 'Pay a member outside the app, then tap Pay on the gig\'s Money sheet (or Mark all as sent) and say how and when: the member confirms with Received. Subs are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
+    { q: 'How do I pay a sub or a member?', a: 'Pay a member outside the app, then tap Mark as sent next to their name on the gig\'s Money sheet (or Mark all as sent) and say how and when: the member confirms with Received. Subs are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
     { q: 'Is the numbered invoice a tax invoice?', a: 'No. It is a numbered payment request for your client and your records, and a receipt once paid. Where the law asks for a tax invoice, issue it the way you do today.', roles: ['admin'] },
     { q: 'Does BandWith file a 1099 or keep W-9 forms?', a: 'No. It keeps a yes or a no for "W-9 on file" and marks who is at or over the 1099-NEC threshold, as a reminder for your own bookkeeping. It is not tax advice.', roles: ['admin'] },
     { q: 'Can a member change their own fee?', a: 'No. Only admins change fees and payouts.', roles: ['member'] },

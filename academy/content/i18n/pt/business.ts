@@ -1030,11 +1030,11 @@ const business: AreaText = {
           type: "list",
           title: "O que você vê",
           items: [
-            "**SHOWS TOCADOS · {year}**: o total dos seus cachês dos shows já tocados naquele ano.",
-            "**RECEBIDO**, **A RECEBER** e **EM BREVE**: o que você recebeu, o que a banda ainda deve a você e os shows que ainda vêm. **AINDA NÃO RECEBIDO** também aparece enquanto um pagamento espera a sua confirmação.",
+            "**Devem a você**, primeiro: o que a banda ainda deve a você.",
             "Cada show com a data e o seu cachê. Um pagamento que o admin registrou diz quem enviou, como e quando, por exemplo Enviado por Mike · Zelle · 14 de nov., com a nota que o admin escreveu e um botão **Recebido**: toque nele quando o dinheiro chegar, e a linha muda para Recebido. Não chegou nada? Toque em **Não recebi**: os admins da banda recebem uma notificação. Tocou em **Recebido** sem querer? A mensagem que aparece tem **Desfazer**.",
+            "Abaixo do ano: **De shows tocados**, o total dos seus cachês dos shows já tocados; **Recebido**; **Enviado, ainda não recebido**, enquanto um pagamento espera a sua confirmação; e **Em breve**, os shows que ainda vêm.",
+            "Abaixo dos números, **Ano** tem uma etiqueta para cada ano: este, o passado e os outros em que você tocou. Ao lado está **Outro período**, para outras datas.",
             "**Como eu recebo**: o método e o identificador que os admins veem quando pagam você. Toque em **Adicionar** (ou **Trocar**) para definir.",
-            "As duas etiquetas no topo alternam entre este ano e o ano passado.",
           ],
         },
         {
@@ -1042,7 +1042,7 @@ const business: AreaText = {
           title: "Baixar o seu extrato",
           items: [
             "Toque em **Baixar extrato** (**Compartilhar extrato** nos apps para celular e tablet) para o ano que está na tela.",
-            "Para outras datas, toque em **Outro período**, escolha **Personalizado**, defina **De** e **Até** e toque em **Baixar PDF**.",
+            "Para outras datas, toque em **Outro período**, ao lado dos anos, escolha **Personalizado**, defina **De** e **Até** e toque em **Baixar PDF**.",
             "Salve ou envie o PDF como de costume.",
           ],
         },
@@ -1251,7 +1251,7 @@ const business: AreaText = {
       keywords: ["estatísticas por membro", "presença", "shows tocados", "ganho", "a receber", "antigo membro"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "O cartão **Membros**, no fim das estatísticas, lista cada músico com uma linha como “{count} tocados · {count} a seguir · {count} ensaios”, mais as recusas e “por responder” quando houver, os cachês do ano, e quanto ele recebeu, quanto foi enviado e quanto a banda ainda deve a ele." },
+        { type: "p", text: "O cartão **Músicos**, no fim das estatísticas, lista cada músico com uma linha como “{count} tocados · {count} a seguir · {count} ensaios”, mais as recusas e “por responder” quando houver, os cachês do ano, e quanto ele recebeu, quanto foi enviado e quanto a banda ainda deve a ele." },
         {
           type: "list",
           title: "Como conta",
@@ -1420,7 +1420,7 @@ const business: AreaText = {
     { q: "Mudei um orçamento depois de enviar. O cliente vê a mudança?", a: "Sim, a página dele mostra a nova versão com “Atualizado em”. Ao salvar, Enviar a atualização abre: toque no botão do email para avisá-lo.", roles: ["admin"] },
     { q: "Posso enviar o orçamento em italiano com o app em português?", a: "Sim. Escolha IT em Idioma do cliente na tela de compartilhamento. A escolha fica lembrada para esse cliente neste dispositivo.", roles: ["admin"] },
     { q: "Por que o total do ano na tela Início é diferente do dinheiro que entrou?", a: "Esse total soma os cachês dos shows confirmados deste ano, pagos ou não. O dinheiro que entrou, no fluxo de dinheiro e nas estatísticas, é o que já chegou este ano.", roles: ["admin"] },
-    { q: "Como eu pago um substituto ou um membro?", a: "Pague um membro fora do app, depois toque em Pagar no painel Dinheiro do show (ou em Marcar todos como enviados) e diga como e quando: o membro confirma com Recebido. Os substitutos não são marcados como pagos no BandWith: os totais de fim de ano mostram o cachê combinado com eles.", roles: ["admin"] },
+    { q: "Como eu pago um substituto ou um membro?", a: "Pague um membro fora do app, depois toque em Marcar como enviado ao lado do nome no painel Dinheiro do show (ou em Marcar todos como enviados) e diga como e quando: o membro confirma com Recebido. Os substitutos não são marcados como pagos no BandWith: os totais de fim de ano mostram o cachê combinado com eles.", roles: ["admin"] },
     { q: "O pedido de saldo numerado é uma fatura fiscal?", a: "Não. É um pedido de pagamento numerado para o seu cliente e para os seus registros, e um recibo depois de pago. Onde a lei pede uma nota ou fatura fiscal, emita como você faz hoje.", roles: ["admin"] },
     { q: "O BandWith envia um 1099 ou guarda formulários W-9?", a: "Não. Ele guarda um sim ou um não para “W-9 em arquivo” e marca quem está no limite do 1099-NEC ou acima dele, como lembrete para a sua própria contabilidade. Não é orientação fiscal.", roles: ["admin"] },
     { q: "Um membro pode mudar o próprio cachê?", a: "Não. Só os admins mudam cachês e pagamentos.", roles: ["member"] },

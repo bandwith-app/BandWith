@@ -899,7 +899,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Per un brano nuovo, aggiungi prima il brano: il file ti aspetta in **Importa accordi e testi** › **Da file** › **File ricevuto**, dove **Usalo** lo collega.",
+            "Per un brano nuovo, aggiungi prima il brano. Poi, nel suo editor, tocca **Importa gli accordi** in **Dettagli**: il file è lì, con il suo nome e **Aperto con BandWith**. Toccalo, guarda **Cosa c’è dentro**, tocca **Aggiungi al brano** e poi **Salva**.",
             "Tocca **Scarta il file** se non ti serve.",
             "Uno spartito con il testo ma senza sigle degli accordi non dà una griglia; per usare il testo, importa il file in **Testo e accordi** (vedi [[import-chords-and-lyrics]]).",
             "Se i tuoi brani non si caricano, il foglio dice “Impossibile caricare i tuoi brani” con **Riprova**. Non ti dice mai che il repertorio è vuoto quando semplicemente non è riuscito a leggerlo.",
@@ -1644,7 +1644,7 @@ const music: AreaText = {
             "Il brano occupa il centro, nella vista che hai scelto. Segue la band quando il brano cambia.",
             "In basso ci sono tre pulsanti: **Indietro**, **Avanti** e, in mezzo, uno che cambia secondo il tuo ruolo. L’admin che guida vede **Play**, **Stop** (in prova, **Pausa**), oppure **Guidi tu** su un brano senza BPM. Un membro vede **Stai seguendo**, **Torna ora** oppure **Segui**.",
             "Il pulsante rotondo sulla striscia è **Opzioni**. Lì c’è tutto quello che non ti serve a ogni battuta.",
-            "Anche scorrendo il brano di lato vai al brano successivo o al precedente; lo fanno anche le frecce e Pagina su/giù, per le pedaliere voltapagina.",
+            "Anche scorrendo il brano di lato vai al brano successivo o al precedente; lo fanno anche le frecce e Pagina su/giù, per le pedaliere voltapagina. Mentre il brano suona o è in pausa, il pedale di chi guida sposta invece tutta la band di una parte.",
           ],
         },
         {
@@ -1663,7 +1663,7 @@ const music: AreaText = {
           type: "list",
           title: "In Opzioni",
           items: [
-            "La vista del brano: **Testo**, **Testo e accordi**, **Griglia accordi** o **Accordi grandi**. Compaiono solo le viste che il brano ha. Le prime tre sono le stesse della pagina del brano; **Accordi grandi** mostra solo l’accordo da suonare ora e il prossimo, molto grandi, in un brano con accordi e BPM.",
+            "La vista del brano: **Testo**, **Testo e accordi**, **Griglia accordi**, **Spartito** o **Accordi grandi**. Compaiono solo le viste che il brano ha. La pagina del brano ha invece **Testo**, **Griglia** e **Spartito**, più **Accordi** per vederli sopra le parole. **Accordi grandi** mostra solo l’accordo da suonare ora e il prossimo, molto grandi, in un brano con accordi e BPM.",
             "**Dimensione testo**: − e + rimpiccioliscono o ingrandiscono il testo del brano.",
             "**La mia tonalità**: − e + spostano gli accordi di un semitono, solo per te.",
             "**Evidenziazione mobile**: mentre la band suona, l’accordo da suonare ora e la riga cantata si accendono. All’inizio è attiva; disattivala per nasconderla su questo dispositivo (vedi [[follow-the-tempo]]).",
@@ -2513,7 +2513,7 @@ const music: AreaText = {
     { term: "LRC", definition: "Un file di testo del brano con un tempo per ogni riga. BandWith importa i file .lrc, così Live accende le righe senza segnarle a mano.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "Un formato di file per gli spartiti. BandWith ne legge le sigle degli accordi e il testo.", see: "import-chords-and-lyrics" },
     { term: "Griglia di iReal Pro", definition: "Una griglia accordi battuta per battuta con forma, tonalità, stile e tempo, importata da un link di iReal Pro.", see: "import-from-ireal-pro" },
-    { term: "Vista del brano", definition: "Come viene mostrato un brano: Testo, Testo e accordi o Griglia accordi. Viene ricordata per dispositivo.", see: "read-a-song" },
+    { term: "Vista del brano", definition: "Come viene mostrato un brano. Nella sua pagina: Testo, Griglia o Spartito, con Accordi acceso o spento. In Live: Testo, Testo e accordi, Griglia accordi, Spartito o Accordi grandi. Viene ricordata per dispositivo.", see: "read-a-song" },
     { term: "Griglia accordi", definition: "Solo gli accordi: le sezioni del brano con i loro accordi in caselle, oppure la griglia di iReal battuta per battuta.", see: "read-a-song" },
     { term: "Accordi grandi", definition: "Una vista del brano in Live: solo l’accordo da suonare ora e il successivo, molto grandi.", see: "stage-mode" },
     { term: "Trasponi per la band", definition: "Spostare tonalità, griglia e accordi di un brano per tutti, dall’editor del brano, in Tonalità e accordi.", see: "transpose-and-tempo" },

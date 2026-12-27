@@ -887,7 +887,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Para una canción nueva, añade antes la canción: el archivo espera en **Importar acordes y letras** › **De un archivo** › **Archivo recibido**, donde **Usarlo** lo asigna.",
+            "Para una canción nueva, añade antes la canción. Luego, en su editor, toca **Importar los acordes** en **Detalles**: el archivo está ahí, con su nombre y **Abierto con BandWith**. Tócalo, mira **Qué hay dentro**, toca **Añadir a la canción** y luego **Guardar**.",
             "Toca **Descartar el archivo** si no lo quieres.",
             "Una partitura con letra pero sin cifrado no da un cuadro; para usar su letra, importa el archivo en **Letra y acordes** (consulta [[import-chords-and-lyrics]]).",
             "Si tus canciones no se pueden cargar, la hoja dice «No se pudieron cargar tus canciones» con **Reintentar**. Nunca dice que el repertorio está vacío cuando simplemente no pudo leerlo.",
@@ -1583,7 +1583,7 @@ const music: AreaText = {
             "La canción ocupa el centro, en la vista que hayas elegido. Sigue a la banda cuando cambia la canción.",
             "Abajo hay tres botones: **Anterior**, **Siguiente** y, entre los dos, uno que cambia según tu rol. El admin que dirige ve **Play**, **Detener** (en un ensayo, **Pausa**), o **Diriges tú** en una canción sin BPM. Un miembro ve **Siguiendo**, **Volver ya** o **Seguir**.",
             "El botón redondo de la franja es **Opciones**. Ahí está todo lo que no necesitas en cada pulso.",
-            "Deslizar la canción hacia un lado también pasa a la canción siguiente o a la anterior; las flechas y Re Pág/Av Pág también, para los pedales pasapáginas.",
+            "Deslizar la canción hacia un lado también pasa a la canción siguiente o a la anterior; las flechas y Re Pág/Av Pág también, para los pedales pasapáginas. Mientras la canción suena o está en pausa, el pedal del líder mueve a toda la banda por secciones.",
           ],
         },
         {
@@ -1602,7 +1602,7 @@ const music: AreaText = {
           type: "list",
           title: "En Opciones",
           items: [
-            "La vista de la canción: **Letra**, **Letra y acordes**, **Cuadro de acordes** o **Acordes grandes**. Solo aparecen las vistas que tiene la canción. Las tres primeras son las mismas que en su página; **Acordes grandes** muestra solo el acorde de ahora y el siguiente, muy grandes, en una canción con acordes y BPM.",
+            "La vista de la canción: **Letra**, **Letra y acordes**, **Cuadro de acordes**, **Partitura** o **Acordes grandes**. Solo aparecen las vistas que tiene la canción. Su página tiene en cambio **Letra**, **Cuadro** y **Partitura**, más **Acordes** para verlos sobre las palabras. **Acordes grandes** muestra solo el acorde de ahora y el siguiente, muy grandes, en una canción con acordes y BPM.",
             "**Tamaño del texto**: − y + hacen el texto de la canción más pequeño o más grande.",
             "**Mi tonalidad**: − y + mueven los acordes un semitono, solo para ti.",
             "**Resaltado en movimiento**: mientras la banda toca, se iluminan el acorde que toca ahora y la línea que se canta. Viene activado; desactívalo para ocultarlo en este dispositivo (consulta [[follow-the-tempo]]).",
@@ -2441,7 +2441,7 @@ const music: AreaText = {
     { term: "LRC", definition: "Un archivo de letra con un tiempo para cada línea. BandWith importa archivos .lrc, para que Live ilumine las líneas sin marcarlas a mano.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "Un formato de archivo para partituras. BandWith lee sus símbolos de acordes y su letra.", see: "import-chords-and-lyrics" },
     { term: "Cifrado de iReal Pro", definition: "Un cifrado compás a compás con forma, tono, estilo y tempo, importado desde un enlace de iReal Pro.", see: "import-from-ireal-pro" },
-    { term: "Vista de la canción", definition: "Cómo se muestra una canción: Letra, Letra y acordes o Cuadro de acordes. Se recuerda en cada dispositivo.", see: "read-a-song" },
+    { term: "Vista de la canción", definition: "Cómo se muestra una canción. En su página: Letra, Cuadro o Partitura, con Acordes activado o no. En Live: Letra, Letra y acordes, Cuadro de acordes, Partitura o Acordes grandes. Se recuerda en cada dispositivo.", see: "read-a-song" },
     { term: "Cuadro de acordes", definition: "Solo los acordes: las secciones de la canción con sus acordes en casillas, o el cifrado de iReal compás a compás.", see: "read-a-song" },
     { term: "Acordes grandes", definition: "Una vista de la canción en el Live: solo el acorde que toca ahora y el siguiente, muy grandes.", see: "stage-mode" },
     { term: "Transponer para la banda", definition: "Cambiar el tono, el cifrado y los acordes de una canción para todos, desde el editor de la canción, en Tono y acordes.", see: "transpose-and-tempo" },

@@ -899,7 +899,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Für einen neuen Song legst du zuerst den Song an: Die Datei wartet in **Akkorde und Songtexte importieren** › **Aus einer Datei** › **Empfangene Datei**, wo **Verwenden** sie zuordnet.",
+            "Für einen neuen Song legst du zuerst den Song an. Tippe dann in seinem Editor unter **Details** auf **Akkorde importieren**: Die Datei steht dort, mit ihrem Namen und **Mit BandWith geöffnet**. Tippe sie an, sieh nach, **Was drin ist**, tippe auf **Zum Song hinzufügen** und dann auf **Speichern**.",
             "Tippe auf **Datei verwerfen**, wenn du sie nicht willst.",
             "Noten mit Text, aber ohne Akkordsymbole ergeben kein Chart; um den Text zu nutzen, importiere die Datei in **Text & Akkorde** (siehe [[import-chords-and-lyrics]]).",
             "Wenn deine Songs nicht laden, zeigt das Fenster „Deine Songs konnten nicht geladen werden“ mit **Erneut versuchen**. Es sagt nie, dass das Repertoire leer ist, wenn es nur nicht gelesen werden konnte.",
@@ -1644,7 +1644,7 @@ const music: AreaText = {
             "Der Song füllt die Mitte, in der Ansicht, die du gewählt hast. Er folgt der Band, wenn der Song wechselt.",
             "Unten sitzen drei Tasten: **Zurück**, **Weiter** und dazwischen eine, die sich mit deiner Rolle ändert. Der Admin, der leitet, sieht **Play**, **Stopp** (in der Probe **Pause**) oder **Du leitest** bei einem Song ohne BPM. Ein Mitglied sieht **Du folgst**, **Jetzt zurück** oder **Folgen**.",
             "Die runde Taste in der Leiste ist **Optionen**. Dort ist alles, was du nicht bei jedem Schlag brauchst.",
-            "Auch seitliches Wischen über den Song geht zum nächsten oder vorigen Song; Pfeiltasten und Bild auf/ab ebenso, für Fußpedale zum Umblättern.",
+            "Auch seitliches Wischen über den Song geht zum nächsten oder vorigen Song; Pfeiltasten und Bild auf/ab ebenso, für Fußpedale zum Umblättern. Während der Song läuft oder pausiert, springt das Pedal des Leaders stattdessen mit der ganzen Band von Teil zu Teil.",
           ],
         },
         {
@@ -1663,7 +1663,7 @@ const music: AreaText = {
           type: "list",
           title: "In den Optionen",
           items: [
-            "Die Ansicht des Songs: **Songtext**, **Text & Akkorde**, **Akkordchart** oder **Große Akkorde**. Es gibt nur die Ansichten, die der Song hat. Die ersten drei sind dieselben wie auf seiner Seite; **Große Akkorde** zeigt nur den Akkord für jetzt und den nächsten, sehr groß, bei einem Song mit Akkorden und BPM.",
+            "Die Ansicht des Songs: **Songtext**, **Text & Akkorde**, **Akkordchart**, **Noten** oder **Große Akkorde**. Es gibt nur die Ansichten, die der Song hat. Seine Seite hat dagegen **Songtext**, **Chart** und **Noten**, dazu **Akkorde**, um sie über den Worten zu sehen. **Große Akkorde** zeigt nur den Akkord für jetzt und den nächsten, sehr groß, bei einem Song mit Akkorden und BPM.",
             "**Textgröße**: − und + machen den Text des Songs kleiner oder größer.",
             "**Meine Tonart**: − und + verschieben die Akkorde um einen Halbton, nur für dich.",
             "**Mitlaufende Markierung**: Während die Band spielt, leuchten der Akkord für jetzt und die Zeile, die gerade gesungen wird. Am Anfang ist sie an; schalte sie aus, um sie auf diesem Gerät auszublenden (siehe [[follow-the-tempo]]).",
@@ -2483,7 +2483,7 @@ const music: AreaText = {
     { term: "LRC", definition: "Eine Songtextdatei mit einer Zeit für jede Zeile. BandWith importiert .lrc-Dateien, damit Live die Zeilen hervorhebt, ohne dass du sie von Hand eintippst.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "Ein Dateiformat für Partituren. BandWith liest daraus Akkordsymbole und Songtext.", see: "import-chords-and-lyrics" },
     { term: "iReal-Pro-Chart", definition: "Ein Akkordchart Takt für Takt mit Form, Tonart, Stil und Tempo, importiert über einen iReal-Pro-Link.", see: "import-from-ireal-pro" },
-    { term: "Songansicht", definition: "Wie ein Song angezeigt wird: Songtext, Text & Akkorde oder Akkordchart. Wird pro Gerät gemerkt.", see: "read-a-song" },
+    { term: "Songansicht", definition: "Wie ein Song angezeigt wird. Auf seiner Seite: Songtext, Chart oder Noten, mit Akkorden an oder aus. In Live: Songtext, Text & Akkorde, Akkordchart, Noten oder Große Akkorde. Wird pro Gerät gemerkt.", see: "read-a-song" },
     { term: "Akkordchart", definition: "Nur die Akkorde: die Teile des Songs mit ihren Akkorden in Kästchen oder das iReal-Chart Takt für Takt.", see: "read-a-song" },
     { term: "Große Akkorde", definition: "Eine Ansicht des Songs in Live: nur der Akkord für jetzt und der nächste, sehr groß.", see: "stage-mode" },
     { term: "Für die Band transponieren", definition: "Tonart, Chart und Akkorde eines Songs für alle verschieben, im Editor des Songs, unter Tonart und Akkorde.", see: "transpose-and-tempo" },

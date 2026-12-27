@@ -1030,10 +1030,11 @@ const business: AreaText = {
           type: "list",
           title: "Was du siehst",
           items: [
-            "**GESPIELTE GIGS · {year}**: die Summe deiner Gagen für die Gigs, die in dem Jahr schon gespielt sind.",
-            "**ERHALTEN**, **OFFEN** und **DEMNÄCHST**: was du bekommen hast, was die Band dir noch schuldet und die Gigs, die noch kommen. Dazu **NOCH NICHT ERHALTEN**, solange eine Zahlung auf deine Bestätigung wartet.",
-            "Jeden Gig mit Datum und deiner Gage. Eine Zahlung, die der Admin festgehalten hat, sagt, wer sie geschickt hat, wie und wann, zum Beispiel Gesendet von Mike · Zelle · 14. Nov., mit der Notiz des Admins und einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist, und die Zeile wechselt zu Erhalten. Nichts angekommen? Tippe auf **Nicht erhalten**: Die Admins der Band bekommen eine Mitteilung. **Erhalten** aus Versehen angetippt? Die Meldung danach hat **Rückgängig**.", "**So werde ich bezahlt**: die Methode und die Kennung, die die Admins sehen, wenn sie dich bezahlen. Tippe auf **Hinzufügen** (oder **Ändern**), um sie festzulegen.",
-            "Die zwei Chips oben wechseln zwischen diesem und dem letzten Jahr.",
+            "**Dir steht zu**, ganz oben: was die Band dir noch schuldet.",
+            "Jeden Gig mit Datum und deiner Gage. Eine Zahlung, die der Admin festgehalten hat, sagt, wer sie geschickt hat, wie und wann, zum Beispiel Gesendet von Mike · Zelle · 14. Nov., mit der Notiz des Admins und einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist, und die Zeile wechselt zu Erhalten. Nichts angekommen? Tippe auf **Nicht erhalten**: Die Admins der Band bekommen eine Mitteilung. **Erhalten** aus Versehen angetippt? Die Meldung danach hat **Rückgängig**.",
+            "Unter dem Jahr: **Aus gespielten Gigs**, die Summe deiner Gagen für die Gigs, die schon gespielt sind; **Erhalten**; **Gesendet, noch nicht erhalten**, solange eine Zahlung auf deine Bestätigung wartet; und **Demnächst**, die Gigs, die noch kommen.",
+            "Unter den Zahlen hat **Jahr** einen Chip für jedes Jahr: dieses, das letzte und die anderen, in denen du gespielt hast. Daneben steht **Anderer Zeitraum** für andere Daten.",
+            "**So werde ich bezahlt**: die Methode und die Kennung, die die Admins sehen, wenn sie dich bezahlen. Tippe auf **Hinzufügen** (oder **Ändern**), um sie festzulegen.",
           ],
         },
         {
@@ -1041,7 +1042,7 @@ const business: AreaText = {
           title: "Deine Abrechnung herunterladen",
           items: [
             "Tippe auf **Abrechnung herunterladen** (**Abrechnung teilen** in den Apps für Handy und Tablet) für das angezeigte Jahr.",
-            "Für andere Daten tippe auf **Anderer Zeitraum**, wähle **Individuell**, lege **Von** und **Bis** fest und tippe auf **PDF herunterladen**.",
+            "Für andere Daten tippe neben den Jahren auf **Anderer Zeitraum**, wähle **Individuell**, lege **Von** und **Bis** fest und tippe auf **PDF herunterladen**.",
             "Sichere oder verschicke das PDF wie gewohnt.",
           ],
         },
@@ -1250,7 +1251,7 @@ const business: AreaText = {
       keywords: ["Mitgliederstatistik", "Anwesenheit", "gespielte Gigs", "verdient", "geschuldet", "ehemaliges Mitglied"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "Die Karte **Mitglieder** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Gagen des Jahres und was er erhalten hat, was gesendet wurde und was die Band ihm noch schuldet." },
+        { type: "p", text: "Die Karte **Musiker** unten in den Statistiken listet jeden Musiker mit einer Zeile wie „{count} gespielt · {count} anstehend · {count} Proben“, dazu Absagen und „ohne Antwort“, falls es welche gibt, seine Gagen des Jahres und was er erhalten hat, was gesendet wurde und was die Band ihm noch schuldet." },
         {
           type: "list",
           title: "Wie gezählt wird",
@@ -1419,7 +1420,7 @@ const business: AreaText = {
     { q: "Ich habe ein Angebot nach dem Senden geändert. Sieht der Kunde die Änderung?", a: "Ja, seine Seite zeigt die neue Version mit „Aktualisiert am“. Nach dem Speichern öffnet sich „Update senden“: Tippe auf den E-Mail-Button, um ihm Bescheid zu sagen.", roles: ["admin"] },
     { q: "Kann ich das Angebot auf Englisch schicken, während meine App auf Deutsch ist?", a: "Ja. Wähle im Teilen-Fenster unter „Sprache des Kunden“ EN. Das merkt sich das Gerät für diesen Kunden.", roles: ["admin"] },
     { q: "Warum weicht die Jahressumme auf Start von den Einnahmen ab?", a: "Diese Summe zählt die Gagen der bestätigten Gigs dieses Jahres, bezahlt oder nicht. Die Einnahmen, im Geldfluss und in der Statistik, sind das Geld, das dieses Jahr schon angekommen ist.", roles: ["admin"] },
-    { q: "Wie bezahle ich eine Vertretung oder ein Mitglied?", a: "Bezahl ein Mitglied außerhalb der App, tippe dann im Fenster „Geld“ des Gigs auf „Bezahlen“ (oder auf Alle als gesendet markieren) und gib an, wie und wann: Das Mitglied bestätigt mit „Erhalten“. Vertretungen werden in BandWith nicht als bezahlt markiert: Die Jahressummen zeigen die mit ihnen vereinbarte Gage.", roles: ["admin"] },
+    { q: "Wie bezahle ich eine Vertretung oder ein Mitglied?", a: "Bezahl ein Mitglied außerhalb der App, tippe dann im Fenster „Geld“ des Gigs neben dem Namen auf „Als gesendet markieren“ (oder auf Alle als gesendet markieren) und gib an, wie und wann: Das Mitglied bestätigt mit „Erhalten“. Vertretungen werden in BandWith nicht als bezahlt markiert: Die Jahressummen zeigen die mit ihnen vereinbarte Gage.", roles: ["admin"] },
     { q: "Ist die nummerierte Zahlungsaufforderung eine steuerliche Rechnung?", a: "Nein. Sie ist eine nummerierte Zahlungsaufforderung für deinen Kunden und deine Unterlagen und nach der Zahlung eine Quittung. Wo das Gesetz eine steuerliche Rechnung verlangt, stell sie so aus wie bisher.", roles: ["admin"] },
     { q: "Reicht BandWith ein 1099 ein oder speichert es W-9-Formulare?", a: "Nein. Es speichert ein Ja oder Nein für „W-9 liegt vor“ und markiert, wer die 1099-NEC-Schwelle erreicht oder überschreitet, als Erinnerung für deine eigene Buchhaltung. Das ist keine Steuerberatung.", roles: ["admin"] },
     { q: "Kann ein Mitglied seine eigene Gage ändern?", a: "Nein. Nur Admins ändern Gagen und Auszahlungen.", roles: ["member"] },

@@ -899,7 +899,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Pour un nouveau morceau, ajoute d’abord le morceau : le fichier t’attend dans **Importer accords et paroles** › **Depuis un fichier** › **Fichier reçu**, où **L’utiliser** l’associe.",
+            "Pour un nouveau morceau, ajoute d’abord le morceau. Puis, dans son éditeur, touche **Importer les accords** dans **Détails** : le fichier est là, avec son nom et **Ouvert avec BandWith**. Touche-le, regarde **Ce qu’il contient**, touche **Ajouter au morceau**, puis **Enregistrer**.",
             "Touche **Ignorer le fichier** si tu n’en veux pas.",
             "Une partition avec des paroles mais sans accords chiffrés ne donne pas de grille ; pour garder ses paroles, importe le fichier dans **Paroles et accords** (voir [[import-chords-and-lyrics]]).",
             "Si tes morceaux ne se chargent pas, la fiche affiche « Impossible de charger tes morceaux » avec **Réessayer**. Elle ne dit jamais que le répertoire est vide quand elle n’a simplement pas pu le lire.",
@@ -1644,7 +1644,7 @@ const music: AreaText = {
             "Le morceau occupe le centre, dans la vue que tu as choisie. Il suit le groupe quand le morceau change.",
             "Trois boutons sont en bas : **Précédent**, **Suivant** et, entre les deux, un bouton qui change selon ton rôle. L’admin qui mène voit **Play**, **Arrêter** (en répétition, **Pause**), ou **Tu mènes** sur un morceau sans BPM. Un membre voit **Tu suis**, **Revenir** ou **Suivre**.",
             "Le bouton rond du bandeau est **Options**. Tout ce dont tu n’as pas besoin à chaque temps s’y trouve.",
-            "Faire glisser le morceau sur le côté passe aussi au morceau suivant ou au précédent ; les flèches et Page préc./suiv. aussi, pour les pédales tourne-pages.",
+            "Faire glisser le morceau sur le côté passe aussi au morceau suivant ou au précédent ; les flèches et Page préc./suiv. aussi, pour les pédales tourne-pages. Pendant que le morceau joue ou est en pause, la pédale du leader déplace plutôt tout le groupe d’une partie à l’autre.",
           ],
         },
         {
@@ -1663,7 +1663,7 @@ const music: AreaText = {
           type: "list",
           title: "Dans Options",
           items: [
-            "La vue du morceau : **Paroles**, **Paroles et accords**, **Grille d’accords** ou **Gros accords**. Seules les vues que le morceau a sont proposées. Les trois premières sont les mêmes que sur sa page ; **Gros accords** montre seulement l’accord à jouer maintenant et le suivant, en très grand, sur un morceau avec accords et BPM.",
+            "La vue du morceau : **Paroles**, **Paroles et accords**, **Grille d’accords**, **Partition** ou **Gros accords**. Seules les vues que le morceau a sont proposées. Sa page a, elle, **Paroles**, **Grille** et **Partition**, plus **Accords** pour les voir au-dessus des mots. **Gros accords** montre seulement l’accord à jouer maintenant et le suivant, en très grand, sur un morceau avec accords et BPM.",
             "**Taille du texte** : − et + réduisent ou agrandissent le texte du morceau.",
             "**Ma tonalité** : − et + décalent les accords d’un demi-ton, seulement pour toi.",
             "**Surlignage mobile** : pendant que le groupe joue, l’accord à jouer maintenant et la ligne chantée s’allument. Il est activé au départ ; désactive-le pour le masquer sur cet appareil (voir [[follow-the-tempo]]).",
@@ -2509,7 +2509,7 @@ const music: AreaText = {
     { term: "LRC", definition: "Un fichier de paroles avec un temps pour chaque ligne. BandWith importe les fichiers .lrc, pour que Live allume les lignes sans les synchroniser à la main.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "Un format de fichier pour les partitions. BandWith lit ses symboles d’accords et ses paroles.", see: "import-chords-and-lyrics" },
     { term: "Grille iReal Pro", definition: "Une grille d’accords mesure par mesure, avec forme, tonalité, style et tempo, importée depuis un lien iReal Pro.", see: "import-from-ireal-pro" },
-    { term: "Vue du morceau", definition: "La façon d’afficher un morceau : Paroles, Paroles et accords ou Grille d’accords. Mémorisée par appareil.", see: "read-a-song" },
+    { term: "Vue du morceau", definition: "La façon d’afficher un morceau. Sur sa page : Paroles, Grille ou Partition, avec Accords activé ou non. Dans Live : Paroles, Paroles et accords, Grille d’accords, Partition ou Gros accords. Mémorisée par appareil.", see: "read-a-song" },
     { term: "Grille d’accords", definition: "Les accords seuls : les sections du morceau avec leurs accords dans des cases, ou la grille iReal mesure par mesure.", see: "read-a-song" },
     { term: "Gros accords", definition: "Une vue du morceau dans le Live : seulement l’accord à jouer maintenant et le suivant, en très grand.", see: "stage-mode" },
     { term: "Transposer pour le groupe", definition: "Changer la tonalité, la grille et les accords d’un morceau pour tout le monde, depuis l’éditeur du morceau, sous Tonalité et accords.", see: "transpose-and-tempo" },
