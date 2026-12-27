@@ -730,9 +730,12 @@ export const StageMode: React.FC<StageModeProps> = ({
     else onClose();
   };
   const sectionRef = useRef<HTMLElement | null>(null);
+  const uprightRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     lyricsRef.current?.scrollTo?.({ top: 0 });
     sectionRef.current?.scrollTo?.({ top: 0 });
+    // Laptop pose: the song is on the upright half, which scrolls by itself.
+    uprightRef.current?.closest('.bw-fold-display')?.scrollTo?.({ top: 0 });
     const at = readAt.current;
     if (showLyrics) readAt.current = null;
     if (showLyrics && at?.song === `${lyricsRow}|${lyricsSong?.title}|${shownView}`) {
@@ -2028,7 +2031,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                       {mine && <MyNotesBar className="shrink-0" parts="content" />}
                       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                         <FollowArea follow={follow} accent={accentColor}>
-                          <div data-v2-laptop-song>
+                          <div ref={uprightRef} data-v2-laptop-song>
                             <SongBody
                               song={lyricsContent}
                               view={songView}

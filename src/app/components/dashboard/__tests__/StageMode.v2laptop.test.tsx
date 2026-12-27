@@ -114,6 +114,21 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(deck()!.querySelector('[data-v2-now-next] [aria-label^="Now:"]')).toHaveAttribute('aria-label', `Now: ${lit}`);
   });
 
+  it('the next song opens at its top, not where the one before was left', () => {
+    tabletop();
+    const ui = (index: number) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={{ ...controls(null), index }} onClose={vi.fn()} />;
+    const { rerender } = render(ui(0));
+    const up = display()!;
+    up.scrollTo = (({ top }: { top: number }) => { up.scrollTop = top; }) as typeof up.scrollTo;
+    up.scrollTop = 1467;
+    // The same song drawn again stays where it is read.
+    rerender(ui(0));
+    expect(display()!.scrollTop).toBe(1467);
+    rerender(ui(1));
+    expect(display()).toBe(up);
+    expect(display()!.scrollTop).toBe(0);
+  });
+
   it('the big chords are in the key of the words above, when the setlist moves the key', () => {
     tabletop();
     const inD = [{ ...songs[0], key: 'D', ownKey: 'C' }, songs[1]];
