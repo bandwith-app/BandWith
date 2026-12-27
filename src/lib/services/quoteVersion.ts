@@ -30,7 +30,7 @@ export interface QuoteDifference {
   fact: QuoteFact;
   client: string | null;
   quote: string | null;
-  /** Said by its name alone: the page has no words for it. */
+  /** Said by its name: the page has no words for it, or they are the client's and long. */
   named?: true;
 }
 
@@ -69,7 +69,7 @@ const CONDITIONS: { fact: QuoteFact; label: string; usual: (q: Partial<Quote>) =
 export const quoteDifferences = (quote: Partial<Quote>, version: ClientVersion): QuoteDifference[] => compareWithPage(quote, version).differences;
 
 /** The same, with the facts the page could be compared on: of the others it says nothing, changed or not. */
-export function compareWithPage(quote: Partial<Quote>, version: ClientVersion): { differences: QuoteDifference[]; compared: Set<QuoteFact> } {
+export function compareWithPage(quote: Partial<Quote>, version: ClientVersion): { differences: QuoteDifference[]; compared: Set<QuoteFact>; now?: ClientQuoteSnapshot } {
   const had = version.snapshot;
   const compared = new Set<QuoteFact>();
   if (!had || typeof had !== 'object') return { differences: [], compared };
@@ -132,7 +132,9 @@ export function compareWithPage(quote: Partial<Quote>, version: ClientVersion): 
       }
       compared.add(fact);
       if (theirs === mine) continue;
-      out.push({ fact, client: null, quote: null, named: true });
+      // The words are the client's own, for the question: the admin reads the name.
+      const none = translate(lang, 'none');
+      out.push({ fact, client: theirs ?? none, quote: mine ?? none, named: true });
       named = true;
     }
     // A page written with other labels.
@@ -153,7 +155,37 @@ export function compareWithPage(quote: Partial<Quote>, version: ClientVersion): 
   if (has('title') && text(quote.eventName)) add('title', text(had.title), text(quote.eventName)?.slice(0, 160) ?? null);
   if (has('terms')) add('terms', text(had.terms), text(now.terms));
   if (has('notes')) add('notes', text(had.notes), text(now.notes));
-  return { differences: sameKey(had, now) ? [] : out, compared };
+  return { differences: sameKey(had, now) ? [] : out, compared, now };
+}
+
+/** All the page says of a fact, letter by letter. Undefined: it has no words for it. */
+export function pageWords(page: Partial<ClientQuoteSnapshot>, fact: QuoteFact, lang: Locale): string | null | undefined {
+  const condition = CONDITIONS.find((c) => c.fact === fact);
+  if (condition) {
+    if (!Array.isArray(page.conditions)) return undefined;
+    return page.conditions.find((c) => c.label === translate(lang, condition.label))?.value ?? null;
+  }
+  const word = (v: unknown) => (v === undefined ? undefined : v === null || v === '' ? null : String(v));
+  switch (fact) {
+    case 'title': return word(page.title);
+    case 'event': return word(page.eventType);
+    case 'guests': return word(page.guests);
+    case 'notes': return word(page.notes);
+    case 'terms': return word(page.terms);
+    case 'lineup': return word(page.lineup);
+    case 'sets': return word(page.sets);
+    case 'validUntil': return word(page.validUntil)?.slice(0, 10);
+    case 'tax': return page.vatRate === undefined ? undefined : JSON.stringify([page.vatLabel ?? null, page.vatRate]);
+    case 'included':
+      return Array.isArray(page.items)
+        ? JSON.stringify([
+            page.lineup ?? null, page.sets ?? null, page.discount ?? 0,
+            page.items.map((i) => [i.label, i.detail ?? null, i.amount]),
+            (page.options ?? []).map((o) => [o.label, o.detail ?? null, o.total, o.choice?.lineup ?? null, o.choice?.sets ?? null, (o.choice?.items ?? []).map((i) => [i.label, i.detail ?? null, i.amount])]),
+          ])
+        : undefined;
+    default: return undefined;
+  }
 }
 
 /** quoteDifferences once the client's language is in (the summary's rows are written in it). */
@@ -259,7 +291,11 @@ export function askAboutChange(differences: readonly QuoteDifference[], lang: Lo
     if (d.fact === 'included') return tr('What’s included changed.');
     if (d.fact === 'terms') return tr('The terms changed.');
     if (d.fact === 'notes') return tr('The notes changed.');
-    if (d.named) return tr('Changed: {part}.', { part: factName(d.fact, tr) });
+    if (d.named) {
+      const changed = tr('Changed: {part}.', { part: factName(d.fact, tr) });
+      // Their page still shows the condition they accepted: here is the new one.
+      return d.quote ? `${changed} ${tr('It would be: {quote}.', { quote: d.quote.replace(/\.$/, '') })}` : changed;
+    }
     return tr('You accepted: {client}. It would be: {quote}.', { client: said(d.fact, d.client, tr, tag), quote: said(d.fact, d.quote, tr, tag) });
   });
   return [tr('Something changed after you accepted the quote.'), ...lines, tr('Is that OK for you?')].join('\n');

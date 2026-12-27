@@ -9347,6 +9347,7 @@ const dict: Dictionary = {
   "The quote was not changed. Try again.": "O orçamento não mudou. Tente de novo.",
   "Couldn’t read what the client accepted. Try again.": "Não foi possível ler o que o cliente aceitou. Tente de novo.",
   "Something changed after you accepted the quote.": "Algo mudou depois que você aceitou o orçamento.",
+  "It would be: {quote}.": "Seria: {quote}.",
   "You accepted: {client}. It would be: {quote}.": "Você aceitou: {client}. Seria: {quote}.",
   "Is that OK for you?": "Tudo bem para você?",
   "They accepted an earlier version. Not the same now: {parts}.": "Aceitou uma versão anterior. Agora é diferente: {parts}.",

@@ -23,13 +23,18 @@ export interface AcceptedAs {
  */
 const OURS = new Set(['internal_notes', 'indoor_outdoor', 'edit_base_at', 'client_phone', 'client_email', 'validityDays', 'musicianFeesTyped', 'acceptedOptionId', 'acceptedAs']);
 
-/** A term: what the client calls it, the quote's field, and whether what the page says of that fact is all of it. */
+/**
+ * A term: what the client calls it, the field to write back (none: never), and whether the page they accepted has
+ * words for it. Where it has, they win, always: this trace is what the quote said before a save, and the quote may
+ * have been changed before their yes, or by an app that leaves no trace. `words`: the page has them, and
+ * compareWithPage doesn't name them.
+ */
 interface Term {
   fact: QuoteFact;
   field?: keyof Quote;
-  onPage?: true;
+  onPage?: true | 'words';
 }
-const term = (fact: QuoteFact, field?: keyof Quote, onPage?: true): Term => ({ fact, ...(field ? { field } : {}), ...(onPage ? { onPage } : {}) });
+const term = (fact: QuoteFact, field?: keyof Quote, onPage?: true | 'words'): Term => ({ fact, ...(field ? { field } : {}), ...(onPage ? { onPage } : {}) });
 const TERMS: Record<string, Term> = {
   event_date: term('day', undefined, true),
   event_time_start: term('hours', undefined, true),
@@ -44,7 +49,7 @@ const TERMS: Record<string, Term> = {
   customDisclaimer: term('terms', 'customDisclaimer'),
   guest_count: term('guests', 'guestCount', true),
   event_name: term('title', 'eventName', true),
-  event_type: term('event', 'eventType'),
+  event_type: term('event', 'eventType', 'words'),
   client_name: term('client', 'clientName'),
   client_company: term('client', 'clientCompany'),
   number_of_sets: term('sets', 'numberOfSets', true),
@@ -56,23 +61,24 @@ const TERMS: Record<string, Term> = {
   cancellation_policy: term('cancellation', 'cancellationPolicy', true),
   cancellation_terms: term('cancellation', 'cancellationTerms', true),
   payment_methods: term('payment', 'paymentMethods', true),
-  balance_due_date: term('payment', 'balanceDueDate'),
-  paymentTermsText: term('payment', 'paymentTermsText'),
-  showBankDetailsOnPdf: term('payment', 'showBankDetailsOnPdf'),
+  // The page doesn't say these, and nobody knows they were read: named, never put back as if they had been.
+  balance_due_date: term('payment'),
+  paymentTermsText: term('payment'),
+  showBankDetailsOnPdf: term('payment'),
   accommodation_needed: term('hotel', undefined, true),
   accommodation_fee: term('hotel', undefined, true),
   accommodationMode: term('hotel', undefined, true),
   accommodationRooms: term('hotel', undefined, true),
   accommodationNights: term('hotel', undefined, true),
-  vat_rate: term('tax'),
-  vat_exempt: term('tax'),
-  reverse_charge: term('tax'),
+  vat_rate: term('tax', undefined, 'words'),
+  vat_exempt: term('tax', undefined, 'words'),
+  reverse_charge: term('tax', undefined, 'words'),
   vat_number: term('tax'),
   fiscal_code: term('tax'),
   billing_country: term('tax'),
   billing_address: term('tax'),
-  deposit_required: term('deposit'),
-  deposit_percentage: term('deposit'),
+  deposit_required: term('deposit', undefined, true),
+  deposit_percentage: term('deposit', undefined, true),
   deposit_due_date: term('deposit'),
   travel_included: term('travel'),
   travel_fee: term('travel'),
@@ -92,8 +98,8 @@ const TERMS: Record<string, Term> = {
   meals_included: term('included'),
   meals_fee: term('included', undefined, true),
   mealsMode: term('included'),
-  custom_items: term('included'),
-  options: term('included'),
+  custom_items: term('included', undefined, 'words'),
+  options: term('included', undefined, 'words'),
   includeProposalSummary: term('included'),
   productionTier: term('included'),
   productionBullets: term('included'),

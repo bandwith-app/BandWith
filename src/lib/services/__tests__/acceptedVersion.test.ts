@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: (t: string) =
 vi.mock('@/lib/services/quotes', async (orig) => ({ ...(await orig<typeof import('@/lib/services/quotes')>()), updateQuote: h.update, getQuotes: h.quotes }));
 vi.mock('@/lib/services/eventPrivate', async (orig) => ({ ...(await orig<typeof import('@/lib/services/eventPrivate')>()), getEventPrivate: vi.fn(async () => ({ data: [], error: null })) }));
 
-import { acceptedDifferences, acceptedPatch, acceptedView, canAskClient, canKeep, keepAccepted, readAcceptedVersion } from '../acceptedVersion';
+import { acceptedDifferences, acceptedFields, acceptedPatch, acceptedView, canAskClient, canKeep, keepAccepted, readAcceptedVersion } from '../acceptedVersion';
 import { acceptedTerms, quoteTermsByGig } from '../contractStart';
 import { buildClientQuoteSnapshot } from '../quoteLinks';
 import { apartText, askAboutChange, differenceText } from '../quoteVersion';
@@ -210,7 +210,7 @@ describe('all that is not as they accepted it', () => {
     const now = saved(picked, { clientNotes: 'Load in from the front.', cancellationPolicy: 'strict' });
     const d = await acceptedDifferences(now, chose());
     expect(d.map((x) => x.fact)).toEqual(['cancellation', 'notes']);
-    expect(askAboutChange(d, 'en')).toBe('Something changed after you accepted the quote.\nChanged: Cancellation.\nThe notes changed.\nIs that OK for you?');
+    expect(askAboutChange(d, 'en')).toBe('Something changed after you accepted the quote.\nChanged: Cancellation. It would be: Strict: 50% refund up to 60 days before the event, no refund after that.\nThe notes changed.\nIs that OK for you?');
     expect(d.map((x) => differenceText(x, say, true))[0]).toBe('Not as the client accepted: Cancellation.');
     expect(canKeep(now, chose(), d)).toBe(true);
     await keepAccepted(now, chose(), d);
@@ -227,15 +227,18 @@ describe('all that is not as they accepted it', () => {
     const d = await acceptedDifferences(now, chose());
     expect(d.map((x) => x.fact)).toEqual(['cancellation']);
     expect(canKeep(now, chose(), d)).toBe(true);
-    // How to pay is read, and can't be put back: said, never "the quote says what they accepted".
+    // How to pay is on their page: it goes back to it. The band's hotel is a sum: said, never put back.
     const paid = { ...picked, venueName: 'Harbor Hall', paymentMethods: ['cash'] };
     const p = await acceptedDifferences(paid, chose());
     expect(p.map((x) => x.fact)).toEqual(['place', 'payment']);
-    expect(canKeep(paid, chose(), p)).toBe(false);
-    const { apart } = await acceptedView(paid, chose());
-    expect(apart.map((x) => apartText(x, say, 'pdf'))).toEqual(['Not as the client accepted: How to pay.']);
-    const terms = await acceptedTerms(paid, null, chose());
-    expect(apartIn(terms.notes, terms).map((x) => x.fact)).toEqual(['payment']);
+    expect(canKeep(paid, chose(), p)).toBe(true);
+    expect((await acceptedView(paid, chose())).patch).toMatchObject({ venueName: 'Old Mill', paymentMethods: ['bank_transfer'] });
+    const slept = { ...picked, accommodationMode: 'client_provided' };
+    const { apart } = await acceptedView(slept, chose());
+    expect(apart.map((x) => apartText(x, say, 'pdf'))).toEqual(['Not as the client accepted: Hotel.']);
+    const terms = await acceptedTerms(slept, null, chose());
+    expect(apartIn(terms.notes, terms).map((x) => x.fact)).toEqual(['hotel']);
+    expect(canKeep(slept, chose(), await acceptedDifferences(slept, chose()))).toBe(false);
   });
 
   it('the place and how to pay: named, and both go back', async () => {
@@ -250,7 +253,9 @@ describe('all that is not as they accepted it', () => {
 
   it.each([
     ['the hotel', { accommodationMode: 'client_provided' }, 'hotel', false],
-    ['the sets', { numberOfSets: 1 }, 'sets', true],
+    ['the length of the breaks', { breakDuration: 40 }, 'sets', true],
+    ['the kind of event', { eventType: 'birthday' }, 'event', true],
+    ['when the balance is due', { balanceDueDate: '2027-01-02' }, 'payment', false],
     ['the address', { venueAddress: '9 Mill Rd' }, 'address', true],
     ['the tax', { reverseCharge: true }, 'tax', false],
     ['the client', { clientName: 'Nora Patel-Shah' }, 'client', true],
@@ -274,7 +279,7 @@ describe('all that is not as they accepted it', () => {
 
   it.each(['it', 'es', 'fr', 'de', 'pt'])('in the client’s own words (%s)', async (lang) => {
     await loadLocale(lang as never);
-    const now = saved(picked, { cancellationPolicy: 'strict', paymentMethods: ['cash'], accommodationMode: 'client_provided', venueAddress: '9 Mill Rd', reverseCharge: true, numberOfSets: 1, genres: ['Jazz'] });
+    const now = saved(picked, { cancellationPolicy: 'strict', paymentMethods: ['cash'], accommodationMode: 'client_provided', venueAddress: '9 Mill Rd', reverseCharge: true, breakDuration: 40, genres: ['Jazz'] });
     const d = await acceptedDifferences(now, chose(lang));
     expect(d.map((x) => x.fact)).toEqual(['cancellation', 'payment', 'hotel', 'address', 'sets', 'tax', 'other']);
     expect(askAboutChange(d, lang as never)).not.toMatch(/Changed|Cancellation|How to pay|Address|Tax\b|Other details/);
@@ -286,6 +291,105 @@ describe('all that is not as they accepted it', () => {
     expect(await facts(now, chose())).toEqual(['address']);
     expect(await facts({ ...now, respondedAt: '2026-11-28T15:00:00+00:00' }, chose())).toEqual([]);
     expect(await facts({ ...now, respondedAt: '2026-11-20T15:00:00+00:00' }, chose())).toEqual(['address']);
+  });
+
+  // Dec 27: the trace says what the quote said before the first save here. That isn't always what they read.
+  describe.each([
+    ['changed before their yes and never published', (q: any, unread: any) => ({ ...q, ...unread })],
+    ['changed by an app that keeps no trace', (q: any, unread: any) => ({ ...saved(q, { venueAddress: '9 Mill Rd' }), ...unread, acceptedAs: undefined, venueAddress: '1 Mill Rd' })],
+  ])('%s, then again after it: the page they accepted wins', (_when, change) => {
+    const read = { ...picked, paymentMethods: ['paypal', 'cash'] };
+    const page = (lang = 'en') => chose(lang, read as any);
+
+    it.each([
+      ['cancellation', { cancellationPolicy: 'strict' }, { cancellationPolicy: 'moderate' }],
+      ['payment', { paymentMethods: ['bank_transfer'] }, { paymentMethods: ['cash'] }],
+      ['notes', { clientNotes: 'Load in at 3.' }, { clientNotes: 'Load in at 4.' }],
+    ])('%s', async (fact, unread, later) => {
+      const theirs = Object.fromEntries(Object.keys(later).map((k) => [k, (read as any)[k]]));
+      for (const lang of ['en', 'it', 'es', 'fr', 'de', 'pt']) {
+        await loadLocale(lang as never);
+        const now = saved(change(read, unread), later);
+        const d = await acceptedDifferences(now, page(lang));
+        expect(d.map((x) => x.fact)).toEqual([fact]);
+        const { patch, apart } = await acceptedView(now, page(lang));
+        expect(patch).toEqual(theirs);
+        expect(apart).toEqual([]);
+        expect((await acceptedTerms(now, null, page(lang))).notes).toBe((await acceptedTerms(read, null, page(lang))).notes);
+        expect(canKeep(now, page(lang), d)).toBe(true);
+        h.update.mockClear();
+        await keepAccepted(now, page(lang), d);
+        const written = h.update.mock.calls[0][1];
+        expect(JSON.stringify(written)).not.toContain(Object.values(unread).flat()[0]);
+        expect(written.presentation?.acceptedAs).toBeUndefined();
+        // Put right by hand: nothing to say.
+        expect(await facts(saved(now, theirs), page(lang))).toEqual([]);
+      }
+    });
+
+    it('deposit: put back to what they read, nothing to say', async () => {
+      const had = { ...read, depositRequired: true, depositPercentage: 25, depositAmount: 600 };
+      const now = saved(change(had, { depositPercentage: 50, depositAmount: 1200 }), { depositPercentage: 40, depositAmount: 960 });
+      expect(await facts(now, chose('en', had as any))).toEqual(['deposit']);
+      expect(await facts(saved(now, { depositPercentage: 25, depositAmount: 600 }), chose('en', had as any))).toEqual([]);
+    });
+
+    it('hotel: never written back, said with what it would be', async () => {
+      const now = saved(change(read, { accommodationMode: 'client_provided' }), { accommodationMode: 'separate', accommodationRooms: 2, accommodationNights: 1 });
+      const d = await acceptedDifferences(now, page());
+      expect(askAboutChange(d, 'en')).toContain('Changed: Hotel. It would be: 2 rooms, 1 night, paid by the client.');
+      expect(canKeep(now, page(), d)).toBe(false);
+      const { patch, apart } = await acceptedView(now, page());
+      expect(patch).toEqual({});
+      expect(apart.map((x) => x.fact)).toEqual(['hotel']);
+      expect(await facts(saved(now, { accommodationMode: 'included' }), page())).toEqual([]);
+    });
+
+    it('place: the street of a place they never read is not put beside theirs', async () => {
+      const now = saved(change(read, { venueName: 'Harbor Hall', venueAddress: '5 Water St' }), { venueName: 'Pier 60', venueAddress: '60 Pier Ave' });
+      const d = await acceptedDifferences(now, page());
+      expect((await acceptedView(now, page())).patch).toEqual({ venueName: 'Old Mill', venueCity: 'Beacon, NY', venueAddress: undefined });
+      await keepAccepted(now, page(), d);
+      expect(h.update.mock.calls[0][1]).toMatchObject({ venue_name: 'Old Mill', venue_address: null });
+      // Back to their place by hand, with its street: nothing to say.
+      expect(await facts(saved(now, { venueName: 'Old Mill', venueAddress: '1 Mill Rd' }), page())).toEqual([]);
+    });
+
+    it.each([
+      ['title', { eventName: 'Spring Party' }, { eventName: 'Summer Party' }],
+      ['guests', { guestCount: 70 }, { guestCount: 90 }],
+      ['event', { eventType: 'wedding' }, { eventType: 'birthday' }],
+    ])('%s: Keep never writes what they never read', async (fact, unread, later) => {
+      const had = { ...read, guestCount: 50, eventType: 'corporate' };
+      const v = chose('en', had as any);
+      const now = saved(change(had, unread), later);
+      const d = await acceptedDifferences(now, v);
+      expect(d.map((x) => x.fact)).toEqual([fact]);
+      const fields = acceptedFields(now, v, d);
+      expect(Object.values(fields)).not.toContain(Object.values(unread)[0]);
+      if (canKeep(now, v, d)) expect(fields).toEqual(Object.fromEntries(Object.keys(later).map((k) => [k, (had as any)[k]])));
+    });
+  });
+
+  it('a page with no word of how to pay: what the quote said before is not put in their mouth', async () => {
+    const read = { ...picked, paymentMethods: [] };
+    const now = saved({ ...read, paymentMethods: ['cash'] }, { paymentMethods: ['bank_transfer', 'paypal'] });
+    const d = await acceptedDifferences(now, chose('en', read as any));
+    expect(d.map((x) => x.fact)).toEqual(['payment']);
+    expect(acceptedFields(now, chose('en', read as any), d)).not.toHaveProperty('paymentMethods', ['cash']);
+  });
+
+  it('the question says what a condition becomes, in their language', async () => {
+    await loadLocale('it');
+    const now = saved(picked, { cancellationPolicy: 'strict', paymentMethods: ['cash'], accommodationMode: 'none' });
+    expect(askAboutChange(await acceptedDifferences(now, chose()), 'en').split('\n').slice(1, 4)).toEqual([
+      'Changed: Cancellation. It would be: Strict: 50% refund up to 60 days before the event, no refund after that.',
+      'Changed: How to pay. It would be: Cash.',
+      'Changed: Hotel. It would be: none.',
+    ]);
+    const it = askAboutChange(await acceptedDifferences(now, chose('it')), 'it');
+    expect(it).toContain('Sarebbe: Contanti.');
+    expect(it).not.toMatch(/It would be|Strict|none/);
   });
 
   it('put right by hand to what they accepted: not called a change', async () => {

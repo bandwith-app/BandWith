@@ -14,9 +14,9 @@ import { isTbdVenue } from '@/lib/venueTbd';
 import { chosenOption, quoteBandSize } from '@/lib/quoteFacts';
 import type { ClientQuoteSnapshot } from '@/lib/services/quoteLinks';
 import { termOf, termsApart, withoutTerms } from '@/lib/acceptedAs';
-import { compareWithPage, type ClientVersion, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { compareWithPage, pageWords, type ClientVersion, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { quoteUpdateRecord, termColumns, termsOfSave, updateQuote } from '@/lib/services/quotes';
-import type { Quote } from '@/app/data/quotes';
+import type { PaymentMethod, Quote } from '@/app/data/quotes';
 
 /** Not agreements: the name of the party and how many come are said nowhere as "accepted". */
 const UNSAID = new Set<QuoteDifference['fact']>(['title', 'guests']);
@@ -54,21 +54,44 @@ const SAID_WITH: Partial<Record<QuoteDifference['fact'], QuoteDifference['fact']
   travel: ['price', 'included'],
 };
 
+const text = (v: unknown): string | null => String(v ?? '').trim() || null;
+
+const CONDITION = new Set<QuoteDifference['fact']>(['cancellation', 'payment', 'hotel']);
+
+/** The place as one value: none and "TBD" are the same. */
+const placeKey = (venue: unknown, city: unknown) => JSON.stringify([isTbdVenue(text(venue)) ? null : text(venue)?.toLowerCase() ?? null, text(city)?.toLowerCase() ?? null]);
+/** The place the trace's street belongs to is the one on their page. */
+const streetIsTheirs = (quote: Partial<Quote>, had: Partial<ClientQuoteSnapshot>): boolean => {
+  const was = quote.acceptedAs?.was ?? {};
+  return had.venue === undefined || placeKey('venue_name' in was ? was.venue_name : quote.venueName, 'venue_city' in was ? was.venue_city : quote.venueCity) === placeKey(had.venue, had.city);
+};
+/** What a save changed after their yes. The street of a place they never read is nobody's: not even a line. */
+const traced = (quote: Partial<Quote>, had: Partial<ClientQuoteSnapshot>): string[] => {
+  const keys = termsApart(quote.acceptedAs, quote.respondedAt, termColumns(quote));
+  return keys.length && !streetIsTheirs(quote, had) ? keys.filter((k) => termOf(k).fact !== 'address') : keys;
+};
+
 /**
  * Which lines of the quote are not the ones they accepted: first what their page says, then what it has no words
  * for and a save changed after their yes (lib/acceptedAs). The client's language must be loaded.
  */
 function apartNow(quote: Partial<Quote>, version: ClientVersion): QuoteDifference[] {
-  if (!version.snapshot) return [];
-  const { differences, compared } = compareWithPage(quote, version);
-  const since = termsApart(quote.acceptedAs, quote.respondedAt, termColumns(quote)).map(termOf);
+  const had = version.snapshot;
+  if (!had) return [];
+  const lang = (version.lang || 'en') as Locale;
+  const { differences, compared, now } = compareWithPage(quote, version);
+  const words = (fact: QuoteDifference['fact']) => (now ? pageWords(now, fact, lang) : undefined);
+  const since = traced(quote, had).map(termOf);
   const out = differences
     .filter((d) => !UNSAID.has(d.fact) || since.some((x) => x.fact === d.fact))
     // No number of guests then, or none now: its name says it.
-    .map((d): QuoteDifference => (UNSAID.has(d.fact) && (!d.client || !d.quote) ? { ...d, named: true } : d));
+    .map((d): QuoteDifference => (UNSAID.has(d.fact) && (!d.client || !d.quote) ? { fact: d.fact, client: null, quote: null, named: true } : d));
   for (const { fact, onPage } of since) {
-    if ((onPage && compared.has(fact)) || out.some((d) => d.fact === fact || SAID_WITH[fact]?.includes(d.fact))) continue;
-    out.push({ fact, client: null, quote: null, named: true });
+    const read = pageWords(had, fact, lang);
+    // The page has words for it: they are the same, or the difference is among the ones above.
+    if (onPage && ((onPage === true && compared.has(fact)) || (read !== undefined && read === (words(fact) ?? null)))) continue;
+    if (out.some((d) => d.fact === fact || SAID_WITH[fact]?.includes(d.fact))) continue;
+    out.push({ fact, client: null, quote: CONDITION.has(fact) && onPage ? words(fact) ?? null : null, named: true });
   }
   return out;
 }
@@ -96,8 +119,6 @@ export async function canAskClient(quote: Partial<Quote>, now: Partial<Quote>): 
   return !data || (data as { revoked_at?: string | null }).revoked_at ? 'linkOff' : 'ask';
 }
 
-const text = (v: unknown): string | null => String(v ?? '').trim() || null;
-
 /** "Quartet", "5-piece band" back to its number, in the client's language. */
 const sizeOf = (words: string | null, lang: Locale): number | null => {
   if (!words) return null;
@@ -124,6 +145,17 @@ const cancellationOf = (had: Partial<ClientQuoteSnapshot>, lang: Locale): Partia
   return policy ? { cancellationPolicy: policy } : { cancellationPolicy: 'custom', cancellationTerms: value };
 };
 
+const METHODS: PaymentMethod[] = ['bank_transfer', 'credit_card', 'paypal', 'cash'];
+/** Every way to choose some of them, in every order. */
+const choices = (left: PaymentMethod[]): PaymentMethod[][] => [[], ...left.flatMap((m) => choices(left.filter((x) => x !== m)).map((rest) => [m, ...rest]))];
+/** "PayPal or cash" back to the ways to pay; no row, none. Words this app doesn't write: not known. */
+const paymentOf = (had: Partial<ClientQuoteSnapshot>, lang: Locale): Partial<Quote> => {
+  const read = pageWords(had, 'payment', lang);
+  if (read === undefined) return {};
+  const found = choices(METHODS).find((paymentMethods) => (quoteConditionRows({ paymentMethods }, lang, String)[0]?.value ?? null) === read);
+  return found ? { paymentMethods: found } : {};
+};
+
 /**
  * The fields of the quote as they were accepted, only the ones that are not the same. The client's
  * language must be loaded. Day, hours and money can't be behind when they say yes (the server refuses
@@ -136,18 +168,19 @@ export function acceptedFields(quote: Partial<Quote>, version: ClientVersion, di
   const differs = (...facts: QuoteDifference['fact'][]) => differences.some((d) => facts.includes(d.fact));
   const out: Partial<Quote> = {};
   const trace = quote.acceptedAs;
-  const since = termsApart(trace, quote.respondedAt, termColumns(quote));
+  const since = traced(quote, had);
   if (differs('place', 'city')) {
     if (had.venue !== undefined) out.venueName = isTbdVenue(text(had.venue)) ? undefined : text(had.venue) ?? undefined;
     if (had.city !== undefined) out.venueCity = text(had.city) ?? undefined;
     // The quote's street is the other place's, unless a save kept what it was then.
-    if (!since.includes('venue_name')) out.venueAddress = undefined;
+    if (!since.includes('venue_name') || !streetIsTheirs(quote, had)) out.venueAddress = undefined;
     else if (since.includes('venue_address')) out.venueAddress = text(trace!.was.venue_address) ?? undefined;
   }
   const option = chosenOption(quote);
   const size = differs('lineup') && !option ? sizeOf(text(had.lineup), lang) : null;
   if (size) out.musicianCount = size;
-  const sets = differs('sets') && !option ? setsOf(text(had.sets), lang) : null;
+  // An option with sets of its own says them for the quote.
+  const sets = differs('sets') && !option?.setsCount && !option?.setDurationMinutes ? setsOf(text(had.sets), lang) : null;
   if (sets) Object.assign(out, { numberOfSets: sets.count, setDuration: sets.minutes });
   if (differs('notes')) out.clientNotes = text(had.notes) ?? undefined;
   if (differs('terms')) {
@@ -157,10 +190,21 @@ export function acceptedFields(quote: Partial<Quote>, version: ClientVersion, di
   }
   if (differs('cancellation')) Object.assign(out, cancellationOf(had, lang));
   if (differs('validUntil')) out.validUntil = text(had.validUntil)?.slice(0, 10) ?? undefined;
+  if (differs('payment')) Object.assign(out, paymentOf(had, lang));
+  if (differs('guests')) out.guestCount = Number(had.guests) || undefined;
+  // With no name of its own, the page's title is the kind of event.
+  if (differs('title') && had.title !== undefined) out.eventName = had.title === had.eventType ? undefined : text(had.title) ?? undefined;
   // What the page has no words for goes back to what the quote said then. A sum, a tax, a hotel or a player never does.
-  for (const key of since) {
-    const { fact, field } = termOf(key);
-    if (field && differs(fact)) (out as Record<string, unknown>)[field] = trace!.was[key] ?? undefined;
+  const then = (keys: string[]) => Object.fromEntries(keys.map((k) => [termOf(k).field!, trace!.was[k] ?? undefined])) as Partial<Quote>;
+  const back = since.filter((k) => termOf(k).field && differs(termOf(k).fact));
+  Object.assign(out, then(back.filter((k) => !termOf(k).onPage)));
+  // What the page has words for is the page's: the trace only when it says exactly them (whole, where the page cut it).
+  const onPage = back.filter((k) => termOf(k).onPage);
+  for (const fact of new Set(onPage.map((k) => termOf(k).fact))) {
+    const fields = then(onPage.filter((k) => termOf(k).fact === fact));
+    const { now } = compareWithPage({ ...quote, ...out, ...fields }, version);
+    const read = pageWords(had, fact, lang);
+    if (now && read !== undefined && read === (pageWords(now, fact, lang) ?? null)) Object.assign(out, fields);
   }
   return out;
 }
@@ -197,7 +241,10 @@ export async function keepAccepted(quote: Partial<Quote>, version: ClientVersion
   if (!Object.keys(fields).length) return { error: null };
   // The trace of what goes back goes with it; the lines put back from the page alone leave none.
   const after = { ...quote, ...fields };
-  const trace = withoutTerms(quote.acceptedAs, termsApart(quote.acceptedAs, quote.respondedAt, termColumns(after)));
+  const still = new Set(apartNow(after, version).map((d) => d.fact));
+  const settled = new Set(differences.map((d) => d.fact).filter((f) => !still.has(f)));
+  if (settled.has('place') || settled.has('city')) settled.add('place').add('city').add('address');
+  const trace = withoutTerms(quote.acceptedAs, termsApart(quote.acceptedAs, quote.respondedAt, termColumns(after)).filter((k) => !settled.has(termOf(k).fact)));
   // Only what changes is written; the band is never part of an edit.
   const { error } = await updateQuote(String(quote.id), quoteUpdateRecord(fields, '', quote, { trace }));
   return { error };
