@@ -8450,6 +8450,7 @@ const dict: Dictionary = {
   "Hold a line or a bar to play from there or write a note. Only you see your notes.": "Appuie longuement sur une ligne ou une mesure pour jouer à partir de là ou écrire une note. Toi seul vois tes notes.",
   "Open the song": "Ouvrir le morceau",
   "Show the chords": "Afficher les accords",
+  "More|filters": "Plus",
   "More|song": "Plus",
   "Change|status": "Changer",
   "Everyone in the band": "Tout le groupe",

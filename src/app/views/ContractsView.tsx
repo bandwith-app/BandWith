@@ -112,6 +112,7 @@ import { MetaLine } from '@/app/components/ui/MetaLine';
 import { PaneHead } from '@/app/components/bw/PaneHead';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
+import { FilterRow } from '@/app/components/bw/FilterRow';
 import { useT, intlLocale, getLocale, dateName, type Locale } from '@/lib/i18n';
 import { newUuid } from '@/lib/uuid';
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
@@ -2556,7 +2557,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             )}
             <div className="bw-pane-col flex-1 px-4 pt-2 pb-4 w-full">{docInfo(viewingContract, true)}</div>
             {nextStep(viewingContract, today) && (
-              <div ref={pageBar} className="bw-pane-col bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+              <div ref={pageBar} className="bw-sticky-cta bw-pane-col sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 {docActions(viewingContract, true, 'next')}
               </div>
             )}
@@ -2608,15 +2609,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     );
   }
 
-  /** Tabs (Figma Selector MD with counts). */
   const filters = bothKinds && (
-    <div className="flex flex-wrap gap-2">
-      {TABS.map((tab) => (
-        <Selector key={tab} size="md" selected={selectedTab === tab} onClick={() => setSelectedTab(tab)} count={getTabCount(tab)}>
-          {tabLabel(tab)}
-        </Selector>
-      ))}
-    </div>
+    <FilterRow label={t('Filter by type')} choices={TABS.map((key) => ({ key, label: tabLabel(key), count: getTabCount(key) }))} value={selectedTab} onPick={setSelectedTab} />
   );
 
   return (

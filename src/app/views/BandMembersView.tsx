@@ -307,8 +307,11 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   useSpotRead('member', !loading && !loadFailed && loadedBand === selectedBand?.id, () => fetchMembers(true), null, selectedBand?.id);
   /** Two columns: whose page stands there by itself after that, as long as they are in the list. */
   const [askedMember, setAskedMember] = useState<string | null>(null);
+  /** The tab it was seen on: from another tab, or another person, it doesn't come back by itself. */
+  const askedSeen = useRef<string | null>(null);
   useEffect(() => {
     if (!memberAsk) return;
+    askedSeen.current = null;
     setAskedMember(memberAsk.id ?? null);
     setMemberTab('band');
     setMemberFind('');
@@ -773,6 +776,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   useRestingTouch(!!restingId, () => setDetailId(restingId));
   /** Whose page is on screen. */
   const shownId = showCoverage ? null : restingId ?? detailId;
+  useEffect(() => {
+    if (!askedMember || !beside) return;
+    const itsPage = !!shownId && members.find((m) => m.id === shownId)?.user_id === askedMember;
+    if (askedSeen.current === null) askedSeen.current = itsPage ? activeTab : null;
+    // (Nobody beside, on the same tab: something else is in front, or the list is read again.)
+    else if (askedSeen.current !== activeTab || (shownId && !itsPage)) setAskedMember(null);
+  }, [askedMember, beside, shownId, activeTab, members]);
 
   const laptop = useLaptopPose();
   const statsRow = (

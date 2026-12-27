@@ -112,7 +112,7 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 .bw-pane-placeholder {
   display: none;
 }
-/* Filters over a list, on one row a finger pushes aside; a mouse can't, so with one they wrap. */
+/* Filters over a list (FilterRow.tsx), on one row a finger pushes aside. */
 .bw-chip-row {
   display: flex;
   gap: 8px;
@@ -121,18 +121,34 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   margin: -8px -16px;
   padding: 8px 16px;
 }
-.bw-chip-row > * {
+.bw-chip-row > *,
+.bw-filter-row > * {
+  display: flex;
   flex: 0 0 auto;
   max-width: 100%;
 }
 .bw-chip-row::-webkit-scrollbar {
   display: none;
 }
-@media (hover: hover) and (pointer: fine) {
-  .bw-chip-row {
-    flex-wrap: wrap;
-    row-gap: 12px;
-  }
+/* With a mouse or larger text: as many as fit, and More. Only the choice in force gives way, never out of the row. */
+.bw-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.bw-filter-row:not([data-measuring]) > [data-chosen] {
+  flex-shrink: 1;
+  min-width: 0;
+}
+/* (With Reduce Motion everything has a short transition: measured during it, the chosen chip was 0 px wide.) */
+.bw-filter-row > * {
+  transition-property: none !important;
+}
+.bw-filter-row[data-measuring] > * {
+  flex: none;
+  max-width: none;
 }
 /* The row that is open beside its list, on every page: inverse, with a check, and its quieter words,
    lines and marks with it (it changes the colors they are made of, so a row needs no second look). */

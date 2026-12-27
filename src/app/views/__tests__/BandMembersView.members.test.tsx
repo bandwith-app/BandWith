@@ -352,6 +352,24 @@ describe('two columns: someone is always there beside the list (owner, Dec 27)',
     await waitFor(() => expect(beside()).toHaveLength(1));
   });
 
+  it('“Marta joined” seen, then Admins and back: my own page again, not hers a second time', async () => {
+    render(<BandMembersView onClose={() => {}} />);
+    await screen.findByRole('region', { name: 'Leo M.' });
+    act(() => askSpot({ kind: 'member', id: 'u2' }));
+    await screen.findByRole('region', { name: 'Marta Diaz' });
+    clearSpot();
+    fireEvent.click(screen.getByRole('tab', { name: /^Admins/ }));
+    await screen.findByRole('region', { name: 'Leo M.' });
+    fireEvent.click(screen.getByRole('tab', { name: /^Band/ }));
+    await row('Marta Diaz');
+    expect((await row('Leo M.')).getAttribute('aria-current')).toBe('true');
+    expect(screen.queryByRole('region', { name: 'Marta Diaz' })).toBeNull();
+    // Told again, it opens again.
+    act(() => askSpot({ kind: 'member', id: 'u2' }));
+    expect(await screen.findByRole('region', { name: 'Marta Diaz' })).toBeTruthy();
+    clearSpot();
+  });
+
   it('Subs that could not be read say so, with Try again: no skeleton for good beside them', async () => {
     subs.off = false;
     rail.on = true;

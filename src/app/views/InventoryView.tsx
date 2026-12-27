@@ -9,7 +9,8 @@ import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { PaneHead } from '@/app/components/bw/PaneHead';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
-import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
+import { PillButton, PillField, FormError } from '@/app/components/bw/Form';
+import { FilterRow } from '@/app/components/bw/FilterRow';
 import { DetailsRow } from '@/app/components/bw/QuickAdd';
 import {
   canEditInventoryItem,
@@ -638,36 +639,24 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const searchField = (
     <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search equipment')} placeholder={t('Search')} />
   );
-  /* Category filter: one row that scrolls sideways (Part U · U1.3), so the gear
-     starts above the fold; with a mouse, which can't push it aside, the chips wrap (index.css). */
-  const categoryChips = () => {
-    const chip = (key: string, label: string, count: number, selected: boolean, pick: () => void, look = false) => (
-      <Selector
-        key={key}
-        size="md"
-        selected={selected}
-        count={count || undefined}
-        onClick={() => {
-          setJustAdded(null);
-          setLookOnly(look);
-          pick();
-        }}
-      >
-        {label}
-      </Selector>
-    );
-    return (
-    <div
-      role="group"
-      aria-label={t('Category')}
-      className="bw-chip-row"
-    >
-      {chip('All', t('All'), items.length, !lookingOnly && activeCategory === 'All', () => setSelectedCategory('All'))}
-      {needsLook > 0 && chip('look', t('Needs a look'), needsLook, lookingOnly, () => setSelectedCategory('All'), !lookingOnly)}
-      {categories.map((c) => chip(c, gearCategoryLabel(c), categoryCounts[c.toLowerCase()], !lookingOnly && activeCategory === c, () => setSelectedCategory(c)))}
-    </div>
-    );
-  };
+  /** Category filter: one row (FilterRow), so the gear starts right under it. */
+  const categoryChips = () => (
+    <FilterRow
+      label={t('Category')}
+      choices={[
+        { key: 'All', label: t('All'), count: items.length || undefined },
+        ...(needsLook > 0 ? [{ key: 'look', label: t('Needs a look'), count: needsLook }] : []),
+        ...categories.map((c) => ({ key: `c:${c}`, label: gearCategoryLabel(c), count: categoryCounts[c.toLowerCase()] })),
+      ]}
+      value={lookingOnly ? 'look' : activeCategory === 'All' ? 'All' : `c:${activeCategory}`}
+      onPick={(key) => {
+        setJustAdded(null);
+        // A second tap on "Needs a look" turns it off.
+        setLookOnly(key === 'look' && !lookingOnly);
+        setSelectedCategory(key.startsWith('c:') ? key.slice(2) : 'All');
+      }}
+    />
+  );
   /* Add / edit item: a sheet on phones and the Duo, a detail on a tablet, where it opens beside the list like a kit (Part U · U1.5 c). */
   const itemForm = (pane: boolean) => {
     if (isNew) return add.body();
@@ -962,7 +951,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
                   data-just-added={justAdded === item.id ? 'true' : undefined}
                   ref={justAdded === item.id ? scrollToJustAdded : undefined}
                   className={cn(
-                    'relative isolate flex items-center gap-3 p-4 rounded-[24px]',
+                    'relative isolate flex items-center gap-3 px-4 rounded-[24px]',
+                    // On two columns the list opens on five of them (1180 x 820).
+                    beside ? 'py-2.5' : 'py-4',
                     selected ? 'bw-row-open' : 'bg-card text-card-foreground',
                   )}
                 >

@@ -152,6 +152,20 @@ export const AnchoredMenu: React.FC<{
     };
   }, [measure]);
 
+  // Its choice in force, or its first, has the focus as soon as the menu is seen: until then (a frame or two
+  // after it has its place) nothing in it can take it.
+  React.useEffect(() => {
+    let [frame, tries] = [0, 0];
+    const enter = () => {
+      const el = ref.current;
+      if (!el || el.contains(document.activeElement)) return;
+      (el.querySelector<HTMLElement>('[aria-checked="true"]') ?? el.querySelector<HTMLElement>('[role^="menuitem"]:not(:disabled)'))?.focus({ preventScroll: true });
+      if (!el.contains(document.activeElement) && (tries += 1) < 20) frame = requestAnimationFrame(enter);
+    };
+    enter();
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   if (typeof document === 'undefined') return null;
   return createPortal(
     <>

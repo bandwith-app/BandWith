@@ -53,6 +53,35 @@ test('@smoke two columns: Repertoire opens on its songs, and the search stays wh
   await expect(column.locator('.bw-head-name')).toBeVisible();
 });
 
+test('@smoke two columns: the filters take one row, with a mouse too, and Gear opens on five items', async ({ app }) => {
+  await wide(app, 1180, 820);
+  await openHubPage(app, 'Gear & inventory');
+  await shell(app).getByRole('tab', { name: new RegExp(`^${app.t('Items')}`) }).click();
+  await app.settle();
+  const filters = shell(app).getByRole('group', { name: app.t('Category') });
+  const rows = () => filters.evaluate((g) => new Set([...g.querySelectorAll('button')].filter((b) => b.offsetWidth).map((b) => Math.round((b.getBoundingClientRect().top + b.getBoundingClientRect().bottom) / 2))).size);
+  expect(await rows()).toBe(1);
+  const whole = await shell(app).locator('.bw-hub-column').evaluate((c) => {
+    const foot = c.querySelector('.bw-sticky-cta')?.getBoundingClientRect().top ?? window.innerHeight;
+    return [...c.querySelectorAll('.bw-hub-list li')].filter((r) => r.getBoundingClientRect().bottom <= foot + 1).length;
+  });
+  expect(whole).toBeGreaterThanOrEqual(5);
+  // A finger pushes the row aside; a mouse and a keyboard find the rest behind More.
+  if (!(await app.page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches))) return;
+  await filters.getByRole('button', { name: `${app.t('More', { context: 'filters' })}: ${app.t('Category')}` }).focus();
+  await app.page.keyboard.press('Enter');
+  const items = app.page.getByRole('menuitemradio');
+  await expect(items.first()).toBeFocused();
+  const last = (await items.last().locator('span').first().textContent())!;
+  await app.page.keyboard.press('End');
+  await app.page.keyboard.press('Enter');
+  await expect(items).toHaveCount(0);
+  const chosen = filters.locator('[aria-pressed="true"]');
+  await expect(chosen).toContainText(last);
+  await expect(chosen).toBeFocused();
+  expect(await rows()).toBe(1);
+});
+
 test('two columns: one head for whatever is open', async ({ app }) => {
   await wide(app, 1180, 820);
   const heads: string[] = [];

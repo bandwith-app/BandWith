@@ -88,7 +88,8 @@ import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { ConfirmSheet, OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
 import { LoadFailed, NoSignal, useNoSignal } from '@/app/components/bw/LoadFailed';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
-import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
+import { PillButton, PillField, FormError } from '@/app/components/bw/Form';
+import { FilterRow } from '@/app/components/bw/FilterRow';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, storageFullError, sweepAdoptedFiles } from '@/lib/services/songFiles';
 import { formatHoursMinutes } from '@/lib/songGenres';
 import { playerState, playTrack, togglePlay, usePlayerStatus } from '@/lib/audioPlayer';
@@ -647,6 +648,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       // Or the emptied lists would be kept as that band's offline copy.
       setSongsFor(null);
       setFresh(null);
+      setLastRead(null);
     }
 
     const asked = Promise.all([getSongs(bandId), getSetlists(bandId, { withRows: true })]);
@@ -666,6 +668,27 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     const [songsRes, setlistsRes] = await asked;
     if (!here()) return;
+
+    // Asked again since: a song added meanwhile isn't in this answer, so it never takes the place of a list on
+    // screen. Only where there is none yet it is shown, until the newer answer comes (or if that one failed).
+    if (no !== readNo.current) {
+      const gotSongs = listOf.current.songs === bandId ? null : songsRes.data;
+      const gotSetlists = listOf.current.setlists === bandId ? null : setlistsRes.data;
+      if (gotSongs) {
+        setSongs((prev) => [...prev.filter((x) => !gotSongs.some((s) => s.id === x.id)), ...gotSongs]);
+        setSongsFor(bandId);
+        listOf.current.songs = bandId;
+      }
+      if (gotSetlists) {
+        setSetlists((prev) => [...prev.filter((x) => !gotSetlists.some((s) => s.id === x.id)), ...gotSetlists]);
+        listOf.current.setlists = bandId;
+      }
+      if (listOf.current.songs === bandId && listOf.current.setlists === bandId) {
+        setNotRead(null);
+        setLoading(false);
+      }
+      return;
+    }
 
     if (songsRes.data) {
       setSongs(songsRes.data);
@@ -3444,13 +3467,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       <>
         {showFilters && (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className={beside ? 'bw-chip-row' : 'flex flex-wrap items-center gap-x-2 gap-y-4'} role="group" aria-label={t('Filter by status')}>
-              {filters.map((f) => (
-                <Selector key={f.key} size={beside ? 'md' : 'sm'} selected={songFilter === f.key} onClick={() => setSongFilter(f.key)} count={f.count}>
-                  {f.label}
-                </Selector>
-              ))}
-            </div>
+            <FilterRow label={t('Filter by status')} choices={filters} value={songFilter} onPick={setSongFilter} size={beside ? 'md' : 'sm'} />
             {!beside && suggestionsPill}
           </div>
         )}

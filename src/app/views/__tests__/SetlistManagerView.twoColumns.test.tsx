@@ -173,3 +173,50 @@ it('the score opened with Enter: its button goes, the focus stays in the page', 
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Open the score' })).toBeNull());
   await waitFor(() => expect(beside()[0].contains(document.activeElement)).toBe(true));
 });
+
+/** An answer as it comes: `answer(list)` when the test says. */
+const later = () => {
+  let answer!: (r: { data: unknown; error: unknown }) => void;
+  svc.getSongs.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+  return (r: { data: unknown; error: unknown }) => act(async () => answer(r));
+};
+const again = () => act(async () => void window.dispatchEvent(new Event(SITE_SETLIST_EVENT)));
+const added = song('s9', 'Pier Lights');
+
+it('a list asked for before a song was added answers late: the song stays, and is not called gone', async () => {
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  const older = later();
+  await again();
+  svc.getSongs.mockResolvedValue({ data: [added, ...songs], error: null });
+  await again();
+  fireEvent.click((await screen.findAllByText('Pier Lights'))[0]);
+  await shows('Pier Lights words');
+  await older({ data: songs, error: null });
+  expect(screen.queryByText('This song is no longer in the repertoire.')).toBeNull();
+  await shows('Pier Lights words');
+  expect(document.querySelectorAll('.bw-hub-list [data-hub-row]')).toHaveLength(4);
+});
+
+it('the first list answers after a second was asked for: it shows; the second fails: it stays', async () => {
+  const [first, second] = [later(), later()];
+  render(<SetlistManagerView onClose={() => {}} />);
+  await waitFor(() => expect(svc.getSongs).toHaveBeenCalled());
+  await again();
+  await first({ data: songs, error: null });
+  await shows('Valerie words');
+  await second({ data: null, error: { message: 'boom' } });
+  await shows('Valerie words');
+  expect(document.querySelectorAll('.bw-hub-list [data-hub-row]')).toHaveLength(3);
+});
+
+it('the second fails, then the first answers: the list is there, no longer "could not load"', async () => {
+  const [first, second] = [later(), later()];
+  render(<SetlistManagerView onClose={() => {}} />);
+  await waitFor(() => expect(svc.getSongs).toHaveBeenCalled());
+  await again();
+  await second({ data: null, error: { message: 'boom' } });
+  await first({ data: songs, error: null });
+  await shows('Valerie words');
+  expect(screen.queryByText('Could not load your songs and setlists')).toBeNull();
+});
