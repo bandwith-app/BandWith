@@ -22,7 +22,7 @@ const FOUND = { type: 'message', chat_id: 'c1', chat_name: 'Velvet Static', chat
 const ui = (chatSearch: string, over: Partial<React.ComponentProps<typeof ChatView>> = {}) => (
   <ChatView chatFilter="all" setChatFilter={() => {}} chatSearch={chatSearch} setChatSearch={() => {}} filteredChats={[]} {...over} />
 );
-const noMatch = () => screen.queryByRole('heading', { name: /match\.$/ })?.textContent ?? null;
+const noMatch = () => screen.queryByRole('heading', { name: /^No match for/ })?.textContent ?? null;
 const answered = (n = 1) => waitFor(() => expect(search).toHaveBeenCalledTimes(n));
 
 beforeEach(() => search.mockReset().mockResolvedValue({ data: [], error: null }));
@@ -34,7 +34,7 @@ afterEach(async () => {
 describe('the chat search', () => {
   it('everything searched: nothing in the chats nor in the messages', async () => {
     render(ui('capo'));
-    await waitFor(() => expect(noMatch()).toBe('No chats or messages match.'));
+    await waitFor(() => expect(noMatch()).toBe('No match for “capo”'));
     expect(screen.queryByText(/Couldn’t search/)).toBeNull();
   });
 
@@ -42,11 +42,11 @@ describe('the chat search', () => {
     search.mockResolvedValue(FAILED);
     render(ui('capo'));
     expect(await screen.findByText('Couldn’t search all the messages')).toBeTruthy();
-    expect(noMatch()).toBe('No chats match.');
+    expect(noMatch()).toBe('No match for “capo”');
     search.mockResolvedValue({ data: [], error: null });
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(noMatch()).toBe('No chats or messages match.'));
-    expect(screen.queryByText('Couldn’t search all the messages')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Couldn’t search all the messages')).toBeNull());
+    expect(noMatch()).toBe('No match for “capo”');
   });
 
   it('no signal: says what is searched, and searches again by itself when it is back', async () => {
@@ -54,7 +54,7 @@ describe('the chat search', () => {
     search.mockResolvedValue({ data: [], error: { message: 'TypeError: Failed to fetch', code: '' } });
     render(ui('capo'));
     expect(await screen.findByText('No signal. Only the messages kept on this device are searched. The rest are searched when it’s back.')).toBeTruthy();
-    expect(noMatch()).toBe('No chats match.');
+    expect(noMatch()).toBe('No match for “capo”');
     search.mockResolvedValue({ data: [FOUND], error: null });
     await signal(true);
     expect(await screen.findByText('Bring the capo')).toBeTruthy();
@@ -69,9 +69,9 @@ describe('the chat search', () => {
     expect(noMatch()).toBeNull();
   });
 
-  it('one letter looks at the chats alone, and says no more than that', () => {
+  it('one letter looks at the chats alone', () => {
     render(ui('q'));
-    expect(noMatch()).toBe('No chats match.');
+    expect(noMatch()).toBe('No match for “q”');
     expect(search).not.toHaveBeenCalled();
   });
 
@@ -91,12 +91,12 @@ describe('the chat search', () => {
     // The chats are back: what was typed is searched again.
     search.mockResolvedValue({ data: [], error: null });
     page.rerender(ui('capo'));
-    await waitFor(() => expect(noMatch()).toBe('No chats or messages match.'));
+    await waitFor(() => expect(noMatch()).toBe('No match for “capo”'));
   });
 
   it('typed, cleared and typed again: the old answer doesn’t come first', async () => {
     const page = render(ui('capo'));
-    await waitFor(() => expect(noMatch()).toBe('No chats or messages match.'));
+    await waitFor(() => expect(noMatch()).toBe('No match for “capo”'));
     page.rerender(ui(''));
     let land!: (v: unknown) => void;
     search.mockReturnValueOnce(new Promise((r) => { land = r; }));
@@ -115,9 +115,9 @@ describe('the chat search', () => {
     await answered();
     search.mockResolvedValue({ data: [], error: null });
     page.rerender(ui('hudson'));
-    await waitFor(() => expect(noMatch()).toBe('No chats or messages match.'));
+    await waitFor(() => expect(noMatch()).toBe('No match for “hudson”'));
     await act(async () => late({ data: [FOUND], error: null }));
     expect(within(document.body).queryByText('Bring the capo')).toBeNull();
-    expect(noMatch()).toBe('No chats or messages match.');
+    expect(noMatch()).toBe('No match for “hudson”');
   });
 });

@@ -24,7 +24,7 @@ afterEach(() => {
   cleanup();
   queue.is = [];
 });
-const list = (gone: string[] = []) => render(<AllBandsList places={{ ...places, gone: new Set(gone) } as never} view="setlists" query="" openId={null} onOpen={() => {}} />);
+const list = (gone: string[] = []) => render(<AllBandsList places={{ ...places, gone: new Set(gone) } as never} view="setlists" query="" onClear={() => {}} openId={null} onOpen={() => {}} />);
 
 it('counts the songs that can be read, as they are now', () => {
   list();
@@ -42,7 +42,7 @@ it('saved with no signal and waiting: its songs as saved here', async () => {
 
 it('a band that couldn’t be read: never "no match" for all of them', () => {
   const two = { ...places, bands: [...places.bands, { id: 'b', name: 'Night Owls' }] };
-  const search = (lists: object) => render(<AllBandsList places={{ ...two, lists } as never} view="songs" query="zzz" openId={null} onOpen={() => {}} />);
+  const search = (lists: object) => render(<AllBandsList places={{ ...two, lists } as never} view="songs" query="zzz" onClear={() => {}} openId={null} onOpen={() => {}} />);
   search({ ...places.lists, b: 'failed' });
   expect(document.querySelector('[data-no-match]')).toBeEmptyDOMElement();
   expect(screen.getByText(/Night Owls/)).toBeTruthy();
@@ -53,7 +53,7 @@ it('a band that couldn’t be read: never "no match" for all of them', () => {
 
 it('my own place couldn’t be asked, or hasn’t answered: never "no match"', () => {
   const retry = vi.fn();
-  const search = (mineState: string) => render(<AllBandsList places={{ ...places, mineState, retry } as never} view="songs" query="zzz" openId={null} onOpen={() => {}} />);
+  const search = (mineState: string) => render(<AllBandsList places={{ ...places, mineState, retry } as never} view="songs" query="zzz" onClear={() => {}} openId={null} onOpen={() => {}} />);
   search('failed');
   expect(document.querySelector('[data-no-match]')).toBeEmptyDOMElement();
   screen.getByRole('button', { name: 'Try again' }).click();

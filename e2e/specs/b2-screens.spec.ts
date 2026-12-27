@@ -435,7 +435,6 @@ test('@smoke 269: a gear search with no match says so, with Clear', async ({ app
   const none = app.page.getByText(app.t('No match for “{query}”', { query: 'zither' })).filter({ visible: true }).first();
   await expect(none).toBeVisible();
   await expect(button(app, 'Clear').first()).toBeVisible();
-  await expect(app.page.getByText(app.t('No equipment found'))).toHaveCount(0);
   await show(app, none);
   await shot(app, '269-gear-no-match');
   await button(app, 'Clear').first().click();

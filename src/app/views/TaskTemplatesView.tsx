@@ -327,10 +327,11 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
     setTemplates((prev) => [...data, ...prev]);
   };
 
+  const find = searchQuery.trim().toLowerCase();
   const filteredTemplates = templates.filter(template =>
-    template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    template.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    template.tasks.some((task) => task.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    template.name.toLowerCase().includes(find) ||
+    template.description.toLowerCase().includes(find) ||
+    template.tasks.some((task) => task.title.toLowerCase().includes(find))
   );
 
   const handleDuplicate = async (template: TaskTemplate) => {
@@ -476,15 +477,13 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
         {listError && <FormError>{listError}</FormError>}
         <SavedCopyLine savedAt={savedAt} />
 
-        <NoMatch read={!loading && !loadError} when={!!searchQuery && filteredTemplates.length === 0}>
-          <EmptyState title={t('No matches')}>{t('Try another name or description.')}</EmptyState>
-        </NoMatch>
+        <NoMatch read={!loading && !loadError} when={!!find && filteredTemplates.length === 0} query={searchQuery} onClear={() => setSearchQuery('')} />
         {loading ? (
           <SkeletonRows look="cards" withAction={canEdit} />
         ) : loadError ? (
           <LoadFailed message={t("Couldn't load the to-do lists")} onRetry={loadTemplates} />
         ) : filteredTemplates.length === 0 ? (
-          searchQuery ? null : (
+          find ? null : (
             <EmptyState
               title={t('No to-do lists yet')}
               actions={canEdit ? [{ label: t('Add starter lists'), icon: <Sparkles className="w-4 h-4" />, loading: seeding, onClick: () => void handleAddStarters() }] : undefined}

@@ -218,8 +218,8 @@ describe('#150: the cards, search and filters', () => {
   it('nothing found: says so, with a way back to every quote', () => {
     renderList(ALL);
     fireEvent.change(openSearch(), { target: { value: 'zzz' } });
-    expect(screen.getByText('No quotes match your search.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Show all quotes' }));
+    expect(screen.getByText('No match for “zzz”')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByText('Year-End Gala')).toBeTruthy();
   });
 

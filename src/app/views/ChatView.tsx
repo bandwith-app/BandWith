@@ -454,9 +454,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       {/* ═══ CHAT LIST ═══ */}
       <div className="flex flex-col">
-        <NoMatch read={!loading && !loadFailed} when={noMatch}>
-          <EmptyState title={answered && !notAll ? t('No chats or messages match.') : t('No chats match.')}>{t('Try another name or word.')}</EmptyState>
-        </NoMatch>
+        <NoMatch
+          read={!loading && !loadFailed}
+          when={noMatch}
+          query={chatSearch}
+          onClear={() => setChatSearch('')}
+          filter={chatFilter === 'all' ? null : { name: filterLabels[chatFilter], onClear: () => setChatFilter('all') }}
+        />
         {!resultsOpen && messagesNotSearched}
         {filteredChats.length > 0 ? (
           filteredChats.map((chat, i) => {

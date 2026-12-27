@@ -196,9 +196,7 @@ export const IrealForumImport: React.FC<{
             }
           />
         )}
-        <NoMatch read when={matches.length === 0}>
-          <p className={cn('bw-body-sm', soft)}>{t('No songs match.')}</p>
-        </NoMatch>
+        <NoMatch read when={matches.length === 0} query={filter} onClear={() => setFilter('')} sheet={dark} />
         {matches.length > 0 && (
           <ul className="grid grid-cols-1 gap-1 -mx-2" aria-label={list.name || t('Playlist')}>
             {matches.slice(0, LIST_MAX).map(({ s, i }) => {

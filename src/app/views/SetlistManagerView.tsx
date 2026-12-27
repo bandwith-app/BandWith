@@ -1162,26 +1162,27 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const setlistsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.setlists;
   const listNotRead = viewMode === 'songs' ? songsNotRead : setlistsNotRead;
   const repCta = all ? places.one.length > 0 || places.bands.some((b) => typeof places.lists[b.id] === 'object') : !loading && (viewMode === 'songs' ? !listNotRead || shownSongs.length > 0 : canEditSetlists && (!listNotRead || shownSetlists.length > 0));
+  const query = searchQuery.trim().toLowerCase();
+  const statusFilter = hubShell && songFilter !== 'all' ? songFilter : null;
   const filteredSongs = shownSongs.filter(song =>
-    (song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      song.artist?.toLowerCase().includes(searchQuery.toLowerCase())) &&
+    (song.title.toLowerCase().includes(query) ||
+      song.artist?.toLowerCase().includes(query)) &&
     // The status chips live in the tablet rail only; the phone lists every song.
-    (!hubShell || songFilter === 'all' || song.status === songFilter)
+    (!statusFilter || song.status === statusFilter)
   );
 
   // My songs: a search looks in both places, and each result says where it is.
-  const query = searchQuery.trim().toLowerCase();
   const elsewhere =
     places && query && viewMode === 'songs'
       ? places.others.filter((s) => s.title.toLowerCase().includes(query) || !!s.artist?.toLowerCase().includes(query))
       : [];
 
   const filteredSetlists = shownSetlists.filter(setlist =>
-    setlist.name.toLowerCase().includes(searchQuery.toLowerCase())
+    setlist.name.toLowerCase().includes(query)
   );
 
-  /** Nothing here with what was typed (found in the other place, that is shown instead). A list that didn't load says so. */
-  const noMatch = !!searchQuery && (viewMode === 'songs' ? filteredSongs.length === 0 && elsewhere.length === 0 : filteredSetlists.length === 0);
+  /** Nothing here with what was typed, or with the status chosen (found in the other place, that is shown instead). A list that didn't load says so. */
+  const noMatch = viewMode === 'songs' ? (!!query || (!!statusFilter && shownSongs.length > 0)) && filteredSongs.length === 0 && elsewhere.length === 0 : !!query && filteredSetlists.length === 0;
 
   const stats = useMemo(() => {
     const totalSongs = songs.length;
@@ -2461,7 +2462,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         {!hubShell && suggestionsRow}
 
         {all ? (
-          <AllBandsList places={places} view={viewMode} query={query} openId={viewMode === 'songs' ? shownSongId : editingSetlistId} onOpen={openIn} />
+          <AllBandsList places={places} view={viewMode} query={searchQuery} onClear={() => setSearchQuery('')} openId={viewMode === 'songs' ? shownSongId : editingSetlistId} onOpen={openIn} />
         ) : mine && places.failed ? (
           <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={places.retry} />
         ) : loading ? (
@@ -2496,7 +2497,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {/* What waits on this phone (317) still shows under it. */}
             {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={() => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData())} />}
             <NoMatch
-              read={!listNotRead && (viewMode !== 'songs' || !places || places.othersState === 'read')}
+              read={!listNotRead && (viewMode !== 'songs' || !query || !places || places.othersState === 'read')}
               when={noMatch}
               // The list here is said above; the other place, where the search looks too, here.
               unread={listNotRead ? null : places?.othersState === 'failed' ? (
@@ -2506,11 +2507,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   onRetry={places.retry}
                 />
               ) : <SkeletonRows look="plain" count={2} />}
-            >
-              <EmptyState title={t('No matches')}>{viewMode === 'songs' ? t('Try another title or artist.') : t('Try another name.')}</EmptyState>
-            </NoMatch>
+              query={searchQuery}
+              onClear={() => setSearchQuery('')}
+              filter={viewMode === 'songs' && statusFilter ? { name: statusFilter === 'ready' ? t('Ready') : statusFilter === 'learning' ? t('Learning') : t('Suggested'), onClear: () => setSongFilter('all') } : null}
+            />
             {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (
-              filteredSongs.length === 0 && elsewhere.length > 0 ? null : filteredSongs.length === 0 && mine && !searchQuery ? (
+              filteredSongs.length === 0 && elsewhere.length > 0 ? null : filteredSongs.length === 0 && mine && !query && !noMatch ? (
                 <EmptyState
                   title={t('Songs of your own')}
                   data-testid="my-songs-empty"
@@ -2519,7 +2521,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   {t('Only you see them, and they follow you in every band. When one is ready, suggest it.')}
                 </EmptyState>
               ) : filteredSongs.length === 0 ? (
-                searchQuery ? null : (
+                query || noMatch ? null : (
                   <EmptyState
                     title={t('No songs in library')}
                     // Straight into the library: admins only (members suggest songs).

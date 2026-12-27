@@ -3288,7 +3288,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     return [...convertedChats, ...bandRows]
       .filter((c) => {
         const mt = chatFilter === "all" || c.type === chatFilter;
-        const ms = !chatSearch.trim() || c.name.toLowerCase().includes(chatSearch.toLowerCase()) || c.lastMessage.toLowerCase().includes(chatSearch.toLowerCase()) || (c.subtitle?.toLowerCase().includes(chatSearch.toLowerCase()) ?? false);
+        const q = chatSearch.trim().toLowerCase();
+        const ms = !q || c.name.toLowerCase().includes(q) || c.lastMessage.toLowerCase().includes(q) || (c.subtitle?.toLowerCase().includes(q) ?? false);
         return mt && ms;
       })
       .sort((a, b) => {

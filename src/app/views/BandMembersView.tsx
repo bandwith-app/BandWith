@@ -831,9 +831,13 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             {/* Phone: the counts are the line under the title (U1.3). */}
             <SavedCopyLine savedAt={savedAt} />
 
-            <NoMatch read when={showMemberList && visibleMembers.length === 0}>
-              <EmptyState title={t('No matches')} />
-            </NoMatch>
+            <NoMatch
+              read
+              when={showMemberList && visibleMembers.length === 0}
+              query={hubShell ? memberFind : ''}
+              onClear={() => setMemberFind('')}
+              filter={activeTab === 'admins' ? { name: t('Admins'), onClear: () => setMemberTab('all') } : null}
+            />
             {showMemberList && visibleMembers.length > 0 && (
             <ul className="flex flex-col gap-4" aria-label={t('All members')}>
               {visibleMembers.map((member, i) => {

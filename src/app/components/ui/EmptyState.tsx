@@ -69,16 +69,47 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ title, children, actions
  * changes in a place it already knows. Any other empty place is plain text.
  * "No match" is only said of a list that was read: `read` is false while it loads or when it couldn't be read, and then
  * `unread` stands there instead (LoadFailed, SkeletonRows), if the page doesn't say it already.
- *   <NoMatch read={!!songs} when={!!query && shown.length === 0}><EmptyState title="No matches" /></NoMatch>
+ * One wording: what was searched, and Clear, which empties the search. With a filter chosen the way out of that is there
+ * too, by its own name, so "no match" under a filter is never a dead end.
+ *   <NoMatch read={!!songs} when={shown.length === 0} query={query} onClear={() => setQuery('')} />
+ *   <NoMatch … filter={kind === 'all' ? null : { name: t('Riders'), onClear: () => setKind('all') }} />
  */
-export const NoMatch: React.FC<{ read: boolean; when: boolean; unread?: React.ReactNode; children: React.ReactNode }> = ({ read, when, unread, children }) => (
-  <>
-    <div role="status" data-no-match="" className="empty:sr-only">
-      {when && read ? children : null}
-    </div>
-    {when && !read ? unread : null}
-  </>
-);
+export const NoMatch: React.FC<{
+  read: boolean;
+  when: boolean;
+  unread?: React.ReactNode;
+  /** What was typed. */
+  query: string;
+  onClear: () => void;
+  /** The filter chosen beside the search (null: everything shows), by the words on its button. */
+  filter?: { name: string; onClear: () => void } | null;
+  /** On a dark sheet. */
+  sheet?: boolean;
+}> = ({ read, when, unread, query, onClear, filter, sheet }) => {
+  const t = useT();
+  const place = React.useRef<HTMLDivElement>(null);
+  const typed = query.trim();
+  const said = typed || filter?.name;
+  // The button goes with the card: a keyboard or a screen reader stays here, above the list that comes back.
+  const then = (clear: () => void) => () => {
+    place.current?.focus({ preventScroll: true });
+    clear();
+  };
+  return (
+    <>
+      <div ref={place} role="status" tabIndex={-1} data-no-match="" className="empty:sr-only outline-none">
+        {when && read && said ? (
+          <EmptyState
+            sheet={sheet}
+            title={t('No match for “{query}”', { query: said })}
+            actions={[...(typed ? [{ label: t('Clear'), onClick: then(onClear) }] : []), ...(filter ? [{ label: t('Clear filter'), onClick: then(filter.onClear) }] : [])]}
+          />
+        ) : null}
+      </div>
+      {when && !read ? unread : null}
+    </>
+  );
+};
 
 /**
  * A list while it loads: rows in the shape of the real ones, the same height, so nothing jumps when they arrive.

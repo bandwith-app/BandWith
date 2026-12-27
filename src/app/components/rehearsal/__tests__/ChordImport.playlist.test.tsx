@@ -44,7 +44,7 @@ describe('iReal Pro: a playlist opens whole (305)', () => {
   it('shows every song, not the ones matching the title, and never "No songs match"', () => {
     render(<ChordImportSheet open onClose={() => {}} onPick={() => {}} title="Ferry Lights" />);
     pasteLink(LIST);
-    expect(screen.queryByText('No songs match.')).toBeNull();
+    expect(screen.queryByText(/^No match for/)).toBeNull();
     expect((screen.getByRole('textbox', { name: 'Find a song' }) as HTMLInputElement).value).toBe('');
     for (const name of ['Harbor Lights', 'Autumn in Queens', 'Harbor Lights (live)', 'Night Train to Yonkers']) expect(screen.getByText(name)).toBeTruthy();
   });

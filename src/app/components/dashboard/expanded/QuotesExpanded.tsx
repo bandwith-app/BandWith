@@ -1430,11 +1430,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             read={!!realQuotes || !(loading || loadFailed)}
             when={quotes.length > 0 && shownQuotes.length === 0}
             unread={loadFailed ? <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} /> : <SkeletonRows />}
-          >
-            <EmptyState data-testid="quotes-none-match" actions={[{ label: t('Show all quotes'), onClick: () => { setQuery(''); setListFilter('all'); } }]}>
-              {t('No quotes match your search.')}
-            </EmptyState>
-          </NoMatch>
+            query={query}
+            onClear={() => setQuery('')}
+            filter={listFilter === 'all' ? null : { name: listFilter === 'sent' ? t('Sent') : t('Accepted'), onClear: () => setListFilter('all') }}
+          />
           {quotes.length === 0 && loadFailed && !realQuotes ? (
             // Never "No quotes yet" for a list that didn't load (audit of #754, M1).
             <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />

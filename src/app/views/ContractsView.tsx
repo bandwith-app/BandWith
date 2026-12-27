@@ -401,7 +401,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     return moved && neverSent(c) && overOf(c)?.date === moved ? null : moved;
   };
 
-  const q = searchQuery.toLowerCase();
+  const q = searchQuery.trim().toLowerCase();
   // The documents that are done, unfolded by hand.
   const [doneShown, setDoneShown] = useState(false);
   const filteredContracts = contracts.filter((contract) => {
@@ -1833,9 +1833,13 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
         {/* Documents */}
         <SavedCopyLine savedAt={savedAt} />
-        <NoMatch read={!loading && !loadError} when={contracts.length > 0 && filteredContracts.length === 0}>
-          <EmptyState title={t('No matches')}>{t('No documents match your search or filter.')}</EmptyState>
-        </NoMatch>
+        <NoMatch
+          read={!loading && !loadError}
+          when={contracts.length > 0 && filteredContracts.length === 0}
+          query={searchQuery}
+          onClear={() => setSearchQuery('')}
+          filter={selectedTab === 'All' ? null : { name: tabLabel(selectedTab), onClear: () => setSelectedTab('All') }}
+        />
         {loading ? (
           <SkeletonRows label={t('Loading documents')} lead="date" withAction />
         ) : loadError ? (

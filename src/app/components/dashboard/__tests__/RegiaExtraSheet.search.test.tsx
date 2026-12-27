@@ -17,21 +17,21 @@ const answer = (a: Answer) => act(async () => h.answer(a));
 const place = () => document.querySelector<HTMLElement>('[data-no-match]')!;
 
 describe('the stage manager looks for a song not in the setlist', () => {
-  it('while the list loads: loading, never "no songs found"', () => {
+  it('while the list loads: loading, never "no match"', () => {
     open();
     expect(place()).toHaveAttribute('role', 'status');
     expect(place()).toBeEmptyDOMElement();
     expect(screen.getByText('Loading')).toBeInTheDocument();
-    expect(screen.queryByText('No songs found')).toBeNull();
+    expect(screen.queryByText(/No match/)).toBeNull();
   });
-  it('the list couldn’t be read: says that, never "no songs found"', async () => {
+  it('the list couldn’t be read: says that, never "no match"', async () => {
     open();
     await answer({ data: null, error: new Error('offline') });
     expect(place()).toBeEmptyDOMElement();
     expect(screen.getByText('Offline: the songs couldn’t be loaded.')).toBeInTheDocument();
     expect(screen.queryByText('Loading')).toBeNull();
   });
-  it('opened again after that: loading again, not "no songs found"', async () => {
+  it('opened again after that: loading again, not "no match"', async () => {
     const sheet = (isOpen: boolean) => <RegiaExtraSheet open={isOpen} bandId="b1" inSetlist={new Set()} notice={null} onPick={vi.fn()} onClose={vi.fn()} accent="#D4FB46" />;
     const view = render(sheet(true));
     await answer({ data: null, error: new Error('offline') });
@@ -45,9 +45,23 @@ describe('the stage manager looks for a song not in the setlist', () => {
     const said = place();
     await answer({ data: [{ id: 's9', title: 'Low Tide in Red Hook' }], error: null });
     expect(place()).toBe(said);
-    expect(said).toHaveTextContent('No songs found');
+    expect(said).toHaveTextContent('No match for “canal”');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'tide' } });
     expect(said).toBeEmptyDOMElement();
     expect(screen.getByRole('button', { name: /Low Tide in Red Hook/ })).toBeInTheDocument();
+  });
+  it('Clear empties the search and the songs come back', async () => {
+    open();
+    await answer({ data: [{ id: 's9', title: 'Low Tide in Red Hook' }], error: null });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(place()).toHaveFocus();
+    expect(screen.getByRole('button', { name: /Low Tide in Red Hook/ })).toBeInTheDocument();
+  });
+  it('nothing typed and every song in the setlist: no search to clear', async () => {
+    render(<RegiaExtraSheet open bandId="b1" inSetlist={new Set(['s9'])} notice={null} onPick={vi.fn()} onClose={vi.fn()} accent="#D4FB46" />);
+    await answer({ data: [{ id: 's9', title: 'Low Tide in Red Hook' }], error: null });
+    expect(screen.getByText('No songs found')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
   });
 });

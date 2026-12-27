@@ -16,7 +16,7 @@ import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { QuietLiveRow, useQuietReminder, useQuietSays } from './QuietLive';
 import { intoMixer } from '@/lib/quietLive';
-import { NoMatch } from './NoMatch'; // The shared one once it is here: from '@/app/components/ui/EmptyState'.
+import { NoMatch } from '@/app/components/ui/EmptyState';
 import { OPTIONS_ROW, OptionsSwitch, OptionsWords } from './StageV2';
 import { useNoStrayTaps } from './useNoStrayTaps';
 
@@ -985,7 +985,7 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
   if (!open) return null;
   // On <body>: above the stage manager's full screen (StageRegiaFull, z 126) as well as Stage mode.
   return createPortal(
-    <div className="fixed inset-0 z-[130] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={t('Play a song not in the setlist')} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+    <div className="fixed inset-0 z-[130] flex flex-col bg-black text-white [--bw-pill-ink:#fff]" role="dialog" aria-modal="true" aria-label={t('Play a song not in the setlist')} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4 gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="bw-h2 normal-case text-white">{t('Play a song not in the setlist')}</h2>
@@ -1014,9 +1014,12 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
           read={!!songs && !failed}
           when={list.length === 0}
           unread={<p role="status" className="bw-body-md text-white/70 py-3">{failed ? t('Offline: the songs couldn’t be loaded.') : t('Loading')}</p>}
-        >
-          <p className="bw-body-md text-white/70 py-3">{t('No songs found')}</p>
-        </NoMatch>
+          query={query}
+          onClear={() => setQuery('')}
+          sheet
+        />
+        {/* Nothing typed: every song is in the setlist already, or there is none. */}
+        {songs && !failed && !query.trim() && list.length === 0 && <p className="bw-body-md text-white/70 py-3">{t('No songs found')}</p>}
         {list.length > 0 && (
           <ul className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4">
             {list.map((s) => (

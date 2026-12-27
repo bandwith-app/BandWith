@@ -45,7 +45,7 @@ describe('All: title, artist, then where it is with its key', () => {
   const of = (id: string, band_id: string, key: string | null = 'E', status = 'ready') => ({ id, band_id, title: 'Porch Song', artist: 'Theo Castellan', key, status }) as Song;
   const third = (row: { mine: Song | null; bands: Song[] }) => {
     const places = { bands: [{ id: 'vs' }, { id: 'no' }], lists: { vs: { songs: [], setlists: [] }, no: { songs: [], setlists: [] } }, one: [row], mineId: 'me', openBand: null, nameOf: (id: string) => ({ vs: 'Velvet Static', no: 'Night Owls' })[id] ?? '', refresh: vi.fn() };
-    render(<AllBandsList places={places as unknown as RepertoirePlace} view="songs" query="" openId={null} onOpen={vi.fn()} />);
+    render(<AllBandsList places={places as unknown as RepertoirePlace} view="songs" query="" onClear={vi.fn()} openId={null} onOpen={vi.fn()} />);
     const [title, artist, where, ...more] = lines(screen.getByTestId('rep-other-row'));
     expect([title, artist, more]).toEqual(['Porch Song', 'Theo Castellan', []]);
     const items = [...document.querySelectorAll('[data-song-place]')].map((e) => e.textContent);
