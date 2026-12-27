@@ -148,7 +148,7 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
         tone="light"
         zIndex={170}
         portal
-        footer={<BottomAction words={t('Send')} about={t('To {name}', { name })} spoken={t('Send to {name}', { name })} onClick={() => void run('reject')} loading={busy === 'reject'} />}
+        footer={<BottomAction tells words={t('Send')} about={t('To {name}', { name })} spoken={t('Send to {name}', { name })} onClick={() => void run('reject')} loading={busy === 'reject'} />}
       >
         <label className="flex flex-col gap-1 px-4 py-3 rounded-[20px] bg-field border border-border focus-within:border-foreground">
           <span className="bw-label-sm text-muted-foreground">{t('Reason (optional, {name} will see it)', { name })}</span>

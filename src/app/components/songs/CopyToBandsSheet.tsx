@@ -93,7 +93,7 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
       zIndex={160}
       portal
       footer={
-        <BottomAction words={t('Copy')} about={n === 0 ? t('Choose the bands') : n === 1 ? t('To 1 band') : t('To {count} bands', { count: n })} spoken={n === 0 ? undefined : n === 1 ? t('Copy to 1 band') : t('Copy to {count} bands', { count: n })} icon={<Copy className="w-4 h-4" />} onClick={() => void run([...checked])} disabled={n === 0 || has == null} loading={busy} />
+        <BottomAction tells words={t('Copy')} about={n === 0 ? t('Choose the bands') : n === 1 ? t('To 1 band') : t('To {count} bands', { count: n })} spoken={n === 0 ? undefined : n === 1 ? t('Copy to 1 band') : t('Copy to {count} bands', { count: n })} icon={<Copy className="w-4 h-4" />} onClick={() => void run([...checked])} disabled={n === 0 || has == null} loading={busy} />
       }
     >
       <div className="flex flex-col gap-4">

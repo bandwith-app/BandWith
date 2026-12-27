@@ -107,8 +107,8 @@ export const GigDayCard: React.FC<{
           </PillButton>
         )}
         {steps.length > 1 && (
-          // All on one line; with the phone's text enlarged as many as fit whole: an hour is never cut.
-          <ol className="grid gap-x-2 max-[359px]:gap-x-1 gap-y-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(max(calc(3.75rem * var(--bw-text-scale, 1)), calc((100% - ${(steps.length - 1) * 8}px) / ${steps.length} - 1px)), 1fr))` }}>
+          // The same width each, except a word that needs more ("SOUNDCHECK" on a 360 phone); what doesn't fit whole goes on the next line.
+          <ol className="flex flex-wrap gap-x-2 max-[359px]:gap-x-1 gap-y-3">
             {steps.map((s) => {
               const past = s.at <= now;
               return (
@@ -116,10 +116,9 @@ export const GigDayCard: React.FC<{
                   key={s.key}
                   {...(s.key === 'loadIn' || s.key === 'soundcheck' ? spot('details', null, 'load-in / soundcheck') : s.key === 'show' ? spot('details', null, 'time') : {})}
                   aria-current={s.key === nextKey ? 'step' : undefined}
-                  className={cn('relative flex flex-col gap-1 pt-2 border-t-2 min-w-0', s.key === nextKey ? 'border-foreground' : 'border-border', past && 'text-muted-foreground')}
+                  className={cn('relative flex-[1_1_0%] min-w-min flex flex-col gap-1 pt-2 border-t-2', s.key === nextKey ? 'border-foreground' : 'border-border', past && 'text-muted-foreground')}
                 >
-                  {/* Four hours on a 320 phone leave 61 px each: "SOUNDCHECK" is 62 at the usual spacing, and broke as "SOUNDCHEC / K". */}
-                  <span className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere] max-[359px]:!tracking-[-0.02em]">{label[s.key]}</span>
+                  <span className="bw-label-xs text-muted-foreground max-[359px]:!tracking-[-0.02em]">{label[s.key]}</span>
                   <span className="bw-label-md whitespace-nowrap">{formatTime(s.time)}</span>
                   {/* On the line, where it takes no room from the time. */}
                   {past && <Check className={cn('absolute -top-[7px] right-0 w-3 h-3', !bare && 'bg-card')} aria-label={t('Done')} />}

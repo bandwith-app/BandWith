@@ -52,3 +52,19 @@ it('with the phone’s text enlarged the line scrolls with the page, the button 
     document.body.classList.remove('bw-large-text');
   }
 });
+
+it('a tap that reaches somebody keeps who it reaches beside the button, whatever the text size', () => {
+  document.body.classList.add('bw-large-text');
+  try {
+    render(
+      <AboveButtonHome>
+        <main><AboveButtonSlot /></main>
+        <footer><BottomAction tells words="Send" about="By email to Rachel" /></footer>
+      </AboveButtonHome>,
+    );
+    expect(screen.getByRole('main').textContent).toBe('');
+    expect(screen.getByRole('contentinfo').textContent).toBe('By email to RachelSend');
+  } finally {
+    document.body.classList.remove('bw-large-text');
+  }
+});

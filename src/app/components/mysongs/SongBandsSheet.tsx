@@ -184,7 +184,7 @@ export const SongBandsSheet: React.FC<{
   ) : state === 'waiting' ? (
     <PillButton variant="outline" onClick={() => void withdraw()} loading={busy}>{t('Withdraw suggestion')}</PillButton>
   ) : state === 'left' ? null : (
-    <BottomAction words={sendLabel(at)} about={at.name} spoken={at.admin ? (link?.song ? t('Update {band}’s song', { band: at.name }) : t('Add to {band}', { band: at.name })) : t('Suggest to {band}', { band: at.name })} onClick={() => void send()} loading={busy} disabled={!canSend} />
+    <BottomAction tells words={sendLabel(at)} about={at.name} spoken={at.admin ? (link?.song ? t('Update {band}’s song', { band: at.name }) : t('Add to {band}', { band: at.name })) : t('Suggest to {band}', { band: at.name })} onClick={() => void send()} loading={busy} disabled={!canSend} />
   );
   const title = at
     ? at.name

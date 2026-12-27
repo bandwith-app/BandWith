@@ -1170,7 +1170,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           // Always there: pale until it knows who, and saying what is missing. One lime, however many people the search finds.
           <div data-keep-keyboard="" className="flex flex-col gap-2">
             {inviteMissing && <p className="bw-body-sm text-muted-foreground text-center">{inviteMissing}</p>}
-            <BottomAction words={t('Invite', { context: 'verb' })} about={inviteName || null} spoken={inviteName ? t('Invite {name}', { name: inviteName }) : undefined}
+            <BottomAction tells words={t('Invite', { context: 'verb' })} about={inviteName || null} spoken={inviteName ? t('Invite {name}', { name: inviteName }) : undefined}
               className={PILL_WRAPS}
               icon={<Send className="w-4 h-4 shrink-0" />}
               loading={inviting}

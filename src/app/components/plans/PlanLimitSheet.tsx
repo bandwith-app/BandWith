@@ -142,7 +142,7 @@ export const PlanLimitSheet: React.FC<{
           ) : (
             <>
               {!isAdmin && admin && onMessageAdmin && (
-                <BottomAction words={t('Message', { context: 'verb' })} about={admin.name} spoken={t('Message {name}', { name: admin.name })}
+                <BottomAction tells words={t('Message', { context: 'verb' })} about={admin.name} spoken={t('Message {name}', { name: admin.name })}
                   onClick={() => {
                     close();
                     onMessageAdmin(admin.userId);

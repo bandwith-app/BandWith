@@ -198,6 +198,7 @@ export const PayoutSheet: React.FC<{
       title={editing ? t('Payout details') : title ?? markLabel}
       footer={
         <BottomAction
+          tells
           words={editing ? t('Save') : tells ? t('Confirm') : markLabel}
           about={!editing && tells ? t('Each musician gets a notification') : null}
           spoken={editing ? undefined : tells ? t('Confirm and tell them') : undefined}

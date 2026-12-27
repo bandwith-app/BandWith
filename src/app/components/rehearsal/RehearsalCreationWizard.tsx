@@ -1804,7 +1804,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         </AboveButton>
       )}
       {accountErrorLine}
-      <BottomAction words={t('Create rehearsal')} about={!invitesSubs ? null : data.subIds?.length === 1 ? t('1 sub gets an invite') : t('{count} subs get an invite', { count: data.subIds?.length ?? 0 })} spoken={invitesSubs ? t('Create and invite') : undefined} onClick={handleSubmit} disabled={!data.date} loading={isSubmitting} icon={<Check className="w-5 h-5" />} />
+      <BottomAction tells words={t('Create rehearsal')} about={!invitesSubs ? null : data.subIds?.length === 1 ? t('1 sub gets an invite') : t('{count} subs get an invite', { count: data.subIds?.length ?? 0 })} spoken={invitesSubs ? t('Create and invite') : undefined} onClick={handleSubmit} disabled={!data.date} loading={isSubmitting} icon={<Check className="w-5 h-5" />} />
     </>
   );
 

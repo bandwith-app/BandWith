@@ -931,9 +931,9 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         {t('Mark as paid')}
       </PillButton>
     ) : asking && plan.canEmail ? (
-      <BottomAction words={plan.mode === 'remind' ? t('Remind') : t('Send')} about={t('By email to {name}', { name: quote.clientEmail || '' })} spoken={primaryLabel} variant="primary" loading={busy === 'email'} disabled={!canSend} icon={<Mail className="w-4 h-4" />} onClick={() => void sendEmail()} />
+      <BottomAction tells words={plan.mode === 'remind' ? t('Remind') : t('Send')} about={t('By email to {name}', { name: quote.clientEmail || '' })} spoken={primaryLabel} variant="primary" loading={busy === 'email'} disabled={!canSend} icon={<Mail className="w-4 h-4" />} onClick={() => void sendEmail()} />
     ) : asking ? (
-      <BottomAction words={t('Share')} about={t('On WhatsApp')} spoken={t('Share on WhatsApp')} variant="primary" loading={busy === 'whatsapp'} disabled={!canSend} icon={<MessageCircle className="w-4 h-4" />} onClick={() => sendVia('whatsapp')} />
+      <BottomAction tells words={t('Share')} about={t('On WhatsApp')} spoken={t('Share on WhatsApp')} variant="primary" loading={busy === 'whatsapp'} disabled={!canSend} icon={<MessageCircle className="w-4 h-4" />} onClick={() => sendVia('whatsapp')} />
     ) : undefined;
 
   return (

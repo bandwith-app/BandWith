@@ -1379,7 +1379,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
           {/* Point 10: the update has one clear step, to the client by name. */}
           {updateButton && (
-            <BottomAction words={t('Send')} about={t('The update, by email to {name}', { name: firstName || current().clientEmail || '' })} spoken={t('Email the update to {name}', { name: firstName || current().clientEmail || '' })}
+            <BottomAction tells words={t('Send')} about={t('The update, by email to {name}', { name: firstName || current().clientEmail || '' })} spoken={t('Email the update to {name}', { name: firstName || current().clientEmail || '' })}
               variant={lime === 'update' ? 'primary' : 'outline'}
               icon={emailing ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <Mail className="w-[18px] h-[18px]" />}
               onClick={() => void emailLink()}

@@ -371,7 +371,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
           ) : (
             <>
               {checking ? null : band ? (
-                <BottomAction words={t('Add')} about={long ? t('To this band') : t('To {name}', { name: band.name })} spoken={long ? t('Add to this band') : t('Add to {band}', { band: band.name })} loading={busy} disabled={!online} onClick={() => void add()} />
+                <BottomAction tells words={t('Add')} about={long ? t('To this band') : t('To {name}', { name: band.name })} spoken={long ? t('Add to this band') : t('Add to {band}', { band: band.name })} loading={busy} disabled={!online} onClick={() => void add()} />
               ) : (
                 <PillButton
                   onClick={() => {

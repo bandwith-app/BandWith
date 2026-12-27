@@ -112,14 +112,14 @@ export const JoinerWelcomeBand: React.FC<JoinerWelcomeBandProps> = ({
               {t('Check again')}
             </PillButton>
           ) : request === null && onAskToJoin ? (
-            <BottomAction words={t('Ask to join')} about={t('As {email}', { email: mismatch.current })} spoken={t('Ask to join as {email}', { email: mismatch.current })} onClick={onAskToJoin} loading={asking} aria-busy={asking} />
+            <BottomAction tells words={t('Ask to join')} about={t('As {email}', { email: mismatch.current })} spoken={t('Ask to join as {email}', { email: mismatch.current })} onClick={onAskToJoin} loading={asking} aria-busy={asking} />
           ) : null}
           {request === 'pending' || (request === null && onAskToJoin) ? (
             <PillButton variant="outline" onClick={onSwitchAccount}>
               <span className="block max-w-[260px] truncate">{t('Sign out and use {email}', { email: mismatch.invited })}</span>
             </PillButton>
           ) : (
-            <BottomAction words={t('Switch account')} about={t('To {name}', { name: mismatch.invited })} spoken={t('Sign out and use {email}', { email: mismatch.invited })} onClick={onSwitchAccount} />
+            <BottomAction tells words={t('Switch account')} about={t('To {name}', { name: mismatch.invited })} spoken={t('Sign out and use {email}', { email: mismatch.invited })} onClick={onSwitchAccount} />
           )}
           {request !== 'pending' && !(request === null && onAskToJoin) && (
             <PillButton variant="outline" onClick={() => void askAdmin()}>

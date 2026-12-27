@@ -294,6 +294,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
 
   const sendButton = (
     <BottomAction
+      tells
       words={t('Send')}
       about={count > 1 ? t('{count} changes', { count }) : t('To the band’s admins')}
       spoken={count > 1 ? t('Send {count} changes', { count }) : t('Send suggestion')}

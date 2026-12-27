@@ -136,7 +136,7 @@ export const VersionsSheet: React.FC<{
   const footer = !mine ? (
     shown.status === 'suggested' ? undefined : <PillButton onClick={() => void make()} loading={busy}>{t('Make mine')}</PillButton>
   ) : asks.length ? (
-    <BottomAction words={asks.some((a) => a.admin) ? t('Update') : t('Suggest')} about={asks.map((a) => a.name).join(', ')} spoken={one ? (one.admin ? t('Update {band}', { band: one.name }) : t('Suggest to {band}', { band: one.name })) : asks.some((a) => a.admin) ? t('Update the bands') : t('Suggest to the bands')} onClick={() => onUpdate(asks)} />
+    <BottomAction tells words={asks.some((a) => a.admin) ? t('Update') : t('Suggest')} about={asks.map((a) => a.name).join(', ')} spoken={one ? (one.admin ? t('Update {band}', { band: one.name }) : t('Suggest to {band}', { band: one.name })) : asks.some((a) => a.admin) ? t('Update the bands') : t('Suggest to the bands')} onClick={() => onUpdate(asks)} />
   ) : undefined;
   return (
     <BwSheet open={open} onClose={() => !busy && onClose()} overline={shown.title} title={t('Versions')} tone="light" zIndex={160} portal footer={footer}>
@@ -275,7 +275,7 @@ export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: VersionAsk[];
       portal
       footer={
         <div className="flex flex-col gap-2">
-          {about && <ActionAbout>{about}</ActionAbout>}
+          {about && <ActionAbout stay>{about}</ActionAbout>}
           <div className="flex flex-wrap items-center gap-2 [&>*]:flex-[1_1_13rem]">
             <PillButton spoken={spoken} onClick={() => void send()} loading={busy} disabled={!picked.length} className="!flex-[2_1_13rem]">{verb}</PillButton>
             <PillButton variant="ghost" size="md" onClick={onlyMine} disabled={busy}>{t('Only my version')}</PillButton>
