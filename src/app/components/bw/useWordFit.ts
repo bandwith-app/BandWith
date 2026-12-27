@@ -11,6 +11,10 @@ export const WORD_FIT_STEPS = {
   h1: [26, 22],
   /** Hub shell title (36 px `bw-display`). */
   hub: [30, 26, 22],
+  /** A sheet's or a form's title (32 px `bw-h1`). */
+  sheet: [28, 25, 22, 19, 17],
+  /** A page's title beside its Back (24 px `bw-h2`). */
+  bar: [21, 18, 16],
 } as const;
 
 /**

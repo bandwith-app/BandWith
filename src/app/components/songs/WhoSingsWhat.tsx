@@ -157,6 +157,8 @@ export interface VoiceAssignmentScopeProps {
    */
   songParts?: unknown;
   setlistParts?: unknown;
+  /** The song page, opened from a gig: singers of that night are said to be. */
+  gig?: boolean;
   /** Live: a song with no voice marks and no singers shows nothing about voices. */
   live?: boolean;
   children: React.ReactNode;
@@ -166,7 +168,7 @@ export interface VoiceAssignmentScopeProps {
  * Gives the lyrics inside it the song's "who sings what" (my part, names in
  * the legend) and, for admins, the sheet to change it.
  */
-export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ songId, setlistSongId, songTitle, lyrics, savedLyrics, songParts, setlistParts, live, children }) => {
+export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ songId, setlistSongId, songTitle, lyrics, savedLyrics, songParts, setlistParts, gig, live, children }) => {
   const band = useSongBand();
   const used = React.useMemo(() => songVoiceParts(normalizeLyrics(lyrics)), [lyrics]);
   // Off with the kill switch (docs/flags.md): nothing fetched, no sheet.
@@ -180,8 +182,8 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
   // On a private song nobody else sings: nothing to hand out.
   const isAdmin = !!band?.isAdmin && !band.mine;
   const value = React.useMemo(
-    () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled && songId ? () => setOpen({ songId, setlistSongId, songTitle, lyrics, savedLyrics, parts: used }) : undefined, live }),
-    [stored.song, stored.setlist, isAdmin, enabled, live, songId, setlistSongId, songTitle, lyrics, savedLyrics, used],
+    () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled && songId ? () => setOpen({ songId, setlistSongId, songTitle, lyrics, savedLyrics, parts: used }) : undefined, live, forGig: gig && !!stored.setlist }),
+    [stored.song, stored.setlist, isAdmin, enabled, live, gig, songId, setlistSongId, songTitle, lyrics, savedLyrics, used],
   );
   return (
     <VoiceAssignmentProvider value={enabled ? value : null}>

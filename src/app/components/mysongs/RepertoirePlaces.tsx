@@ -5,7 +5,8 @@ import { isRealBand } from '@/lib/bandFeatures';
 import { useMySongsOn } from '@/lib/mySongs/flag';
 import { listOf, usePlaceLists, type Lists } from '@/lib/mySongs/lists';
 import { hasAll, oneList, type OneSong } from '@/lib/mySongs/oneList';
-import type { Setlist, Song } from '@/lib/services/songs';
+import type { KeptSetlist } from '@/lib/offline/repertoire';
+import type { Song } from '@/lib/services/songs';
 import { keepLinks, keepMySpace, keptLinks, keptMySpace } from '@/lib/mySongs/kept';
 import { getMySpace, getSongLinks, mySpace, MY_SONGS_CHANGED, type SongLink } from '@/lib/services/mySongs';
 import type { BandWithMembers } from '@/lib/services/bands';
@@ -51,7 +52,7 @@ export const useRepertoirePlace = () => React.useContext(Ctx);
 const NONE: Song[] = [];
 const songsOf = (lists: Lists, ids: string[]): Song[] => ids.flatMap((id) => listOf(lists, id)?.songs ?? NONE);
 /** Every band's setlists and mine, A–Z: never two as one. */
-export const allSetlists = (lists: Lists, bands: BandWithMembers[], mineId: string | null): Setlist[] =>
+export const allSetlists = (lists: Lists, bands: BandWithMembers[], mineId: string | null): KeptSetlist[] =>
   [...bands.map((b) => b.id), ...(mineId ? [mineId] : [])].flatMap((id) => listOf(lists, id)?.setlists ?? []).sort((a, b) => a.name.localeCompare(b.name));
 
 /**

@@ -5,6 +5,7 @@ import { AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButto
 import { MonthCarousel, type MonthCarouselHandle } from './MonthCarousel';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Calendar, ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, X, AlertTriangle } from '@/app/components/icons';
+import { SheetTitle } from '@/app/components/bw/SheetTitle';
 import { cn } from './utils';
 import { IconButton } from '@/app/components/bw/Screen';
 import { RailSheet } from '@/lib/railActions';
@@ -148,7 +149,7 @@ export const formatDisplayDate = (dateStr: string, short = false): string => {
   const todayStr = getTodayStr();
   const tomorrowStr = getTomorrowStr();
 
-  const formatted = d.toLocaleDateString(intlLocale(), {
+  const formatted = dateName(d, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -231,7 +232,9 @@ export const PickerSheet: React.FC<PickerSheetProps> = ({
           <div className="flex items-center gap-3">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
               {overline && <p data-picker-overline="" className="bw-label-sm text-muted-foreground truncate">{overline}</p>}
-              <DialogPrimitive.Title className="bw-h1 text-foreground [overflow-wrap:anywhere]">{title}</DialogPrimitive.Title>
+              <DialogPrimitive.Title asChild>
+                <SheetTitle>{title}</SheetTitle>
+              </DialogPrimitive.Title>
             </div>
             {/* iPhone Duo: an existing rail Back closes the picker first
                 (Figma "Closed · Picker / Date"). */}

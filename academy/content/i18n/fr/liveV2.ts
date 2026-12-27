@@ -54,7 +54,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Sur Android, touche **Autoriser** à côté de **Couper les appels et les notifications pendant le Live**, une seule fois, et active l’accès pour BandWith. Ensuite, Ne pas déranger s’active avec le Live et se désactive après : les appels et les autres apps restent muets. Sur un téléphone plus ancien, un appel peut quand même s’afficher à l’écran et, si ton propre mode Ne pas déranger est déjà activé, c’est lui qui décide qui peut sonner. Les alarmes sonnent quand même.",
           "Sur iPhone et iPad, une app ne peut pas activer Ne pas déranger. Touche **Comment faire** à côté de **Couper les appels pendant le Live** : avec ces étapes, il s’active tout seul dès que BandWith est ouvert. Sur un iPad, désactive aussi les appels qui viennent de ton iPhone.",
           "Sur un ordinateur, active toi-même Ne pas déranger : une page web ne peut pas couper les autres programmes.",
-          "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Réglages** › **Notifications**.",
+          "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Groupe** › **Notifications**.",
         ],
       },
       {
@@ -287,7 +287,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Touche **Suivant** ou **Précédent** en bas.",
           "Balaie le morceau sur le côté : vers la gauche pour le morceau suivant, vers la droite pour le précédent.",
-          "Appuie sur une pédale tourne-page ou sur une touche : → et Page suivante vont au morceau suivant, ← et Page précédente au précédent, dans toutes les vues.",
+          "Appuie sur une pédale tourne-page ou sur une touche : → et Page suivante vont au morceau suivant, ← et Page précédente au précédent, dans toutes les vues. Sur une partition dont les pages restent fixes, elles tournent d’abord ses pages.",
           "Touche le bandeau et choisis un morceau dans la setlist.",
         ],
       },
@@ -304,7 +304,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Un balayage ne compte que s’il est nettement horizontal et ne part pas du bord de l’écran : faire défiler les paroles ne change donc pas de morceau. Dans une grille d’accords qui défile sur le côté, le balayage ne change de morceau qu’une fois la grille arrivée au bout.",
+        text: "Un balayage ne compte que s’il est nettement horizontal et ne part pas du bord de l’écran : faire défiler les paroles ne change donc pas de morceau. Sur une grille plus large que l’écran, ou sur des pages agrandies, le doigt sur le côté les déplace et le morceau reste.",
       },
     ],
   },

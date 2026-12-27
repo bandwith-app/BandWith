@@ -27,8 +27,8 @@ describe('people demo', () => {
     s = answer(s, 'available', '  I can bring my own amp ');
     expect(addressShown(s)).toBe(true);
     expect(s.note).toBe('I can bring my own amp');
-    expect(LEO_STATUS[s.req!]).toBe('Available');
-    expect(IVO_STATUS[s.req!]).toBe('You said yes');
+    expect(LEO_STATUS[s.req!]).toBe('Accepted');
+    expect(IVO_STATUS[s.req!]).toBe('You’re booked');
     expect(inAppLabel(s)).toBe('Recap in the app');
     expect(stepOf(close(s))).toBe(4);
   });

@@ -4,6 +4,8 @@
  * single genre keep working. Used to tag songs and to filter the library
  * while building a setlist.
  */
+import { durationLabel } from '@/lib/gigDuration';
+import { t } from '@/lib/i18n';
 
 /** "pop,  funk ,Pop" → ["Pop", "Funk"] (trimmed, title-cased, no repeats). */
 export const parseGenres = (value: string | null | undefined): string[] => {
@@ -53,10 +55,4 @@ export const songHasGenre = (song: { genre?: string | null }, genre: string | nu
   !genre || parseGenres(song.genre).some((g) => g.toLowerCase() === genre.toLowerCase());
 
 /** Seconds → "1 h 35 min" / "45 min" / "0 min" (setlist and repertoire totals). */
-export const formatHoursMinutes = (seconds: number | null | undefined): string => {
-  const total = Math.max(0, Math.round((seconds || 0) / 60));
-  const h = Math.floor(total / 60);
-  const m = total % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h} h` : `${h} h ${m} min`;
-};
+export const formatHoursMinutes = (seconds: number | null | undefined): string => durationLabel(Math.max(0, Math.round((seconds || 0) / 60)), t);

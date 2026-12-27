@@ -26,8 +26,8 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['a key for one setlist', 'songs', [/another key in this setlist only/]],
   ['Play setlist, song after song', 'songs', [/Play setlist/, /next one starts by itself/]],
   ['My pencil, on the words, the chart and the pages', 'songs', [/My pencil/, /draw with a finger/, /score’s pages/]],
-  ['the pages of a score, in order, following the song', 'songs', [/up to 40 pages/, /pages follow the song/]],
-  ['the pages and the big chords in Live', 'stage', [/pages of a PDF or your photos move with the song/, /Big chords/]],
+  ['the pages of a score, in order, following the song’s words or chart', 'songs', [/up to 40 pages/, /song’s words or chart are in BandWith too.*the pages follow/]],
+  ['the pages and the big chords in Live', 'stage', [/A PDF or your photos.*move with the song’s words or chart/, /Big chords/]],
   ['whose turn a quote is, and a change after the yes', 'quotes-contracts', [/quotes that wait for you/, /what differs from what the client accepted/]],
   ['the calendar opens on the week, the gig on its next step', 'calendar-gigs', [/opens on this week/, /One next step/]],
   ['what a sub gets after a yes', 'privacy', [/that gig’s setlist/]],
@@ -52,14 +52,14 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['the beat light over Bluetooth (#274)', 'stage', [/same beat light over Bluetooth/]],
   ['live without signal: say yes once (#267, #269)', 'stage', [/Say yes once/, /next 7 days/]],
   ['who is ready offline, Remind (#269)', 'stage', [/Offline: 4 of 5 members ready/, /Remind/]],
-  ['changes wait for signal (#270, #271)', 'devices', [/changes waiting for signal/, /Settings › Offline & live/, /next 7 days/, /Wi-Fi only/]],
+  ['changes wait for signal (#270, #271)', 'devices', [/changes waiting for signal/, /Band › App settings › Offline & live/, /next 7 days/, /Wi-Fi only/]],
   ['count-in (#290), over Bluetooth too (#311)', 'stage', [/tap Play/, /count-in/, /Vibrate on every beat/, /Sound in headphones/]],
   ['the song plays on every phone (new Live)', 'stage', [/chord to play now lights up on its beat/, /line being sung is tinted/, /Up next/]],
   ['the new Live screen: strip, look and come back, Options', 'stage', [/Live opens on the song/, /Tap the strip for the whole setlist/, /Back now/, /after 8 seconds/, /In Options, for rehearsals/, /Prev, Play or Following, Next/]],
   ['voice parts (#264, #266)', 'songs', [/Lead, 2nd voice, Backing, All or Spoken/, /with My part/, /who sings what/, /each singer gets a color/]],
   ['voice parts on stage (#264)', 'stage', [/My part dims the rest/, /Everyone shows it all/, /2nd voice, Backing, All and Spoken/]],
   ['song tempo fields for the stage (#272)', 'songs', [/time signature/, /count-in of 1 or 2 bars/]],
-  ['date on hold (#294)', 'quotes-contracts', [/Possible gig – keep the date free/, /I’m free/, /I can’t/, /No client, no fee/]],
+  ['date on hold (#294)', 'quotes-contracts', [/Possible gig, with I’m free and I can’t/, /I’m free/, /I can’t/, /No client, no fee/]],
   ['one date of a repeating rehearsal (#297)', 'rehearsals-polls', [/Delete this date/, /Delete the whole series/]],
   ['error reports, on by default (#277)', 'privacy', [/Send crash reports/, /on by default/i, /no name, email or account id/i, /14 days/, /Firebase Crashlytics only with that yes/]],
   // Since 1.2.0 the copies hold what was opened, contracts too: what stays true is where they are and when they go (#803, #805).
@@ -128,7 +128,7 @@ describe('the site covers the app', () => {
     const answer = /Who sees my data\?<\/summary><p>([\s\S]*?)<\/p>/.exec(get)?.[1] ?? '';
     expect(answer).toMatch(/error report/);
     expect(answer).toMatch(/no name, email or account id/);
-    expect(answer).toMatch(/switch that off in Settings/);
+    expect(answer).toMatch(/switch that off in the app\./);
   });
 
   for (const [what, re] of GONE) {
@@ -146,7 +146,7 @@ describe('the site covers the app', () => {
     expect(a('stage')).toMatch(/Stop ends it on every phone/);
     expect(a('stage')).toMatch(/Moving highlight/);
     expect(a('songs')).toMatch(/with My part/);
-    expect(a('quotes-contracts')).toMatch(/Possible gig – keep the date free/);
+    expect(a('quotes-contracts')).toMatch(/Possible gig row under Your turn/);
     expect(a('privacy')).toMatch(/Send crash reports/);
     expect(a('rehearsals-polls')).toMatch(/delete one date or the whole series/);
   });

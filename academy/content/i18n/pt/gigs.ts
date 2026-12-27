@@ -332,7 +332,7 @@ const gigs: AreaText = {
             "Para um show nos próximos sete dias com cidade definida, o show novo mostra **Previsão: {temp}° {sky}** com o horário do pôr do sol. O cabeçalho do show também mostra o tempo até o dia passar.",
             "**Ambiente**: **Interno** ou **Externo**. Ao editar um show, o ambiente salvo (inclusive **MISTO**, vindo dos orçamentos) é mantido, a menos que você o mude.",
             "**Convidados estimados**: digite um número ou toque em 50, 100, 150, 200 ou 300. Cada músico vê isso no show, em **NOTAS**.",
-            "**Duração da apresentação**, em minutos: começa como o tempo entre o início e o fim (das 20h às 23h30 são 210, 3 h 30) e segue os horários até você mudá-la. Se for mais longa, uma linha abaixo avisa.",
+            "**Duração da apresentação**, em minutos: começa como o tempo entre o início e o fim (das 20h às 23h30 são 210, 3 h 30 min) e segue os horários até você mudá-la. Se for mais longa, uma linha abaixo avisa.",
           ],
         },
         {
@@ -1495,7 +1495,7 @@ const gigs: AreaText = {
             "**Cancelar pedido** retira um pedido (para um substituto que disse sim ou que confirma depois, o BandWith pergunta antes). Se você mudar a data, os horários ou o local, o BandWith escreve por e-mail aos substitutos sem conta e avisa você. Para quem o e-mail não alcança, prepara uma mensagem para você enviar (**Avisar …**). Ao salvar, você vê quantas pessoas foram avisadas no app. Antes de excluir um show com substitutos confirmados sem conta nem e-mail, o BandWith pede que você os avise.",
           ],
         },
-        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda, quando estão confirmados. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros da banda, em Substitutos.** Veja [[deputies]]." },
+        { type: "p", text: "**Achar substituto** só aparece nos próximos shows da banda, quando estão confirmados. Sem substitutos ainda, o painel diz **Nenhum substituto ainda. Adicione em Membros, em Substitutos.** Veja [[deputies]]." },
       ],
     },
     {
@@ -1726,11 +1726,11 @@ const gigs: AreaText = {
           type: "list",
           title: "Offline",
           items: [
-            "Criar ou editar um show ou ensaio offline salva no aparelho com **Salvo offline · Sincroniza quando conectar**. O card mostra **Sync** até chegar ao servidor, junto com setlist, tarefas, formação e rider.",
+            "Criar ou editar um show ou ensaio offline salva no aparelho com **Salvo offline · Sincroniza quando conectar**. O card mostra **Sinc.** até chegar ao servidor, junto com setlist, tarefas, formação e rider.",
             "Os rascunhos de shows ficam no aparelho e funcionam offline.",
             "Num local sem sinal o Live tem as músicas: nos apps de celular e tablet, até de um show que você nunca abriu. Formação, rider, mapa de palco e tarefas já abertos podem ser lidos de novo.",
             "Mudanças de setlist feitas na página do show, mudanças no mapa de palco, uma despesa nova, **Cancelar show** e excluir um show também esperam no aparelho e são enviados uma só vez quando o sinal volta.",
-            "Se nesse meio-tempo alguém mudou o cachê, a setlist, o palco ou o mesmo campo do show, ou mexeu num show que você excluiu ou cancelou offline, sua mudança não é salva por cima. Você a encontra em **Ajustes e conta** › **Offline e ao vivo** e decide ali.",
+            "Se nesse meio-tempo alguém mudou o cachê, a setlist, o palco ou o mesmo campo do show, ou mexeu num show que você excluiu ou cancelou offline, sua mudança não é salva por cima. Você a encontra em **Banda** › **Configurações** › **Offline e ao vivo** e decide ali.",
           ],
         },
       ],

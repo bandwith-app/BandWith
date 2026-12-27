@@ -10,6 +10,7 @@
 import { supabase } from '@/lib/supabase';
 import { isAnsweredLate, isNoAnswer, isOfflineError, isServerUnreachable } from '@/lib/offline/networkErrors';
 import { deviceAccount } from '@/lib/deviceAccount';
+import { whileSending } from '@/lib/sendingNow';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { cameFirst, cameInOf, depositCameIn, paidGap, paidGigOf, restPaid, saidPaid, withCameIn, withSaidAt, type CameIn, type PaidGig } from '@/lib/paidAmount';
 import { getEventPrivate } from './eventPrivate';
@@ -162,8 +163,12 @@ const payOwed = async (o: ToOwe): Promise<boolean> => {
 
 /** What is still waiting, for these gigs or for all: when the app opens or comes back, online again, and before a gig's money is read here. */
 export async function settleOwed(eventIds?: readonly string[]): Promise<void> {
+  const waiting = mineOwed().filter((x) => !changing.has(x.eventId) && (!eventIds || eventIds.includes(x.eventId)));
+  if (!waiting.length) return;
   let wrote = false;
-  for (const o of mineOwed().filter((x) => !changing.has(x.eventId) && (!eventIds || eventIds.includes(x.eventId)))) wrote = (await payOwed(o)) || wrote;
+  await whileSending((async () => {
+    for (const o of waiting) wrote = (await payOwed(o)) || wrote;
+  })());
   if (wrote && typeof window !== 'undefined') window.dispatchEvent(new Event(GIG_PAID_CHANGED));
 }
 

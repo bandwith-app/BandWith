@@ -6,10 +6,10 @@ const phone = (who: 'sara' | 'leo', cap: string) =>
     `<div class="rpp">` +
       `<div class="rpp__home" data-rp-home></div>` +
       (who === 'sara'
-        ? `<button type="button" class="rpp__push" data-rp-push data-k="push" aria-label="Open notification: Vote on Rehearsal Times">` +
+        ? `<button type="button" class="rpp__push" data-rp-push data-k="push" aria-label="Open notification: Vote on “Extra rehearsal next week”">` +
             `<img src="/brand/app-icon.png" alt="" width="38" height="38" />` +
             `<span class="rpp__pushtx"><span class="rpp__pushmeta"><span>BandWith</span><em>now</em></span>` +
-            `<b>Vote on Rehearsal Times</b><span>New availability poll: “Extra rehearsal next week”.</span></span>` +
+            `<b>Vote on “Extra rehearsal next week”</b><span>New availability poll. Tap to select your available dates!</span></span>` +
           `</button>` +
           `<div class="rpp__scrim" data-rp-scrim></div>` +
           `<div class="rpp__sheet" data-rp-sheet role="dialog" aria-label="Rehearsal availability"></div>` +

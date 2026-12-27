@@ -71,7 +71,7 @@ export const ANSWERS: Record<string, QA[]> = {
   'quotes-contracts': [
     {
       q: 'How do I send a quote for a gig?',
-      a: 'In BandWith, tap Create, then New quote: client and event type, the lineup from your pricing sheet, then date and venue. Look over the PDF, page by page, and send a personal link by email, WhatsApp or text message.',
+      a: 'In BandWith, tap Create, then New quote. One page takes the client, the date and times, the place and the lineup from your pricing sheet. Look over the PDF, page by page, and send a personal link by email, WhatsApp or text message.',
     },
     {
       q: 'Does the client need an account to accept a quote?',
@@ -83,7 +83,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Do band members know about a gig before the client confirms?',
-      a: 'They see a hold, not the quote. When an admin saves a quote in BandWith, every member gets a Possible gig row under Your turn on Home. Answer opens the card, Possible gig – keep the date free, with the day, time and place, and I’m free or I can’t. No client and no fee. If the quote falls through, they’re told the date is free again.',
+      a: 'They see a hold, not the quote. When an admin saves a quote in BandWith, every member gets a Possible gig row under Your turn on Home, with I’m free and I can’t right on it. Tap the row for the day, the time and the place. No client and no fee. If the quote falls through, they’re told the date is free again.',
     },
     {
       q: 'What if I change a quote after the client accepted it?',
@@ -101,7 +101,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Which currencies does BandWith support?',
-      a: 'BandWith works in euros, US dollars, British pounds and Swiss francs, with your country’s VAT rate. Each quote keeps the currency it was made in.',
+      a: 'BandWith works in euros, US dollars, British pounds and Swiss francs, with VAT or sales tax at the rate you set. Each quote keeps the currency it was made in.',
     },
   ],
   'rehearsals-polls': [
@@ -151,7 +151,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Can I add PDF sheet music to a song?',
-      a: 'Yes. A song in BandWith can hold PDFs or photos, up to 40 pages in the order you choose. Show once where each part starts, and the pages follow the song when you tap Play, at home and in Live. You can write on them, and only you see what you wrote.',
+      a: 'Yes. A song in BandWith can hold PDFs or photos, up to 40 pages in the order you choose. You can write on them, and only you see what you wrote. If the song’s words or chart are in BandWith too, show once where each part starts and the pages follow when you tap Play. A PDF on its own stays still, and you scroll it.',
     },
     ...(SCORES_LIVE ? [{
       q: 'Can each player have their own part of a score?',
@@ -190,8 +190,8 @@ export const ANSWERS: Record<string, QA[]> = {
     {
       q: 'How do I stop calls and notifications during a gig?',
       // The steps for Apple devices are in the Apple app only: until it is in the App Store, those readers have the web app.
-      a: 'Open Live: BandWith’s own notifications wait in the inbox until you close it. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it. On Apple phones and tablets and on a computer, turn on Do Not Disturb yourself. Alarms still ring.',
-      aLive: 'Open Live: BandWith’s own notifications wait in the inbox until you close it. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it, so calls and other apps stay silent. On Apple phones and tablets no app can do that: BandWith shows the steps to set it once. On a computer, turn on Do Not Disturb yourself. Alarms still ring.',
+      a: 'While Live is on the screen, BandWith’s own notifications wait in the inbox. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it. On Android 10 to 14, an app you let through still rings. On Apple phones and tablets and on a computer, turn on Do Not Disturb yourself. Alarms still ring.',
+      aLive: 'While Live is on the screen, BandWith’s own notifications wait in the inbox. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it. On Android 10 to 14, an app you let through still rings. On Apple phones and tablets, BandWith shows how to make a Focus just for it, once: your Do Not Disturb stays as it is. On a computer, turn on Do Not Disturb yourself. Alarms still ring.',
     },
     {
       q: 'Can every phone follow the song bar by bar?',
@@ -245,7 +245,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Does BandWith send crash reports?',
-      a: 'Yes, unless you switch it off. When something breaks, BandWith sends the error message, its trace, the screen, the app version and the platform, with no name, email or account id, and deletes it after 14 days. Turn it off on each device in Settings › Privacy & account › Send crash reports. Crash details from the phone apps go to Firebase Crashlytics only if you accepted Anonymous usage statistics.',
+      a: 'Yes, unless you switch it off. When something breaks, BandWith sends the error message, its trace, the screen, the app version and the platform, with no name, email or account id, and deletes it after 14 days. Turn it off on each device in Band › Privacy & account › Send crash reports. Crash details from the phone apps go to Firebase Crashlytics only if you accepted Anonymous usage statistics.',
     },
   ],
   devices: [

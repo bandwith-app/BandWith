@@ -5,7 +5,8 @@ import { byNextNight, nextNight, NIGHT_COLUMNS, toCome, type NightRow } from '..
 import type { GigDate } from '../contractForm';
 import { attachEventPrivate } from './eventPrivate';
 import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
-import { t, translate, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
+import { t, translate, dateName, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
+import { dayIn } from '@/lib/dayName';
 import { planRefusal, UserError } from '@/lib/userError';
 import { RefusedError } from '@/lib/saveAction';
 import { serverErrorText } from '@/lib/deletionRefusal';
@@ -738,7 +739,7 @@ export const formatContractDate = (value?: string | null, tag: string = 'en-US')
   if (!value) return '';
   const d = parseLocalDate(dateOnly(value) || value);
   if (isNaN(d.getTime())) return value;
-  return d.toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
+  return dayIn(tag, d, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 export const contractFileName = (c: Pick<Contract, 'title' | 'type'>) => {
@@ -1455,7 +1456,7 @@ export const buildContractPdfBytes = (c: Contract, opts: PdfOptions = {}): Uint8
   }
 
   // Footer on every page.
-  const generated = now.toLocaleDateString(intlLocale(lang), { day: 'numeric', month: 'short', year: 'numeric' });
+  const generated = dateName(now, { day: 'numeric', month: 'short', year: 'numeric' }, lang);
   pages.forEach((p, i) => {
     const left = toWinAnsi(opts.bandWith === false ? tr('Generated on {date}', { date: generated }) : tr('Generated with BandWith · {date}', { date: generated }));
     const right = toWinAnsi(tr('Page {page} of {total}', { page: i + 1, total: pages.length }));

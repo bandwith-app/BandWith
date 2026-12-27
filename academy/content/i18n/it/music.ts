@@ -586,7 +586,7 @@ const music: AreaText = {
           type: "steps",
           title: "Segni per la band",
           items: [
-            "In **Testo e accordi**, tocca una parola, o il nome di una sezione, poi **Segni**.",
+            "In **Testo e accordi**, tocca una parola, o il nome di una sezione, poi **Segni**, accanto ad **Accordo**.",
             "Su una parola scegli **Stop**, **Tieni**, **Cresci** o **Piano**; su una sezione, **Senza batteria**, **Solo basso**, **Cresci** o **Piano**. Oppure scrivi parole tue, come “solo batteria”.",
             "Un brano con la griglia ha i segni sulle battute: tocca una battuta, poi **Segni**. Se una parte torna, scegli se il segno vale sempre o solo la 1ª, la 2ª volta e così via.",
             "La band li legge sopra le parole, sulla griglia e sui riquadri degli accordi, non su uno spartito. Ognuno può spegnerli in **Le mie impostazioni**, con **Segni della band**.",
@@ -667,7 +667,7 @@ const music: AreaText = {
           title: "Dove le vedi",
           items: [
             "Nella pagina del brano, in Live e sul leggio a terra di un dispositivo a doppio schermo.",
-            "Una legenda in cima al brano nomina le parti che usa e chi canta ciascuna, per esempio “Cori · Sam, Alex”. Compare solo se il brano ha delle parti.",
+            "Le parti che il brano usa sono scritte con chi canta ciascuna, per esempio “Cori · Sam, Alex”: sotto l’ultima riga nella pagina del brano, in cima in Live. Compaiono solo se il brano ha delle parti.",
             "Anche senza campo: le parti viaggiano con la scaletta sul tuo telefono ([[live-mode-offline]]).",
             "Una nota della prova su una riga nomina la parte, per esempio “Cori · riga 3”.",
           ],
@@ -735,11 +735,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri la pagina del brano, o Live. Se nessuno ha ancora una parte, **Chi canta cosa** è sotto l’ultima riga del testo.",
-            "Nella legenda in cima al testo, tocca **Chi canta cosa**. Ogni cantante ha una riga con il suo colore, per esempio “Lena P. · Lead” o “Sam O. · Cori”.",
+            "Apri la pagina del brano e tocca **Chi canta cosa**, sotto l’ultima riga del testo. In Live è in cima, quando il brano ha già delle parti vocali o dei cantanti.",
+            "Ogni cantante ha una riga con il suo colore, per esempio “Lena P. · Lead” o “Sam O. · Cori”.",
             "Per aggiungere un cantante, tocca **Aggiungi una voce**, tocca un membro, scrivi la sua parte in **La sua parte**, per esempio “Armonia sopra”, e tocca **Aggiungi**. Un brano può avere tutte le voci che servono.",
             "Tocca un nome, poi tocca sotto il nome le parti che canta e le righe del testo che canta: ogni riga che tocchi prende il colore di quel cantante. Tocca di nuovo una riga per toglierla.",
-            "In un gig, scegli **Ogni gig** per salvarlo sul brano, oppure **Solo questo gig** per questa scaletta, per esempio quando canta un sostituto.",
+            "In un brano aperto dalla scaletta di un gig, o in Live, è già scelto **Solo questo gig**: **Salva** cambia solo questo gig, per esempio quando canta un sostituto. Scegli **Ogni gig** per cambiare chi canta di solito il brano.",
             "Tocca **Salva**.",
           ],
         },
@@ -750,6 +750,7 @@ const music: AreaText = {
             "Una riga che non dai a nessuno va ai cantanti della sua parte. Le righe cantate da tutti mostrano Tutti.",
             "Per togliere un cantante, tocca la croce accanto al suo nome.",
             "Per tornare alle parti del brano in un gig, apri **Solo questo gig** e tocca **Usa le parti del brano**.",
+            "Un brano che ha i suoi cantanti per quel gig lo dice sopra il testo, quando lo apri dalla scaletta del gig: **Cantanti di questo gig**.",
             "Nel testo, ogni riga mostra il nome di chi la canta nel suo colore, e ogni cantante può tenere accese solo le proprie righe ([[highlight-my-part]]).",
           ],
         },
@@ -757,7 +758,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Indica chi canta cosa, per il brano o per un solo gig." },
-            { role: "member", text: "Vede i nomi nella legenda e accanto a ogni riga. Non può cambiarli." },
+            { role: "member", text: "Vede i nomi nella pagina del brano e accanto a ogni riga. Non può cambiarli." },
           ],
         },
         { type: "shot", id: "who-sings-what", caption: "Chi canta cosa in un gig: Ogni gig o Solo questo gig, ogni cantante con il suo colore, e Aggiungi una voce." },
@@ -776,7 +777,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Apri un brano con le parti vocali, nella sua pagina o in Live.",
-            "**La mia parte** nella legenda è attivo: le tue righe restano accese e le altre sono un po’ attenuate.",
+            "**La mia parte**, sopra il testo, è attivo: le tue righe restano accese e le altre sono un po’ attenuate.",
             "La prima volta, un suggerimento dice “Le righe che non canti sono attenuate. Tocca Tutti per vederle tutte.” Tocca **Ho capito**.",
             "Per vedere tutte le righe uguali, tocca **Tutti**. Tocca **La mia parte** per attenuare di nuovo le altre.",
           ],
@@ -1106,7 +1107,7 @@ const music: AreaText = {
     {
       id: "score-pages",
       title: "Le pagine di uno spartito, e pagine che seguono il brano",
-      summary: "Aggiungi un PDF o delle foto, metti in ordine le pagine e mostra una volta dove inizia ogni parte: le pagine si muovono con il brano.",
+      summary: "Aggiungi un PDF o delle foto e metti in ordine le pagine. Se il brano ha anche il testo o la griglia in BandWith, le pagine possono muoversi con lui.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pdf", "spartito", "pagine", "foto", "ordine delle pagine", "segui la musica", "girare pagina", "ruotare"],
@@ -1127,6 +1128,7 @@ const music: AreaText = {
           type: "steps",
           title: "Farle seguire il brano",
           items: [
+            "Controlla che il brano abbia il testo o la griglia in BandWith, con le sezioni: sono loro a muovere le pagine. Con solo un PDF o delle foto **Segui la musica** non c’è: le pagine restano ferme e le scorri tu. **Aggiungi testo e accordi**, sotto le pagine, è la strada per metterli.",
             "Sotto le pagine, tocca **Segui la musica**: si apre **Dove inizia ogni parte**.",
             "Tocca la pagina nel punto in cui inizia la parte indicata. Poi ti chiede la successiva.",
             "Una parte che torna si legge nello stesso punto. Tocca la pagina solo se è scritta di nuovo.",
@@ -1140,7 +1142,7 @@ const music: AreaText = {
             "Quando tocchi **Riproduci** nella pagina del brano, la parte che suona si illumina e la pagina si sposta lì.",
             "Con due dita ingrandisci le pagine.",
             "“Queste pagine restano ferme mentre suona.” vuol dire che nessuno ha mostrato dove iniziano le parti: gli admin hanno accanto **Mostra dove inizia ogni parte**.",
-            "Le parti sono le sezioni della griglia o del testo del brano. Senza sezioni, **Segui la musica** non c’è.",
+            "Le pagine che restano ferme si scorrono con un dito. Anche un pedale o una tastiera (← →, Pag su, Pag giù) le volta; dopo l’ultima, Live va al brano successivo.",
             "Per un PDF, **Apri PDF** apre il file fuori dalla pagina.",
           ],
         },
@@ -1444,7 +1446,7 @@ const music: AreaText = {
             "Crea un gig (vedi [[create-a-gig]]). Per un gig che hai già, aprilo e usa invece la sua sezione **SCALETTA**, che funziona allo stesso modo.",
             "In un nuovo gig, tocca **Scaletta** sotto **Aggiungi solo se ti serve**.",
             "Per partire da una scaletta salvata, tocca **Parti da una scaletta salvata** e scegline una. Quando ci sono già dei brani, lo stesso pulsante diventa **Sostituisci con una scaletta salvata**.",
-            "Per aggiungere brani, tocca **Aggiungi brani**, spuntali, poi tocca **Aggiungi … brani**. Per un brano che non è ancora nella libreria, scrivi il titolo e tocca **+ Aggiungi … come nuovo brano**.",
+            "Per aggiungere brani, tocca **Aggiungi brani**, spuntali, poi tocca **Aggiungi … brani**. Per un brano che non è ancora nella libreria, scrivi il titolo e tocca **Aggiungi “…” come nuovo brano**.",
             "Per un altro set, tocca **Nuovo set**: si apre **Aggiungi brani** per quel set. Ogni set ha il suo **Aggiungi brani al Set …**; il suo pulsante ••• lo sposta o lo rimuove.",
             "Salva il gig.",
           ],
@@ -1722,7 +1724,7 @@ const music: AreaText = {
             "La pagina del brano mostra **Dalle prove** sopra il brano, sotto la nota della band. Una nota **Tempo** o **Tonalità** che indica il valore (per esempio “Tempo: 96” o “Tonalità: Bb”) ha un pulsante: gli admin **Imposta sul brano: …** (dice **Salvata: …** e il brano mostra subito il nuovo valore), i membri **Suggerisci alla band**.",
             "La pagina della prova successiva mostra **DALL’ULTIMA VOLTA**: le note aperte delle prove precedenti sui suoi brani. Gli admin toccano **OK** quando la band ci è arrivata. In Live un badge su ogni brano apre le sue note dall’ultima volta.",
             "Quando un admin crea una prova, **Dalle note di prova aperte** propone i brani con note aperte: un tocco ciascuno per aggiungerli. Un nuovo sondaggio di prova li sceglie già; togli quelli che non servono.",
-            "Quando finisce una prova, chi ha brani da studiare riceve una sola push con quei brani (“Da studiare: …”), nella sua lingua; chi l’ha chiusa vede invece il riepilogo. **Notifiche push** nelle Impostazioni la spegne.",
+            "Quando finisce una prova, chi ha brani da studiare riceve una sola push con quei brani (“Da studiare: …”), nella sua lingua; chi l’ha chiusa vede invece il riepilogo. **Notifiche push**, in **Band** › **Notifiche**, la spegne.",
           ],
         },
         {
@@ -2289,7 +2291,7 @@ const music: AreaText = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Cambia la tua scelta offline nelle Impostazioni",
+      title: "Cambia la tua scelta offline",
       summary: "Attiva o spegni i download automatici, aspetta il Wi-Fi, guarda lo spazio occupato e cancella ciò che è salvato.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2299,7 +2301,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il menu, tocca **Impostazioni e account**, poi **Offline e live**.",
+            "Apri **Band**, tocca **Impostazioni**, poi **Offline e live**.",
             "Attiva **Download automatico** per ricevere da sola ogni scaletta dei tuoi prossimi 7 giorni, con i suoi file. Spegnilo perché te lo chieda per ogni gig.",
             "Attiva **Solo con Wi-Fi** se quello che si scarica da solo deve aspettare il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che chiedi tu arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se sei in Wi-Fi, **Scarica quello che manca** chiede prima.",
             "Per liberare lo spazio, tocca **Elimina tutto**, poi di nuovo **Elimina tutto** per confermare. Le scalette tornano quando apri il gig con il campo. **Registrazioni** mostra gli audio dei brani salvati su questo dispositivo; **Elimina registrazioni** li toglie solo da qui.",
@@ -2315,7 +2317,7 @@ const music: AreaText = {
             "Gli admin possono modificare un brano o una scaletta senza segnale: resta sul dispositivo e va alla band quando torna il segnale.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Impostazioni › Offline e live: Download automatico, Solo con Wi-Fi e Spazio occupato." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › Impostazioni › Offline e live: Download automatico, Solo con Wi-Fi e Spazio occupato." },
       ],
     },
     {
@@ -2385,8 +2387,8 @@ const music: AreaText = {
             "La barra conta queste modifiche insieme a gig e prove creati o modificati senza campo (vedi [[offline-mode]]). I messaggi di chat non sono nel numero: ogni messaggio dice **In attesa di connessione** o **Non inviato** nella sua chat.",
             "Un’etichetta conta solo la parte di Live e prove, per esempio **2 modifiche in attesa di segnale**: se aspetta anche una modifica a un gig, il numero della barra è più alto. In Live l’etichetta è nella scaletta (tocca la striscia), sotto il titolo; la striscia stessa dice “Offline · contenuti di …” con l’ora in cui i brani sono stati salvati sul dispositivo. Nella pagina del gig o della prova sta sotto la scaletta, nella riga dell’offline.",
             "Dopo che il leader trascina un brano senza campo, lo stato dice **Salvato su questo dispositivo**, poi **Salvato** quando arriva alla scaletta della band.",
-            "Se sei online e dopo mezzo minuto qualcosa non è partito, la barra dice **Non ancora inviato: 1 modifica**, con **Invia ora**. Se intanto qualcun altro ha cambiato la stessa cosa, scegli tu: **Elimina comunque** o **Annulla comunque** per un gig, **Usa il mio** o **Tieni il loro** per una spesa.",
-            "Quando torna il campo, la barra dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**, e l’etichetta sparisce. Per inviare subito, tocca **Invia ora** nella barra: invia entrambi i tipi. Se una modifica a un gig o a una prova aspetta un nuovo tentativo, la barra dice **Di nuovo online · a breve l’invio di 1 modifica**. Finché il server non ha risposto, l’etichetta dice **2 modifiche in attesa di invio**.",
+            "Quando torna il campo, la barra dice **Di nuovo online · invio di 2 modifiche**, senza niente da toccare, poi **Di nuovo online · tutto aggiornato**, e l’etichetta sparisce. Finché il server non ha risposto, l’etichetta dice **2 modifiche in attesa di invio**.",
+            "Se qualcosa non parte, la barra dice **Non ancora inviato: 1 modifica**. Tocca **Invia ora** per riprovare subito (invia entrambi i tipi), o le parole per vedere l’elenco. Se eri già online, la barra compare dopo mezzo minuto. Se intanto qualcun altro ha cambiato la stessa cosa, scegli tu: **Elimina comunque** o **Annulla comunque** per un gig, **Usa il mio** o **Tieni il loro** per una spesa.",
             "Una nota, un suggerimento o un nuovo ordine che il server rifiuta resta sul telefono: l’etichetta dice **1 modifica non salvata**. Toccala per vederlo, con **Copia** (dice **Copiato**), **Riprova** e **Rimuovi** (dice **Rimossa** con **Annulla**).",
             "Un nuovo ordine dei brani fatto mentre qualcun altro cambiava la scaletta (anche se tocchi Esci subito dopo uno spostamento) dice “Il tuo nuovo ordine dei brani non è stato salvato. Qualcuno ha modificato la scaletta.”: **Usa il mio ordine** salva il tuo, tenendo dopo i tuoi i brani che hanno aggiunto; **Tieni il loro** lascia perdere il tuo.",
             "Un brano o una scaletta nuovi che il server rifiuta mostrano **Non salvato** in Repertorio: toccali per vedere cos’erano, con **Copia**, **Riprova** e **Rimuovi**. Con poco campo, un brano o una scaletta senza risposta entro 4 secondi restano sul telefono, e il foglio per aggiungere un brano si può sempre chiudere.",
@@ -2399,7 +2401,7 @@ const music: AreaText = {
             "Appena torna il campo, quando riapri l’app, e ogni 30 secondi finché c’è qualcosa in attesa.",
             "Chiudere l’app non perde ciò che è in attesa. Parte la prossima volta che apri l’app con il campo.",
             "Se esci dall’account mentre qualcosa è ancora in attesa, l’app chiede prima: **Invia ora** lo invia. Vedi [[sign-out]].",
-            "Una nota di prova che il server rifiuta non viene buttata via. Live dice **Una nota non è stata salvata**, e le parole della nota sono elencate nelle note della prova e in Impostazioni › Offline e live, con **Copia** e **Rimuovi**.",
+            "Una nota di prova che il server rifiuta non viene buttata via. Live dice **Una nota non è stata salvata**, e le parole della nota sono elencate nelle note della prova e in Band › Impostazioni › Offline e live, con **Copia** e **Rimuovi**.",
           ],
         },
         {
@@ -2470,7 +2472,7 @@ const music: AreaText = {
     },
     {
       q: "Il mio telefono scarica le scalette senza chiedere?",
-      a: "No. La prima volta te lo chiede un foglio. Scegli Scarica e lascia automatico e le scalette successive si scaricano da sole. Puoi cambiarlo quando vuoi in Impostazioni › Offline e live.",
+      a: "No. La prima volta te lo chiede un foglio. Scegli Scarica e lascia automatico e le scalette successive si scaricano da sole. Puoi cambiarlo quando vuoi in Band › Impostazioni › Offline e live.",
     },
     {
       q: "Le scalette sul mio telefono contengono compensi o contratti?",
@@ -2478,7 +2480,7 @@ const music: AreaText = {
     },
     {
       q: "Perché alcune righe del testo sono attenuate?",
-      a: "È attivo La mia parte: le righe che non canti sono un po’ attenuate. Tocca Tutti in cima al brano per vederle tutte.",
+      a: "È attivo La mia parte: le righe che non canti sono un po’ attenuate. Tocca Tutti sopra il testo per vederle tutte.",
     },
     {
       q: "Posso sentire la luce del tempo?",
@@ -2529,7 +2531,7 @@ const music: AreaText = {
     { term: "Spia da palco", definition: "Live su un dispositivo a doppio schermo piegato come un laptop: il brano sulla metà verticale; gli accordi, le sezioni e i pulsanti sulla metà piana.", see: "stage-mode-on-devices" },
     { term: "Scaletta offline", definition: "La copia della scaletta di un gig o di una prova salvata sul tuo telefono per quando non c’è campo: testi, accordi, parti vocali e le tue note.", see: "live-mode-offline" },
     { term: "Parte vocale", definition: "Chi canta una riga o alcune parole: Voce principale, Seconda voce, Cori, Tutti o Parlato, ognuna con il suo aspetto.", see: "voice-parts" },
-    { term: "La mia parte", definition: "La scelta nella legenda di un brano che tiene accese le righe che canti e attenua un po’ le altre. Tutti mostra ogni riga uguale. Resta salvata su ogni dispositivo.", see: "highlight-my-part" },
+    { term: "La mia parte", definition: "La scelta sopra il testo di un brano che tiene accese le righe che canti e attenua un po’ le altre. Tutti mostra ogni riga uguale. Resta salvata su ogni dispositivo.", see: "highlight-my-part" },
     { term: "Conteggio", definition: "Il conto alla rovescia su ogni telefono, nel tempo e nel metro del brano, che finisce con VIA dove entra la band.", see: "count-in" },
     { term: "Evidenziazione mobile", definition: "In Live, l’accordo da suonare ora e la riga cantata si accendono a tempo con il leader. All’inizio è attiva; ogni dispositivo può nasconderla in Opzioni.", see: "follow-the-tempo" },
   ],

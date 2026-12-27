@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { WifiOff, Wifi, RefreshCw } from '@/app/components/icons';
+import { Clock, WifiOff, Wifi, RefreshCw } from '@/app/components/icons';
 import { cn } from './utils';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import { useT } from '@/lib/i18n';
@@ -10,6 +10,7 @@ import { settleOwed } from '@/lib/services/gigPayment';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
 import { useHeldForPage } from '@/lib/stageSong';
 import { publishOfflineMark } from '@/lib/offlineMark';
+import { useSending } from '@/lib/sendingNow';
 import { WaitingOnPhoneSheet } from './WaitingOnPhoneSheet';
 import { watchSize } from '@/lib/watchSize';
 
@@ -19,7 +20,8 @@ interface OfflineBannerProps {
   pendingCount?: number;
   /** Of pendingCount, the ones waiting for their retry time (not sent right now). */
   retryLaterCount?: number;
-  onSyncNow?: () => void;
+  /** Sends what waits; until its promise is over, it is being sent. */
+  onSyncNow?: () => unknown;
   /** When this phone last heard from the band's data (lastSynced.ts); the offline words say it. */
   lastSyncedAt?: number | null;
   /** The words open what waits on this phone (C-18); absent: plain words. */
@@ -32,6 +34,10 @@ interface OfflineBannerProps {
 
 /** Back online for this long and still not sent: said until they are. */
 const NOT_LEAVING_MS = 30_000;
+/** With the signal back, what waits goes by itself: the first moments, before its first change is on its way. */
+const STARTS_MS = 1_500;
+/** A tap on Send now is seen, even when the answer comes at once. */
+const TAPPED_MS = 600;
 
 export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   isOnline,
@@ -78,6 +84,32 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   }, [held, went]);
   const notLeaving = held && stuck && !showReconnected;
 
+  // Being sent right now: what goes by itself with the signal back, or after a tap.
+  const sending = useSending();
+  const [starting, setStarting] = useState(false);
+  const [tapped, setTapped] = useState(false);
+  // Said once as not sent, the bar stays that one until all of it is (its button and its color don't come and go).
+  const [waited, setWaited] = useState(false);
+  const [wasOnline, setWasOnline] = useState(isOnline);
+  let starts = starting;
+  if (wasOnline !== isOnline) {
+    setWasOnline(isOnline);
+    setStarting((starts = isOnline));
+  }
+  useEffect(() => {
+    if (!starting) return;
+    const timer = setTimeout(() => setStarting(false), STARTS_MS);
+    return () => clearTimeout(timer);
+  }, [starting]);
+  const leaving = tapped || sending || (starts && pendingCount > retryLaterCount);
+  const waiting = held && (waited || notLeaving || !leaving);
+  if (waited !== waiting) setWaited(waiting);
+  const sendNow = () => {
+    setTapped(true);
+    const seen = new Promise((r) => setTimeout(r, TAPPED_MS));
+    void Promise.allSettled([Promise.resolve(onSyncNow?.()), seen]).then(() => setTapped(false));
+  };
+
   // It comes and goes with the next page (in Live, once it closes): nothing moves under a finger
   // or under who is playing. "Back online" alone never brings it: where it is not, it is said.
   const { shown: visible, inLive } = useHeldForPage(!isOnline || notLeaving || (showReconnected && page === undefined), page);
@@ -88,7 +120,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
     return () => publishOfflineMark(false);
   }, [markIt]);
   const bannerRef = useRef<HTMLDivElement>(null);
-  const waits = !isOnline || notLeaving;
+  const waits = !isOnline || waiting;
 
   // The black bar runs under the phone's clock, over whatever page is open: light icons on it.
   // On the iPhone Duo's two pages it covers only one, so the page keeps the icons.
@@ -127,7 +159,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   const changesOf = (count: number) => (count === 1 ? t('{count} change', { count }) : t('{count} changes', { count }));
   const changes = changesOf(pendingCount);
   // Back online: only what goes now is "sending"; a change the server
-  // rejected waits for its retry time (the button sends it straight away).
+  // rejected waits for its retry time.
   const later = Math.min(Math.max(0, retryLaterCount), pendingCount);
   const sendingNow = pendingCount - later;
 
@@ -216,9 +248,9 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
                 <RefreshCw className="w-4 h-4 shrink-0" aria-hidden />
               )}
             </>
-          ) : notLeaving ? (
+          ) : waiting ? (
             <>
-              <RefreshCw className="w-[18px] h-[18px] shrink-0" aria-hidden />
+              <Clock className="w-[18px] h-[18px] shrink-0" aria-hidden />
               <button
                 type="button"
                 onClick={onOpenWaiting}
@@ -227,25 +259,28 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
                 {t('Not sent yet: {changes}', { changes })}
               </button>
               {onSyncNow && (
-                <button type="button" onClick={onSyncNow} className="relative -my-4 py-4 shrink-0 bw-label-sm active:scale-[var(--press-scale,0.97)] transition-transform">
-                  {t('Send now')}
-                </button>
+                // While it is being sent, its place shows that, and there is nothing to tap: the words don't move.
+                <span className="relative shrink-0 -my-4">
+                  <button
+                    type="button"
+                    onClick={sendNow}
+                    className={cn('min-w-11 py-4 bw-label-sm active:scale-[var(--press-scale,0.97)] transition-transform', leaving && 'invisible')}
+                  >
+                    {t('Send now')}
+                  </button>
+                  {leaving && (
+                    <span className="absolute inset-0 flex items-center justify-end">
+                      <RefreshCw className="w-4 h-4 animate-spin" role="img" aria-label={t('Sending…')} />
+                    </span>
+                  )}
+                </span>
               )}
             </>
           ) : (
             <>
               <Wifi className="w-[18px] h-[18px] shrink-0" aria-hidden />
               <span className="flex-1 min-w-0 bw-label-sm">{onlineWords}</span>
-              {pendingCount > 0 && onSyncNow && (
-                <button
-                  type="button"
-                  onClick={onSyncNow}
-                  aria-label={t('Send now')}
-                  className="relative -m-3.5 p-3.5 shrink-0 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform"
-                >
-                  <RefreshCw className="w-4 h-4 animate-spin" aria-hidden />
-                </button>
-              )}
+              {pendingCount > 0 && <RefreshCw className="w-4 h-4 shrink-0 animate-spin" aria-hidden />}
             </>
           )}
         </motion.div>
@@ -259,8 +294,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
  * queue (gigs and rehearsals created, edited or deleted: `pendingCount`) and
  * the live outboxes (my notes, suggestions and the leader's order from Stage
  * mode, rehearsal notes: the count of the "waiting" tag), and what an admin
- * said a client paid (gigPayment). "Send now" sends them all. Chat messages are not counted: each one says "Waiting for connection"
- * in its own chat.
+ * said a client paid (gigPayment). "Send now" sends them all. Chat messages are
+ * not counted: each one says "Waiting for connection" in its own chat.
  */
 export const AppOfflineBanner: React.FC<OfflineBannerProps & { userId?: string | null }> = ({
   userId,
@@ -273,11 +308,7 @@ export const AppOfflineBanner: React.FC<OfflineBannerProps & { userId?: string |
   const lastSyncedAt = useLastSynced();
   const sendNow =
     onSyncNow || owed > 0 || (userId && live > 0)
-      ? () => {
-          onSyncNow?.();
-          void settleOwed().catch(() => undefined);
-          if (userId) void sendWaitingNow(userId).catch(() => undefined);
-        }
+      ? () => Promise.allSettled([onSyncNow?.(), settleOwed(), userId ? sendWaitingNow(userId) : undefined])
       : undefined;
   const [waitingOpen, setWaitingOpen] = useState(false);
   return (

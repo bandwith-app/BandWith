@@ -58,6 +58,8 @@ export interface PracticeSongRow {
   /** In a setlist: its row there, and the key it is played in only there (330). */
   rowId?: string;
   setKey?: string | null;
+  /** Who sings it there, when it isn't who usually does (setlist_songs.vocal_parts), as read with the setlist. */
+  setSingers?: unknown;
   first_downbeat_ms?: unknown;
   arrangement?: unknown;
   track_arrangement?: unknown;
@@ -70,6 +72,8 @@ export interface PracticeSession {
   name: string | null;
   /** The setlist practiced (its page shows it is running). */
   setlistId?: string | null;
+  /** Opened from its gig: its songs are sung by who sings them there. */
+  gig?: boolean;
   view?: SongView;
   /** Its last song was played to the end. */
   done?: boolean;
@@ -343,6 +347,7 @@ export function startPractice(
     page?: boolean;
     start?: boolean;
     back?: () => void;
+    gig?: boolean;
   } = {},
 ): void {
   if (!songs.length) return;
@@ -350,7 +355,7 @@ export function startPractice(
   failedFrom = null;
   retried = false;
   session = { songs, index: Math.max(0, Math.min(songs.length - 1, index)), name: opts.name ?? null, setlistId: opts.setlistId ?? null, view: opts.view };
-  if (opts.page) session = { ...session, page: true, back: opts.back, ...(opts.start ? { start: { n: ++starts, wait: false } } : {}) };
+  if (opts.page) session = { ...session, page: true, back: opts.back, ...(opts.gig ? { gig: true } : {}), ...(opts.start ? { start: { n: ++starts, wait: false } } : {}) };
   pageOpen = !!opts.page;
   pageAsked = false;
   if (session.name) listen();

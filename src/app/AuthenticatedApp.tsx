@@ -7078,6 +7078,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       },
       memberStats: computedMemberStats || (dashboardData?.memberStats || null),
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
+      lastNight: bandEvents.filter((e) => getNormDate(e.event_date) === dayBefore(now)),
       // Until the quotes are read the first time, whether one was declined isn't known.
       possibleEvents: quotesLoading && !realQuotes ? [] : possibleGigs(upcomingQuoteEvents, realQuotes ?? [], todayStr),
       recentQuotes: isAdmin ? homeQuotes(realQuotes, dashboardData?.recentQuotes) : [],

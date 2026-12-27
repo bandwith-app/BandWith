@@ -100,6 +100,7 @@ import { useTitleBelow } from '@/app/components/bw/useTitleBelow';
 import { QuoteDeskMode, quoteDeskLinesFromQuote, useLaptopPose, useLeadingCompanion, type QuoteDeskLine } from '@/app/components/duo';
 import { LiveQuotePreview } from '@/app/components/duo/previews/LiveQuotePreview';
 import { personName } from '@/lib/personName';
+import { durationLabel } from '@/lib/gigDuration';
 import { t, useT, intlLocale, getLocale, translate, dateName, useLocaleReady, type Locale } from '@/lib/i18n';
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
@@ -1884,16 +1885,14 @@ const QuoteWizardForm: React.FC<
     let totalMinutes = eh * 60 + em - (sh * 60 + sm);
     if (totalMinutes < 0) totalMinutes += 24 * 60;
     if (totalMinutes === 0) return '';
-    const hrs = Math.floor(totalMinutes / 60);
-    const mins = totalMinutes % 60;
-    return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
-  }, [eventTimeStart, eventTimeEnd]);
+    return durationLabel(totalMinutes, t);
+  }, [eventTimeStart, eventTimeEnd, t]);
 
   const formattedDateStr = useMemo(() => {
     if (!eventDate) return t('DATE TBD');
     const d = new Date(eventDate + 'T00:00:00');
     if (isNaN(d.getTime())) return eventDate;
-    return d.toLocaleDateString(intlLocale(), {
+    return dateName(d, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -4938,12 +4937,12 @@ const QuoteWizardForm: React.FC<
     const canSend = !!eventDate && !datePassed;
     const productionAmount = effectiveSoundFee + effectiveLightsFee + effectiveBacklineFee;
     const docDate = eventDate
-      ? new Date(eventDate + 'T00:00:00').toLocaleDateString(intlLocale(docLang), {
+      ? dateName(new Date(eventDate + 'T00:00:00'), {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
           year: 'numeric',
-        })
+        }, docLang)
       : tr('Date TBD');
     const validUntilLabel = dateName(new Date(validUntilDate + 'T00:00:00'), { day: 'numeric', month: 'short' }, docLang);
     const depositAmount = depositRequired ? calculateDepositAmount(totals.total, depositPercentage) : 0;

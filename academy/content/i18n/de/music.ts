@@ -586,7 +586,7 @@ const music: AreaText = {
           type: "steps",
           title: "Zeichen für die Band",
           items: [
-            "Tippe in **Text & Akkorde** auf ein Wort oder den Namen eines Teils, dann auf **Zeichen**.",
+            "Tippe in **Text & Akkorde** auf ein Wort oder den Namen eines Teils, dann auf **Zeichen**, neben **Akkord**.",
             "Wähle auf einem Wort **Stopp**, **Halten**, **Steigern** oder **Leise**; auf einem Teil **Ohne Drums**, **Nur Bass**, **Steigern** oder **Leise**. Oder schreib eigene Worte, zum Beispiel „nur Schlagzeug“.",
             "Ein Song mit Chart hat seine Zeichen auf den Takten: Tippe auf einen Takt, dann auf **Zeichen**. Kommt ein Teil wieder, wähle, ob das Zeichen jedes Mal gilt oder nur beim 1., beim 2. Mal und so weiter.",
             "Die Band liest sie über dem Text, im Chart und auf den Akkordfeldern, nicht auf Noten. Jeder kann sie in **Meine Ansicht** mit **Zeichen der Band** ausschalten.",
@@ -667,7 +667,7 @@ const music: AreaText = {
           title: "Wo du sie siehst",
           items: [
             "Auf der Seite des Songs, in Live und auf dem Bodenmonitor eines Geräts mit zwei Bildschirmen.",
-            "Eine Legende oben im Song nennt die Stimmen, die er nutzt, und wer jede singt, zum Beispiel „Chor · Sam, Alex“. Sie erscheint nur, wenn der Song Stimmen hat.",
+            "Die Stimmen des Songs stehen da, mit den Namen, wer sie singt, zum Beispiel „Chor · Sam, Alex“: auf der Seite des Songs unter der letzten Zeile, in Live oben. Sie erscheinen nur, wenn der Song Stimmen hat.",
             "Auch ohne Empfang: Die Stimmen kommen mit der Setlist auf dein Handy ([[live-mode-offline]]).",
             "Eine Probennotiz zu einer Zeile nennt die Stimme, zum Beispiel „Chor · Zeile 3“.",
           ],
@@ -735,11 +735,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne die Seite des Songs oder Live. Hat noch niemand eine Stimme, steht **Wer singt was** unter der letzten Zeile des Textes.",
-            "Tippe in der Legende oben im Songtext auf **Wer singt was**. Jede Person, die singt, hat eine Zeile in ihrer Farbe, zum Beispiel „Lena P. · Lead“ oder „Sam O. · Chor“.",
+            "Öffne die Seite des Songs und tippe auf **Wer singt was**, unter der letzten Zeile des Textes. In Live steht es oben, sobald im Song Stimmen markiert oder verteilt sind.",
+            "Jede Person, die singt, hat eine Zeile in ihrer Farbe, zum Beispiel „Lena P. · Lead“ oder „Sam O. · Chor“.",
             "Um jemanden hinzuzufügen, tippe auf **Stimme hinzufügen**, tippe auf ein Mitglied, schreibe die Stimme in **Ihre Stimme**, zum Beispiel „Harmonie darüber“, und tippe auf **Hinzufügen**. Ein Song kann so viele Stimmen haben, wie er braucht.",
             "Tippe auf einen Namen, dann darunter auf die Stimmen, die die Person singt, und auf die Textzeilen, die sie singt: Jede angetippte Zeile bekommt ihre Farbe. Tippe noch einmal auf eine Zeile, um sie wieder wegzunehmen.",
-            "Wähle bei einem Gig **Jeder Gig**, um es im Song zu speichern, oder **Nur dieser Gig** für diese Setlist, zum Beispiel wenn eine Vertretung singt.",
+            "In einem Song, den du aus der Setlist eines Gigs geöffnet hast, oder in Live ist **Nur dieser Gig** schon gewählt: **Speichern** ändert nur diesen Gig, zum Beispiel wenn eine Vertretung singt. Wähle **Jeder Gig**, um zu ändern, wer den Song sonst singt.",
             "Tippe auf **Speichern**.",
           ],
         },
@@ -750,6 +750,7 @@ const music: AreaText = {
             "Eine Zeile, die du niemandem gibst, gehört denen, die ihre Stimme singen. Zeilen, die alle singen, zeigen Alle.",
             "Um jemanden zu entfernen, tippe auf das Kreuz neben dem Namen.",
             "Um bei einem Gig zu den Stimmen des Songs zurückzukehren, öffne **Nur dieser Gig** und tippe auf **Stimmen des Songs verwenden**.",
+            "Hat ein Song für diesen Gig eigene Sänger, steht das über dem Text, wenn du ihn aus der Setlist des Gigs öffnest: **Sänger bei diesem Gig**.",
             "Im Songtext zeigt jede Zeile den Namen der Person, die sie singt, in ihrer Farbe, und jede Person kann nur ihre eigenen Zeilen hell lassen ([[highlight-my-part]]).",
           ],
         },
@@ -757,7 +758,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Legt fest, wer was singt, für den Song oder für einen Gig." },
-            { role: "member", text: "Sieht die Namen in der Legende und neben jeder Zeile. Kann sie nicht ändern." },
+            { role: "member", text: "Sieht die Namen auf der Seite des Songs und neben jeder Zeile. Kann sie nicht ändern." },
           ],
         },
         { type: "shot", id: "who-sings-what", caption: "Wer singt was bei einem Gig: Jeder Gig oder Nur dieser Gig, jede Person in ihrer Farbe, und Stimme hinzufügen." },
@@ -776,7 +777,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Öffne einen Song mit Stimmen, auf seiner Seite oder in Live.",
-            "**Meine Stimme** in der Legende ist an: Deine Zeilen bleiben hell, die anderen werden etwas abgeblendet.",
+            "**Meine Stimme**, über dem Text, ist an: Deine Zeilen bleiben hell, die anderen werden etwas abgeblendet.",
             "Beim ersten Mal sagt ein Hinweis „Zeilen, die du nicht singst, sind abgedunkelt. Tippe auf Alle, um alle zu sehen.“ Tippe auf **Verstanden**.",
             "Um alle Zeilen gleich zu sehen, tippe auf **Alle**. Tippe auf **Meine Stimme**, um die anderen wieder abzublenden.",
           ],
@@ -935,7 +936,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire bei **Songs** oben auf **Optionen** (•••) und dann auf **Songliste importieren**. Ist die Bibliothek leer, kannst du auch auf **Liste importieren (CSV/TXT)** tippen.",
             "Wähle eine .csv-, .tsv- oder .txt-Datei bis 2 MB.",
-            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (einzelne Buchstaben, Überschriften wie „Set 1“; Leerzeilen werden nicht gezählt) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Songs hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu. Schlägt das Hinzufügen fehl, bleibt die Vorschau mit deinen Haken, sagt, dass der Import nicht geklappt hat, und bietet **Erneut versuchen** an. **Erneut versuchen** fügt nie dieselben Songs zweimal hinzu.",
+            "Eine Vorschau zeigt die gefundenen Songs, alle angehakt. Darüber steht, wie viele Zeilen weggelassen wurden (einzelne Buchstaben, Überschriften wie „Set 1“; Leerzeilen werden nicht gezählt) und wie viele Songs schon in deiner Bibliothek sind. Entferne den Haken bei Songs, die du nicht willst, und tippe dann auf **Hinzufügen** (mit der Zahl der angehakten Songs). **Abbrechen** fügt nichts hinzu. Schlägt das Hinzufügen fehl, bleibt die Vorschau mit deinen Haken, sagt, dass der Import nicht geklappt hat, und bietet **Erneut versuchen** an. **Erneut versuchen** fügt nie dieselben Songs zweimal hinzu.",
             "Doch anders entschieden? Tippe in der Zeile, die den Import bestätigt, auf **Rückgängig**: Die eben hinzugefügten Songs werden entfernt.",
           ],
         },
@@ -965,7 +966,7 @@ const music: AreaText = {
           title: "Viele Songs auf einmal löschen",
           items: [
             "Tippe im Repertoire bei **Songs** auf **Optionen** (•••) und dann auf **Songs löschen**.",
-            "Hake die Songs an oder tippe auf **Alle wählen**. Tippe dann auf **Songs löschen** (mit der Zahl der angehakten Songs) und bestätige. Aufnahmen und Dateien werden mitgelöscht, und das lässt sich nicht rückgängig machen.",
+            "Hake die Songs an oder tippe auf **Alle wählen**. Tippe dann auf **Löschen** (mit der Zahl der angehakten Songs) und bestätige. Aufnahmen und Dateien werden mitgelöscht, und das lässt sich nicht rückgängig machen.",
           ],
         },
         {
@@ -1106,7 +1107,7 @@ const music: AreaText = {
     {
       id: "score-pages",
       title: "Die Seiten von Noten, und Seiten, die dem Song folgen",
-      summary: "Füge ein PDF oder Fotos hinzu, ordne die Seiten und zeig einmal, wo jeder Teil beginnt: Die Seiten bewegen sich mit dem Song.",
+      summary: "Füge ein PDF oder Fotos hinzu und ordne die Seiten. Hat der Song auch seinen Text oder sein Chart in BandWith, können sich die Seiten mit ihm bewegen.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["PDF", "Noten", "Seiten", "Fotos", "Reihenfolge der Seiten", "der Musik folgen", "umblättern", "drehen"],
@@ -1127,6 +1128,7 @@ const music: AreaText = {
           type: "steps",
           title: "Dem Song folgen lassen",
           items: [
+            "Der Song braucht seinen Text oder sein Chart in BandWith, mit seinen Abschnitten: Sie bewegen die Seiten. Mit nur einem PDF oder Fotos gibt es **Der Musik folgen** nicht: Die Seiten bleiben stehen, und du scrollst sie selbst. Mit **Text und Akkorde hinzufügen**, unter den Seiten, fügst du sie hinzu.",
             "Tippe unter den Seiten auf **Der Musik folgen**: **Wo jeder Teil beginnt** öffnet sich.",
             "Tippe auf der Seite dorthin, wo der genannte Teil beginnt. Danach wird nach dem nächsten gefragt.",
             "Ein Teil, der wiederkommt, wird an derselben Stelle gelesen. Tippe nur auf die Seite, wenn er noch einmal geschrieben ist.",
@@ -1140,7 +1142,7 @@ const music: AreaText = {
             "Tippst du auf der Songseite auf **Abspielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
             "Mit zwei Fingern vergrößerst du die Seiten.",
             "„Diese Seiten bewegen sich beim Abspielen nicht.“ heißt: Niemand hat gezeigt, wo die Teile beginnen. Admins haben daneben **Zeigen, wo jeder Teil beginnt**.",
-            "Die Teile sind die Abschnitte des Charts oder des Textes. Ohne Abschnitte gibt es **Der Musik folgen** nicht.",
+            "Seiten, die stehen bleiben, scrollst du mit dem Finger. Auch ein Pedal oder eine Tastatur (← →, Bild auf, Bild ab) blättert sie um; nach der letzten geht Live zum nächsten Song.",
             "Bei einem PDF öffnet **PDF öffnen** die Datei außerhalb der Seite.",
           ],
         },
@@ -1444,7 +1446,7 @@ const music: AreaText = {
             "Leg einen Gig an (siehe [[create-a-gig]]). Bei einem bestehenden Gig öffnest du ihn und nutzt stattdessen seinen Bereich **SETLIST**, der genauso funktioniert.",
             "Tippe bei einem neuen Gig auf **Setlist** unter **Nur wenn du es brauchst**.",
             "Um mit einer gespeicherten Setlist zu starten, tippe auf **Mit einer gespeicherten Setlist starten** und wähle eine aus. Sobald Songs drin sind, heißt derselbe Button **Durch eine gespeicherte Setlist ersetzen**.",
-            "Um Songs hinzuzufügen, tippe auf **Songs hinzufügen**, hake sie an und tippe dann auf **… Songs hinzufügen**. Ein Song, der noch nicht in der Bibliothek ist: Gib seinen Titel ein und tippe auf **+ … als neuen Song hinzufügen**.",
+            "Um Songs hinzuzufügen, tippe auf **Songs hinzufügen**, hake sie an und tippe dann auf **… Songs hinzufügen**. Ein Song, der noch nicht in der Bibliothek ist: Gib seinen Titel ein und tippe auf **„…“ als neuen Song hinzufügen**.",
             "Für ein weiteres Set tippst du auf **Neues Set**: **Songs hinzufügen** öffnet sich dafür. Jedes Set hat sein eigenes **Songs zu Set … hinzufügen**; sein Button ••• verschiebt oder entfernt es.",
             "Speichere den Gig.",
           ],
@@ -1722,7 +1724,7 @@ const music: AreaText = {
             "Die Seite des Songs zeigt **Aus den Proben** über dem Song, unter der Notiz der Band. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …** (dann steht dort **Gespeichert: …** und der Song zeigt den neuen Wert sofort), Mitglieder **Der Band vorschlagen**.",
             "Die Seite der nächsten Probe zeigt **VOM LETZTEN MAL**: offene Notizen aus früheren Proben zu ihren Songs. Admins tippen **OK**, wenn die Band es kann. In Live öffnet ein Abzeichen an jedem Song seine Notizen vom letzten Mal.",
             "Wenn ein Admin eine Probe anlegt, bietet **Aus offenen Probennotizen** die Songs mit offenen Notizen an: ein Tipp pro Song fügt ihn hinzu. Eine neue Probenumfrage wählt sie schon vor; entferne die, die du nicht brauchst.",
-            "Wenn eine Probe endet, bekommt jeder mit Songs zum Üben eine einzige Push-Mitteilung mit ihnen („Zum Üben: …“), in seiner Sprache; wer sie beendet hat, sieht stattdessen die Zusammenfassung. **Push-Mitteilungen** in den Einstellungen schaltet das aus.",
+            "Wenn eine Probe endet, bekommt jeder mit Songs zum Üben eine einzige Push-Mitteilung mit ihnen („Zum Üben: …“), in seiner Sprache; wer sie beendet hat, sieht stattdessen die Zusammenfassung. **Push-Mitteilungen** unter **Band** › **Mitteilungen** schaltet das aus.",
           ],
         },
         {
@@ -2266,7 +2268,7 @@ const music: AreaText = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Deine Offline-Wahl in den Einstellungen ändern",
+      title: "Deine Offline-Wahl ändern",
       summary: "Schalte automatische Downloads ein oder aus, warte auf WLAN, sieh den belegten Speicher und lösche, was gespeichert ist.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2276,7 +2278,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne das Menü, tippe auf **Einstellungen & Konto** und dann auf **Offline & live**.",
+            "Öffne **Band**, tippe auf **Einstellungen** und dann auf **Offline & live**.",
             "Schalte **Automatischer Download** ein, um jede Setlist deiner nächsten 7 Tage mit ihren Dateien von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
             "Schalte **Nur über WLAN** ein, wenn alles, was von selbst lädt, auf WLAN warten soll: Setlists samt Dateien, Aufnahmen, Songs sowie die Dateien und Aufnahmen, die beim Öffnen eines Gigs geladen werden. Mobile Daten, ein persönlicher Hotspot und ein WLAN, das das Gerät als getaktet markiert, zählen nicht als WLAN. Öffnest du einen Gig über mobile Daten, werden Text, Akkorde und Notizen trotzdem gespeichert (wenige KB). Was du selbst anforderst, kommt immer. Im Browser wird keine Datei im Voraus geladen; kann er nicht erkennen, ob du im WLAN bist, fragt **Fehlendes laden** vorher.",
             "Um Platz zu schaffen, tippe auf **Alle löschen** und zur Bestätigung noch einmal auf **Alle löschen**. Die Setlists kommen zurück, wenn du den Gig mit Empfang öffnest. **Aufnahmen** zeigt das auf diesem Gerät gespeicherte Audio der Songs; **Aufnahmen löschen** entfernt es nur von hier.",
@@ -2292,7 +2294,7 @@ const music: AreaText = {
             "Admins können einen Song oder eine Setlist ohne Empfang ändern: Die Änderung bleibt auf dem Gerät und geht an die Band, sobald der Empfang zurück ist.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Einstellungen › Offline & live: Automatischer Download, Nur über WLAN und Belegter Speicher." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › Einstellungen › Offline & live: Automatischer Download, Nur über WLAN und Belegter Speicher." },
       ],
     },
     {
@@ -2359,8 +2361,8 @@ const music: AreaText = {
             "Die Leiste zählt diese Änderungen zusammen mit Gigs und Proben, die ohne Empfang erstellt oder geändert wurden (siehe [[offline-mode]]). Chat-Nachrichten zählen nicht mit: Jede Nachricht zeigt in ihrem Chat **Warte auf Verbindung** oder **Nicht gesendet**.",
             "Ein Hinweis zählt nur den Teil aus Live und Proben, zum Beispiel **2 Änderungen warten auf Empfang**: Wartet auch eine Gig-Änderung, ist die Zahl der Leiste höher. In Live steht der Hinweis in der Setlist (tippe auf die Leiste), unter dem Titel; die Leiste selbst zeigt „Offline · Inhalte von …“ mit der Zeit, zu der die Songs auf dem Gerät gespeichert wurden. Auf der Seite des Gigs oder der Probe steht er unter der Setlist, in der Offline-Zeile.",
             "Zieht der Leader ohne Empfang einen Song, zeigt der Status **Auf diesem Gerät gespeichert** und dann **Gespeichert**, sobald es die Setlist der Band erreicht.",
-            "Bist du online und etwas ist nach einer halben Minute noch nicht raus, sagt die Leiste **Noch nicht gesendet: 1 Änderung**, mit **Jetzt senden**. Hat inzwischen jemand anders dasselbe geändert, entscheidest du: **Trotzdem löschen** oder **Trotzdem absagen** bei einem Gig, **Meine nehmen** oder **Ihre behalten** bei einer Ausgabe.",
-            "Ist der Empfang zurück, zeigt die Leiste **Wieder online · wird gesendet: 2 Änderungen**, dann **Wieder online · alles aktuell**, und der Hinweis verschwindet. Um sofort zu senden, tippe in der Leiste auf **Jetzt senden**: Das sendet beide Arten. Wartet eine Gig- oder Proben-Änderung auf einen neuen Versuch, zeigt die Leiste **Wieder online · wird gleich gesendet: 1 Änderung**. Solange der Server noch nicht geantwortet hat, zeigt der Hinweis **2 Änderungen warten auf das Senden**.",
+            "Ist der Empfang zurück, zeigt die Leiste **Wieder online · wird gesendet: 2 Änderungen**, ohne dass du etwas tippen musst, dann **Wieder online · alles aktuell**, und der Hinweis verschwindet. Solange der Server noch nicht geantwortet hat, zeigt der Hinweis **2 Änderungen warten auf das Senden**.",
+            "Geht etwas nicht raus, zeigt die Leiste **Noch nicht gesendet: 1 Änderung**. Tippe auf **Jetzt senden**, um es sofort noch einmal zu versuchen (das sendet beide Arten), oder auf den Text, um die Liste zu sehen. Warst du schon online, kommt die Leiste nach einer halben Minute. Hat inzwischen jemand anders dasselbe geändert, entscheidest du: **Trotzdem löschen** oder **Trotzdem absagen** bei einem Gig, **Meine nehmen** oder **Ihre behalten** bei einer Ausgabe.",
             "Eine Notiz, ein Vorschlag oder eine neue Reihenfolge, die der Server ablehnt, bleibt auf dem Handy: Der Hinweis zeigt **1 Änderung nicht gespeichert**. Tippe darauf, um sie zu sehen, mit **Kopieren** (dann steht dort **Kopiert**), **Erneut versuchen** und **Entfernen** (dann **Entfernt** mit **Rückgängig**).",
             "Eine neue Songreihenfolge, während jemand anderes die Setlist geändert hat (auch wenn du direkt nach dem Verschieben auf Beenden tippst), zeigt „Deine neue Songreihenfolge wurde nicht gespeichert. Jemand hat die Setlist geändert.“: **Meine Reihenfolge nehmen** speichert deine und behält hinzugefügte Songs nach deinen; **Ihre behalten** verwirft deine.",
             "Ein neuer Song oder eine neue Setlist, die der Server ablehnt, zeigt **Nicht gespeichert** im Repertoire: Tippe darauf, um zu sehen, was es war, mit **Kopieren**, **Erneut versuchen** und **Entfernen**. Bei schwachem Signal bleibt ein Song oder eine Setlist ohne Antwort innerhalb von 4 Sekunden auf dem Handy, und das Blatt zum Hinzufügen eines Songs lässt sich immer schließen.",
@@ -2373,7 +2375,7 @@ const music: AreaText = {
             "Sobald der Empfang zurück ist, wenn du die App wieder öffnest und alle 30 Sekunden, solange etwas wartet.",
             "Schließen der App behält, was wartet. Es geht raus, wenn du die App das nächste Mal mit Empfang öffnest.",
             "Meldest du dich ab, während noch etwas wartet, fragt die App vorher: **Jetzt senden** sendet es. Siehe [[sign-out]].",
-            "Eine Probennotiz, die der Server ablehnt, wird nicht weggeworfen. Live meldet **Eine Notiz wurde nicht gespeichert**, und der Text der Notiz steht in den Notizen der Probe und unter Einstellungen › Offline & live, mit **Kopieren** und **Entfernen**.",
+            "Eine Probennotiz, die der Server ablehnt, wird nicht weggeworfen. Live meldet **Eine Notiz wurde nicht gespeichert**, und der Text der Notiz steht in den Notizen der Probe und unter Band › Einstellungen › Offline & live, mit **Kopieren** und **Entfernen**.",
           ],
         },
         { type: "note", tone: "tip", text: "Mitglieder in der Nähe sehen die neue Reihenfolge des Leaders sofort per Bluetooth, noch bevor sie gespeichert ist." },
@@ -2440,7 +2442,7 @@ const music: AreaText = {
     },
     {
       q: "Lädt mein Handy die Setlists, ohne zu fragen?",
-      a: "Nein. Beim ersten Mal fragt ein Fenster. Wähle „Laden und automatisch lassen“, und die nächsten Setlists kommen von selbst. Du kannst das jederzeit unter Einstellungen › Offline & live ändern.",
+      a: "Nein. Beim ersten Mal fragt ein Fenster. Wähle „Laden und automatisch lassen“, und die nächsten Setlists kommen von selbst. Du kannst das jederzeit unter Band › Einstellungen › Offline & live ändern.",
     },
     {
       q: "Enthalten die Setlists auf meinem Handy Gagen oder Verträge?",
@@ -2448,7 +2450,7 @@ const music: AreaText = {
     },
     {
       q: "Warum sind manche Zeilen im Songtext abgeblendet?",
-      a: "„Meine Stimme“ ist an: Die Zeilen, die du nicht singst, sind etwas abgeblendet. Tippe oben im Song auf „Alle“, um alle zu sehen.",
+      a: "„Meine Stimme“ ist an: Die Zeilen, die du nicht singst, sind etwas abgeblendet. Tippe über dem Text auf „Alle“, um alle zu sehen.",
     },
     {
       q: "Kann ich das Taktlicht hören?",
@@ -2499,7 +2501,7 @@ const music: AreaText = {
     { term: "Bodenmonitor", definition: "Live auf einem Dual-Screen-Gerät, wie ein Laptop gefaltet: der Song auf der aufrechten Hälfte; Akkorde, Teile und Tasten auf der flachen Hälfte.", see: "stage-mode-on-devices" },
     { term: "Offline-Setlist", definition: "Die Kopie der Setlist eines Gigs oder einer Probe, die für Orte ohne Empfang auf deinem Handy bleibt: Songtexte, Akkorde, Gesangsstimmen und deine eigenen Notizen.", see: "live-mode-offline" },
     { term: "Gesangsstimme", definition: "Wer eine Zeile oder ein paar Wörter singt: Hauptstimme, Zweite Stimme, Chor, Alle oder Gesprochen, jede mit eigenem Aussehen.", see: "voice-parts" },
-    { term: "Meine Stimme", definition: "Die Wahl in der Legende eines Songs, die die Zeilen, die du singst, hell hält und die anderen etwas abblendet. Alle zeigt jede Zeile gleich. Wird auf jedem Gerät gemerkt.", see: "highlight-my-part" },
+    { term: "Meine Stimme", definition: "Die Wahl über dem Text eines Songs, die die Zeilen, die du singst, hell hält und die anderen etwas abblendet. Alle zeigt jede Zeile gleich. Wird auf jedem Gerät gemerkt.", see: "highlight-my-part" },
     { term: "Einzählen", definition: "Der Countdown auf jedem Handy, im Tempo und in der Taktart des Songs, der mit LOS endet, wo die Band einsetzt.", see: "count-in" },
     { term: "Mitlaufende Markierung", definition: "In Live leuchten der Akkord für jetzt und die Zeile, die gerade gesungen wird, im Takt mit dem Leader. Am Anfang an; jedes Gerät kann sie in den Optionen ausblenden.", see: "follow-the-tempo" },
   ],

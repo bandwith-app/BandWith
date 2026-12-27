@@ -54,15 +54,19 @@ describe('quote-balance email', () => {
     expect(v.Intro).toContain('28 novembre 2026');
     expect(v.HowText).toContain('IBAN: IT60X0542811101000000123456');
     expect(v.HowText).toContain('Causale: Q-2026-0014 · Saldo');
-    expect(v.HowText).toContain('Paga con carta');
+    expect(v.HowText).toContain('Con carta: usate il pulsante per la carta sulla pagina.');
     expect(v.HowText).toContain('Contanti: Al capobanda dopo il soundcheck');
     expect(v.Received).toMatch(/960/);
+  });
+
+  it('never quotes the card button: it carries the amount ("Pay €2,944 by card"), so its words are not the email’s', () => {
+    for (const s of Object.values(QUOTE_BALANCE_STRINGS)) expect(s.card).not.toMatch(/[“«„"]/);
   });
 
   it('a reminder says so; no card line without an https link', () => {
     const v = quoteBalanceEmailVars({ ...input, kind: 'reminder', lang: 'en', balance: { ...balance, stripeUrl: 'javascript:alert(1)' } });
     expect(v.Subject).toBe('Reminder: balance for Q-2026-0014 from Velvet Static');
-    expect(v.HowText).not.toContain('Pay by card');
+    expect(v.HowText).not.toContain('By card');
   });
 
   it('renders escaped, with the page link and no leftover placeholder', () => {

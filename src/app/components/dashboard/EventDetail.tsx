@@ -177,9 +177,7 @@ import { GigKitSection } from '@/app/components/event/GigKitSection';
 import {
   dayBefore,
   daysUntil,
-  durationHours,
   formatDayShort,
-  formatHours,
   formatTime12,
   parseAmount,
   rehearsalCadence,
@@ -222,7 +220,7 @@ import { subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
 import { useDateHoldAnswersRead } from '@/app/hooks/useDateHolds';
 import { dateLineup, type DateLineupRow } from '@/lib/dateLineup';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
-import { durationLabel } from '@/lib/gigDuration';
+import { durationLabel, windowMinutes } from '@/lib/gigDuration';
 import { usePosture } from '@/lib/posture';
 
 interface EventDetailProps {
@@ -392,13 +390,6 @@ const THEME = {
 const parseDurationSeconds = (d?: string): number => {
   const m = d?.match(/^(\d+):(\d{2})$/);
   return m ? parseInt(m[1], 10) * 60 + parseInt(m[2], 10) : 0;
-};
-
-const formatTotalDuration = (secs: number): string => {
-  const totalMin = Math.round(secs / 60);
-  const h = Math.floor(totalMin / 60);
-  const m = totalMin % 60;
-  return h > 0 ? `${h}H ${m}M` : `${m}M`;
 };
 
 /** Time tiles: the same clock as the hero (U1.8), the AM/PM as a small suffix. */
@@ -774,7 +765,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         guardUnsaved(() => {
           const from = { songId: id, view: setlistViewOnly };
           // From the setlist, Back is the setlist; from the page's own list, the page.
-          onOpenSong({ id, page: true }, activeSheet === 'setlist' ? { ...from, on: 'sheet' } : gigTab === 'setlist' ? { ...from, on: 'tab' } : undefined);
+          onOpenSong({ id, page: true, gig: eventType !== 'rehearsal' }, activeSheet === 'setlist' ? { ...from, on: 'sheet' } : gigTab === 'setlist' ? { ...from, on: 'tab' } : undefined);
         })
     : undefined;
   // The tab bar or another event in the list (iPad, Duo open) ask first too.
@@ -2798,7 +2789,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // ─── Rehearsal studio cost ───
   const roomLabel = shortPlace(event.venueName || event.location) || '';
-  const rehearsalHours = durationHours(event.time, event.endTime);
+  const rehearsalLasts = windowMinutes(event.time, event.endTime);
   const goingCount = confirmedExact;
   // Admins see it (and set it) on a free rehearsal too.
   const showStudioCost = isRehearsal && !isPersonalGig && (bandFeeNum > 0 || canEditOverview);
@@ -3476,7 +3467,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             />
             <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
               <KeyValueRow
-                label={[roomLabel || t('Room'), rehearsalHours != null ? `${formatHours(rehearsalHours)} h` : '']
+                label={[roomLabel || t('Room'), rehearsalLasts != null ? durationLabel(rehearsalLasts, t) : '']
                   .filter(Boolean)
                   .join(' · ')}
                 value={bandFeeNum > 0 ? formatCurrencyExact(bandFeeNum) : t('Free')}
@@ -3540,7 +3531,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <SetlistPreviewCard
                 songs={previewSongs}
                 onMore={() => openSetlistSheet('view')}
-                totalLabel={totalSongSeconds > 0 ? [t('{duration} TOTAL', { duration: formatTotalDuration(totalSongSeconds) }), noLengthText].filter(Boolean).join(' · ') : undefined}
+                totalLabel={totalSongSeconds > 0 ? [t('{duration} TOTAL', { duration: durationLabel(Math.round(totalSongSeconds / 60), t) }), noLengthText].filter(Boolean).join(' · ') : undefined}
                 headerLast={dayView}
                 header={
                   showSetFlow ? (
@@ -3916,7 +3907,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     eventId: event.eventId!,
     eventTitle: event.title,
     dateLabel: heroDate
-      ? heroDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+      ? dateName(heroDate, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
       : t('date to be confirmed'),
     // No start time yet: the request says "Time TBD" (72).
     timeLabel: event.time ? formatEventTime(event.time) : t('Time TBD'),
@@ -3933,7 +3924,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         {!strongHero && <span className="whitespace-nowrap">{heroDatePart}</span>}
         {/* On the day the card right under it has the times. */}
         {heroTimePart && !dayView && <span {...(isRehearsal ? spot('details', null, 'time') : {})} className="whitespace-nowrap">{heroTimePart}</span>}
-        {isRehearsal && rehearsalHours != null && <span className="whitespace-nowrap">{formatHours(rehearsalHours)} h</span>}
+        {isRehearsal && rehearsalLasts != null && <span className="whitespace-nowrap">{durationLabel(rehearsalLasts, t)}</span>}
       </Facts>
     </HeroWhen>
   );

@@ -17,6 +17,8 @@ export interface SongInSetlist {
   /** The key this setlist plays the song in, when it isn't the song's own (330); admins can change it. */
   key: string | null;
   changeKey?: () => void;
+  /** The setlist of a gig: the song's row there and who sings it that night (null: who usually does), as read with it. */
+  gig?: { rowId: string; singers: unknown };
   prev: SongName | null;
   next: SongName | null;
   /** To the song before or after; `start`: it was playing, so that one starts too. */

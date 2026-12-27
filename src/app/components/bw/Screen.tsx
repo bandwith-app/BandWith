@@ -7,6 +7,7 @@ import { cn } from '@/app/components/ui/utils';
 import { t } from '@/lib/i18n';
 import { RailHeaderActions, useRailAction, useRailBack, useRailHeaderSlot, useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
 import { MARK_AT_THE_EDGE, OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
+import { SheetTitle } from '@/app/components/bw/SheetTitle';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -774,7 +775,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   {overline && <p className="bw-label-sm text-muted-foreground">{overline}</p>}
-                  <h2 id={titleId} className="bw-h1 [overflow-wrap:anywhere]">{keepHyphenatedWhole(title)}</h2>
+                  <SheetTitle id={titleId}>{keepHyphenatedWhole(title)}</SheetTitle>
                 </div>
                 {headerAction}
                 <IconButton label={closeLabel} icon={<X />} size="sm" onClick={onClose} />

@@ -1035,7 +1035,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             <ScoreView refUrl={score} onOpen={() => onOpenChart(current)} />
           ) : shownView ? (
             <TransposeProvider semitones={semitones} songKey={songKey}>
-              <VoiceAssignmentScope songId={song.id} songTitle={current.title} lyrics={lyrics}>
+              <VoiceAssignmentScope songId={song.id} songTitle={current.title} lyrics={lyrics} songParts={current.vocal_parts} setlistSongId={setlist?.gig?.rowId} setlistParts={setlist?.gig?.singers} gig={!!setlist?.gig}>
                 <SongBody song={content} view={shownView as SongView} size={size} className="w-full flex flex-col gap-8" />
               </VoiceAssignmentScope>
             </TransposeProvider>

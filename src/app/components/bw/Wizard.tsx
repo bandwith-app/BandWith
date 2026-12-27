@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { IconButton } from './Screen';
+import { SheetTitle } from './SheetTitle';
 import { PillButton } from './Form';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -44,7 +45,7 @@ export const WizardHeader: React.FC<WizardHeaderProps> = ({ title, step, total, 
             {progress}
             {name && <span aria-hidden> · {name}</span>}
           </p>
-          <h2 className="bw-h1 [overflow-wrap:anywhere]">{title}</h2>
+          <SheetTitle>{title}</SheetTitle>
         </div>
         <IconButton label={closeLabel ?? t('Close')} icon={<X />} onClick={onClose} />
       </div>

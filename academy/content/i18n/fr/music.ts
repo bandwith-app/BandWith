@@ -258,7 +258,7 @@ const music: AreaText = {
           title: "Supprimer un morceau",
           items: [
             "Touche le morceau, puis **Options** (•••) et **Supprimer**.",
-            "Le morceau quitte la liste et **Supprimé « … »** s’affiche en bas avec **Annuler** et un compte à rebours de 10 secondes.",
+            "Le morceau quitte la liste et **« … » supprimé** s’affiche en bas avec **Annuler** et un compte à rebours de 10 secondes.",
             "Touche **Annuler** pour le récupérer. Une fois les 10 secondes passées, ou l’écran quitté, il est supprimé.",
           ],
         },
@@ -586,7 +586,7 @@ const music: AreaText = {
           type: "steps",
           title: "Indications pour le groupe",
           items: [
-            "Dans **Paroles et accords**, touche un mot, ou le nom d’une section, puis **Indications**.",
+            "Dans **Paroles et accords**, touche un mot, ou le nom d’une section, puis **Indications**, à côté de **Accord**.",
             "Sur un mot, choisis **Stop**, **Tenir**, **Monter** ou **Doux** ; sur une section, **Sans batterie**, **Basse seule**, **Monter** ou **Doux**. Ou écris tes propres mots, comme « batterie seule ».",
             "Un morceau avec une grille a ses indications sur les mesures : touche une mesure, puis **Indications**. Si une partie revient, choisis si l’indication vaut à chaque fois ou seulement la 1re, la 2e fois, etc.",
             "Le groupe les lit au-dessus des paroles, sur la grille et sur les cases d’accords, pas sur une partition. Chacun peut les masquer dans **Mes réglages**, avec **Repères du groupe**.",
@@ -667,7 +667,7 @@ const music: AreaText = {
           title: "Où tu les vois",
           items: [
             "Sur la page du morceau, dans Live et sur le retour de scène d’un appareil à double écran.",
-            "Une légende en haut du morceau nomme les parties qu’il utilise et qui chante chacune, par exemple « Chœurs · Sam, Alex ». Elle n’apparaît que si le morceau a des parties.",
+            "Les parties utilisées par le morceau sont nommées avec qui chante chacune, par exemple « Chœurs · Sam, Alex » : sous la dernière ligne sur la page du morceau, en haut dans Live. Elles n’apparaissent que si le morceau a des parties.",
             "Sans réseau aussi : les parties voyagent avec la setlist sur ton téléphone ([[live-mode-offline]]).",
             "Une note de répétition sur une ligne nomme la partie, par exemple « Chœurs · ligne 3 ».",
           ],
@@ -735,11 +735,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre la page du morceau, ou Live. Si personne n’a encore de voix, **Qui chante quoi** est sous la dernière ligne des paroles.",
-            "Dans la légende en haut des paroles, touche **Qui chante quoi**. Chaque chanteur a une ligne à sa couleur, par exemple « Lena P. · Lead » ou « Sam O. · Chœurs ».",
+            "Ouvre la page du morceau et touche **Qui chante quoi**, sous la dernière ligne des paroles. Dans Live, c’est en haut, une fois que le morceau a des voix marquées ou des chanteurs.",
+            "Chaque chanteur a une ligne à sa couleur, par exemple « Lena P. · Lead » ou « Sam O. · Chœurs ».",
             "Pour ajouter un chanteur, touche **Ajouter une voix**, touche un membre, écris sa partie dans **Sa partie**, par exemple « Harmonie au-dessus », et touche **Ajouter**. Un morceau peut avoir autant de voix qu’il en faut.",
             "Touche un nom, puis touche dessous les parties qu’il chante et les lignes des paroles qu’il chante : chaque ligne touchée prend la couleur de ce chanteur. Touche de nouveau une ligne pour la lui retirer.",
-            "Sur un concert, choisis **Chaque concert** pour l’enregistrer sur le morceau, ou **Ce concert seulement** pour cette setlist, par exemple quand un remplaçant chante.",
+            "Dans un morceau ouvert depuis la setlist d’un concert, ou dans Live, **Ce concert seulement** est déjà choisi : **Enregistrer** ne change que ce concert, par exemple quand un remplaçant chante. Choisis **Chaque concert** pour changer qui chante le morceau d’habitude.",
             "Touche **Enregistrer**.",
           ],
         },
@@ -750,6 +750,7 @@ const music: AreaText = {
             "Une ligne que tu ne donnes à personne va aux chanteurs de sa partie. Les lignes que tout le monde chante affichent Tout le monde.",
             "Pour retirer un chanteur, touche la croix à côté de son nom.",
             "Pour revenir aux parties du morceau sur un concert, ouvre **Ce concert seulement** et touche **Utiliser les parties du morceau**.",
+            "Un morceau qui a ses propres chanteurs pour ce concert le dit au-dessus des paroles, quand tu l’ouvres depuis la setlist du concert : **Chanteurs de ce concert**.",
             "Dans les paroles, chaque ligne affiche le nom de qui la chante, à sa couleur, et chaque chanteur peut garder seules ses lignes bien visibles ([[highlight-my-part]]).",
           ],
         },
@@ -757,7 +758,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Dit qui chante quoi, pour le morceau ou pour un concert." },
-            { role: "member", text: "Voit les noms dans la légende et à côté de chaque ligne. Ne peut pas les changer." },
+            { role: "member", text: "Voit les noms sur la page du morceau et à côté de chaque ligne. Ne peut pas les changer." },
           ],
         },
         { type: "shot", id: "who-sings-what", caption: "Qui chante quoi sur un concert : Chaque concert ou Ce concert seulement, chaque chanteur à sa couleur, et Ajouter une voix." },
@@ -776,7 +777,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Ouvre un morceau avec des voix, sur sa page ou dans Live.",
-            "**Ma partie** est activé dans la légende : tes lignes restent bien visibles et les autres sont un peu atténuées.",
+            "**Ma partie**, au-dessus des paroles, est activé : tes lignes restent bien visibles et les autres sont un peu atténuées.",
             "La première fois, un message indique « Les lignes que tu ne chantes pas sont atténuées. Touche Tout le monde pour toutes les voir. » Touche **Compris**.",
             "Pour voir toutes les lignes de la même façon, touche **Tout le monde**. Touche **Ma partie** pour atténuer de nouveau les autres.",
           ],
@@ -1106,7 +1107,7 @@ const music: AreaText = {
     {
       id: "score-pages",
       title: "Les pages d’une partition, et des pages qui suivent le morceau",
-      summary: "Ajoute un PDF ou des photos, mets les pages dans l’ordre et montre une fois où commence chaque partie : les pages avancent avec le morceau.",
+      summary: "Ajoute un PDF ou des photos et mets les pages dans l’ordre. Si le morceau a aussi ses paroles ou sa grille dans BandWith, les pages peuvent avancer avec lui.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pdf", "partition", "pages", "photos", "ordre des pages", "suivre la musique", "tourner les pages", "pivoter"],
@@ -1127,6 +1128,7 @@ const music: AreaText = {
           type: "steps",
           title: "Leur faire suivre le morceau",
           items: [
+            "Vérifie que le morceau a ses paroles ou sa grille dans BandWith, avec ses sections : ce sont elles qui font avancer les pages. Avec seulement un PDF ou des photos, **Suivre la musique** n’apparaît pas : les pages restent fixes et c’est toi qui les fais défiler. **Ajouter paroles et accords**, sous les pages, permet de les ajouter.",
             "Sous les pages, touche **Suivre la musique** : **Où commence chaque partie** s’ouvre.",
             "Touche la page là où commence la partie indiquée. L’app demande ensuite la suivante.",
             "Une partie qui revient se lit au même endroit. Touche la page seulement si elle est écrite de nouveau.",
@@ -1140,7 +1142,7 @@ const music: AreaText = {
             "Quand tu touches **Lire** sur la page du morceau, la partie jouée s’éclaire et la page va jusqu’à elle.",
             "Avec deux doigts, tu agrandis les pages.",
             "« Ces pages restent immobiles pendant la lecture. » veut dire que personne n’a montré où commencent les parties : les admins ont **Montrer où commence chaque partie** à côté.",
-            "Les parties sont les sections de la grille ou des paroles. Sans sections, **Suivre la musique** n’apparaît pas.",
+            "Les pages qui restent fixes défilent au doigt. Une pédale ou un clavier (← →, Page précédente, Page suivante) les tourne aussi ; après la dernière, Live passe au morceau suivant.",
             "Pour un PDF, **Ouvrir le PDF** ouvre le fichier hors de la page.",
           ],
         },
@@ -1444,7 +1446,7 @@ const music: AreaText = {
             "Crée un concert (voir [[create-a-gig]]). Pour un concert existant, ouvre-le et utilise plutôt sa section **SETLIST**, qui fonctionne de la même façon.",
             "Dans un nouveau concert, touche **Setlist** sous **À ajouter si besoin**.",
             "Pour partir d’une setlist enregistrée, touche **Partir d'une setlist enregistrée** et choisis-en une. Une fois qu’il y a des morceaux, le même bouton devient **Remplacer par une setlist enregistrée**.",
-            "Pour ajouter des morceaux, touche **Ajouter morceaux**, coche-les, puis touche **Ajouter … morceaux**. Pour un morceau qui n’est pas encore dans la bibliothèque, saisis son titre et touche **+ Ajouter … comme nouveau morceau**.",
+            "Pour ajouter des morceaux, touche **Ajouter morceaux**, coche-les, puis touche **Ajouter … morceaux**. Pour un morceau qui n’est pas encore dans la bibliothèque, saisis son titre et touche **Ajouter « … » comme nouveau morceau**.",
             "Pour un autre set, touche **Nouveau set** : **Ajouter morceaux** s’ouvre pour lui. Chaque set a son propre **Ajouter des morceaux au Set …** ; son bouton ••• le déplace ou le retire.",
             "Enregistre le concert.",
           ],
@@ -1722,7 +1724,7 @@ const music: AreaText = {
             "La page du morceau affiche **Des répétitions** au-dessus du morceau, sous la note du groupe. Une note **Tempo** ou **Tonalité** qui donne la valeur (par exemple « Tempo : 96 » ou « Tonalité : Bb ») a un bouton : les admins **Appliquer au morceau : …** (il indique **Enregistrée : …** et le morceau affiche aussitôt la nouvelle valeur), les membres **Suggérer au groupe**.",
             "La page de la répétition suivante affiche **DE LA DERNIÈRE FOIS** : les notes ouvertes des répétitions précédentes sur ses morceaux. Les admins touchent **OK** quand le groupe l’a. Dans le Live, un badge sur chaque morceau ouvre ses notes de la dernière fois.",
             "Quand un admin crée une répétition, **Des notes de répétition ouvertes** propose les morceaux avec des notes ouvertes : un toucher chacun pour les ajouter. Un nouveau sondage de répétition les choisit déjà ; retire ceux dont tu n’as pas besoin.",
-            "À la fin d’une répétition, chacun qui a des morceaux à travailler reçoit une seule notification avec eux (« À travailler : … »), dans sa langue ; celui qui l’a terminée voit le récapitulatif. **Notifications push** dans les Réglages la coupe.",
+            "À la fin d’une répétition, chacun qui a des morceaux à travailler reçoit une seule notification avec eux (« À travailler : … »), dans sa langue ; celui qui l’a terminée voit le récapitulatif. **Notifications push**, dans **Groupe** › **Notifications**, la coupe.",
           ],
         },
         {
@@ -2285,7 +2287,7 @@ const music: AreaText = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Changer ton choix hors ligne dans les Réglages",
+      title: "Changer ton choix hors ligne",
       summary: "Active ou désactive les téléchargements automatiques, attends le Wi-Fi, vois l’espace utilisé et supprime ce qui est gardé.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2295,7 +2297,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le menu, touche **Réglages et compte**, puis **Hors ligne et live**.",
+            "Ouvre **Groupe**, touche **Réglages**, puis **Hors ligne et live**.",
             "Active **Téléchargement automatique** pour recevoir automatiquement chaque setlist de tes 7 prochains jours, avec ses fichiers. Désactive-le pour qu’on te demande à chaque concert.",
             "Active **Wi-Fi uniquement** si ce qui se télécharge tout seul doit attendre le Wi-Fi : les setlists avec leurs fichiers, les enregistrements, les morceaux et les fichiers et enregistrements qui arrivent à l’ouverture d’un concert. Les données mobiles, un partage de connexion et un Wi-Fi que l’appareil signale comme limité ne comptent pas comme Wi-Fi. Ouvrir un concert en données mobiles garde quand même les paroles, les accords et les notes (quelques Ko). Ce que tu demandes à la main arrive toujours. Dans un navigateur, aucun fichier n’est téléchargé à l’avance ; quand il ne sait pas si tu es en Wi-Fi, **Télécharger ce qui manque** demande d’abord.",
             "Pour libérer la place, touche **Tout supprimer**, puis de nouveau **Tout supprimer** pour confirmer. Les setlists reviennent quand tu ouvres le concert avec du réseau. **Enregistrements** montre l’audio des morceaux gardé sur cet appareil ; **Supprimer les enregistrements** le retire d’ici seulement.",
@@ -2311,7 +2313,7 @@ const music: AreaText = {
             "Les admins peuvent modifier un morceau ou une setlist sans réseau : la modification reste sur l’appareil et arrive au groupe quand le réseau revient.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Réglages › Hors ligne et live : Téléchargement automatique, Wi-Fi uniquement et Espace utilisé." },
+        { type: "shot", id: "settings-offline-live", caption: "Groupe › Réglages › Hors ligne et live : Téléchargement automatique, Wi-Fi uniquement et Espace utilisé." },
       ],
     },
     {
@@ -2381,8 +2383,8 @@ const music: AreaText = {
             "La barre compte ces modifications avec les concerts et les répétitions créés ou modifiés sans réseau (voir [[offline-mode]]). Les messages de chat ne sont pas dans le compte : chaque message indique **En attente de connexion** ou **Non envoyé** dans son chat.",
             "Une étiquette ne compte que la partie scène, live et répétitions, par exemple **2 modifications en attente de réseau** : si une modification de concert attend aussi, le nombre de la barre est plus élevé. Dans le Live, l’étiquette est dans la setlist (touche le bandeau), sous le titre ; le bandeau lui-même indique « Hors ligne · contenu de … » avec l’heure à laquelle les morceaux ont été enregistrés sur l’appareil. Sur la page du concert ou de la répétition, elle est sous la setlist, dans la ligne hors ligne.",
             "Après que le leader a fait glisser un morceau sans réseau, le statut indique **Gardé sur cet appareil**, puis **Enregistré** une fois arrivé dans la setlist du groupe.",
-            "Si tu es en ligne et que quelque chose n’est pas parti après une demi-minute, la barre indique **Pas encore envoyé : 1 modification**, avec **Envoyer maintenant**. Si quelqu’un a changé la même chose entre-temps, tu choisis : **Supprimer quand même** ou **Annuler quand même** pour un concert, **Garder la mienne** ou **Garder le leur** pour une dépense.",
-            "Au retour du réseau, la barre indique **De retour en ligne · envoi de 2 modifications**, puis **De retour en ligne · tout est à jour**, et l’étiquette disparaît. Pour envoyer tout de suite, touche **Envoyer maintenant** dans la barre : il envoie les deux types. Si une modification de concert ou de répétition attend un nouvel essai, la barre indique **De retour en ligne · envoi de 1 modification sous peu**. Tant que le serveur n’a pas répondu, l’étiquette indique **2 modifications en attente d’envoi**.",
+            "Au retour du réseau, la barre indique **De retour en ligne · envoi de 2 modifications**, sans rien à toucher, puis **De retour en ligne · tout est à jour**, et l’étiquette disparaît. Tant que le serveur n’a pas répondu, l’étiquette indique **2 modifications en attente d’envoi**.",
+            "Si quelque chose ne part pas, la barre indique **Pas encore envoyé : 1 modification**. Touche **Envoyer maintenant** pour réessayer tout de suite (il envoie les deux types), ou le texte pour voir la liste. Si tu étais déjà en ligne, la barre arrive après une demi-minute. Si quelqu’un a changé la même chose entre-temps, tu choisis : **Supprimer quand même** ou **Annuler quand même** pour un concert, **Garder la mienne** ou **Garder le leur** pour une dépense.",
             "Une note, une suggestion ou un nouvel ordre que le serveur refuse reste sur le téléphone : l’étiquette indique **1 modification non enregistrée**. Touche-la pour le voir, avec **Copier** (il indique **Copié**), **Réessayer** et **Retirer** (il indique **Retirée** avec **Annuler**).",
             "Un nouvel ordre des morceaux fait pendant que quelqu’un d’autre modifiait la setlist (aussi quand tu touches Quitter juste après un déplacement) indique « Ton nouvel ordre des morceaux n’a pas été enregistré. Quelqu’un a modifié la setlist. » : **Utiliser mon ordre** enregistre le tien, en gardant après les tiens les morceaux ajoutés ; **Garder le leur** abandonne le tien.",
             "Un nouveau morceau ou une nouvelle setlist que le serveur refuse affiche **Non enregistré** dans Répertoire : touche-le pour voir ce que c’était, avec **Copier**, **Réessayer** et **Retirer**. Avec peu de réseau, un morceau ou une setlist sans réponse en 4 secondes reste sur le téléphone, et la fiche d’ajout de morceau peut toujours être fermée.",
@@ -2395,7 +2397,7 @@ const music: AreaText = {
             "Dès que le réseau revient, quand tu rouvres l’app, et toutes les 30 secondes tant que quelque chose attend.",
             "Fermer l’app garde ce qui attend. Ça part la prochaine fois que tu ouvres l’app avec du réseau.",
             "Si tu te déconnectes alors que quelque chose attend encore, l’app demande d’abord : **Envoyer maintenant** l’envoie. Voir [[sign-out]].",
-            "Une note de répétition que le serveur refuse n’est pas jetée. Le Live indique **Une note n’a pas été enregistrée**, et le texte de la note est listé dans les notes de la répétition et dans Réglages › Hors ligne et live, avec **Copier** et **Retirer**.",
+            "Une note de répétition que le serveur refuse n’est pas jetée. Le Live indique **Une note n’a pas été enregistrée**, et le texte de la note est listé dans les notes de la répétition et dans Groupe › Réglages › Hors ligne et live, avec **Copier** et **Retirer**.",
           ],
         },
         {
@@ -2466,7 +2468,7 @@ const music: AreaText = {
     },
     {
       q: "Mon téléphone télécharge-t-il les setlists sans demander ?",
-      a: "Non. La première fois, une feuille te le demande. Choisis Télécharger et garder en automatique et les setlists suivantes arrivent toutes seules. Tu peux changer ça à tout moment dans Réglages › Hors ligne et live.",
+      a: "Non. La première fois, une feuille te le demande. Choisis Télécharger et garder en automatique et les setlists suivantes arrivent toutes seules. Tu peux changer ça à tout moment dans Groupe › Réglages › Hors ligne et live.",
     },
     {
       q: "Les setlists sur mon téléphone contiennent-elles les cachets ou les contrats ?",
@@ -2474,7 +2476,7 @@ const music: AreaText = {
     },
     {
       q: "Pourquoi certaines lignes des paroles sont-elles atténuées ?",
-      a: "Ma partie est activé : les lignes que tu ne chantes pas sont un peu atténuées. Touche Tout le monde en haut du morceau pour toutes les voir.",
+      a: "Ma partie est activé : les lignes que tu ne chantes pas sont un peu atténuées. Touche Tout le monde au-dessus des paroles pour toutes les voir.",
     },
     {
       q: "Est-ce que j’entends la lumière du tempo ?",
@@ -2525,7 +2527,7 @@ const music: AreaText = {
     { term: "Retour de scène", definition: "Le Live sur un appareil à double écran plié comme un ordinateur portable : le morceau sur la moitié verticale ; les accords, les sections et les boutons sur la moitié à plat.", see: "stage-mode-on-devices" },
     { term: "Setlist hors ligne", definition: "La copie de la setlist d’un concert ou d’une répétition gardée sur ton téléphone pour quand il n’y a pas de réseau : paroles, accords, parties vocales et tes propres notes.", see: "live-mode-offline" },
     { term: "Partie vocale", definition: "Qui chante une ligne ou quelques mots : Voix principale, Seconde voix, Chœurs, Tous ou Parlé, chacune avec son propre aspect.", see: "voice-parts" },
-    { term: "Ma partie", definition: "Le choix dans la légende d’un morceau qui garde bien visibles les lignes que tu chantes et atténue un peu les autres. Tout le monde montre toutes les lignes pareil. Gardé sur chaque appareil.", see: "highlight-my-part" },
+    { term: "Ma partie", definition: "Le choix au-dessus des paroles d’un morceau qui garde bien visibles les lignes que tu chantes et atténue un peu les autres. Tout le monde montre toutes les lignes pareil. Gardé sur chaque appareil.", see: "highlight-my-part" },
     { term: "Décompte", definition: "Le compte à rebours sur chaque téléphone, au tempo et dans la mesure du morceau, qui finit par TOP là où le groupe entre.", see: "count-in" },
     { term: "Surlignage mobile", definition: "Dans le Live, l’accord à jouer maintenant et la ligne chantée s’allument, calés sur le leader. Activé au départ ; chaque appareil peut le masquer dans Options.", see: "follow-the-tempo" },
   ],

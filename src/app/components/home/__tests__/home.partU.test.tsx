@@ -240,7 +240,7 @@ describe('Somebody can’t make it', () => {
     ...items,
   ];
   it('says when and where, and Find a sub is the page’s one lime button, as wide as the card', () => {
-    render(<YourTurnList items={out} isAdmin handlers={handlers()} strong />);
+    render(<YourTurnList items={out} isAdmin handlers={handlers()} />);
     const list = screen.getByTestId('your-turn');
     expect(list.textContent).toMatch(/9 PM.11:30 PM/);
     expect(list.textContent).toContain('Aurora Rooftop');
@@ -250,7 +250,7 @@ describe('Somebody can’t make it', () => {
     expect([...list.querySelectorAll('button[data-card-primary]')].filter((b) => /bg-accent/.test(b.className))).toHaveLength(1);
   });
   it('on the day of a gig the lime is Live’s: none here', () => {
-    render(<YourTurnList items={out} isAdmin handlers={handlers()} strong calm />);
+    render(<YourTurnList items={out} isAdmin handlers={handlers()} calm />);
     expect(within(screen.getByTestId('your-turn')).getByRole('button', { name: /^Find a sub: Rooftop Session/ }).className).not.toMatch(/bg-accent|bg-surface-inverse/);
   });
 });

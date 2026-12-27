@@ -253,7 +253,7 @@ const music: AreaText = {
           title: "Elimina una canción",
           items: [
             "Toca la canción y luego **Opciones** (•••) y **Eliminar**.",
-            "La canción sale de la lista y abajo aparece **Eliminada “…”** con **Deshacer** y una cuenta atrás de 10 segundos.",
+            "La canción sale de la lista y abajo aparece **Eliminado «…»** con **Deshacer** y una cuenta atrás de 10 segundos.",
             "Toca **Deshacer** para recuperarla. Pasados los 10 segundos, o al salir de la pantalla, se elimina.",
           ],
         },
@@ -574,7 +574,7 @@ const music: AreaText = {
           type: "steps",
           title: "Señales para la banda",
           items: [
-            "En **Letra y acordes**, toca una palabra, o el nombre de una sección, y luego **Señales**.",
+            "En **Letra y acordes**, toca una palabra, o el nombre de una sección, y luego **Señales**, junto a **Acorde**.",
             "En una palabra, elige **Parar**, **Sostener**, **Crecer** o **Suave**; en una sección, **Sin batería**, **Solo bajo**, **Crecer** o **Suave**. O escribe tus propias palabras, como «solo batería».",
             "Una canción con cuadro lleva sus señales en los compases: toca un compás y luego **Señales**. Si una parte vuelve, elige si la señal vale siempre o solo la 1.ª, la 2.ª vez, etc.",
             "La banda las lee sobre la letra, en el cuadro y en las casillas de acordes, no en una partitura. Cada uno puede apagarlas en **Mis ajustes**, con **Marcas de la banda**.",
@@ -655,7 +655,7 @@ const music: AreaText = {
           title: "Dónde las ves",
           items: [
             "En la página de la canción, en Live y en el atril de suelo de un dispositivo de doble pantalla.",
-            "Una leyenda arriba de la canción nombra las partes que usa y quién canta cada una, por ejemplo «Coros · Sam, Alex». Solo aparece cuando la canción tiene partes.",
+            "Las partes que usa la canción se nombran con quien canta cada una, por ejemplo «Coros · Sam, Alex»: debajo de la última línea en la página de la canción, arriba en Live. Solo aparecen cuando la canción tiene partes.",
             "También sin señal: las partes viajan con la setlist en tu teléfono ([[live-mode-offline]]).",
             "Una nota de ensayo en una línea nombra la parte, por ejemplo «Coros · línea 3».",
           ],
@@ -723,11 +723,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre la página de la canción, o Live. Si nadie tiene todavía una parte, **Quién canta qué** está debajo de la última línea de la letra.",
-            "En la leyenda de arriba de la letra, toca **Quién canta qué**. Cada cantante tiene una fila con su color, por ejemplo «Lena P. · Principal» o «Sam O. · Coros».",
+            "Abre la página de la canción y toca **Quién canta qué**, debajo de la última línea de la letra. En Live está arriba, cuando la canción ya tiene voces marcadas o cantantes.",
+            "Cada cantante tiene una fila con su color, por ejemplo «Lena P. · Principal» o «Sam O. · Coros».",
             "Para añadir un cantante, toca **Añadir una voz**, toca un miembro, escribe su parte en **Su parte**, por ejemplo «Armonía arriba», y toca **Añadir**. Una canción puede tener todas las voces que necesite.",
             "Toca un nombre y luego toca debajo las partes que canta y las líneas de la letra que canta: cada línea que tocas toma el color de ese cantante. Toca otra vez una línea para quitársela.",
-            "En un concierto, elige **Cada concierto** para guardarlo en la canción, o **Solo este concierto** para esta setlist, por ejemplo cuando canta un sustituto.",
+            "En una canción abierta desde la setlist de un concierto, o en Live, ya está elegido **Solo este concierto**: **Guardar** cambia solo este concierto, por ejemplo cuando canta un sustituto. Elige **Cada concierto** para cambiar quién canta la canción normalmente.",
             "Toca **Guardar**.",
           ],
         },
@@ -738,6 +738,7 @@ const music: AreaText = {
             "Una línea que no das a nadie va a los cantantes de su parte. Las líneas que cantan todos muestran Todos.",
             "Para quitar un cantante, toca la cruz junto a su nombre.",
             "Para volver a las partes de la propia canción en un concierto, abre **Solo este concierto** y toca **Usar las partes de la canción**.",
+            "Una canción con sus propios cantantes para ese concierto lo dice sobre la letra, cuando la abres desde la setlist del concierto: **Cantantes de este concierto**.",
             "En la letra, cada línea muestra el nombre de quien la canta en su color, y cada cantante puede dejar brillantes solo sus propias líneas ([[highlight-my-part]]).",
           ],
         },
@@ -745,7 +746,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Indica quién canta qué, para la canción o para un concierto." },
-            { role: "member", text: "Ve los nombres en la leyenda y junto a cada línea. No puede cambiarlos." },
+            { role: "member", text: "Ve los nombres en la página de la canción y junto a cada línea. No puede cambiarlos." },
           ],
         },
         { type: "shot", id: "who-sings-what", caption: "Quién canta qué en un concierto: Cada concierto o Solo este concierto, cada cantante con su color, y Añadir una voz." },
@@ -764,7 +765,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abre una canción con partes de voz, en su página o en Live.",
-            "**Mi parte** está activado en la leyenda: tus líneas se quedan brillantes y las demás se atenúan un poco.",
+            "**Mi parte**, sobre la letra, está activado: tus líneas se quedan brillantes y las demás se atenúan un poco.",
             "La primera vez, un aviso dice «Las líneas que no cantas se atenúan. Toca Todos para verlas todas.» Toca **Entendido**.",
             "Para ver todas las líneas igual, toca **Todos**. Toca **Mi parte** para atenuar otra vez las demás.",
           ],
@@ -1080,7 +1081,7 @@ const music: AreaText = {
     {
       id: "score-pages",
       title: "Las páginas de una partitura, y páginas que siguen la canción",
-      summary: "Añade un PDF o fotos, ordena las páginas y muestra una vez dónde empieza cada parte: las páginas se mueven con la canción.",
+      summary: "Añade un PDF o fotos y ordena las páginas. Si la canción también tiene su letra o su cuadro en BandWith, las páginas pueden moverse con ella.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pdf", "partitura", "páginas", "fotos", "orden de las páginas", "seguir la música", "pasar página", "girar"],
@@ -1101,6 +1102,7 @@ const music: AreaText = {
           type: "steps",
           title: "Hacer que sigan la canción",
           items: [
+            "Comprueba que la canción tenga su letra o su cuadro en BandWith, con sus secciones: son lo que mueve las páginas. Con solo un PDF o fotos, **Seguir la música** no aparece: las páginas se quedan quietas y las desplazas tú. **Añadir letra y acordes**, debajo de las páginas, es el camino para añadirlos.",
             "Debajo de las páginas, toca **Seguir la música**: se abre **Dónde empieza cada parte**.",
             "Toca la página donde empieza la parte que te dice. Después te pide la siguiente.",
             "Una parte que vuelve se lee en el mismo sitio. Toca la página solo si está escrita otra vez.",
@@ -1114,7 +1116,7 @@ const music: AreaText = {
             "Cuando tocas **Reproducir** en la página de la canción, la parte que suena se ilumina y la página va hasta ella.",
             "Con dos dedos agrandas las páginas.",
             "“Estas páginas no se mueven mientras suena.” quiere decir que nadie ha mostrado dónde empiezan las partes: los admins tienen al lado **Mostrar dónde empieza cada parte**.",
-            "Las partes son las secciones del cuadro o de la letra. Sin secciones, **Seguir la música** no aparece.",
+            "Las páginas que se quedan quietas se desplazan con el dedo. Un pedal o un teclado (← →, Re Pág, Av Pág) también las pasa; después de la última, Live va a la canción siguiente.",
             "En un PDF, **Abrir PDF** abre el archivo fuera de la página.",
           ],
         },
@@ -1403,7 +1405,7 @@ const music: AreaText = {
             "Crea un concierto (consulta [[create-a-gig]]). Para un concierto que ya tienes, ábrelo y usa su sección **SETLIST**, que funciona igual.",
             "En un concierto nuevo, toca **Setlist** en **Añade solo lo que necesites**.",
             "Para partir de una setlist guardada, toca **Empezar con una setlist guardada** y elige una. Cuando ya hay canciones, el mismo botón dice **Reemplazar con una setlist guardada**.",
-            "Para añadir canciones, toca **Añadir canciones**, márcalas y toca **Añadir … canciones**. Si una canción aún no está en la biblioteca, escribe su título y toca **+ Añadir … como canción nueva**.",
+            "Para añadir canciones, toca **Añadir canciones**, márcalas y toca **Añadir … canciones**. Si una canción aún no está en la biblioteca, escribe su título y toca **Añadir “…” como canción nueva**.",
             "Para otro set, toca **Nuevo set**: se abre **Añadir canciones** para él. Cada set tiene su propio **Añadir canciones al Set …**; su botón ••• lo mueve o lo quita.",
             "Guarda el concierto.",
           ],
@@ -1661,7 +1663,7 @@ const music: AreaText = {
             "La página de la canción muestra **De los ensayos** encima de la canción, debajo de la nota de la banda. Una nota de **Tempo** o **Tono** que indica el valor (por ejemplo “Tempo: 96” o “Tono: Bb”) tiene un botón: los admins **Poner en la canción: …** (dice **Guardada: …** y la canción muestra el nuevo valor al momento), los miembros **Sugerir a la banda**.",
             "La página del próximo ensayo muestra **DE LA ÚLTIMA VEZ**: las notas abiertas de ensayos anteriores sobre sus canciones. Los admins tocan **OK** cuando la banda ya lo tiene. En el Live una insignia en cada canción abre sus notas de la última vez.",
             "Cuando un admin crea un ensayo, **De las notas de ensayo abiertas** ofrece las canciones con notas abiertas: un toque en cada una para añadirla. Una nueva encuesta de ensayo ya las elige; quita las que no necesites.",
-            "Cuando termina un ensayo, quien tenga canciones para practicar recibe una sola push con ellas (“Para practicar: …”), en su idioma; quien lo terminó ve el resumen. **Notificaciones push** en Ajustes la desactiva.",
+            "Cuando termina un ensayo, quien tenga canciones para practicar recibe una sola push con ellas (“Para practicar: …”), en su idioma; quien lo terminó ve el resumen. **Notificaciones push**, en **Banda** › **Notificaciones**, la desactiva.",
           ],
         },
         {
@@ -2217,7 +2219,7 @@ const music: AreaText = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Cambia tu elección sin conexión en Ajustes",
+      title: "Cambia tu elección sin conexión",
       summary: "Activa o desactiva las descargas automáticas, espera al Wi-Fi, mira el espacio usado y borra lo que se guarda.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2227,7 +2229,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre el menú, toca **Ajustes y cuenta** y luego **Sin conexión y en vivo**.",
+            "Abre **Banda**, toca **Ajustes** y luego **Sin conexión y en vivo**.",
             "Activa **Descarga automática** para recibir solas todas las setlists de tus próximos 7 días, con sus archivos. Desactívala para que se te pregunte en cada concierto.",
             "Activa **Solo con Wi-Fi** si lo que se descarga solo debe esperar al Wi-Fi: las setlists con sus archivos, las grabaciones, las canciones y los archivos y grabaciones que bajan al abrir un concierto. Los datos móviles, un punto de acceso personal y un Wi-Fi que el dispositivo marca como de uso medido no cuentan como Wi-Fi. Al abrir un concierto con datos móviles se guardan igualmente la letra, los acordes y las notas (unos pocos KB). Lo que pides a mano llega siempre. En el navegador no se descarga ningún archivo por adelantado; cuando no sabe si estás en Wi-Fi, **Descargar lo que falta** pregunta antes.",
             "Para liberar el espacio, toca **Borrar todo** y luego otra vez **Borrar todo** para confirmar. Las setlists vuelven cuando abres el concierto con señal. **Grabaciones** muestra el audio de las canciones guardado en este dispositivo; **Borrar grabaciones** lo quita solo de aquí.",
@@ -2243,7 +2245,7 @@ const music: AreaText = {
             "Los admins pueden cambiar una canción o una setlist sin señal: se queda en el dispositivo y llega a la banda cuando vuelve la señal.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Ajustes › Sin conexión y en vivo: Descarga automática, Solo con Wi-Fi y Espacio usado." },
+        { type: "shot", id: "settings-offline-live", caption: "Banda › Ajustes › Sin conexión y en vivo: Descarga automática, Solo con Wi-Fi y Espacio usado." },
       ],
     },
     {
@@ -2313,8 +2315,8 @@ const music: AreaText = {
             "La barra cuenta estos cambios junto con los conciertos y ensayos creados o editados sin señal (consulta [[offline-mode]]). Los mensajes de chat no entran en el número: cada mensaje dice **Esperando conexión** o **No enviado** en su chat.",
             "Una etiqueta cuenta solo la parte de escenario, en vivo y ensayos, por ejemplo **2 cambios esperando señal**: si también espera un cambio en un concierto, el número de la barra es mayor. En el Live la etiqueta está en la setlist (toca la franja), debajo del título; la propia franja dice «Sin conexión · contenido de …» con la hora en que las canciones se guardaron en el dispositivo. En la página del concierto o del ensayo está debajo de la setlist, en la fila de sin conexión.",
             "Cuando el líder arrastra una canción sin señal, el estado dice **Guardado en este dispositivo**, y luego **Guardado** cuando llega a la setlist de la banda.",
-            "Si tienes conexión y algo no ha salido pasado medio minuto, la barra dice **Aún sin enviar: 1 cambio**, con **Enviar ahora**. Si alguien cambió lo mismo mientras tanto, eliges tú: **Eliminar de todos modos** o **Cancelar de todos modos** para un concierto, **Usar el mío** o **Quedarme con el suyo** para un gasto.",
-            "Cuando vuelve la señal, la barra dice **De nuevo en línea · enviando 2 cambios** y luego **De nuevo en línea · todo al día**, y la etiqueta desaparece. Para enviar al momento, toca **Enviar ahora** en la barra: envía los dos tipos. Si un cambio en un concierto o un ensayo espera otro intento, la barra dice **De nuevo en línea · envío de 1 cambio en breve**. Mientras el servidor no ha respondido, la etiqueta dice **2 cambios pendientes de enviar**.",
+            "Cuando vuelve la señal, la barra dice **De nuevo en línea · enviando 2 cambios**, sin nada que tocar, y luego **De nuevo en línea · todo al día**, y la etiqueta desaparece. Mientras el servidor no ha respondido, la etiqueta dice **2 cambios pendientes de enviar**.",
+            "Si algo no sale, la barra dice **Aún sin enviar: 1 cambio**. Toca **Enviar ahora** para probar otra vez al momento (envía los dos tipos), o el texto para ver la lista. Si ya tenías conexión, la barra aparece pasado medio minuto. Si alguien cambió lo mismo mientras tanto, eliges tú: **Eliminar de todos modos** o **Cancelar de todos modos** para un concierto, **Usar el mío** o **Quedarme con el suyo** para un gasto.",
             "Una nota, una sugerencia o un nuevo orden que el servidor rechaza se queda en el teléfono: la etiqueta dice **1 cambio no se guardó**. Tócala para verlo, con **Copiar** (dice **Copiado**), **Reintentar** y **Quitar** (dice **Quitada** con **Deshacer**).",
             "Un nuevo orden de canciones hecho mientras otra persona cambiaba la setlist (también si tocas Salir justo después de mover) dice “Tu nuevo orden de canciones no se guardó. Alguien cambió la setlist.”: **Usar mi orden** guarda el tuyo, con las canciones que añadieron después de las tuyas; **Quedarme con el suyo** descarta el tuyo.",
             "Una canción o setlist nueva que el servidor rechaza muestra **No guardado** en Repertorio: tócala para ver qué era, con **Copiar**, **Reintentar** y **Quitar**. Con poca señal, una canción o setlist sin respuesta en 4 segundos se queda en el teléfono, y la hoja para añadir una canción siempre se puede cerrar.",
@@ -2327,7 +2329,7 @@ const music: AreaText = {
             "En cuanto vuelve la señal, cuando vuelves a abrir la app y cada 30 segundos mientras haya algo pendiente.",
             "Cerrar la app conserva lo pendiente. Se envía la próxima vez que abras la app con señal.",
             "Si cierras sesión mientras algo sigue pendiente, la app pregunta antes: **Enviar ahora** lo envía. Consulta [[sign-out]].",
-            "Una nota de ensayo que el servidor rechaza no se tira. El Live dice **Una nota no se guardó**, y el texto de la nota aparece en las notas del ensayo y en Ajustes › Sin conexión y en vivo, con **Copiar** y **Quitar**.",
+            "Una nota de ensayo que el servidor rechaza no se tira. El Live dice **Una nota no se guardó**, y el texto de la nota aparece en las notas del ensayo y en Banda › Ajustes › Sin conexión y en vivo, con **Copiar** y **Quitar**.",
           ],
         },
         {
@@ -2398,7 +2400,7 @@ const music: AreaText = {
     },
     {
       q: "¿Mi teléfono descarga las setlists sin preguntar?",
-      a: "No. La primera vez te lo pregunta una hoja. Elige Descargar y dejarlo automático y las siguientes setlists se descargan solas. Puedes cambiarlo cuando quieras en Ajustes › Sin conexión y en vivo.",
+      a: "No. La primera vez te lo pregunta una hoja. Elige Descargar y dejarlo automático y las siguientes setlists se descargan solas. Puedes cambiarlo cuando quieras en Banda › Ajustes › Sin conexión y en vivo.",
     },
     {
       q: "¿Las setlists de mi teléfono incluyen cachés o contratos?",
@@ -2406,7 +2408,7 @@ const music: AreaText = {
     },
     {
       q: "¿Por qué algunas líneas de la letra aparecen atenuadas?",
-      a: "Mi parte está activado: las líneas que no cantas se atenúan un poco. Toca Todos arriba de la canción para verlas todas.",
+      a: "Mi parte está activado: las líneas que no cantas se atenúan un poco. Toca Todos sobre la letra para verlas todas.",
     },
     {
       q: "¿Puedo oír la luz del pulso?",
@@ -2457,7 +2459,7 @@ const music: AreaText = {
     { term: "Monitor de suelo", definition: "El Live en un dispositivo de doble pantalla plegado como un portátil: la canción en la mitad vertical; los acordes, las secciones y los botones en la mitad plana.", see: "stage-mode-on-devices" },
     { term: "Setlist sin conexión", definition: "La copia de la setlist de un concierto o un ensayo guardada en tu teléfono para cuando no hay señal: letras, acordes, partes vocales y tus propias notas.", see: "live-mode-offline" },
     { term: "Parte vocal", definition: "Quién canta una línea o unas palabras: Voz principal, Segunda voz, Coros, Todos o Hablado, cada una con su propio aspecto.", see: "voice-parts" },
-    { term: "Mi parte", definition: "La opción de la leyenda de una canción que mantiene brillantes las líneas que cantas y atenúa un poco las demás. Todos muestra todas las líneas igual. Se guarda en cada dispositivo.", see: "highlight-my-part" },
+    { term: "Mi parte", definition: "La opción sobre la letra de una canción que mantiene brillantes las líneas que cantas y atenúa un poco las demás. Todos muestra todas las líneas igual. Se guarda en cada dispositivo.", see: "highlight-my-part" },
     { term: "Cuenta de entrada", definition: "La cuenta atrás en todos los teléfonos, al tempo y en el compás de la canción, que termina con YA donde entra la banda.", see: "count-in" },
     { term: "Resaltado en movimiento", definition: "En el Live, el acorde que toca ahora y la línea que se canta se iluminan a tempo con el líder. Viene activado; cada dispositivo puede ocultarlo en Opciones.", see: "follow-the-tempo" },
   ],

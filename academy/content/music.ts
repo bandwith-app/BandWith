@@ -596,7 +596,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Signs for the band",
           items: [
-            "In **Lyrics & chords**, tap a word, or a section’s name, then **Signs**.",
+            "In **Lyrics & chords**, tap a word, or a section’s name, then **Signs**, beside **Chord**.",
             "On a word, pick **Stop**, **Hold**, **Build** or **Soft**; on a section, **Drums out**, **Bass only**, **Build** or **Soft**. Or write your own words, such as “drums only”.",
             "A song with a chart has its signs on the bars: tap a bar, then **Signs**. If a part comes back, choose whether the sign is for every time or only the 1st, the 2nd and so on.",
             "The band reads them over the words, on the chart and on the chord boxes, not on a score. Each person can turn them off in **My setup**, with **Band marks**.",
@@ -677,7 +677,7 @@ const music: AreaModule = {
           title: "Where you see them",
           items: [
             "On the song's page, in Live and on the floor wedge of a dual-screen device.",
-            "A legend at the top of the song names the parts it uses and who sings each one, for example “Backing · Sam, Alex”. It shows only when the song has parts.",
+            "The parts the song uses are named with who sings each one, for example “Backing · Sam, Alex”: under the last line on the song's page, at the top in Live. They show only when the song has parts.",
             "Without signal too: the parts travel with the setlist on your phone ([[live-mode-offline]]).",
             "A rehearsal note on a line names the part, for example “Backing · line 3”.",
           ],
@@ -745,11 +745,11 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the song's page, or Live. If nobody has a part yet, **Who sings what** is under the last line of the lyrics.",
-            "In the legend at the top of the lyrics, tap **Who sings what**. Each singer has a row in their own color, for example “Lena P. · Lead” or “Sam O. · Backing”.",
+            "Open the song's page and tap **Who sings what**, under the last line of the lyrics. In Live it is at the top, once the song has voice parts or singers.",
+            "Each singer has a row in their own color, for example “Lena P. · Lead” or “Sam O. · Backing”.",
             "To add a singer, tap **Add a voice**, tap a member, type their part in **Their part**, for example “Harmony above”, and tap **Add**. A song can have as many voices as it needs.",
             "Tap a name, then tap the parts they sing under it and the lyric lines they sing: each line you tap takes that singer's color. Tap a line again to take it back.",
-            "On a gig, pick **Every gig** to save it on the song, or **This gig only** for this setlist, for example when a sub sings.",
+            "In a song opened from a gig's setlist, or in Live, **This gig only** is already picked: **Save** changes only this gig, for example when a sub sings. Pick **Every gig** to change who usually sings the song.",
             "Tap **Save**.",
           ],
         },
@@ -760,6 +760,7 @@ const music: AreaModule = {
             "A line you don't give to anyone goes to the singers of its part. Lines everyone sings show Everyone.",
             "To take a singer off, tap the cross beside their name.",
             "To go back to the song's own parts on a gig, open **This gig only** and tap **Use the song’s parts**.",
+            "A song that has its own singers for the gig says **Singers for this gig** over the words, when you open it from that gig's setlist.",
             "In the lyrics, each line shows its singer's name in their color, and each singer can keep only their own lines bright ([[highlight-my-part]]).",
           ],
         },
@@ -767,7 +768,7 @@ const music: AreaModule = {
           type: "roles",
           rows: [
             { role: "admin", text: "Says who sings what, for the song or for one gig." },
-            { role: "member", text: "Sees the names in the legend and next to each line. Can't change them." },
+            { role: "member", text: "Sees the names on the song's page and next to each line. Can't change them." },
           ],
         },
         { type: "shot", id: "who-sings-what", caption: "Who sings what on a gig: Every gig or This gig only, each singer in their own color, and Add a voice." },
@@ -786,7 +787,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "Open a song with voice parts, on its page or in Live.",
-            "**My part** in the legend is on: your lines stay bright and the others are dimmed a little.",
+            "**My part**, over the words, is on: your lines stay bright and the others are dimmed a little.",
             "The first time, a hint says “Lines you don’t sing are dimmed. Tap Everyone to see them all.” Tap **Got it**.",
             "To see every line the same, tap **Everyone**. Tap **My part** to dim the others again.",
           ],
@@ -1111,7 +1112,7 @@ const music: AreaModule = {
     {
       id: "score-pages",
       title: "A score's pages, and pages that follow the song",
-      summary: "Add a PDF or photos, put the pages in order, and show once where each part starts: the pages move with the song.",
+      summary: "Add a PDF or photos and put the pages in order. When the song also has its words or chart in BandWith, the pages can move with it.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pdf", "score", "sheet music", "pages", "photos", "page order", "follow play", "turn pages", "rotate"],
@@ -1132,6 +1133,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Make them follow the song",
           items: [
+            "Check that the song has its words or chart in BandWith, with its sections: they are what moves the pages. With only a PDF or photos, **Follow Play** isn't there: the pages stay still and you scroll them. **Add lyrics & chords**, under the pages, is the way to add them.",
             "Under the pages, tap **Follow Play**: **Where each part starts** opens.",
             "Tap the page where the part it names begins. It then asks for the next one.",
             "A part that comes back is read in the same place. Tap the page only if it's written again.",
@@ -1145,7 +1147,7 @@ const music: AreaModule = {
             "When you tap **Play** on the song's page, the part being played lights up and the page moves to it.",
             "Two fingers make the pages larger.",
             "“These pages stay still while it plays.” means nobody has shown where the parts start: admins have **Show where each part starts** beside it.",
-            "The parts are the sections of the song's chart or words. With no sections, **Follow Play** isn't there.",
+            "Pages that stay still are scrolled with a finger. A pedal or a keyboard (← →, Page Up, Page Down) turns them too; past the last one, Live goes to the next song.",
             "For a PDF, **Open PDF** opens the file outside the page.",
           ],
         },
@@ -1447,7 +1449,7 @@ const music: AreaModule = {
             "Create a gig (see [[create-a-gig]]). For a gig you already have, open it and use its **SETLIST** section instead, which works the same way.",
             "In a new gig, tap **Setlist** under **Add only if you need it**.",
             "To start from a saved setlist, tap **Start from a saved setlist** and pick one. Once there are songs, the same button reads **Replace with a saved setlist**.",
-            "To add songs, tap **Add songs**, tick them, then tap **Add … songs**. A song that isn't in the library yet: type its title and tap **+ Add … as a new song**.",
+            "To add songs, tap **Add songs**, tick them, then tap **Add … songs**. A song that isn't in the library yet: type its title and tap **Add “…” as a new song**.",
             "For another set, tap **New set**: **Add songs** opens for it. Each set has its own **Add songs to Set …**; its ••• button moves or removes it.",
             "Save the gig.",
           ],
@@ -1725,7 +1727,7 @@ const music: AreaModule = {
             "The song's page shows **From rehearsals** above the song, under the band's note. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …** (it says **Saved: …** and the song shows the new value at once), members **Suggest to the band**.",
             "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live a badge on each song opens its notes from last time.",
             "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes, one tap each to add them. A new rehearsal poll picks them in advance; remove the ones you don't need.",
-            "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications** in Settings turns it off.",
+            "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications**, under **Band** › **Notifications**, turns it off.",
           ],
         },
         {
@@ -2290,7 +2292,7 @@ const music: AreaModule = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Change your offline choice in Settings",
+      title: "Change your offline choice",
       summary: "Turn automatic downloads on or off, wait for Wi-Fi, see the space used and delete what is kept.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2300,7 +2302,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the menu, tap **Settings & account**, then **Offline & live**.",
+            "Open **Band**, tap **App settings**, then **Offline & live**.",
             "Turn **Automatic download** on to get every setlist of your next 7 days, with its files, by itself. Turn it off to be asked for each gig.",
             "Turn **Wi-Fi only** on if what comes down by itself should wait for Wi-Fi: setlists with their files, recordings, songs, and the files and recordings that opening a gig brings down. Mobile data, a personal hotspot and a Wi-Fi the device marks as metered don’t count as Wi-Fi. Opening a gig on mobile data still saves its words, chords and notes (a few KB). What you ask for by hand always comes. In a browser no files are downloaded ahead of time; when it can’t tell you are on Wi-Fi, **Download what’s missing** asks first.",
             "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal. **Recordings** shows the songs' audio saved on this device; **Delete recordings** takes it off this device only.",
@@ -2316,7 +2318,7 @@ const music: AreaModule = {
             "Admins can change a song or a setlist with no signal: it is kept on the device and goes to the band when the signal is back.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Settings › Offline & live: Automatic download, Wi-Fi only and Space used." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › App settings › Offline & live: Automatic download, Wi-Fi only and Space used." },
       ],
     },
     {
@@ -2386,8 +2388,8 @@ const music: AreaModule = {
             "The bar counts these changes together with gigs and rehearsals created or edited with no signal (see [[offline-mode]]). Chat messages are not in the count: each message says **Waiting for connection** or **Not sent** in its chat.",
             "A tag counts only the Live and rehearsal part, for example **2 changes waiting for signal**: with a gig edit also waiting, the bar's number is higher. In Live the tag is in the setlist (tap the strip), under the title; the strip itself says “Offline · content from …” with the time the songs were saved on the device. On the gig's or rehearsal's page it is under the setlist, in the offline row.",
             "After the leader drags a song with no signal, the status says **Saved on this device**, then **Saved** once it reaches the band's setlist.",
-            "If you are online and something hasn’t left after half a minute, the bar says **Not sent yet: 1 change**, with **Send now**. When someone else changed the same thing meanwhile, you choose: **Delete anyway** or **Cancel it anyway** for a gig, **Use mine** or **Keep theirs** for an expense.",
-            "When the signal is back, the bar says **Back online · sending 2 changes**, then **Back online · up to date**, and the tag goes away. To send at once, tap **Send now** in the bar: it sends both kinds. If a gig or rehearsal change is waiting for another try, the bar says **Back online · 1 change will be sent shortly**. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
+            "When the signal is back, the bar says **Back online · sending 2 changes**, with nothing to tap, then **Back online · up to date**, and the tag goes away. While the server hasn't answered yet, the tag says **2 changes waiting to send**.",
+            "If something doesn’t go, the bar says **Not sent yet: 1 change**. Tap **Send now** to try again at once (it sends both kinds), or the words to see the list. If you were online all along, the bar comes after half a minute. When someone else changed the same thing meanwhile, you choose: **Delete anyway** or **Cancel it anyway** for a gig, **Use mine** or **Keep theirs** for an expense.",
             "A note, a suggestion or a new order that the server refuses stays on the phone: the tag says **1 change wasn’t saved**. Tap it to see it, with **Copy** (it says **Copied**), **Try again** and **Remove** (it says **Removed** with **Undo**).",
             "A new song order made while someone else changed the setlist (also when you tap Exit right after a move) says “Your new song order wasn’t saved. Someone changed the setlist.”: **Use my order** saves yours, keeping any song they added after yours; **Keep theirs** lets yours go.",
             "A new song or setlist the server refuses shows **Not saved** in Repertoire: tap it to see what it was, with **Copy**, **Try again** and **Remove**. With a weak signal, a song or setlist with no answer within 4 seconds is kept on the phone, and the Add song sheet can always be closed.",
@@ -2400,7 +2402,7 @@ const music: AreaModule = {
             "As soon as the signal is back, when you open the app again, and every 30 seconds while something is waiting.",
             "Closing the app keeps what is waiting. It goes the next time you open the app with signal.",
             "If you sign out while something is still waiting, the app asks first: **Send now** sends it. See [[sign-out]].",
-            "A rehearsal note the server refuses is not thrown away. Live says **A note wasn't saved**, and the note's words are listed in the rehearsal's notes and in Settings › Offline & live, with **Copy** and **Remove**.",
+            "A rehearsal note the server refuses is not thrown away. Live says **A note wasn't saved**, and the note's words are listed in the rehearsal's notes and in Band › App settings › Offline & live, with **Copy** and **Remove**.",
           ],
         },
         {
@@ -2471,7 +2473,7 @@ const music: AreaModule = {
     },
     {
       q: "Does my phone download the setlists without asking?",
-      a: "No. The first time, a sheet asks. Choose Download and keep it automatic and the next setlists come down by themselves. You can change it anytime in Settings › Offline & live.",
+      a: "No. The first time, a sheet asks. Choose Download and keep it automatic and the next setlists come down by themselves. You can change it anytime in Band › App settings › Offline & live.",
     },
     {
       q: "Do the setlists on my phone include fees or contracts?",
@@ -2479,7 +2481,7 @@ const music: AreaModule = {
     },
     {
       q: "Why are some lines of the lyrics dimmed?",
-      a: "My part is on: the lines you don't sing are dimmed a little. Tap Everyone at the top of the song to see them all.",
+      a: "My part is on: the lines you don't sing are dimmed a little. Tap Everyone over the words to see them all.",
     },
     {
       q: "Can I hear the beat light?",
@@ -2530,7 +2532,7 @@ const music: AreaModule = {
     { term: "Floor wedge", definition: "Live on a dual-screen device folded like a laptop: the song on the upright half; the chords, the sections and the buttons on the flat half.", see: "stage-mode-on-devices" },
     { term: "Offline setlist", definition: "The copy of a gig's or rehearsal's setlist kept on your phone for when there is no signal: lyrics, chords, voice parts and your own notes.", see: "live-mode-offline" },
     { term: "Voice part", definition: "Who sings a line or a few words: Lead, 2nd voice, Backing, All or Spoken, each with its own look.", see: "voice-parts" },
-    { term: "My part", definition: "The choice in a song's legend that keeps the lines you sing bright and dims the others a little. Everyone shows every line alike. Kept on each device.", see: "highlight-my-part" },
+    { term: "My part", definition: "The choice over a song's words that keeps the lines you sing bright and dims the others a little. Everyone shows every line alike. Kept on each device.", see: "highlight-my-part" },
     { term: "Count-in", definition: "The countdown on every phone, in the song's tempo and time signature, that ends with GO where the band comes in.", see: "count-in" },
     { term: "Moving highlight", definition: "In Live, the chord to play now and the line being sung light up in time with the leader. On to start with; each device can hide it in Options.", see: "follow-the-tempo" },
   ],
@@ -2648,7 +2650,7 @@ const music: AreaModule = {
     },
     {
       id: "settings-offline-live",
-      how: "As a member, open Rooftop Session and Weekly rehearsal (with its songs) so two setlists are kept, then the menu › Settings & account › Offline & live, and turn Automatic download on.",
+      how: "As a member, open Rooftop Session and Weekly rehearsal (with its songs) so two setlists are kept, then Band › App settings › Offline & live, and turn Automatic download on.",
       role: "member",
       viewport: "phone",
     },

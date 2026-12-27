@@ -58,7 +58,7 @@ export function useBandForm(from: { name?: string; photo?: string; currency?: Cu
 export type BandFormState = ReturnType<typeof useBandForm>;
 
 /** "What do you play?". */
-export const BandFormPlays: React.FC<{ form: BandFormState }> = ({ form }) => {
+const BandFormPlays: React.FC<{ form: BandFormState }> = ({ form }) => {
   const t = useT();
   const ids = React.useId();
   const { plays, setPlays, other, setOther, missing, setMissing } = form;
@@ -138,9 +138,8 @@ export const BandFormPlays: React.FC<{ form: BandFormState }> = ({ form }) => {
   );
 };
 
-/** `children`: what only one of the two asks, after the band's name. `after`: what comes before the folded part.
- *  `playsApart`: the page has BandFormPlays elsewhere. */
-export const BandFormFields: React.FC<{ form: BandFormState; busy?: boolean; playsApart?: boolean; children?: React.ReactNode; after?: React.ReactNode }> = ({ form, busy, playsApart, children, after }) => {
+/** `children`: what only one of the two asks, after the band's name. `after`: what comes before the folded part. */
+export const BandFormFields: React.FC<{ form: BandFormState; busy?: boolean; children?: React.ReactNode; after?: React.ReactNode }> = ({ form, busy, children, after }) => {
   const t = useT();
   const ids = React.useId();
   const [more, setMore] = useState(false);
@@ -181,7 +180,7 @@ export const BandFormFields: React.FC<{ form: BandFormState; busy?: boolean; pla
 
       {children}
 
-      {!playsApart && <BandFormPlays form={form} />}
+      <BandFormPlays form={form} />
 
       {after}
 

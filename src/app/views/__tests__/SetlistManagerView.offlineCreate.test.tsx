@@ -45,6 +45,7 @@ globalThis.ResizeObserver = class {
 
 import { SetlistManagerView } from '@/app/views/SetlistManagerView';
 import { keepRepertoire } from '@/lib/offline/repertoire';
+import { saveSetlistOrQueue } from '@/lib/offline/repertoireQueue';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
 const setOnline = (on: boolean) => Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => on });
@@ -142,6 +143,15 @@ describe('317: Repertoire with no signal', () => {
     const items = queued();
     expect(items.map((m) => m.type)).toEqual(['save_setlist']);
     expect(items[0].payload).toMatchObject({ setlistId: 'sl-a', name: 'Rooftop Session (late)' });
+  }, 30000);
+
+  it('a save that waits: the list counts its songs and their minutes, once per row', async () => {
+    await saveSetlistOrQueue({ setlistId: 'sl-a', bandId: 'band-1', name: 'Rooftop Session', songs: [{ id: 'row-1', song_id: 'song-a', set_number: 1 }, { song_id: 'song-b', set_number: 1 }, { song_id: 'song-b', set_number: 1 }] });
+    render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findByText('Harlem Nocturne');
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
+    // 200 + 180 + 180 seconds.
+    await waitFor(() => expect(rowOf('Rooftop Session').textContent).toContain('3 songs · 9 min'));
   }, 30000);
 
   // Final audit H3: mine wasn't saved because the band changed it meanwhile. The setlist is there: it opens.

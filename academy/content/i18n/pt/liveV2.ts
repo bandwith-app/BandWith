@@ -54,7 +54,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "No Android, toque em **Permitir** ao lado de **Silencie ligações e notificações durante o Live**, uma vez só, e ative o acesso para o BandWith. A partir daí o Não perturbe liga com o Live e desliga depois: ligações e outros apps ficam mudos. Em um celular mais antigo, uma ligação ainda pode aparecer na tela e, se o seu próprio Não perturbe já estiver ligado, é ele que decide quem pode tocar. Os alarmes ainda tocam.",
           "No iPhone e no iPad, um app não pode ligar o Não Perturbe. Toque em **Como** ao lado de **Silencie as ligações durante o Live**: com esses passos ele liga sozinho sempre que o BandWith está aberto. No iPad, desative também as ligações que vêm do seu iPhone.",
           "No computador, ative você o Não perturbe: uma página da web não consegue silenciar outros programas.",
-          "A linha aparece antes da primeira música, nunca sobre uma que já começou. Se você fechar, ela está em **Ajustes** › **Notificações**.",
+          "A linha aparece antes da primeira música, nunca sobre uma que já começou. Se você fechar, ela está em **Banda** › **Notificações**.",
         ],
       },
       {
@@ -287,7 +287,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Toque em **Próximo** ou **Anterior** embaixo.",
           "Deslize a música para o lado: para a esquerda para a próxima música, para a direita para a anterior.",
-          "Pise num pedal vira-páginas ou aperte uma tecla: → e Page Down vão para a próxima música, ← e Page Up para a anterior, em todas as visualizações.",
+          "Pise num pedal vira-páginas ou aperte uma tecla: → e Page Down vão para a próxima música, ← e Page Up para a anterior, em todas as visualizações. Numa partitura com as páginas paradas, eles viram primeiro as páginas.",
           "Toque na faixa e escolha uma música da setlist.",
         ],
       },
@@ -304,7 +304,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Um deslize só conta quando é claramente para o lado e não começa na borda da tela, então rolar a letra não troca de música. Numa grade de acordes que rola para o lado, o deslize só troca de música quando a grade chegou ao fim.",
+        text: "Um deslize só conta quando é claramente para o lado e não começa na borda da tela, então rolar a letra não troca de música. Numa grade mais larga que a tela, ou em páginas ampliadas, o dedo para o lado move só elas e a música fica.",
       },
     ],
   },

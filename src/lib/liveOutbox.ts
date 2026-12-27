@@ -11,6 +11,7 @@ import { isNoAnswer, isOfflineError, isServerUnreachable } from './offline/netwo
 import type { NoteAnchor, PersonalNote } from './personalNotes';
 import type { PencilMark } from './songPage/pencil';
 import { OUTBOX_EVENT, readOutbox, writeOutbox } from './rehearsalNotesOutbox';
+import { whileSending } from './sendingNow';
 
 export interface OrderRow {
   id: string;
@@ -648,5 +649,5 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
     if (flushing.get(userId) === run) flushing.delete(userId);
   });
   flushing.set(userId, run);
-  return run;
+  return whileSending(run);
 }

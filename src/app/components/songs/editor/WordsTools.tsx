@@ -22,19 +22,39 @@ const CHIP = 'min-h-11 py-1 px-4 rounded-full bw-label-sm shrink-0 border whites
 /** A tap on a tool leaves the caret, the selection and the keys where they are. */
 const STAY = { 'data-keep-keyboard': '', onPointerDown: (e: React.PointerEvent) => e.preventDefault(), onMouseDown: (e: React.MouseEvent) => e.preventDefault() };
 
+/** On a narrow phone the words and no picture: Chord, Signs and Done stay on one line, whole. */
+const NARROW = '@max-[340px]:px-3 @max-[340px]:[&_svg]:hidden';
+
 const ChordButton: React.FC<{ words: WordsBox }> = ({ words }) => {
   const t = useT();
   return (
     <button
       type="button"
       data-chord-button
-      aria-pressed={words.placing}
+      aria-pressed={words.placing && !words.signing}
       disabled={!words.hasWords}
       onClick={words.toggleChord}
-      className={cn(CHIP, 'border-foreground border-[1.5px] disabled:opacity-40', words.placing && 'bg-foreground text-background')}
+      className={cn(CHIP, NARROW, 'border-foreground border-[1.5px] disabled:opacity-40', words.placing && !words.signing && 'bg-foreground text-background')}
     >
       <Music2 className="w-4 h-4" aria-hidden />
       {t('Chord')}
+    </button>
+  );
+};
+
+/** "Stop", "Soft", the band's own words: on the word at the caret, in one tap. */
+const SignsButton: React.FC<{ words: WordsBox; onClick: () => void }> = ({ words, onClick }) => {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      data-signs-button
+      aria-pressed={words.signing}
+      disabled={!words.hasWords}
+      onClick={onClick}
+      className={cn(CHIP, NARROW, 'border-foreground border-[1.5px] disabled:opacity-40', words.signing && 'bg-foreground text-background')}
+    >
+      {t('Signs', { context: 'band' })}
     </button>
   );
 };
@@ -122,7 +142,7 @@ export const LostChords: React.FC<{ lost: string[] }> = ({ lost }) => {
 };
 
 /** Over the phone's keys, while the words are written. */
-export const WordsBar: React.FC<{ words: WordsBox; onNames: () => void; /** A phone on its side: one row, the page has little room. */ low?: boolean }> = ({ words, onNames, low }) => {
+export const WordsBar: React.FC<{ words: WordsBox; onSigns: () => void; onNames: () => void }> = ({ words, onSigns, onNames }) => {
   const t = useT();
   const voicesOn = useFlag('voice_parts');
   // Open until Done: the next words can take one too.
@@ -133,55 +153,56 @@ export const WordsBar: React.FC<{ words: WordsBox; onNames: () => void; /** A ph
   ) : (
     <Voices words={words} line className="flex-1 min-w-0" onNames={onNames} />
   );
+  const color = marks && ink && voicesOn && <ColorButton label={t('Color of the words')} now={ink.now} open={coloring} tight onClick={() => setColoring(!coloring)} />;
   return (
-    <div className="flex flex-col gap-2" data-words-bar {...STAY}>
+    <div className="@container flex flex-col gap-2" data-words-bar {...STAY}>
       <LostChords lost={words.lost} />
-      {/* Words selected: who sings them, or their color, on a line of their own; what is under it doesn't move. */}
-      {!low && marks && <div className="flex">{marks}</div>}
       <div className="flex flex-wrap items-center gap-2">
         <ChordButton words={words} />
-        {marks && ink && voicesOn && <ColorButton label={t('Color of the words')} now={ink.now} open={coloring} onClick={() => setColoring(!coloring)} />}
-        {marks ? (
-          low ? marks : null
-        ) : (
-          <SideRow className="flex-1 min-w-0">
-            {words.chords.list.length > 0 && (
-              <span role="group" aria-label={t('Chords of the song')} data-bar-chords className="contents">
-                {words.chords.list.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={words.chords.on === c}
-                    aria-disabled={!words.chords.put || undefined}
-                    onClick={() => words.chords.put?.(c)}
-                    className={cn('h-11 min-w-11 px-3 rounded-full bw-label-md normal-case shrink-0 border-[1.5px] border-foreground aria-disabled:opacity-40', words.chords.on === c && 'bg-foreground text-background')}
-                  >
-                    <ChordToken token={c} />
-                  </button>
-                ))}
-              </span>
-            )}
-            {voicesOn && words.hasWords && (
-              <button type="button" onClick={words.selectHere} className={cn(CHIP, 'border-foreground border-[1.5px]')}>
-                <span aria-hidden className="text-[16px] font-semibold underline decoration-2 underline-offset-2">
-                  A
+        <SignsButton words={words} onClick={onSigns} />
+        {color}
+        {/* The song's chords, or for the words selected who sings them, and Done: on a phone upright a line of their own, that stays where it is. */}
+        <div className="flex items-center gap-2 grow basis-56 min-w-0">
+          {marks || (
+            <SideRow className="flex-1 min-w-0">
+              {words.chords.list.length > 0 && (
+                <span role="group" aria-label={t('Chords of the song')} data-bar-chords className="contents">
+                  {words.chords.list.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={words.chords.on === c}
+                      aria-disabled={!words.chords.put || undefined}
+                      onClick={() => words.chords.put?.(c)}
+                      className={cn('h-11 min-w-11 px-3 rounded-full bw-label-md normal-case shrink-0 border-[1.5px] border-foreground aria-disabled:opacity-40', words.chords.on === c && 'bg-foreground text-background')}
+                    >
+                      <ChordToken token={c} />
+                    </button>
+                  ))}
                 </span>
-                {t('Mark')}
-              </button>
-            )}
-            <Sections words={words} className="contents" />
-          </SideRow>
-        )}
-        <PillButton size="md" variant="outline" fullWidth={false} className="shrink-0 ml-auto" onClick={words.done}>
-          {t('Done')}
-        </PillButton>
+              )}
+              {voicesOn && words.hasWords && (
+                <button type="button" onClick={words.selectHere} className={cn(CHIP, 'border-foreground border-[1.5px]')}>
+                  <span aria-hidden className="text-[16px] font-semibold underline decoration-2 underline-offset-2">
+                    A
+                  </span>
+                  {t('Mark')}
+                </button>
+              )}
+              <Sections words={words} className="contents" />
+            </SideRow>
+          )}
+          <PillButton size="md" variant="outline" fullWidth={false} className="shrink-0 ml-auto" onClick={words.done}>
+            {t('Done')}
+          </PillButton>
+        </div>
       </div>
     </div>
   );
 };
 
 /** On a big screen the tools stay over the page. */
-export const WordsTools: React.FC<{ words: WordsBox; onNames: () => void; onShapes: () => void }> = ({ words, onNames, onShapes }) => {
+export const WordsTools: React.FC<{ words: WordsBox; onSigns: () => void; onNames: () => void; onShapes: () => void }> = ({ words, onSigns, onNames, onShapes }) => {
   const t = useT();
   const voicesOn = useFlag('voice_parts');
   const [adding, setAdding] = React.useState(false);
@@ -189,6 +210,7 @@ export const WordsTools: React.FC<{ words: WordsBox; onNames: () => void; onShap
     <div className="flex flex-col gap-2" data-words-tools {...STAY}>
       <div className="flex flex-wrap items-center gap-2">
         <ChordButton words={words} />
+        <SignsButton words={words} onClick={onSigns} />
         <button type="button" aria-expanded={adding} disabled={words.placing} onClick={() => setAdding(!adding)} className={cn(CHIP, 'border-border disabled:opacity-40', adding && 'border-foreground')}>
           <Plus className="w-4 h-4" aria-hidden />
           {t('Section')}

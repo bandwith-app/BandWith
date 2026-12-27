@@ -177,8 +177,8 @@ test.describe('Money demo: Mark as sent, Received, and the log in the page’s l
     await pay('sara').click();
     const last = demo.locator('[data-md-log] li').first();
     await expect(last).toContainText('Sara · Sent · $1,500 still due');
-    await expect(phone).toContainText('Not confirmed yet');
-    await expect(phone).toContainText('MUSICIANS · 0 RECEIVED OF 5');
+    await expect(phone).toContainText('Not received yet');
+    await expect(phone).toContainText('MUSICIANS · 1 SENT · 0 RECEIVED OF 5');
     // On Sara's phone: the money was sent to her, and she says it arrived.
     await demo.locator('[data-md-role="member"]').click();
     await expect(phone).toContainText('$400 sent to you');

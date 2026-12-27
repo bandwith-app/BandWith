@@ -29,21 +29,20 @@ describe('changes waiting, in plain words', () => {
     expect(document.body.textContent).not.toMatch(/sync/i);
   });
 
-  it('back online: says they are being sent, and the button sends them now', () => {
+  it('back online: says they are being sent, and there is nothing to tap', () => {
     const { rerender } = render(<OfflineBanner isOnline={false} wasOffline={false} pendingCount={1} onSyncNow={() => {}} />);
     rerender(<OfflineBanner isOnline wasOffline pendingCount={1} onSyncNow={() => {}} />);
     expect(screen.getByText('Back online · sending 1 change')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Send now' })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).toBeNull();
     expect(document.body.innerHTML).not.toMatch(/sync/i);
   });
 
-  it('back online: counts only the changes sent now; one waiting for its retry is "sent shortly"', () => {
+  it('back online: counts only the changes sent now; one waiting for its retry is not sent yet, with Send now', () => {
     const { rerender } = render(<OfflineBanner isOnline={false} wasOffline={false} pendingCount={1} retryLaterCount={1} onSyncNow={() => {}} />);
     rerender(<OfflineBanner isOnline wasOffline pendingCount={1} retryLaterCount={1} onSyncNow={() => {}} />);
-    expect(screen.getByText('Back online · 1 change will be sent shortly')).toBeInTheDocument();
+    expect(screen.getByText('Not sent yet: 1 change')).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/sending/i);
-    // The button still sends it straight away.
-    expect(screen.getByRole('button', { name: 'Send now' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send now' })).toHaveTextContent('Send now');
     cleanup();
     const second = render(<OfflineBanner isOnline={false} wasOffline={false} pendingCount={3} retryLaterCount={1} />);
     second.rerender(<OfflineBanner isOnline wasOffline pendingCount={3} retryLaterCount={1} />);

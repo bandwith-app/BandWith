@@ -143,7 +143,7 @@ describe('Academy: what the app does today (H3–H5 and the medium findings)', (
   it('invites: renewed once on day 7; quiet bands get one email', () => {
     expect(bodyOf(english.get('invite-members')!)).toMatch(/day 7.*renews it once.*day 14/s);
     expect(bodyOf(english.get('notification-settings')!)).toMatch(/quiet/i);
-    expect(labelsOf(bodyOf(english.get('accept-an-invite')!))).toContain('Join my band');
+    expect(labelsOf(bodyOf(english.get('accept-an-invite')!))).toContain('I have an invite');
   });
 
   it('gig page: the setlist is a preview with EDIT, the answer bar is at the bottom', () => {

@@ -343,7 +343,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const assignBelow = assign && !legendOnTop && showLegend && !!voiceAssignment?.onAssign && !voiceAssignment.live;
   return (
     <div data-inked={colors.any || undefined} className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={whole ? { ...inkStyle(colors.inks), position: 'relative', fontSize: size, lineHeight: `${Math.round(size * 1.45)}px`, ['--bw-chord-line' as string]: `${Math.round(size * 0.62 * 1.3)}px` } : { ...inkStyle(colors.inks), position: 'relative', fontSize: size, lineHeight: 1.45 }}>
-      {legendOnTop && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
+      {legendOnTop && (!whole || !!legendMine || voiceAssignment?.forGig) && <VoiceLegend only={whole ? 'switch' : undefined} parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
       {sections.length === 0 ? (
         <p className={`bw-body-lg ${muted}`}>{tr('No lyrics for this song yet.')}</p>
       ) : (
@@ -370,6 +370,8 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
           </section>
         ))
       )}
+      {/* The song page: who sings what comes after the words, the first line is the first thing. */}
+      {whole && legendOnTop && (parts.length > 0 || !!voiceAssignment?.onAssign) && <VoiceLegend only="names" parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
       {assignBelow && <VoiceLegend parts={[]} mine={null} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
       <SongOverLayer lyrics={lyrics ?? ''} view="words" size={size} muted={muted} />
     </div>

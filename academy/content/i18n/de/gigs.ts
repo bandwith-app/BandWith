@@ -332,7 +332,7 @@ const gigs: AreaText = {
             "Bei einem Gig in den nächsten sieben Tagen mit eingetragener Stadt zeigt der neue Gig **Vorhersage: {temp}° {sky}** mit der Uhrzeit des Sonnenuntergangs. Auch der Kopfbereich des Gigs zeigt das Wetter, bis der Tag vorbei ist.",
             "**Ort**: **Drinnen** oder **Draußen**. Beim Bearbeiten eines Gigs bleibt der gespeicherte Ort (auch **HYBRID** aus Angeboten), solange du ihn nicht änderst.",
             "**Geschätzte Gäste**: Tippe eine Zahl ein oder tippe auf 50, 100, 150, 200 oder 300. Jeder Musiker sieht sie beim Gig unter **NOTIZEN**.",
-            "**Spieldauer**, in Minuten: Sie beginnt mit der Zeit von Beginn bis Ende (20 bis 23:30 Uhr sind 210, 3 Std. 30) und folgt den Zeiten, bis du sie änderst. Ist sie länger, sagt es eine Zeile darunter.",
+            "**Spieldauer**, in Minuten: Sie beginnt mit der Zeit von Beginn bis Ende (20 bis 23:30 Uhr sind 210, 3 Std. 30 Min.) und folgt den Zeiten, bis du sie änderst. Ist sie länger, sagt es eine Zeile darunter.",
           ],
         },
         {
@@ -1490,7 +1490,7 @@ const gigs: AreaText = {
             "**Anfrage absagen** zieht eine Anfrage zurück (bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst). Änderst du Datum, Zeiten oder Ort, schreibt BandWith den Vertretungen ohne Konto per E-Mail und sagt es dir. Für alle, die die E-Mail nicht erreicht, bereitet BandWith eine Nachricht vor, die du selbst schickst (**… Bescheid geben**). Beim Speichern siehst du, wie viele Leute in der App informiert wurden. Bevor du einen Gig mit gebuchten Vertretungen ohne Konto und ohne E-Mail löschst, bittet dich BandWith, sie zuerst zu informieren.",
           ],
         },
-        { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs, sobald sie bestätigt sind. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Bandmitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },
+        { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs, sobald sie bestätigt sind. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Mitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },
       ],
     },
     {
@@ -1725,7 +1725,7 @@ const gigs: AreaText = {
             "Gig-Entwürfe bleiben auf dem Gerät und funktionieren offline.",
             "In einer Location ohne Empfang hat Live die Songs: in den Apps für Handy und Tablet auch für einen Gig, den du nie geöffnet hast. Schon geöffnete Besetzung, Rider, Bühnenplan und Aufgaben kannst du wieder lesen.",
             "Setlist-Änderungen auf der Seite des Gigs, Änderungen am Bühnenplan, eine neue Ausgabe, **Gig absagen** und das Löschen eines Gigs warten ebenfalls auf dem Gerät und werden einmal gesendet, sobald der Empfang zurück ist.",
-            "Hat inzwischen jemand anders Gagen, Setlist, Bühne oder dasselbe Feld des Gigs geändert oder einen Gig bearbeitet, den du offline gelöscht oder abgesagt hast, wird deine Änderung nicht darüber gespeichert. Du findest sie unter **Einstellungen & Konto** › **Offline & live** und entscheidest dort.",
+            "Hat inzwischen jemand anders Gagen, Setlist, Bühne oder dasselbe Feld des Gigs geändert oder einen Gig bearbeitet, den du offline gelöscht oder abgesagt hast, wird deine Änderung nicht darüber gespeichert. Du findest sie unter **Band** › **Einstellungen** › **Offline & live** und entscheidest dort.",
           ],
         },
       ],
