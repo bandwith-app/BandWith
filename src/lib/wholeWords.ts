@@ -106,13 +106,14 @@ function rowAround(el: HTMLElement, from: HTMLElement): Mark | null {
   for (let item = from, p = item.parentElement; p && p !== document.body; item = p, p = p.parentElement) {
     if (p.matches('[role="dialog"], [data-one-row], [data-bw-main-tab], .bw-nav-bar, button[data-variant], button[data-chip], .overflow-x-auto')) return null;
     const s = getComputedStyle(p);
-    // The columns of a tablet's page stand side by side: that is the page, not a row.
-    if (item.offsetHeight > window.innerHeight * 0.7) return null;
+    // The columns of a tablet's page stand side by side: that is the page, not a row. A phone has none: as tall there is a
+    // part with too little room for its words.
+    if (window.innerWidth >= 600 && item.offsetHeight > window.innerHeight * 0.7) return null;
     if (/auto|scroll/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) return null;
     // Parts of one value, meant for one line ("3:00" and its small "PM"): they stay together, what is around them gives.
     if (p.classList.contains('whitespace-nowrap')) continue;
-    // A row that wraps gave the word all it has already.
-    if (/flex/.test(s.display) && !s.flexDirection.startsWith('column') && s.flexWrap === 'nowrap') {
+    // Also a row that wraps by itself: a part with a width of its own ("min 150 px") shares its line as long as that fits, word or no word.
+    if (/flex/.test(s.display) && !s.flexDirection.startsWith('column') && !p.hasAttribute('data-wrap-row')) {
       const at = item.getBoundingClientRect();
       if (beside(p).some((c) => { const r = c.getBoundingClientRect(); return c !== item && !isSmall(c) && r.top < at.bottom - 2 && r.bottom > at.top + 2; })) return { row: p, item };
     } else if (/grid/.test(s.display)) {

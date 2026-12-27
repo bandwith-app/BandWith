@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { layLine } from '@/lib/songShape';
+import { useLargeText, useTextScale } from '@/lib/textScale';
 import { watchSize } from '@/lib/watchSize';
 import { NoteText } from '@/app/components/ui/Accidentals';
 
@@ -35,9 +36,11 @@ export const MusicDots: React.FC<{
     laid.flatMap((l, i) => (want(pieces[i]) ? Array.from({ length: ROWS }, (_, r) => `M${l.at + 0.5} ${r + 0.5}h${l.cols - 0.99}`) : [])).join('');
   const dots = { fill: 'none', stroke: 'currentColor', strokeLinecap: 'round' as const, strokeDasharray: '0 1' };
   const [full, unknown] = [path((p) => p.size > 0), path((p) => !(p.size > 0))];
-  // 7 px a letter: a name with no room under its piece is left out, never over the next one.
+  // 7 px a letter, more when the phone's text is larger: a name with no room under its piece is left out, never over the next one.
   const box = useRef<HTMLSpanElement | null>(null);
   const [width, setWidth] = useState(280);
+  const scale = useTextScale();
+  const letter = useLargeText() ? 7 * scale : 7;
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
@@ -47,7 +50,7 @@ export const MusicDots: React.FC<{
   }, []);
   // With room for fewer than half of them, none: one name alone would look like the only part.
   const unit = width / wide;
-  const fits = laid.map((l, i) => (l.cols + 1) * unit >= pieces[i].label.length * 7 + 2);
+  const fits = laid.map((l, i) => (l.cols + 1) * unit >= pieces[i].label.length * letter + 2);
   const named = fits.filter(Boolean).length * 2 >= pieces.length;
   return (
     <span ref={box} aria-hidden className={cn('w-full flex flex-col gap-1', className)}>
@@ -57,7 +60,7 @@ export const MusicDots: React.FC<{
           {unknown && <path d={unknown} {...dots} strokeWidth={0.4} />}
         </g>
       </svg>
-      {named && <span className="relative w-full h-3">
+      {named && <span className="relative w-full h-3 bw-label-xs [.bw-large-text_&]:h-[1.2em]">
         {laid.map((l, i) =>
           fits[i] ? (
             <span key={i} className="absolute top-0 bw-label-xs whitespace-nowrap" style={{ left: `${(l.at / wide) * 100}%` }}>

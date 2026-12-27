@@ -472,6 +472,14 @@
     flex: 1 1 var(--bw-line) !important;
     max-width: 100%;
   }
+  /* The end of a row that wraps is never wider than the row: its own parts wrap too ("$300 after the gig"). */
+  .bw-large-text :is([data-wrap-row], .flex-wrap) > .shrink-0 {
+    max-width: 100%;
+  }
+  .bw-large-text :is([data-wrap-row], .flex-wrap) > .shrink-0.flex.ml-auto {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
   .bw-large-text [data-row-lead] {
     margin-inline-end: auto;
   }
@@ -511,6 +519,13 @@
     /* The band chosen is whole; the search says only "Search" there. */
     .bw-large-text .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
       flex-grow: 2;
+    }
+    /* The closed Duo on its side: no room beside Songs and Setlists for a band's name, a line of their own. */
+    :root[data-bw-rail-host] .bw-large-text .bw-rep-find {
+      flex-wrap: wrap;
+    }
+    :root[data-bw-rail-host] .bw-large-text .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
+      flex-basis: calc(130px * var(--bw-text-scale));
     }
     .bw-large-text .bw-rep-find .rounded-full > input {
       font-size: calc(17px / var(--bw-text-scale)) !important;
@@ -597,6 +612,14 @@
     overflow-wrap: break-word;
   }
   .bw-large-text :is([role="radiogroup"], [role="tablist"]).flex:not(.overflow-x-auto) > button > .truncate {
+    white-space: normal;
+    overflow: visible;
+  }
+  /* One that slides sideways, in a column narrower than a name (Repertoire on the closed Duo on its side): on two lines. */
+  .bw-large-text [role="tablist"].overflow-x-auto > button {
+    padding-block: 6px;
+  }
+  .bw-large-text [role="tablist"].overflow-x-auto > button > .truncate {
     white-space: normal;
     overflow: visible;
   }
@@ -855,7 +878,7 @@
   }
 
   /* ── Live's strip: the song's number over its title, which has the whole line ("SUPERSTI / TION") ── */
-  .bw-large-text [data-v2-title-row] {
+  .bw-large-text [data-v2-number-title] {
     flex-direction: column;
     align-items: stretch;
     gap: 0;
