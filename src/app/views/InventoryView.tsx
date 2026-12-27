@@ -745,7 +745,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     );
   const addGear = !hubShell && !loading && !loadError && (
     <div className="bw-sticky-cta sticky bottom-0 mt-auto -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-      <PillButton spoken={addTitle} className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
+      <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
         {t('Add gear')}
       </PillButton>
     </div>
@@ -774,7 +774,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             {/* Here the kit comes first: adding a piece of gear is at the end, and quiet. */}
             {addGear && (
               <PillButton variant="outline" size="md" className={cn(PILL_WRAPS, 'shrink-0')} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
-                {addTitle}
+                {t('Add gear')}
               </PillButton>
             )}
           </>
@@ -1128,7 +1128,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                   {t('New kit')}
                 </PillButton>
               ) : (
-                <PillButton spoken={addTitle} variant={showNext ? 'outline' : 'primary'} className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
+                <PillButton variant={showNext ? 'outline' : 'primary'} className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
                   {t('Add gear')}
                 </PillButton>
               )
