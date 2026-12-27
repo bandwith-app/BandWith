@@ -123,7 +123,7 @@ test.describe('293: a notification about another quote while one is being edited
     // Still the gala, with what was typed.
     await expect(await titleField(app)).toHaveValue('My edited title');
     await expect(client(app, 'Client')).toHaveValue('Someone Else');
-    await expect(wizard(app)).toContainText('Q-2026-0013');
+    await expect(wizard(app)).toContainText(/Q-\d{4}-0013/);
 
     await notifyQuote(app, BIRTHDAY);
     await expect(ask).toBeVisible();
@@ -132,7 +132,7 @@ test.describe('293: a notification about another quote while one is being edited
     // The birthday quote opens, and its editor holds the birthday quote.
     await quoteMore(app, 'Edit quote');
     await expect(wizard(app)).toBeVisible();
-    await expect(wizard(app)).toContainText('Q-2026-0012');
+    await expect(wizard(app)).toContainText(/Q-\d{4}-0012/);
     await expect(client(app, 'Client')).toHaveValue('Rachel Kim');
     await expect(client(app, 'Client email')).toHaveValue('rachel.kim@example.com');
     await expect(await titleField(app)).toHaveValue('40th birthday party');
@@ -158,7 +158,7 @@ test.describe('293, review: every way to another quote goes through the same que
     const ask = app.page.getByRole('dialog', { name: app.t('Save your changes?') });
     await ask.getByRole('button', { name: app.t('Save'), exact: true }).click();
     await expect(wizard(app)).toBeHidden();
-    await expect(app.page.getByText('Q-2026-0013').filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByText(/Q-\d{4}-0013/).filter({ visible: true }).first()).toBeVisible();
     const birthday = await quoteRow(app, BIRTHDAY);
     expect([birthday.client_name, birthday.event_name, birthday.base_fee]).toEqual(['Rachel Kim', 'My edited title', 1600]);
     const gala = await quoteRow(app, GALA);
@@ -176,7 +176,7 @@ test.describe('293, review: every way to another quote goes through the same que
     await expect(ask).toBeHidden();
     await expect(app.page.getByRole('dialog', { name: app.t('Open another quote?') })).toHaveCount(0);
     await expect(await titleField(app)).toHaveValue('My edited title');
-    await expect(wizard(app)).toContainText('Q-2026-0013');
+    await expect(wizard(app)).toContainText(/Q-\d{4}-0013/);
   });
 
   test('two panes: a tap on another quote in the list asks first @smoke', async ({ app }, testInfo) => {
@@ -193,7 +193,7 @@ test.describe('293, review: every way to another quote goes through the same que
     await app.page.screenshot({ path: testInfo.outputPath('ask-list.png') });
     await ask.getByRole('button', { name: app.t('Keep editing') }).last().click();
     await expect(await titleField(app)).toHaveValue('My edited title');
-    await expect(wizard(app)).toContainText('Q-2026-0013');
+    await expect(wizard(app)).toContainText(/Q-\d{4}-0013/);
     // The open quote's own row: nothing to ask, the editor stays.
     await app.page.locator('.bw-pane-hub').last().getByRole('button', { name: /Spring gala.*Northwind Conferences/ }).first().click();
     await app.settle();

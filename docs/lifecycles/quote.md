@@ -38,7 +38,7 @@ stateDiagram-v2
 | State | The user sees |
 | --- | --- |
 | `home` | Home. |
-| `draft` | Q-2026-0012 "40th birthday party": Draft, "Mark as sent" under More, and no Accepted / Declined. |
+| `draft` | Quote no. 0012 "40th birthday party": Draft, "Mark as sent" under More, and no Accepted / Declined. |
 | `sent` | Sent, "Client answered by phone or in person?" with Declined and Accepted; saved as sent. |
 | `declined` | Declined, and no Accepted / Declined buttons any more; saved as declined. |
 | `accepted` | Next steps: "Create gig from quote" and, on the deposit row, "Mark deposit received"; "Prepare contract"; saved as accepted. |

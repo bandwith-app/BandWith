@@ -369,12 +369,15 @@ export const buildSeed = (): DemoDB => {
   const weddingSent = ago(60 * 24 * 25);
   const weddingViewed = ago(60 * 24 * 24);
   const weddingAccepted = ago(60 * 24 * 20);
+  /** "Q-2027-0013": the year is the one the quote was made in, as the app numbers them. */
+  const quoteNo = (n: number, at: string) => `Q-${new Date(at).getFullYear()}-${String(n + 12).padStart(4, '0')}`;
+  const GALA_NO = quoteNo(1, ago(60 * 24 * 3)), WEDDING_NO = quoteNo(2, weddingSent);
   const q = (n: number, x: Row): Row => {
     const subtotal = x.base_fee + (x.travel_fee || 0) + (x.sound_fee || 0);
     // A New York band: no VAT on its quotes.
     const vat = 0;
     return {
-      id: id(900 + n), band_id: IDS.band, quote_number: `Q-2026-${String(n + 12).padStart(4, '0')}`, currency: 'USD',
+      id: id(900 + n), band_id: IDS.band, quote_number: quoteNo(n, x.sent_at ?? ago(60 * 24 * (10 - n))), currency: 'USD',
       performance_type: 'full_band', set_duration_minutes: 45, number_of_sets: 3, break_duration_minutes: 15,
       genres: ['Soul', 'Funk'], vat_rate: 0, vat_exempt: true, reverse_charge: false, discount_type: null, discount_value: 0,
       discount_amount: 0, subtotal, net_amount: subtotal, vat_amount: vat, total: subtotal + vat,
@@ -431,7 +434,7 @@ export const buildSeed = (): DemoDB => {
     { id: id(1401), user_id: IDS.me, band_id: IDS.band, type: 'chat_message', title: 'Marta C.', body: '+1, then straight into September!', data: { chat_id: id(1100) }, read: false, priority: 'normal', reference_id: id(1100), reference_type: 'chat', created_at: ago(12) },
     { id: id(1402), user_id: IDS.me, band_id: IDS.band, type: 'rehearsal_poll', title: 'Vote on rehearsal dates', body: 'Jonah proposed 3 dates for next week.', data: { poll_id: id(1500) }, read: false, priority: 'normal', reference_id: id(1500), reference_type: 'rehearsal_poll', created_at: ago(60 * 20) },
     { id: id(1404), user_id: IDS.me, band_id: IDS.band, type: 'song_suggestion', title: 'Lyrics correction · Paper Boats', body: 'Marta C. suggests a correction to the lyrics.', data: { suggestion_id: id(3000), song_id: id(350), kind: 'lyrics' }, read: false, priority: 'normal', reference_id: id(3000), reference_type: 'song_suggestion', created_at: ago(60 * 3) },
-    { id: id(1403), user_id: IDS.me, band_id: IDS.band, type: 'quote_accepted', title: 'Emma Parker accepted the quote', body: 'Hudson Valley Wedding · $3,200.00', data: { quote_id: id(902), kind: 'accepted', eventTitle: 'Hudson Valley Wedding', ref: 'Q-2026-0014', accepted_name: 'Emma Parker', total: '$3,200.00' }, read: true, priority: 'normal', reference_id: id(902), reference_type: 'quote', created_at: weddingAccepted },
+    { id: id(1403), user_id: IDS.me, band_id: IDS.band, type: 'quote_accepted', title: 'Emma Parker accepted the quote', body: 'Hudson Valley Wedding · $3,200.00', data: { quote_id: id(902), kind: 'accepted', eventTitle: 'Hudson Valley Wedding', ref: WEDDING_NO, accepted_name: 'Emma Parker', total: '$3,200.00' }, read: true, priority: 'normal', reference_id: id(902), reference_type: 'quote', created_at: weddingAccepted },
   ].map((n) => ({ archived: false, read_at: null, ...n }));
 
   const rehearsal_polls: Row[] = [
@@ -685,7 +688,7 @@ export const buildSeed = (): DemoDB => {
   const quote_links: Row[] = [
     {
       id: id(980), quote_id: id(901), band_id: IDS.band, token: 'd'.repeat(64), lang: 'en', version: 1, version_at: ago(60 * 24 * 3),
-      snapshot: { v: 1, ref: 'Q-2026-0013', title: 'Spring gala' }, pdf_url: null, pdf_version: null, status: 'discussing',
+      snapshot: { v: 1, ref: GALA_NO, title: 'Spring gala' }, pdf_url: null, pdf_version: null, status: 'discussing',
       sent_at: ago(60 * 24 * 3), first_viewed_at: ago(60 * 24 * 2), responded_at: null, accepted_name: null, accepted_version: null,
       decline_reason: null, revoked_at: null, created_at: ago(60 * 24 * 3), updated_at: ago(60 * 5),
       balance: null, balance_version: 0, balance_at: null, balance_sent_at: null, balance_paid_at: null,
@@ -693,7 +696,7 @@ export const buildSeed = (): DemoDB => {
     // The wedding quote was accepted on the page.
     {
       id: id(984), quote_id: id(902), band_id: IDS.band, token: 'e'.repeat(64), lang: 'en', version: 1, version_at: weddingSent,
-      snapshot: { v: 1, ref: 'Q-2026-0014', title: 'Hudson Valley Wedding' }, pdf_url: null, pdf_version: null, status: 'accepted',
+      snapshot: { v: 1, ref: WEDDING_NO, title: 'Hudson Valley Wedding' }, pdf_url: null, pdf_version: null, status: 'accepted',
       sent_at: weddingSent, first_viewed_at: weddingViewed, responded_at: weddingAccepted, accepted_name: 'Emma Parker', accepted_version: 1,
       decline_reason: null, revoked_at: null, created_at: weddingSent, updated_at: weddingAccepted,
       balance: null, balance_version: 0, balance_at: null, balance_sent_at: null, balance_paid_at: null,

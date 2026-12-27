@@ -43,7 +43,7 @@ export const quoteSteps = stepsFor(quote, {
       await expect(app.page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible();
     },
     draft: async ({ app }) => {
-      await expect(app.page.getByText('Q-2026-0012').first()).toBeVisible();
+      await expect(app.page.getByText(/Q-\d{4}-0012/).first()).toBeVisible();
       await expect((await quoteMenu(app)).getByRole('button', { name: new RegExp(`^${app.t('Mark as sent')}`) })).toBeVisible();
       await app.page.keyboard.press('Escape');
       for (const b of answerButtons(app)) await expect(b).toHaveCount(0);
@@ -134,7 +134,7 @@ export const quoteSteps = stepsFor(quote, {
   },
   events: {
     OPEN_DRAFT_QUOTE: async ({ app }) => {
-      await app.page.getByRole('button', { name: new RegExp(`${escapeRe(EVENT)}.*Q-2026-0012`) }).first().click();
+      await app.page.getByRole('button', { name: new RegExp(`${escapeRe(EVENT)}.*Q-\\d{4}-0012`) }).first().click();
       await app.settle();
       // Home's quote row opens the quote itself (UX audit 12-15 A-11); a list row still opens it from the list.
       const sent = quotePage(app);

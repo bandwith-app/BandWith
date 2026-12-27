@@ -33,4 +33,17 @@ describe('demo: names that are true on any day', () => {
     expect(demoContract('').content).toContain('$1,410');
     expect(db.events.find((e) => e.title === 'Brooklyn Bowl Holiday Show')!.event_date).toMatch(/-12-/);
   });
+
+  /** 12-27: every quote said "Q-2026-…", so one sent three days ago in 2027 carried last year's number. */
+  it.each([[2027, 0, 5], [2027, 0, 20], [2027, 7, 1], [2029, 11, 31]])('a quote is numbered with the year it was made in (%i-%i-%i)', async (y, m, d) => {
+    vi.setSystemTime(new Date(y, m, d, 12));
+    const db = buildSeed();
+    for (const q of db.quotes) expect(q.quote_number).toMatch(new RegExp(`^Q-${new Date(q.sent_at ?? q.created_at).getFullYear()}-00\\d\\d$`));
+    const number = (name: string) => db.quotes.find((q) => q.event_name === name)!.quote_number;
+    for (const l of db.quote_links) expect(l.snapshot.ref).toBe(number(l.snapshot.title));
+    expect(db.notifications.find((n) => n.type === 'quote_accepted')!.data.ref).toBe(number('Hudson Valley Wedding'));
+    const page = await demoQuoteApi('accepted').view();
+    expect(page.quote.ref).toBe(number('Spring gala'));
+    expect(page.quote.pay!.reference).toBe(`${number('Spring gala')} · Deposit`);
+  });
 });

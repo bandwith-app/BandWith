@@ -94,7 +94,7 @@ test.describe('Home actions (admin)', () => {
   test('a quote draft on Home opens the quote', async ({ app }) => {
     await app.page.getByRole('button', { name: new RegExp(`${SEED.quoteDraft}.*Possible gig · Quote not sent yet`, 'i') }).first().click();
     await app.settle();
-    await expect(app.page.getByText(/Q-2026-0012/).first()).toBeVisible();
+    await expect(app.page.getByText(/Q-\d{4}-0012/).first()).toBeVisible();
     await app.check('quote draft');
     await systemBack(app);
     await expect(app.page.getByRole('button', { name: new RegExp(`${SEED.quoteDraft}.*Possible gig · Quote not sent yet`, 'i') }).first()).toBeVisible();

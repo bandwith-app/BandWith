@@ -39,7 +39,7 @@ export const quote = defineLifecycle({
       on: { OPEN_DRAFT_QUOTE: 'draft', OPEN_TENTATIVE: 'tentativeQuote', OPEN_PAST_GIG: 'noRevert', OPEN_REHEARSAL: 'noRevert' },
     },
     draft: {
-      see: 'Q-2026-0012 "40th birthday party": Draft, "Mark as sent" under More, and no Accepted / Declined.',
+      see: 'Quote no. 0012 "40th birthday party": Draft, "Mark as sent" under More, and no Accepted / Declined.',
       on: { MARK_SENT: 'sent' },
     },
     sent: {

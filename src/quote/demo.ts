@@ -12,6 +12,9 @@ const day = (offset: number) => {
 };
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
+/** The year the quote was sent in, as the app numbers them. */
+const refNow = () => `Q-${new Date(ago(60 * 24 * 3)).getFullYear()}-0013`;
+
 export function demoQuoteApi(state: string, brand = '') {
   let v: QuoteLinkView = {
     status: 'viewed',
@@ -29,7 +32,7 @@ export function demoQuoteApi(state: string, brand = '') {
     messages: [],
     quote: {
       v: 1,
-      ref: 'Q-2026-0013',
+      ref: refNow(),
       title: 'Spring gala',
       eventType: 'Corporate Event',
       date: springGalaDay(),
@@ -65,7 +68,7 @@ export function demoQuoteApi(state: string, brand = '') {
           { label: 'Routing (ABA)', value: '110000000' },
         ],
         stripeUrl: 'https://buy.stripe.com/test_demo',
-        reference: 'Q-2026-0013 · Deposit',
+        reference: `${refNow()} · Deposit`,
       },
       payOnPage: true,
       validUntil: day(14),
@@ -111,7 +114,7 @@ export function demoQuoteApi(state: string, brand = '') {
         amount: 3290,
         amountLabel: '$3,290.00',
         dueDate: springGalaDay(),
-        reference: 'Q-2026-0013 · Balance',
+        reference: `${refNow()} · Balance`,
         bank: [
           { label: 'Beneficiary', value: 'The Night Shift LLC' },
           { label: 'Account number', value: '000123456789' },
