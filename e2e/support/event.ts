@@ -164,6 +164,10 @@ export async function showGigSetlist(app: App): Promise<Locator> {
   await expect(detail.getByRole('tablist').or(edit).first()).toBeVisible();
   if (await tab.count()) {
     await tab.click();
+    // Read first, as in Setlists (2.0): Edit, on the title's line, opens the editor. An empty one is the editor.
+    const change = detail.locator('[data-gig-setlist-head]').getByRole('button', { name: app.t('Edit'), exact: true });
+    await expect(change.or(savedSetlistButton(app, detail)).first()).toBeVisible();
+    if (await change.count()) await change.click();
     await expect(savedSetlistButton(app, detail)).toBeVisible();
     await app.settle();
     return detail;

@@ -134,7 +134,7 @@ test('scores, Live and setlists on two phones', async () => {
     if (!(await grip.count())) await host.getByRole('button', { name: new RegExp(`^(${escapeRe(toni.t('Setlist'))}|${escapeRe(toni.t('Edit setlist'))})`, 'i') }).filter({ visible: true }).first().click();
     await toni.settle();
     // The list opens to read; its button makes it the editor.
-    const edit = toni.page.getByRole('dialog').getByRole('button', { name: toni.t('Edit setlist'), exact: true }).filter({ visible: true }).last();
+    const edit = toni.page.getByRole('button', { name: toni.t('Edit'), exact: true }).filter({ visible: true }).last();
     if (!(await grip.count()) && (await edit.count())) await edit.click();
     await toni.settle();
     await grip.scrollIntoViewIfNeeded();

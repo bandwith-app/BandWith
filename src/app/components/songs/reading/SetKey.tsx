@@ -94,7 +94,7 @@ export interface SetKeySong {
  */
 const SAY_OLDER_APPS = true;
 
-export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | null; set: string; /** Somebody else plays in this band. */ others?: boolean; onChange: (key: string | null) => void; onClose: () => void }> = ({ song, inSet, set, others, onChange, onClose }) => {
+export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | null; set: string; /** Somebody else plays in this band. */ others?: boolean; /** Said under the sentence of where it changes. */ note?: string; onChange: (key: string | null) => void; onClose: () => void }> = ({ song, inSet, set, others, note, onChange, onClose }) => {
   const t = useT();
   const online = useOnline();
   // The app's messages stay off the keys.
@@ -126,6 +126,7 @@ export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | nu
               {/* Said here, before the tap (C-15): the change can't wait for the signal. */}
               {!online && <p role="status" className="bw-body-md">{t('You’re offline. The key of a setlist is changed for the whole band: try again with a connection.')}</p>}
               <p className="bw-body-md">{t('For the whole band, only in {setlist}. The song stays in {key}.', { setlist: set, key: drawnKey(own) })}</p>
+              {note && <p className="bw-body-md">{note}</p>}
               <p role="status" className="bw-body-sm text-muted-foreground empty:hidden">{n ? stays.join(' ') : ''}</p>
               {SAY_OLDER_APPS && others && n !== 0 && <p className="bw-body-sm text-muted-foreground">{t('Members need BandWith 2.0 or later to see this key.')}</p>}
               {n !== 0 && (

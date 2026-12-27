@@ -76,6 +76,14 @@ describe('the setlist PDF', () => {
     generateSetlistPdf({ name: 'Friday', songs: [{ title: 'Abby in Eb', artist: 'Bb & Co', setNumber: 1 }] });
     expect(calls.map((c) => c.text)).toEqual(expect.arrayContaining(['Abby in Eb', 'Bb & Co']));
   });
+
+  it('from a gig: the gig and its date under the name', () => {
+    calls.length = 0;
+    generateSetlistPdf({ name: 'Rooftop set', subtitle: 'Rooftop session', songs: [{ title: 'Last Ferry', setNumber: 1 }] });
+    const at = (s: string) => calls.find((c) => c.text.toLowerCase() === s.toLowerCase())!;
+    expect(at('Rooftop session').y).toBeGreaterThan(at('Rooftop set').y);
+    expect(at('Rooftop session').y).toBeLessThan(at('Last Ferry').y);
+  });
 });
 
 describe('an accidental on the canvas', () => {

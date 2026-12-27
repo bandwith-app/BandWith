@@ -67,6 +67,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/EventsView.tsx': 'dialog',
   // Band page 2.0: a gig's rider, or the band's, over the list of riders.
   '/src/app/views/RidersView.tsx': { via: 'RiderStageScreen', file: '/src/app/components/event/rider/RiderStage.tsx' },
+  // A gig's setlist: its Options and the key for that night, over the gig's page or sheet.
+  '/src/app/components/event/GigSetlist.tsx': { via: 'OptionsSheet', file: '/src/app/components/bw/Sheets.tsx' },
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   // Home on two panes: the band's day is part of the page, drawn in the right one.

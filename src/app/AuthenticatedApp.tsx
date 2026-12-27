@@ -8159,6 +8159,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             }}
             onToast={(message, type) => setSaveToast({ message, type })}
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
+            onNewRehearsal={handleNewRehearsalWith}
             onAddRehearsal={((gigId?: string) => gigId ? () => inItemBand(selectedEvent.band_id, "add a rehearsal", () => void handleAddRehearsalForGig(gigId)) : undefined)(selectedEvent.eventId)}
             onDelete={(scope, subs, inside) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope, subs, inside))}
             onCancelGig={(ctx) => inItemBand(selectedEvent.band_id, "cancel this gig", () => handleGigCancel(ctx))}

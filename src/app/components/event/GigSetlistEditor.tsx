@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Folder } from '@/app/components/icons';
+import { Folder, X } from '@/app/components/icons';
+import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { FormError, PillButton } from '@/app/components/bw/Form';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
-import { SetBlocks } from '@/app/components/ui/SetBlocks';
+import { SetlistSongs } from '@/app/components/setlist/SetlistSongs';
 import { SavedSetlistSheet } from '@/app/components/ui/SavedSetlistSheet';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
@@ -63,6 +64,12 @@ interface DraftSet {
   uid: string;
   songs: DraftSong[];
 }
+
+/** "3:41" as the gig's songs say their length. */
+const secondsOf = (d: unknown): number => {
+  const [m, sec] = String(d ?? '').split(':').map(Number);
+  return Number.isFinite(m) && Number.isFinite(sec) ? m * 60 + sec : 0;
+};
 
 let seq = 0;
 const newUid = (p: string) => `${p}-${Date.now().toString(36)}-${(seq += 1)}`;
@@ -402,7 +409,10 @@ export const GigSetlistEditor: React.FC<{
   ownSetlistId?: string | null;
   /** Opens a song's own page, in this setlist. */
   onOpenSong?: (songId: string) => void;
-}> = ({ draft, className, layerZ = 120, templatesBandId, ownSetlistId, onOpenSong }) => {
+  /** Takes the setlist off the gig (it stays in Setlists): asked first. */
+  onTakeOff?: () => void;
+}> = ({ draft, className, layerZ = 120, templatesBandId, ownSetlistId, onOpenSong, onTakeOff }) => {
+  const [takingOff, setTakingOff] = useState(false);
   const t = useT();
   const { sets } = draft;
   const [saved, setSaved] = useState<Setlist[]>([]);
@@ -460,9 +470,11 @@ export const GigSetlistEditor: React.FC<{
 
   return (
     <div className={cn('flex flex-col gap-3', className)}>
-      <SetBlocks
+      {/* The same rows and sets as in Setlists. */}
+      <SetlistSongs<DraftSong>
         sets={sets}
         canEdit
+        facts={(sg) => ({ title: sg.title, artist: sg.artist, own: sg.ownKey || sg.songKey, inSet: sg.ownKey ? sg.songKey : null, seconds: secondsOf(sg.source?.duration) })}
         layerZ={layerZ}
         onReorder={draft.reorder}
         onRemoveSong={draft.remove}
@@ -486,6 +498,20 @@ export const GigSetlistEditor: React.FC<{
           {total === 0 ? t('Start from a saved setlist') : t('Replace with a saved setlist')}
         </PillButton>
       )}
+      {onTakeOff && !draft.dirty && total > 0 && (
+        <PillButton variant="ghost" size="sm" fullWidth={false} className="px-0 self-start" icon={<X className="w-4 h-4" />} onClick={() => setTakingOff(true)}>
+          {t('Remove setlist')}
+        </PillButton>
+      )}
+      <ConfirmSheet
+        open={takingOff}
+        title={t('Remove the setlist from this gig?')}
+        body={t('It stays in Setlists, with its songs. The gig has no setlist until you add one.')}
+        confirmLabel={t('Remove setlist')}
+        zIndex={layerZ + 4}
+        onConfirm={() => { setTakingOff(false); onTakeOff?.(); }}
+        onCancel={() => setTakingOff(false)}
+      />
       {templateError && <FormError>{templateError}</FormError>}
       {/* Case 250: in the library, not on the gig yet. Try again links the same setlist. */}
       {draft.linkPending && draft.error && (

@@ -103,6 +103,8 @@ export interface SongTarget {
   back?: () => void;
   /** From To practice: what to work on is why it was opened, so it is read at once. */
   practise?: boolean;
+  /** "Play setlist" from a gig: it starts by itself on this song, and so do the ones after it. */
+  start?: boolean;
 }
 
 /** Where in a gig a song was opened from: its setlist's sheet (read or edited) or, on tablets, its tab. */

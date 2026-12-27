@@ -9651,6 +9651,13 @@ const dict: Dictionary = {
   "The new version, to {venue}": "Die neue Version, an {venue}",
   "Couldn’t open that message": "Diese Nachricht konnte nicht geöffnet werden",
   "No signal. That message isn’t kept on this device. It opens when the signal is back.": "Kein Netz. Diese Nachricht ist nicht auf diesem Gerät gespeichert. Sie öffnet sich, sobald das Netz wieder da ist.",
+  "Setlist options": "Setlist-Optionen",
+  "Remove setlist": "Setlist entfernen",
+  "Remove the setlist from this gig?": "Setlist von diesem Gig nehmen?",
+  "It stays in Setlists, with its songs. The gig has no setlist until you add one.": "Sie bleibt unter Setlists, mit ihren Songs. Der Gig hat keine Setlist, bis du eine hinzufügst.",
+  "Couldn’t remove the setlist from the gig. Try again.": "Die Setlist konnte nicht vom Gig genommen werden. Versuch es noch einmal.",
+  "1 other gig or rehearsal uses this setlist: it gets this key too.": "Ein weiterer Gig oder eine Probe nutzt diese Setlist: dort gilt die Tonart auch.",
+  "{count} other gigs or rehearsals use this setlist: they get this key too.": "{count} weitere Gigs oder Proben nutzen diese Setlist: dort gilt die Tonart auch.",
 };
 
 export default dict;
