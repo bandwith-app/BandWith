@@ -146,6 +146,17 @@ describe('what is saved against what the client has', () => {
     expect(await stateOf({ ...quote, convertedToEventId: GIG })).toEqual(['Its gig has another date or time', 'match']);
   });
 
+  it('a quote kept under its client’s name, its day on the page: that is no other title', () => {
+    const mine = { ...quote, eventName: 'Nora Patel' };
+    const had = { snapshot: buildClientQuoteSnapshot(mine, 'en'), lang: 'en' };
+    expect(had.snapshot.title).toBe('January 16, 2027');
+    expect(quoteDifferences({ ...mine, venueName: 'Harbor Hall' }, had).map((d) => d.fact)).toEqual(['place']);
+    expect(quoteDifferences({ ...mine, eventDate: '2027-01-23' }, had).map((d) => d.fact)).toEqual(['day']);
+    // A name given or taken away is.
+    expect(quoteDifferences({ ...mine, eventName: 'Winter Party' }, had).map((d) => d.fact)).toEqual(['title']);
+    expect(quoteDifferences(mine, { snapshot: buildClientQuoteSnapshot(quote, 'en'), lang: 'en' }).map((d) => d.fact)).toEqual(['title']);
+  });
+
   it('nobody touched it: the price list changed, or the app is newer', () => {
     // A quote that leaves the tax, the deposit and the band's size to the price list.
     const bare = { ...quote, vatRate: undefined, depositPercentage: undefined, musicianCount: undefined };
@@ -154,6 +165,14 @@ describe('what is saved against what the client has', () => {
     // An older summary that only had its title: nothing to compare is no change.
     expect(quoteDifferences(quote, { snapshot: { v: 1, ref: 'Q', title: 'Winter Party' }, lang: 'en' })).toEqual([]);
     expect(quoteDifferences(quote, { snapshot: null })).toEqual([]);
+  });
+
+  it('a condition is said by its name; an older summary without conditions, and the usual ones: nothing', () => {
+    const had = buildClientQuoteSnapshot(quote, 'en');
+    const strict = quoteDifferences({ ...quote, cancellationPolicy: 'strict', paymentMethods: ['bank_transfer', 'cash'] }, { snapshot: had, lang: 'en' });
+    expect(strict.map((x) => differenceText(x, t))).toEqual(['Changed: Cancellation.', 'Changed: How to pay.']);
+    const { conditions: _none, ...old } = had;
+    expect(quoteDifferences({ ...quote, venueName: 'Harbor Hall' }, { snapshot: old, lang: 'en' }).map((x) => x.fact)).toEqual(['place']);
   });
 
   it('says what the client has', () => {
@@ -225,6 +244,18 @@ describe('the client accepted the version they had', () => {
     accepted();
     await gigFromAcceptedQuote(Q);
     expect(tables.rows.events[0]).toMatchObject({ venue_name: 'Old Mill', venue: 'Old Mill', venue_city: 'Beacon, NY', venue_address: null });
+  });
+
+  it('only the city changed after their yes: the gig keeps its street; with the street too, it takes the one they accepted', async () => {
+    accepted();
+    Object.assign(tables.rows.quotes[0], { venue_name: 'Old Mill', venue_city: 'Hudson, NY', venue_address: '1 Mill Rd' });
+    Object.assign(tables.rows.events[0], { venue_name: 'Old Mill', venue: 'Old Mill', venue_city: 'Hudson, NY', venue_address: '1 Mill Rd' });
+    await gigFromAcceptedQuote(Q);
+    expect(tables.rows.events[0]).toMatchObject({ venue_name: 'Old Mill', venue_city: 'Beacon, NY', venue_address: '1 Mill Rd' });
+    Object.assign(tables.rows.quotes[0], { responded_at: '2026-11-13T10:00:00Z', venue_address: '9 Grand St', presentation: { acceptedAs: { at: '2026-11-13T10:00:00+00:00', was: { venue_city: 'Beacon, NY', venue_address: '1 Mill Rd' } } } });
+    Object.assign(tables.rows.events[0], { venue_city: 'Hudson, NY', venue_address: '9 Grand St' });
+    await gigFromAcceptedQuote(Q);
+    expect(tables.rows.events[0]).toMatchObject({ venue_name: 'Old Mill', venue_city: 'Beacon, NY', venue_address: '1 Mill Rd' });
   });
 
   it('also from the gig’s own page, and with the deposit', async () => {

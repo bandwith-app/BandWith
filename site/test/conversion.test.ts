@@ -3,8 +3,9 @@
  * - the home hero says what BandWith is, for whom, and that it is free, and
  *   its main button opens the web app's Create account;
  * - every link to the app's sign-up says which spot of the site it is (`src`);
- * - one label per destination: "Start free in your browser" for the web
- *   sign-up as the main call to action, "Get the app" for the Get page;
+ * - one label per destination: "Start free" for the main call to action (a
+ *   store on a phone or a tablet, test/start-door.test.ts), "Get the app"
+ *   for the Get page;
  * - "What is BandWith?" comes right after the prices (the new home, 12-11);
  * - the trust line says only what the app really offers;
  * - "Made by" is ready and switched off.
@@ -30,10 +31,9 @@ describe('home hero', () => {
   const doc = page('index.html');
   const hero = doc.querySelector('.hero')!;
 
-  it('keeps its headline: "Band with a plan" (the word changes with the buttons under it)', () => {
+  it('keeps its headline: "Band with a plan"', () => {
     expect(text(hero.querySelector('h1'))).toBe('Band with a plan');
     expect(doc.querySelectorAll('h1')).toHaveLength(1);
-    expect([...hero.querySelectorAll('#pick button')].map(text)).toEqual(['a plan', 'a page', 'a sub', 'an agency']);
   });
 
   it('says what it is, for whom, and that it is free', () => {
@@ -51,9 +51,10 @@ describe('home hero', () => {
     expect(hero.querySelector('.cta')!.firstElementChild).toBe(primary);
   });
 
-  it('the film is one link away from the top: the menu of every page and the app page lead to it', () => {
-    expect(doc.getElementById('film')).not.toBeNull();
-    expect(page('app/index.html').querySelector('.hero a[href="/#film"]')).not.toBeNull();
+  it('the app itself is right under the title, and what 2.0 brings is one link away from the app page', () => {
+    expect([...doc.querySelectorAll('main > section')][1].id).toBe('peek');
+    expect(doc.getElementById('new')).not.toBeNull();
+    expect(page('app/index.html').querySelector('.hero a[href="/#new"]')).not.toBeNull();
   });
 
   it('the demo link lands on "You lead. They follow.", with the Stage demo right under it', () => {
@@ -94,14 +95,14 @@ describe('every link to the app’s sign-up names its spot', () => {
 
   it('the src says where the link is', () => {
     const where = (l: (typeof links)[number]) =>
-      l.a.closest('.hero') ? 'site-hero' : l.a.closest('.nav') ? 'site-nav' : l.a.closest('#end') ? 'site-footer' : l.a.closest('#web') ? 'site-get-web' : l.a.closest('#ios') ? 'site-get-ios' : l.a.closest('[data-rp-next]') ? 'site-poll' : l.a.closest('.prplans') ? 'site-pricing' : 'elsewhere';
+      l.a.closest('.hero') ? 'site-hero' : l.a.closest('#menu') ? 'site-menu' : l.a.closest('.nav') ? 'site-nav' : l.a.closest('#end') ? 'site-footer' : l.a.closest('#web') ? 'site-get-web' : l.a.closest('#ios') ? 'site-get-ios' : l.a.closest('[data-rp-next]') ? 'site-poll' : l.a.closest('.prplans') ? 'site-pricing' : 'elsewhere';
     for (const l of links) expect(l.src, `${l.rel}: ${text(l.a)}`).toBe(where(l));
   });
 
   it('every page has the header one; the pages with a big hero their hero one; the home its last screen, the Get page its web door, Rehearsals the poll’s next step', () => {
     for (const rel of FILES) {
-      const own = links.filter((l) => l.rel === rel).map((l) => l.src).sort();
-      const hero = rel === 'index.html' || rel === 'app/index.html' || /^(features|band-management-app|bring-your-band|compare|guides|stage-plot-maker|setlist-maker|sheet-music-app|templates)\//.test(rel) ? ['site-hero'] : [];
+      const own = links.filter((l) => l.rel === rel && !l.a.matches('.viaweb')).map((l) => l.src).sort();
+      const hero = rel === 'index.html' || rel === 'app/index.html' || /^(features|band-management-app|bring-your-band|compare|free-tools|guides|stage-plot-maker|setlist-maker|sheet-music-app|templates)\//.test(rel) ? ['site-hero'] : [];
       const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-ios', 'site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : [];
       expect(own, rel).toEqual(['site-nav', ...hero, ...extra].sort());
     }
@@ -110,7 +111,7 @@ describe('every link to the app’s sign-up names its spot', () => {
   it('the Italian and Spanish pages link the same addresses', () => {
     for (const lang of ['it', 'es'] as const) {
       const hrefs = [...page('get/index.html', lang).querySelectorAll('a[href*="start=signup"]')].map((a) => a.getAttribute('href')).sort();
-      expect(hrefs).toEqual(['site-get-ios', 'site-get-web', 'site-nav'].map((s) => signupUrl(s as (typeof SIGNUP_SPOTS)[number])));
+      expect(hrefs).toEqual(['site-get-ios', 'site-get-web', 'site-menu', 'site-nav'].map((s) => signupUrl(s as (typeof SIGNUP_SPOTS)[number])));
     }
   });
 });
@@ -125,12 +126,11 @@ describe('one label for each call to action', () => {
     expect([...new Set(toGet.map((l) => l.label))]).toEqual(['Get the app']);
   });
 
-  it('the sign-up reads "Start free": short in the header and the heroes, whole on the home’s last screen', () => {
+  it('the sign-up reads "Start free" everywhere: on a phone it opens a store, so no button says "in your browser"', () => {
     const cta = all.filter((l) => l.a.matches('[data-web-cta]') && l.href.includes('start=signup'));
-    expect([...new Set(cta.map((l) => l.label))].sort()).toEqual(['Start free', 'Start free in your browser']);
+    expect([...new Set(cta.map((l) => l.label))].sort()).toEqual(['Start free']);
     const end = cta.filter((l) => l.a.closest('#end'));
     expect(end).toHaveLength(1);
-    expect(end[0].label).toBe('Start free in your browser');
     expect(end[0].href).toBe(signupUrl('site-footer'));
   });
 });
@@ -149,10 +149,10 @@ describe('"What is BandWith?" comes right after the prices', () => {
     const what = doc.querySelector('#pricing')!.nextElementSibling!;
     expect(what.id).toBe('what');
     expect(what.querySelector('h2')!.innerHTML).toBe('What is<br>BandWith?');
-    // 12-17 (BetaBloom review): what is not open yet (a page, a sub, an agency) comes after what works today and its answers.
-    expect(what.nextElementSibling!.id).toBe('page');
-    expect([...doc.querySelectorAll('main > section')].map((s) => s.id).filter((id) => ['patch', 'pricing', 'what', 'page', 'sub', 'agency', 'guide'].includes(id)))
-      .toEqual(['patch', 'pricing', 'what', 'page', 'sub', 'agency', 'guide']);
+    // 12-26: only what works today is on the home. What is not open yet is one line in the footer (previews.test.ts).
+    expect(what.nextElementSibling!.id).toBe('guide');
+    expect([...doc.querySelectorAll('main > section')].map((s) => s.id).filter((id) => ['patch', 'pricing', 'what', 'guide'].includes(id)))
+      .toEqual(['patch', 'pricing', 'what', 'guide']);
     expect([...what.querySelectorAll('summary')].slice(0, 2).map(text)).toEqual(['Who is BandWith for?', 'Is BandWith free?']);
   });
 

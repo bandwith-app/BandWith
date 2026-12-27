@@ -20,7 +20,7 @@ import { PAPERS } from '../src/ui/paper/view';
 import { RESULTS, initCalculators, parseAmount } from '../src/ui/guideCalc';
 
 const GUIDES = ['band-management-app/index.html', 'compare/index.html', 'compare/bandhelper/index.html', 'guides/split-band-pay/index.html', 'guides/how-many-songs-in-a-setlist/index.html', 'stage-plot-maker/index.html', 'setlist-maker/index.html',
-  'templates/index.html', 'templates/tech-rider/index.html', 'templates/band-contract/index.html', 'templates/band-invoice/index.html', 'guides/how-to-start-a-band/index.html', 'compare/onsong/index.html', 'bring-your-band/index.html', 'sheet-music-app/index.html', 'guides/transpose-a-song/index.html'];
+  'templates/index.html', 'templates/tech-rider/index.html', 'templates/band-contract/index.html', 'templates/band-invoice/index.html', 'guides/how-to-start-a-band/index.html', 'compare/onsong/index.html', 'bring-your-band/index.html', 'sheet-music-app/index.html', 'guides/transpose-a-song/index.html', 'free-tools/index.html', 'guides/index.html'];
 /** Not in the footer: the page that leads to each. */
 const FROM: Record<string, string> = { 'compare/bandhelper/index.html': 'compare/index.html', 'compare/onsong/index.html': 'compare/index.html', 'templates/tech-rider/index.html': 'templates/index.html', 'templates/band-contract/index.html': 'templates/index.html', 'templates/band-invoice/index.html': 'templates/index.html' };
 const page = (rel: string, lang: 'en' | 'it' | 'es' = 'en') => new JSDOM(finalizePage(englishPage(rel), rel, lang)).window.document;
@@ -202,7 +202,7 @@ describe('every page that answers a search', () => {
     it(`${rel}: its sections, links that exist, and one of them in the footer of the site`, () => {
       const doc = page(rel);
       expect(doc.querySelectorAll('h1')).toHaveLength(1);
-      expect(doc.querySelectorAll('.faq__list details').length).toBeGreaterThanOrEqual(3);
+      if (rel !== 'guides/index.html') expect(doc.querySelectorAll('.faq__list details').length).toBeGreaterThanOrEqual(3); // that one is a list of answers itself
       for (const a of doc.querySelectorAll('main a[href]')) {
         const href = a.getAttribute('href')!;
         if (href.startsWith('#')) expect(doc.getElementById(href.slice(1)), href).not.toBeNull();

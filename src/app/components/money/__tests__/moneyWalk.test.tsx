@@ -526,7 +526,7 @@ describe('the receipt says what the client paid', () => {
       expect(await receipt(1000)).toBe('Say how much the client paid first: the receipt says it too.');
       const ui = await openSheet(1000);
       expect(within(ui.dialog).getByTestId('balance-gap').textContent).toContain('$1,000 was marked as paid, the price is now $800.');
-      fireEvent.click(within(ui.dialog).getByRole('button', { name: 'Say how much was paid' }));
+      fireEvent.click(within(ui.dialog).getByRole('button', { name: 'Enter amount' }));
       const ask = await screen.findByRole('dialog', { name: 'How much did the client pay?' });
       fireEvent.click(within(ask).getByRole('radio', { name: said === 800 ? /Its price now/ : /What was marked as paid/ }));
       fireEvent.click(within(ask).getByRole('button', { name: 'Save' }));

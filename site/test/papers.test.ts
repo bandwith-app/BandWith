@@ -642,7 +642,7 @@ describe('in the page', () => {
 /** The words on the 3D pads are drawn on a canvas, where the page check can't read them. */
 describe('the pads on the templates, the band guide and the OnSong page', () => {
   const faces = readFileSync('site/src/look3d/guides.ts', 'utf8').split('\n')
-    .filter((l) => /^\s+'?(templates|tech-rider|band-contract|band-invoice|start-a-band|compare-onsong)'?: \[\[/.test(l))
+    .filter((l) => /^\s+'?(free-tools|guides|templates|tech-rider|band-contract|band-invoice|start-a-band|compare-onsong)'?: \[\[/.test(l))
     .flatMap((l) => [...l.slice(l.indexOf('[[')).matchAll(/'([^']*)'/g)].map((m) => m[1].replace(/^~/, ''))).filter((w) => w && w[0] !== '@');
   it('the faces are read', () => { expect(faces).toContain('We bring'); });
   for (const lang of ['it', 'es'] as const) it(`${lang}: every word has a translation`, () => {
@@ -653,7 +653,7 @@ describe('the pads on the templates, the band guide and the OnSong page', () => 
 
 describe('one word for one thing', () => {
   const words = (rel: string, lang: 'it' | 'es') => { const doc = new JSDOM(finalizePage(englishPage(rel), rel, lang)).window.document, m = doc.querySelector('main')!; m.querySelectorAll('script,style').forEach((x) => x.remove()); return `${doc.title} ${[...doc.querySelectorAll('meta[content]')].map((x) => x.getAttribute('content')).join(' ')} ${m.innerHTML}`; };
-  const OURS = ['templates', 'templates/tech-rider', 'templates/band-contract', 'templates/band-invoice', 'guides/how-to-start-a-band', 'compare/onsong'];
+  const OURS = ['free-tools', 'guides', 'templates', 'templates/tech-rider', 'templates/band-contract', 'templates/band-invoice', 'guides/how-to-start-a-band', 'compare/onsong'];
   it('in Spanish a band is a grupo and the drawing is a stage plot, on the pages and on the PDFs', () => {
     const NO = /\bbandas?\b|plano de(l)? escenario/i;
     for (const p of OURS) expect(words(`${p}/index.html`, 'es').match(NO)?.[0], p).toBeUndefined();
@@ -714,7 +714,8 @@ describe('one word for one thing', () => {
   });
   it('what the app itself sends has the app’s own name on every page', () => {
     for (const [lang, no] of [['it', /fattur[ae]\b(?! annuale)/i], ['es', /facturas?\b/i]] as const) for (const p of ['index', 'pricing/index', 'faq/index', 'agencies/index', 'compare/bandhelper/index', 'compare/onsong/index']) {
-      const page = words(`${p}.html`, lang);
+      // Saying what it is not is fine: "Non è una fattura fiscale".
+      const page = words(`${p}.html`, lang).replace(/Non è una fattura fiscale|No es una factura fiscal/g, '');
       expect(page.match(new RegExp(`.{40}${no.source}`, 'i'))?.[0], `${lang} ${p}`).toBeUndefined();
     }
     for (const d of [IT, ES]) for (const k of ['Overtime started. It goes on the final invoice.', 'Everyone is done. Invoices go out Sunday at 9.']) expect(d[k]).toMatch(/richiest|solicitud/);

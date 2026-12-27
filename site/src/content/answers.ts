@@ -78,6 +78,10 @@ export const ANSWERS: Record<string, QA[]> = {
       a: 'No. The client opens a personal link in any browser and accepts with their name, declines, or writes to you. BandWith notifies you of each answer, and an accepted quote becomes the gig with one tap.',
     },
     {
+      q: 'Can I invoice the client for a gig?',
+      a: 'Yes, for the final balance. When you send it, BandWith gives it the next number of your band’s own series and a PDF, and once you mark it paid the same document is the receipt. It is not a tax invoice: where the law asks for one, issue it the way you do today.',
+    },
+    {
       q: 'Does the client see what each musician earns?',
       a: 'No. On the quote the client sees the lineup as one line and the total, never each musician’s fee. Quotes and contracts stay with the band’s admins in BandWith.',
     },
@@ -91,6 +95,14 @@ export const ANSWERS: Record<string, QA[]> = {
     },
   ],
   money: [
+    {
+      q: 'Can I track a gig’s expenses and mileage?',
+      a: 'Yes. On the gig, open Money and tap Add expense: mileage, rental, commission, parking and tolls, food or gear. For a US band BandWith fills in the IRS rate per mile for the gig’s date, and you can change it. Every expense comes off the band fund. Only admins see them.',
+    },
+    {
+      q: 'What does BandWith give our accountant at the end of the year?',
+      a: 'Three CSV files by payment date, for income, expenses and payouts, and one with the year’s totals per musician. US bands can tick W-9 on file and see who reached the 1099-NEC threshold. It is a bookkeeping helper, not tax advice, and it is complete on the Free plan.',
+    },
     {
       q: 'How do I keep track of what the band owes each musician?',
       a: 'In BandWith you set each musician’s fee on the gig, or Fee to be discussed until it’s agreed. After the show, once the client has paid in full, Home lists Payouts due: the admin taps Mark as sent, and the payout reads Sent until the musician taps Received.',

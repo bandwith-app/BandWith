@@ -28,9 +28,9 @@ describe('Terms §6: founding bands', () => {
   it('defines a founding band as the pricing page does, with no minimum number of members', () => {
     const text = item('Founding bands.');
     const definition = FOUNDING.who.split('. ')[0] + '.';
-    expect(definition).toBe('A band that created at least one rehearsal or gig before paid plans start is a founding band.');
-    // The same sentence in the Terms, which also give the day.
-    expect(text.replace(' (January 1, 2027)', '').startsWith(definition)).toBe(true);
+    expect(definition).toBe('A band that created at least one rehearsal or gig before January 1, 2027 is a founding band.');
+    // The same sentence in the Terms, which also say what starts that day.
+    expect(text.replace('paid plans start (January 1, 2027)', 'January 1, 2027').startsWith(definition)).toBe(true);
     expect(text).toContain('before paid plans start (January 1, 2027)');
     expect(TERMS).not.toMatch(/\bbeta\b/i);
     expect(FOUNDING.who).toMatch(/No minimum number of members/);

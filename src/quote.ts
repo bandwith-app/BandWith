@@ -23,6 +23,7 @@ import { dayIn } from './lib/dayName';
 import { invoiceNumber, readClientInvoice } from './lib/invoice';
 import { BW_LIME, brandTheme, safeBrandLogo, withAlpha } from './lib/quoteBrand';
 import { icon } from './quote/icons';
+import { pageLargeText } from './lib/pageLargeText';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -1263,4 +1264,5 @@ async function load() {
   }
 }
 
+pageLargeText();
 void load();

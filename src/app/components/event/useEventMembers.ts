@@ -13,6 +13,8 @@ import { userMessage } from '@/lib/userError';
 import { keepCopy, readCopy, readUnanswered } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
+import { getCacheKey, getOfflineItem } from '@/lib/offline/storage';
+import { lastSyncedAt } from '@/lib/lastSynced';
 
 interface BandLike {
   id?: string;
@@ -155,6 +157,53 @@ export function useEventMembers({
       !getIsNetworkOnline()
         ? t("You're offline. The lineup loads when you're back online.")
         : t("Couldn't load the lineup. Trying again in a moment.");
+    // Names and instruments from the band roster.
+    const targetBand = bands?.find((b) => b.id === bandId) || selectedBand;
+    const roster = new Map<string, { name: string; instrument?: string; isAdmin: boolean; defaultFee: number }>();
+    targetBand?.members?.forEach((bm: any) => {
+      if (!bm.user_id) return;
+      roster.set(bm.user_id, {
+        name: personName(bm.profile, ''),
+        instrument: bm.instrument || undefined,
+        isAdmin: bm.role === 'admin',
+        defaultFee: Number(bm.default_fee || 0),
+      });
+    });
+    const whoIs = (userId: string, given: string | undefined, rawRole: unknown, answer: unknown) => {
+      const info = roster.get(userId);
+      const name = info?.name || given || (userId === currentUserId ? t('You') : t('Unknown musician'));
+      const own = typeof rawRole === 'string' ? rawRole.trim() : '';
+      const instrument = (own && !['admin', 'member'].includes(own.toLowerCase()) ? own : '') || info?.instrument || 'Musician';
+      const leader = !!info?.isAdmin || (!!createdBy && userId === createdBy);
+      return {
+        userId,
+        name,
+        initials: initialsOf(name),
+        role: leader ? `${instrument} · Band leader` : instrument,
+        status: (['confirmed', 'pending', 'declined', 'maybe'].includes(String(answer)) ? answer : 'pending') as ResolvedMember['status'],
+      };
+    };
+    /**
+     * This page never opened here with a signal: who is on the gig and what they answered, as the list of the band's
+     * dates kept them (AuthenticatedApp). A fee it doesn't have is not known, never "$0".
+     */
+    const listed = async (): Promise<{ value: ResolvedMember[]; savedAt?: number } | null> => {
+      const all = currentUserId
+        ? await getOfflineItem<Record<string, { userId: string; name?: string; fee?: number; status?: string }[]>>(getCacheKey(currentUserId, 'global', 'event_members_map')).catch(() => null)
+        : null;
+      const rows = all?.[eventId]?.filter((m) => m?.userId);
+      if (!rows?.length) return null;
+      return {
+        value: rows.map((m) => ({
+          // 'Member': the name wasn't known there either.
+          ...whoIs(m.userId, m.name === 'Member' ? undefined : m.name, null, m.status),
+          fee: Number(m.fee) || 0,
+          feeUnknown: true,
+          ...(m.fee == null ? { feeNotRead: true } : {}),
+        })),
+        savedAt: lastSyncedAt() ?? undefined,
+      };
+    };
     const load = async () => {
       // A live reload of the same event keeps the lineup on screen.
       if (shownForRef.current !== eventId) setLoading(true);
@@ -172,9 +221,9 @@ export function useEventMembers({
         // Read again and failed: the lineup of this event stays on screen. Never read since the app
         // opened, and no signal: the one kept on this device, with the time it was read.
         const keep = shownForRef.current === eventId;
-        const kept = !keep && readUnanswered(res.error) ? await readCopy<ResolvedMember[]>(`lineup:${eventId}`, bandId) : null;
+        const kept = !keep && readUnanswered(res.error) ? ((await readCopy<ResolvedMember[]>(`lineup:${eventId}`, bandId)) ?? (await listed())) : null;
         if (cancelled) return;
-        setError(failedText());
+        setError(kept && !kept.savedAt ? t('Couldn’t update. This is a saved copy.') : failedText());
         setShown((v) =>
           kept ? { rows: kept.value, lineupOld: true, payoutsOld: true, savedAt: kept.savedAt } : { ...v, rows: keep ? v.rows : null, lineupOld: true, savedAt: keep ? v.savedAt : undefined });
         setLoading(false);
@@ -196,19 +245,6 @@ export function useEventMembers({
         return { ...r, fee: m?.fee, paid_at: m?.paid_at ?? null, paid_method: m?.paid_method ?? null, paid_on: m?.paid_on ?? null, paid_note: m?.paid_note ?? null, received_at: m?.received_at ?? null, closed_by_admin: !!m?.closed_by_admin, hasMoney: !!m };
       }) as any[];
 
-      // Names and instruments from the band roster.
-      const targetBand = bands?.find((b) => b.id === bandId) || selectedBand;
-      const roster = new Map<string, { name: string; instrument?: string; isAdmin: boolean; defaultFee: number }>();
-      targetBand?.members?.forEach((bm: any) => {
-        if (!bm.user_id) return;
-        roster.set(bm.user_id, {
-          name: personName(bm.profile, ''),
-          instrument: bm.instrument || undefined,
-          isAdmin: bm.role === 'admin',
-          defaultFee: Number(bm.default_fee || 0),
-        });
-      });
-
       // Anyone not on the roster (left the band, external): look up their profile.
       const missing = rows.map((r) => r.user_id).filter((id) => id && !roster.get(id)?.name);
       // Names only (231: their profile is closed to the band once they left).
@@ -223,20 +259,10 @@ export function useEventMembers({
 
       const resolved: ResolvedMember[] = rows.map((em) => {
         const info = roster.get(em.user_id);
-        const name =
-          info?.name || profileNames.get(em.user_id) || (em.user_id === currentUserId ? t('You') : t('Unknown musician'));
-        const rawRole = typeof em.role === 'string' ? em.role.trim() : '';
-        const instrument =
-          (rawRole && !['admin', 'member'].includes(rawRole.toLowerCase()) ? rawRole : '') || info?.instrument || 'Musician';
-        const leader = !!info?.isAdmin || (!!createdBy && em.user_id === createdBy);
-        const status = (['confirmed', 'pending', 'declined', 'maybe'].includes(em.status) ? em.status : 'pending') as ResolvedMember['status'];
+        const who = whoIs(em.user_id, profileNames.get(em.user_id), em.role, em.status);
         return {
-          userId: em.user_id,
-          name,
-          initials: initialsOf(name),
-          role: leader ? `${instrument} · Band leader` : instrument,
+          ...who,
           fee: em.fee != null ? Number(em.fee) : em.hasMoney ? info?.defaultFee || 0 : 0,
-          status,
           paidAt: withPaid ? em.paid_at ?? null : undefined,
           paidMethod: em.paid_method,
           paidOn: em.paid_on,
@@ -246,7 +272,7 @@ export function useEventMembers({
           ...(em.paid_at && em.received_at && em.closed_by_admin ? { closedByAdmin: true } : {}),
           ...(feesUnknown ? { feeUnknown: true, feeNotRead: true } : {}),
           // L7 (review of #736): said no because they left the band (292), not "declined".
-          ...(status === 'declined' && !info && roster.size > 0 ? { leftBand: true } : {}),
+          ...(who.status === 'declined' && !info && roster.size > 0 ? { leftBand: true } : {}),
         };
       });
 

@@ -478,7 +478,7 @@ const RowLead: React.FC<{ lead: { day: string } }> = ({ lead }) => {
   const d = parseLocalDate(lead.day);
   if (isNaN(d.getTime())) return null;
   return (
-    <span aria-hidden className="w-11 shrink-0 self-start pt-0.5 flex flex-col items-center gap-1 leading-none">
+    <span aria-hidden data-date-col className="w-11 shrink-0 self-start pt-0.5 flex flex-col items-center gap-1 leading-none">
       <span className="bw-label-xs text-muted-foreground">{dateName(d, { month: 'short' })}</span>
       <span className="[font-family:var(--font-display)] font-bold text-[28px] leading-none tracking-[-0.03em] tabular-nums">{String(d.getDate()).padStart(2, '0')}</span>
     </span>

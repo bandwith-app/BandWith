@@ -57,7 +57,7 @@ vi.mock('@/lib/songSound', async (orig) => ({
 import { SongEditorPage } from '../SongEditorPage';
 import { resetMoreTools } from '../EditorScreen';
 import { SoundError } from '@/lib/tempoFinder/listen';
-import { audioKey } from '@/lib/tempoMap';
+import { audioKey, firstBarBpm, msForBeats } from '@/lib/tempoMap';
 import type { Song } from '@/lib/services/songs';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
@@ -94,6 +94,41 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe('a song that opens slower than it goes', () => {
+  const opening = { ...found, bpm: 90, heard: 120, sure: false, others: [135, 45], segments: [{ at: 300, bpm: 90 }, { at: 10_966.7, bpm: 120 }], bar1: { ms: 300, sure: false, countIn: 0 } };
+  const beatsOf = (w: Row) => Array.from({ length: 40 }, (_, n) => msForBeats(w.tempo_map.segments, w.first_downbeat_ms, n));
+  it('another count is asked for in the finder’s own, and what it hears is kept', async () => {
+    const half = { ...opening, bpm: 45, heard: 60, segments: [{ at: 300, bpm: 45 }, { at: 10_966.7, bpm: 60 }] };
+    ear.found = (known: { bpm: number | null }) => (known.bpm === 60 ? half : opening);
+    const at = await open({ bpm: null });
+    await tap(at.getByRole('button', { name: 'Find the tempo' }));
+    await tap(at.getByRole('button', { name: 'Use 45 BPM' }));
+    expect(ear.asked[ear.asked.length - 1]).toMatchObject({ bpm: 60 });
+    const w = await save();
+    expect(w.bpm).toBe(45);
+    expect(w.tempo_map.segments).toEqual(half.segments);
+  });
+  it('not heard that way: the beats there are, counted so, never one flat tempo', async () => {
+    ear.found = opening;
+    const at = await open({ bpm: null });
+    await tap(at.getByRole('button', { name: 'Find the tempo' }));
+    await tap(at.getByRole('button', { name: 'Use 45 BPM' }));
+    const w = await save();
+    expect(w.bpm).toBe(45);
+    expect(w.tempo_map.segments).toEqual([{ at: 300, bpm: 45 }, { at: 10_966.7, bpm: 60 }]);
+  });
+  it('and settles at once: what is written is counted in as its first line says, its beats as heard', async () => {
+    const segments = [{ at: 300, bpm: 110 }, { at: 2_481.8, bpm: 116 }];
+    ear.found = { ...found, bpm: 116, segments, bar1: { ms: 300, sure: false, countIn: 0 } };
+    const at = await open({ bpm: null });
+    await tap(at.getByRole('button', { name: 'Find the tempo' }));
+    const w = await save();
+    expect(w.bpm).toBe(116);
+    expect(firstBarBpm({ bpm: w.bpm, tempoMap: w.tempo_map, audio: TAKE, firstDownbeatMs: w.first_downbeat_ms }, { marks: true })).toBe(116);
+    beatsOf(w).forEach((ms, n) => expect(Math.abs(ms - msForBeats(segments, 300, n))).toBeLessThan(1));
+  });
 });
 
 describe('Find the tempo', () => {
@@ -207,6 +242,56 @@ describe('what it has', () => {
     expect(w.bpm).toBe(121);
     expect(w.tempo_map.segments).toHaveLength(4);
     expect(w.tempo_map.segments.slice(2)).toEqual([{ at: 35_000, bpm: 121 }, { at: 92_000, bpm: 100 }]);
+  });
+
+  it('a change too short for the list is said under it, and can be taken away', async () => {
+    const at = await open({ bpm: 120, first_downbeat_ms: 0, tempo_map: { ...MAP, segments: [{ at: 0, bpm: 120 }] } });
+    const add = async (time: string, bpm: string) => {
+      await tap(at.getByRole('button', { name: 'Add a change' }));
+      fireEvent.change(at.getByRole('textbox', { name: 'From minute (minutes:seconds)' }), { target: { value: time } });
+      const form = at.getByRole('textbox', { name: 'From minute (minutes:seconds)' }).closest('form')!;
+      fireEvent.change(within(form).getByRole('textbox', { name: 'BPM' }), { target: { value: bpm } });
+      await tap(within(form).getByRole('button', { name: 'Done' }));
+    };
+    await add('1:00', '90');
+    expect(document.querySelector('[data-short-changes]')).toBeNull();
+    await add('1:02', '120');
+    expect(at.getByText('Short change at 1:00: 90 BPM')).toBeTruthy();
+    expect(at.queryByText('Steady: the same tempo all through.')).toBeNull();
+    await tap(at.getByRole('button', { name: 'Remove: Short change at 1:00: 90 BPM' }));
+    expect(document.querySelector('[data-short-changes]')).toBeNull();
+    expect(at.getByText('Steady: the same tempo all through.')).toBeTruthy();
+  });
+
+  it('a change at the tempo there is already: said, with how much it takes, and never written', async () => {
+    const at = await open({ bpm: 120, first_downbeat_ms: 0, tempo_map: { ...MAP, segments: [{ at: 0, bpm: 120 }, { at: 90_000, bpm: 200 }] } });
+    const form = () => at.getByRole('textbox', { name: 'From minute (minutes:seconds)' }).closest('form')!;
+    const type = async (time: string, bpm: string) => {
+      fireEvent.change(within(form()).getByRole('textbox', { name: 'From minute (minutes:seconds)' }), { target: { value: time } });
+      fireEvent.change(within(form()).getByRole('textbox', { name: 'BPM' }), { target: { value: bpm } });
+      await tap(within(form()).getByRole('button', { name: 'Done' }));
+    };
+    await tap(at.getByRole('button', { name: 'Add a change' }));
+    for (const bpm of ['122', '118', '120']) {
+      await type('1:00', bpm);
+      expect(at.getByText('That is already the tempo there. A change needs at least 3 BPM more or less.'), bpm).toBeTruthy();
+    }
+    await type('1:40', '203');
+    expect(at.getByText('That is already the tempo there. A change needs at least 4 BPM more or less.')).toBeTruthy();
+    await type('1:00', '202');
+    expect(at.getByText('From 1:30 it already goes at 200. A change needs at least 4 BPM more or less.')).toBeTruthy();
+    expect(at.getByRole('button', { name: 'Hear the change' })).toBeTruthy();
+    expect(document.querySelectorAll('[data-tempo-lines] > li')).toHaveLength(2);
+    await type('1:00', '123');
+    expect(at.queryByText(/A change needs at least/)).toBeNull();
+    expect(at.getByRole('button', { name: 'Change: From 1:00, 123 BPM' })).toBeTruthy();
+    // A line that is there: the same.
+    await tap(at.getByRole('button', { name: 'Change: From 1:00, 123 BPM' }));
+    await type('1:00', '121');
+    expect(at.getByText('That is already the tempo there. A change needs at least 3 BPM more or less.')).toBeTruthy();
+    await type('0:50', '123');
+    const w = await save();
+    expect(w.tempo_map.segments).toEqual([{ at: 0, bpm: 120 }, { at: 50_000, bpm: 123 }, { at: 90_000, bpm: 200 }]);
   });
 
   it('half of it typed in Details, over a map that can’t be halved: said there, with the two ways out', async () => {

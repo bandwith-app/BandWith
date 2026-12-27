@@ -1,6 +1,7 @@
 import { LearningCard, SetlistDisplay, songRow, SongWords } from '@/app/components/strong/SongRows';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { Toggle } from '@/app/components/bw/Toggle';
+import { ActionAbout } from '@/app/components/bw/BottomAction';
 import { canDraw, songShape } from '@/lib/songShape';
 import { useBandMarks } from '@/lib/useBandMarks';
 import { usesSeen } from '@/lib/services/deleteUses';
@@ -122,6 +123,8 @@ import { mySongsChanged, stateOfLink } from '@/lib/services/mySongs';
 import { asksOf, makeMyVersion, readWhole, UpdateBandsSheet, VersionsSheet, type VersionAsk } from '@/app/components/mysongs/SongVersions';
 import { isOnlyMine } from '@/lib/mySongs/onlyMine';
 import { dropSharing } from '@/lib/offline/keptActions';
+import { versionsUnder, waitingLiveOrder, withWaitingOrder } from '@/lib/offline/liveOrderKept';
+import { dropLiveOrder, LIVE_OUTBOX_EVENT } from '@/lib/liveOutbox';
 import { changedParts } from '@/lib/mySongs/versions';
 import { rowWith, versionsOf } from '@/lib/mySongs/oneList';
 import { SongStateLine, mainLink } from '@/app/components/mysongs/state';
@@ -1181,6 +1184,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     return kept ? { data: kept, error: null, kept: true } : answer;
   }, []);
 
+  /** The order made in Live that waits on this phone, as the open setlist shows it. */
+  const liveOrderRef = useRef<{ setlistId: string; order: NonNullable<ReturnType<typeof waitingLiveOrder>> } | null>(null);
+
   /** One opening of the editor: reloading the same setlist goes on in it, closing it (or another one) ends it. */
   const openingRef = useRef(0);
   /** While the latest version is on its way: songs added meanwhile, put in it when it comes. */
@@ -1296,12 +1302,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       : null);
     setAllAbout(false);
     setEditingSetlistName(data.name);
+    // Its order changed in Live with no signal: as the gig and Live show it. (Saved here since, that save has its own.)
+    const order = pendingRef.current.saves[setlistId] ? null : waitingLiveOrder(keptRef.current.userId, setlistId);
+    liveOrderRef.current = order && { setlistId, order };
+    const played = withWaitingOrder(ordered.map((s) => ({ ...s, setNumber: s.set_number ?? 1 })), order);
     // One out of the repertoire (archived) and still in this setlist is played, so it is shown.
     const here = new Set(shownSongsRef.current.map((s) => s.id));
     const beside = withoutGone('song', ordered.flatMap((s) => { const { song } = s as { song?: Song | null }; return song && !here.has(song.id) ? [song] : []; }));
     if (beside.length) setEditorOwnSongs((prev) => [...prev, ...beside]);
-    setEditorBlocks(blocksOf(ordered.map((s) => ({ uid: s.id || newEditorKey(), songId: s.song_id, ...(s.id ? { rowId: s.id } : {}), key: s.key ?? null })), ordered.map((s) => s.set_number ?? 1)));
-    setEditorBaseline(editorSnapshot(data.name, ordered.map((s) => s.song_id), ordered.map((s) => s.set_number ?? 1), ordered.map((s) => s.id || undefined)));
+    setEditorBlocks(blocksOf(played.map((s) => ({ uid: s.id || newEditorKey(), songId: s.song_id, ...(s.id ? { rowId: s.id } : {}), key: s.key ?? null })), played.map((s) => s.setNumber)));
+    setEditorBaseline(editorSnapshot(data.name, played.map((s) => s.song_id), played.map((s) => s.setNumber), played.map((s) => s.id || undefined)));
     setEditorLoadFailed(false);
   }
 
@@ -1360,6 +1370,26 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     !!editingSetlistId &&
     editorBaseline !== null &&
     editorSnapshot(editingSetlistName, editorItems.map((it) => it.songId), editorSets, editorItems.map((it) => it.rowId)) !== editorBaseline;
+  // An order made in Live is sent, let go or made while its setlist is open here: read again, unless it is being changed.
+  const quietEditor = useRef(false);
+  quietEditor.current = !!editingSetlistId && editorLoadedId === editingSetlistId && !editorDirty && !setlistEditing && !setlistEditorSaving;
+  useEffect(() => {
+    const id = editingSetlistId;
+    if (!id) return;
+    const check = () => {
+      const shown = liveOrderRef.current?.setlistId === id ? liveOrderRef.current.order : null;
+      const order = pendingRef.current.saves[id] ? null : waitingLiveOrder(keptRef.current.userId, id);
+      if (JSON.stringify(order?.rows) === JSON.stringify(shown?.rows)) return;
+      if (quietEditor.current) {
+        const request = editorRequestRef.current;
+        void getSetlistOrKept(id).then(({ data }) => {
+          if (data && quietEditor.current && editorRequestRef.current === request) applyLoadedSetlist(id, data);
+        });
+      }
+    };
+    window.addEventListener(LIVE_OUTBOX_EVENT, check);
+    return () => window.removeEventListener(LIVE_OUTBOX_EVENT, check);
+  }, [editingSetlistId, getSetlistOrKept]); // eslint-disable-line react-hooks/exhaustive-deps
   // What to do once the user leaves: just close, or open another setlist.
   const [editorLeaveAction, setEditorLeaveAction] = useState<null | (() => void)>(null);
   const leaveActionRef = useRef(editorLeaveAction);
@@ -1542,6 +1572,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const sets = compactSets(editorSets);
     // Saved: on to what was tapped (from the question, or while it was being saved).
     const opening = openingRef.current;
+    // What is saved here has the order made in Live: that one alone has nothing left to say.
+    const liveOrder = liveOrderRef.current?.setlistId === editingSetlistId ? liveOrderRef.current.order : null;
+    const orderSaved = () => {
+      liveOrderRef.current = null;
+      if (liveOrder && user?.id) dropLiveOrder(user.id, liveOrder);
+    };
     const closeAndGo = (waiting = false) => {
       // Another setlist was opened meanwhile (nothing was changed here): it stays.
       if (openingRef.current !== opening) return;
@@ -1571,11 +1607,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         name,
         songs: rows.map((r) => ({ ...r, ...(songsById.get(r.song_id)?.title ? { title: songsById.get(r.song_id)!.title } : {}) })),
         ...(expected ? { expected } : {}),
+        // The order made in Live may be on the server by now.
+        ...(liveOrder ? { mine: versionsUnder(liveOrder) } : {}),
         previousName,
         owner: user?.id,
       });
       if (res.queued) {
         if (res.timedOut) showAppToast(t('No answer from the server. Saved on this device, it will be sent when the signal is back.'), 'info');
+        orderSaved();
         setEditorConflict(null);
         // Its row in the list says that it waits to be sent.
         closeAndGo(true);
@@ -1592,6 +1631,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         setEditorConflict(conflict);
         return 'conflict';
       }
+      orderSaved();
       setEditorConflict(null);
       editorLoadedStateRef.current = {
         name,
@@ -2116,7 +2156,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const openIn = (what: PlaceTarget, bandId: string) => guardEditor(() => places?.go(mine && places.band ? 'band' : 'all', { bandId, open: what }));
   // Said wherever there is more than one place it could go to.
   const addHere = () => (all ? setWhereOpen(viewMode === 'songs' ? 'song' : 'setlist') : viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true));
-  const addLabel =
+  const addWords = viewMode !== 'songs' ? t('New setlist') : isAdmin || all || mine ? t('Add song') : t('Suggest');
+  /** Which band's: said over the button, where a person has more than one. */
+  const addTo = severalBands && !all && !mine && selectedBand ? (viewMode === 'songs' ? t('To {name}', { name: selectedBand.name }) : t('For {band}', { band: selectedBand.name })) : null;
+  const addSpoken =
     viewMode === 'songs'
       ? mine
         ? t('Add to My songs')
@@ -2126,6 +2169,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       : severalBands && !all && !mine && selectedBand
         ? t('New setlist for {band}', { band: selectedBand.name })
         : t('New setlist');
+  const addButton = (
+    <div className="flex flex-col gap-2">
+      {addTo && <ActionAbout>{addTo}</ActionAbout>}
+      <PillButton spoken={addSpoken === addWords ? undefined : addSpoken} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className={ADD_WRAPS} onClick={addHere}>
+        {addWords}
+        {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
+      </PillButton>
+    </div>
+  );
   const notReady = (status: string | null | undefined) => (status === 'suggested' ? t('Suggested') : status === 'learning' ? t('Learning') : null);
   const otherPlace = mine ? (places?.band?.name ?? t('All my bands')) : t('My songs');
   const elsewhereList = elsewhere.length > 0 && (
@@ -3065,7 +3117,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
                       {strongSet && <SetlistDisplay songs={editorDrawn} />}
                       {/* The page's own line already says how many songs and how long: said once. */}
-                      <div className={strongSet || (songPages && !editMode && editorRows.length > 0) ? 'sr-only' : 'flex items-baseline justify-between gap-3'}>
+                      <div className={strongSet || (songPages && !editMode && editorRows.length > 0) ? 'sr-only' : 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'}>
                         <h2 className="bw-label-sm text-muted-foreground">{editorRows.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorRows.length })}</h2>
                         {editorSongs.length > 0 && (
                           <span className="bw-label-md shrink-0 text-right" aria-label={t('Total running time {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}>
@@ -3353,12 +3405,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           }}
           extra={extra}
           listLabel={viewMode === 'songs' ? t('Songs · A–Z') : t('Setlists')}
-          primary={repCta ? (
-    <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className={ADD_WRAPS} onClick={addHere}>
-      {addLabel}
-      {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
-    </PillButton>
-          ) : undefined}
+          primary={repCta ? addButton : undefined}
           // Landscape: the suggestions (opened from a notice or the rail's row)
           // are the detail too, so the filter rail folds: list | detail, never
           // three columns (12-20 case 2). Elsewhere they cover the hub on their
@@ -3416,10 +3463,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       {repCta && (
         <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
-            <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className={ADD_WRAPS} onClick={addHere}>
-              {addLabel}
-              {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
-            </PillButton>
+            {addButton}
           </div>
         </div>
       )}

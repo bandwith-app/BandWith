@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { openEvent, eventDetail, escapeRe } from '../support/flows';
 import { openRepertoire, openSong, openSongOptions } from '../support/songs';
 import { drawnScore } from '../support/scores';
+import { openSetlistView } from '../support/live';
 import { SMALL } from '../../src/lib/__fixtures__/siteSetlistCodes';
 import { BAND, BAND_ID, asToni, diary, notices, onServer, person, scoreFile, sql, type Person } from './people';
 
@@ -154,6 +155,74 @@ test('scores, Live and setlists on two phones', async () => {
     await openEvent(gian, GIG);
     const text = (await eventDetail(gian).innerText()).toLowerCase();
     expect(text.indexOf('last train')).toBeLessThan(text.indexOf(SONG.toLowerCase()));
+  });
+
+  // The order changed in Live, with the save going wrong in the ways it does on a stage. Toni saves, Gian only reads.
+  const SAVE = '**/rest/v1/rpc/bw_save_setlist_songs*';
+  const listed = async (p: Person, one: string, other: string) => {
+    const text = (await p.page.locator('body').innerText()).toLowerCase();
+    return text.indexOf(one.toLowerCase()) >= 0 && text.indexOf(one.toLowerCase()) < text.indexOf(other.toLowerCase());
+  };
+  const inLive = async (p: Person) => {
+    await p.reopen();
+    await openEvent(p, GIG);
+    await btn(p, 'Open Live').first().click();
+    await p.settle();
+    await openSetlistView(p);
+  };
+  const down = async (title: string) => {
+    await toni.page.getByRole('button', { name: toni.t('Reorder {title}', { title }), exact: true }).filter({ visible: true }).last().focus();
+    await toni.page.keyboard.press('ArrowDown');
+  };
+  const up = async (title: string) => {
+    await toni.page.getByRole('button', { name: toni.t('Reorder {title}', { title }), exact: true }).filter({ visible: true }).last().focus();
+    await toni.page.keyboard.press('ArrowUp');
+  };
+  const says = (word: string) => toni.page.getByText(toni.t(word), { exact: true }).filter({ visible: true });
+  await step('O1 Toni’s order lands but its answer is lost, he moves again: the second is the band’s, nobody else is blamed', async () => {
+    await inLive(gian);
+    await inLive(toni);
+    expect(order().slice(0, 2)).toEqual(['Last Train', SONG]);
+    let lost = 0;
+    await toni.page.route(SAVE, async (route) => {
+      if (lost++) return route.continue();
+      await route.fetch();
+      await route.abort('connectionreset');
+    });
+    await down('Last Train');
+    await onServer('the first order', () => order().slice(0, 2), [SONG, 'Last Train']);
+    await up('Last Train');
+    await onServer('the second order', () => order().slice(0, 2), ['Last Train', SONG], 60_000);
+    await expect.poll(() => listed(gian, 'Last Train', SONG)).toBe(true);
+    await expect(says('Not saved')).toHaveCount(0);
+    await toni.shot('two-orders-of-mine');
+    await toni.page.unroute(SAVE);
+  });
+  await step('O2 an order not sent yet, Live opened again: Gian, who comes in later, reads what Toni reads', async () => {
+    // The way to the server is broken for this save, also when he opens it again.
+    await toni.context.route(SAVE, (route) => route.abort('connectionreset'));
+    await down('Last Train');
+    await expect(says('Saved on this device').first()).toBeVisible({ timeout: 30_000 });
+    await inLive(toni);
+    await expect.poll(() => listed(toni, SONG, 'Last Train')).toBe(true);
+    expect(order().slice(0, 2)).toEqual(['Last Train', SONG]);
+    await inLive(gian);
+    await expect.poll(() => listed(gian, SONG, 'Last Train'), { timeout: 20_000 }).toBe(true);
+    await toni.shot('order-waiting');
+    await gian.shot('order-waiting');
+  });
+  await step('O3 somebody else changed the setlist meanwhile: Toni’s is refused, he is told, both read the saved one', async () => {
+    // The last song is taken out by somebody else.
+    asToni(`DELETE FROM setlist_songs WHERE setlist_id = 'c0000000-0000-4000-8000-000000000002' AND position = (SELECT max(position) FROM setlist_songs WHERE setlist_id = 'c0000000-0000-4000-8000-000000000002');`);
+    const saved = order();
+    await toni.context.unroute(SAVE);
+    // The signal comes back: what waits is sent.
+    await toni.offline(true);
+    await toni.offline(false);
+    await expect(says('Not saved').first()).toBeVisible({ timeout: 60_000 });
+    for (const p of [toni, gian]) await expect.poll(() => listed(p, 'Last Train', SONG), { timeout: 20_000 }).toBe(true);
+    expect(order()).toEqual(saved);
+    await toni.shot('order-refused');
   });
 
   await step('L7 a score in a song with words: Live says it does not follow, and opens the words', async () => {

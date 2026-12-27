@@ -46,7 +46,7 @@ export const page: ChannelPage = {
   },
   details: {
     heading: { lines: ['The fine print', 'on money.'] },
-    lead: 'Three things to know first. The other four are sorted by gig and by year.',
+    lead: 'Three things to know first. The other ten are sorted by gig and by year.',
     featured: [
       {
         title: 'Booked is not money in',
@@ -73,6 +73,8 @@ export const page: ChannelPage = {
         items: [
           { title: 'Fee to be discussed', line: 'Confirm the date now and the money later: the gig shows To be discussed until you set it.' },
           { title: 'A fee change reaches one person', line: 'Change a musician’s fee and only that musician is notified.' },
+          { title: 'What the gig cost', line: 'Rental, commission, parking and tolls, food, gear: each expense comes off the band fund, to the cent.' },
+          { title: 'Mileage by the mile', line: 'Type the miles. For a US band the IRS rate for that date is already there; change it if you use another.' },
         ],
       },
       {
@@ -80,6 +82,15 @@ export const page: ChannelPage = {
         items: [
           { title: 'Member stats', line: 'Each musician’s year: gigs played and coming up, rehearsals, earnings and what’s not paid yet.' },
           { title: 'Your currency', line: 'EUR, USD, GBP or CHF, with VAT or sales tax at your rate. Each quote keeps the currency it was made in.' },
+          { title: 'Ready for the accountant', line: 'Income, expenses and payouts as CSV files by payment date, plus the year’s totals per musician.' },
+          { title: 'W-9 reminders', line: 'US bands tick W-9 on file and see who reached the 1099-NEC threshold. A reminder, not tax advice.' },
+        ],
+      },
+      {
+        label: 'On every plan',
+        items: [
+          { title: 'Nobody pays to see their money', line: 'Fees, expenses, exports and the year-end totals are complete on the Free plan too.' },
+          { title: 'How far back the charts go', line: 'The last 30 days on Free, the full history on Pro. Nothing is deleted.' },
         ],
       },
     ],
@@ -90,6 +101,8 @@ export const page: ChannelPage = {
     { id: 'gig-lineup-and-fees', title: 'Lineup and fees', line: 'Fees on a new gig, Fee TBD and the band fee.' },
     { id: 'money-on-home', title: 'Money on Home', line: 'What is booked, your pay and Money flow.' },
     { id: 'analytics', title: 'Analytics', line: 'The band’s year in numbers.' },
+    { id: 'gig-expenses-and-mileage', title: 'Expenses and mileage', line: 'What a gig cost, and what is left for the band.' },
+    { id: 'exports-and-year-end', title: 'Exports and the year-end pack', line: 'CSV files, totals per musician, W-9 reminders.' },
     { id: 'what-members-see-of-money', title: 'What members see', line: 'Their own fee and whether it was paid.' },
   ],
 };

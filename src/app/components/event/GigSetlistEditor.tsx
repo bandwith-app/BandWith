@@ -19,6 +19,8 @@ import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { userMessage } from '@/lib/userError';
 import { showAppToast } from '@/lib/appToast';
 import { deviceAccount } from '@/lib/deviceAccount';
+import { dropLiveOrder } from '@/lib/liveOutbox';
+import { versionsUnder, waitingLiveOrder } from '@/lib/offline/liveOrderKept';
 import { beforeCutoff, SEND_CUTOFF_MS } from '@/lib/offline/cutoff';
 import { keepNewGigSetlist, waitingGigSetlist } from '@/lib/offline/gigSetlistKept';
 import { isKeepable } from '@/lib/offline/keptActions';
@@ -168,6 +170,8 @@ export function useGigSetlistDraft(opts: {
   const draftRef = useRef<DraftSet[] | null>(null);
   draftRef.current = draft;
   const baseRef = useRef<{ song_id: string; set_number: number; id?: string }[] | null>(null);
+  /** The order made in Live and not sent yet that the page showed when this draft started: this save has it. */
+  const liveOrderRef = useRef<ReturnType<typeof waitingLiveOrder>>(null);
   // Case 250: the setlist made for this gig and not linked yet, with the rows
   // it holds. Every Save after that reuses it: one copy in the library.
   const unlinkedRef = useRef<{ id: string; rows: { song_id: string; set_number: number; key?: string | null }[] } | null>(null);
@@ -178,10 +182,13 @@ export function useGigSetlistDraft(opts: {
   const update = useCallback(
     (fn: (prev: DraftSet[]) => DraftSet[]) => {
       setError(null);
-      if (draftRef.current === null) baseRef.current = loadedOrder(songs);
+      if (draftRef.current === null) {
+        baseRef.current = loadedOrder(songs);
+        liveOrderRef.current = waitingLiveOrder(deviceAccount(), setlistId);
+      }
       setDraft((prev) => fn(prev ?? saved));
     },
-    [saved, songs]
+    [saved, songs, setlistId]
   );
 
   const { removeSong, removeSet, asBefore, forget, close: closeUndo } = useSetUndo<DraftSong, DraftSet>(sets, update, draft === null);
@@ -287,6 +294,8 @@ export function useGigSetlistDraft(opts: {
       let before: SetlistEntry[] = [];
       if (id) {
         const expected = baseRef.current ?? loadedOrder(songs);
+        const live = liveOrderRef.current;
+        const me = deviceAccount();
         const { error: err, saved: done, conflict, queued, timedOut } = await saveSetlistOrQueue({
           setlistId: id,
           bandId: bandId ?? '',
@@ -295,9 +304,12 @@ export function useGigSetlistDraft(opts: {
           eventId: eventId || undefined,
           songs: titled.map(({ artist: _artist, ...r }) => r),
           expected: { songs: expected } as SetlistState,
+          ...(live ? { mine: versionsUnder(live) } : {}),
           owner: deviceAccount() ?? undefined,
         });
         if (err) throw err;
+        // The order made in Live went with it: alone it has nothing left to say.
+        if (live && me && !conflict) dropLiveOrder(me, live);
         if (queued) return kept(id, !!timedOut);
         if (conflict) {
           // Nothing written: the draft stays for the admin to look at again.

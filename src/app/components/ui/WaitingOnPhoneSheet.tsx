@@ -4,6 +4,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { getPendingMutations, subscribeToSyncQueue, unreadableWaiting, type OfflineMutation } from '@/lib/offline/syncQueue';
 import { isKeptAction } from '@/lib/offline/keptActionReplay';
+import { eventNameOf } from '@/lib/offline/droppedEventChange';
 import { isWaitingOp, LIVE_OUTBOX_EVENT, readLiveOutbox, type LiveOp } from '@/lib/liveOutbox';
 import { readChatOutboxCount } from '@/lib/offline/storage';
 import { useOwedCount } from '@/app/components/money/useMarkPaid';
@@ -23,12 +24,24 @@ const titleOf = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
  * What waits on this phone, one line each (audit 12-15 C-18: the bar said
  * "3 changes waiting" and nothing could tell which): gig and rehearsal
  * changes from the offline queue, songs and setlists, then notes, suggestions and setlist
- * orders made in Live. Named by title when the change carries one.
+ * orders made in Live. Named by title: the one the change carries, or the gig's or rehearsal's own, with
+ * its day. Several changes of one gig are one line that says how many.
  */
 export function waitingItems(mutations: readonly OfflineMutation[], live: readonly LiveOp[], t: T): WaitingItem[] {
   const out: WaitingItem[] = [];
+  const answered = (eventId: string | null) => {
+    const title = eventNameOf(eventId);
+    return title ? t('Your answer to {title}', { title }) : t('Your answer to an invite');
+  };
+  const orderOf = (eventId?: string) => {
+    const title = eventNameOf(eventId);
+    return title ? `${t('A new setlist order')}: ${title}` : t('A new setlist order');
+  };
   // Ticks on a gig's gear (310): one line, however many.
   const ticks = mutations.filter((m) => m.type === 'pack_gear');
+  const idOf = (m: OfflineMutation): string => String((m.payload as { eventId?: unknown } | undefined)?.eventId ?? '');
+  const edits = new Map<string, OfflineMutation[]>();
+  for (const m of mutations) if (m.type === 'update_event' && idOf(m)) edits.set(idOf(m), [...(edits.get(idOf(m)) ?? []), m]);
   for (const m of mutations) {
     if (m.type === 'pack_gear') continue;
     const p = (m.payload ?? {}) as { eventData?: { title?: unknown }; updates?: { title?: unknown } };
@@ -36,15 +49,20 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
       const title = titleOf(p.eventData?.title);
       out.push({ key: m.id, group: 'event', text: title ? t('New: {title}', { title }) : t('A new gig or rehearsal') });
     } else if (m.type === 'update_event') {
-      const title = titleOf(p.updates?.title);
-      out.push({ key: m.id, group: 'event', text: title ? t('Changed: {title}', { title }) : t('Changes to a gig or rehearsal') });
+      const all = edits.get(idOf(m)) ?? [m];
+      if (all[0] !== m) continue;
+      // The last name it was given here.
+      const named = all.map((x) => titleOf((x.payload as { updates?: { title?: unknown } } | undefined)?.updates?.title)).filter(Boolean).pop();
+      const title = eventNameOf(idOf(m), named);
+      const text = title ? t('Changed: {title}', { title }) : t('Changes to a gig or rehearsal');
+      out.push({ key: m.id, group: 'event', text: all.length > 1 ? `${text} · ${t('{count} changes', { count: all.length })}` : text });
     } else if (m.type === 'delete_event') {
-      const title = titleOf(m.payload?.title);
+      const title = titleOf(m.payload?.title) || eventNameOf(idOf(m));
       out.push({ key: m.id, group: 'event', text: title ? t('Deleted: {title}', { title }) : t('A gig or rehearsal deleted') });
     } else if (m.type === 'share_version') {
       out.push({ key: m.id, group: 'repertoire', text: t('Your version of {title} for {band}', { title: titleOf(m.payload?.title), band: titleOf(m.payload?.band) }) });
     } else if (isKeptAction(m.type)) {
-      const title = titleOf(m.payload?.title);
+      const title = titleOf(m.payload?.title) || eventNameOf(idOf(m));
       out.push({
         key: m.id,
         group: 'event',
@@ -58,7 +76,7 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
           : title ? t('Stage & inputs of {title}', { title }) : t('A gig’s stage & inputs'),
       });
     } else if (m.type === 'rsvp') {
-      out.push({ key: m.id, group: 'event', text: t('Your answer to an invite') });
+      out.push({ key: m.id, group: 'event', text: answered(idOf(m)) });
     } else {
       // Songs and setlists of the band (Dec 23: they were all said as a gig deleted).
       const r = m.payload as { title?: unknown; name?: unknown; row?: { title?: unknown } } | undefined;
@@ -69,14 +87,17 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
     }
   }
   if (ticks.length > 0) {
-    out.push({ key: ticks[0].id, group: 'event', text: ticks.length === 1 ? t('1 tick on a gig’s gear') : t('{count} ticks on a gig’s gear', { count: ticks.length }) });
+    const gigs = new Set(ticks.map((m) => String((m.payload as { gigId?: unknown } | undefined)?.gigId ?? '')));
+    const title = gigs.size === 1 ? eventNameOf([...gigs][0]) : undefined;
+    const text = ticks.length === 1 ? t('1 tick on a gig’s gear') : t('{count} ticks on a gig’s gear', { count: ticks.length });
+    out.push({ key: ticks[0].id, group: 'event', text: title ? `${text}: ${title}` : text });
   }
   live.forEach((op, i) => {
     if (op.kind === 'delete' || op.kind === 'date' || op.kind === 'tap') {
       out.push({
         key: `live-${i}`,
         group: op.kind === 'delete' && op.what !== 'notices' && op.what !== 'rehearsalNote' ? 'repertoire' : 'event',
-        text: op.kind === 'delete' ? t('Deleted: {title}', { title: op.title }) : t('Your answer to an invite'),
+        text: op.kind === 'delete' ? t('Deleted: {title}', { title: op.title }) : answered(op.kind === 'date' ? op.hold.eventId : null),
       });
       return;
     }
@@ -91,7 +112,7 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
             ? t('A suggestion to the band')
           : op.kind === 'setKey'
             ? keyText(op, t)
-            : t('A new setlist order');
+            : orderOf(op.eventId);
     out.push({ key: `live-${i}`, group: 'live', text });
   });
   return out;

@@ -162,6 +162,7 @@ function SortableRow({
     <li
       ref={setNodeRef}
       data-setlist-song={song.songId}
+      data-sort-row={stage ? undefined : ''}
       {...(canReorder ? listeners : {})}
       onContextMenu={canReorder ? (e) => e.preventDefault() : undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
@@ -383,7 +384,7 @@ export function SortableSongList<S extends SortableSong>({
     return (
       <ol aria-label={label} className={cn('flex flex-col', className)}>
         {songs.map((song, i) => (
-          <li key={song.uid} className={cn(ROW, rowExtra?.(song, i) && 'flex-wrap', rowClassName)}>
+          <li key={song.uid} data-sort-row={tone === 'stage' ? undefined : ''} className={cn(ROW, rowExtra?.(song, i) && 'flex-wrap', rowClassName)}>
             <RowContent view={viewOf(song, i, playNumber(startNumber + i))} />
             {rowAction && <span className="shrink-0 flex">{rowAction(song, i)}</span>}
             {onRemove && (
