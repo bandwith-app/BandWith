@@ -19,6 +19,8 @@ export const BPM_IN_ROW = 'contents [&>*:last-child]:order-last [&>*:last-child]
 export interface BpmFieldProps {
   value: string;
   onChange: (bpm: string) => void;
+  /** Half (0.5) or Double (2), where more than the number follows it. */
+  onScale?: (by: number) => void;
   label?: string;
   hideLabel?: boolean;
   tone?: 'default' | 'sheet';
@@ -26,7 +28,7 @@ export interface BpmFieldProps {
   id?: string;
 }
 
-export const BpmField: React.FC<BpmFieldProps> = ({ value, onChange, label = 'BPM', hideLabel, tone = 'default', className, id }) => {
+export const BpmField: React.FC<BpmFieldProps> = ({ value, onChange, onScale = (by) => onChange(scaleBpm(value, by)), label = 'BPM', hideLabel, tone = 'default', className, id }) => {
   const t = useT();
   const [taps, setTaps] = React.useState<number[]>([]);
   const sheet = tone === 'sheet';
@@ -63,10 +65,10 @@ export const BpmField: React.FC<BpmFieldProps> = ({ value, onChange, label = 'BP
         </button>
         {Number(value) > 0 && (
           <span className="flex items-center gap-1" role="group" aria-label={t('Half or double tempo')}>
-            <button type="button" className={small} onClick={() => onChange(scaleBpm(value, 0.5))} aria-label={t('Half tempo')}>
+            <button type="button" className={small} onClick={() => onScale(0.5)} aria-label={t('Half tempo')}>
               {t('Half')}
             </button>
-            <button type="button" className={small} onClick={() => onChange(scaleBpm(value, 2))} aria-label={t('Double tempo')}>
+            <button type="button" className={small} onClick={() => onScale(2)} aria-label={t('Double tempo')}>
               {t('Double')}
             </button>
           </span>

@@ -1,7 +1,8 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
 import { act, render, screen, cleanup } from '@testing-library/react';
 import { OfflineBanner } from '../OfflineBanner';
 import { useShowsStageSong } from '@/lib/stageSong';
+import { installTextScale } from '@/lib/textScale';
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -109,6 +110,80 @@ describe('the bar’s height, published', () => {
     expect(height()).toBe(before);
     frames.forEach((cb) => cb(0));
     expect(height()).not.toBe(before);
+  });
+});
+
+describe('while it shows, the bar never gets lower', () => {
+  const pushed = () => document.documentElement.style.getPropertyValue('--offline-h');
+  /** What its words need, as the browser would lay them out: one line 18, two 26. */
+  let words = 18;
+  let tell: () => void = () => {};
+  let size = 20;
+  const heights: PropertyDescriptor = {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.getAttribute('role') === 'status' ? 24 + Math.max(words, parseFloat(this.style.minHeight) || 0) : size;
+    },
+  };
+  const was = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')!;
+  let stop = () => {};
+  beforeEach(() => {
+    words = 18;
+    size = 20;
+    const all = new Set<() => void>();
+    tell = () => act(() => all.forEach((f) => f()));
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { all.add(cb); }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => (cb(0), 0));
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', heights);
+    stop = installTextScale();
+    // The status bar's inset is a calc() that jsdom doesn't work out: 12 px above and below, as with none.
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el) => ({ paddingTop: '12px', paddingBottom: '12px', width: (el as HTMLElement).style.width || '288px', color: 'rgb(255, 255, 255)' }) as CSSStyleDeclaration);
+  });
+  afterEach(() => {
+    stop();
+    vi.restoreAllMocks();
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', was);
+  });
+  const needs = (n: number) => { words = n; tell(); };
+
+  it('a signal that comes and goes, words on one line or two: the page under it moves once', () => {
+    const { rerender } = render(<OfflineBanner isOnline={false} wasOffline={false} />);
+    expect(pushed()).toBe('42px');
+    needs(26);
+    expect(pushed()).toBe('50px');
+    for (const online of [true, false, true, false]) {
+      rerender(<OfflineBanner isOnline={online} wasOffline={online} />);
+      needs(online ? 18 : 26);
+      expect(pushed()).toBe('50px');
+      expect(screen.getByRole('status').offsetHeight).toBe(50);
+    }
+  });
+  it('another width, or another text size: as high as its words need there', () => {
+    render(<OfflineBanner isOnline={false} wasOffline={false} />);
+    needs(26);
+    screen.getByRole('status').style.width = '700px';
+    needs(18);
+    expect(pushed()).toBe('42px');
+    size = 40;
+    needs(60);
+    expect(pushed()).toBe('84px');
+    size = 20;
+    needs(18);
+    expect(pushed()).toBe('42px');
+  });
+  it('gone and back: from its words again', () => {
+    const { rerender } = render(<OfflineBanner isOnline={false} wasOffline={false} />);
+    needs(26);
+    rerender(<OfflineBanner isOnline wasOffline={false} />);
+    expect(pushed()).toBe('');
+    words = 18;
+    rerender(<OfflineBanner isOnline={false} wasOffline={false} />);
+    expect(pushed()).toBe('42px');
   });
 });
 

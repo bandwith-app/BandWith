@@ -9470,6 +9470,8 @@ const dict: Dictionary = {
   "Heard in the recording": "Ouvido na gravação",
   "Use": "Usar",
   "The song says {now}, the recording goes at {bpm}. The words follow the recording.": "A música diz {now}, a gravação está a {bpm}. A letra segue a gravação.",
+  "At {time} the recording goes at {bpm}: too slow to count it in half. Nothing is changed.": "Em {time} a gravação está a {bpm}: lenta demais para contar pela metade. Nada mudou.",
+  "At {time} the recording goes at {bpm}: too fast to count it double. Nothing is changed.": "Em {time} a gravação está a {bpm}: rápida demais para contar em dobro. Nada mudou.",
   "Change to {bpm}": "Mudar para {bpm}",
   "Follow {bpm}": "Seguir {bpm}",
   "Listen to {name}": "Ouvir {name}",
