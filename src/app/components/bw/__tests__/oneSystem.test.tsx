@@ -102,9 +102,9 @@ describe('nothing here yet: one look', () => {
     // Typed under a filter: it may be there without it.
     rerender(none({ filter }));
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Clear', 'Clear filter']);
-    // The filter alone.
+    // The filter alone: nobody searched anything.
     rerender(none({ query: ' ', onClear, filter }));
-    expect(screen.getByRole('heading', { name: 'No match for “Learning”' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Nothing in “Learning”' })).toBeTruthy();
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Clear filter']);
     fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
     expect(filter.onClear).toHaveBeenCalledTimes(1);

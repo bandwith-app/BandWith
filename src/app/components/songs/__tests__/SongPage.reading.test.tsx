@@ -25,6 +25,8 @@ import { SongPage, type SongPageProps } from '../SongPage';
 import { BROKEN_CHARTS } from '@/lib/__fixtures__/brokenCharts';
 import type { Song } from '@/lib/services/songs';
 
+const FS = 'node:fs';
+
 const song = {
   id: 'song-1',
   band_id: 'band-1',
@@ -109,8 +111,17 @@ describe('a long name on a small phone', () => {
     render(<SongPage {...props()} />);
     const root = screen.getByTestId('song-reading');
     expect(root.style.getPropertyValue('--head-h')).toBe('122px');
-    expect(root.querySelector<HTMLElement>('[data-song-head] > div')!.getAttribute('style')).toMatch(/max\(60px,.*--head-h/);
+    expect(root.querySelector<HTMLElement>('[data-song-head] > div')!.getAttribute('style')).toMatch(/max\(.*60px.*--head-h/);
     height.mockRestore();
+  });
+  it('with no status bar over it (the Duo open, a computer) the title keeps 12 px from the edge, the menu over it too', async () => {
+    render(<SongPage {...props()} />);
+    const root = screen.getByTestId('song-reading');
+    const top = (at: string) => root.querySelector<HTMLElement>(at)!.getAttribute('style');
+    expect(top('[data-song-head]')).toMatch(/padding-top: var\(--song-top\)/);
+    expect(top('[data-menu="top"] > header')).toMatch(/padding-top: var\(--song-top\)/);
+    const css = ((await import(/* @vite-ignore */ FS)) as { readFileSync(p: string, e: string): string }).readFileSync('src/styles/song-reading.css', 'utf8');
+    expect(css).toMatch(/--song-top: max\(var\(--safe-top, 0px\), 12px\)/);
   });
 });
 

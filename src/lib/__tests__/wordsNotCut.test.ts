@@ -35,6 +35,11 @@ describe('words that are never cut', () => {
   it('the Practice button’s tempo', () => {
     expect(lineOf(songPage, "t('Full screen · {bpm} BPM'")).not.toContain('truncate');
   });
+  it('a date in the Calendar, beside its amount and its Answer: a fact wider than the row goes on two lines ("POSIBLE CONCIERTO" ended at "CONCIER")', () => {
+    expect(dateRow.slice(dateRow.indexOf('export const Fact:'), dateRow.indexOf('export const BandFact'))).not.toMatch(/truncate|nowrap/);
+    expect(lineOf(dateRow, '{typeLabel}', 2)).not.toMatch(/truncate|nowrap/);
+    expect(lineOf(calendar, '{cadence}</span>')).not.toContain('truncate');
+  });
   it('the role on a payout row and on the lineup', () => {
     expect(lineOf(payouts, '{memberRoleLabel(m.role, t)}')).not.toContain('truncate');
     expect(lineOf(parts, ': detail ?? memberRoleLabel(member.role, t)}', 1)).not.toContain('truncate');

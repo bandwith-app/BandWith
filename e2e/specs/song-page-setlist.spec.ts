@@ -39,6 +39,18 @@ test('from the first song on: Play setlist starts, Stop holds it, Next and the a
   await expect(page.getByRole('button', { name: app.t('Play setlist'), exact: true })).toBeVisible();
 });
 
+test('@duo-book a song of the setlist, with no status bar over it: its title and its buttons 12 px from the edge, as the list beside it', async ({ app }) => {
+  test.skip(test.info().project.name !== 'duo-book', 'the Duo open, with nothing over the page');
+  await openSet(app);
+  const title = ((await app.page.locator('[data-set-key]').first().getAttribute('aria-label')) ?? '').split(', ').pop()!;
+  await app.page.getByText(title, { exact: true }).filter({ visible: true }).first().click();
+  const head = songPage(app).locator('[data-menu="top"] > header');
+  await expect(head).toBeVisible();
+  await app.settle();
+  const top = await head.evaluate((el) => Math.min(...[...el.querySelectorAll('[data-song-name], button')].map((x) => x.getBoundingClientRect().top)));
+  expect(Math.round(top)).toBeGreaterThanOrEqual(12);
+});
+
 test('a key only for this setlist: on its page, not on the song', async ({ app }) => {
   await openSet(app);
   const { page } = app;

@@ -616,8 +616,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   };
   // The menu lies exactly over it: opening one moves nothing.
   const title = over && (
-    <div data-song-head ref={p.parts.title} aria-hidden={menus.shown || undefined} className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
-      <div className="flex items-center gap-3" style={{ height: 'max(60px, calc(var(--head-h, 0px) - var(--safe-top)))' }}>
+    <div data-song-head ref={p.parts.title} aria-hidden={menus.shown || undefined} className="shrink-0 px-4" style={{ paddingTop: 'var(--song-top)' }}>
+      <div className="flex items-center gap-3" style={{ height: 'calc(max(var(--safe-top) + 60px, var(--head-h, 0px)) - var(--song-top))' }}>
         <div onClick={tapPage} className="flex-1 min-w-0 flex flex-col gap-0.5">
           <h1 tabIndex={-1} className={cn(TITLE, 'outline-none')}>
             {song.title}
@@ -714,7 +714,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         {atRest ? (
           <PaneHead title={song.title} facts={nameFacts} nameRef={p.parts.title} factsRef={p.parts.set('details')} actions={<>{headButtons}{moreButton}</>} />
         ) : (
-        <header data-keys={mine || printed ? '' : undefined} className="px-4 pb-1 flex items-center gap-2" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
+        <header data-keys={mine || printed ? '' : undefined} className="px-4 pb-1 flex items-center gap-2" style={{ paddingTop: 'var(--song-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
             {listBeside ? <IconButton label={t('Back to the list')} icon={<ArrowLeft />} onClick={backToList} /> : p.onClose && <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} />}
           </span>

@@ -52,11 +52,11 @@ export const DotLine: React.FC<{ parts: (string | null | undefined | false)[]; c
   </Facts>
 );
 
-/** One fact of a card ("4 of 5 in"), a word among `Facts`: never a pill, that is what a button looks like. */
+/** One fact of a card ("4 of 5 in"), a word among `Facts`: never a pill, that is what a button looks like. It goes down whole; wider than the row, it takes two lines and is never cut. */
 export const Fact: React.FC<{ children: React.ReactNode; className?: string } & React.HTMLAttributes<HTMLSpanElement>> = ({ children, className, ...rest }) => (
   <span
     {...rest}
-    className={cn('inline-flex items-center gap-1 max-w-full whitespace-nowrap', className)}
+    className={cn('inline-flex items-center gap-1 max-w-full', className)}
   >
     {children}
   </span>
@@ -64,7 +64,7 @@ export const Fact: React.FC<{ children: React.ReactNode; className?: string } & 
 
 /** Whose date it is, where bands are mixed: its calm mark and its name. */
 export const BandFact: React.FC<{ name: string; color?: BandColor }> = ({ name, color }) => (
-  <Fact data-band-chip className="gap-1.5 whitespace-normal">
+  <Fact data-band-chip className="gap-1.5">
     {color && <BandDot color={color} />}
     <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{name}</span>
   </Fact>
@@ -106,13 +106,14 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
   const t = useT();
   const bg = neutral ? 'var(--muted)' : `var(--accent-${kind})`;
   const fg = neutral ? 'var(--fg)' : `var(--accent-${kind}-fg)`;
+  const asks = answer === 'ask' && !!onAnswer;
   return (
     <div
       id={domId}
       data-testid={series ? 'series-card' : 'date-row'}
       data-date={date ? date.slice(0, 10) : undefined}
-      data-asks={answer === 'ask' && onAnswer ? '' : undefined}
-      className={cn('relative rounded-[24px] px-4 py-3 flex items-start gap-3 cursor-pointer active:scale-[0.99] transition-transform', raised && 'z-10')}
+      data-asks={asks ? '' : undefined}
+      className={cn('relative rounded-[24px] px-4 py-3 flex items-start gap-3 cursor-pointer active:scale-[0.99] transition-transform', asks && 'flex-wrap', raised && 'z-10')}
       style={{
         backgroundColor: bg,
         color: fg,
@@ -133,14 +134,16 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
         aria-current={selected ? 'true' : undefined}
       />
       <DayColumn date={date} />
-      <div id={`${domId}-name`} className="flex-1 min-w-0 flex flex-col gap-1.5">
+      {/* Answer stands beside the words while they have the room of a long one ("CONCIERTO"), else under them. */}
+      <div id={`${domId}-name`} className={cn('flex-1 flex flex-col gap-1.5', asks ? 'min-w-[104px]' : 'min-w-0')}>
         <h3 className={cn(ROW_TITLE, 'line-clamp-2')} style={{ '--longest': longestWord(title) } as React.CSSProperties}>{title}</h3>
         <DotLine parts={meta} />
         {/* What is missing stands beside the facts while there is room, else under them. */}
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
-          <div data-part="facts" className="grow min-w-0 max-w-full flex items-end gap-3">
-            <Facts className="grow min-w-0 bw-label-sm pointer-events-none">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <div data-part="facts" className="grow min-w-0 max-w-full flex flex-wrap items-end gap-x-3 gap-y-1">
+            {/* The amount goes under them when their longest word has no room beside it. */}
+            <Facts className="grow basis-0 min-w-min bw-label-sm pointer-events-none">
+              <span className="inline-flex items-center gap-1.5 max-w-full">
                 <EventMark kind={kind} size={20} bare />
                 {typeLabel}
               </span>
@@ -160,7 +163,7 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
               {value?.quiet && <Fact data-testid="no-fee">{value.text}</Fact>}
             </Facts>
             {value && !value.quiet && (
-              <span className="shrink-0 bw-label-md whitespace-nowrap">
+              <span className="shrink-0 ml-auto bw-label-md whitespace-nowrap">
                 {value.label && <span className="sr-only">{value.label} </span>}
                 {value.text}
               </span>
@@ -187,16 +190,16 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
           </button>
         )}
       </div>
-      {answer === 'ask' && onAnswer && (
+      {asks && (
         <button
           type="button"
           data-testid="answer-date"
           onClick={(e) => {
             e.stopPropagation();
-            onAnswer();
+            onAnswer?.();
           }}
           aria-label={`${t('Answer')}: ${title}`}
-          className="relative self-center shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap bg-surface-inverse text-surface-inverse-foreground cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+          className="relative self-center ml-auto shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap bg-surface-inverse text-surface-inverse-foreground cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
         >
           {t('Answer')}
         </button>
