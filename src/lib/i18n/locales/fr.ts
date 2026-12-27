@@ -9566,6 +9566,7 @@ const dict: Dictionary = {
   "Couldn’t read that file. MusicXML, ChordPro or text.": "Impossible de lire ce fichier. MusicXML, ChordPro ou texte.",
   "A suggestion has words and chords, not pages or recordings. Send this file to the admin in the chat.": "Une suggestion contient des paroles et des accords, pas de pages ni d’enregistrements. Envoie ce fichier à l’admin dans le chat.",
   "A suggestion for the band": "Une suggestion pour le groupe",
+  "Your suggestion": "Ta suggestion",
   "Add to the suggestion": "Ajouter à la suggestion",
   "MusicXML, ChordPro or text. You see what’s inside before anything changes.": "MusicXML, ChordPro ou texte. Tu vois le contenu avant tout changement.",
   "Added. Not accepted yet": "Ajouté. Pas encore accepté",

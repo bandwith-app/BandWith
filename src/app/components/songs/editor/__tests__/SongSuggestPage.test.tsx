@@ -79,7 +79,7 @@ afterEach(cleanup);
 describe('Suggest a change is the editor, and it goes to the admins', () => {
   it('words changed on the page: one suggestion, as the server keeps it, and nothing written on the song', async () => {
     open({}, 'lyrics');
-    expect(root().querySelector('[data-editor-head]')!.textContent).toContain('A suggestion for the band');
+    expect(root().querySelector('[data-editor-head]')!.textContent).toContain('Your suggestion');
     expect(send().getAttribute('aria-disabled')).toBe('true');
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     // Never the brackets: the words, their chords over them.

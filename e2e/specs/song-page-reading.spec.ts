@@ -139,7 +139,8 @@ test.describe('a member', () => {
     const suggest = app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: new RegExp(`^${app.t('Suggest a change')}`) });
     await expect(suggest).toBeVisible();
     await suggest.click();
-    await expect(app.page.getByRole('dialog').filter({ hasText: app.t('Suggest to the band') }).last()).toBeVisible();
+    // The song's own editor, with Send where the band's has Save.
+    await expect(songPage(app).getByTestId('song-editor').getByRole('button', { name: app.t('Send to the band'), exact: true })).toBeVisible();
   });
 });
 
