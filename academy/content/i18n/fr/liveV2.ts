@@ -296,7 +296,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Chaque pas déplace tout le groupe. Après un balayage, **Groupe déplacé sur … · Annuler** s’affiche 3 secondes : touche-le pour ramener le groupe au morceau d’avant. Pendant que le groupe joue un morceau, ou que le morceau est en pause, la pédale passe plutôt d’une section à l’autre (voir [[live-v2-lead-a-song]]).",
+            text: "Chaque pas déplace tout le groupe. Après un balayage, **Groupe déplacé sur … · Annuler** s’affiche 3 secondes : touche-le pour ramener le groupe au morceau d’avant. Pendant qu’un morceau joue, ton balayage ne change pas de morceau : utilise **Précédent**, **Suivant** ou la setlist. Quand rien ne joue, ou en pause, il le change. Pendant que le groupe joue un morceau, ou que le morceau est en pause, la pédale passe plutôt d’une section à l’autre (voir [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Un pas est un coup d’œil à un autre morceau : ton écran revient tout seul au morceau du leader (voir [[live-v2-follow-the-leader]])." },
         ],

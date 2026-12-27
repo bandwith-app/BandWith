@@ -1703,7 +1703,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abre el Live en el concierto. Se abre en la primera canción, o en la que estabas si has cerrado el Live esta noche: **Empezar desde el principio** lleva a la banda de vuelta a la primera. Tu botón del centro, abajo, dice **Play**.",
-            "Toca **Siguiente** o **Anterior**, o desliza la canción hacia un lado, para llevar a la banda a la canción siguiente o a la anterior. Después de deslizar, **Banda movida a … · Deshacer** aparece durante 3 segundos.",
+            "Toca **Siguiente** o **Anterior**, o desliza la canción hacia un lado, para llevar a la banda a la canción siguiente o a la anterior. Después de deslizar, **Banda movida a … · Deshacer** aparece durante 3 segundos. Mientras suena una canción, deslizar no mueve a la banda.",
             "Toca **Play** para iniciar la canción: todos los teléfonos hacen la cuenta y luego siguen la canción desde el compás 1. El botón pasa a **Detener** (consulta [[count-in]] y [[follow-the-tempo]]).",
             "En un ensayo el botón pasa a **Pausa**. Para la canción para todos, también el audio de la cabina, y deja encendida la línea: los miembros leen **En pausa**. **Reanudar** le da la cuenta a la banda y sigue desde el principio de ese compás, escrito bajo el botón («Estribillo · Compás 2»); **Desde el principio** vuelve al compás 1. Para reanudar desde otro punto, mantén pulsada esa línea y toca **Sí, desde aquí**. Una sección en **Repetir** sigue repitiéndose después de **Reanudar**. Otra canción, o cerrar Live, olvida la pausa. En un concierto solo hay **Detener**.",
             "Para saltar a cualquier canción, toca la franja de arriba para abrir la setlist y toca la canción (**Ir a …**).",
