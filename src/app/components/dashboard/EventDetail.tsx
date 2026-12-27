@@ -1151,6 +1151,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // pinned at the top instead, like Rider & stage's, so Back is always in
   // reach (coming back from Rider & stage lands mid-page).
   const [topBarPinned, setTopBarPinned] = useState(false);
+  /** The name in that bar: its last size first. */
+  const [barLast, ...barSizes] = useBarSizes([13, 18, 16, 14]);
   // Phones: the pinned bar's jump row (Overview · Setlist · Rider & stage ·
   // Money) scrolls to these sections and follows the one on screen.
   const jumpRefs = React.useRef<Partial<Record<JumpKey, HTMLElement | null>>>({});
@@ -2890,7 +2892,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   ) : null;
 
   // The hero top bar's actions, also on the pinned bar.
-  const [barLast, ...barSizes] = useBarSizes([13, 18, 16, 14]);
   const topBarActions = (pinned: boolean) => (
     <>
       <AcademyHelpButton

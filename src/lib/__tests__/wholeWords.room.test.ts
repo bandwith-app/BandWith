@@ -94,11 +94,28 @@ describe('what doesn’t fit at the phone’s larger text', () => {
     expect($('#t').hasAttribute('data-whole')).toBe(false);
   });
 
+  it('a label a letter too long is a little smaller, so its row stays like the rows around it', () => {
+    draw('<div data-flex="y"><i data-w="50">SO</i><span id="n" class="bw-label-sm" data-w="78">Guitarist</span><span data-w="90">Admin</span></div>');
+    expect(whole('#n')).toBe(true);
+    expect(size($('#n'))).toBeGreaterThanOrEqual(17);
+    // Not where that isn't enough.
+    stop();
+    draw('<div data-flex="y"><i data-w="50">SO</i><span id="n" class="bw-label-sm" data-w="78">Percussionist</span><span data-w="90">Admin</span></div>');
+    expect(whole('#n')).toBe(true);
+    expect($('#n').hasAttribute('data-whole')).toBe(false);
+  });
+
+  it('a few words meant for one line go on two rather than push away the day before them', () => {
+    draw('<div data-flex="y"><i data-w="60">17</i><span id="f" class="whitespace-nowrap truncate bw-label-sm" data-w="100">Noch keine Vertretung gefunden</span><span data-w="90">$250</span></div>');
+    expect($('#f').hasAttribute('data-lines')).toBe(true);
+    expect($('i').hasAttribute('data-row-lead')).toBe(false);
+  });
+
   it('tiles side by side lose a column, once for all their words', () => {
     draw('<div data-grid="3" data-w="300"><b class="bw-label-sm">Repertoire</b><b class="bw-label-sm">Statistics</b><b class="bw-label-sm">Gear</b></div>');
     expect($('div').dataset.columns).toBeUndefined();
     stop();
-    draw('<div data-grid="3" data-w="300"><b id="a" class="bw-label-sm">Repertoires</b><b id="b" class="bw-label-sm">Statistiken</b><b class="bw-label-sm">Gear</b></div>');
+    draw('<div data-grid="3" data-w="300"><b id="a" class="bw-label-sm">Veranstaltungen</b><b id="b" class="bw-label-sm">Statistiken</b><b class="bw-label-sm">Gear</b></div>');
     expect($('div').dataset.columns).toBe('2');
     expect(whole('#a') && whole('#b')).toBe(true);
     expect($('#a').hasAttribute('data-whole')).toBe(false);

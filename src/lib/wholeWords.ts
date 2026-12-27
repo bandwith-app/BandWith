@@ -31,7 +31,7 @@ const LABEL_LEAST = 0.9;
 /** Rows around a word that may give it room, from the nearest out. */
 const ROWS = 3;
 
-const WORDS = /\d{1,2}(?::\d\d)?\s[AP]M\b|(?:[^\s\-–—/]|\u00a0){2,}/g;
+const WORDS = /\d{1,2}(?::\d\d)?\s[AP]M\b|(?:[^\s\-–—/·]|\u00a0(?!·)){2,}/g;
 
 const LONG = 240;
 /** How wide the widest word drawn on more than one line, or past its own box, is; 0 when every word is whole. */
@@ -92,7 +92,7 @@ const isSmall = (el: HTMLElement) => el.offsetWidth < 44 && !/[\p{L}\p{N}]/u.tes
 /** The nearest row around `from` where something takes the word's room: `item` is the part of it that holds the word. */
 function rowAround(el: HTMLElement, from: HTMLElement): Mark | null {
   for (let item = from, p = item.parentElement; p && p !== document.body; item = p, p = p.parentElement) {
-    if (p.matches('[role="dialog"], [data-one-row], [data-bw-main-tab], nav, button[data-variant], button[data-chip], .overflow-x-auto')) return null;
+    if (p.matches('[role="dialog"], [data-one-row], [data-bw-main-tab], .bw-nav-bar, button[data-variant], button[data-chip], .overflow-x-auto')) return null;
     const s = getComputedStyle(p);
     if (/auto|scroll/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) return null;
     // A row that wraps gave the word all it has already.
@@ -107,28 +107,34 @@ function rowAround(el: HTMLElement, from: HTMLElement): Mark | null {
   return null;
 }
 
-/** Gives `el` the size at which every word is whole; none when its own does. `scale`: how much the phone enlarges a size. */
-function fit(el: HTMLElement, scale: number, least = 0) {
-  el.style.removeProperty('--bw-whole');
-  el.removeAttribute('data-whole');
-  if (!hasBrokenWord(el)) return;
+/**
+ * Gives each of `els` the largest size at which every word is whole, never under `least` of its own; `scale`: how much the
+ * phone enlarges a size. All of them a try at a time, so a page of 500 names is laid out eight times.
+ */
+function fit(els: HTMLElement[], scale: number, least = 0) {
+  const told = els.map((el) => parseFloat(getComputedStyle(el).fontSize));
+  const write = (el: HTMLElement, size: number) => el.style.setProperty('--bw-whole', `${size.toFixed(2)}px`);
+  els.forEach((el, i) => {
+    if (!(told[i] > 0)) return;
+    el.setAttribute('data-whole', '');
+    write(el, told[i]);
+  });
   // Some WebViews tell the size as seen, some as written: what the same number gives says which.
-  const told = parseFloat(getComputedStyle(el).fontSize);
-  if (!(told > 0)) return;
-  el.setAttribute('data-whole', '');
-  el.style.setProperty('--bw-whole', `${told}px`);
-  const most = parseFloat(getComputedStyle(el).fontSize) > told * 1.05 ? told / scale : told;
-  const at = (size: number) => (el.style.setProperty('--bw-whole', `${size.toFixed(2)}px`), !hasBrokenWord(el));
-  // The largest at which every word is whole.
-  let small = Math.max(Math.min(SMALLEST / scale, most), most * least);
-  let large = most;
-  if (!at(small)) return;
-  while (large - small > 0.25) {
-    const half = (small + large) / 2;
-    if (at(half)) small = half;
-    else large = half;
+  let tries = els.flatMap((el, i) => {
+    if (!(told[i] > 0)) return [];
+    const large = parseFloat(getComputedStyle(el).fontSize) > told[i] * 1.05 ? told[i] / scale : told[i];
+    return [{ el, large, small: Math.max(Math.min(SMALLEST / scale, large), large * least) }];
+  });
+  tries.forEach(({ el, small }) => write(el, small));
+  const broken = tries.map(({ el }) => hasBrokenWord(el));
+  tries = tries.filter((_, i) => !broken[i]);
+  for (let on = tries; on.length;) {
+    on = on.filter((x) => x.large - x.small > 0.25);
+    on.forEach((x) => write(x.el, (x.small + x.large) / 2));
+    const still = on.map(({ el }) => hasBrokenWord(el));
+    on.forEach((x, i) => { if (still[i]) x.large = (x.small + x.large) / 2; else x.small = (x.small + x.large) / 2; });
   }
-  at(small);
+  tries.forEach(({ el, small }) => write(el, small));
 }
 
 let forget: (el: HTMLElement) => void = () => {};
@@ -142,10 +148,10 @@ export function ownSizeFirst(el: HTMLElement) {
 /** Two sizes that chase each other end here: the last one stays. */
 const TRIES = 12;
 
-/** `values`: names, values and labels too, not only titles (the phone's own larger text). */
-export function installWholeWords(scale: number, { values = false }: { values?: boolean } = {}): () => void {
+/** `values`: names, values and labels too, not only titles (the phone's own larger text). `also`: what else is a title on this page. */
+export function installWholeWords(scale: number, { values = false, also }: { values?: boolean; also?: string } = {}): () => void {
   if (typeof MutationObserver === 'undefined') return () => {};
-  const READ = values ? `${TITLES}, ${VALUES}` : TITLES;
+  const READ = [TITLES, ...(values ? [VALUES] : []), ...(also ? [also] : [])].join(', ');
   /** Measured already, at this width and with these words. */
   let known = new WeakMap<HTMLElement, string>();
   let tries = new WeakMap<HTMLElement, number>();
@@ -191,38 +197,45 @@ export function installWholeWords(scale: number, { values = false }: { values?: 
       } else row.removeAttribute('data-columns');
     }
   };
-  const give = (el: HTMLElement, at: Mark, lacks: number) => {
+  /** What a word needs, with what is around it inside its part of the row: the rest of the row goes under it when both don't fit. */
+  const needsOf = (el: HTMLElement, item: HTMLElement, lacks: number) => Math.ceil(lacks + item.offsetWidth - (isField(el) ? 0 : el.clientWidth || el.offsetWidth)) + 1;
+  /** From where its part of the row starts to the row's end: all of it is its own, so what comes after goes on the next line together
+   *  (a month's two arrows). The whole line where the word has no room beside what comes before it. */
+  const roomOf = ({ row, item }: Mark) => {
+    const s = getComputedStyle(row);
+    const inside = row.getBoundingClientRect().right - parseFloat(s.paddingRight || '0') - parseFloat(s.borderRightWidth || '0');
+    return Math.floor(inside - item!.getBoundingClientRect().left);
+  };
+  /** All that is read to give a word room; what comes back writes it. Reading and writing apart: 500 rows are laid out once, not 500 times. */
+  const plan = (el: HTMLElement, at: Mark, lacks: number): (() => void) | null => {
     const { row, item } = at;
-    keepStill(row);
-    if (item) {
-      // What the word needs, with what is around it inside its part of the row: the rest of the row goes under it when both don't fit.
-      const needs = Math.ceil(lacks + item.offsetWidth - (isField(el) ? 0 : el.clientWidth || el.offsetWidth)) + 1;
-      // All that is left of its line, so what comes after goes on the next one together (a month's two arrows); the whole line where
-      // the word has no room beside what comes before it.
-      const s = getComputedStyle(row);
-      const inside = row.getBoundingClientRect().right - parseFloat(s.paddingRight || '0') - parseFloat(s.borderRightWidth || '0');
-      const left = Math.floor(inside - item.getBoundingClientRect().left);
-      const lead = beside(row)[0];
-      row.setAttribute('data-wrap-row', item === lead ? 'start' : '');
+    const keep = (mark: Mark) => marks.set(el, [...(marks.get(el) ?? []), mark]);
+    if (!item) {
+      const columns = getComputedStyle(row).gridTemplateColumns.split(' ').length - 1;
+      return () => { keepStill(row); row.setAttribute('data-columns', String(columns)); keep(at); };
+    }
+    const needs = needsOf(el, item, lacks);
+    const left = roomOf(at);
+    // A few words meant for one line don't push away what stands before them (a card's day): they go on two.
+    if (left < needs && short.has(el) && /\s/.test(el.textContent ?? '')) return null;
+    const parts = beside(row);
+    const after = parts.slice(parts.indexOf(item) + 1);
+    // Only buttons and arrows are left for the next line: at its end, where they were.
+    const end = after.length && !/[\p{L}\p{N}]/u.test(after.map((c) => c.textContent).join('')) ? after[0] : undefined;
+    // A round picture alone on its line stays where it was.
+    const lead = item !== parts[0] && left < needs ? parts[0] : undefined;
+    return () => {
+      keepStill(row);
+      row.setAttribute('data-wrap-row', item === parts[0] ? 'start' : '');
       item.setAttribute('data-own-line', '');
       item.style.setProperty('--bw-line', left >= needs ? `${left - 1}px` : '100%');
-      // Only buttons and arrows are left for the next line: at its end, where they were.
-      const rest = beside(row);
-      const after = rest.slice(rest.indexOf(item) + 1);
-      if (after.length && !/[\p{L}\p{N}]/u.test(after.map((c) => c.textContent).join(''))) {
-        after[0].setAttribute('data-row-end', '');
-        at = { ...at, end: after[0] };
-      }
-      if (item !== lead && left < needs) {
-        // A round picture alone on its line stays where it was.
-        lead.setAttribute('data-row-lead', '');
-        at = { ...at, lead };
-      }
-    } else {
-      row.setAttribute('data-columns', String(getComputedStyle(row).gridTemplateColumns.split(' ').length - 1));
-    }
-    marks.set(el, [...(marks.get(el) ?? []), at]);
+      end?.setAttribute('data-row-end', '');
+      lead?.setAttribute('data-row-lead', '');
+      keep({ ...at, end, lead });
+    };
   };
+  /** Meant to stay on one line ("You're in"): it is given room first, as a word is, and goes on two only without it. */
+  let short = new Set<HTMLElement>();
 
   const see = () => {
     const asked = next;
@@ -258,43 +271,44 @@ export function installWholeWords(scale: number, { values = false }: { values?: 
     const all = [...todo];
     all.forEach((el) => { keepStill(el); marks.get(el)?.forEach((m) => keepStill(m.row)); });
     all.forEach(undo);
-    // Meant to stay on one line ("You're in"): it is given room first, as a word is, and goes on two only without it.
-    const short = new Set(values ? all.filter((el) => el.matches('.whitespace-nowrap') && isCut(el)) : []);
+    short = new Set(values ? all.filter((el) => el.matches('.whitespace-nowrap') && isCut(el)) : []);
     if (values) all.filter((el) => !short.has(el) && isCut(el)).forEach((el) => el.setAttribute('data-lines', ''));
     const lacks = (el: HTMLElement) => (isField(el) ? fieldLacks(el) : short.has(el) ? (isCut(el) ? Math.max(el.scrollWidth, el.offsetWidth) : 0) : brokenWidth(el));
     let bad = all.map((el) => [el, lacks(el)] as const).filter(([, w]) => w > 0);
     if (values) {
-      bad = bad.filter(([el]) => {
-        const least = isField(el) ? 0 : el.matches(IN_BAR) ? IN_BAR_LEAST : el.matches(LABEL) && !short.has(el) ? LABEL_LEAST : 0;
-        if (!least) return true;
-        fit(el, scale, least);
-        if (!hasBrokenWord(el)) return false;
-        // Not by so little: at its own size, with more room.
+      const bars = bad.flatMap(([el]) => (!isField(el) && el.matches(IN_BAR) ? [el] : []));
+      const labels = bad.flatMap(([el]) => (!isField(el) && !el.matches(IN_BAR) && el.matches(LABEL) && !short.has(el) ? [el] : []));
+      fit(bars, scale, IN_BAR_LEAST);
+      fit(labels, scale, LABEL_LEAST);
+      const tried = new Set([...bars, ...labels]);
+      const whole = new Set([...tried].filter((el) => !hasBrokenWord(el)));
+      bad = bad.filter(([el]) => !whole.has(el));
+      // Not by so little: at its own size, with more room.
+      for (const el of tried) if (!whole.has(el)) {
         el.removeAttribute('data-whole');
         el.style.removeProperty('--bw-whole');
-        return true;
-      });
+      }
       const last = new Map<HTMLElement, HTMLElement>();
       for (let i = 0; i < ROWS && bad.length; i++) {
+        const done = new Set<HTMLElement>();
         const plans = bad.flatMap(([el, w]) => {
           const at = rowAround(el, last.get(el) ?? el);
-          return at ? [[el, at, w] as const] : [];
-        });
-        if (!plans.length) break;
-        const done = new Set<HTMLElement>();
-        for (const [el, at, w] of plans) {
           // Tiles lose one column a time, however many of their words are broken.
-          if (!at.item && done.has(at.row)) continue;
+          if (!at || (!at.item && done.has(at.row))) return [];
+          const write = plan(el, at, w);
+          if (!write) return [];
           done.add(at.row);
-          give(el, at, w);
           // A row goes on to the next one out; tiles may lose another column.
           if (at.item) last.set(el, at.row);
-        }
+          return [write];
+        });
+        if (!plans.length) break;
+        plans.forEach((write) => write());
         bad = bad.map(([el]) => [el, lacks(el)] as const).filter(([, w]) => w > 0);
       }
     }
     for (const [el] of bad) if (short.delete(el)) el.setAttribute('data-lines', '');
-    for (const [el] of bad) if (!isField(el)) fit(el, scale);
+    fit(bad.flatMap(([el]) => (!isField(el) && hasBrokenWord(el) ? [el] : [])), scale);
     all.forEach((el) => {
       known.set(el, key(el));
       for (const box of around(el)) {

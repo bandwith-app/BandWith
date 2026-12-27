@@ -125,7 +125,7 @@ describe('words that are never cut', () => {
     expect(css).toMatch(/:root\[data-keyboard="open"\] \.bw-large-text :is\(\[data-chat-pinned\], \[data-chat-people\]\) \{\s*display: none;/);
     // A setlist's row: its buttons under the song.
     expect(rows).toContain('data-sort-row');
-    expect(css).toMatch(/\[data-sort-row\] > :first-child \{\s*flex: 1 1 100%;/);
+    expect(css).toMatch(/\[data-sort-row\] > :first-child \{\s*--words: calc\(150px \* var\(--bw-text-scale\)\);\s*flex: 1 1 min\(100%, /);
     // A row's day beside its title, never under it.
     expect(dateRow).toContain('data-date-col');
     expect(turn).toContain('data-date-col');
@@ -133,6 +133,8 @@ describe('words that are never cut', () => {
     expect(css).toMatch(/\.bw-row-title\.text-\\\[30px\\\] \{\s*font-size: calc\(34px \/ var\(--bw-text-scale\)\);/);
     // Live's options: the number between − and + has its width, so + stays beside it.
     expect(css).toMatch(/\[data-step-row\] \.bw-num \{\s*width: auto;/);
+    // A sheet over the keyboard: its title and X stay in sight.
+    expect(css).toMatch(/\[data-keyboard="open"\][^{]*\.bw-sheet\[role="dialog"\] > \.shrink-0:first-child \{\s*position: sticky;/);
     // Cut or drawn on purpose.
     expect(chats).toContain('data-preview');
     expect(plot).toContain('data-drawn');

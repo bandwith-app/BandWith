@@ -79,10 +79,10 @@
     flex-wrap: wrap;
   }
   .bw-large-text [data-asks] > [id$="-name"] {
-    flex-basis: calc(100% - 52px);
+    flex-basis: calc(100% - 72px);
   }
   .bw-large-text [data-asks] > [data-testid="answer-date"] {
-    margin-left: 52px;
+    margin-left: 72px;
   }
 
   /* ── Home's "Coming up" ── */
@@ -287,15 +287,18 @@
     min-width: 60px;
   }
 
-  /* ── Songs in order: the buttons or the key of a row under its words, which had 126 px at 320 ── */
-  @media (max-width: 480px) {
-    .bw-large-text [data-sort-row] {
-      flex-wrap: wrap;
-      justify-content: flex-end;
-    }
-    .bw-large-text [data-sort-row] > :first-child {
-      flex: 1 1 100%;
-    }
+  /* ── Songs in order: the buttons or the key of a row under its words where these had too little (126 px at 320) ── */
+  .bw-large-text [data-sort-row] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  /* The whole line where the words (150px at the normal text) and --ends don't fit: then all of them go under, never one alone. */
+  .bw-large-text [data-sort-row] > :first-child {
+    --words: calc(150px * var(--bw-text-scale));
+    flex: 1 1 min(100%, max(var(--words), (var(--words) + var(--ends, 68px) - 100%) * 999));
+  }
+  .bw-large-text [data-sort-row]:has(> :nth-child(3)) {
+    --ends: 168px;
   }
 
   /* ── A chat: its name has the head's width (on a phone the round picture took it); while a message is typed the
@@ -304,6 +307,9 @@
     .bw-large-text [data-chat-face] {
       display: none;
     }
+  }
+  :root[data-keyboard="open"] .bw-large-text [data-chat-name] {
+    font-size: calc(24px / var(--bw-text-scale));
   }
   :root[data-keyboard="open"] .bw-large-text :is([data-chat-pinned], [data-chat-people]) {
     display: none;
@@ -385,6 +391,28 @@
     font-size: var(--bw-whole) !important;
     transition-property: none;
   }
+  /* ── A sheet over the keyboard on a small phone: its head and its button alone are taller than what is left, so the head
+     went over the top edge. It scrolls whole, the title and the X stay (Invite member at 320) ── */
+  @media (max-height: 480px) {
+    :root[data-keyboard="open"]:not([data-bw-posture="tabletop"]) .bw-large-text .bw-sheet[role="dialog"] {
+      display: block;
+      max-height: 100dvh;
+      overflow-y: auto;
+    }
+    :root[data-keyboard="open"]:not([data-bw-posture="tabletop"]) .bw-large-text .bw-sheet[role="dialog"] > .flex-1.overflow-y-auto {
+      overflow: visible;
+    }
+    :root[data-keyboard="open"]:not([data-bw-posture="tabletop"]) .bw-large-text .bw-sheet[role="dialog"] > .shrink-0:first-child {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: inherit;
+    }
+    :root[data-keyboard="open"]:not([data-bw-posture="tabletop"]) .bw-large-text .bw-sheet[role="dialog"] > .shrink-0:first-child :is(p, .mx-auto) {
+      display: none;
+    }
+  }
+
   /* While it is measured (Reduce Motion makes every change a very short transition). */
   [data-still], [data-still] * {
     transition-property: none !important;

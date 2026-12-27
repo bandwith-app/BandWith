@@ -12,6 +12,7 @@ import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCel
 import { dayIn } from './lib/dayName';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
 import { iconNode } from './app/components/icons/glyphs';
+import { pageLargeText } from './lib/pageLargeText';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -633,4 +634,5 @@ async function load() {
   render(view, offline);
 }
 
+pageLargeText();
 void load();
