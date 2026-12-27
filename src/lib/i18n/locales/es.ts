@@ -9296,6 +9296,8 @@ const dict: Dictionary = {
   "Song parts on the track": "Partes de la canción en la pista",
   "1 more client hasn’t paid": "Otro cliente no ha pagado",
   "{count} more clients haven’t paid": "Otros {count} clientes no han pagado",
+  "1 more not settled": "Otro por aclarar",
+  "{count} more not settled": "Otros {count} por aclarar",
   "The client hasn’t paid yet": "El cliente aún no ha pagado",
   "Tell the band: {title}": "Avisar a la banda: {title}",
   "Tell the band about a rehearsal": "Avisar a la banda de un ensayo",

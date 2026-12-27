@@ -5,7 +5,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-const server = vi.hoisted(() => ({ signals: {} as Record<string, unknown> | null, asked: 0, money: { missing: true } as Record<string, unknown>, moneyAsked: 0 }));
+const server = vi.hoisted(() => ({ signals: {} as Record<string, unknown> | null, asked: 0, money: { missing: true } as Record<string, unknown>, moneyAsked: 0, moneyRead: Promise.resolve() }));
 vi.mock('@/lib/services/quoteSignals', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteSignals')>()),
   getQuoteSignals: async () => {
@@ -17,6 +17,7 @@ vi.mock('@/lib/services/moneyOverview', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/moneyOverview')>()),
   getMoneyOverviewRows: async () => {
     server.moneyAsked += 1;
+    await server.moneyRead;
     return server.money;
   },
 }));
@@ -100,6 +101,26 @@ describe('Home and the Quotes list agree on whose turn it is', () => {
     server.money = { missing: true };
     fireEvent.click(again);
     await waitFor(() => expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull());
+  });
+
+  it('“all caught up” only once the money and the quotes are read', async () => {
+    server.signals = Object.fromEntries(rows.map((r) => [r.id, { ...s0, gig: 'confirmed' as const, depositReceived: true, paid: true }]));
+    let read = () => {};
+    server.moneyRead = new Promise<void>((r) => { read = r; });
+    const before = server.asked;
+    const quiet = (
+      <HomeView
+        {...({ selectedBand: { id: 'b1', name: 'Velvet Static' }, expandedCard: null, setExpandedCard: () => {}, upcomingRehearsals: [], isHidden: false, currentUserId: 'u1', eventMembersMap: {}, onSelectEvent: () => {}, isAdmin: true, onOpenQuote: vi.fn() } as unknown as React.ComponentProps<typeof HomeView>)}
+        dashboardData={{ upcomingEvents: [{ id: 'r1', title: 'Rehearsal', event_type: 'rehearsal', status: 'confirmed', event_date: day(3), start_time: '20:00:00', band_id: 'b1' }], recentQuotes: rows.filter((r) => r.status === 'accepted') } as never}
+      />
+    );
+    render(quiet);
+    await waitFor(() => expect(server.asked).toBeGreaterThan(before));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 400))));
+    expect(screen.queryByText(/all caught up/)).toBeNull();
+    await act(async () => read());
+    server.moneyRead = Promise.resolve();
+    await waitFor(() => expect(screen.getByText(/all caught up/)).toBeTruthy());
   });
 
   it('the same quotes, each with its words and its button, and the count is theirs', async () => {

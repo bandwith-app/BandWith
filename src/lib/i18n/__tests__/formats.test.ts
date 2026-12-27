@@ -86,3 +86,23 @@ describe('example names in placeholders', () => {
     }
   });
 });
+
+/** The same six are in 341's check for the server (supabase/checks/341_notice_next_night.sql). */
+describe('one way to write a day, in the app, the bell and the push', () => {
+  const SEP_1 = new Date(2026, 8, 1);
+  const DAY = { weekday: 'short', month: 'short', day: 'numeric' } as const;
+  it.each([
+    ['en', 'Tue, Sep 1'], ['it', 'mar 1 set'], ['es', 'mar, 1 sept'], ['fr', 'mar. 1 sept'], ['de', 'Di., 1. Sept'], ['pt', 'ter., 1 de set'],
+  ] as const)('%s: %s', (lang, said) => {
+    setLocalePref(lang);
+    expect(dateName(SEP_1, DAY)).toBe(said);
+    // To someone else, in their language.
+    setLocalePref('en');
+    expect(dateName(SEP_1, DAY, lang)).toBe(said);
+  });
+
+  it('keeps the dot that isn\'t an abbreviation\'s: "Di., 1."', () => {
+    setLocalePref('de');
+    expect(dateName(SEP_1, { weekday: 'short', day: 'numeric' })).toBe('Di., 1.');
+  });
+});

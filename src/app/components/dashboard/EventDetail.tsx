@@ -319,7 +319,7 @@ const formatEventDateShort = (dateStr: string): string => {
   const d = parseLocalDate(dateStr);
   if (isNaN(d.getTime())) return 'TBD';
   // Other languages put the day first ("20 MAR"); English stays "MAR 20".
-  if (getLocale() !== 'en') return d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }).toUpperCase();
+  if (getLocale() !== 'en') return dateName(d, { day: 'numeric', month: 'short' }).toUpperCase();
   const month = dateName(d, { month: 'short' }).toUpperCase();
   const day = d.getDate();
   return `${month} ${day}`;
@@ -329,7 +329,7 @@ const formatEventDateFull = (dateStr: string): string => {
   if (!dateStr) return 'DATE TBD';
   const d = parseLocalDate(dateStr);
   if (isNaN(d.getTime())) return 'DATE TBD';
-  if (getLocale() !== 'en') return d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', ...(showsYear(d) ? { year: 'numeric' } : {}) }).toUpperCase();
+  if (getLocale() !== 'en') return dateName(d, { weekday: 'short', day: 'numeric', month: 'short', ...(showsYear(d) ? { year: 'numeric' } : {}) }).toUpperCase();
   const weekday = dateName(d, { weekday: 'short' }).toUpperCase();
   const month = dateName(d, { month: 'short' }).toUpperCase();
   const day = d.getDate();
@@ -337,7 +337,7 @@ const formatEventDateFull = (dateStr: string): string => {
 };
 
 const formatRehearsalDay = (day: string): string =>
-  day ? parseLocalDate(day).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+  day ? dateName(parseLocalDate(day), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
 const formatEventTime = (timeStr?: string): string => formatTime12(timeStr);
 
 const formatCurrencyExactIn = (symbol: string, price?: string | number): string => {
@@ -2209,7 +2209,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
   };
   const longDate = (day: string) =>
-    parseLocalDate(day).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', ...(showsYear(parseLocalDate(day)) ? { year: 'numeric' } : {}) });
+    dateName(parseLocalDate(day), { weekday: 'short', day: 'numeric', month: 'short', ...(showsYear(parseLocalDate(day)) ? { year: 'numeric' } : {}) });
 
   const handleOpenMaps = () => {
     if (!hasValidLocation) return;

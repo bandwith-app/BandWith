@@ -4,7 +4,7 @@ import { ArrowUpRight, Check } from '@/app/components/icons';
 import { NavBackButton } from '@/app/components/bw/Screen';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { PillButton, FormError } from '@/app/components/bw/Form';
-import { BandFormFields, playsOf, useBandForm } from '@/app/components/band/BandForm';
+import { BandFormFields, BandFormPlays, playsOf, useBandForm } from '@/app/components/band/BandForm';
 import { userMessage } from '@/lib/userError';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
 import { createBand, type Band as BandRecord } from '@/lib/services/bands';
@@ -15,6 +15,8 @@ import { t, useT } from '@/lib/i18n';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useSystemBack } from '@/lib/backStack';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { cn } from '@/app/components/ui/utils';
 
 interface CreateBandModalProps {
   isOpen: boolean;
@@ -31,6 +33,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   const { refreshBands } = useBand();
   const { profile, refreshProfile } = useAuth();
   const tr = useT();
+  const laptop = useLaptopPose();
   // A message ("Practice stopped · Resume") shows above its buttons.
   const barRef = useToastClear();
   const titleId = useId();
@@ -104,6 +107,12 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
 
   if (!isOpen) return null;
 
+  const next = (
+    <p className="text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
+      {tr('Songs, bandmates and your first date come next, on Home.')}
+    </p>
+  );
+
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -116,24 +125,32 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      // Laptop pose: header on the Display, fields and Create band on the Deck (`.bw-fold-form`),
-      // so no field rests across the fold.
+      // Laptop pose: the title, what comes next and what they play on the Display; the name and Create band on
+      // the Deck (`.bw-fold-form`), so no field rests across the fold.
       className="bw-pane-detail bw-fold-form fixed inset-0 z-[115] flex flex-col overflow-hidden bg-background text-foreground outline-none"
     >
       {/* The same head as New gig and New rehearsal: the arrow, then the name in small. */}
-      <header className="shrink-0 bg-background" style={{ paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))' }}>
-        <div className="h-14 px-4 max-w-[608px] mx-auto w-full flex items-center gap-3 bw-status-clear">
-          <NavBackButton pane onClick={close} />
-          <h2 id={titleId} className="bw-h2 flex-1 min-w-0 truncate">{tr('New band')}</h2>
-        </div>
-      </header>
+      <div className={cn('shrink-0 flex flex-col', laptop && 'max-h-[var(--bw-display-h)]')}>
+        <header className="shrink-0 bg-background" style={{ paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))' }}>
+          <div className="h-14 px-4 max-w-[608px] mx-auto w-full flex items-center gap-3 bw-status-clear">
+            <NavBackButton pane onClick={close} />
+            <h2 id={titleId} className="bw-h2 flex-1 min-w-0 truncate">{tr('New band')}</h2>
+          </div>
+        </header>
+        {laptop && (
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            <div className="px-4 pt-4 pb-3 max-w-[608px] mx-auto w-full flex flex-col gap-6">
+              {next}
+              <BandFormPlays form={form} />
+            </div>
+          </div>
+        )}
+      </div>
 
       <PeekingScrollContainer className="flex-1">
         <div className="px-4 pt-4 pb-6 max-w-[608px] mx-auto w-full flex flex-col gap-6">
-          <p className="text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
-            {tr('Songs, bandmates and your first date come next, on Home.')}
-          </p>
-          <BandFormFields form={form} busy={saving} />
+          {!laptop && next}
+          <BandFormFields form={form} busy={saving} playsApart={laptop} />
         </div>
       </PeekingScrollContainer>
 

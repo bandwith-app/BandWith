@@ -6,7 +6,7 @@ import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
 import { useRemovedToast } from '@/app/components/ui/useSetUndo';
 import { putBack } from '@/lib/setBlocks';
-import { useT, intlLocale } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { SuggestionAccept } from '@/app/components/bw/SuggestInput';
 
 /** A picked song as the rehearsal wizard's library keeps it. */
@@ -180,7 +180,7 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
           <p className="flex items-center gap-1.5 bw-label-sm text-sheet-foreground/70">
             <Clock className="w-3.5 h-3.5" />
             {t('Edited {date} · v{version} · by {name}', {
-              date: new Date(initialTemplate.updatedAt).toLocaleDateString(intlLocale()),
+              date: dateName(new Date(initialTemplate.updatedAt), { month: 'short', day: 'numeric', year: 'numeric' }),
               version: initialTemplate.version,
               name: initialTemplate.updatedBy,
             })}

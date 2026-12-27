@@ -33,11 +33,12 @@ export function conflictNoticeBody(who: string, ev: { date: string; time?: strin
 /**
  * A notice written before (its English text says "at 20:00"): the same in the
  * English clock ("at 8 PM"). Only "at HH:MM", and the server's "Sat 26 Dec" and
- * "· 22:00–01:00" (before 323), so nothing else is touched.
+ * "· 22:00–01:00" (before 323) and "Tue, Sep 01" (before 341), so nothing else is touched.
  */
 export function englishClockInText(text: string): string {
   return text
     .replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun) 0?(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, '$1, $3 $2')
+    .replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun), (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) 0(\d)\b/g, '$1, $2 $3')
     .replace(/\bat (\d{1,2}:\d{2})(?::\d{2})?\b/g, (all, hhmm: string) => {
       const clock = englishClock(hhmm);
       return clock ? `at ${clock}` : all;

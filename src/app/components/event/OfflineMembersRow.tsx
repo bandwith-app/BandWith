@@ -5,7 +5,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { haptic } from '@/lib/haptics';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { clockLabel } from '@/lib/clock';
 import { toLocalDateString } from '@/lib/dates';
 import { LIVE_PACK_CHANGED } from '@/lib/livePackStore';
@@ -25,7 +25,7 @@ export function offlineCounts(members: ResolvedMember[], status: MemberPackStatu
 
 /** "Jan 8" for a YYYY-MM-DD day, in the app's language. */
 const shortDay = (date: string) =>
-  new Date(`${date}T12:00:00`).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  dateName(new Date(`${date}T12:00:00`), { month: 'short', day: 'numeric' });
 
 /** "3:10 PM" / "15:10" for an ISO time, on this device's clock. */
 const shortTime = (iso: string) => {

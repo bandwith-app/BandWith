@@ -1,4 +1,4 @@
-import { clockTime, dateName, intlLocale, t } from '@/lib/i18n';
+import { clockTime, dateName, t } from '@/lib/i18n';
 
 /** Midnights between a moment and now, on this device's calendar: last night is 1, whatever the hours. */
 export const daysSince = (at: Date, now = new Date()): number =>
@@ -13,5 +13,5 @@ export function chatListTime(at: Date, now = new Date()): string {
   if (days < 1) return clockTime(at);
   if (days === 1) return t('Yesterday');
   if (days < 7) return dateName(at, { weekday: 'short' });
-  return at.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  return dateName(at, { month: 'short', day: 'numeric' });
 }
