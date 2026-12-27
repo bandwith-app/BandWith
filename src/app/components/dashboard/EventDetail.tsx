@@ -48,7 +48,7 @@ import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
-import { DotText } from '@/app/components/bw';
+import { BottomAction, DotText } from '@/app/components/bw';
 import { IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
@@ -2760,11 +2760,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     },
   );
   if (notForMe) return null;
-  const primaryText = !primary
+  const stillOpen = readiness.items.filter((i) => !i.done);
+  const openNames = stillOpen.map((i) => primaryItemName(i.key, t)).join(', ');
+  /** Its one or two large words, what they are about (the line above), the whole sentence for a screen reader. */
+  const primaryText: { title: string; sub: string; spoken?: string } | null = !primary
     ? null
     : primary.kind === 'live'
       ? {
-          title: openStageLabel,
+          title: t('Live'),
+          spoken: openStageLabel,
           // By role (audit 12-15 C-9): a member opening Live opens nothing for the band.
           sub: noSongsYet
             ? t('No songs yet')
@@ -2788,21 +2792,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         ? { title: t('Money'), sub: `${t('The client')} · ${clientGap?.unsettled ? t('Not settled') : t('Not paid yet')}` }
         : primary.kind === 'todos'
         ? {
-            title: primary.count === 1 ? t('1 to-do for you') : t('{count} to-dos for you', { count: primary.count }),
-            sub: myTodos.map((x) => x.title).join(', '),
+            title: t('See list'),
+            sub: `${primary.count === 1 ? t('1 to-do for you') : t('{count} to-dos for you', { count: primary.count })}: ${myTodos.map((x) => x.title).join(', ')}`,
           }
         : primary.kind === 'songs'
         ? {
-            title: t('Go over the songs'),
+            title: t('See songs'),
             sub: [numSongs === 1 ? t('1 song') : t('{count} songs', { count: numSongs }), totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : ''].filter(Boolean).join(' · '),
           }
         : {
             // The list of what is open, each with its way there (or Skip): it opens on a phone, and is on the page
             // on a tablet or a computer. The second line says what is in it.
-            title: t('See what’s open'),
-            sub: readiness.items.filter((i) => !i.done).map((i) => primaryItemName(i.key, t)).join(', '),
+            title: t('See list'),
+            spoken: t('See what’s open'),
+            sub: stillOpen.length === 1 ? t('1 to do: {what}', { what: openNames }) : t('{count} to do: {what}', { count: stillOpen.length, what: openNames }),
           };
-  const primarySubId = `ed-primary-sub-${event.id}`;
   const answerByDate = dayBefore(event.date);
   const answerByDays = daysUntil(answerByDate);
   const rsvpCaption =
@@ -3896,9 +3900,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {t('SHARE QUOTE')}
             </PillButton>
             {/* One lime at a time: my own answer first, while it is missing. */}
-            <PillButton variant={showRsvpCard ? 'outline' : 'primary'} size="lg" onClick={handleConfirmQuote} disabled={isConfirming}>
-              <Check className="w-4 h-4" />
-              {isConfirming ? '...' : t('CONFIRM AS GIG')}
+            <PillButton variant={showRsvpCard ? 'outline' : 'primary'} size="lg" icon={<Check className="w-[18px] h-[18px]" />} onClick={handleConfirmQuote} loading={isConfirming} disabled={isConfirming}>
+              {t('Confirm gig')}
             </PillButton>
           </section>
         ) : outsideLineup || (memberRehearsal && !(userResponse === 'accepted' || userResponse === 'maybe')) ? null : (
@@ -4167,60 +4170,36 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         >
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
-            <button
-              type="button"
+            <BottomAction
+              words={primaryText.title}
+              about={primaryText.sub}
+              spoken={primaryText.spoken}
+              icon={primary.kind === 'live' ? <Play /> : primary.kind === 'pay' || primary.kind === 'clientPay' ? <Wallet /> : primary.kind === 'songs' || primary.kind === 'pickSongs' ? <Music /> : <ListChecks />}
               onClick={() => {
                 if (primary.kind === 'live') {
                   haptic.medium();
                   setIsStageOpen(true);
-                } else if (primary.kind === 'pay' || primary.kind === 'clientPay') {
-                  haptic.tap();
-                  setActiveSheet('fee');
-                } else if (primary.kind === 'songs') {
-                  haptic.tap();
+                  return;
+                }
+                haptic.tap();
+                if (primary.kind === 'pay' || primary.kind === 'clientPay') setActiveSheet('fee');
+                else if (primary.kind === 'songs') {
                   if (tab) setGigTab('setlist');
                   else openSetlistSheet('view');
-                } else if (primary.kind === 'pickSongs') {
-                  haptic.tap();
-                  openSetlistSheet('edit');
-                } else if (primary.kind === 'todos') {
-                  haptic.tap();
+                } else if (primary.kind === 'pickSongs') openSetlistSheet('edit');
+                else if (primary.kind === 'todos') {
                   if (inOverview) goBelow('todos');
                   else {
                     setGigTab('overview');
                     requestAnimationFrame(() => goBelow('todos'));
                   }
                 } else {
-                  haptic.tap();
                   // The list is in the overview.
                   if (!inOverview) setGigTab('overview');
                   setOpenListAsked((n) => n + 1);
                 }
               }}
-              // Named by its first line ("Open Live", as the header icon was): the
-              // words on it (WCAG 2.5.3, axe label-content-name-mismatch). The second
-              // line is read as its description, not as part of the name.
-              aria-describedby={primaryText.sub ? primarySubId : undefined}
-              className="w-full min-h-16 py-2 rounded-full bg-accent text-accent-foreground flex items-center justify-center gap-3 px-6 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
-            >
-              {primary.kind === 'live' ? (
-                <Play className="w-5 h-5 shrink-0" aria-hidden />
-              ) : primary.kind === 'pay' || primary.kind === 'clientPay' ? (
-                <Wallet className="w-5 h-5 shrink-0" aria-hidden />
-              ) : primary.kind === 'songs' || primary.kind === 'pickSongs' ? (
-                <Music className="w-5 h-5 shrink-0" aria-hidden />
-              ) : (
-                <ListChecks className="w-5 h-5 shrink-0" aria-hidden />
-              )}
-              <span className="flex flex-col items-start text-left min-w-0">
-                <span className="bw-label-md [overflow-wrap:anywhere]">{primaryText.title}</span>
-                {primaryText.sub && (
-                  <span data-primary-sub id={primarySubId} aria-hidden="true" className="bw-label-sm opacity-75 [overflow-wrap:anywhere]">
-                    {primaryText.sub}
-                  </span>
-                )}
-              </span>
-            </button>
+            />
           </div>
         </section>
       )}
@@ -4344,8 +4323,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </div>
                     <div className="flex flex-col gap-1.5">
                       {heroPlace}
-                      <div data-place-row className="flex items-end justify-between gap-3">
-                        <div className="flex-1 min-w-0">{heroPlaceDo}</div>
+                      <div data-place-row className="flex flex-wrap items-end justify-between gap-x-1.5 gap-y-3">
+                        {/* No narrower than its pill: the weather goes under it, never over it. */}
+                        <div className="flex-1 min-w-min">{heroPlaceDo}</div>
                         <div className="shrink-0">{heroAside}</div>
                       </div>
                     </div>
@@ -4383,8 +4363,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
 
               {/* Venue + date·time | weather */}
-              <div data-place-row className="flex items-end justify-between gap-3">
-                <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
+              <div data-place-row className="flex flex-wrap items-end justify-between gap-x-1.5 gap-y-3">
+                <div className="flex-1 min-w-min flex flex-col items-start gap-1.5">
                   {heroPlace}
                   {heroPlaceDo}
                   <span className="mt-1.5">{heroWhen}</span>
@@ -4421,8 +4401,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           {/* ═══ CONTENT SHEET ═══ */}
           {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
           <div className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
-            {/* With large text the question is the first thing under the date, its two answers alone at the bottom. */}
-            {showAnswerBar && <AboveButtonSlot className={cn('mx-auto w-full px-4 pt-5', tab ? 'max-w-[1120px]' : 'max-w-[640px]')} />}
+            {/* With large text the question (or what the next step is about) is the first thing under the date, its buttons alone at the bottom. */}
+            {(showAnswerBar || (primary && primaryText)) && <AboveButtonSlot className={cn('mx-auto w-full px-4 pt-5', tab ? 'max-w-[1120px]' : 'max-w-[640px]')} />}
             <div
               className={cn(
                 // Grows on a short page: the bar under it is at the bottom of the window, not in the middle.

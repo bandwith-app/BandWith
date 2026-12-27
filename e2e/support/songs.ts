@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test';
+import { expect, type Locator } from '@playwright/test';
 import type { App } from '../fixtures';
 import { hubRow, openHub } from './hub';
 
@@ -122,6 +122,25 @@ export async function editOpenSong(app: App) {
   // It opens on what was being read (the words, the chart): Details, for what every test starts from.
   await songEditor(app).locator('[data-tab="details"]').click();
   return songEditor(app);
+}
+
+/** The words of an open editor: one box, under the words as they read. */
+export const wordsBox = (editor: Locator, app: App) => editor.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
+/** One more line at the end of the song, and out of the box: a phone has the editor's parts back. */
+export async function addLine(app: App, editor: Locator, line: string) {
+  const box = wordsBox(editor, app);
+  await box.fill(`${await box.inputValue()}\n${line}`);
+  await box.blur();
+  await app.settle();
+}
+
+/** A member's Suggest a change: the same editor, with Send where the band's own has Save. It opens on the words. */
+export async function openSuggest(app: App, title: string) {
+  await songAction(app, title, 'Suggest a change');
+  await app.settle();
+  const editor = songEditor(app);
+  await expect(editor.locator('[data-editor-head]')).toContainText(app.t('Your suggestion'));
+  return editor;
 }
 
 /** Opens a song's page and its editor at a place; returns the editor. */

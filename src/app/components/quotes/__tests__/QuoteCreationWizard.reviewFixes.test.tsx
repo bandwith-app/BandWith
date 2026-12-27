@@ -179,6 +179,8 @@ describe('L3: the title has room at 320px', () => {
     const wide = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200);
     const row = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(328);
     const seen = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    // jsdom has no lines of text: the main button's words fit.
+    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
     try {
       await openNew();
       const cls = screen.getByTestId('quote-wizard-title').className;

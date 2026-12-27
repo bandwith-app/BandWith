@@ -161,7 +161,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
         <div className="max-w-xl mx-auto w-full flex flex-col gap-3">
           {error && <FormError>{error}</FormError>}
           <PillButton onClick={() => void handleCreate()} loading={saving} variant={success ? 'dark' : 'primary'} trailingIcon={success ? <Check className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}>
-            {success ? tr('Created') : error ? tr('Try again') : tr('Create the band')}
+            {success ? tr('Created') : error ? tr('Try again') : tr('Create band')}
           </PillButton>
         </div>
       </div>

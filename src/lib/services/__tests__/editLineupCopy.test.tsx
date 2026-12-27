@@ -188,7 +188,7 @@ const addCy = () => {
   fireEvent.change(screen.getByLabelText('Fee for Cy Keys'), { target: { value: '150' } });
 };
 async function formSave(onCreate: ReturnType<typeof vi.fn>) {
-  fireEvent.click(screen.getByText('Save changes'));
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
   await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
   return (onCreate.mock.calls[0] as unknown[])[0] as any;
 }

@@ -8,7 +8,7 @@ describe('SoloStart: Home with no band and no dates', () => {
     const go = { onAddDate: vi.fn(), onOpenMySongs: vi.fn(), onJoinBand: vi.fn(), onCreateBand: vi.fn() };
     render(<SoloStart {...go} />);
     const lime = screen.getAllByRole('button').filter((b) => b.getAttribute('data-variant') === 'primary');
-    expect(lime.map((b) => b.textContent)).toEqual(['Add your first date']);
+    expect(lime.map((b) => b.textContent)).toEqual(['Add date']);
     fireEvent.click(lime[0]);
     expect(go.onAddDate).toHaveBeenCalledTimes(1);
     for (const [name, fn] of [[/^My songs/, go.onOpenMySongs], [/^Join a band/, go.onJoinBand], [/^Create a band/, go.onCreateBand]] as const) {

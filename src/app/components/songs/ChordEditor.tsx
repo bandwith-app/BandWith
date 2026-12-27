@@ -1052,8 +1052,8 @@ export const ChordEditor: React.FC = () => {
                       </p>
                     )}
                     {/* Always here, also while a word is picked (case 37). */}
-                    <PillButton icon={<Check className="w-4 h-4" />} onClick={() => void save()} loading={saving} disabled={!dirty}>
-                      {t('Save chords')}
+                    <PillButton spoken={t('Save chords')} icon={<Check className="w-4 h-4" />} onClick={() => void save()} loading={saving} disabled={!dirty}>
+                      {t('Save')}
                     </PillButton>
                   </>
                 )}

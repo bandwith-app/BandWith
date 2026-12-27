@@ -85,9 +85,9 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     expect(document.getElementById(live.getAttribute('aria-describedby')!)?.textContent).toBe('No songs yet');
     // One way in: the old header Play button is gone on the day.
     expect(screen.getAllByRole('button', { name: /Open Live/ })).toHaveLength(1);
-    // WCAG 2.5.3 (axe label-content-name-mismatch, CI 11-29): the name is
-    // the words on the button, so the second line is a description only.
-    expect(spokenContent(live)).toBe('Open Live');
+    // WCAG 2.5.3 (axe label-content-name-mismatch, CI 11-29): the name has
+    // the word on the button; the line above it is a description only.
+    expect(spokenContent(live)).toBe('Live');
     fireEvent.click(live);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Live: Harbor Lights' })).not.toBeNull());
   });
@@ -103,8 +103,8 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     members.list = [{ userId: 'u-a', name: 'Marcus Reed', initials: 'MR', role: 'Drums', fee: 450, status: 'confirmed', paidAt: null }];
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig('2099-12-12')} />);
     await waitFor(() => expect(bar()).not.toBeNull());
-    const button = within(bar()!).getByRole('button', { name: 'See what’s open' });
-    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/^setlist, rider(, contract)?$/);
+    const button = within(bar()!).getByRole('button', { name: /^See list: See what’s open$/ });
+    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/^\d to do: setlist, rider(, contract)?$/);
     expect(screen.queryByTestId('readiness-folded')).toBeNull();
     fireEvent.click(button);
     // The list, with each check's way to its fix.
@@ -131,7 +131,8 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig('2020-11-28')} />);
     await waitFor(() => expect(bar()).not.toBeNull());
     const button = within(bar()!).getByRole('button', { name: 'Mark as sent' });
-    expect(button.textContent).toMatch(/900(\.00)? to 2 musicians/);
+    // 2.0: one or two large words; the amount and to whom, in the line above.
+    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/900(\.00)? to 2 musicians/);
     expect(spokenContent(button)).toBe('Mark as sent');
     fireEvent.click(button);
     await waitFor(() => expect(screen.queryByRole('button', { name: /Mark all as (paid|sent)/ })).not.toBeNull());
@@ -155,7 +156,7 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('2099-12-12')} />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
     expect(bar()).toBeNull();
-    expect(screen.queryByRole('button', { name: /^(Complete:|See what)/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Complete:|See what/ })).toBeNull();
   });
 
   it('after the gig, the client and everyone paid: no primary bar', async () => {

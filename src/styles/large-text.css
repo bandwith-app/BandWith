@@ -282,15 +282,14 @@
     font-size: min(16px, 21px / var(--bw-text-scale)) !important;
   }
 
-  /* ── The gig page's two bars: on a small phone they left 300 of its 568 px. The name as large as in the other pages' bars,
-     and the button its words alone (the second line is still read aloud) ── */
+  /* ── The gig page's top bar: with the bottom one it left 300 of a small phone's 568 px. The name as large as in the other
+     pages' bars (below, what the button is about goes in the page: AboveButton) ── */
   .bw-large-text [data-ed-bar] {
     height: auto;
     min-height: 44px;
   }
   @media (max-height: 640px) {
-    .bw-large-text [data-ed-bar] > button > .bw-label-sm,
-    .bw-large-text [data-primary-sub] {
+    .bw-large-text [data-ed-bar] > button > .bw-label-sm {
       display: none;
     }
   }
@@ -341,6 +340,14 @@
   }
   .bw-large-text [data-place-row] > * {
     flex: none;
+    min-width: 0;
+  }
+  .bw-large-text [data-place-row] [data-testid='ed-setting-ask'] {
+    max-width: 100%;
+    height: auto;
+    min-height: 28px;
+    white-space: normal;
+    text-align: left;
   }
   .bw-large-text [data-place-row] > :last-child > * {
     max-width: none;

@@ -75,7 +75,7 @@ describe('PlanLimitSheet: upgrade nudges', () => {
     render(<PlanLimitSheet bandId="b1" onOpenPlan={vi.fn()} admin={{ userId: 'u-alex', name: 'Alex Kim' }} onMessageAdmin={onMessageAdmin} />);
     await show({ key: 'client_events_month', used: 1, limit: 1 });
     expect(screen.getByText('Your band’s plan has no room for this. Alex Kim, the admin, looks after the plan.')).toBeTruthy();
-    expect(buttons()).toEqual(['Message Alex Kim', 'OK']);
+    expect(buttons()).toEqual(['Message', 'OK']);
     fireEvent.click(screen.getByRole('button', { name: 'Message Alex Kim' }));
     expect(onMessageAdmin).toHaveBeenCalledWith('u-alex');
   });

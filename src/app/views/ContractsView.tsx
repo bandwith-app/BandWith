@@ -2,6 +2,7 @@ import { keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { useSystemBack } from '@/lib/backStack';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { Capacitor } from '@capacitor/core';
@@ -1780,9 +1781,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         {next === 'sign' && sign(true)}
         {next === 'edit' && edit(true)}
         {next === 'attach' && (
-          <PillButton className={WRAP} icon={icon(Paperclip, true)} loading={attachingId === c.id} disabled={!!busy || !!attachingId} onClick={() => pickSignedCopy(c)}>
-            {t('Attach the signed copy')}
-          </PillButton>
+          <BottomAction words={t('Attach')} about={t('The signed copy')} spoken={t('Attach the signed copy')} className={WRAP} icon={icon(Paperclip, true)} loading={attachingId === c.id} disabled={!!busy || !!attachingId} onClick={() => pickSignedCopy(c)} />
         )}
       </div>
       );
@@ -2397,8 +2396,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                     <SaveStatus save={persist} />
                     {!refused && (
                       editingId ? (
-                        <PillButton className={WRAP} onClick={() => handleSaveContract()} loading={saving} idle={!formDirty && !persist.unsettled} icon={<FileText className="w-[18px] h-[18px]" />}>
-                          {t('Save changes')}
+                        <PillButton spoken={t('Save changes')} className={WRAP} onClick={() => handleSaveContract()} loading={saving} idle={!formDirty && !persist.unsettled} icon={<FileText className="w-[18px] h-[18px]" />}>
+                          {t('Save')}
                         </PillButton>
                       ) : (
                         // Side by side where there is room: on a low screen the document keeps the height.
@@ -2492,7 +2491,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         tone="neutral"
         title={t('Update the signed contract?')}
         body={confirmFollow ? t('The client signed the {date} version. It goes back to Draft and needs signing again.', { date: formatContractDate(confirmFollow.contract.event_date, intlLocale()) }) : undefined}
-        confirmLabel={t('Update and send again')}
+        confirmLabel={t('Update')}
         confirmIcon={<RefreshCw className="w-[18px] h-[18px]" />}
         onCancel={() => setConfirmFollow(null)}
         onConfirm={() => confirmFollow && void followGig(confirmFollow.contract, confirmFollow.date)}

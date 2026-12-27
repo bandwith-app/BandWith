@@ -92,9 +92,17 @@
   flex: 0 0 auto;
   height: calc(var(--bw-display-h) - var(--edit-head, 0px));
 }
+:root[data-bw-posture="tabletop"] .bw-song-editing {
+  /* Whatever ends the Deck (the parts, a picker's row with Done) stays above its bar. */
+  --edit-clear: max(var(--content-bottom-clearance), var(--bw-mini-player-clear, 0px));
+}
 :root[data-bw-posture="tabletop"] .bw-song-editing > [data-editor-foot] {
   margin-top: auto;
-  padding-bottom: max(var(--content-bottom-clearance), var(--bw-mini-player-clear, 0px));
+}
+/* Opened from a suggestion, inside a page that keeps clear of that bar too: once is enough. */
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-detail.bw-suggestion:has(> .bw-song-editing),
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-detail.bw-suggestion > .bw-song-editing {
+  padding-bottom: 0 !important;
 }
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing[data-editor="details"] > [data-editor-body] {
   flex: 1 1 0;

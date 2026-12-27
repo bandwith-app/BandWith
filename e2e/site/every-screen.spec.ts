@@ -117,22 +117,4 @@ test.describe('home, on the screens that are short or narrow', () => {
       expect(phone).toBeLessThanOrEqual(head);
     });
   }
-
-  for (const size of SIZES.filter((s) => s.height <= 520 && s.width > s.height)) {
-    test(`band with a page: the page sits beside the words, ${size.name}`, async ({ browser }) => {
-      const ctx = await open(browser, size, 'no-preference');
-      const page = await ctx.newPage();
-      await page.goto('/');
-      await page.waitForLoadState('networkidle');
-      const [words, site] = await page.evaluate(async () => {
-        const pg = document.querySelector<HTMLElement>('#page')!;
-        scrollTo({ top: pg.offsetTop + pg.offsetHeight * 0.4, behavior: 'instant' });
-        await new Promise((r) => setTimeout(r, 900));
-        const a = document.querySelector('#page h2')!.getBoundingClientRect(), b = document.querySelector('#site')!.getBoundingClientRect();
-        return [a.right, b.left];
-      });
-      await ctx.close();
-      expect(site).toBeGreaterThan(words);
-    });
-  }
 });

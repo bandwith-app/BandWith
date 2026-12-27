@@ -104,7 +104,7 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, error =
         <>
           {failed && <FormError>{failed}</FormError>}
           <PillButton onClick={() => void createBand()} loading={busy} aria-busy={busy} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
-            {failed ? t('Try again') : t('Create the band')}
+            {failed ? t('Try again') : t('Create band')}
           </PillButton>
         </>
       }

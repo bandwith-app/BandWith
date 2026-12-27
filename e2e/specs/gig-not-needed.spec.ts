@@ -38,7 +38,7 @@ async function expectCount(app: App, done: number, total: number, skipped = 0): 
   await expect(ready(app).locator('[data-readiness][data-state="to-do"]')).toHaveCount(total - done);
 }
 /** The page's button for what is open, the same words everywhere. */
-const next = (app: App) => eventDetail(app).getByRole('button', { name: /^See what’s open/ });
+const next = (app: App) => eventDetail(app).getByRole('button', { name: /See what’s open$/ });
 const ready = (app: App) => eventDetail(app).locator(READY);
 const row = (app: App, key: string) => ready(app).locator(`[data-readiness="${key}"]`);
 

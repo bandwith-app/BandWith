@@ -20,6 +20,7 @@ import { pastedLyrics, readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type Im
 import { followedForm } from '@/lib/score/stage';
 import { readScoreFile, type ScoreFile } from '@/lib/services/songScores';
 import { hasPhrases, hasSigns } from '@/lib/songPage/charts';
+import { useSuggesting } from './suggesting';
 
 /** What the band takes from a file: what the song reads, and what it stores as a file. */
 export interface Taken {
@@ -61,6 +62,7 @@ export const ImportSheet: React.FC<{
 }> = ({ open, onClose, what, title, artist, words, chart, hasScore, hasRecording, timesFor, withParts, onTake }) => {
   const t = useT();
   const mine = useOnlyMine();
+  const suggesting = !!useSuggesting();
   const [found, setFound] = React.useState<Found | null>(null);
   const [on, setOn] = React.useState(NONE);
   const [error, setError] = React.useState<string | null>(null);
@@ -88,7 +90,10 @@ export const ImportSheet: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the title as it is when the sheet opens
   }, [open]);
 
-  const show = (f: Found) => {
+  const unread = () => (suggesting ? t('Couldn’t read that file. MusicXML, ChordPro or text.') : t('Couldn’t read that file. MusicXML, ChordPro, text, PDF or a photo.'));
+  const show = (all: Found) => {
+    // When the lines are sung isn't part of a suggestion: nothing is asked, nor said, about it.
+    const f: Found = suggesting ? { ...all, song: { ...all.song, times: undefined, timesLost: undefined } } : all;
     const { lyrics, chart: bars, times } = f.song;
     const there = [lyrics, bars, f.score, f.recording].filter(Boolean).length;
     if (!there && !f.parts) return setError(t('Nothing the app can use in there.'));
@@ -128,16 +133,18 @@ export const ImportSheet: React.FC<{
           throw e;
         });
         if (session.current === mine) show({ name: file.name, song, ...(asScore ? { parts: asScore } : {}) });
+      } else if (suggesting) {
+        setError(classifySongFile(file) ? t('A suggestion has words and chords, not pages or recordings. Send this file to the admin in the chat.') : unread());
       } else {
         const p = await prepareSongFile(file);
         if (session.current !== mine) return;
-        if (p.error !== null) setError(classifySongFile(file) ? p.error : t('Couldn’t read that file. MusicXML, ChordPro, text, PDF or a photo.'));
+        if (p.error !== null) setError(classifySongFile(file) ? p.error : unread());
         else show({ name: p.file.name, song: {}, ...(classifySongFile(p.file) === 'audio' ? { recording: p.file } : { score: p.file }) });
       }
     } catch (e) {
       if (session.current !== mine) return;
       const why = (e as Error).message;
-      setError(why === 'too-large' ? t('This file is too large.') : why === 'empty' || why === 'no-chords' ? t('Nothing the app can use in there.') : t('Couldn’t read that file. MusicXML, ChordPro, text, PDF or a photo.'));
+      setError(why === 'too-large' ? t('This file is too large.') : why === 'empty' || why === 'no-chords' ? t('Nothing the app can use in there.') : unread());
     } finally {
       if (session.current === mine) setBusy(false);
     }
@@ -204,12 +211,17 @@ export const ImportSheet: React.FC<{
       open={open}
       onClose={onClose}
       zIndex={120}
-      overline={found?.name ? <span className="normal-case [overflow-wrap:anywhere]">{found.name}</span> : mine ? t('Only you') : t('For the band')}
+      overline={found?.name ? <span className="normal-case [overflow-wrap:anywhere]">{found.name}</span> : mine ? t('Only you') : suggesting ? t('A suggestion for the band') : t('For the band')}
       title={found ? t('What’s inside') : what === 'chords' ? t('Import chords') : t('Import', { context: 'title' })}
       footer={
         found ? (
-          <PillButton aria-disabled={!some || needsBpm || undefined} className="aria-disabled:opacity-40" onClick={take}>
-            {t('Add to the song')}
+          <PillButton
+            spoken={suggesting ? t('Add to the suggestion') : t('Add to the song')}
+            aria-disabled={!some || needsBpm || undefined}
+            className="aria-disabled:opacity-40"
+            onClick={take}
+          >
+            {t('Add')}
           </PillButton>
         ) : undefined
       }
@@ -219,7 +231,7 @@ export const ImportSheet: React.FC<{
           ref={input}
           type="file"
           // iOS greys out types it doesn't know: no filter there, the file is checked once read.
-          accept={Capacitor.getPlatform() === 'ios' ? undefined : [songFileAccept(), SONG_FILE_ACCEPT].filter(Boolean).join(',')}
+          accept={Capacitor.getPlatform() === 'ios' ? undefined : [suggesting ? '' : songFileAccept(), SONG_FILE_ACCEPT].filter(Boolean).join(',')}
           className="hidden"
           aria-hidden
           tabIndex={-1}
@@ -264,7 +276,7 @@ export const ImportSheet: React.FC<{
           </>
         ) : (
           <>
-            <p className="bw-body-md text-muted-foreground">{t('MusicXML, ChordPro, text, a PDF or a photo of the page. You see what’s inside before anything changes.')}</p>
+            <p className="bw-body-md text-muted-foreground">{suggesting ? t('MusicXML, ChordPro or text. You see what’s inside before anything changes.') : t('MusicXML, ChordPro, text, a PDF or a photo of the page. You see what’s inside before anything changes.')}</p>
             {received && (
               <button
                 type="button"

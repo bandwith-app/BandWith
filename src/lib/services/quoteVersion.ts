@@ -167,6 +167,13 @@ export function differenceText(d: QuoteDifference, t: T, accepted = false): stri
   return accepted ? t('Accepted: {client}. Your quote says {quote}.', vars) : t('The client has: {client}. Your quote says {quote}.', vars);
 }
 
+/** What the client accepted, in a few words over the button that keeps it: "Accepted: $6,000, Old Mill". */
+export function acceptedWords(differences: readonly QuoteDifference[], t: T): string {
+  const long: QuoteFact[] = ['included', 'terms', 'notes'];
+  const words = differences.map((d) => (long.includes(d.fact) ? factName(d.fact, t) : said(d.fact, d.client, t)));
+  return t('Accepted: {what}', { what: words.length > 2 ? `${words.slice(0, 2).join(', ')} +${words.length - 2}` : words.join(', ') });
+}
+
 /** Before a contract or a PDF leaves: a sum the client accepted and the one it has now. */
 export function apartText(d: QuoteDifference, t: T, doc: 'contract' | 'pdf'): string {
   if (d.fact === 'included') return t('What’s included is not the same as when it was accepted.');

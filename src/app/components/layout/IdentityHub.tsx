@@ -849,14 +849,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             <div className="max-w-xl mx-auto w-full flex flex-col gap-2">
               <SaveStatus save={bandSave} />
               {!bandSave.refused && (
-                <PillButton
+                <PillButton spoken={t('Save changes')}
                   type="submit"
                   loading={savingBandDetails}
                   idle={!bandFormDirty && !bandSave.unsettled}
                   disabled={!editBandName.trim() || uploadingBandLogo}
                   icon={<Check aria-hidden className="w-[18px] h-[18px]" />}
                 >
-                  {t('Save changes')}
+                  {t('Save')}
                 </PillButton>
               )}
             </div>

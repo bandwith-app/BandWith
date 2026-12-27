@@ -75,14 +75,15 @@ describe('Analyze audio (local dev flag)', () => {
     // The song's tempo, 4 full bars from the first downbeat.
     await waitFor(() => expect((within(flow).getByRole('textbox', { name: 'BPM' }) as HTMLInputElement).value).toBe('120'));
     expect(within(flow).getByRole('status').textContent).toContain('4 bars of 4/4');
-    fireEvent.click(screen.getByRole('button', { name: 'Find the chords' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Find chords' }));
     await waitFor(() => expect(az.run).toHaveBeenCalled());
     const edges = az.run.mock.calls[0][0].edgesMs as number[];
     expect(edges).toHaveLength(17);
     expect(edges[16]).toBe(8000);
 
     // Two beats to decide; Apply waits for them.
-    const apply = await screen.findByRole('button', { name: '2 beats to check' });
+    await screen.findByText('2 beats to check');
+    const apply = screen.getByRole('button', { name: 'Apply to draft' });
     expect((apply as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Same as before' })); // beat 6 → C
     fireEvent.click(screen.getByRole('button', { name: 'No chord' })); // beat 10 → N.C.
@@ -117,8 +118,8 @@ describe('Analyze audio (local dev flag)', () => {
       target: { files: [new File(['x'], 'houston-take.m4a', { type: 'audio/mp4' })] },
     });
     await waitFor(() => expect(within(flow).getByRole('status').textContent).toContain('4 bars of 4/4'));
-    fireEvent.click(screen.getByRole('button', { name: 'Find the chords' }));
-    await screen.findByRole('button', { name: '2 beats to check' });
+    fireEvent.click(screen.getByRole('button', { name: 'Find chords' }));
+    await screen.findByText('2 beats to check');
     fireEvent.click(screen.getByRole('gridcell', { name: 'Bar 1, beat 1: C' }));
     const picker = screen.getByRole('group', { name: 'Chord for bar 1, beat 1' });
     const chip = (name: string) => within(picker).getByRole('button', { name }).className;
@@ -141,7 +142,7 @@ describe('Analyze audio (local dev flag)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Analyze audio' }));
     const flow = await screen.findByTestId('analyze-audio');
     fireEvent.change(flow.querySelector('[data-analyze-input]') as HTMLInputElement, { target: { files: [new File(['x'], 'a.m4a', { type: 'audio/mp4' })] } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Find the chords' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Find chords' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Apply to draft' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Replace the chord chart' }));
     const sheet = screen.getByTestId('song-editor');
@@ -160,7 +161,7 @@ describe('Analyze audio (local dev flag)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Analyze audio' }));
     const flow = await screen.findByTestId('analyze-audio');
     fireEvent.change(flow.querySelector('[data-analyze-input]') as HTMLInputElement, { target: { files: [new File(['x'], 'a.m4a', { type: 'audio/mp4' })] } });
-    fireEvent.click(await screen.findByRole('button', { name: 'Find the chords' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Find chords' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Apply to draft' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Replace the chord chart' }));
     const sheet = screen.getByTestId('song-editor');

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { useFlag } from '@/lib/appFlags';
 import { Download } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -76,9 +77,7 @@ const LivePackConsentSheetInner: React.FC<{
       headerAction={<AcademyHelpButton article="live-mode-offline" size="sm" variant="sheet" />}
       footer={
         <div className="flex flex-col gap-2">
-          <PillButton icon={<Download className="w-4 h-4" />} onClick={() => answer('auto')} disabled={!userId}>
-            {t('Download and keep it automatic')}
-          </PillButton>
+          <BottomAction words={t('Download')} about={t('From now on it downloads by itself')} spoken={t('Download and keep it automatic')} icon={<Download className="w-4 h-4" />} onClick={() => answer('auto')} disabled={!userId} />
           <PillButton variant="outline" onClick={() => answer('event')} disabled={!userId}>
             {rehearsal ? t('Only this rehearsal') : t('Only this gig')}
           </PillButton>

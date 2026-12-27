@@ -135,10 +135,10 @@ describe('178: clients who owe lead to the gig', () => {
     expect(mocks.sheet).not.toHaveBeenCalled();
   });
 
-  it('a client with a quote keeps "Ask for the balance"; the sheet offers "Set up payments" as from the gig', async () => {
+  it('a client with a quote keeps "Request balance"; the sheet offers "Set up payments" as from the gig', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance: Emma Parker' }));
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Request balance: Emma Parker' }));
     await screen.findByTestId('balance-sheet');
     expect(onOpenEvent).not.toHaveBeenCalled();
     const props = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
@@ -152,7 +152,7 @@ describe('178: clients who owe lead to the gig', () => {
   it('after "Set up payments", the balance sheet opens again when Pricing closes', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance: Emma Parker' }));
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Request balance: Emma Parker' }));
     await screen.findByTestId('balance-sheet');
     const props = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
     act(() => props.onOpenPricing());
@@ -170,7 +170,7 @@ describe('178: clients who owe lead to the gig', () => {
   it('back from Pricing, the balance sheet still has what was typed, and is told it is the way back', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance: Emma Parker' }));
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Request balance: Emma Parker' }));
     const note = (await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement;
     fireEvent.change(note, { target: { value: 'Thanks! Pay by Friday, please.' } });
     const before = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];

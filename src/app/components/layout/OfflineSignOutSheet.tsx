@@ -44,7 +44,7 @@ export const OfflineSignOutSheet: React.FC = () => {
       portal
       footer={
         <div className="flex flex-col gap-2">
-          <PillButton onClick={() => done(false)}>{t('Stay signed in')}</PillButton>
+          <PillButton spoken={t('Stay signed in')} onClick={() => done(false)}>{t('Stay')}</PillButton>
           <PillButton variant="outline" onClick={() => done(true)}>
             {t('Sign out anyway')}
           </PillButton>

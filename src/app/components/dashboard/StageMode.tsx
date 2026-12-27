@@ -7,6 +7,7 @@ import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { setlistLine } from '@/lib/setlistAware';
 import { DotLine, KeyTag, drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { transportState } from '@/lib/liveTransport';
+import { useKeepReading } from './useKeepReading';
 import { usePedals, usePedalsRest, useSwipeNav } from './useSwipeNav';
 import { startUndo, undoLive, type Step, type SwipeUndo } from '@/lib/swipeNav';
 import { stepOver } from '@/lib/stageLive';
@@ -730,12 +731,19 @@ export const StageMode: React.FC<StageModeProps> = ({
     else onClose();
   };
   const sectionRef = useRef<HTMLElement | null>(null);
-  const uprightRef = useRef<HTMLDivElement | null>(null);
+  /** The upright half in Laptop pose: the song's own box there, that scrolls by itself. */
+  const uprightHalf = useRef<HTMLElement | null>(null);
+  // Drawn a moment after the pose (FoldSplit finds its place first): who listens on it waits for it.
+  const [uprightThere, setUprightThere] = useState(false);
+  const uprightRef = useCallback((el: HTMLDivElement | null) => {
+    uprightHalf.current = el?.closest<HTMLElement>('.bw-fold-display') ?? null;
+    setUprightThere(!!el);
+  }, []);
   useLayoutEffect(() => {
     lyricsRef.current?.scrollTo?.({ top: 0 });
     sectionRef.current?.scrollTo?.({ top: 0 });
     // Laptop pose: the song is on the upright half, which scrolls by itself.
-    uprightRef.current?.closest('.bw-fold-display')?.scrollTo?.({ top: 0 });
+    uprightHalf.current?.scrollTo?.({ top: 0 });
     const at = readAt.current;
     if (showLyrics) readAt.current = null;
     if (showLyrics && at?.song === `${lyricsRow}|${lyricsSong?.title}|${shownView}`) {
@@ -1029,7 +1037,15 @@ export const StageMode: React.FC<StageModeProps> = ({
   const v2Mode = live?.followMode === 'following' && !live.isLeader && live.leaderHere === false ? 'own' : live?.followMode;
   /** A finger never moves the whole band in the middle of a song (owner, 12-26): Prev, Next, a pedal and the setlist do. */
   const songPlays = countUi.counting || trackOn || ((playheadHere || clickRunning) && !songEnded && !follow.paused);
-  useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, (d) => (live?.isLeader && songPlays ? undefined : stepSong(d, true)));
+  const swiped = (d: 1 | -1) => (live?.isLeader && songPlays ? undefined : stepSong(d, true));
+  useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, swiped);
+  // The Duo folded like a laptop: the same finger on the half the song is on.
+  useSwipeNav(uprightHalf, !!laptopSong && !!live && uprightThere, swiped);
+  useKeepReading(!!laptopSong, `${lyricsRow}|${lyricsSong?.title}|${shownView}`, showLyrics && !songPlays, () => {
+    if (laptopSong) return uprightHalf.current;
+    const body = lyricsRef.current;
+    return body && body.scrollHeight > body.clientHeight + 1 ? body : sectionRef.current;
+  });
   // From Get ready to the first bar nothing moves, on this screen and on the ones over it.
   usePedalsRest(countUi.counting);
   // Song only has its own pedals.
@@ -2483,7 +2499,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         zIndex={188}
         footer={
           <div className="flex flex-col gap-2">
-            <PillButton onClick={stayInLive}>{t('Stay in Live')}</PillButton>
+            <PillButton spoken={t('Stay in Live')} onClick={stayInLive}>{t('Stay')}</PillButton>
             <PillButton variant="outline" onClick={stopAndExit}>
               {t('Stop and exit')}
             </PillButton>

@@ -12,7 +12,8 @@
  *                                                         { demo_type }
  *   platform_click  a click on a way into the app: the web sign-up, TestFlight,
  *                   the App Store or Google Play         { platform, link_spot }
- *                   (link_spot store_banner: the smart banner's badge)
+ *                   (link_spot store_banner: the smart banner's badge; a "Start free" that
+ *                   leads to a store keeps its site spot, core/startDoor.ts)
  *   tool_cta_show   a free tool's way to the app was on the screen
  *                   (ui/maker/invite.ts), once per page view and spot
  *                                                         { tool, spot }
@@ -82,7 +83,7 @@ export function initTracking() {
     if (!a) return;
     const p = platformOf(a.href);
     if (!p) return;
-    track('platform_click', { platform: p.platform, link_spot: p.spot || a.dataset.door || a.closest('[id]')?.id || '' });
+    track('platform_click', { platform: p.platform, link_spot: p.spot || a.dataset.spot || a.dataset.door || a.closest('[id]')?.id || '' });
   }, true);
 
   // The first tap on a demo's control.

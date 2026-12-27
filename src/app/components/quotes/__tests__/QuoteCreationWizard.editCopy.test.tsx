@@ -295,7 +295,7 @@ describe('a save on a quote changed since it was opened', () => {
       const ask = await screen.findByRole('dialog', { name: /was accepted while you were editing/ });
       expect(ask.textContent).toMatch(/2,612\.50/);
       expect(kept).toEqual([]);
-      fireEvent.click(within(ask).getByRole('button', { name: 'Keep what the client accepted' }));
+      fireEvent.click(within(ask).getByRole('button', { name: 'Keep it: Keep what the client accepted' }));
       await waitFor(() => expect(onReloaded).toHaveBeenCalledWith(server.quote));
       await settle();
       expect(kept).toEqual([]);

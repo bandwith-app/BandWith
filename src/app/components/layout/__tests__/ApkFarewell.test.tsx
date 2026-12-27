@@ -77,7 +77,7 @@ describe('ApkFarewell', () => {
     render(<ApkFarewell />);
     expect(await screen.findByText('BandWith is now on Google Play')).toBeTruthy();
     expect(document.getElementById('root')?.hasAttribute('inert')).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Get it on Google Play' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Download: Get it on Google Play' }));
     expect(fw.openPlayListing).toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Remove the old version' })).toBeNull();
   });

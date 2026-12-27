@@ -8,6 +8,7 @@ import { initLangSuggest } from '../ui/langSuggest';
 import { initConsent } from '../ui/consent';
 import { initInAppBar } from '../ui/inAppBar';
 import { initTracking } from './track';
+import { initStartDoor } from './startDoor';
 import { ownScroll } from './ownScroll';
 import { applyIosState, initStoreBanner } from '../ui/storeBanner';
 
@@ -72,6 +73,7 @@ export function frame(): Frame {
   // One question at a time: the language first, then analytics cookies.
   initConsent(initLangSuggest());
   initTracking();
+  void initStartDoor();
   void initStoreBanner({ onResize: () => window.dispatchEvent(new Event('resize')) });
   // The Apple copy and the Get page's Apple door follow the same switch (content/store.ts).
   void applyIosState();

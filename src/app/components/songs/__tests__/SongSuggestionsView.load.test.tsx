@@ -181,7 +181,7 @@ describe('opened from a notification', () => {
     render(<SongSuggestionsView />);
     act(() => openSongSuggestions({ suggestionId: 'g1', leave: () => runGuarded(leave) }));
     fireEvent.click(await screen.findByRole('button', { name: 'Accept with changes' }));
-    fireEvent.change(screen.getByRole('textbox', { name: /Text after your changes/ }), { target: { value: 'Under the Verrazzano lights' } });
+    fireEvent.change(document.querySelector('[data-editor-step="words"] textarea')!, { target: { value: 'Under the Verrazzano lights' } });
     fireEvent.click(screen.getByRole('button', { name: 'Accept with these changes' }));
     await waitFor(() => expect(leave).toHaveBeenCalledTimes(1));
     expect(screen.queryByText('Keep your edits?')).toBeNull();

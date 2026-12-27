@@ -80,7 +80,7 @@ describe('signing out with no internet', () => {
     fireEvent.click(screen.getByText('sign me out'));
     expect(await screen.findByText('No internet')).toBeTruthy();
     expect(screen.getByText(/can’t sign back in until you’re online again/)).toBeTruthy();
-    fireEvent.click(screen.getByText('Stay signed in'));
+    fireEvent.click(screen.getByRole('button', { name: 'Stay signed in' }));
     await waitFor(() => expect(result).toMatchObject({ cancelled: true }));
     expect(auth.signOut).not.toHaveBeenCalled();
   });

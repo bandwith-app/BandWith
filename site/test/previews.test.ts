@@ -5,7 +5,7 @@
  * language. Nothing on them may read as live: no sign-up door of their own, no form that sends anything.
  *
  * Also here: both pages exist in English, Italian and Spanish, are in the sitemap and llms.txt, have a share
- * card, the menu and the footer lead to them, and what their scripts write has words in both dictionaries.
+ * card, the footer leads to them (12-26: no longer the menu or the home), and what their scripts write has words in both dictionaries.
  */
 import { describe, expect, it as test } from 'vitest';
 import { JSDOM } from 'jsdom';
@@ -115,14 +115,6 @@ for (const p of PREVIEWS) {
           expect(text(main)).not.toMatch(/\bStart free\b|\bSign up\b|\bJoin now\b/);
         });
 
-        test('the menu and the footer lead to both pages, in this language', () => {
-          for (const q of PREVIEWS) {
-            const href = pathIn(pagePath(q.rel), lang);
-            expect(doc.querySelector(`.nav a[href="${href}"]`), `menu → ${href}`).toBeTruthy();
-            expect(doc.querySelector(`footer a[href="${href}"]`), `footer → ${href}`).toBeTruthy();
-          }
-        });
-
         test('search engines: canonical, hreflang for the three languages, JSON-LD, a share card', () => {
           const url = SITE_ORIGIN + pathIn(pagePath(p.rel), lang);
           expect(doc.querySelector('link[rel="canonical"]')!.getAttribute('href')).toBe(url);
@@ -214,21 +206,37 @@ describe('nothing asks for an email to wait in line', () => {
   });
 });
 
-describe('the home leads to the two pages', () => {
+/**
+ * 12-26 (owner: "take them off the menu and the home"): until they exist, the community, the band's page and the
+ * agencies are one line in the footer. Their pages stay online, at their addresses and in the sitemap.
+ */
+describe('what is not built yet stays out of the way', () => {
+  const LINKS = ['/community/', '/community/#yours', '/agencies/'];
   for (const lang of LANGS) {
-    test(`${lang}: "See what’s coming", "See the community" and "See the design" open them`, () => {
-      const doc = built(PAGES.home, lang);
-      const pre = lang === 'en' ? '' : `/${lang}`;
-      const href = (en: string) => [...doc.querySelectorAll('#main a')].find((a) => text(a) === said(en, lang))?.getAttribute('href');
-      expect(href('See what’s coming')).toBe(`${pre}/community/#yours`);
-      expect(href('See the community')).toBe(`${pre}/community/`);
-      expect(href('See the design')).toBe(`${pre}/agencies/`);
-      // nothing in the home's sections jumps to a home anchor in their place
-      expect([...doc.querySelectorAll('#main section a[href="#sub"], #main section a[href="#agency"]')]).toHaveLength(0);
+    const pre = lang === 'en' ? '' : `/${lang}`;
+    test(`${lang}: no trace in the menu of any page, in the title or on the home`, () => {
+      for (const rel of Object.values(PAGES)) {
+        const nav = built(rel, lang).querySelector('header.nav')!;
+        expect([...nav.querySelectorAll('a')].map((a) => a.getAttribute('href')!).filter((h) => /\/(community|agencies)\//.test(h)), rel).toEqual(
+          // the language switch of the two pages leads to the same page in another language
+          /^(community|agencies)\//.test(rel) ? [...nav.querySelectorAll('[data-lang-switch] a')].map((a) => a.getAttribute('href')) : []);
+      }
+      const main = built(PAGES.home, lang).querySelector('main')!;
+      expect(main.querySelectorAll('a[href*="community"], a[href*="agencies"], #page, #sub, #agency, #pick')).toHaveLength(0);
+      expect(text(main)).not.toMatch(lang === 'en' ? /communit|agenc|coming soon/i : lang === 'it' ? /communit|agenzi|prossimamente/i : /comunidad|agencia|próximamente/i);
+    });
+    test(`${lang}: the footer of every page says what's next, with links that lead somewhere`, () => {
+      for (const rel of Object.values(PAGES)) {
+        const line = built(rel, lang).querySelector('footer .ftn')!;
+        expect(text(line.querySelector('span')), rel).toBe(said('What’s next', lang));
+        expect([...line.querySelectorAll('a')].map((a) => a.getAttribute('href')), rel).toEqual(LINKS.map((h) => pre + h));
+      }
+      expect(built(PAGES.community, lang).getElementById('yours')).not.toBeNull();
     });
   }
-  test('the page those links name has that section', () => {
-    expect(built(PAGES.community, 'en').getElementById('yours')).not.toBeNull();
+  test('both pages are still in the sitemap, in the three languages', () => {
+    const xml = sitemapXml(() => '2027-01-01');
+    for (const p of ['community', 'agencies']) for (const pre of ['', 'it/', 'es/']) expect(xml).toContain(`<loc>https://bandwith.fun/${pre}${p}/</loc>`);
   });
 });
 

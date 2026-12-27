@@ -1274,8 +1274,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                   >
                     {viewingIndex !== null && !split ? t('Back') : t('Close')}
                   </PillButton>
-                  <PillButton className="flex-1" icon={<Calendar className="w-[18px] h-[18px]" />} onClick={() => detailNotif && onOpenPoll?.(detailNotif)}>
-                    {detailNotif?.type === 'rehearsal_poll' ? t('Vote on dates') : t('View proposal')}
+                  <PillButton spoken={detailNotif?.type === 'rehearsal_poll' ? t('Vote on dates') : undefined} className="flex-1" icon={<Calendar className="w-[18px] h-[18px]" />} onClick={() => detailNotif && onOpenPoll?.(detailNotif)}>
+                    {detailNotif?.type === 'rehearsal_poll' ? t('Vote') : t('View proposal')}
                   </PillButton>
                 </div>
               ) : detailNotif && isSubNotEmailed(detailNotif) ? (

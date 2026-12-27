@@ -471,7 +471,7 @@ const business: AreaText = {
           title: "Depuis le calendrier",
           items: [
             "Ouvre l’événement du devis à sa date.",
-            "Touche **CONFIRMER**. Tu peux toucher **ANNULER** sur le message « Devis confirmé comme concert ! » pendant 8 secondes.",
+            "Touche **Confirmer le concert**. Tu peux toucher **ANNULER** sur le message « Devis confirmé comme concert ! » pendant 8 secondes.",
           ],
         },
         { type: "p", text: "L’événement provisoire devient un concert confirmé. Si le devis n’avait pas d’événement (un ancien devis), un nouveau concert confirmé est créé avec la date, la salle, le client et le total, et les musiciens du devis deviennent sa formation avec leurs cachets. La personne qui le crée est confirmée ; les autres sont invités à répondre." },
@@ -1419,7 +1419,7 @@ const business: AreaText = {
     { q: "Les membres peuvent-ils voir un devis ou son total ?", a: "Non. Les devis sont réservés aux admins dans l’app et dans la base de données. Tant qu’un concert est encore un devis, les membres reçoivent seulement une carte qui leur demande de garder la date libre, avec le jour, l’heure et le lieu.", roles: ["admin", "member"] },
     { q: "Le client a-t-il besoin d’un compte pour accepter ?", a: "Non. Le lien personnel ouvre une page web où il saisit son nom, coche la case et touche Accepter le devis.", roles: ["admin"] },
     { q: "Un devis accepté vaut-il contrat signé ?", a: "Non. Il enregistre le nom, la date et la version que le client a acceptés. Pour une signature, prépare un contrat à partir du devis accepté.", roles: ["admin"] },
-    { q: "Le client a accepté. Pourquoi le concert n’est-il pas encore dans le calendrier ?", a: "Un oui sur la page du client ne confirme pas le concert tout seul. Ouvre le devis et touche Créer le concert depuis le devis, ou touche CONFIRMER sur l’événement du devis.", roles: ["admin"] },
+    { q: "Le client a accepté. Pourquoi le concert n’est-il pas encore dans le calendrier ?", a: "Un oui sur la page du client ne confirme pas le concert tout seul. Ouvre le devis et touche Créer le concert depuis le devis, ou touche Confirmer le concert sur l’événement du devis.", roles: ["admin"] },
     { q: "J’ai modifié un devis après l’avoir envoyé. Le client voit-il le changement ?", a: "Oui, sa page affiche la nouvelle version avec « Mis à jour le ». Après l’enregistrement, Envoyer la mise à jour s’ouvre : touche le bouton de l’e-mail pour le prévenir.", roles: ["admin"] },
     { q: "Puis-je envoyer le devis en anglais alors que mon app est en français ?", a: "Oui. Choisis EN sous Langue du client sur l’écran de partage. Le choix est mémorisé pour ce client sur cet appareil.", roles: ["admin"] },
     { q: "Pourquoi le total de l’année sur l’accueil diffère-t-il de l’argent encaissé ?", a: "Ce total additionne les cachets des concerts confirmés de l’année, payés ou non. L’argent encaissé, dans les flux d’argent et les statistiques, est celui déjà arrivé cette année.", roles: ["admin"] },

@@ -132,7 +132,7 @@ describe('a list is used and changed from one page', () => {
   it('nothing changed: its button puts it on a gig, the next gigs right there', async () => {
     await openWedding();
     expect(screen.queryByRole('button', { name: 'Save changes' })).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: 'Use on a gig' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose gig: Use on a gig' }));
     expect(await screen.findByRole('button', { name: /Hudson Valley Wedding/ })).toBeTruthy();
   });
 

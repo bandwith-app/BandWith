@@ -167,6 +167,20 @@ export function placeBeats(o: Float32Array, tempoAt: (frame: number) => number):
 const PLACES = [0, 4, 6, 8];
 const TWELFTHS = 12;
 
+/** How much each twelfth of what is between two beats sounds like a beat: by itself, and by the little notes around it. */
+function likeABeat(o: Float32Array, from: number, len: number) {
+  const e = Array.from({ length: TWELFTHS }, (_, k) => {
+    const f = Math.round(from + (len * k) / TWELFTHS);
+    let v = 0;
+    for (let d = -2; d <= 2; d++) v = Math.max(v, o[f + d] ?? 0);
+    return v;
+  });
+  const of = (k: number) => e[((k % TWELFTHS) + TWELFTHS) % TWELFTHS];
+  return (s: number) => of(s) + BEFORE * (of(s + 9) + of(s + 8) - of(s + 3) - of(s + 4));
+}
+/** …and all of these beats, each on average. */
+export const likeBeats = (o: Float32Array, beats: number[]): number => beats.slice(1).reduce((n, b, i) => n + likeABeat(o, beats[i], b - beats[i])(0), 0) / Math.max(1, beats.length - 1);
+
 /**
  * On the beat, or on what falls between? A bass on the beat and a louder chord after it (a polka), a
  * reggaeton, a shuffle: the sound alone doesn't say. The little notes do: they come just before a beat
@@ -174,16 +188,9 @@ const TWELFTHS = 12;
  */
 export function onTheBeat(o: Float32Array, beats: number[]): number[] {
   if (beats.length < 9) return beats;
-  const heard = (from: number, len: number, k: number) => {
-    const f = Math.round(from + (len * k) / TWELFTHS);
-    let v = 0;
-    for (let d = -2; d <= 2; d++) v = Math.max(v, o[f + d] ?? 0);
-    return v;
-  };
   const says = beats.slice(1).map((b, i) => {
-    const e = Array.from({ length: TWELFTHS }, (_, k) => heard(beats[i], b - beats[i], k));
-    const of = (k: number) => e[((k % TWELFTHS) + TWELFTHS) % TWELFTHS];
-    return PLACES.map((s) => of(s) + BEFORE * (of(s + 9) + of(s + 8) - of(s + 3) - of(s + 4)) - (s ? DOUBT : 0));
+    const like = likeABeat(o, beats[i], b - beats[i]);
+    return PLACES.map((s) => like(s) - (s ? DOUBT : 0));
   });
   let v = PLACES.map((s) => (s ? -STAY : 0));
   const from: number[][] = [];
