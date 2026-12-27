@@ -114,6 +114,19 @@ describe('2.0: a new quote on one page', () => {
     }
   });
 
+  it('at the normal size the date is centered too, as before', async () => {
+    const real = Element.prototype.scrollIntoView;
+    try {
+      await open();
+      const spy = vi.fn();
+      Element.prototype.scrollIntoView = spy;
+      send();
+      expect(spy.mock.calls).toEqual([[{ block: 'center', behavior: 'smooth' }]]);
+    } finally {
+      Element.prototype.scrollIntoView = real;
+    }
+  });
+
   it('no day yet: it says so, Preview & send says it again and sends nothing', async () => {
     const onCreate = await open();
     const line = screen.getByTestId('quote-date-needed');

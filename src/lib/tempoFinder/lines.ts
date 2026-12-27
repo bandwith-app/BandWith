@@ -11,6 +11,8 @@ const COST = 30 * 900;
 const FAR_MS = 60;
 /** Lines are tried from no further back than this many beats: the longest steady stretch is made of a few of them, joined after. */
 const BACK = 400;
+/** The song's last tempo is one when it holds for this many beats: a last hit that rings, a little early or late, isn't. */
+const HOLDS = 12;
 
 /** The middle of the beats around each one, seen along their own tempo: a beat heard late doesn't bend the line. */
 function smooth(t: number[]): number[] {
@@ -59,6 +61,8 @@ export function changesAt(beats: number[]): number[] {
 /** Those lines as a tempo map's segments. Each lasts a whole number of beats, so the bars stay whole. */
 export function segmentsOf(beats: number[]): TempoSegment[] {
   const at = changesAt(beats);
+  // At the start they stay: bar 1 may be one of those beats, and every bar after is counted from it (tempoLines says no change).
+  while (at.length > 2 && at[at.length - 1] - at[at.length - 2] < HOLDS) at.pop();
   const t = smooth(beats);
   const out: TempoSegment[] = [];
   for (let k = 0; k + 1 < at.length; k++) {

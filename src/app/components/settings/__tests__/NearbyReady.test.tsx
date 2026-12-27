@@ -71,6 +71,15 @@ describe('Offline & live: the next dates', () => {
     expect(screen.queryByRole('button')).toBeNull();
     expect(screen.getByText('Connect to the internet to download what’s missing.')).toBeTruthy();
   });
+  it('how much it is, is said beside the button, with "Wi-Fi only" off too', async () => {
+    render(<NearbyReady dates={dates} userId="u" />);
+    const button = await screen.findByRole('button', { name: 'Download what’s missing' });
+    expect(await screen.findByText('About 34.0 MB.')).toBeTruthy();
+    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toBe('About 34.0 MB.');
+    expect(m.download).not.toHaveBeenCalled();
+    fireEvent.click(button);
+    await waitFor(() => expect(m.download).toHaveBeenCalledTimes(1));
+  });
   describe('"Wi-Fi only" is on', () => {
     const on = (type?: string) => {
       localStorage.setItem('bw-live-pack:u', JSON.stringify({ auto: true, events: [], wifiOnly: true }));
@@ -86,7 +95,7 @@ describe('Offline & live: the next dates', () => {
       render(<NearbyReady dates={dates} userId="u" />);
       await tap();
       expect(await screen.findByText('You’re on mobile data. Download now?')).toBeTruthy();
-      expect(await screen.findByText('About 34.0 MB.')).toBeTruthy();
+      expect((await screen.findAllByText('About 34.0 MB.')).length).toBeGreaterThan(0);
       expect(m.download).not.toHaveBeenCalled();
       fireEvent.click(screen.getByRole('button', { name: 'Wait for Wi-Fi' }));
       expect(screen.getByText('Nothing was downloaded. Come back here when you’re on Wi-Fi.')).toBeTruthy();

@@ -124,6 +124,8 @@ import { getSong } from '@/lib/services/songs';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
+import { playsUntil, useBandPlays } from '@/lib/bandPlays';
+import { parseDurationText } from '@/lib/songFields';
 import { savedLiveSongs, withKeptSongs } from '@/lib/offline/keptLiveSetlist';
 import { useLivePack, useOnline } from '@/app/components/event/useLivePack';
 import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
@@ -1561,13 +1563,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(isStageOpen ? event.band_id ?? undefined : undefined);
   // Its Count-in options: Stage mode's setlist row, where they are, is under the wedge.
   const [wedgeCountSheet, setWedgeCountSheet] = useState(false);
+  const trackPlays = (stageRegia.on && stageRegia.status === 'playing') || !!stageRegia.nowPlaying?.state.playing;
+  // What the app does by itself waits while the band plays (askTonight).
+  useBandPlays(isStageOpen ? playsUntil({ track: trackPlays, count: stageLive.countIn, playhead: stageLive.playhead, seconds: parseDurationText(stageLive.songs.find((s) => s.id === stageLive.playhead.state?.songId)?.duration ?? '') }) : 0);
   const wedgeCount = useCountInUi({
     countIn: stageLive.countIn,
     click: stageLive.click,
     playhead: stageLive.playhead,
     song: liveSong,
     isLeader: stageLive.isLeader,
-    regiaPlaying: (stageRegia.on && stageRegia.status === 'playing') || !!stageRegia.nowPlaying?.state.playing,
+    regiaPlaying: trackPlays,
     regiaOn: stageRegia.anywhere,
     style: countStyle,
     v2: liveV2,

@@ -405,6 +405,14 @@ export function eventEndsAt(e: { event_date: string; start_time?: string; end_ti
   return end;
 }
 
+const HOUR_MS = 60 * 60 * 1000;
+/** From 6 hours before it starts until it ends. With no end time: its day, and 4 hours at least. */
+export function isTonight(e: { event_date: string; start_time?: string; end_time?: string }, now: Date = new Date()): boolean {
+  const start = at(e.event_date, e.start_time, '00:00').getTime();
+  const end = eventEndsAt(e).getTime();
+  return now.getTime() >= start - 6 * HOUR_MS && now.getTime() <= (e.end_time ? end : Math.max(end, start + 4 * HOUR_MS));
+}
+
 export const packExpiresAt = (e: { event_date: string; start_time?: string; end_time?: string }): string =>
   new Date(eventEndsAt(e).getTime() + LIVE_PACK_KEEP_AFTER_MS).toISOString();
 

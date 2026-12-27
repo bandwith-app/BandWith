@@ -6,7 +6,7 @@ vi.mock('../LivePackConsentSheet', () => ({ downloadPackNow: vi.fn(async () => t
 vi.mock('../WaitingChangesTag', () => ({ WaitingChangesTag: () => null }));
 
 const m = vi.hoisted(() => ({ toCome: { bytes: 0, unknown: 0 } }));
-vi.mock('@/lib/pages/store', () => ({ scoresToCome: async () => m.toCome, resetScoreTries: () => undefined, LARGE_SCORE_BYTES: 5 * 1024 * 1024 }));
+vi.mock('@/lib/pages/store', () => ({ scoresToCome: async () => m.toCome, LARGE_SCORE_BYTES: 5 * 1024 * 1024 }));
 
 import { noteDeviceFull } from '@/lib/deviceRoom';
 import { OfflineReadyRow } from '../OfflineReadyRow';

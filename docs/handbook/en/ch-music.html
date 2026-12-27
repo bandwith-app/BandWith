@@ -948,7 +948,7 @@
     <li>A setlist with no lyrics and no chord charts has no song to open on: Live shows the run of show and the setlist, with <b class="ui">Full screen</b> and X (<b class="ui">Exit Live</b>) at the top right. <b class="ui">Exit full screen</b> or Back leaves the full screen.</li>
     <li>With no setlist, it says <b class="ui">“No setlist attached to this gig.”</b></li>
     <li>In the phone and tablet apps, the setlists of your next 7 days stay on the device, so Live works without signal (see <a data-ref="live-mode-offline">Use Live without signal</a>).</li>
-    <li>On the web nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal.</li>
+    <li>On the web nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal. A score over 5 MB waits until you tap <b class="ui">Download for offline</b> on the gig’s page.</li>
     <li>Without internet and no copy on the device, it says <b class="ui">“Offline: the setlist couldn’t be loaded.”</b> with <b class="ui">Try again</b>.</li>
   </ul>
   <div class="roles">
@@ -1207,7 +1207,7 @@
     <li>The count-in goes over Bluetooth only between phones on the latest version of BandWith: a phone on an older version keeps following the songs and the beat light, and shows no countdown without internet (see <a data-ref="count-in">Count the band in</a>).</li>
   </ul>
   <aside class="note privacy">Each gig has its own secret key, given only to the band's active members. Only phones with the key find the leader and accept its messages.</aside>
-  <div class="devnote" data-devices="web">No Bluetooth sync, and admins don't see a browser as ready. Nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal.</div>
+  <div class="devnote" data-devices="web">No Bluetooth sync, and admins don't see a browser as ready. Nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal. A score over 5 MB waits until you tap <b class="ui">Download for offline</b> on the gig’s page.</div>
 
   <h3 id="art-stage-mode-on-devices" data-roles="admin,member">Live on phones, tablets and dual-screen devices</h3>
   <p>How Live lays out on each device and posture.</p>
@@ -1216,7 +1216,7 @@
   <div class="devnote" data-devices="tablet">Held upright, a deck above the song holds one dot per song of the setlist, the chord now and the next one in big type, where the band is, the sections by name and the next song's start cue. The lyrics run in two columns when the screen is wide enough.</div>
   <div class="devnote" data-devices="duoClosed"><b class="ui">Open Live</b> is in the rail; on gig day it is the rail's main action. Live itself hides the rail.</div>
   <div class="devnote" data-devices="duoLaptop">Floor wedge: stand the device on the stage floor like a monitor. The song is on the upright half. The flat half holds the chord now and the next one, where the band is, the map of the sections, the next song's start cue and the buttons. Arrow keys and Page Up/Down also step, so Bluetooth page-turner pedals work.</div>
-  <div class="devnote" data-devices="web">Live sync over the internet and the beat light work. No Bluetooth sync, and nothing is downloaded by itself: a gig you opened while online still opens in Live from its copy. <b class="ui">Full screen</b> also hides the browser's own bars where the browser allows it.</div>
+  <div class="devnote" data-devices="web">Live sync over the internet and the beat light work. No Bluetooth sync, and nothing is downloaded by itself: a gig you opened while online still opens in Live from its copy. A score over 5 MB waits until you tap <b class="ui">Download for offline</b> on the gig’s page. <b class="ui">Full screen</b> also hides the browser's own bars where the browser allows it.</div>
   <p>A setlist with no lyrics and no chord charts keeps a simpler layout on every device: the run of show and the setlist, with <b class="ui">Full screen</b> and <b class="ui">Exit full screen</b>. Android Back and Escape leave Live first, not the gig underneath.</p>
 
   <h2>Without signal</h2>
@@ -1264,7 +1264,7 @@
     <div data-role="member">Says yes once; after that the setlists come down by themselves.</div>
     <div data-role="deputy">Nothing is downloaded ahead for subs: a booked sub reads the gig’s setlist with a connection, and can read a sub gig already opened again with no signal.</div>
   </div>
-  <div class="devnote" data-devices="web">On the web the app also opens without signal, on a computer where you have already used it. Nothing is downloaded by itself, but a gig you opened while online is kept, and Live opens from that copy. Your files, Bluetooth sync and the automatic download are only in the phone and tablet apps: use those on stage.</div>
+  <div class="devnote" data-devices="web">On the web the app also opens without signal, on a computer where you have already used it. Nothing is downloaded by itself, but a gig you opened while online is kept, and Live opens from that copy. A score over 5 MB waits until you tap <b class="ui">Download for offline</b> on the gig’s page. Your files, Bluetooth sync and the automatic download are only in the phone and tablet apps: use those on stage.</div>
   <!-- SCREENSHOT PLACEHOLDER: live-pack-consent@phone (integrated pass) -->
   <!-- SCREENSHOT PLACEHOLDER: live-offline-ready@phone (integrated pass) -->
 
@@ -1276,7 +1276,7 @@
     <li>Turn <b class="ui">Wi-Fi only</b> on if what comes down by itself should wait for Wi-Fi: setlists with their files, recordings, songs, and the files and recordings that opening a gig brings down. Mobile data, a personal hotspot and a Wi-Fi the device marks as metered don’t count as Wi-Fi. Opening a gig on mobile data still saves its words, chords and notes (a few KB). What you ask for by hand always comes. In a browser no files are downloaded ahead of time; when it can’t tell you are on Wi-Fi, <b class="ui">Download what’s missing</b> asks first.</li>
     <li><b class="ui">Space used</b> shows how many setlists are kept and how much space they take, for example “2 setlists · 1.4 MB”.</li>
     <li>To free the space, tap <b class="ui">Delete all</b>, then <b class="ui">Delete all</b> again to confirm. The setlists come back when the gig is opened with signal. <b class="ui">Recordings</b> shows the songs’ audio saved on the device (from a song’s <b class="ui">Audio</b> tab or a setlist); <b class="ui">Delete recordings</b> takes it off that device only.</li>
-    <li><b class="ui">Your next 7 days</b> lists the gigs and rehearsals coming up, each with what is on this device: for example <b class="ui">Ready with no signal</b>, <b class="ui">Songs not downloaded yet</b> or <b class="ui">No setlist yet</b>. Tap <b class="ui">Download what’s missing</b> to get the rest. With <b class="ui">Wi-Fi only</b> on and no sure Wi-Fi, it shows the size and asks: <b class="ui">Download now</b> or <b class="ui">Wait for Wi-Fi</b>.</li>
+    <li><b class="ui">Your next 7 days</b> lists the gigs and rehearsals coming up, each with what is on this device: for example <b class="ui">Ready with no signal</b>, <b class="ui">Songs not downloaded yet</b> or <b class="ui">No setlist yet</b>. Tap <b class="ui">Download what’s missing</b> to get the rest: the approximate size is under the button. With <b class="ui">Wi-Fi only</b> on and no sure Wi-Fi, it asks first: <b class="ui">Download now</b> or <b class="ui">Wait for Wi-Fi</b>.</li>
   </ol>
   <ul>
     <li><b class="ui">Automatic download</b> follows the account on every device; <b class="ui">Wi-Fi only</b> and what is kept are for this device only.</li>
@@ -1348,7 +1348,7 @@
     <dt>Does the band get a notification for every song I move?</dt>
     <dd>No. Nothing is sent until you save. Then each person gets one push summing up what changed.</dd>
     <dt>Does Live work without internet?</dt>
-    <dd>Yes. The phone and tablet apps keep your band’s songs and setlists, so Live has them even with no signal; say yes once to the download to also keep your notes and files for the next 7 days. The leader’s phone keeps the band on the same song over Bluetooth, with the beat light and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but what you opened while online still opens in Live.</dd>
+    <dd>Yes. The phone and tablet apps keep your band’s songs and setlists, so Live has them even with no signal; say yes once to the download to also keep your notes and files for the next 7 days. The leader’s phone keeps the band on the same song over Bluetooth, with the beat light and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but what you opened while online still opens in Live. A score over 5 MB waits until you tap <b class="ui">Download for offline</b> on the gig’s page.</dd>
     <dt>Does my phone download the setlists without asking?</dt>
     <dd>No. The first time, a sheet asks. Choose <b class="ui">Download and keep it automatic</b> and the next setlists come down by themselves. It can be changed anytime in Band › App settings › <b class="ui">Offline &amp; live</b>.</dd>
     <dt>Do the setlists on my phone include fees or contracts?</dt>

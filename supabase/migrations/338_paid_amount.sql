@@ -54,6 +54,12 @@
 -- @undo
 -- BEGIN;
 -- SET LOCAL lock_timeout = '5s';
+-- DO $o$
+-- BEGIN
+--   -- 342's client page and balance read kept_amount: without it they would fail.
+--   IF to_regprocedure('public.bw_342_lines()') IS NOT NULL THEN RAISE EXCEPTION 'undo 338: take 342 off first'; END IF;
+-- END
+-- $o$;
 -- DROP TRIGGER IF EXISTS bw_event_paid_amount ON public.events;
 -- DO $u$
 -- DECLARE

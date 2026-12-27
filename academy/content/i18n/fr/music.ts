@@ -1732,7 +1732,7 @@ const music: AreaText = {
             "Une setlist sans paroles ni grilles d’accords n’a pas de morceau sur lequel s’ouvrir : le Live affiche le déroulé et la setlist, avec **Plein écran** et X (**Quitter Live**) en haut à droite. **Quitter le plein écran** ou Retour quitte le plein écran.",
             "Sans setlist, il indique « Aucune setlist liée à ce concert. »",
             "Dans les apps téléphone et tablette, les setlists de tes 7 prochains jours restent sur l’appareil : le Live marche sans réseau. Voir [[live-mode-offline]].",
-            "Sur le web, rien n’est téléchargé tout seul, mais un concert que tu as ouvert en ligne est gardé : le Live s’ouvre à partir de cette copie sans réseau.",
+            "Sur le web, rien n’est téléchargé tout seul, mais un concert que tu as ouvert en ligne est gardé : le Live s’ouvre à partir de cette copie sans réseau. Une partition de plus de 5 Mo attend que tu touches **Télécharger pour le hors ligne** sur la page du concert.",
             "Sans internet et sans copie sur l’appareil, il indique « Hors ligne : la setlist n’a pas pu être chargée. » avec **Réessayer**.",
           ],
         },
@@ -2192,7 +2192,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "Pas de synchro Bluetooth, et les admins ne voient pas un navigateur comme prêt. Rien n’est téléchargé tout seul, mais un concert que tu as ouvert en ligne est gardé : le Live s’ouvre à partir de cette copie sans réseau." }],
+          rows: [{ devices: ["web"], text: "Pas de synchro Bluetooth, et les admins ne voient pas un navigateur comme prêt. Rien n’est téléchargé tout seul, mais un concert que tu as ouvert en ligne est gardé : le Live s’ouvre à partir de cette copie sans réseau. Une partition de plus de 5 Mo attend que tu touches **Télécharger pour le hors ligne** sur la page du concert." }],
         },
       ],
     },
@@ -2275,7 +2275,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "Sur le web, l’app s’ouvre aussi sans réseau, sur un ordinateur où tu l’as déjà utilisée. Rien n’est téléchargé tout seul, mais un concert que tu as ouvert en ligne est gardé, et le Live s’ouvre à partir de cette copie. Tes fichiers, la synchro Bluetooth et le téléchargement automatique ne sont que dans les apps téléphone et tablette : sur scène, utilise-les." }],
+          rows: [{ devices: ["web"], text: "Sur le web, l’app s’ouvre aussi sans réseau, sur un ordinateur où tu l’as déjà utilisée. Rien n’est téléchargé tout seul, mais un concert que tu as ouvert en ligne est gardé, et le Live s’ouvre à partir de cette copie. Une partition de plus de 5 Mo attend que tu touches **Télécharger pour le hors ligne** sur la page du concert. Tes fichiers, la synchro Bluetooth et le téléchargement automatique ne sont que dans les apps téléphone et tablette : sur scène, utilise-les." }],
         },
         { type: "shot", id: "live-pack-consent", caption: "La question la première fois : Télécharger et garder en automatique, Seulement ce concert ou Pas maintenant." },
         { type: "shot", id: "live-offline-ready", caption: "Sous la setlist : Prêt hors ligne et, pour les admins, combien de membres sont prêts." },
@@ -2297,7 +2297,7 @@ const music: AreaText = {
             "Active **Téléchargement automatique** pour recevoir automatiquement chaque setlist de tes 7 prochains jours, avec ses fichiers. Désactive-le pour qu’on te demande à chaque concert.",
             "Active **Wi-Fi uniquement** si ce qui se télécharge tout seul doit attendre le Wi-Fi : les setlists avec leurs fichiers, les enregistrements, les morceaux et les fichiers et enregistrements qui arrivent à l’ouverture d’un concert. Les données mobiles, un partage de connexion et un Wi-Fi que l’appareil signale comme limité ne comptent pas comme Wi-Fi. Ouvrir un concert en données mobiles garde quand même les paroles, les accords et les notes (quelques Ko). Ce que tu demandes à la main arrive toujours. Dans un navigateur, aucun fichier n’est téléchargé à l’avance ; quand il ne sait pas si tu es en Wi-Fi, **Télécharger ce qui manque** demande d’abord.",
             "Pour libérer la place, touche **Tout supprimer**, puis de nouveau **Tout supprimer** pour confirmer. Les setlists reviennent quand tu ouvres le concert avec du réseau. **Enregistrements** montre l’audio des morceaux gardé sur cet appareil ; **Supprimer les enregistrements** le retire d’ici seulement.",
-            "**Tes 7 prochains jours** liste les concerts et répétitions à venir, chacun avec ce qui est sur cet appareil : par exemple **Prêt sans réseau**, **Morceaux pas encore téléchargés** ou **Pas encore de setlist**. Touche **Télécharger ce qui manque** pour avoir le reste. Avec **Wi-Fi uniquement** activé et sans Wi-Fi certain, l’app montre la taille et demande : **Télécharger maintenant** ou **Attendre le Wi-Fi**.",
+            "**Tes 7 prochains jours** liste les concerts et répétitions à venir, chacun avec ce qui est sur cet appareil : par exemple **Prêt sans réseau**, **Morceaux pas encore téléchargés** ou **Pas encore de setlist**. Touche **Télécharger ce qui manque** pour avoir le reste : sa taille approximative est indiquée sous le bouton. Avec **Wi-Fi uniquement** activé et sans Wi-Fi certain, l’app demande d’abord : **Télécharger maintenant** ou **Attendre le Wi-Fi**.",
           ],
         },
         {
@@ -2421,7 +2421,7 @@ const music: AreaText = {
             { devices: ["tablet"], text: "Tenue à la verticale, un deck au-dessus du morceau contient un point par morceau de la setlist, l’accord du moment et le suivant en grand, l’endroit où en est le groupe, les sections par leur nom et le départ du morceau suivant. Les paroles passent sur deux colonnes quand l’écran est assez large." },
             { devices: ["duoClosed"], text: "**Ouvrir Live** est dans le rail ; le jour du concert, c’est l’action principale du rail. Le Live lui-même masque le rail." },
             { devices: ["duoLaptop"], text: "Retour de scène : pose l’appareil au sol sur scène comme un retour. Le morceau est sur la moitié verticale. La moitié à plat contient l’accord du moment et le suivant, l’endroit où en est le groupe, la carte des sections, le départ du morceau suivant et les boutons. Les flèches et Page préc./suiv. font aussi avancer : les pédales tourne-page Bluetooth fonctionnent." },
-            { devices: ["web"], text: "La synchro en direct par internet et la lumière du tempo fonctionnent. Pas de synchro Bluetooth, et rien n’est téléchargé tout seul : un concert que tu as ouvert en ligne s’ouvre quand même dans le Live à partir de sa copie. **Plein écran** masque aussi les barres du navigateur, là où le navigateur le permet." },
+            { devices: ["web"], text: "La synchro en direct par internet et la lumière du tempo fonctionnent. Pas de synchro Bluetooth, et rien n’est téléchargé tout seul : un concert que tu as ouvert en ligne s’ouvre quand même dans le Live à partir de sa copie. Une partition de plus de 5 Mo attend que tu touches **Télécharger pour le hors ligne** sur la page du concert. **Plein écran** masque aussi les barres du navigateur, là où le navigateur le permet." },
           ],
         },
         { type: "p", text: "Une setlist sans paroles ni grilles d’accords garde une mise en page plus simple sur chaque appareil : le déroulé et la setlist, avec **Plein écran** et **Quitter le plein écran**. Le bouton Retour d’Android et Échap quittent d’abord le Live, pas le concert en dessous." },
@@ -2460,7 +2460,7 @@ const music: AreaText = {
     },
     {
       q: "Le Live marche-t-il sans internet ?",
-      a: "Oui. Les apps téléphone et tablette gardent les morceaux et setlists de ton groupe, donc le Live les a même sans réseau ; dis oui une fois au téléchargement pour garder aussi tes notes et fichiers des 7 prochains jours. Le téléphone du leader garde le groupe sur le même morceau en Bluetooth, avec la lumière du tempo et le décompte. Sur le web, rien n’est téléchargé tout seul et il n’y a pas de synchro Bluetooth, mais ce que tu as ouvert en ligne s’ouvre quand même dans le Live.",
+      a: "Oui. Les apps téléphone et tablette gardent les morceaux et setlists de ton groupe, donc le Live les a même sans réseau ; dis oui une fois au téléchargement pour garder aussi tes notes et fichiers des 7 prochains jours. Le téléphone du leader garde le groupe sur le même morceau en Bluetooth, avec la lumière du tempo et le décompte. Sur le web, rien n’est téléchargé tout seul et il n’y a pas de synchro Bluetooth, mais ce que tu as ouvert en ligne s’ouvre quand même dans le Live. Une partition de plus de 5 Mo attend que tu touches **Télécharger pour le hors ligne** sur la page du concert.",
     },
     {
       q: "Mon téléphone télécharge-t-il les setlists sans demander ?",

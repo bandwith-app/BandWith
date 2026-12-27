@@ -1735,7 +1735,7 @@ const music: AreaModule = {
             "A setlist with no lyrics and no chord charts has no song to open on: Live shows the run of show and the setlist, with **Full screen** and X (**Exit Live**) at the top right. **Exit full screen** or Back leaves the full screen.",
             "With no setlist, it says “No setlist attached to this gig.”",
             "In the phone and tablet apps, the setlists of your next 7 days stay on the device, so Live works without signal. See [[live-mode-offline]].",
-            "On the web nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal.",
+            "On the web nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal. A score over 5 MB waits until you tap **Download for offline** on the gig’s page.",
             "Without internet and no copy on the device, it says “Offline: the setlist couldn’t be loaded.” with **Try again**.",
           ],
         },
@@ -2197,7 +2197,7 @@ const music: AreaModule = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "No Bluetooth sync, and admins don't see a browser as ready. Nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal." }],
+          rows: [{ devices: ["web"], text: "No Bluetooth sync, and admins don't see a browser as ready. Nothing is downloaded by itself, but a gig you opened while online is kept: Live opens from that copy with no signal. A score over 5 MB waits until you tap **Download for offline** on the gig’s page." }],
         },
       ],
     },
@@ -2280,7 +2280,7 @@ const music: AreaModule = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "On the web the app also opens without signal, on a computer where you have already used it. Nothing is downloaded by itself, but a gig you opened while online is kept, and Live opens from that copy. Your files, Bluetooth sync and the automatic download are only in the phone and tablet apps: use those on stage." }],
+          rows: [{ devices: ["web"], text: "On the web the app also opens without signal, on a computer where you have already used it. Nothing is downloaded by itself, but a gig you opened while online is kept, and Live opens from that copy. A score over 5 MB waits until you tap **Download for offline** on the gig’s page. Your files, Bluetooth sync and the automatic download are only in the phone and tablet apps: use those on stage." }],
         },
         { type: "shot", id: "live-pack-consent", caption: "The question the first time: Download and keep it automatic, Only this gig or Not now." },
         { type: "shot", id: "live-offline-ready", caption: "Under the setlist: Offline ready, and for admins how many members are ready." },
@@ -2302,7 +2302,7 @@ const music: AreaModule = {
             "Turn **Automatic download** on to get every setlist of your next 7 days, with its files, by itself. Turn it off to be asked for each gig.",
             "Turn **Wi-Fi only** on if what comes down by itself should wait for Wi-Fi: setlists with their files, recordings, songs, and the files and recordings that opening a gig brings down. Mobile data, a personal hotspot and a Wi-Fi the device marks as metered don’t count as Wi-Fi. Opening a gig on mobile data still saves its words, chords and notes (a few KB). What you ask for by hand always comes. In a browser no files are downloaded ahead of time; when it can’t tell you are on Wi-Fi, **Download what’s missing** asks first.",
             "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal. **Recordings** shows the songs' audio saved on this device; **Delete recordings** takes it off this device only.",
-            "**Your next 7 days** lists the gigs and rehearsals coming up, each with what is on this device: for example **Ready with no signal**, **Songs not downloaded yet** or **No setlist yet**. Tap **Download what’s missing** to get the rest. With **Wi-Fi only** on and no sure Wi-Fi, it shows the size and asks: **Download now** or **Wait for Wi-Fi**.",
+            "**Your next 7 days** lists the gigs and rehearsals coming up, each with what is on this device: for example **Ready with no signal**, **Songs not downloaded yet** or **No setlist yet**. Tap **Download what’s missing** to get the rest: the approximate size is under the button. With **Wi-Fi only** on and no sure Wi-Fi, it asks first: **Download now** or **Wait for Wi-Fi**.",
           ],
         },
         {
@@ -2426,7 +2426,7 @@ const music: AreaModule = {
             { devices: ["tablet"], text: "Held upright, a deck above the song holds one dot per song of the setlist, the chord now and the next one in big type, where the band is, the sections by name and the next song's start cue. The lyrics run in two columns when the screen is wide enough." },
             { devices: ["duoClosed"], text: "**Open Live** is in the rail; on gig day it is the rail's main action. Live itself hides the rail." },
             { devices: ["duoLaptop"], text: "Floor wedge: stand the device on the stage floor like a monitor. The song is on the upright half. The flat half holds the chord now and the next one, where the band is, the map of the sections, the next song's start cue and the buttons. Arrow keys and Page Up/Down also step, so Bluetooth page-turner pedals work." },
-            { devices: ["web"], text: "Live sync over the internet and the beat light work. No Bluetooth sync, and nothing is downloaded by itself: a gig you opened while online still opens in Live from its copy. **Full screen** also hides the browser's own bars where the browser allows it." },
+            { devices: ["web"], text: "Live sync over the internet and the beat light work. No Bluetooth sync, and nothing is downloaded by itself: a gig you opened while online still opens in Live from its copy. A score over 5 MB waits until you tap **Download for offline** on the gig’s page. **Full screen** also hides the browser's own bars where the browser allows it." },
           ],
         },
         { type: "p", text: "A setlist with no lyrics and no chord charts keeps a simpler layout on every device: the run of show and the setlist, with **Full screen** and **Exit full screen**. Android Back and Escape leave Live first, not the gig underneath." },
@@ -2465,7 +2465,7 @@ const music: AreaModule = {
     },
     {
       q: "Does Live work without internet?",
-      a: "Yes. The phone and tablet apps keep your band’s songs and setlists, so Live has them even with no signal; say yes once to the download to also keep your notes and files for the next 7 days. The leader’s phone keeps the band on the same song over Bluetooth, with the beat light and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but what you opened while online still opens in Live.",
+      a: "Yes. The phone and tablet apps keep your band’s songs and setlists, so Live has them even with no signal; say yes once to the download to also keep your notes and files for the next 7 days. The leader’s phone keeps the band on the same song over Bluetooth, with the beat light and the count-in. On the web nothing is downloaded by itself and there is no Bluetooth sync, but what you opened while online still opens in Live. A score over 5 MB waits until you tap **Download for offline** on the gig’s page.",
     },
     {
       q: "Does my phone download the setlists without asking?",
