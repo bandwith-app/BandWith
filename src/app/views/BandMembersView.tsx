@@ -2,6 +2,7 @@ import { keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { useBlockedIds } from '@/lib/blockedPeople';
 import { openBlock, openReport } from '@/lib/moderation';
 import { useBlockActions } from '@/app/components/moderation/ModerationHost';
@@ -858,7 +859,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                             <InstrumentIcon instrumentId={memberInstrument(member)} className="w-3.5 h-3.5 shrink-0 mt-[0.2em]" aria-hidden />
                           )}
                           {/* Wraps on narrow screens: "just joined" is never cut (Dec 20 feedback 214). */}
-                          <span className="min-w-0 break-words">{[instrumentText(memberInstrument(member)), roleLabel, justJoined.has(member.user_id) ? t('just joined') : null].filter(Boolean).join(' · ')}</span>
+                          <span className="min-w-0 break-words">{[instrumentText(memberInstrument(member)), roleLabel, justJoined.has(member.user_id) ? t('just joined') : null].filter(Boolean).join('\u00a0· ')}</span>
                         </span>
                       </div>
                       </button>
@@ -1169,7 +1170,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           // Always there: pale until it knows who, and saying what is missing. One lime, however many people the search finds.
           <div data-keep-keyboard="" className="flex flex-col gap-2">
             {inviteMissing && <p className="bw-body-sm text-muted-foreground text-center">{inviteMissing}</p>}
-            <PillButton
+            <BottomAction words={t('Invite', { context: 'verb' })} about={inviteName || null} spoken={inviteName ? t('Invite {name}', { name: inviteName }) : undefined}
               className={PILL_WRAPS}
               icon={<Send className="w-4 h-4 shrink-0" />}
               loading={inviting}
@@ -1179,9 +1180,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                 if (invitee) void handleAddUser(invitee);
                 else void handleInviteByEmail();
               })}
-            >
-              <span className="min-w-0 [overflow-wrap:anywhere]">{inviteName ? t('Invite {name}', { name: inviteName }) : t('Invite', { context: 'verb' })}</span>
-            </PillButton>
+             />
           </div>
         }
       >
@@ -1395,8 +1394,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           tab={memberTab}
           onTab={(k) => setMemberTab(k as MemberTab)}
           primary={isAdmin && !loading && !(loadFailed && members.length === 0) ? (
-        <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
-          {members.length === 0 ? t('Invite first member') : t('Invite member')}
+        <PillButton spoken={members.length === 0 ? t('Invite first member') : undefined} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
+          {t('Invite member')}
         </PillButton>
           ) : undefined}
           detailOpen={!!detailId}
@@ -1450,8 +1449,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         // z-20: above the rows' "…" buttons (z-10), which showed through on Duo closed.
         <div className="bw-sticky-cta sticky bottom-0 z-20 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
-            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
-              {members.length === 0 ? t('Invite first member') : t('Invite member')}
+            <PillButton spoken={members.length === 0 ? t('Invite first member') : undefined} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowInvite(true)}>
+              {t('Invite member')}
             </PillButton>
           </div>
         </div>

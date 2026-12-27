@@ -44,7 +44,7 @@ describe('Band required', () => {
     fireEvent.click(screen.getByText(/maybe later/i));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onOpenUpgrade).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /create a band/i }));
+    fireEvent.click(screen.getByRole('button', { name: /create band/i }));
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(onOpenUpgrade).toHaveBeenCalledTimes(1);
   });

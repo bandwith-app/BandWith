@@ -43,7 +43,8 @@ export function tintsOf(m: Model, toks: Tok[]): Tint[] {
   return sorted(out);
 }
 /** The colors of a drawn line: by word, and by chord of the line. */
-export interface LineInks { words: Map<number, Ink>; chords: Map<number, Ink> }
+/** `changed`: the ones another version of the song doesn't have (SongDiff). */
+export interface LineInks { words: Map<number, Ink>; chords: Map<number, Ink>; changed?: { words: Set<number>; chords: Set<number> } }
 /** Where they fall on the drawn song: by line as the app numbers it ("section:line"). A word with two chords colors both. */
 export function inksOnLines(tints: Tint[], lyrics: string): Map<string, LineInks> {
   const out = new Map<string, LineInks>();

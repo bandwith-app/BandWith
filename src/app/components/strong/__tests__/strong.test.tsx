@@ -131,9 +131,16 @@ describe('a song in a list', () => {
   });
   it('its artist is never cut, and its key and tempo, together, are on the next line', () => {
     const { container } = render(<SongFactsRow artist="Marvin Gaye & Tammi Terrell" songKey="Eb" bpm={130} state="Learning" />);
-    expect([...container.children].map((e) => e.textContent)).toEqual(['Marvin Gaye & Tammi Terrell', 'E♭ · 130 BPMLearning']);
+    expect([...container.children].map((e) => e.textContent)).toEqual(['Marvin Gaye & Tammi Terrell', 'E♭ · 130\u00a0BPMLearning']);
     expect(container.firstElementChild!.className).not.toContain('truncate');
     expect(screen.getByText(/130 BPM/).className).toContain('whitespace-nowrap');
+  });
+});
+
+describe('The night’s times on a narrow phone', () => {
+  it('go two by two, never one against the other', () => {
+    render(<MusicDisplay times={[{ key: 'loadIn', label: 'Load-in', value: '15:00' }, { key: 'show', label: 'Show', value: '20:30' }]} songs={songs(3)} fact="3 songs" />);
+    expect(screen.getByTestId('display-times').firstElementChild?.className).toContain('@max-[380px]:grid-cols-2');
   });
 });
 
@@ -190,7 +197,7 @@ describe('the song being learned', () => {
   it('title, artist, then its key and tempo', () => {
     const { container } = render(<LearningCard title="Superstition" artist="Stevie Wonder" songKey="Ebm" bpm={100} shape={null} count={2} onOpen={() => {}} />);
     const text = container.textContent!;
-    const at = ['Learning', 'Superstition', 'Stevie Wonder', 'E♭m · 100 BPM'].map((x) => text.indexOf(x));
+    const at = ['Learning', 'Superstition', 'Stevie Wonder', 'E♭m · 100\u00a0BPM'].map((x) => text.indexOf(x));
     expect(at.every((x) => x >= 0)).toBe(true);
     expect([...at].sort((x, y) => x - y)).toEqual(at);
   });

@@ -13,7 +13,6 @@ import { pricingPage } from './pricingRender';
 import { deviceOf, doorOrder, isPhone } from '../core/device';
 import { INAPP_CLOSED_KEY, chromeIntentUrl, inAppBrowser } from '../core/inApp';
 import * as H from './home';
-import { ASK } from './homeData';
 import { homeAcademy, ACADEMY_COUNT } from './homeAcademy';
 import { featurePage, appActs } from './featurePage';
 import { communityMain } from './community';
@@ -28,6 +27,7 @@ import { transposeASong } from './guides/transposeASong';
 import { setlistMaker } from './guides/setlistMaker';
 import { stagePlotMaker } from './guides/stagePlotMaker';
 import { templates } from './guides/templates';
+import { freeTools, guidesHub } from './guides/hubs';
 import { techRider } from './guides/techRider';
 import { bandContract } from './guides/bandContract';
 import { bandInvoice } from './guides/bandInvoice';
@@ -239,25 +239,16 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'made-by': () => madeBy(),
   'inapp-bar': inAppBar,
   // Home (content/home.ts): every word in the page, the scripts only animate it.
-  'home-pick': H.heroPick,
   'home-six': H.sixThread,
   'home-when': H.sixWhen,
-  'home-chapters': H.filmChapters,
   'home-pads': H.padsKit,
   'home-tools': () => JSON.stringify(H.TOOLS).replace(/</g, '\\u003c'),
   'home-patch': H.patchRig,
-  'home-feeds': H.pageFeeds,
-  'home-site': H.pageSite,
-  'home-sen': () => H.askSentence(ASK[0]),
-  'home-tabs': H.subTabs,
-  'home-pins': () => H.askPins(ASK[0]),
-  'home-rq': H.agencyQuestion,
-  'home-grid': () => H.agencyGrid(),
-  'home-grid-text': H.agencySummary,
   'home-plans': H.homePlans,
   'home-academy': homeAcademy,
   'foot-tools': H.footTools,
   'home-what': H.homeWhat,
+  'home-peek': H.homePeek,
   'home-new': H.homeNew,
   feature: (slug) => featurePage(slug ?? ''),
   'app-acts': appActs,
@@ -274,7 +265,7 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'sheet-music-app': () => sheetMusicApp(),
   'transpose-a-song': transposeASong,
   'stage-plot-maker': stagePlotMaker,
-  templates, 'tech-rider': techRider, 'band-contract': bandContract, 'band-invoice': bandInvoice, 'start-a-band': startABand, 'compare-onsong': compareOnsong, 'bring-your-band': bringYourBand,
+  'free-tools': freeTools, 'guides-hub': guidesHub, templates, 'tech-rider': techRider, 'band-contract': bandContract, 'band-invoice': bandInvoice, 'start-a-band': startABand, 'compare-onsong': compareOnsong, 'bring-your-band': bringYourBand,
   'setlist-maker': setlistMaker,
   'own-link': ownLink,
 };

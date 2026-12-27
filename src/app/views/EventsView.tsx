@@ -69,6 +69,7 @@ import type { GridEvent } from '@/lib/whoIsFree';
 import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 import { isCancelledGig } from '@/lib/eventStatus';
 import { placesIn } from '@/lib/readiness';
+import { useLargeText, useTextScale } from '@/lib/textScale';
 
 interface EventsViewProps {
   loading?: boolean;
@@ -462,7 +463,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthOpen = beside || monthKept;
   // A folded Duo on its side: the buttons go on the month's line, and the next date is in view.
   const short = useMediaQuery('(orientation: landscape) and (max-height: 520px)') && !beside;
-  const namesInDays = useWidth(monthPane?.host ?? null) >= NAMES_FROM;
+  // At the phone's larger text a day has room for a name only when it is as much wider; else the dots, and the names in the list.
+  const scale = useTextScale();
+  const namesFrom = useLargeText() ? NAMES_FROM * scale : NAMES_FROM;
+  const namesInDays = useWidth(monthPane?.host ?? null) >= namesFrom;
   const [weekOffset, setWeekOffset] = useState(0);
   const [selectedEmptyDate, setSelectedEmptyDate] = useState<string | null>(null);
   // Owner L2 (12-15): a member marks a day they can't make. Today to a year
@@ -2009,7 +2013,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
           {/* ═══ PAST EVENTS: count + archive link (Figma) ═══ */}
           {pastEvents.length > 0 && (
-            <div className="flex items-center justify-between gap-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 py-2">
               <span className="bw-body-md text-muted-foreground">
                 {pastEvents.length === 1 ? t('{count} past event', { count: pastEvents.length }) : t('{count} past events', { count: pastEvents.length })}
               </span>
@@ -2226,7 +2230,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenPastEvents}
-                className="min-h-11 flex items-center justify-between gap-3 bw-body-md text-muted-foreground cursor-pointer"
+                className="min-h-11 flex flex-wrap items-center justify-between gap-3 bw-body-md text-muted-foreground cursor-pointer"
               >
                 <span>{pastEvents.length === 1 ? t('{count} past event', { count: pastEvents.length }) : t('{count} past events', { count: pastEvents.length })}</span>
                 <span className="flex items-center gap-2 bw-button-sm text-foreground">

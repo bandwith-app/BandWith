@@ -58,12 +58,14 @@ import { songReadinessLabel, SongReadinessRow, SongReadinessSheet } from '@/app/
 import { LIVE_STEP_OF_CHECK, type LiveStep } from '@/app/components/songs/SongLiveSection';
 import { OpenRow } from '@/app/components/songs/editor/parts';
 import { SongEditorPage } from '@/app/components/songs/editor/SongEditorPage';
+import { SongSuggestPage } from '@/app/components/songs/editor/SongSuggestPage';
 import { fileNameOf, SongEditor, type SetStatusResult } from '@/app/components/songs/SongEditor';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
 import { asEdited } from '@/lib/songDraft';
 import { OPEN_SONG_SECTION, splitChordsLink, type SongStep } from '@/lib/songEdit';
 import { readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDraft';
+import { readKeptSuggestion } from '@/lib/suggestDraft';
 import { openLinkInApp } from '@/lib/openLink';
 import { Capacitor } from '@capacitor/core';
 import { SavedAudioRow } from '@/app/components/songs/SavedAudioRow';
@@ -308,10 +310,11 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   useKeepAwake(true);
   const { size } = useLyricsSize();
   const [optionsOpen, setOptionsOpen] = React.useState(false);
-  /** The editor, open in this page (admins), at a step; `rev` re-applies the same step. */
+  /** The editor, open in this page (admins; `suggest`: a member, for the admins), at a step; `rev` re-applies the same step. */
   const [editing, setEditing] = React.useState<{
     step: SongStep | null;
     rev: number;
+    suggest?: boolean;
   } | null>(null);
   /** The new page's sheets: the song's files, what Live needs. */
   const [filesOpen, setFilesOpen] = React.useState(false);
@@ -381,14 +384,15 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const reading = useSongPageV2();
   const readable = React.useMemo(() => ({ lyrics, chart, marks, score, digital }), [lyrics, chart, marks, score, digital]);
   const read = useReadingView(song.id, readable);
+  const writing = !!editing && (editing.suggest ? reading && !isAdmin && !mySongs?.own : isAdmin);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
-  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended, goesOn: !!setlist?.goesOn });
+  const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !writing, onEnd: setlist?.ended, goesOn: !!setlist?.goesOn });
   // Closing the editor finds the list there again.
   React.useEffect(() => {
     if (editing) setSongFull(false);
   }, [editing]);
-  const soon = useSetlistStart(reading && !(editing && isAdmin) ? setlist : null, play, views.length > 0 || play.sources.length > 0);
-  useSayOnScreen(reading ? song.id : null, editing && isAdmin ? 'editor' : 'page');
+  const soon = useSetlistStart(reading && !writing ? setlist : null, play, views.length > 0 || play.sources.length > 0);
+  useSayOnScreen(reading ? song.id : null, writing ? 'editor' : 'page');
   const placeName = usePlaceName();
   const myNotes = usePersonalLayer(reading ? song.id : null).notes;
   const fromRef = React.useRef(play.from);
@@ -585,7 +589,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   // Options: the status, the outside link, Delete. Editing is the Editor; members suggest from the bar.
   const actions: SheetAction[] = [
     // Members: always here; the bar shows it too where it fits (case 33).
-    ...(isAdmin ? [] : [{ key: 'suggest', label: t('Suggest a change'), icon: <MessageSquare />, onSelect: () => onSuggestChange(current) }]),
+    ...(isAdmin ? [] : [{ key: 'suggest', label: t('Suggest a change'), icon: <MessageSquare />, onSelect: () => suggestChange() }]),
     ...(isAdmin && current.status !== 'ready'
       ? [
           {
@@ -649,11 +653,18 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   /** The editor opens on what is being read: the words, the chart; with neither, on Details. */
   const here: SongStep | null = !reading ? null : read.view === 'structure' ? 'structure' : read.view === 'lyrics' || read.view === 'chords' ? 'lyrics' : null;
+  /** A member's: the editor itself on the new page, the sheet on today's. */
+  const suggestChange = (step: SongStep | null = here) => {
+    if (!reading) return onSuggestChange(current);
+    setFilesOpen(false);
+    setEditing((e) => ({ step, rev: (e?.rev ?? 0) + 1, suggest: true }));
+  };
   const draftKey = songEditorDraftKey(userId, song.id);
   // Read again when the editor closes, and when the song changes under it.
-  const draftKept = React.useMemo(() => reading && isAdmin && !editing && !!readKeptEdit(draftKey, asEdited(current)), [reading, isAdmin, editing, draftKey, current]);
+  const draftKept = React.useMemo(() => reading && !editing && (isAdmin ? !!readKeptEdit(draftKey, asEdited(current)) : !mySongs?.own && !!readKeptSuggestion(userId, current)), [reading, isAdmin, editing, draftKey, current, userId, mySongs?.own]);
 
-  if (editing && isAdmin) {
+  if (writing && editing?.suggest) return <SongSuggestPage song={current} pane={pane} step={editing.step} stepRev={editing.rev} onDone={() => setEditing(null)} />;
+  if (writing && editing) {
     // The new page has its own editor; off, today's.
     const props = { song: current, pane, step: editing.step, stepRev: editing.rev, onDone: () => {
       setEditing(null);
@@ -863,7 +874,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           state={
             draftKept || mySongs?.state || owner ? (
               <div className="flex flex-col gap-2">
-                {draftKept && <OpenRow icon={<Pencil />} label={t('Draft kept')} hint={mySongs?.own ? t('Not saved yet') : t('Not saved for the band yet')} onClick={() => edit(here)} />}
+                {draftKept && <OpenRow icon={<Pencil />} label={t('Draft kept')} hint={!isAdmin ? t('Not sent yet') : mySongs?.own ? t('Not saved yet') : t('Not saved for the band yet')} onClick={() => (isAdmin ? edit(here) : suggestChange())} />}
                 {mySongs?.state ?? owner ?? null}
               </div>
             ) : null
@@ -872,7 +883,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           play={play}
           canPlay={!none || play.sources.length > 0}
           onEdit={(step) => edit(step ?? here)}
-          onSuggest={() => onSuggestChange(current)}
+          onSuggest={() => suggestChange('lyrics')}
           onSaved={(patch) => saved({ ...current, ...patch })}
           options={{
             overline,
@@ -1083,12 +1094,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
       {/* Fits a 360 px phone and the Duo's pane: Practice gives way first, a member's Suggest a change moves to Options. */}
       <div className="bw-sticky-cta @container sticky bottom-0 px-4 pt-3 bg-background flex items-center gap-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-        <PillButton className="flex-1 min-w-0 px-4 [&>span]:min-w-0" icon={<Play className="w-[18px] h-[18px] shrink-0" />} onClick={practice}>
-          <span className="flex flex-col items-start leading-tight min-w-0">
-            <span>{t('Practice')}</span>
-            {/* Wraps on a narrow phone; the number stays with its unit, never cut. */}
-            <span className="bw-label-xs opacity-80 font-mono normal-case max-w-full whitespace-normal text-left">{current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }).replace(' BPM', '\u00a0BPM') : t('Full screen')}</span>
-          </span>
+        <PillButton spoken={`${t('Practice')}: ${current.bpm ? t('Full screen · {bpm} BPM', { bpm: current.bpm }) : t('Full screen')}`} className="flex-1 min-w-0 px-4 [&>span]:min-w-0" icon={<Play className="w-[18px] h-[18px] shrink-0" />} onClick={practice}>
+          {t('Practice')}
         </PillButton>
         {isAdmin ? (
           <PillButton variant="outline" fullWidth={false} className="shrink-0 px-4" icon={<Pencil className="w-[18px] h-[18px]" />} onClick={() => edit(null)}>

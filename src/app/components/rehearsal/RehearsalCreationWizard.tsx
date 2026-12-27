@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useOnline } from '@/lib/offline/useOnline';
 import { askedText } from '@/lib/gigNextStep';
@@ -1803,9 +1804,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         </AboveButton>
       )}
       {accountErrorLine}
-      <PillButton size="lg" onClick={handleSubmit} disabled={!data.date} loading={isSubmitting} icon={<Check className="w-5 h-5" />}>
-        {invitesSubs ? t('Create and invite') : t('Create rehearsal')}
-      </PillButton>
+      <BottomAction words={t('Create rehearsal')} about={!invitesSubs ? null : data.subIds?.length === 1 ? t('1 sub gets an invite') : t('{count} subs get an invite', { count: data.subIds?.length ?? 0 })} spoken={invitesSubs ? t('Create and invite') : undefined} onClick={handleSubmit} disabled={!data.date} loading={isSubmitting} icon={<Check className="w-5 h-5" />} />
     </>
   );
 

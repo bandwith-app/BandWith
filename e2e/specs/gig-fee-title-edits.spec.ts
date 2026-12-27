@@ -217,8 +217,8 @@ test('73: a gig with no start time: a title edit changes the title only; 8 PM ca
   await app.settle();
   await sheet.locator('#ovw-start').click();
   await app.settle();
-  // The wheel opens on 8 PM: "Set 8 PM".
-  const setTime = new RegExp(`^${app.t('Set {time}', { time: '' }).trim()}.*8`);
+  // The wheel opens on 8 PM: "Select", said "Select 8 PM".
+  const setTime = new RegExp(`^${app.t('Select {date}', { date: '' }).trim()}.*8`);
   await app.page.getByRole('button', { name: setTime }).filter({ visible: true }).last().click();
   await app.settle();
   await expect(sheet.locator('#ovw-start')).toHaveText(/^8(:00)?\s?PM$/);
@@ -269,7 +269,7 @@ test('73: the full Edit page keeps a gig with no start or end time without them 
   await expect(app.page.getByTestId('date-reask-note')).toHaveCount(0);
   await app.check('edit page: no start time');
   await shot(app, '73-edit-page-no-time');
-  await app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true }).last().click();
+  await app.page.getByRole('button', { name: app.t('Save changes'), exact: true }).filter({ visible: true }).last().click();
   await expect(app.page.locator('#cem-start-time')).toHaveCount(0);
   await app.settle();
 

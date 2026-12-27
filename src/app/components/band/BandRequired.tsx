@@ -50,7 +50,7 @@ export const BandRequired: React.FC<BandRequiredProps> = ({ reason = 'other', on
       {onCreateBand && (
         <div className="flex flex-col gap-2 pt-1 w-full">
           <PillButton onClick={onCreateBand} icon={<Plus className="w-[18px] h-[18px]" />}>
-            {t('Create a band')}
+            {t('Create band')}
           </PillButton>
           <p className="bw-label-xs text-muted-foreground">{t('Free, with every tool')}</p>
         </div>

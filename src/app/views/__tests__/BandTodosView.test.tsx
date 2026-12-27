@@ -86,7 +86,7 @@ describe('To-dos', () => {
 
   it('a member ticks them, and reads who writes them; no button that refuses', () => {
     show({ canEdit: false });
-    expect(screen.queryByRole('button', { name: 'Add a to-do' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add to-do' })).toBeNull();
     expect(screen.getAllByRole('checkbox')).toHaveLength(2);
     expect(screen.getByText(/Admins write the to-dos: ask Leo M\./)).toBeTruthy();
   });
@@ -100,7 +100,7 @@ describe('To-dos', () => {
   it('a gig to add a to-do to: a long name gives way, its date never', async () => {
     Element.prototype.scrollIntoView = vi.fn(); // not in jsdom
     show({ targets: [{ id: 'g1', title: 'Hudson Valley Winter Wedding', date: '2099-01-06', kind: 'gig' }] as never });
-    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /Add a to-do/ })[0]); });
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /Add to-do/ })[0]); });
     const chip = screen.getByRole('button', { name: /Hudson Valley Winter Wedding · Tue, Jan 6/ });
     const date = within(chip).getByText(/Jan 6/);
     expect(date).toHaveClass('shrink-0');

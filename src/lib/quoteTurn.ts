@@ -308,9 +308,9 @@ export function quoteStepLabel(turn: QuoteTurn, t: T): string | null {
     case 'reply':
       return t('Reply');
     case 'update':
-      return t('Send the update');
+      return t('Send');
     case 'renew':
-      return t('Send with a new date');
+      return t('Renew');
     case 'link':
       return t('New link');
     case 'match':
@@ -320,9 +320,9 @@ export function quoteStepLabel(turn: QuoteTurn, t: T): string | null {
     case 'gig':
       return turn.state === 'no_gig' ? t('Create gig') : t('Confirm gig');
     case 'deposit':
-      return t('Mark as received');
+      return t('Mark received');
     case 'balance':
-      return ['balance_asked', 'rest_due', 'not_settled'].includes(turn.state) ? t('Open balance') : t('Ask for the balance');
+      return ['balance_asked', 'rest_due', 'not_settled'].includes(turn.state) ? t('Open balance') : t('Request balance');
     default:
       return null;
   }

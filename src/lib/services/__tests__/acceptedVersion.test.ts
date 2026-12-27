@@ -16,7 +16,7 @@ vi.mock('@/lib/services/eventPrivate', async (orig) => ({ ...(await orig<typeof 
 import { acceptedDifferences, acceptedFields, acceptedPatch, acceptedView, canAskClient, canKeep, keepAccepted, readAcceptedVersion } from '../acceptedVersion';
 import { acceptedTerms, quoteTermsByGig } from '../contractStart';
 import { buildClientQuoteSnapshot } from '../quoteLinks';
-import { apartText, askAboutChange, differenceText } from '../quoteVersion';
+import { acceptedWords, apartText, askAboutChange, differenceText } from '../quoteVersion';
 import { apartIn } from '@/lib/contractFacts';
 import { loadLocale } from '@/lib/i18n';
 import { quoteUpdateRecord } from '../quotes';
@@ -390,6 +390,12 @@ describe('all that is not as they accepted it', () => {
     const it = askAboutChange(await acceptedDifferences(now, chose('it')), 'it');
     expect(it).toContain('Sarebbe: Contanti.');
     expect(it).not.toMatch(/It would be|Strict|none/);
+  });
+
+  it('over the button that keeps it: what the page has no words for by its name, never "none"', async () => {
+    const now = saved(picked, { venueName: 'Harbor Hall', cancellationPolicy: 'strict', genres: ['Jazz'] });
+    expect(acceptedWords(await acceptedDifferences(now, chose()), say)).toBe('Accepted: Old Mill, Cancellation +1');
+    expect(acceptedWords(await acceptedDifferences(saved(picked, { venueAddress: '9 Mill Rd', genres: ['Jazz'] }), chose()), say)).toBe('Accepted: Address, Other details');
   });
 
   it('put right by hand to what they accepted: not called a change', async () => {

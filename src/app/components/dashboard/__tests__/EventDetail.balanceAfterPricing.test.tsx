@@ -87,7 +87,7 @@ vi.mock('@/app/components/event/QuoteSections', async (orig) => ({
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
   BalanceRequestSheet: ({ open, onOpenPricing }: { open: boolean; onOpenPricing?: () => void }) =>
     open ? (
-      <div role="dialog" aria-label="Ask for the balance">
+      <div role="dialog" aria-label="Request balance">
         <button type="button" onClick={onOpenPricing}>
           Set up payments
         </button>
@@ -130,10 +130,10 @@ describe('EventDetail: back from "Set up payments" to the balance (183)', () => 
     fireEvent.click(await screen.findByRole('button', { name: 'Set up payments' }));
     expect(onOpenBandSettings).toHaveBeenCalledTimes(1);
     // Pricing is over it: the sheet is closed meanwhile.
-    expect(screen.queryByRole('dialog', { name: 'Ask for the balance' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Request balance' })).toBeNull();
     expect(typeof afterClose).toBe('function');
     // Pricing closes (saved or not): the balance sheet is back.
     act(() => afterClose?.());
-    expect(await screen.findByRole('dialog', { name: 'Ask for the balance' })).toBeTruthy();
+    expect(await screen.findByRole('dialog', { name: 'Request balance' })).toBeTruthy();
   });
 });

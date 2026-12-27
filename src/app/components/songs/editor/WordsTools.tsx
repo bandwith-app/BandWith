@@ -15,6 +15,7 @@ import { VOICE_TAGS } from '@/lib/voiceParts';
 import { QUIET } from './FindPaste';
 import { SideRow } from './parts';
 import { Segments, SignPad } from './SignPad';
+import { useSuggesting } from './suggesting';
 import { Swatches } from './Swatches';
 import type { WordsBox } from './useWordsBox';
 
@@ -142,13 +143,14 @@ export const LostChords: React.FC<{ lost: string[] }> = ({ lost }) => {
 };
 
 /** Over the phone's keys, while the words are written. */
-export const WordsBar: React.FC<{ words: WordsBox; onSigns: () => void; onNames: () => void }> = ({ words, onSigns, onNames }) => {
+export const WordsBar: React.FC<{ words: WordsBox; onSigns?: () => void; onNames: () => void }> = ({ words, onSigns, onNames }) => {
   const t = useT();
-  const voicesOn = useFlag('voice_parts');
+  const suggesting = !!useSuggesting();
+  const voicesOn = useFlag('voice_parts') && !suggesting;
   // Open until Done: the next words can take one too.
   const [coloring, setColoring] = React.useState(false);
   const { ink } = words;
-  const marks = !words.selected ? null : ink && (coloring || !voicesOn) ? (
+  const marks = !words.selected || suggesting ? null : ink && (coloring || !voicesOn) ? (
     <InkRow label={t('Color of the words')} value={ink.now} onPick={ink.set} />
   ) : (
     <Voices words={words} line className="flex-1 min-w-0" onNames={onNames} />
@@ -159,7 +161,7 @@ export const WordsBar: React.FC<{ words: WordsBox; onSigns: () => void; onNames:
       <LostChords lost={words.lost} />
       <div className="flex flex-wrap items-center gap-2">
         <ChordButton words={words} />
-        <SignsButton words={words} onClick={onSigns} />
+        {onSigns && <SignsButton words={words} onClick={onSigns} />}
         {color}
         {/* The song's chords, or for the words selected who sings them, and Done: on a phone upright a line of their own, that stays where it is. */}
         <div className="flex items-center gap-2 grow basis-56 min-w-0">
@@ -202,20 +204,21 @@ export const WordsBar: React.FC<{ words: WordsBox; onSigns: () => void; onNames:
 };
 
 /** On a big screen the tools stay over the page. */
-export const WordsTools: React.FC<{ words: WordsBox; onSigns: () => void; onNames: () => void; onShapes: () => void }> = ({ words, onSigns, onNames, onShapes }) => {
+export const WordsTools: React.FC<{ words: WordsBox; onSigns?: () => void; onNames: () => void; onShapes: () => void }> = ({ words, onSigns, onNames, onShapes }) => {
   const t = useT();
-  const voicesOn = useFlag('voice_parts');
+  const suggesting = !!useSuggesting();
+  const voicesOn = useFlag('voice_parts') && !suggesting;
   const [adding, setAdding] = React.useState(false);
   return (
     <div className="flex flex-col gap-2" data-words-tools {...STAY}>
       <div className="flex flex-wrap items-center gap-2">
         <ChordButton words={words} />
-        <SignsButton words={words} onClick={onSigns} />
+        {onSigns && <SignsButton words={words} onClick={onSigns} />}
         <button type="button" aria-expanded={adding} disabled={words.placing} onClick={() => setAdding(!adding)} className={cn(CHIP, 'border-border disabled:opacity-40', adding && 'border-foreground')}>
           <Plus className="w-4 h-4" aria-hidden />
           {t('Section')}
         </button>
-        <ShapesButton onClick={onShapes} />
+        {!suggesting && <ShapesButton onClick={onShapes} />}
         {/* Who sings, together: on a narrow pane they are the second row. */}
         {voicesOn && (
           <div className="flex flex-wrap items-center gap-2">
@@ -224,7 +227,7 @@ export const WordsTools: React.FC<{ words: WordsBox; onSigns: () => void; onName
           </div>
         )}
         {/* One place for the colors: the words selected, or the chord picked. */}
-        {words.chordInk && !words.signing ? (
+        {suggesting ? null : words.chordInk && !words.signing ? (
           <ChordInks chordInk={words.chordInk} />
         ) : (
           <div className="flex flex-wrap items-center gap-x-1" data-word-inks>
@@ -251,16 +254,18 @@ export const ShapesButton: React.FC<{ onClick: () => void }> = ({ onClick }) => 
 };
 
 /** On a phone, over the words and over the chart: how the song reads for the others, and the shapes of its chords. */
-export const LookRow: React.FC<{ onPreview: () => void; onShapes: () => void }> = ({ onPreview, onShapes }) => {
+export const LookRow: React.FC<{ onPreview: () => void; onShapes?: () => void }> = ({ onPreview, onShapes }) => {
   const t = useT();
   return (
     <>
       <PillButton size="sm" variant="outline" fullWidth={false} data-peek className={QUIET} icon={<Eye className="w-4 h-4" />} onClick={onPreview}>
         {t('Preview')}
       </PillButton>
-      <PillButton size="sm" variant="outline" fullWidth={false} data-shapes-open className={QUIET} icon={<LayoutGrid className="w-4 h-4" />} onClick={onShapes}>
-        {t('Shapes')}
-      </PillButton>
+      {onShapes && (
+        <PillButton size="sm" variant="outline" fullWidth={false} data-shapes-open className={QUIET} icon={<LayoutGrid className="w-4 h-4" />} onClick={onShapes}>
+          {t('Shapes')}
+        </PillButton>
+      )}
     </>
   );
 };

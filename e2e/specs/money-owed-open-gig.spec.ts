@@ -4,7 +4,7 @@ import { openMoneyPage } from '../support/money';
 /**
  * Case 178 (feedback 12-20): Analytics › Clients who owe leads to the gig. A client with no quote
  * (Alex Rivera, Montauk) had no action and no row could be tapped. Now a tap on a row opens the
- * gig ("Open the gig"); a client with a quote keeps "Ask for the balance". And the balance sheet
+ * gig ("Open the gig"); a client with a quote keeps "Request balance". And the balance sheet
  * opened from here offers "Set up payments" when the band has no bank details, as the one opened
  * from the gig does.
  */
@@ -17,14 +17,14 @@ test('a client with no quote: "Open the gig" opens the gig', async ({ app }) => 
   await openAnalytics(app);
   const row = owingRow(app, 'Alex Rivera');
   await row.scrollIntoViewIfNeeded();
-  await expect(row.getByRole('button', { name: app.t('Ask for the balance') })).toHaveCount(0);
+  await expect(row.getByRole('button', { name: app.t('Request balance') })).toHaveCount(0);
   await row.getByRole('button', { name: app.t('Open the gig') }).click();
   await app.settle();
   await expect(app.page.getByRole('heading', { name: 'Private party — Montauk' }).filter({ visible: true }).first()).toBeVisible();
   await app.check('gig opened from Clients who owe');
 });
 
-test('a client with a quote keeps "Ask for the balance"; with no bank details the sheet offers "Set up payments"', async ({ app }) => {
+test('a client with a quote keeps "Request balance"; with no bank details the sheet offers "Set up payments"', async ({ app }) => {
   await app.editDb((db) => {
     db.bands[0].pricing_settings = { currency: 'USD', default_vat_rate: 0 };
   });
@@ -32,7 +32,7 @@ test('a client with a quote keeps "Ask for the balance"; with no bank details th
   const row = owingRow(app, 'Emma Parker');
   await row.scrollIntoViewIfNeeded();
   await expect(row.getByRole('button', { name: app.t('Open the gig') })).toBeVisible();
-  await row.getByRole('button', { name: app.t('Ask for the balance') }).click();
+  await row.getByRole('button', { name: app.t('Request balance') }).click();
   await app.settle();
   await expect(app.page.getByRole('button', { name: app.t('Set up payments') }).filter({ visible: true }).first()).toBeVisible();
   await app.check('balance sheet from Analytics, no bank details');

@@ -268,7 +268,7 @@
   <p class="steps-title">From the calendar</p>
   <ol class="steps">
     <li>Open the quote event on its day.</li>
-    <li>Tap <b class="ui">CONFIRM AS GIG</b>. On the <b class="ui">Quote confirmed as Gig!</b> message you can tap <b class="ui">UNDO</b> for 8 seconds.</li>
+    <li>Tap <b class="ui">Confirm gig</b>. On the <b class="ui">Quote confirmed as Gig!</b> message you can tap <b class="ui">UNDO</b> for 8 seconds.</li>
   </ol>
   <p>The tentative event becomes a confirmed gig. If the quote had no event (an old quote), a new confirmed gig is created with the date, venue, client and total, and the quote's musicians become its lineup with their fees. The creator is confirmed; the others are asked to RSVP.</p>
   <aside class="note tip">A client's yes on the page does not confirm the gig by itself: you decide when, with one of the buttons above. Recording <b class="ui">Accepted</b> in the app, on the other hand, confirms it right away. Either way the musicians hear it only when the gig is confirmed, never before, and once each: its lineup gets <b class="ui">Gig confirmed</b>, the other members <b class="ui">Date confirmed</b> (day, time and place only).</aside>
@@ -282,7 +282,7 @@
   <p>After the yes, the same quote page goes back to the client with what is still due and how to pay it: bank transfer, the band's own Stripe payment link or cash. BandWith never takes the money.</p>
   <p class="steps-title">Send the balance</p>
   <ol class="steps">
-    <li>Open the gig made from the accepted quote and tap <b class="ui">FINAL BALANCE</b> on the fee card (or, on the accepted quote, <b class="ui">Ask for the balance</b> or <b class="ui">Open</b> on the balance row).</li>
+    <li>Open the gig made from the accepted quote and tap <b class="ui">FINAL BALANCE</b> on the fee card (or, on the accepted quote, <b class="ui">Request balance</b> or <b class="ui">Open</b> on the balance row).</li>
     <li>Check the amount: the accepted total, minus the deposit received, minus <b class="ui">Other payments received</b>. When the gig fee differs from the quote, <b class="ui">Use the gig fee</b> or <b class="ui">Use the quote total</b> picks the base.</li>
     <li>Pick the due date: <b class="ui">On the gig day</b>, <b class="ui">7 days after</b>, <b class="ui">14 days after</b> or <b class="ui">Pick a date</b>.</li>
     <li>Choose the ways to pay: <b class="ui">Bank transfer</b>, <b class="ui">Card · Stripe link</b> and <b class="ui">Cash</b>, with an optional note.</li>
@@ -599,7 +599,7 @@
   <table class="grid">
     <thead><tr><th>Part of the page</th><th>What it shows</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Clients owe you</b></td><td>Who still owes the band, late ones first, with <b class="ui">Ask for the balance</b> or <b class="ui">Remind</b>. A gig with no quote has <b class="ui">Mark as paid</b>. A tap on the row opens the gig. See <a data-ref="money-overview">money overview: booked, collected and expected profit</a>.</td></tr>
+      <tr><td><b class="ui">Clients owe you</b></td><td>Who still owes the band, late ones first, with <b class="ui">Request balance</b> or <b class="ui">Remind</b>. A gig with no quote has <b class="ui">Mark as paid</b>. A tap on the row opens the gig. See <a data-ref="money-overview">money overview: booked, collected and expected profit</a>.</td></tr>
       <tr><td><b class="ui">You owe musicians</b></td><td>One line for each gig that is over and still owes musicians. A tap shows who is owed what; <b class="ui">Mark as sent</b> records the payment, once the client has paid. See <a data-ref="payouts-due">payouts due and marking musicians paid</a>.</td></tr>
       <tr><td><b class="ui">My money</b></td><td>Your own fees with this band. See <a data-ref="my-money">my money: your gigs, fees and statement</a>.</td></tr>
       <tr><td><b class="ui">This year · 2026</b></td><td>Six numbers: <b class="ui">Booked</b> (the same as on Home), <b class="ui">Collected</b>, <b class="ui">To collect</b>, <b class="ui">Musicians</b>, <b class="ui">Expenses</b> and <b class="ui">Expected profit</b>. Below them, how many events the band has and the change from the previous period. See <a data-ref="money-overview">money overview: booked, collected and expected profit</a>.</td></tr>
@@ -636,7 +636,7 @@
     <li>When the client had paid something for a gig canceled later, the gig asks <b class="ui">How much did you keep?</b> Tap <b class="ui">Say how much</b> and pick <b class="ui">All of it</b>, <b class="ui">Half of it</b>, <b class="ui">A quarter of it</b>, <b class="ui">None of it</b> or <b class="ui">Another amount</b>. <b class="ui">Change</b> corrects it later. Until an admin answers, all of it counts.</li>
     <li>The tiles count the gigs dated in the year, paid or not; the chart and its totals go by the day the money moved, so <b class="ui">Expected profit</b> and <b class="ui">Left</b> can differ.</li>
     <li><b class="ui">Profit per gig</b> is each gig’s fee minus its musicians minus its expenses: the same number as the band fund on the gig’s fee card. A gig with no fee says <b class="ui">No fee set</b>, never a loss. <b class="ui">Musicians</b> lists each musician’s gigs, total, received, sent and not received yet, and still to pay.</li>
-    <li><b class="ui">Clients owe you</b> is the first list of the page. A client is late, with the days, only after a due date that was sent; without one, a gig already played says <b class="ui">Still to collect</b>, one ahead <b class="ui">Coming up</b>. A tap on the row opens the gig. On a gig made from an accepted quote, <b class="ui">Ask for the balance</b> (or <b class="ui">Remind</b> once asked) opens the final balance sheet; on a gig with no quote, <b class="ui">Remind</b> opens a message to send by email, WhatsApp or any other way, and <b class="ui">Mark as paid</b> closes it. Nothing is ever sent by itself.</li>
+    <li><b class="ui">Clients owe you</b> is the first list of the page. A client is late, with the days, only after a due date that was sent; without one, a gig already played says <b class="ui">Still to collect</b>, one ahead <b class="ui">Coming up</b>. A tap on the row opens the gig. On a gig made from an accepted quote, <b class="ui">Request balance</b> (or <b class="ui">Remind</b> once asked) opens the final balance sheet; on a gig with no quote, <b class="ui">Remind</b> opens a message to send by email, WhatsApp or any other way, and <b class="ui">Mark as paid</b> closes it. Nothing is ever sent by itself.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Sees the whole overview.</div>
@@ -772,7 +772,7 @@
     <dt>Is an accepted quote a signed contract?</dt>
     <dd>No. It records the name, date and version the client accepted. For a signature, prepare a contract from the accepted quote.</dd>
     <dt>The client accepted. Why is the gig not on the calendar yet?</dt>
-    <dd>A yes on the client page does not confirm the gig by itself. Open the quote and tap <b class="ui">Create gig from quote</b>, or tap <b class="ui">CONFIRM AS GIG</b> on the quote event.</dd>
+    <dd>A yes on the client page does not confirm the gig by itself. Open the quote and tap <b class="ui">Create gig from quote</b>, or tap <b class="ui">Confirm gig</b> on the quote event.</dd>
     <dt>If I change a quote after sending it, does the client see the change?</dt>
     <dd>Yes: their page shows the new version with <b class="ui">Updated on</b>. Tap <b class="ui">Send the update</b> on the quote to let them know.</dd>
     <dt>Can I send the quote in Italian while my app is in English?</dt>

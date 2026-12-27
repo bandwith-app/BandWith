@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * The header (the new site, 12-11): one dark pill with the logo, one list of
- * links (The app · Community · Agencies · Pricing · Academy · Log in) and the
+ * links (Features · Free tools · Pricing · Guides · Log in) and the
  * main button. Wide screens: the list sits in the pill. Phones and tablets
  * (≤1080px): the burger opens the same list as a sheet under the pill
  * (core/frame.ts).
@@ -10,7 +10,7 @@ import { expect, test, type Page } from '@playwright/test';
  * and aria-controls, Enter / Space open it, Esc closes and returns focus, focus
  * moves into the open sheet and stays in the header (the page behind is inert),
  * the burger's label says Close menu while it is open, a link closes it; aria-current on the section
- * you are on (a feature page belongs to The app); 44px targets; reduced
+ * you are on (a feature page belongs to Features); 44px targets; reduced
  * motion = no movement.
  * Markup and content: site/test/menu.test.ts.
  * (The old "Features" mega panel, "The index", its hover and its accordion
@@ -26,7 +26,7 @@ const quiet = async (page: Page) => {
 const LIME = 'rgb(213, 251, 70)';
 /** The section you are on, among the header's links (the language switch marks its own language apart). */
 const CURRENT = '#menu > a[aria-current="page"]';
-const LINKS = ['/app/', '/community/', '/agencies/', '/pricing/', 'https://app.bandwith.fun/academy/en/', 'https://app.bandwith.fun/?bw_screen=sign-in'];
+const LINKS = ['/app/', '/free-tools/', '/pricing/', '/guides/', 'https://app.bandwith.fun/?bw_screen=sign-in'];
 /** Records where focus goes (one round trip at the end instead of one per key: the 3D pages are slow under load). */
 const focusLog = async (page: Page, keys: string[]) => {
   await page.evaluate(() => {
@@ -56,7 +56,7 @@ test.describe('header (wide screens)', () => {
     const menu = page.locator('#menu');
     await expect(menu).toBeVisible();
     await expect(page.locator('#burger')).toBeHidden();
-    const links = menu.locator(':scope > a');
+    const links = menu.locator(':scope > a:not(.viaweb)');
     await expect(links).toHaveCount(LINKS.length);
     for (let i = 0; i < LINKS.length; i++) {
       await expect(links.nth(i)).toBeVisible();
@@ -64,12 +64,12 @@ test.describe('header (wide screens)', () => {
     }
     const lay = await page.evaluate(() => {
       const nav = document.querySelector('header.nav')!.getBoundingClientRect();
-      const rs = [...document.querySelectorAll('#menu > a')].map((e) => e.getBoundingClientRect());
+      const rs = [...document.querySelectorAll('#menu > a:not(.viaweb)')].map((e) => e.getBoundingClientRect());
       return { lines: new Set(rs.map((r) => Math.round(r.top))).size, outside: rs.filter((r) => r.top < nav.top - 1 || r.bottom > nav.bottom + 1).length };
     });
     expect(lay.lines, 'a link wrapped onto a second line').toBe(1);
     expect(lay.outside, 'a link sticks out of the pill').toBe(0);
-    // A feature page belongs to The app.
+    // A feature page belongs to Features.
     const current = page.locator(CURRENT);
     await expect(current).toHaveCount(1);
     await expect(current).toHaveAttribute('href', '/app/');
@@ -77,7 +77,7 @@ test.describe('header (wide screens)', () => {
     await noSideScroll(page);
   });
 
-  for (const [path, href] of [['/app/', '/app/'], ['/pricing/', '/pricing/'], ['/', null], ['/faq/', null]] as const) {
+  for (const [path, href] of [['/app/', '/app/'], ['/setlist-maker/', '/free-tools/'], ['/compare/onsong/', '/guides/'], ['/pricing/', '/pricing/'], ['/', null], ['/faq/', null]] as const) {
     test(`on ${path} the header marks ${href ?? 'nothing'}`, async ({ page }) => {
       await page.goto(path);
       const current = page.locator(CURRENT);
@@ -136,11 +136,11 @@ test.describe('header (wide screens)', () => {
   for (const lang of ['it', 'es'] as const) {
     test(`/${lang}/: the links are translated, lead to the same language and still fit the pill`, async ({ page }) => {
       await page.goto(`/${lang}/features/stage/`);
-      const links = page.locator('#menu > a');
+      const links = page.locator('#menu > a:not(.viaweb)');
       await expect(links.first()).toHaveAttribute('href', `/${lang}/app/`);
       await expect(page.locator(`#menu > a[href="/${lang}/pricing/"]`)).toHaveCount(1);
       await expect(page.locator(CURRENT)).toHaveAttribute('href', `/${lang}/app/`);
-      await expect(links.first()).not.toHaveText('The app');
+      await expect(links.first()).not.toHaveText('Features');
       const tops = await links.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
       expect(new Set(tops).size, 'a link wrapped onto a second line').toBe(1);
       // The last link ends before the main button starts.
@@ -176,7 +176,7 @@ test.describe('menu sheet (phones and tablets)', () => {
     await openSheet(page);
     await expect(btn).toHaveAttribute('aria-expanded', 'true');
     await expect(btn).toHaveAttribute('aria-label', 'Close menu');
-    const links = sheet.locator(':scope > a');
+    const links = sheet.locator(':scope > a:not(.viaweb)');
     await expect(links).toHaveCount(LINKS.length);
     const vh = page.viewportSize()!.height;
     for (let i = 0; i < LINKS.length; i++) {
@@ -261,9 +261,9 @@ test.describe('menu sheet (phones and tablets)', () => {
       await page.goto(`/${lang}/features/stage/`);
       await openSheet(page);
       const sheet = page.locator('#menu');
-      const links = sheet.locator(':scope > a');
+      const links = sheet.locator(':scope > a:not(.viaweb)');
       await expect(links.first()).toHaveAttribute('href', `/${lang}/app/`);
-      await expect(links.first()).not.toHaveText('The app');
+      await expect(links.first()).not.toHaveText('Features');
       await expect(page.locator(CURRENT)).toHaveAttribute('href', `/${lang}/app/`);
       const w = page.viewportSize()!.width;
       const cut = await links.evaluateAll((els, vw) => els
@@ -308,7 +308,7 @@ test.describe('menu sheet focus (Chromium, phone width)', () => {
     // Opening puts focus on the sheet's first link.
     await expect(page.locator('#menu a').first()).toBeFocused();
     // Across the edge both ways: back from the first link past the logo, then forward past the burger and round
-    // again (the sheet has 9 links with the languages, plus the logo, Start free and the burger). Every focused
+    // again (the sheet has 8 links with the languages, plus the logo, Start free and the burger). Every focused
     // control is in the sheet or the pill (or the skip link before it); nothing in the page behind takes focus.
     const log = await focusLog(page, [...Array(3).fill('Shift+Tab'), ...Array(12).fill('Tab')]);
     const where = log.map((f) => f.split('|')[0]);

@@ -1,4 +1,4 @@
-import { signupUrl } from '../site';
+import { signupUrl, viaWeb } from '../site';
 
 /** rehearsals-polls demo markup (script: ui/demos/rehearsals-polls.ts, styles: styles/demos/rehearsals-polls.css). */
 const phone = (who: 'sara' | 'leo', cap: string) =>
@@ -36,9 +36,9 @@ export const markup = () =>
     `<p class="rp__note" data-rp-note></p>` +
     `<ol class="rp__log mono" data-rp-log aria-live="polite" aria-label="What happened"></ol>` +
     // After the date is locked in: the same thing with your own band, on the way in that fits the device
-    // (ui/demos/rehearsals-polls.ts sets the address: core/platformLink.ts).
+    // (the address is set by core/startDoor.ts).
     `<div class="rp__next" data-rp-next hidden>` +
-      `<a class="btn btn--lime rp__go" href="${signupUrl('site-poll')}" data-rp-go>Plan your band’s next rehearsal <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>` +
+      `<a class="btn btn--lime rp__go" href="${signupUrl('site-poll')}" data-rp-go>Plan your band’s next rehearsal <svg class="ico btn__arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>${viaWeb('site-poll')}` +
       `<p class="rp__fine">Free to start. The same poll, with your own band.</p>` +
     `</div>` +
     `<noscript><p class="rp__nojs">The demo needs JavaScript. Here is a poll as it looks in the app:</p><img src="/shots/shot-poll-card@phone.webp" alt="An active availability poll on a phone" width="390" height="844" /></noscript>` +

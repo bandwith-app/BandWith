@@ -7,7 +7,7 @@ import { clock12 } from '../../core/time';
  * the Academy (client-confirmation, quote-statuses, quote-to-gig) and the app's
  * QuoteClientLink: Viewed on the first visit, Discussing on a message before an
  * answer, then Accepted or Declined; a declined quote can still be accepted;
- * the client's yes doesn't make the gig, Leo's Create gig from quote does.
+ * the client's yes doesn't make the gig, Leo's Create gig does.
  * Notification titles follow migration 099. No payments of any kind.
  */
 
@@ -70,7 +70,7 @@ function phoneHtml(s: QState) {
       `<p class="qdp__gm">Sat, Nov 21, 2026 · 8:30 PM · Glenwood Manor, Rhinebeck, NY</p><p class="qdp__gs">On the lineup’s calendars, each musician with their own fee.</p></div>`;
   } else if (s.status === 'accepted') {
     answer = `<div class="qdp__acc"><p>Accepted by ${esc(s.name)} on ${s.answeredAt} · version 1</p><p class="qdp__dim">A recorded acceptance, not a signature: formal signing stays in Contracts.</p>` +
-      `<button type="button" class="qdp__b qdp__b--lime" data-qd-act="gig" data-k="gig">Create gig from quote</button></div>`;
+      `<button type="button" class="qdp__b qdp__b--lime" data-qd-act="gig" data-k="gig">Create gig</button></div>`;
   } else if (s.status === 'declined' && s.reason) {
     answer = `<div class="qdp__card"><p>Declined: “${esc(s.reason)}”</p></div>`;
   }
@@ -217,7 +217,7 @@ export function initQuotesDemo(root: HTMLElement | null, reduce: boolean) {
       s = createGig(s);
       renderPhone(true);
       if (echo) echo.innerHTML = '<b>Leo’s phone · Gig confirmed</b>Hudson Valley Wedding is on the lineup’s calendars';
-      say('Leo taps <b>Create gig from quote</b> · Hudson Valley Wedding is a confirmed gig');
+      say('Leo taps <b>Create gig</b> · Hudson Valley Wedding is a confirmed gig');
     }
   });
   nameIn?.addEventListener('input', () => err('name', false));

@@ -104,7 +104,7 @@ describe('317: Add song with no signal', () => {
     await waitFor(() => expect(title().value).toBe('hudson demo'));
     expect(screen.getByText('Files need a connection. Add the song now and the file later.')).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add without the file' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Add song: Add without the file' }));
     });
     await waitFor(() => expect(onKept).toHaveBeenCalledTimes(1));
     expect(queued()[0].payload.row.audio_url).toBeUndefined();

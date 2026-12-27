@@ -45,7 +45,7 @@ beforeEach(() => insertResult.mockReset());
 const openNewList = async (onBack = vi.fn()) => {
   render(<TaskTemplatesView onBack={onBack} bandId="band-1" />);
   await screen.findByText('Club gig');
-  fireEvent.click(screen.getByRole('button', { name: /new to-do list/i }));
+  fireEvent.click(screen.getByRole('button', { name: /new list/i }));
   await screen.findByLabelText('List name');
   return onBack;
 };
@@ -100,21 +100,21 @@ describe('To-do list form: leaving (237)', () => {
 });
 
 describe('To-do list form: nothing typed is lost', () => {
-  it('the app closed with a list half written: it is there on opening New to-do list again', async () => {
+  it('the app closed with a list half written: it is there on opening New list again', async () => {
     const one = render(<TaskTemplatesView onBack={vi.fn()} bandId="band-1" userId="u1" />);
     await screen.findByText('Club gig');
-    fireEvent.click(screen.getByRole('button', { name: /new to-do list/i }));
+    fireEvent.click(screen.getByRole('button', { name: /new list/i }));
     await screen.findByLabelText('List name');
     typeList();
     one.unmount();
     render(<TaskTemplatesView onBack={vi.fn()} bandId="band-1" userId="u1" />);
     await screen.findByText('Club gig');
-    fireEvent.click(screen.getByRole('button', { name: /new to-do list/i }));
+    fireEvent.click(screen.getByRole('button', { name: /new list/i }));
     expect(await screen.findByLabelText('List name')).toHaveValue('Festival');
     expect(screen.getByText('Pack the truck')).toBeTruthy();
     back();
     fireEvent.click(within(await screen.findByRole('dialog', { name: 'Save this list?' })).getByRole('button', { name: 'Discard' }));
-    fireEvent.click(await screen.findByRole('button', { name: /new to-do list/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /new list/i }));
     expect(await screen.findByLabelText('List name')).toHaveValue('');
   });
 

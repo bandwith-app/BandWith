@@ -188,6 +188,7 @@ describe('every watcher of a size goes through watchSize', () => {
     'src/app/components/score/ScoreSheet.tsx': 'tells in the next frame itself',
     'src/app/components/ui/MiniPlayerEndSpacer.tsx': 'tells in the next frame itself',
     'src/app/components/ui/OfflineBanner.tsx': 'tells in the next frame itself',
+    'src/lib/wholeWords.ts': 'one for all the words of the page (a list of 500 songs), tells in the next frame itself',
     'src/lib/keyboardInsets.ts': 'the keyboard: before that frame is painted, or the page jumps 34 px',
   };
   const src = import.meta.glob<string>(['/src/app/**/*.{ts,tsx}', '/src/lib/**/*.{ts,tsx}', '!/src/**/__tests__/**'], { query: '?raw', import: 'default', eager: true });

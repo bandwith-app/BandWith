@@ -471,7 +471,7 @@ const business: AreaText = {
           title: "Dal calendario",
           items: [
             "Apri l’evento del preventivo nel suo giorno.",
-            "Tocca **CONFERMA GIG**. Per 8 secondi puoi toccare **ANNULLA** sul messaggio “Preventivo confermato come gig!”.",
+            "Tocca **Conferma gig**. Per 8 secondi puoi toccare **ANNULLA** sul messaggio “Preventivo confermato come gig!”.",
           ],
         },
         { type: "p", text: "L’evento provvisorio diventa un gig confermato. Se il preventivo non aveva un evento (un preventivo vecchio), viene creato un nuovo gig confermato con data, locale, cliente e totale, e i musicisti del preventivo diventano la sua formazione con i loro compensi. Chi lo crea è confermato; agli altri viene chiesto di rispondere." },
@@ -1419,7 +1419,7 @@ const business: AreaText = {
     { q: "I membri possono vedere un preventivo o il suo totale?", a: "No. I preventivi sono solo per gli admin, nell’app e nel database. Finché un gig è ancora un preventivo, i membri ricevono solo una scheda che chiede di tenere libera la data, con il giorno, l’orario e il luogo.", roles: ["admin", "member"] },
     { q: "Al cliente serve un account per accettare?", a: "No. Il link personale apre una pagina web dove scrive il suo nome, spunta la casella e tocca Accetta il preventivo.", roles: ["admin"] },
     { q: "Un preventivo accettato è un contratto firmato?", a: "No. Registra il nome, la data e la versione che il cliente ha accettato. Per una firma, prepara un contratto dal preventivo accettato.", roles: ["admin"] },
-    { q: "Il cliente ha accettato. Perché il gig non è ancora in calendario?", a: "Un sì sulla pagina del cliente non conferma da solo il gig. Apri il preventivo e tocca Crea gig dal preventivo, oppure tocca CONFERMA GIG sull’evento del preventivo.", roles: ["admin"] },
+    { q: "Il cliente ha accettato. Perché il gig non è ancora in calendario?", a: "Un sì sulla pagina del cliente non conferma da solo il gig. Apri il preventivo e tocca Crea gig dal preventivo, oppure tocca Conferma gig sull’evento del preventivo.", roles: ["admin"] },
     { q: "Ho cambiato un preventivo dopo averlo inviato. Il cliente vede la modifica?", a: "Sì, la sua pagina mostra la nuova versione con “Aggiornato il”. Dopo il salvataggio si apre Invia l’aggiornamento: tocca il pulsante dell’email per avvisarlo.", roles: ["admin"] },
     { q: "Posso mandare il preventivo in inglese mentre la mia app è in italiano?", a: "Sì. Scegli EN sotto Lingua del cliente nella schermata di condivisione. Viene ricordato per quel cliente su questo dispositivo.", roles: ["admin"] },
     { q: "Perché il totale dell’anno nella Home è diverso dai soldi entrati?", a: "Quel totale somma i compensi dei gig confermati di quest’anno, pagati o no. I soldi entrati, nel flusso di cassa e nelle statistiche, sono quelli già arrivati quest’anno.", roles: ["admin"] },

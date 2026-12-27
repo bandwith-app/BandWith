@@ -19,6 +19,7 @@ import {
   Music,
   Edit3,
   Send,
+  Eye,
   Share2,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -28,7 +29,7 @@ import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContain
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { DatePicker } from '@/app/components/ui/DatePicker';
-import { DotText, Toggle } from '@/app/components/bw';
+import { BottomAction, DotText, Toggle } from '@/app/components/bw';
 import { DotAmount } from '@/app/components/strong/DotAmount';
 import { HeaderAction, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { RailCover } from '@/lib/railActions';
@@ -4741,7 +4742,7 @@ const QuoteWizardForm: React.FC<
       portal
       footer={
         <div className="flex flex-col gap-2">
-          <PillButton
+          <BottomAction words={answeredSince?.as === 'DECLINED' ? t('Reload') : t('Keep it')} about={answeredSince?.as === 'DECLINED' ? null : t('What the client accepted')} spoken={answeredSince?.as === 'DECLINED' ? t('Reload the quote') : t('Keep what the client accepted')}
             className={TWO_LINES}
             onClick={() => {
               const now = answeredSince!.now;
@@ -4750,9 +4751,7 @@ const QuoteWizardForm: React.FC<
               // Once the save has ended: this editor is replaced.
               setTimeout(() => onReloadQuote(now), 0);
             }}
-          >
-            {answeredSince?.as === 'DECLINED' ? t('Reload the quote') : t('Keep what the client accepted')}
-          </PillButton>
+           />
           <PillButton
             variant="outline"
             className={TWO_LINES}
@@ -4796,7 +4795,7 @@ const QuoteWizardForm: React.FC<
       portal
       footer={
         <div className="flex flex-col gap-2">
-          <PillButton
+          <PillButton spoken={t('Renew for {count} days', { count: validityDays })}
             onClick={() => {
               renewAnsweredRef.current = true;
               setValidityPicked(true);
@@ -4804,7 +4803,7 @@ const QuoteWizardForm: React.FC<
               setRenewAsk(null);
             }}
           >
-            {t('Renew for {count} days', { count: validityDays })}
+            {t('Renew')}
           </PillButton>
           <PillButton
             variant="outline"
@@ -4855,17 +4854,15 @@ const QuoteWizardForm: React.FC<
   if (isEditing) {
     // Leaving without saving is the X at the top (it asks first when something changed).
     const editActions = gone ? (
-      <PillButton className={TWO_LINES} icon={copied ? <Check className="w-[18px] h-[18px]" /> : <Copy className="w-[18px] h-[18px]" />} onClick={() => void copyTyped()}>
-        {copied ? t('Copied') : t('Copy what you typed')}
-      </PillButton>
+      <BottomAction words={copied ? t('Copied') : t('Copy')} about={t('What you typed')} spoken={copied ? undefined : t('Copy what you typed')} className={TWO_LINES} icon={copied ? <Check className="w-[18px] h-[18px]" /> : <Copy className="w-[18px] h-[18px]" />} onClick={() => void copyTyped()} />
     ) : (
       // On a narrow phone with a long language they go one above the other, the main one last.
       <div className="flex flex-wrap gap-2">
         <PillButton variant="outline" fullWidth={false} className="px-5 flex-[1_0_auto]" disabled={busy} onClick={() => handleCreate(false)}>
           {t('Save')}
         </PillButton>
-        <PillButton className="flex-[8_0_auto] w-auto px-5" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
-          {t('Save & share')}
+        <PillButton spoken={t('Save & share')} className="flex-[8_0_auto] w-auto px-5" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
+          {t('Share')}
         </PillButton>
       </div>
     );
@@ -5111,14 +5108,14 @@ const QuoteWizardForm: React.FC<
             >
               {t('Share')}
             </PillButton>
-            <PillButton
+            <PillButton spoken={t('Preview & send')}
               size="lg"
               icon={<Send className="w-5 h-5" />}
               loading={busy}
               onClick={askSendPreview}
               style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
             >
-              {t('Preview & send')}
+              {t('Preview')}
             </PillButton>
           </div>
           </div>
@@ -5198,14 +5195,7 @@ const QuoteWizardForm: React.FC<
             </PillButton>
           </AboveButton>
         )}
-        <PillButton
-          className="min-w-0"
-          icon={<Send className="w-[18px] h-[18px]" />}
-          loading={busy}
-          onClick={askSendPreview}
-        >
-          {t('Preview & send')}
-        </PillButton>
+        <BottomAction words={t('Preview')} spoken={t('Preview & send')} icon={<Eye className="w-5 h-5" />} loading={busy} onClick={askSendPreview} />
       </div>
     </div>
   );

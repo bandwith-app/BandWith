@@ -599,7 +599,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
                 {t('Cancel')}
               </PillButton>
               </AboveButton>
-              <PillButton
+              <PillButton spoken={isSubmitting ? undefined : isEditing ? t('Save changes') : t('Create personal gig')}
                 type="submit"
                 className="flex-[3_3_0%] min-w-min px-4 whitespace-normal leading-tight"
                 disabled={!canSubmit}
@@ -607,7 +607,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
                 loading={isSubmitting}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >
-                {isSubmitting ? t('Saving…') : isEditing ? t('Save changes') : t('Create personal gig')}
+                {isSubmitting ? t('Saving…') : isEditing ? t('Save') : t('Create')}
               </PillButton>
             </div>
           </div>

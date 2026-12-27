@@ -28,6 +28,15 @@ const isLarge = () => document.body.classList.contains('bw-large-text');
 export const useLargeText = () =>
   React.useSyncExternalStore(heard, isLarge, () => false);
 
+/** How much a page's name grows in the bar at the top, large in the page already: the bar has the room of the buttons beside it. */
+const BAR = 1.28;
+/** The sizes of a name in the bar at the top. */
+export function useBarSizes(sizes: readonly number[]): readonly number[] {
+  const large = useLargeText();
+  const scale = useTextScale();
+  return large ? sizes.map((s) => Math.round((s * Math.min(scale, BAR) * 100) / scale) / 100) : sizes;
+}
+
 export function installTextScale(): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {};
   const probe = document.createElement('span');
@@ -55,8 +64,8 @@ export function installTextScale(): () => void {
       listeners.forEach((l) => l());
     }
     stopWords?.();
-    // Titles keep their words whole; at the normal size it doesn't run.
-    stopWords = whole ? installWholeWords(scale) : undefined;
+    // Every word whole (a browser's own text setting: the titles'); at the normal size it doesn't run.
+    stopWords = whole ? installWholeWords(scale, { values: large }) : undefined;
   };
   const stop = watchSize([probe, root], tell);
   return () => {

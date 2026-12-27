@@ -140,8 +140,8 @@ export const KitDetail: React.FC<{
             <PillButton variant="outline" icon={<Pencil className="w-4 h-4" />} onClick={onEdit} className={cn(PILL_WRAPS, 'flex-1 min-w-fit')}>
               {t('Edit')}
             </PillButton>
-            <PillButton icon={<Calendar className="w-4 h-4" />} onClick={onUseForGig} className={cn(PILL_WRAPS, 'flex-1 min-w-fit')}>
-              {t('Use for a gig')}
+            <PillButton spoken={t('Use for a gig')} icon={<Calendar className="w-4 h-4" />} onClick={onUseForGig} className={cn(PILL_WRAPS, 'flex-1 min-w-fit')}>
+              {t('Choose gig')}
             </PillButton>
           </div>
         </div>

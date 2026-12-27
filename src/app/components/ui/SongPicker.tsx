@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { Search, Plus, X, Link, Check } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
@@ -251,15 +252,11 @@ export const SongPicker: React.FC<SongPickerProps> = ({
 
   const footer =
     multiSelect && unselected.size > 0 ? (
-      <PillButton icon={<Check className="w-5 h-5" />} onClick={handleConfirmMulti}>
-        {t('Update setlist')}
+      <PillButton spoken={t('Update setlist')} icon={<Check className="w-5 h-5" />} onClick={handleConfirmMulti}>
+        {t('Save')}
       </PillButton>
     ) : multiSelect && multiSelected.size > 0 ? (
-      <PillButton icon={<Plus className="w-5 h-5" />} onClick={handleConfirmMulti}>
-        {multiSelected.size === 1
-          ? t('Add {count} song', { count: multiSelected.size })
-          : t('Add {count} songs', { count: multiSelected.size })}
-      </PillButton>
+      <BottomAction words={t('Add')} about={multiSelected.size === 1 ? t('1 song') : t('{count} songs', { count: multiSelected.size })} spoken={multiSelected.size === 1 ? t('Add {count} song', { count: multiSelected.size }) : t('Add {count} songs', { count: multiSelected.size })} icon={<Plus className="w-5 h-5" />} onClick={handleConfirmMulti} />
     ) : // Nothing picked yet: "New song" is the tab beside "From library".
     null;
 

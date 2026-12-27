@@ -511,11 +511,11 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
 
               {isAdmin ? (
                 <>
-                  <PillButton
+                  <PillButton spoken={t('Build poll from proposal')}
                     onClick={() => onOpenAdminWizard?.(poll)}
                     trailingIcon={<ArrowUpRight className="w-5 h-5" />}
                   >
-                    {t('Build poll from proposal')}
+                    {t('Build poll')}
                   </PillButton>
                   {!showDeclineConfirm ? (
                     <PillButton variant="outline" onClick={() => setShowDeclineConfirm(true)}>

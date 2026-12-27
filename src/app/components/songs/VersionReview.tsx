@@ -1,4 +1,5 @@
 import React from 'react';
+import { ActionAbout, BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw';
@@ -120,12 +121,13 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
       {/* Side by side where there is room, as for the other suggestions. */}
       <div className="bw-answer-bar px-4 pt-3 bg-background flex flex-wrap items-center gap-2 [&>*]:flex-[1_1_13rem]" data-testid="version-answer">
         {error && <FormError className="!basis-full">{error}</FormError>}
-        <PillButton onClick={() => void run('accept')} loading={busy === 'accept'} disabled={!!busy || open.length > 0 || taken.length === 0} className="!flex-[2_1_13rem]">
-          {open.length > 0
-            ? t('Choose first: {part}', { part: partLabel(open[0], t) })
-            : taken.length === 1
-              ? t('Accept 1 change')
-              : t('Accept {count} changes', { count: taken.length })}
+        <div className="!basis-full">
+          <ActionAbout>
+            {open.length > 0 ? t('Choose first: {part}', { part: partLabel(open[0], t) }) : taken.length === 1 ? t('1 change') : t('{count} changes', { count: taken.length })}
+          </ActionAbout>
+        </div>
+        <PillButton spoken={open.length > 0 ? undefined : taken.length === 1 ? t('Accept 1 change') : t('Accept {count} changes', { count: taken.length })} onClick={() => void run('accept')} loading={busy === 'accept'} disabled={!!busy || open.length > 0 || taken.length === 0} className="!flex-[2_1_13rem]">
+          {t('Accept')}
         </PillButton>
         <PillButton variant="ghost" size="md" onClick={() => setDeclining(true)} disabled={!!busy}>
           {t('Not this time')}
@@ -139,7 +141,7 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
         tone="light"
         zIndex={170}
         portal
-        footer={<PillButton onClick={() => void run('reject')} loading={busy === 'reject'}>{t('Send to {name}', { name })}</PillButton>}
+        footer={<BottomAction words={t('Send')} about={t('To {name}', { name })} spoken={t('Send to {name}', { name })} onClick={() => void run('reject')} loading={busy === 'reject'} />}
       >
         <label className="flex flex-col gap-1 px-4 py-3 rounded-[20px] bg-field border border-border focus-within:border-foreground">
           <span className="bw-label-sm text-muted-foreground">{t('Reason (optional, {name} will see it)', { name })}</span>

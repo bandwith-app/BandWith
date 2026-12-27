@@ -199,7 +199,7 @@ test.describe('Grants: the Pro trial and its end (P5)', () => {
     await expect(trial(app)).toContainText(app.t('Try Pro free for {days} days', { days: 14 }));
     expect(await trial(app).innerText()).not.toMatch(/€|\$|£/);
     await app.check('Plan with the trial offer');
-    await trial(app).getByRole('button', { name: app.t('Start the trial') }).click();
+    await trial(app).getByRole('button', { name: app.t('Try Pro') }).click();
     await expect(section(app)).toContainText('Pro');
     await expect(trial(app)).toHaveCount(0);
     await app.check('Plan on the Pro trial');

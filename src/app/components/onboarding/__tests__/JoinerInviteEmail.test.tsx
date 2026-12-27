@@ -46,7 +46,7 @@ describe('invite for another address (E-14)', () => {
       />,
     );
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Sign out and use sam@example.com' }));
+    fireEvent.click(screen.getByRole('button', { name: /Sign out and use sam@example\.com$/ }));
     expect(onSwitch).toHaveBeenCalled();
     expect(screen.getByRole('button', { name: `Ask Maya R. to invite ${HIDDEN}` })).toBeTruthy();
   });
@@ -64,7 +64,7 @@ describe('invite for another address (E-14)', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: `Ask to join as ${HIDDEN}` }));
     expect(onAsk).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Sign out and use sam@example.com' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Sign out and use sam@example\.com$/ })).toBeTruthy();
     const onCheck = vi.fn();
     rerender(
       <JoinerWelcomeBand
@@ -82,7 +82,7 @@ describe('invite for another address (E-14)', () => {
     expect(screen.queryByRole('button', { name: `Ask to join as ${HIDDEN}` })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
     expect(onCheck).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Sign out and use sam@example.com' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Sign out and use sam@example\.com$/ })).toBeTruthy();
   });
 
   it('any other failure keeps Try again', () => {

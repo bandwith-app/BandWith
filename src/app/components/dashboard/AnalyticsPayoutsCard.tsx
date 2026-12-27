@@ -217,7 +217,7 @@ export const AnalyticsPayoutsCard: React.FC<{
         formatAmount={(n) => gigMoney(n, askingGig?.currency)}
         today={todayLocal()}
         title={t('Mark as sent?')}
-        confirmLabel={t('Confirm and tell them')}
+        tells
         awaitsReceipt
         // UX audit 12-15 D-5: no one method is recorded for everyone.
         bulk

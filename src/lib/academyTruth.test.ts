@@ -273,7 +273,7 @@ describe('Academy: making a band is as it is in 2.0', () => {
     const say = (s: string) => (lang === 'en' ? s : DICTS[lang][s]);
     for (const id of ['create-your-band', 'several-bands']) {
       const labels = labelsOf(bodyOf(by.get(id)!));
-      for (const asked of ['Band name', 'Photo and currency', 'Create the band']) expect(labels).toContain(say(asked));
+      for (const asked of ['Band name', 'Photo and currency', 'Create band']) expect(labels).toContain(say(asked));
       for (const gone of ['Home base city', 'Band bio / tagline (optional)', '1 member']) expect(labels).not.toContain(say(gone));
     }
   });

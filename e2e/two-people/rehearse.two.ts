@@ -237,7 +237,7 @@ test('the two-phone test', async () => {
     const sheet = klein.page.getByRole('dialog', { name: klein.t('Add expense') });
     await sheet.getByRole('button', { name: klein.t('Parking & tolls'), exact: true }).or(sheet.getByRole('radio', { name: klein.t('Parking & tolls'), exact: true })).first().click();
     await sheet.getByLabel(klein.t('Amount'), { exact: true }).fill('5');
-    await sheet.getByRole('button').filter({ hasText: /5/ }).last().click();
+    await sheet.getByRole('button', { name: /5/ }).last().click();
     await expect(sheet).toHaveCount(0);
     // The bar comes with the next page (nothing moves under a finger); meanwhile Back carries the mark.
     await klein.page.getByRole('button', { name: klein.t('{name}, offline', { name: klein.t('Back') }) }).filter({ visible: true }).last().click();

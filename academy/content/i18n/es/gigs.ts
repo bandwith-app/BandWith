@@ -583,7 +583,7 @@ const gigs: AreaText = {
           items: [
             "¿Falta tu respuesta? Una barra fija abajo pregunta **¿Te apuntas?** con **Me apunto** y **No puedo** ([[answer-a-gig-invitation]]).",
             "Antes del concierto, los admins: **Ver qué falta** enumera lo que falta, cada cosa con su camino ([[show-readiness]]). Si no falta nada, no hay botón.",
-            "Antes del concierto, los miembros: las tareas que te dieron, o **Repasa las canciones**.",
+            "Antes del concierto, los miembros: las tareas que te dieron, o **Ver canciones**.",
             "El día del concierto: **Abrir Live**. La página empieza con la próxima hora, **Cómo llegar** y, en una línea, lo que falta.",
             "Después, para los admins: **Marcar como enviado** mientras quede algún músico por pagar, cuando el cliente ha pagado. Antes, el botón dice **Dinero**, con **El cliente** · **Aún sin pagar** ([[fee-and-payouts-on-a-gig]]).",
           ],
@@ -645,7 +645,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Al tocar una línea se abre su sitio: la formación, la setlist (también desde la línea de las letras), el rider o **Contratos y docs**. **Aún no hay contrato** abre un contrato nuevo ya relleno para este concierto: título, evento, cliente, correo y fecha. Léelo y toca **Enviar**. Atrás vuelve al concierto." },
-            { role: "member", text: "No ve esta lista: lo que falta ahí les toca a los admins. El botón al final del concierto muestra las tareas del miembro, o **Repasa las canciones**." },
+            { role: "member", text: "No ve esta lista: lo que falta ahí les toca a los admins. El botón al final del concierto muestra las tareas del miembro, o **Ver canciones**." },
           ],
         },
         { type: "p", text: "La preparación aparece cuando ya se han cargado la formación y la setlist, así que nunca muestra por error un «sin setlist»." },

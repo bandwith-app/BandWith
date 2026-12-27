@@ -32,8 +32,8 @@ async function openEditPage(app: App) {
   await expect(saveButton(app)).toBeVisible();
   await app.settle();
 }
-const saveButton = (app: App) => app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true }).last();
-const closed = (app: App) => expect(app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true })).toHaveCount(0);
+const saveButton = (app: App) => app.page.getByRole('button', { name: app.t('Save changes'), exact: true }).filter({ visible: true }).last();
+const closed = (app: App) => expect(app.page.getByRole('button', { name: app.t('Save changes'), exact: true }).filter({ visible: true })).toHaveCount(0);
 const notesField = (app: App) => app.page.locator('#event-band-notes').filter({ visible: true }).last();
 async function typeNotes(app: App, text: string) {
   if (!(await notesField(app).count())) await app.page.getByRole('button', { name: new RegExp(app.t('Notes'), 'i') }).filter({ visible: true }).last().click();

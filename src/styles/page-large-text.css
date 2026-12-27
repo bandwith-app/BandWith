@@ -1,0 +1,120 @@
+/* The pages opened from a link (quote, contract, rider, a sub's answer) with the phone's text at 130% or more
+   (src/lib/pageLargeText.ts sets the class). Two columns of words have no room: each thing on its own line,
+   nothing past the edge, and the page never scrolls sideways. */
+
+[data-whole][data-whole] {
+  font-size: var(--bw-whole) !important;
+}
+.bw-large-text .card {
+  padding: 24px 18px;
+}
+.bw-large-text #app#app {
+  --pad: 18px;
+}
+.bw-large-text #app > *,
+.bw-large-text .col > *,
+.bw-large-text .side > * {
+  min-width: 0;
+}
+.bw-large-text :is(h2, .btn, .go) {
+  overflow-wrap: anywhere;
+}
+.bw-large-text .stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A name over its value. */
+.bw-large-text dl {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px 0;
+}
+.bw-large-text dt {
+  padding-top: 0;
+}
+.bw-large-text dd {
+  margin-bottom: 10px;
+}
+.bw-large-text :is(dt, .kicker, .pill, .tag, .topbar .kicker) {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.bw-large-text :is(.pill, .chip, .tag, .st, button.copy, .go) {
+  line-height: 1.15;
+}
+.bw-large-text :is(.facts, .cols, .tiles) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* What stands beside something goes under it when it doesn't fit there. */
+.bw-large-text :is(.topbar, .items li, .totals div, .progress-row, .contact, .stub, label.opt, dl.pay dd.copy-row, .aud) {
+  flex-wrap: wrap;
+}
+.bw-large-text :is(.items .what, label.opt .what) {
+  flex: 1 1 calc(100% - 40px);
+}
+.bw-large-text .items .amt {
+  margin-left: auto;
+}
+.bw-large-text .step {
+  grid-template-columns: 30px minmax(0, 1fr);
+}
+.bw-large-text .step .n {
+  align-self: start;
+  margin-top: 4px;
+}
+.bw-large-text .step .st {
+  grid-column: 2;
+  justify-self: start;
+}
+.bw-large-text dl.pay dd.copy-row span {
+  overflow-wrap: anywhere;
+}
+
+/* The bar at the bottom: the sum over its button, which is as wide as the bar. */
+.bw-large-text .actionbar {
+  flex-wrap: wrap;
+  padding: 14px 12px 12px;
+}
+.bw-large-text .actionbar .what {
+  padding-left: 8px;
+}
+.bw-large-text .actionbar .go {
+  flex: 1 0 100%;
+  justify-content: space-between;
+}
+
+/* The rider's lists: a row is a small block, its channel first, the rest after it. */
+.bw-large-text table {
+  display: block;
+}
+.bw-large-text thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.bw-large-text tbody {
+  display: block;
+}
+.bw-large-text tbody tr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(0, 0, 0, 0.1);
+}
+.bw-large-text td {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.bw-large-text td:nth-child(2) {
+  flex: 1 1 calc(100% - 60px);
+}
+.bw-large-text td:empty {
+  display: none;
+}

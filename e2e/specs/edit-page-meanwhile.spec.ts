@@ -36,7 +36,7 @@ async function openEditPage(app: App) {
   await expect(eventDetail(app).getByRole('tablist').or(sectionEdit(app, 'SETLIST')).first()).toBeVisible();
   if (await tab.count()) await tab.click();
   await sectionEdit(app, 'SETLIST').click();
-  await expect(app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true }).last()).toBeVisible();
+  await expect(app.page.getByRole('button', { name: app.t('Save changes'), exact: true }).filter({ visible: true }).last()).toBeVisible();
   await app.settle();
 }
 
@@ -47,8 +47,8 @@ async function typeMartasFee(app: App, fee: string) {
 }
 
 async function save(app: App) {
-  await app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true }).last().click();
-  await expect(app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true })).toHaveCount(0);
+  await app.page.getByRole('button', { name: app.t('Save changes'), exact: true }).filter({ visible: true }).last().click();
+  await expect(app.page.getByRole('button', { name: app.t('Save changes'), exact: true }).filter({ visible: true })).toHaveCount(0);
 }
 
 const feesKept = /Someone else changed the fees of .* meanwhile, so yours weren’t saved\. They’re kept in /;
@@ -173,7 +173,7 @@ test('a gig cancelled while its Edit page was open stays cancelled; it is said, 
   await openEditPage(app);
   await typeMartasFee(app, '280');
   await meanwhile(app, { status: 'cancelled' });
-  await app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true }).last().click();
+  await app.page.getByRole('button', { name: app.t('Save changes'), exact: true }).filter({ visible: true }).last().click();
   await expect(app.page.getByText(app.t('This event was canceled meanwhile, so your changes weren’t saved. They’re still here.'))).toBeVisible();
   await app.check('Edit page: the gig was cancelled meanwhile');
   expect(await now(app)).toMatchObject({ status: 'cancelled', lineup: { [MARTA]: 'confirmed:250' } });
@@ -224,7 +224,7 @@ test('taken off, the gig refused, ticked again and saved: they are back on the l
   // Something of the gig itself too: only what was changed is written, so only then can the gig be refused.
   await typeNotes(app, 'Load in from the back door');
   await setWriteFaults(app, { events: 'refuse' });
-  const button = app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true }).last();
+  const button = app.page.getByRole('button', { name: app.t('Save changes'), exact: true }).filter({ visible: true }).last();
   await button.click();
   await expect.poll(async () => (await now(app)).lineup[SAM]).toBeUndefined();
   await expect(app.page.locator('[data-bw-toast-live] .bw-toast').first()).toBeVisible();
@@ -273,7 +273,7 @@ for (const confirmed of [false, true]) {
     const before = await row();
     expect(before.status).toBe('tentative');
     await eventOption(app, 'Edit quote');
-    await expect(app.page.getByText(app.t('Save changes'), { exact: true }).filter({ visible: true }).last()).toBeVisible();
+    await expect(app.page.getByRole('button', { name: app.t('Save changes'), exact: true }).filter({ visible: true }).last()).toBeVisible();
     await app.settle();
     if (confirmed) {
       await app.page.evaluate((title) => {

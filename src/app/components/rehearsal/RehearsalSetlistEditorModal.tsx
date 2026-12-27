@@ -145,8 +145,8 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
   const footer = (
     <div>
       {hasChanges ? (
-        <PillButton onClick={() => handleSaveAction(false)} disabled={!name} icon={<Save className="w-[18px] h-[18px]" />}>
-          {initialTemplate ? t('Update setlist') : t('Create setlist')}
+        <PillButton spoken={initialTemplate ? t('Update setlist') : undefined} onClick={() => handleSaveAction(false)} disabled={!name} icon={<Save className="w-[18px] h-[18px]" />}>
+          {initialTemplate ? t('Save') : t('Create setlist')}
         </PillButton>
       ) : (
         <PillButton onClick={onClose} icon={<Check className="w-[18px] h-[18px]" />}>

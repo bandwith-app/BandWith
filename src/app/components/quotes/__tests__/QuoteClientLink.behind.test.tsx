@@ -58,7 +58,7 @@ describe('a change the client doesn’t have', () => {
     await waitFor(() => expect(screen.getByTestId('quote-state').textContent).toBe('Changed, client not told'));
     expect(screen.getByTestId('quote-differences').textContent).toBe('The client has: Sat, Jan 16. Your quote says Sat, Jan 23.');
     fireEvent.click(screen.getByTestId('quote-main-action'));
-    expect(screen.getByTestId('quote-main-action').textContent).toBe('Send the update');
+    expect(screen.getByTestId('quote-main-action').textContent).toBe('Send');
     expect(onSend).toHaveBeenCalledWith('updated');
   });
 
@@ -83,7 +83,7 @@ describe('its gig was moved on its own page', () => {
     expect(screen.getByTestId('quote-state').textContent).toBe('Its gig has another date or time');
     fireEvent.click(screen.getByRole('button', { name: 'Open gig' }));
     expect(open).toHaveBeenCalled();
-    expect(screen.getByTestId('quote-main-action').textContent).toBe('Use the gig’s date');
+    expect(screen.getByTestId('quote-main-action').getAttribute('aria-label')).toBe('Use the gig’s date');
     fireEvent.click(screen.getByTestId('quote-main-action'));
     await waitFor(() => expect(changed).toHaveBeenCalled());
     const [id, written] = mocks.quote.mock.calls[0];
@@ -100,7 +100,7 @@ describe('its gig was moved on its own page', () => {
     askSpot({ kind: 'quote', id: 'match' }, { scope: quote.id });
     render(<div {...spotScope(quote.id)}><QuoteClientLink quote={quote} onSend={() => {}} /></div>);
     await waitFor(() => expect(document.querySelector('[data-spotlight]')?.textContent).toContain('The gig is on Sat, Jan 23 now.'), { timeout: 4000 });
-    expect(screen.getByTestId('quote-main-action').textContent).toBe('Use the gig’s date');
+    expect(screen.getByTestId('quote-main-action').getAttribute('aria-label')).toBe('Use the gig’s date');
     clearSpot();
   });
 
@@ -109,7 +109,7 @@ describe('its gig was moved on its own page', () => {
     mocks.days.mockResolvedValue({ date: '2027-01-16', start: '19:00:00', end: null, status: 'pending' });
     render(<QuoteClientLink quote={quote} onSend={() => {}} />);
     expect((await screen.findByTestId('quote-gig-apart')).textContent).toContain('The gig is at 7 PM now. Your quote says 8 PM.');
-    expect(screen.getByTestId('quote-main-action').textContent).toBe('Use the gig’s time');
+    expect(screen.getByTestId('quote-main-action').getAttribute('aria-label')).toBe('Use the gig’s time');
   });
 });
 
@@ -125,7 +125,7 @@ describe('an old version accepted', () => {
     render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onQuoteChanged={changed} />);
     expect((await screen.findByTestId('quote-differences')).textContent).toContain('Accepted: Old Mill. Your quote says Harbor Hall.');
     expect(screen.queryByRole('button', { name: /Move the gig/ })).toBeNull();
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep what the client accepted' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Keep what the client accepted$/ }));
     await waitFor(() => expect(changed).toHaveBeenCalled());
     expect(mocks.quote).toHaveBeenCalledWith(quote.id, expect.objectContaining({ venue_name: 'Old Mill', venue_address: null }));
     // The gig is where they accepted it: left alone.
@@ -171,8 +171,10 @@ describe('an old version accepted', () => {
     const g = gig('confirmed');
     mocks.gig.mockResolvedValue({ ...g, data: { ...g.data, event_date: '2099-01-16', deposit_paid: true } });
     render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onDeposit={() => {}} onCreateGig={() => {}} onOpenGig={() => {}} />);
-    await waitFor(() => expect(screen.getByTestId('quote-main-action').textContent).toBe('Keep what the client accepted'));
-    expect(screen.getAllByRole('button', { name: 'Keep what the client accepted' })).toHaveLength(1);
+    await waitFor(() => expect(screen.getByTestId('quote-main-action').textContent).toBe('Keep it'));
+    // The place is over the button, and the whole sentence is its name.
+    expect(document.getElementById(screen.getByTestId('quote-main-action').getAttribute('aria-describedby')!)?.textContent).toBe('Accepted: Old Mill');
+    expect(screen.getAllByRole('button', { name: /Keep what the client accepted$/ })).toHaveLength(1);
     // The gig's row and the balance's.
     expect(screen.getAllByRole('button', { name: /^Open/ })).toHaveLength(2);
   });
@@ -183,7 +185,7 @@ describe('an old version accepted', () => {
     mocks.gig.mockResolvedValue({ ...g, data: { ...g.data, venue_name: 'Harbor Hall' } });
     const moved = vi.fn();
     render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onGigMoved={moved} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep what the client accepted' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Keep what the client accepted$/ }));
     await waitFor(() => expect(moved).toHaveBeenCalledWith('g1'));
     expect(mocks.update).toHaveBeenCalledWith('g1', { venue_name: 'Old Mill', venue: 'Old Mill', venue_city: 'Beacon, NY', venue_address: null });
   });
@@ -194,7 +196,7 @@ describe('an old version accepted', () => {
     mocks.gig.mockResolvedValue({ ...g, data: { ...g.data, venue_name: 'Old Mill', venue_city: 'Hudson, NY' } });
     const moved = vi.fn();
     render(<QuoteClientLink quote={{ ...now, venueName: 'Old Mill', venueCity: 'Hudson, NY', venueAddress: '1 Mill Rd' }} onSend={() => {}} onBalance={() => {}} onGigMoved={moved} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep what the client accepted' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Keep what the client accepted$/ }));
     await waitFor(() => expect(moved).toHaveBeenCalledWith('g1'));
     expect(mocks.update).toHaveBeenCalledWith('g1', { venue_name: 'Old Mill', venue: 'Old Mill', venue_city: 'Beacon, NY' });
     expect(mocks.quote.mock.calls[0][1]).not.toHaveProperty('venue_address');
@@ -264,7 +266,7 @@ describe('on the Duo as a laptop: read on the upright half, acted on below', () 
     await waitFor(() => expect(top.textContent).toContain('Accepted: Old Mill. Your quote says Harbor Hall.'));
     expect(top.textContent).toContain('Accepted by Nora Patel');
     expect(top.querySelector('button')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Keep what the client accepted' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Keep what the client accepted$/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ask the client about the change' })).toBeTruthy();
   });
 });

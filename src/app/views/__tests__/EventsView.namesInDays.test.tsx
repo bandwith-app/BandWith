@@ -1,8 +1,9 @@
 /** The month beside the week on a tablet or a computer: wide enough, its days say the event's name (App 2.0). */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { act, cleanup, render } from '@testing-library/react';
 import { EventsView } from '../EventsView';
+import { installTextScale } from '@/lib/textScale';
 import { bandColorHex } from '@/lib/bandColor';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 
@@ -51,5 +52,16 @@ describe('a name inside its day', () => {
     const one = day('Philharmonic');
     expect(dot(one)!.closest('.justify-between')!.textContent).toBe('10');
     expect(dot(day('Matinee'))!.closest('.justify-between')).toBeNull();
+  });
+  it('at twice the text a day has no room for a name: the dots, as on a phone', () => {
+    expect(host.querySelector('[data-month-day]')).not.toBeNull();
+    const drawn = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40);
+    let stop = () => {};
+    act(() => {
+      stop = installTextScale();
+    });
+    expect(host.querySelector('[data-month-day]')).toBeNull();
+    act(() => stop());
+    drawn.mockRestore();
   });
 });

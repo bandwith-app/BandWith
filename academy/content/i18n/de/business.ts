@@ -471,7 +471,7 @@ const business: AreaText = {
           title: "Aus dem Kalender",
           items: [
             "Öffne den Termin des Angebots an seinem Tag.",
-            "Tippe auf **GIG BESTÄTIGEN**. 8 Sekunden lang kannst du in der Meldung „Angebot als Gig bestätigt!“ auf **RÜCKGÄNGIG** tippen.",
+            "Tippe auf **Gig bestätigen**. 8 Sekunden lang kannst du in der Meldung „Angebot als Gig bestätigt!“ auf **RÜCKGÄNGIG** tippen.",
           ],
         },
         { type: "p", text: "Der vorläufige Termin wird zu einem bestätigten Gig. Hatte das Angebot keinen Termin (ein altes Angebot), wird ein neuer bestätigter Gig mit Datum, Location, Kunde und Summe erstellt, und die Musiker des Angebots werden mit ihren Gagen zu seiner Besetzung. Wer ihn erstellt, ist bestätigt; die anderen werden um eine Antwort gebeten." },
@@ -1419,7 +1419,7 @@ const business: AreaText = {
     { q: "Können Mitglieder ein Angebot oder seine Summe sehen?", a: "Nein. Angebote gibt es in der App und in der Datenbank nur für Admins. Solange ein Gig noch ein Angebot ist, bekommen Mitglieder nur eine Karte mit der Bitte, sich den Termin freizuhalten, mit Tag, Uhrzeit und Ort.", roles: ["admin", "member"] },
     { q: "Braucht der Kunde ein Konto, um anzunehmen?", a: "Nein. Der persönliche Link öffnet eine Webseite, auf der er seinen Namen eingibt, das Kästchen anhakt und auf „Angebot annehmen“ tippt.", roles: ["admin"] },
     { q: "Ist ein angenommenes Angebot ein unterschriebener Vertrag?", a: "Nein. Es hält Name, Datum und Version fest, die der Kunde angenommen hat. Für eine Unterschrift bereite aus dem angenommenen Angebot einen Vertrag vor.", roles: ["admin"] },
-    { q: "Der Kunde hat angenommen. Warum steht der Gig noch nicht im Kalender?", a: "Eine Zusage auf der Kundenseite bestätigt den Gig nicht von selbst. Öffne das Angebot und tippe auf „Gig aus dem Angebot erstellen“ oder tippe am Termin des Angebots auf GIG BESTÄTIGEN.", roles: ["admin"] },
+    { q: "Der Kunde hat angenommen. Warum steht der Gig noch nicht im Kalender?", a: "Eine Zusage auf der Kundenseite bestätigt den Gig nicht von selbst. Öffne das Angebot und tippe auf „Gig aus dem Angebot erstellen“ oder tippe am Termin des Angebots auf Gig bestätigen.", roles: ["admin"] },
     { q: "Ich habe ein Angebot nach dem Senden geändert. Sieht der Kunde die Änderung?", a: "Ja, seine Seite zeigt die neue Version mit „Aktualisiert am“. Nach dem Speichern öffnet sich „Update senden“: Tippe auf den E-Mail-Button, um ihm Bescheid zu sagen.", roles: ["admin"] },
     { q: "Kann ich das Angebot auf Englisch schicken, während meine App auf Deutsch ist?", a: "Ja. Wähle im Teilen-Fenster unter „Sprache des Kunden“ EN. Das merkt sich das Gerät für diesen Kunden.", roles: ["admin"] },
     { q: "Warum weicht die Jahressumme auf Start von den Einnahmen ab?", a: "Diese Summe zählt die Gagen der bestätigten Gigs dieses Jahres, bezahlt oder nicht. Die Einnahmen, im Geldfluss und in der Statistik, sind das Geld, das dieses Jahr schon angekommen ist.", roles: ["admin"] },

@@ -2607,7 +2607,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               {t('Fix the link to save.')}
             </button>
           )}
-          <PillButton
+          <PillButton spoken={savedSuccess || savePricesFailed ? undefined : t('Save changes')}
             // Rates nobody set yet, on the screen: Save says they are right as they are.
             idle={!dirty && !savePricesFailed && !save.unsettled && !savedSuccess && !(ratesUnsetRef.current && isPartOpen('rates'))}
             onClick={() => void save.run()}
@@ -2615,7 +2615,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
             disabled={!pricesReady || linkInvalid}
             icon={savePricesFailed ? <RotateCcw className="w-[18px] h-[18px]" /> : <Check className="w-[18px] h-[18px]" />}
           >
-            {savedSuccess ? t('Saved') : savePricesFailed ? t('Try again') : t('Save changes')}
+            {savedSuccess ? t('Saved') : savePricesFailed ? t('Try again') : t('Save')}
           </PillButton>
         </div>
       </div>

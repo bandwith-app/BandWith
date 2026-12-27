@@ -121,7 +121,7 @@ describe('EventDetail: a played gig, what comes next', () => {
   it('the client has not paid: Money, where it is marked', async () => {
     await page(gig('400'));
     const button = await waitFor(() => within(next()!).getByRole('button', { name: 'Money' }));
-    expect(button).toHaveTextContent('The client · Not paid yet');
+    expect(button).toHaveAccessibleDescription('The client · Not paid yet');
     fireEvent.click(button);
     const row = await screen.findByTestId('client-payment');
     expect(within(row).getByRole('button', { name: 'Mark as paid' })).toBeEnabled();

@@ -1431,6 +1431,8 @@ function reviewSuggestion(args: Row): { data: any; error: any } {
       if (g.kind === 'note') {
         apply = args.p_applied && 'notes' in args.p_applied
           ? { notes: args.p_applied.notes }
+          : args.p_applied && !Object.keys(args.p_applied).length
+          ? {} // 267
           : { notes: song.notes?.trim() ? `${String(song.notes).trimEnd()}\n\n${g.proposed.note}` : g.proposed.note };
       } else {
         const src = args.p_applied ?? g.proposed;

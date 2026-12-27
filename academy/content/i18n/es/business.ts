@@ -470,7 +470,7 @@ const business: AreaText = {
           title: "Desde el calendario",
           items: [
             "Abre el evento del presupuesto en su día.",
-            "Toca **CONFIRMAR**. Durante 8 segundos puedes tocar **DESHACER** en el mensaje «¡Presupuesto confirmado como concierto!».",
+            "Toca **Confirmar concierto**. Durante 8 segundos puedes tocar **DESHACER** en el mensaje «¡Presupuesto confirmado como concierto!».",
           ],
         },
         { type: "p", text: "El evento provisional pasa a ser un concierto confirmado. Si el presupuesto no tenía evento (un presupuesto antiguo), se crea un concierto confirmado nuevo con la fecha, el lugar, el cliente y el total, y los músicos del presupuesto pasan a ser su formación con sus cachés. Quien lo crea queda confirmado; a los demás se les pide que respondan." },
@@ -1410,7 +1410,7 @@ const business: AreaText = {
     { q: "¿Los miembros pueden ver un presupuesto o su total?", a: "No. Los presupuestos son solo para admins, en la app y en la base de datos. Mientras un concierto sigue siendo un presupuesto, los miembros solo reciben una tarjeta que les pide reservar la fecha, con el día, la hora y el lugar.", roles: ["admin", "member"] },
     { q: "¿El cliente necesita una cuenta para aceptar?", a: "No. El enlace personal abre una página web donde escribe su nombre, marca la casilla y toca Aceptar el presupuesto.", roles: ["admin"] },
     { q: "¿Un presupuesto aceptado es un contrato firmado?", a: "No. Guarda el nombre, la fecha y la versión que aceptó el cliente. Si necesitas una firma, prepara un contrato a partir del presupuesto aceptado.", roles: ["admin"] },
-    { q: "El cliente ha aceptado. ¿Por qué el concierto aún no está en el calendario?", a: "Un sí en la página del cliente no confirma el concierto por sí solo. Abre el presupuesto y toca Crear concierto del presupuesto, o toca CONFIRMAR en el evento del presupuesto.", roles: ["admin"] },
+    { q: "El cliente ha aceptado. ¿Por qué el concierto aún no está en el calendario?", a: "Un sí en la página del cliente no confirma el concierto por sí solo. Abre el presupuesto y toca Crear concierto del presupuesto, o toca Confirmar concierto en el evento del presupuesto.", roles: ["admin"] },
     { q: "He cambiado un presupuesto después de enviarlo. ¿El cliente ve el cambio?", a: "Sí, su página muestra la nueva versión con «Actualizado el». Al guardar se abre Enviar la actualización: toca el botón del email para avisarle.", roles: ["admin"] },
     { q: "¿Puedo enviar el presupuesto en inglés aunque mi app esté en español?", a: "Sí. Elige EN en Idioma del cliente, en la pantalla de compartir. Se recuerda para ese cliente en este dispositivo.", roles: ["admin"] },
     { q: "¿Por qué el total del año en Inicio es distinto del dinero que ha entrado?", a: "Ese total suma los cachés de los conciertos confirmados de este año, pagados o no. El dinero que ha entrado, en el flujo de dinero y en las estadísticas, es el que ya ha llegado este año.", roles: ["admin"] },

@@ -104,7 +104,7 @@ export const HERO_UI: Record<string, HeroUi> = {
     notes: notes(
       ['A link, sent your way', 'WhatsApp, text or email: the client opens it with no account.'],
       ['The client answers', 'Accept with a name, decline, or ask. You get a notification.'],
-      ['The yes becomes the gig', 'Create gig from quote, then prepare the contract.'],
+      ['The yes becomes the gig', 'Create gig, then prepare the contract.'],
     ),
   },
   money: {

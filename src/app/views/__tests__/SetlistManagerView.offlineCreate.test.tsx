@@ -111,7 +111,7 @@ describe('317: Repertoire with no signal', () => {
     const picked = await screen.findAllByText('Jersey Shore Shuffle');
     fireEvent.click(picked[picked.length - 1]);
     // The picker's confirm ("Add 1 song"), not the editor's own "Add songs".
-    const done = screen.getAllByRole('button').filter((b) => /^(add \d+ songs?|done)\b/i.test((b.textContent || '').trim()));
+    const done = screen.getAllByRole('button').filter((b) => /^(add \d+ songs?|done)\b/i.test((b.getAttribute('aria-label') || b.textContent || '').trim()));
     await act(async () => {
       fireEvent.click(done[done.length - 1]);
     });

@@ -181,14 +181,15 @@ for (const p of PREVIEWS) {
   }
 }
 
-test('the home sends people to the two pages, and /community/#yours opens on that section', async ({ page }, info) => {
+test('the footer leads to the two pages (12-26: no longer the menu or the home), and /community/#yours opens on that section', async ({ page }, info) => {
   test.skip(info.project.name !== 'site-desktop', 'one browser is enough for links');
   test.setTimeout(120_000);
   for (const lang of ['en', 'it', 'es'] as const) {
     const pre = lang === 'en' ? '' : `/${lang}`;
     await open(page, `${pre}/`);
-    const hrefs = await page.locator('#main a[href]').evaluateAll((l) => l.map((a) => a.getAttribute('href')));
-    expect(hrefs, lang).toEqual(expect.arrayContaining([`${pre}/community/#yours`, `${pre}/community/`, `${pre}/agencies/`]));
+    const hrefs = await page.locator('footer .ftn a[href]').evaluateAll((l) => l.map((a) => a.getAttribute('href')));
+    expect(hrefs, lang).toEqual([`${pre}/community/`, `${pre}/community/#yours`, `${pre}/agencies/`]);
+    await expect(page.locator('#main a[href*="/community/"], #main a[href*="/agencies/"], #menu > a[href*="/community/"], #menu > a[href*="/agencies/"]')).toHaveCount(0);
   }
   await open(page, '/community/#yours');
   await expect.poll(() => page.locator('#yours').evaluate((s) => Math.round(s.getBoundingClientRect().top)), { timeout: 15_000 }).toBeLessThan(200);

@@ -13,6 +13,11 @@ tags: [ios, android, keyboard]
 ---
 - runFlow: ../subflows/start.yaml
 - runFlow: ../subflows/open-poll-builder.yaml
+# The place is the last thing of the form, under the days: up to the middle first, clear of the footer.
+- scrollUntilVisible:
+    element: "Studio or address|Place"
+    centerElement: true
+    timeout: 30000
 - runFlow:
     file: ../subflows/type-and-check.yaml
     env:

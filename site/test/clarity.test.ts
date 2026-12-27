@@ -11,7 +11,7 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { englishPage } from '../tools/pages';
 import { finalizePage } from '../tools/i18n';
-import { ROLE, SIX, WORDS } from '../src/content/homeData';
+import { ROLE, SIX } from '../src/content/homeData';
 
 const SITE = path.resolve(__dirname, '..');
 const read = (f: string) => readFileSync(path.join(SITE, f), 'utf8');
@@ -24,16 +24,14 @@ describe('the first screens say what BandWith is, for whom, and what it does', (
     for (const w of ['gigs', 'quotes', 'rehearsals', 'setlist', 'pay', 'bandleader', 'musician']) expect(say, w).toContain(w);
   });
 
-  it('the section right after the hero is the plain definition', () => {
-    expect(doc.querySelector('#top')!.nextElementSibling!.id).toBe('date');
+  it('after the hero comes the app itself, then the plain definition', () => {
+    expect([...doc.querySelectorAll('main > section')].slice(0, 3).map((s) => s.id)).toEqual(['top', 'peek', 'date']);
     expect(text(doc.querySelector('#date .lead'))).toMatch(/^BandWith is the app that runs a working band\./);
   });
 
-  it('the hero never turns to a coming-soon word by itself', () => {
-    const main = read('src/look3d/main.ts');
-    expect(main).not.toMatch(/setInterval\([^)]*setWord/);
-    expect(WORDS[0][0]).toBe('a plan');
-    expect(doc.querySelector('#pick [aria-pressed="true"]')?.textContent).toBe('a plan');
+  it('the hero says one thing: "Band with a plan", no other word and no buttons to change it', () => {
+    expect(text(doc.querySelector('.hero h1'))).toBe('Band with a plan');
+    expect(doc.querySelectorAll('.hero [role="group"], .hero [aria-pressed]:not(#snd)')).toHaveLength(0);
   });
 });
 
@@ -72,25 +70,23 @@ describe('the patchbay names its columns and lights what a switch reaches', () =
   });
 });
 
-describe('what is not open yet says so, and comes after what works today', () => {
-  it('a page, a sub and an agency are marked coming soon, the map players as examples', () => {
-    for (const s of ['#page', '#sub', '#agency']) expect(text(doc.querySelector(`${s} .soon`)), s).toMatch(/^Coming soon/);
-    expect(text(doc.querySelector('#sub .bt p'))).toMatch(/^The players on the map are examples\./);
+describe('the cookie card: small, on every page the same, two gray buttons that weigh the same', () => {
+  const css = read('src/styles/lang.css'), card = css.slice(css.indexOf('.cns {'), css.indexOf('@media (prefers-reduced-motion: reduce) { .cns'));
+  it('a corner card on a computer, on the home to the right, and the phone’s width on a phone', () => {
+    expect(card).toMatch(/\.cns \{[^}]*width: 430px/);
+    expect(card).toMatch(/\[data-page="home"\] \.cns, [^{]*\{ left: auto; right: 16px; \}/);
+    expect(card).toMatch(/@media \(max-width: 640px\) \{\s*\.cns, \[data-page\] \.cns \{ left: 10px; right: 10px; width: auto;/);
+    expect(read('src/look/style.css')).toContain('[data-page="home"] .hero{padding-bottom:calc(18px + var(--cns-room,0px))}');
   });
-  it('they follow the prices and "What is BandWith?"', () => {
-    const ids = [...doc.querySelectorAll('main > section')].map((s) => s.id);
-    expect(ids.indexOf('page')).toBeGreaterThan(ids.indexOf('what'));
-    expect(ids.indexOf('what')).toBeGreaterThan(ids.indexOf('pricing'));
+  it('one look for both buttons, and neither is lime', () => {
+    expect(card).toMatch(/grid-template-columns: 1fr 1fr/);
+    expect(card.match(/--b: [^;]+/g)).toEqual(['--b: #3d3d3d', '--b: #4a4a4a']);
+    expect(card).not.toMatch(/data-consent/);
   });
 });
 
-describe('the cookie card stays off the key words', () => {
-  const css = read('src/styles/lang.css');
-  it('one slim row at the bottom right on a computer', () => {
-    expect(css).toMatch(/@media \(min-width: 641px\) and \(min-height: 561px\) \{\s*\[data-page=\"home\"\] \.cns \{ left: auto; right: 16px; bottom: 16px;/);
-  });
-  it('one slim row on a phone too, and the home hero lifts its words and button above it', () => {
-    expect(css).toMatch(/@media \(max-width: 640px\) \{\s*\[data-page=\"home\"\] \.cns \{ display: flex;/);
-    expect(read('src/look/style.css')).toContain('[data-page="home"] .hero{padding-bottom:calc(18px + var(--cns-room,0px))}');
+describe('who was invited by a band finds the way in on the home', () => {
+  it('one line at the end, with the two ways and no price', () => {
+    expect(text(doc.querySelector('#end .endb'))).toMatch(/Invited by your band\? Open the invite link, or sign up with the email it was sent to: your band’s invite is there\. Members never pay\./);
   });
 });

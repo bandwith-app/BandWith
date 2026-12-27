@@ -13,7 +13,7 @@ vi.mock('@/app/components/event/QuoteSections', async (orig) => ({
 }));
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
   BalanceRequestSheet: ({ onOpenGig }: { onOpenGig?: (id: string) => void }) => (
-    <div role="dialog" aria-label="Ask for the balance">
+    <div role="dialog" aria-label="Request balance">
       <span data-testid="has-open-gig">{onOpenGig ? 'yes' : 'no'}</span>
       <button type="button" onClick={() => onOpenGig?.('evt-new')}>deposit step: open gig</button>
     </div>
@@ -44,15 +44,15 @@ describe('ClientsOweCard: the balance sheet opens a gig', () => {
   it('Open gig closes the sheet and opens that gig', async () => {
     const onOpenEvent = vi.fn();
     render(<ClientsOweCard owing={owing} bandId="band-1" bandName="The Night Shift" onChanged={vi.fn()} onOpenEvent={onOpenEvent} />);
-    fireEvent.click(screen.getByRole('button', { name: /^Ask for the balance: / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Request balance: / }));
     fireEvent.click(await screen.findByRole('button', { name: 'deposit step: open gig' }));
     expect(onOpenEvent).toHaveBeenCalledWith('evt-new');
-    expect(screen.queryByRole('dialog', { name: 'Ask for the balance' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Request balance' })).toBeNull();
   });
 
   it('with no way to open a gig, the sheet gets no Open gig (no message pointing at a missing button)', async () => {
     render(<ClientsOweCard owing={owing} bandId="band-1" bandName="The Night Shift" onChanged={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: /^Ask for the balance: / }));
+    fireEvent.click(screen.getByRole('button', { name: /^Request balance: / }));
     expect((await screen.findByTestId('has-open-gig')).textContent).toBe('no');
   });
 });
@@ -66,7 +66,7 @@ describe('a late client with no quote can be reminded, and stands out', () => {
   it('has the first action, the filled one', () => {
     render(<ClientsOweCard owing={list} bandId="band-1" bandName="Velvet Static" onChanged={vi.fn()} onOpenEvent={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Remind: Alex Rivera' }).className).toContain('bg-accent');
-    expect(screen.getByRole('button', { name: 'Ask for the balance: Jordan Lee' }).className).not.toContain('bg-accent');
+    expect(screen.getByRole('button', { name: 'Request balance: Jordan Lee' }).className).not.toContain('bg-accent');
   });
 
   it('writes the message for the client’s own email or phone, and says nothing is recorded', async () => {

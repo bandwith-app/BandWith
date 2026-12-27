@@ -20,7 +20,7 @@ export const NoBandRehearsalModal: React.FC<NoBandRehearsalModalProps> = ({ isOp
       open={isOpen}
       title={t('Band required')}
       body={message}
-      confirmLabel={t('Create a band')}
+      confirmLabel={t('Create band')}
       cancelLabel={t('Maybe later')}
       onConfirm={() => {
         onClose();

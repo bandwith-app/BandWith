@@ -478,7 +478,7 @@ const RowLead: React.FC<{ lead: { day: string } }> = ({ lead }) => {
   const d = parseLocalDate(lead.day);
   if (isNaN(d.getTime())) return null;
   return (
-    <span aria-hidden className="w-11 shrink-0 self-start pt-0.5 flex flex-col items-center gap-1 leading-none">
+    <span aria-hidden data-date-col className="w-11 shrink-0 self-start pt-0.5 flex flex-col items-center gap-1 leading-none">
       <span className="bw-label-xs text-muted-foreground">{dateName(d, { month: 'short' })}</span>
       <span className="[font-family:var(--font-display)] font-bold text-[28px] leading-none tracking-[-0.03em] tabular-nums">{String(d.getDate()).padStart(2, '0')}</span>
     </span>
@@ -545,8 +545,8 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   const lead = leadOf(item);
   const large = !calm && first && (!!lead || !!amountOf(item));
   // The payout's button has three words: beside the amount, under the name; under the amount too where that has no room (German at 360).
-  // So do a quote's longer ones ("Send with a new date") and the clients' ("Ask for the balance"), or the state and the name go in pieces.
-  const longStep = item.kind === 'owing' || (item.kind === 'payout' && isAdmin) || (item.kind === 'quote' && ['update', 'renew', 'match', 'balance'].includes(item.turn.step ?? ''));
+  // So do a quote's longer one ("Check the date") and the clients' ("Request balance"), or the state and the name go in pieces.
+  const longStep = item.kind === 'owing' || (item.kind === 'payout' && isAdmin) || (item.kind === 'quote' && ['match', 'balance'].includes(item.turn.step ?? ''));
   const under = !large && longStep;
   const meta = withoutDay(row.meta, lead);
   const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={{ ...row, meta: under ? '' : meta }} lead={lead} />;

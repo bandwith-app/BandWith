@@ -4,7 +4,7 @@
  * calculators come after (pages/guide.ts). Look: src/look/guide.css.
  */
 import TOPS from '../tops.json';
-import { signupUrl } from '../site';
+import { signupUrl, viaWeb } from '../site';
 
 export const esc = (s: string) => s.replace(/&(?!\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -17,7 +17,7 @@ export const screen = (shot: string, [t, b]: [number, number], alt: string) =>
 export const hero = (p: { lines: string[]; lead: string; to: [href: string, label: string]; icon?: string; attrs?: string; under?: string }) => `
 <section class="hero fh" id="top"><canvas id="gl" aria-hidden="true"></canvas><div class="ht">
   <h1>${p.lines.map((l, i) => `<span class="l${i ? ' w' : ''}"><b>${esc(l)}</b></span>`).join(' ')}</h1></div>
-  <div class="say"><p>${esc(p.lead)}</p><div class="cta"><a class="btn big" href="${p.to[0]}"${p.attrs ?? ''}><span>${esc(p.to[1])}</span><i data-i="${p.icon ?? 'down'}"></i></a><a class="btn big g" href="${signupUrl('site-hero')}" data-web-cta><span>Start free</span></a></div>${p.under ?? ''}</div>
+  <div class="say"><p>${esc(p.lead)}</p><div class="cta"><a class="btn big" href="${p.to[0]}"${p.attrs ?? ''}><span>${esc(p.to[1])}</span><i data-i="${p.icon ?? 'down'}"></i></a><a class="btn big g" href="${signupUrl('site-hero')}" data-web-cta><span>Start free</span></a></div>${viaWeb('site-hero')}${p.under ?? ''}</div>
 </section>`;
 
 /** A sheet of the page. tone: b (bone), c (card), k (ink), l (lime). */

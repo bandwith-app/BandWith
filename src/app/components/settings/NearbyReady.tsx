@@ -210,7 +210,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
         portal
         footer={
           <div className="flex flex-col gap-2">
-            <PillButton onClick={wait}>{t('Wait for Wi-Fi')}</PillButton>
+            <PillButton spoken={t('Wait for Wi-Fi')} onClick={wait}>{t('Wait')}</PillButton>
             <PillButton variant="outline" icon={<Download className="w-4 h-4" />} onClick={() => void download()} disabled={!online}>
               {t('Download now')}
             </PillButton>

@@ -1,11 +1,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { AlertTriangle, Check, Edit3, Info, RotateCcw } from '@/app/components/icons';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { dateName, useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';
-import { calculateDepositAmount, formatQuoteMoney, quoteDepositPercent, roundCents, totalsForQuote } from '@/lib/services/quoteMath';
+import { formatQuoteMoney, quoteDepositMoney, roundCents } from '@/lib/services/quoteMath';
 import type { Quote } from '@/app/data/quotes';
 import { getBalanceGig, getQuoteLinkState, type BalanceGigRow, type QuoteActivity } from '@/lib/services/quoteLinks';
 import { useLoad } from '@/lib/loadState';
@@ -91,12 +92,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   }, [currency]);
 
   // The deposit the quote asks for (as the PDF and the client's page).
-  const quoteDeposit = useMemo(() => {
-    if (quote.depositRequired === false) return 0;
-    const pct = quoteDepositPercent(quote);
-    const total = Number(quote.total) > 0 ? Number(quote.total) : totalsForQuote(quote, { subtotal: quote.subtotal || 0 }).total;
-    return pct > 0 ? calculateDepositAmount(total, pct) : 0;
-  }, [quote]);
+  const quoteDeposit = useMemo(() => quoteDepositMoney(quote), [quote]);
 
   // 182: the gig as it is, or "couldn't check": never a guess (not received, the quote's
   // share, "the gig is created") from a read that failed.
@@ -262,9 +258,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       {t('Change')}
     </PillButton>
   ) : cancelled ? undefined : (
-    <PillButton variant="primary" loading={busy === 'save'} disabled={value == null} icon={<Check className="w-4 h-4" />} onClick={() => void save(true)}>
-      {t('Mark deposit received')}
-    </PillButton>
+    <BottomAction words={t('Mark received')} spoken={t('Mark deposit received')} loading={busy === 'save'} disabled={value == null} icon={<Check />} onClick={() => void save(true)} />
   );
 
   return (

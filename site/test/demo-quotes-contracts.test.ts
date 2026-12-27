@@ -21,7 +21,7 @@ describe('quotes demo: the quote on Leo’s phone', () => {
     const viewed = viewQuote(initialQuote());
     const all = [initialQuote(), viewed, sendMessage(viewed, 'One more set?'), acceptQuote(viewed, 'Anna Rossi'), declineQuote(viewed, '')].map(whereItStands);
     expect(all).toEqual(['Sent, not opened yet', 'Opened, no answer yet', 'Asked you a question', 'Accepted, no gig yet', 'Declined']);
-    for (const l of [...all, 'What happened', 'Create gig from quote', 'Opened by the client']) expect(APP_IT, l).toHaveProperty([l]);
+    for (const l of [...all, 'What happened', 'Create gig', 'Opened by the client']) expect(APP_IT, l).toHaveProperty([l]);
   });
 
   it('lets a declined quote still be accepted, but not the other way round', () => {

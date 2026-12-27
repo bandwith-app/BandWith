@@ -341,8 +341,8 @@ export const PlanSection: React.FC = () => {
             <span className="bw-label-md">{t('Try Pro free for {days} days', { days: offer.days })}</span>
             <span className="bw-body-sm text-muted-foreground">{t('No card. Once per account; then the band is on Free again, and nothing is deleted.')}</span>
           </div>
-          <PillButton onClick={() => void begin()} loading={starting}>
-            {t('Start the trial')}
+          <PillButton spoken={t('Try Pro free for {days} days', { days: offer.days })} onClick={() => void begin()} loading={starting}>
+            {t('Try Pro')}
           </PillButton>
           {trialError && (
             <p role="alert" className="bw-body-sm text-destructive">

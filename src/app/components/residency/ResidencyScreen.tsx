@@ -7,6 +7,7 @@
  */
 import { isCancelledStatus } from '@/lib/eventStatus';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { motion } from 'motion/react';
 import { Repeat, ArrowRight } from '@/app/components/icons';
 import { BarTitle } from '@/app/components/bw/BarTitle';
@@ -634,9 +635,7 @@ const EditUpcomingSheet: React.FC<{
           <p className="bw-body-sm text-muted-foreground">{t('Each musician concerned gets one notice, not one per night.')}</p>
           {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
           {/* Round 3: every night kept (paid, edited on its own) still saves the new values for the nights added later. */}
-          <PillButton loading={busy} onClick={apply}>
-            {count.changed === 0 ? t('Save for nights added later') : count.changed === 1 ? t('Change 1 night') : t('Change {n} nights', { n: count.changed })}
-          </PillButton>
+          <BottomAction words={t('Save')} about={count.changed === 0 ? t('For the nights added later') : count.changed === 1 ? t('1 night') : t('{n} nights', { n: count.changed })} spoken={count.changed === 0 ? t('Save for nights added later') : count.changed === 1 ? t('Change 1 night') : t('Change {n} nights', { n: count.changed })} loading={busy} onClick={apply} />
           <PillButton variant="outline" onClick={() => setCount(null)}>
             {t('Back')}
           </PillButton>
@@ -681,8 +680,8 @@ const EditUpcomingSheet: React.FC<{
             })}
           </div>
           {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
-          <PillButton loading={busy} onClick={review}>
-            {t('Review changes')}
+          <PillButton spoken={t('Review changes')} loading={busy} onClick={review}>
+            {t('Review')}
           </PillButton>
         </div>
       )}
@@ -827,8 +826,8 @@ const ExtendSheet: React.FC<{
           {ext.error ? residencyErrorText(ext.error) : residencySummary(ext.dates, weekdays, venue)}
         </p>
         {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
-        <PillButton loading={busy} disabled={!!ext.error} onClick={async () => { setBusy(true); setError(await onConfirm(target, requestId(JSON.stringify(target)), ext.dates[0])); setBusy(false); }}>
-          {ext.dates.length ? t('Add {n} nights', { n: ext.dates.length }) : t('Extend')}
+        <PillButton spoken={ext.dates.length ? t('Add {n} nights', { n: ext.dates.length }) : undefined} loading={busy} disabled={!!ext.error} onClick={async () => { setBusy(true); setError(await onConfirm(target, requestId(JSON.stringify(target)), ext.dates[0])); setBusy(false); }}>
+          {t('Extend')}
         </PillButton>
       </div>
     </BwSheet>

@@ -6,6 +6,7 @@
  * back at the next start, once.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { PillButton, FormError } from '@/app/components/bw/Form';
@@ -370,9 +371,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
           ) : (
             <>
               {checking ? null : band ? (
-                <PillButton loading={busy} disabled={!online} onClick={() => void add()}>
-                  {long ? t('Add to this band') : t('Add to {band}', { band: band.name })}
-                </PillButton>
+                <BottomAction words={t('Add')} about={long ? t('To this band') : t('To {name}', { name: band.name })} spoken={long ? t('Add to this band') : t('Add to {band}', { band: band.name })} loading={busy} disabled={!online} onClick={() => void add()} />
               ) : (
                 <PillButton
                   onClick={() => {
@@ -380,7 +379,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
                     onCreateBand();
                   }}
                 >
-                  {t('Create a band')}
+                  {t('Create band')}
                 </PillButton>
               )}
               <PillButton variant="ghost" className="text-sheet-foreground" disabled={busy} onClick={notNow}>

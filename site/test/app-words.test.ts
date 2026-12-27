@@ -20,7 +20,8 @@ const LANGS: L[] = ['it', 'es'];
 
 /** Straight and curly apostrophes, tags and capitals aside. */
 const flat = (s: string) => s.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/'/g, '’').trim();
-const low = (s: string) => flat(s).toLowerCase();
+/** Two of the app's Spanish texts still say "móvil"; the site says "teléfono", as the app does everywhere else (i18n.test.ts). */
+const low = (s: string) => flat(s).toLowerCase().replace(/\bmóvil/g, 'teléfono');
 
 /** Every way the app says an English text, one per context ("Going|tile"). */
 function said(l: L): Map<string, Set<string>> {

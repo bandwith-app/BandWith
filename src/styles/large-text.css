@@ -71,6 +71,16 @@
     position: static;
   }
 
+  /* ── The half of an open Duo that is as tall as it is: the times share its width by their length, on one line ── */
+  .bw-large-text [data-desk-times] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+  }
+  .bw-large-text [data-desk-times] > * {
+    flex: 1 0 auto;
+  }
+
   /* ── Calendar: Answer goes under a date's words, which beside it had no room (the band's name was cut) ── */
   .bw-large-text [data-asks] {
     flex-wrap: wrap;
@@ -79,10 +89,10 @@
     flex-wrap: wrap;
   }
   .bw-large-text [data-asks] > [id$="-name"] {
-    flex-basis: calc(100% - 52px);
+    flex-basis: calc(100% - 72px);
   }
   .bw-large-text [data-asks] > [data-testid="answer-date"] {
-    margin-left: 52px;
+    margin-left: 72px;
   }
 
   /* ── Home's "Coming up" ── */
@@ -148,21 +158,10 @@
   .bw-large-text .bw-row-title {
     font-size: min(19px, calc(26px / var(--bw-text-scale)));
   }
-  /* A setlist's song: its length under its name, which gets the whole line. */
-  .bw-large-text :has(> [data-setlist-row]) {
-    flex-wrap: wrap;
+  /* A form's first line, larger (FormRow, ROW_LEAD): never under the 30 px it has at the normal text. */
+  .bw-large-text .bw-row-title.text-\[30px\] {
+    font-size: calc(34px / var(--bw-text-scale));
   }
-  .bw-large-text [data-setlist-row] {
-    flex-basis: calc(100% - 44px);
-  }
-  /* The number's column is 28 wide and 16 from the name: the length starts where the name does. */
-  .bw-large-text :has(> [data-setlist-row]) > :first-child {
-    min-width: 28px;
-  }
-  .bw-large-text [data-setlist-row] + * {
-    margin-left: 44px;
-  }
-
   /* A toast with something to do (Undo): what it says in whole words, its button under it. */
   .bw-large-text [data-toast-act] {
     flex-wrap: wrap;
@@ -246,15 +245,92 @@
     height: auto !important;
     transform: none !important;
   }
-  /* What the "?" and New chat leave it. */
+  /* The band's name has the line; the title under it says the rest. */
+  .bw-large-text [data-tab-head] [data-head-extra] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Chat's title, the "?" and New chat: beside each other while they fit, else New chat has a line of its own (320 px: 17 of its 44 px were left). */
+  .bw-large-text [data-tab-head]:has([data-tab-actions]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+  .bw-large-text [data-tab-head]:has([data-tab-actions]) > :first-child {
+    flex: 1 1 min-content;
+    padding-right: 0;
+  }
+  /* The small line over the title has the room it needs here, as on every other page. */
+  .bw-large-text [data-tab-head]:has([data-tab-actions]) [data-held-size] {
+    font-size: var(--held-size) !important;
+  }
+  .bw-large-text [data-tab-actions] {
+    display: contents;
+  }
   .bw-large-text [data-chat-title] {
-    font-size: calc(min(44px, (100cqi - 212px) / (var(--longest) * 0.7)) / var(--bw-text-scale)) !important;
+    font-size: calc(min(44px, 100cqi / (var(--longest) * 0.7)) / var(--bw-text-scale)) !important;
   }
   .bw-large-text [data-new-chat] {
     height: auto;
     min-height: 44px;
     padding-block: 6px;
     font-size: min(16px, 21px / var(--bw-text-scale)) !important;
+  }
+
+  /* ── The gig page's top bar: with the bottom one it left 300 of a small phone's 568 px. The name as large as in the other
+     pages' bars (below, what the button is about goes in the page: AboveButton) ── */
+  .bw-large-text [data-ed-bar] {
+    height: auto;
+    min-height: 44px;
+  }
+  @media (max-height: 640px) {
+    .bw-large-text [data-ed-bar] > button > .bw-label-sm {
+      display: none;
+    }
+  }
+
+  /* A row's day: its number has its own width, not the column's. */
+  .bw-large-text [data-date-col] {
+    width: auto;
+    min-width: 60px;
+  }
+
+  /* What waits on you: beside its button only with room for a name, else the button is under it, for every row alike. */
+  .bw-large-text [data-turn] > :first-child:not(.basis-full) {
+    flex-basis: min(100%, calc(130px * var(--bw-text-scale)));
+  }
+
+  /* ── Songs in order: the buttons or the key of a row under its words where these had too little (126 px at 320) ── */
+  .bw-large-text [data-sort-row] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  /* The whole line where the words (150px at the normal text) and --ends don't fit: then all of them go under, never one alone. */
+  .bw-large-text [data-sort-row] > :first-child {
+    --words: calc(150px * var(--bw-text-scale));
+    flex: 1 1 min(100%, max(var(--words), (var(--words) + var(--ends, 68px) - 100%) * 999));
+  }
+  .bw-large-text [data-sort-row]:has(> :nth-child(3)) {
+    --ends: 168px;
+  }
+
+  /* ── A chat: its name has the head's width (on a phone the round picture took it); while a message is typed the
+     head is the name alone and the gig pinned under it goes, or no message was left in sight (320 px) ── */
+  @media (max-width: 480px) {
+    .bw-large-text [data-chat-face] {
+      display: none;
+    }
+  }
+  :root[data-keyboard="open"] .bw-large-text [data-chat-name] {
+    font-size: calc(24px / var(--bw-text-scale));
+  }
+  :root[data-keyboard="open"] .bw-large-text :is([data-chat-pinned], [data-chat-people]) {
+    display: none;
   }
 
   /* ── A gig: the forecast under what there is to do about the place, the night's times two by two ── */
@@ -264,6 +340,14 @@
   }
   .bw-large-text [data-place-row] > * {
     flex: none;
+    min-width: 0;
+  }
+  .bw-large-text [data-place-row] [data-testid='ed-setting-ask'] {
+    max-width: 100%;
+    height: auto;
+    min-height: 28px;
+    white-space: normal;
+    text-align: left;
   }
   .bw-large-text [data-place-row] > :last-child > * {
     max-width: none;
@@ -332,6 +416,80 @@
   [data-whole][data-whole][data-whole][data-whole] {
     font-size: var(--bw-whole) !important;
     transition-property: none;
+  }
+  /* ── A sheet over the keyboard on a small phone: its head and its button alone are taller than what is left, so the head
+     went over the top edge. It scrolls whole, the title and the X stay (Invite member at 320) ── */
+  @media (max-height: 480px) {
+    :root[data-keyboard="open"]:not([data-bw-posture="tabletop"]) .bw-large-text .bw-sheet[role="dialog"] {
+      display: block;
+      max-height: 100dvh;
+      overflow-y: auto;
+    }
+    :root[data-keyboard="open"]:not([data-bw-posture="tabletop"]) .bw-large-text .bw-sheet[role="dialog"] > .flex-1.overflow-y-auto {
+      overflow: visible;
+    }
+    :root[data-keyboard="open"]:not([data-bw-posture="tabletop"]) .bw-large-text .bw-sheet[role="dialog"] > .shrink-0:first-child {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: inherit;
+    }
+    :root[data-keyboard="open"]:not([data-bw-posture="tabletop"]) .bw-large-text .bw-sheet[role="dialog"] > .shrink-0:first-child :is(p, .mx-auto) {
+      display: none;
+    }
+  }
+
+  /* While it is measured (Reduce Motion makes every change a very short transition). */
+  [data-still], [data-still] * {
+    transition-property: none !important;
+  }
+
+  /* ── What doesn't fit (src/lib/wholeWords.ts marks it, wherever it is) gets room before it gets smaller ── */
+  /* A value cut with "…": on as many lines as it takes. */
+  .bw-large-text [data-lines] {
+    display: block;
+    max-width: 100%;
+    white-space: normal !important;
+    overflow: visible !important;
+    overflow-wrap: break-word;
+    text-overflow: clip;
+    -webkit-line-clamp: none !important;
+  }
+  .bw-large-text [data-lines]:is(.inline-flex, .flex) {
+    display: flex;
+  }
+  /* A word in two: what stands beside it goes under it, at the end of the row; under a name that opens its row, where the name starts. */
+  .bw-large-text [data-wrap-row] {
+    flex-wrap: wrap !important;
+    justify-content: flex-end;
+    height: auto;
+    row-gap: 6px;
+  }
+  .bw-large-text [data-wrap-row="start"] {
+    justify-content: flex-start;
+  }
+  .bw-large-text [data-wrap-row] > [data-own-line] {
+    flex: 1 1 var(--bw-line) !important;
+    max-width: 100%;
+  }
+  .bw-large-text [data-row-lead] {
+    margin-inline-end: auto;
+  }
+  .bw-large-text [data-row-end] {
+    margin-inline-start: auto;
+  }
+  /* Tiles with a word in two: a column fewer; the last one fills its line. */
+  .bw-large-text [data-columns] {
+    grid-template-columns: repeat(var(--bw-columns), minmax(0, 1fr)) !important;
+  }
+  .bw-large-text [data-columns="1"] { --bw-columns: 1; }
+  .bw-large-text [data-columns="2"] { --bw-columns: 2; }
+  .bw-large-text [data-columns="3"] { --bw-columns: 3; }
+  .bw-large-text [data-columns] > * {
+    grid-column: auto;
+  }
+  .bw-large-text [data-columns="2"] > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   /* ── A page's title beside Back: every line of it ── */
@@ -442,12 +600,23 @@
     white-space: normal;
     overflow: visible;
   }
+  /* Every round button with words in it is as tall as they are, never less than it was: on two lines they lay on its edges
+     ("Missing info", "Add songs to Set 1", a filter in the Calendar). One as wide as it is tall has an icon and stays. */
+  .bw-large-text :where(button, a).rounded-full:where(.h-7, .h-8, .h-9, .h-10, .h-11, .h-12):where(:not(.w-7, .w-8, .w-9, .w-10, .w-11, .w-12, [data-nav-tab])) {
+    height: auto;
+    padding-block: 4px;
+    line-height: 1.15;
+  }
+  .bw-large-text :where(button, a).rounded-full:where(.h-7) { min-height: 28px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-8) { min-height: 32px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-9) { min-height: 36px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-10) { min-height: 40px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-11) { min-height: 44px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-12) { min-height: 48px; }
   /* A small button standing among words ("Indoor or outdoor?"): whole, on two lines on a small phone. */
   .bw-large-text button.h-7.whitespace-nowrap {
     height: auto;
-    min-height: 28px;
     max-width: 100%;
-    padding-block: 4px;
     border-radius: 20px;
     white-space: normal;
     text-align: left;
@@ -575,11 +744,6 @@
     white-space: normal;
     line-height: 1.15;
   }
-  @media (max-width: 359px) {
-    .bw-large-text button > .truncate.tabular-nums {
-      font-size: max(22px / var(--bw-text-scale), 13px);
-    }
-  }
   .bw-large-text [data-month-days] * {
     font-size: calc(15px / var(--bw-text-scale)) !important;
   }
@@ -685,7 +849,21 @@
     flex: 1 1 100%;
   }
   .bw-large-text [data-step-row] .bw-num {
+    width: auto;
+    min-width: 2rem;
     white-space: nowrap;
+  }
+
+  /* ── Live's strip: the song's number over its title, which has the whole line ("SUPERSTI / TION") ── */
+  .bw-large-text [data-v2-title-row] {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  /* Live's buttons grow with their words, air over and under them. */
+  .bw-large-text [data-v2-transport] button {
+    padding-block: 10px;
   }
 
   /* ── The stage manager's Play: its words whole ── */
@@ -695,6 +873,12 @@
     text-align: left;
     font-size: calc(12px * min(1, 1.6 / var(--bw-text-scale)));
     line-height: 1.15;
+  }
+  /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */
+  @media (max-width: 359px) {
+    .bw-large-text button:has(> span > [data-play-words]) > svg {
+      display: none;
+    }
   }
 
   /* ── A band to choose: its name whole ── */

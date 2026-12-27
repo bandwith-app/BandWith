@@ -125,8 +125,8 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
             <PillButton variant="outline" icon={<Share2 className="w-[18px] h-[18px]" />} disabled={busy} onClick={onShare}>
               {t('Other ways')}
             </PillButton>
-            <PillButton icon={<Send className="w-[18px] h-[18px]" />} loading={busy} disabled={!pages} onClick={email ? onSend : onShare}>
-              {t('Send to client')}
+            <PillButton spoken={t('Send to client')} icon={<Send className="w-[18px] h-[18px]" />} loading={busy} disabled={!pages} onClick={email ? onSend : onShare}>
+              {t('Send')}
             </PillButton>
           </div>
         </div>

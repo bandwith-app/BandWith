@@ -419,8 +419,8 @@ export const ResidencyForm: React.FC<ResidencyFormProps> = ({
           </p>
         )}
         {leftOut}
-        <PillButton variant="primary" disabled={!ready} loading={saving} onClick={create}>
-          {nights > 0 && !pattern.error ? t('Create {n} nights', { n: nights }) : t('Create residency')}
+        <PillButton spoken={nights > 0 && !pattern.error ? t('Create {n} nights', { n: nights }) : t('Create residency')} variant="primary" disabled={!ready} loading={saving} onClick={create}>
+          {t('Create')}
         </PillButton>
       </div>
     </div>

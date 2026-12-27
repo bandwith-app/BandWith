@@ -96,7 +96,7 @@ function adminHtml(s: MoneyState) {
   const total = dueTotal(s);
   const lock = locked(s);
   const home = !d.length ? noTurn
-    : lock ? turn('Still to collect', turnMeta(s), 'Ask for the balance')
+    : lock ? turn('Still to collect', turnMeta(s), 'Request balance')
       : turn('Payouts due', turnMeta(s), 'Mark as sent');
   const rows = MUSICIANS.map((m) => {
     const p = payoutOf(s, m.id);

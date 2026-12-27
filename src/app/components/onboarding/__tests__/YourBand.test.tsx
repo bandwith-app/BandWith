@@ -21,7 +21,7 @@ const show = (over: Record<string, unknown> = {}) => {
   h.ob = { path: 'creator', bandData: null, profileData: null, songs: [], siteListNotice: null, seedSiteSetlist: vi.fn(), saveBand, ...over };
   render(<YourBand {...on} />);
 };
-const createIt = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create the band' })); });
+const createIt = () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Create band' })); });
 const typeBand = (value: string) => fireEvent.change(screen.getByLabelText('Band name'), { target: { value } });
 
 beforeEach(() => {

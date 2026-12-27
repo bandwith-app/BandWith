@@ -121,7 +121,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
               disabled={!email}
               trailingIcon={<Send className="w-5 h-5" />}
             >
-              {t('Send reset link')}
+              {t('Send link')}
             </PillButton>
           </motion.form>
         )}
