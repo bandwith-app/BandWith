@@ -8,6 +8,16 @@ vi.mock('@/lib/services/eventStage', async (orig) => ({ ...(await orig<object>()
 vi.mock('@/lib/services/eventTasks', () => ({ useEventTasks: () => ({ tasks: [], loading: false }) }));
 vi.mock('@/lib/services/contracts', async (orig) => ({ ...(await orig<object>()), eventContractState: vi.fn(async () => ({ data: null, error: null })) }));
 
+const db = vi.hoisted(() => ({ rows: [] as unknown[], columns: '' }));
+vi.mock('@/lib/supabase', async (orig) => {
+  const real = await orig<{ supabase: { from: (t: string) => unknown } }>();
+  const from = (table: string) =>
+    table === 'setlist_songs'
+      ? { select: (columns: string) => { db.columns = columns; return { eq: async () => ({ data: db.rows, error: null }) }; } }
+      : real.supabase.from(table);
+  return { ...real, supabase: new Proxy(real.supabase, { get: (o, k) => (k === 'from' ? from : Reflect.get(o, k)) }) };
+});
+
 import { useGigReadiness } from '../useGigReadiness';
 
 const rider = { id: 'r1', title: 'Technical rider', version: 1, status: 'viewed', sentAt: '2026-12-01T15:00:00Z', viewedAt: null, answer: { answer: 'ok', version: 1, at: '2026-12-10T15:00:00Z' } };
@@ -45,4 +55,17 @@ describe('259: Home and the stage mark', () => {
     expect(await riderLine()).toMatchObject({ state: 'none' });
     expect(svc.getEventStage).not.toHaveBeenCalled();
   });
+});
+
+it('a song with only a PDF or photos has something to read on stage', async () => {
+  db.rows = [
+    { id: 'r1', song_id: 's1', song: { lyrics: 'Lights', chord_chart: null, chart_url: null } },
+    { id: 'r2', song_id: 's2', song: { lyrics: null, chord_chart: null, chart_url: 'sb://song-files/b1/chart/2.pdf' } },
+    { id: 'r3', song_id: 's3', song: { lyrics: ' ', chord_chart: null, chart_url: null } },
+  ];
+  svc.getEventStage.mockResolvedValue(stage(null));
+  const { result } = renderHook(() => useGigReadiness({ ...gig, setlist_id: 'l1' } as never, lineup, true));
+  await waitFor(() => expect(result.current?.items.find((i) => i.key === 'lyrics')).toBeTruthy());
+  expect(db.columns).toContain('chart_url');
+  expect(result.current!.items.find((i) => i.key === 'lyrics')).toMatchObject({ done: false, count: { done: 2, total: 3 } });
 });

@@ -820,6 +820,21 @@
     line-height: 1.25;
   }
 
+  /* ── Live on a phone, the stage manager's card over the song: with enlarged text it is taller than the room left, and
+     its Play and Stop lay under the song's transport. The column scrolls whole, as on a phone on its side. ── */
+  @media (max-width: 599px) {
+    .bw-large-text [data-live-column]:has([data-regia-card]) {
+      overflow-y: auto !important;
+      overscroll-behavior: contain;
+    }
+    .bw-large-text [data-live-column]:has([data-regia-card]) :is([data-live-song], [data-stage-song-body]) {
+      flex: none !important;
+    }
+    .bw-large-text [data-live-column]:has([data-regia-card]) [data-stage-song-body] {
+      overflow: visible !important;
+    }
+  }
+
   /* ── Welcome: Get started, Sign in and Join right under the title. They were under a whole screen of text,
      with no button in sight (320 px: the first at 831 of 640). The closed Duo and the Duo as a book too;
      turned, the closed Duo has its own arrangement (welcome-short.css). ── */

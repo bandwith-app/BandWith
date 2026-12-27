@@ -155,6 +155,13 @@ const SAME_CALL_MS = 1500;
 /** A call moves the sound to its own output and back: what counts is where it was before. */
 const ROUTE_MS = 2000;
 const ROUTE_BACK_MS = 3000;
+/** A streamed file that isn't in its place after this long doesn't come. */
+const JUMP_MS = 8000;
+const JUMP_TRIES = 2;
+/** The signal can't keep up: Back in sync is offered again after this long, or when something changed. */
+const WEAK_MS = 30_000;
+/** A key pressed outside the app: was it a person, or the cable? The output is looked at for this long first. */
+export const KEY_LOOK_MS = 500;
 
 /**
  * The sound taken from the song in the player: where the song was, and when (it goes on for the band).
@@ -178,6 +185,8 @@ interface Taken {
   ended?: number;
   /** Asked for here: Back in sync. */
   ours?: boolean;
+  /** A streamed file on its way to its place: since when, which try, and (`held`) there early, waiting for the band. */
+  jump?: { at: number; tries: number; held?: boolean };
   /** The player has stopped since. */
   halted: boolean;
   /** Its last position seen (or asked for). */
@@ -377,10 +386,20 @@ export function useStageRegia({
   const dryRef = useRef<number | null>(null);
   const alignedAt = useRef(-Infinity);
   const backRef = useRef<() => Promise<void>>(async () => {});
+  /** Back in sync under way on a streamed file, or it can't be done: the signal is too weak. */
+  const [comeback, setComebackState] = useState<'going' | 'weak' | null>(null);
+  const comebackRef = useRef(comeback);
+  const setComeback = useCallback((next: typeof comeback) => {
+    comebackRef.current = next;
+    setComebackState(next);
+  }, []);
+  /** How long the last jump in a streamed file took: the next one is asked for that far ahead of the band. */
+  const jumpTook = useRef(0);
   const giveBack = useCallback(() => {
     takenRef.current = null;
     setSilenced(false);
-  }, []);
+    setComeback(null);
+  }, [setComeback]);
   /** Where the song is for the band now: on the shared playhead, or on from where the sound was taken. */
   const placeNow = useCallback((tk: Taken) => {
     const c = cueRef.current;
@@ -434,6 +453,53 @@ export function useStageRegia({
       player.pause();
     }
   }, [takeSound]);
+  /** Silent still: what was under way is given up (`weak`: and it is said why). */
+  const endJump = useCallback((tk: Taken, weak: boolean) => {
+    tk.jump = undefined;
+    tk.ours = false;
+    setComeback(weak ? 'weak' : null);
+  }, [setComeback]);
+  /** A streamed file to where the band will be when it gets there: one jump at a time. */
+  const jump = useCallback((player: RegiaPlayer, tk: Taken, ahead: number) => {
+    const to = placeNow(tk) + ahead;
+    const { durationMs } = player.snapshot();
+    // It would be there after the song's end.
+    if (durationMs != null && to >= durationMs) {
+      endJump(tk, true);
+      player.pause();
+      return;
+    }
+    tk.ours = true;
+    tk.jump = { at: clockNow(), tries: (tk.jump?.tries ?? 0) + 1 };
+    setComeback('going');
+    player.seek?.(to);
+  }, [placeNow, endJump, setComeback]);
+  /** The jump is over: in its place it sounds; there early it waits for the band; late, once more from further ahead. */
+  const landed = useCallback((player: RegiaPlayer, tk: Taken) => {
+    const at = tk.jump!;
+    if (!at.held) jumpTook.current = clockNow() - at.at;
+    const ahead = player.snapshot().positionMs - placeNow(tk);
+    if (Math.abs(ahead) <= CUE_DRIFT_MS || (at.held && -ahead < LATE_MS)) {
+      giveBack();
+      callRef.current = null;
+      // Its sound took a moment to start: a small step, in what has come down already.
+      if (ahead < -CUE_DRIFT_MS) player.seek?.(player.snapshot().positionMs - ahead);
+    } else if (ahead > 0) {
+      at.held = true;
+      player.pause();
+      window.setTimeout(() => {
+        if (takenRef.current !== tk || tk.jump !== at || playerRef.current !== player) return;
+        at.at = clockNow();
+        void player.play().then((ok) => {
+          if (!ok && takenRef.current === tk && tk.jump === at) endJump(tk, false);
+        });
+      }, ahead);
+    } else if (at.tries < JUMP_TRIES) jump(player, tk, jumpTook.current * 1.25 + 250);
+    else {
+      endJump(tk, true);
+      player.pause();
+    }
+  }, [placeNow, giveBack, jump, endJump]);
   /** Every change of the player: its sound taken, or going again. */
   const onPlayer = useCallback((player: RegiaPlayer) => {
     const s = player.snapshot();
@@ -445,13 +511,20 @@ export function useStageRegia({
         dryRef.current = null;
         if (s.status === 'playing') afterStall(player);
       }
-    } else if (s.status !== 'playing') tk.halted = true;
-    else if (!s.waiting && (tk.halted || tk.ours || tk.why === 'stall' || s.positionMs - tk.seen > 250)) {
+    } else if (s.status !== 'playing') {
+      tk.halted = true;
+      // Taken again on its way back.
+      if (s.taken && tk.jump) endJump(tk, false);
+    } else if (tk.jump) {
+      if (!s.waiting) landed(player, tk);
+    } else if (!s.waiting && (tk.halted || tk.ours || tk.why === 'stall' || s.positionMs - tk.seen > 250)) {
       const want = placeNow(tk);
       const asked = tk.ours || sure(tk);
       // The system's word, and the track never stopped: nothing was taken.
       const never = tk.why === 'system' && !tk.halted && Math.abs(want - s.positionMs) < LATE_MS;
-      if (asked || never) {
+      if (asked && !never && !localRef.current && want - s.positionMs > CUE_DRIFT_MS) {
+        jump(player, tk, jumpTook.current);
+      } else if (asked || never) {
         giveBack();
         callRef.current = null;
         if (asked && s.durationMs != null && want >= s.durationMs) player.pause();
@@ -459,7 +532,7 @@ export function useStageRegia({
       } else player.pause();
     }
     setSnap(player.snapshot());
-  }, [takeSound, placeNow, giveBack, sure, afterStall]);
+  }, [takeSound, placeNow, giveBack, sure, afterStall, jump, landed, endJump]);
 
   const stored = savedSongs ?? songs;
   const ctx = useRef({ songs, stored, pendingOrder, clearPendingOrder, rebasePendingOrder, holdOrderSaves, currentId, setlistId, myName, select, jumpTo, send, clientId, skipped });
@@ -790,11 +863,14 @@ export function useStageRegia({
     return !!takenRef.current && !cueRef.current && !!cur && takenRef.current.id !== cur;
   }, []);
 
+  const cachedNow = useRef(cached);
+  cachedNow.current = cached;
   /** The track goes on where the band is now: asked for, or `sure`. Only while the song still plays for the band; nothing else is started. */
   const backInSync = useCallback(async () => {
     const player = playerRef.current;
     const tk = takenRef.current;
-    if (!player || !tk) return;
+    // One at a time; and not again at once when the signal can't.
+    if (!player || !tk || tk.jump || comebackRef.current === 'weak') return;
     if (passed()) {
       dropTaken();
       return;
@@ -811,16 +887,31 @@ export function useStageRegia({
       await start(...asked);
       return;
     }
+    // It streams, and the song has come down since: from this device now.
+    const here = ctx.current.songs.find((s) => s.id === tk.id);
+    if (!localRef.current && here?.id && here.audio && cachedNow.current.has(here.audio)) {
+      fileRef.current = null;
+      await start({ id: here.id, songId: here.songId, title: here.title, audio: here.audio }, clockNow() - want);
+      return;
+    }
     const op = playOp.current;
     tk.seen = want;
-    tk.ours = true;
-    player.seek?.(want);
+    if (localRef.current) {
+      tk.ours = true;
+      player.seek?.(want);
+    } else {
+      jump(player, tk, jumpTook.current);
+      if (!tk.jump) return;
+    }
     const ok = await player.play();
     if (playOp.current !== op || playerRef.current !== player) return;
-    if (ok && takenRef.current === tk && !player.snapshot().waiting) giveBack();
+    const going = tk.jump as Taken['jump'];
+    if (going) {
+      if (!ok && !going.held && takenRef.current === tk) endJump(tk, false);
+    } else if (ok && tk.ours && takenRef.current === tk && !player.snapshot().waiting) giveBack();
     else if (!ok && takenRef.current === tk) tk.ours = false;
     else if (!ok && !takenRef.current) takeSound(player, 'pause');
-  }, [placeNow, overThere, start, giveBack, takeSound, dropTaken, passed]);
+  }, [placeNow, overThere, start, giveBack, takeSound, dropTaken, passed, jump, endJump]);
 
   // The system's own word (iPhone, iPad): the only one that says a call began and ended. The app seen again says nothing.
   backRef.current = backInSync;
@@ -830,6 +921,7 @@ export function useStageRegia({
       const tk = takenRef.current;
       if (e.state === 'began') {
         if (tk) tk.ended = undefined; // another one: the last one's end says nothing now
+        if (tk && comebackRef.current) endJump(tk, false);
         callRef.current ??= { output: tk ? tk.output : outputBefore() };
         if (tk?.why === 'pause' && clockNow() - tk.at < SAME_CALL_MS) tk.why = 'system';
         else if (playerRef.current?.snapshot().status === 'playing') takeSound(playerRef.current, 'system');
@@ -845,7 +937,7 @@ export function useStageRegia({
       });
     });
     return off;
-  }, [on, takeSound, outputBefore, goesOut, sure]);
+  }, [on, takeSound, outputBefore, goesOut, sure, endJump]);
 
   // Playing: is it moving? Silent: is the song over by now?
   useEffect(() => {
@@ -859,7 +951,14 @@ export function useStageRegia({
       const tk = takenRef.current;
       if (tk) {
         if (s.durationMs != null && placeNow(tk) >= s.durationMs) void overThere(player);
-        else look((n) => n + 1);
+        else {
+          // Nothing comes at all.
+          if (tk.jump && !tk.jump.held && clockNow() - tk.jump.at > JUMP_MS) {
+            endJump(tk, true);
+            player.pause();
+          }
+          look((n) => n + 1);
+        }
         return;
       }
       if (s.waiting) {
@@ -873,7 +972,25 @@ export function useStageRegia({
       if (still >= STILL_MS) takeSound(player, 'still', clockNow() - STILL_MS);
     }, LOOK_MS);
     return () => window.clearInterval(id);
-  }, [on, playing, silenced, placeNow, overThere, takeSound]);
+  }, [on, playing, silenced, placeNow, overThere, takeSound, endJump]);
+
+  // The signal couldn't: worth asking again once something changed, or in a while.
+  const heldAudio = songs.find((s) => s.id === loadedId)?.audio;
+  const savedNow = !!heldAudio && cached.has(heldAudio);
+  useEffect(() => {
+    if (comeback !== 'weak') return;
+    const again = () => setComeback(null);
+    if (savedNow) {
+      again();
+      return;
+    }
+    const id = window.setTimeout(again, WEAK_MS);
+    window.addEventListener('online', again);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('online', again);
+    };
+  }, [comeback, savedNow, setComeback]);
 
   /** Play song `i` of the live order: it becomes everyone's current song, and its audio plays here. */
   const play = useCallback(
@@ -974,6 +1091,26 @@ export function useStageRegia({
     player.seek?.(Math.max(0, want));
     setSnap(player.snapshot());
   }, [placeNow, giveBack]);
+
+  /**
+   * A key pressed outside the app, looked at before it does anything: `steady` when the output is the one of before.
+   * A cable pulled out or a speaker gone pauses the player too, and nobody pressed anything.
+   */
+  const lookAtOutput = useCallback(async () => {
+    const was = outputBefore();
+    await new Promise((r) => setTimeout(r, KEY_LOOK_MS));
+    goesOut(await currentAudioOutput());
+    const { now, since } = routeRef.current;
+    return { steady: now === was && clockNow() - since >= ROUTE_MS, output: now };
+  }, [outputBefore, goesOut]);
+
+  /** This device goes silent, the song goes on for the band. */
+  const goSilent = useCallback(() => {
+    const player = playerRef.current;
+    if (!player || takenRef.current || player.snapshot().status !== 'playing') return;
+    takeSound(player, 'pause');
+    player.pause();
+  }, [takeSound]);
 
   const stop = useCallback(async () => {
     // A song still loading doesn't start after Stop either.
@@ -1269,6 +1406,8 @@ export function useStageRegia({
     status: opening ? ('loading' as const) : status,
     /** It plays for the band with no sound here (a call, the cable, no signal): `toggle` brings it back in its place. */
     silenced: silenced && !opening,
+    /** Silent, streamed: Back in sync is under way (`going`), or the signal is too weak for it now (`weak`). */
+    comeback,
     backInSync,
     positionMs: bandSnap(snap).positionMs,
     durationMs: snap.durationMs,
@@ -1277,6 +1416,8 @@ export function useStageRegia({
     play,
     toggle,
     pause,
+    lookAtOutput,
+    goSilent,
     stop,
     playExtra,
     /**

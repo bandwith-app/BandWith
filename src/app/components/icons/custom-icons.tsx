@@ -91,6 +91,8 @@ export const VolumeX = dotIcon('VolumeX', {
   d: SPEAKER + dot(16, 9.5, 21, 9.5, 18.5, 12, 16, 14.5, 21, 14.5),
 });
 
+export const Power = dotIcon('Power', { d: 'M12 3.5V11.5M7.5 6.4A8 8 0 1 0 16.5 6.4' });
+
 export const Play = dotIcon('Play', GLYPHS.play);
 
 export const Pause = dotIcon('Pause', { bold: 'M8.5 6v12M15.5 6v12', boldScale: 1.75 });
