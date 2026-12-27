@@ -101,7 +101,7 @@ describe('147 · the reply stays as a draft', () => {
 });
 
 describe('148 · after the yes, one step at a time', () => {
-  it('deposit received with its day, gig confirmed, then "Ask for the balance"', async () => {
+  it('deposit received with its day, gig confirmed, then "Request balance"', async () => {
     mocks.state.mockResolvedValue({
       data: {
         link: linkAccepted,
@@ -113,9 +113,9 @@ describe('148 · after the yes, one step at a time', () => {
     render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={onBalance} />);
     expect(await screen.findByText('Received · Dec 18')).toBeTruthy();
     expect(screen.getByText('Confirmed')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Confirm & open gig' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Confirm gig: Confirm & open gig' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Deposit received' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Request balance' }));
     expect(onBalance).toHaveBeenCalledTimes(1);
   });
 
@@ -199,8 +199,8 @@ describe('Review H1 · an accepted quote is not a failure', () => {
     const state = await screen.findByText('Not confirmed yet');
     expect(state).not.toHaveAttribute('data-warn');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Ask for the balance' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm & open gig' }));
+    expect(screen.queryByRole('button', { name: 'Request balance' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm gig: Confirm & open gig' }));
     expect(onCreateGig).toHaveBeenCalledTimes(1);
   });
 
@@ -214,13 +214,13 @@ describe('Review H1 · an accepted quote is not a failure', () => {
 });
 
 describe('Review M2 · the link couldn’t be read: nothing about the balance', () => {
-  it('no "Not asked yet", no "Ask for the balance"', async () => {
+  it('no "Not asked yet", no "Request balance"', async () => {
     mocks.state.mockResolvedValue({ data: null, error: new Error('Failed to fetch') });
     render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={vi.fn()} onBalance={vi.fn()} />);
     expect(await screen.findByText('Couldn’t load the link')).toBeTruthy();
     await screen.findByText('Confirmed');
     expect(screen.queryByText('Not asked yet')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Ask for the balance' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Request balance' })).toBeNull();
   });
 });
 
@@ -234,7 +234,7 @@ describe('Review L3 · the balance and a recorded deposit always have their row'
     // The page's main button asks for it: its row has no second one.
     const row = screen.getByText('Not asked yet').closest('li')!;
     expect(row.querySelector('button')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Ask for the balance' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Request balance' }));
     expect(onBalance).toHaveBeenCalledTimes(1);
       });
 });
@@ -269,7 +269,7 @@ describe('156 · expired here as in the list', () => {
     expect(await screen.findByText('Expired without an answer')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Remind/ })).toBeNull();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Send with a new date' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Renew: Send with a new date' }));
     });
     expect(onRenew).toHaveBeenCalledTimes(1);
   });

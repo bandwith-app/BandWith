@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { AlertTriangle, Download } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
@@ -223,15 +224,13 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
       overline={t('Admin only')}
       title={t('Exports & year-end')}
       footer={
-        <PillButton
+        <BottomAction words={t('Download')} about={t('Year-end totals (CSV)')} spoken={t('Year-end totals (CSV)')}
           variant="primary"
           onClick={() => void download('year_end')}
           disabled={!pack}
           loading={making === 'year_end'}
           icon={<Download className="w-[18px] h-[18px]" />}
-        >
-          {t('Year-end totals (CSV)')}
-        </PillButton>
+         />
       }
     >
       <div className="flex flex-col gap-5" data-testid="year-end-sheet">

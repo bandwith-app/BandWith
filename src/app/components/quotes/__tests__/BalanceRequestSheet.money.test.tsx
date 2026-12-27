@@ -100,7 +100,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     fireEvent.change(await otherField(), { target: { value: '1.250,00' } });
     const send = await waitFor(() => {
-      const b = screen.getAllByRole('button').find((x) => x.closest('[data-bw-sheet-footer], footer') || /e-mail|email/i.test(x.textContent || ''));
+      const b = screen.getAllByRole('button').find((x) => x.closest('[data-bw-sheet-footer], footer') || /e-mail|email/i.test(x.getAttribute('aria-label') || x.textContent || ''));
       expect(b).toBeTruthy();
       return b!;
     });
@@ -117,7 +117,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     fireEvent.change(await otherField(), { target: { value: '1,2,5' } });
     expect(await screen.findByText(/Enter an amount/)).toBeTruthy();
-    const send = screen.getAllByRole('button').find((x) => /send by email/i.test(x.textContent || ''));
+    const send = screen.getAllByRole('button').find((x) => /send by email/i.test(x.getAttribute('aria-label') || x.textContent || ''));
     expect(send?.hasAttribute('disabled')).toBe(true);
   });
 
@@ -165,7 +165,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     expect(screen.queryByText('Paid')).toBeNull();
     expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Use the/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Mark the rest as paid' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid: Mark the rest as paid' }));
     await waitFor(() => expect(screen.queryByTestId('balance-gap')).toBeNull());
     expect(accepted.rest).toEqual(['evt-1']);
     expect(screen.getByText('Paid')).toBeTruthy();
@@ -175,7 +175,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     accepted.gig = { payment_status: 'paid', fee: 600, paid_amount: 6000, paid_later_amount: null, kept_amount: null };
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     expect((await screen.findByTestId('balance-gap')).textContent).toContain('Not settled');
-    fireEvent.click(screen.getByRole('button', { name: 'Say how much was paid' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enter amount: Say how much was paid' }));
     expect(await screen.findByRole('dialog', { name: 'How much did the client pay?' })).toBeTruthy();
   });
 
@@ -201,7 +201,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     fireEvent.change(await otherField(), { target: { value: '100' } });
     const send = await waitFor(() => {
-      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.textContent || ''));
+      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.getAttribute('aria-label') || x.textContent || ''));
       expect(b && !b.hasAttribute('disabled')).toBe(true);
       return b!;
     });
@@ -220,7 +220,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     fireEvent.change(await otherField(), { target: { value: '100' } });
     const send = await waitFor(() => {
-      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.textContent || ''));
+      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.getAttribute('aria-label') || x.textContent || ''));
       expect(b && !b.hasAttribute('disabled')).toBe(true);
       return b!;
     });
@@ -237,7 +237,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     fireEvent.change(await otherField(), { target: { value: '100' } });
     const send = await waitFor(() => {
-      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.textContent || ''));
+      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.getAttribute('aria-label') || x.textContent || ''));
       expect(b && !b.hasAttribute('disabled')).toBe(true);
       return b!;
     });
@@ -254,7 +254,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     fireEvent.change(await otherField(), { target: { value: '100' } });
     const send = await waitFor(() => {
-      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.textContent || ''));
+      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.getAttribute('aria-label') || x.textContent || ''));
       expect(b && !b.hasAttribute('disabled')).toBe(true);
       return b!;
     });
@@ -268,7 +268,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
       render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
       fireEvent.change(await otherField(), { target: { value: '100' } });
       const send = await waitFor(() => {
-        const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.textContent || ''));
+        const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.getAttribute('aria-label') || x.textContent || ''));
         expect(b && !b.hasAttribute('disabled')).toBe(true);
         return b!;
       });
@@ -285,7 +285,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     fireEvent.change(await otherField(), { target: { value: '100' } });
     const send = await waitFor(() => {
-      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.textContent || ''));
+      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.getAttribute('aria-label') || x.textContent || ''));
       expect(b && !b.hasAttribute('disabled')).toBe(true);
       return b!;
     });
@@ -302,7 +302,7 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
     fireEvent.change(await otherField(), { target: { value: '100' } });
     const send = await waitFor(() => {
-      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.textContent || ''));
+      const b = screen.getAllByRole('button').find((x) => /send by email/i.test(x.getAttribute('aria-label') || x.textContent || ''));
       expect(b && !b.hasAttribute('disabled')).toBe(true);
       return b!;
     });

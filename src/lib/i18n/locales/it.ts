@@ -2,6 +2,24 @@
 import type { Dictionary } from '../index';
 
 const dict: Dictionary = {
+  // 2.0: short main buttons, what they are about in the line above (quotes and money)
+  "Each musician gets a notification": "Ogni musicista riceve una notifica",
+  "Enter amount": "Scrivi l’importo",
+  "By email to {name}": "Per email a {name}",
+  "On WhatsApp": "Su WhatsApp",
+  "What the client accepted": "Quello che il cliente ha accettato",
+  "Renew": "Rinnova",
+  "What you typed": "Quello che hai scritto",
+  "The update, by email to {name}": "L’aggiornamento, per email a {name}",
+  "Attach": "Allega",
+  "The signed copy": "La copia firmata",
+  "Request balance": "Chiedi il saldo",
+  "The gig’s date": "La data del gig",
+  "The gig’s time": "L’ora del gig",
+  "The update, to {name}": "L’aggiornamento, a {name}",
+  "The update": "L’aggiornamento",
+  "To {name}": "A {name}",
+  "To the client": "Al cliente",
   // 2.0: short main buttons, what they are about in the line above (gigs and rehearsals)
   "See songs": "Vedi i brani",
   "To the band’s admins": "Agli admin della band",
@@ -6257,7 +6275,6 @@ const dict: Dictionary = {
   "Show fewer": "Mostra meno",
   "Clients who owe": "Clienti che devono pagare",
   "Nobody owes the band right now.": "Nessuno deve soldi alla band in questo momento.",
-  "Ask for the balance": "Chiedi il saldo",
   "{count} day late": "{count} giorno di ritardo",
   "{count} days late": "{count} giorni di ritardo",
   "No musician fees on this year’s gigs yet.": "Ancora nessun compenso ai musicisti sui gig di quest’anno.",
@@ -8620,7 +8637,6 @@ const dict: Dictionary = {
   "Kind of event and details": "Tipo di evento e dettagli",
   "Kind of gig": "Tipo di gig",
   "Load-in and soundcheck": "Carico e soundcheck",
-  "Mark as received": "Segna come ricevuto",
   "Name|event": "Nome",
   "New client, not sent yet": "Nuovo cliente, non ancora inviato",
   "No discount": "Nessuno sconto",

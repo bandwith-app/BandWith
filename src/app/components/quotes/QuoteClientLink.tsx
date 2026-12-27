@@ -120,12 +120,15 @@ const POLL_MS = 20_000;
 
 /** The page's one main button. */
 interface PageAct {
-  label: React.ReactNode;
+  /** One or two words. */
+  words: string;
+  /** What they are about, over the button. */
+  about?: string;
+  /** The whole sentence, for a screen reader. */
+  spoken?: string;
   icon: React.ReactNode;
   onClick: () => void;
   loading?: boolean;
-  /** As a BottomAction: its one or two words, what they are about, the whole sentence. */
-  big?: { words: string; about?: string; spoken: string };
 }
 
 /** How far the client's page is, and the quote as it was read. A draft, or one settled in the app, follows nothing. */
@@ -579,27 +582,28 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     }
     const primary =
       gigFirst && onCreateGig
-        ? { label: gigState === 'none' ? t('Create gig from quote') : t('Confirm & open gig'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
+        ? { words: gigState === 'none' ? t('Create gig') : t('Confirm gig'), spoken: gigState === 'none' ? t('Create gig from quote') : t('Confirm & open gig'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
         : depositDue && onDeposit
           ? {
-              label: t('Mark deposit received'),
+              words: t('Mark received'),
+              about: depositMoney ? t('Deposit {amount}', { amount: depositMoney }) : t('Deposit'),
+              spoken: t('Mark deposit received'),
               icon: <Receipt className="w-4 h-4" />,
               onClick: onDeposit,
               loading: false,
-              big: { words: t('Mark received'), about: depositMoney ? t('Deposit {amount}', { amount: depositMoney }) : t('Deposit'), spoken: t('Mark deposit received') },
             }
           : // More came in than the price is now: said before any balance is asked.
             onBalance && linkKnown && paid?.gap?.unsettled
-            ? { label: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
+            ? { words: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
             : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
-            ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
+            ? { words: t('Request balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
             : onBalance && linkKnown && paid?.gap?.owed && gigPlayed
-            ? { label: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
+            ? { words: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
             : // Nothing left to do on the quote: an earlier version they accepted is settled first, else it leads to its gig.
               settle
               ? settle
               : onOpenGig && gig
-                ? { label: t('Open gig'), icon: <ArrowUpRight className="w-4 h-4" />, onClick: onOpenGig, loading: false }
+                ? { words: t('Open gig'), icon: <ArrowUpRight className="w-4 h-4" />, onClick: onOpenGig, loading: false }
                 : null;
     // What the main button does has no second button on its row.
     const same = primary?.onClick === onBalance ? 'balance' : primary && (primary.onClick === onOpenGig || primary.onClick === onCreateGig) ? 'gig' : null;
@@ -836,13 +840,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   /** The page's main button: in the bar at the bottom of the quote, or here when it has none (a test, an embed). */
   const mainButton = (act: PageAct | null) => {
     if (!act) return null;
-    const button = act.big ? (
-      <BottomAction {...act.big} loading={act.loading} icon={act.icon} onClick={act.onClick} data-testid="quote-main-action" />
-    ) : (
-      <PillButton size="lg" loading={act.loading} disabled={act.loading} icon={act.icon} onClick={act.onClick} data-testid="quote-main-action">
-        {act.label}
-      </PillButton>
-    );
+    const button = <BottomAction {...act} data-testid="quote-main-action" />;
     return bar ? createPortal(button, bar) : button;
   };
   /** Read from a distance, in the quote's own colour (duo-panes.css). */
@@ -910,7 +908,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     // send; an accepted quote still gets its next steps.
     if (['ACCEPTED', 'DECLINED', 'EXPIRED', 'ARCHIVED'].includes(quote.status)) {
       const steps = quote.status === 'ACCEPTED' && (onCreateGig || onPrepareContract || onBalance || onDeposit) ? nextSteps() : null;
-      const again = quote.status === 'DECLINED' && onCopy ? { label: t('Make a copy'), icon: <Copy className="w-4 h-4" />, onClick: onCopy } : null;
+      const again = quote.status === 'DECLINED' && onCopy ? { words: t('Make a copy'), icon: <Copy className="w-4 h-4" />, onClick: onCopy } : null;
       return (
         <>
           <section className="@container flex flex-col gap-3" aria-label={t('Next steps')}>
@@ -942,8 +940,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           {top ? upThere(notSent) : <Card className="gap-2">{notSent}</Card>}
           {mainButton(
             turn.step === 'renew' && onRenew
-              ? { label: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew }
-              : { label: toClient((name) => t('Send to {name}', { name }), t('Send to client')), icon: <Send className="w-4 h-4" />, onClick: () => onSend('sent') },
+              ? { words: t('Renew'), about: t('Send with a new date'), spoken: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew }
+              : { words: t('Send'), about: clientName ? t('To {name}', { name: clientName }) : t('To the client'), spoken: clientName ? t('Send to {name}', { name: clientName }) : t('Send to client'), icon: <Send className="w-4 h-4" />, onClick: () => onSend('sent') },
           )}
         </section>
         {answeredElsewhere}
@@ -966,26 +964,26 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // the client is asked about the change in the conversation, since their yes can't be taken back here.
   const acceptedVersion = { snapshot: link.accepted_snapshot, lang: link.lang };
   const keepable = acceptedOther.length > 0 && canKeep(quote, acceptedVersion, acceptedOther);
-  const keepAct: PageAct = { label: t('Keep what the client accepted'), icon: <Check className="w-4 h-4" />, onClick: () => void keepTheirs(), loading: keeping || movingGig, big: { words: t('Keep it'), about: acceptedWords(acceptedOther, t), spoken: t('Keep what the client accepted') } };
+  const keepAct: PageAct = { words: t('Keep it'), about: acceptedWords(acceptedOther, t), spoken: t('Keep what the client accepted'), icon: <Check className="w-4 h-4" />, onClick: () => void keepTheirs(), loading: keeping || movingGig };
   const steps = status === 'accepted' ? nextSteps({ settle: keepable ? keepAct : null }) : null;
   const keepInBar = steps?.act === keepAct;
 
   const act: PageAct | null = revoked && !final
-    ? { label: t('Create a new link'), icon: <RefreshCw className="w-4 h-4" />, onClick: () => setConfirm('rotate') }
+    ? { words: t('New link'), spoken: t('Create a new link'), icon: <RefreshCw className="w-4 h-4" />, onClick: () => setConfirm('rotate') }
     : steps
       ? steps.act
       : status === 'declined'
-        ? onCopy ? { label: t('Make a copy'), icon: <Copy className="w-4 h-4" />, onClick: onCopy } : null
+        ? onCopy ? { words: t('Make a copy'), icon: <Copy className="w-4 h-4" />, onClick: onCopy } : null
         : asking
-          ? { label: toClient((name) => t('Reply to {name}', { name }), t('Reply to the client')), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply, big: { words: t('Reply'), spoken: clientName ? t('Reply to {name}', { name: clientName }) : t('Reply to the client') } }
+          ? { words: t('Reply'), spoken: clientName ? t('Reply to {name}', { name: clientName }) : t('Reply to the client'), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply }
           : expired
-            ? onRenew ? { label: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew } : null
+            ? onRenew ? { words: t('Renew'), about: t('Send with a new date'), spoken: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew } : null
             : turn.state === 'gig_apart'
-              ? { label: toGigDay?.eventDate ? t('Use the gig’s date') : t('Use the gig’s time'), icon: <Check className="w-4 h-4" />, onClick: () => void matchGig(), loading: matching }
+              ? { words: t('Use'), about: toGigDay?.eventDate ? t('The gig’s date') : t('The gig’s time'), spoken: toGigDay?.eventDate ? t('Use the gig’s date') : t('Use the gig’s time'), icon: <Check className="w-4 h-4" />, onClick: () => void matchGig(), loading: matching }
             : unannounced
-              ? { label: t('Send the update'), icon: <Send className="w-4 h-4" />, onClick: () => onSend('updated') }
+              ? { words: t('Send'), about: clientName ? t('The update, to {name}', { name: clientName }) : t('The update'), spoken: t('Send the update'), icon: <Send className="w-4 h-4" />, onClick: () => onSend('updated') }
               : turn.step === 'remind'
-                ? { label: toClient((name) => t('Remind {name}', { name }), t('Remind client')), icon: <Bell className="w-4 h-4" />, onClick: () => onSend('reminder') }
+                ? { words: t('Remind'), about: clientName || t('The client'), spoken: clientName ? t('Remind {name}', { name: clientName }) : t('Remind client'), icon: <Bell className="w-4 h-4" />, onClick: () => onSend('reminder') }
                 : // Told a moment ago: the client gets a few days (quoteTurn). A reminder stays among the link's tools.
                   null;
 

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { acceptedView } from '@/lib/services/acceptedVersion';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { GIG_PAID_CHANGED, keepSaid, settleOwed } from '@/lib/services/gigPayment';
@@ -914,13 +915,13 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   );
   const footer =
     !loaded || loadError || changed ? undefined : gap && gig ? (
-      <PillButton
+      <PillButton spoken={gap.owed ? t('Mark the rest as paid') : t('Say how much was paid')}
         variant="primary"
         loading={payment.busy === gig.id}
         disabled={!payment.online || !!busy}
         onClick={() => (gap.owed ? void payment.rest(gig.id) : setHowMuch(true))}
       >
-        {gap.owed ? t('Mark the rest as paid') : t('Say how much was paid')}
+        {gap.owed ? t('Mark as paid') : t('Enter amount')}
       </PillButton>
     ) : plan.mode === 'paid' ? (
       undo
@@ -929,13 +930,9 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         {t('Mark as paid')}
       </PillButton>
     ) : asking && plan.canEmail ? (
-      <PillButton variant="primary" loading={busy === 'email'} disabled={!canSend} icon={<Mail className="w-4 h-4" />} onClick={() => void sendEmail()}>
-        {plan.mode === 'remind' ? t('Send a reminder') : primaryLabel}
-      </PillButton>
+      <BottomAction words={plan.mode === 'remind' ? t('Remind') : t('Send')} about={t('By email to {name}', { name: quote.clientEmail || '' })} spoken={primaryLabel} variant="primary" loading={busy === 'email'} disabled={!canSend} icon={<Mail className="w-4 h-4" />} onClick={() => void sendEmail()} />
     ) : asking ? (
-      <PillButton variant="primary" loading={busy === 'whatsapp'} disabled={!canSend} icon={<MessageCircle className="w-4 h-4" />} onClick={() => sendVia('whatsapp')}>
-        {t('Share on WhatsApp')}
-      </PillButton>
+      <BottomAction words={t('Share')} about={t('On WhatsApp')} spoken={t('Share on WhatsApp')} variant="primary" loading={busy === 'whatsapp'} disabled={!canSend} icon={<MessageCircle className="w-4 h-4" />} onClick={() => sendVia('whatsapp')} />
     ) : undefined;
 
   return (

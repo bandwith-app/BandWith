@@ -219,7 +219,7 @@ describe('Pricing › a value cleared on purpose (review 4 of 130)', () => {
     await screen.findByRole('button', { name: /^saved$/i });
     expect(home().value).toBe('');
     // Saved again (any other change): the cleared home base is not written back to the quotes.
-    await waitFor(() => expect(saveButton().textContent).toMatch(/save changes/i), { timeout: 3000 });
+    await waitFor(() => expect(saveButton().textContent).toMatch(/^save$/i), { timeout: 3000 });
     fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '77' } });
     fireEvent.click(saveButton());
     await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(2));

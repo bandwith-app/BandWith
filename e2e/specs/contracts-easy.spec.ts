@@ -200,7 +200,7 @@ test('@smoke @desktop Contracts: where each one stands, and the next thing to do
   await app.settle();
   await doc(app, 'Wedding performance agreement').click();
   await app.settle();
-  await expect(next()).toHaveText(app.t('Attach the signed copy'));
+  await expect(next()).toHaveAccessibleName(app.t('Attach the signed copy'));
   await app.check('a signed contract');
   await shot(app, 'c7-signed');
 });

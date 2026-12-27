@@ -58,7 +58,7 @@ describe('a change the client doesn’t have', () => {
     await waitFor(() => expect(screen.getByTestId('quote-state').textContent).toBe('Changed, client not told'));
     expect(screen.getByTestId('quote-differences').textContent).toBe('The client has: Sat, Jan 16. Your quote says Sat, Jan 23.');
     fireEvent.click(screen.getByTestId('quote-main-action'));
-    expect(screen.getByTestId('quote-main-action').textContent).toBe('Send the update');
+    expect(screen.getByTestId('quote-main-action').textContent).toBe('Send');
     expect(onSend).toHaveBeenCalledWith('updated');
   });
 
@@ -83,7 +83,7 @@ describe('its gig was moved on its own page', () => {
     expect(screen.getByTestId('quote-state').textContent).toBe('Its gig has another date or time');
     fireEvent.click(screen.getByRole('button', { name: 'Open gig' }));
     expect(open).toHaveBeenCalled();
-    expect(screen.getByTestId('quote-main-action').textContent).toBe('Use the gig’s date');
+    expect(screen.getByTestId('quote-main-action').getAttribute('aria-label')).toBe('Use the gig’s date');
     fireEvent.click(screen.getByTestId('quote-main-action'));
     await waitFor(() => expect(changed).toHaveBeenCalled());
     const [id, written] = mocks.quote.mock.calls[0];
@@ -100,7 +100,7 @@ describe('its gig was moved on its own page', () => {
     askSpot({ kind: 'quote', id: 'match' }, { scope: quote.id });
     render(<div {...spotScope(quote.id)}><QuoteClientLink quote={quote} onSend={() => {}} /></div>);
     await waitFor(() => expect(document.querySelector('[data-spotlight]')?.textContent).toContain('The gig is on Sat, Jan 23 now.'), { timeout: 4000 });
-    expect(screen.getByTestId('quote-main-action').textContent).toBe('Use the gig’s date');
+    expect(screen.getByTestId('quote-main-action').getAttribute('aria-label')).toBe('Use the gig’s date');
     clearSpot();
   });
 
@@ -109,7 +109,7 @@ describe('its gig was moved on its own page', () => {
     mocks.days.mockResolvedValue({ date: '2027-01-16', start: '19:00:00', end: null, status: 'pending' });
     render(<QuoteClientLink quote={quote} onSend={() => {}} />);
     expect((await screen.findByTestId('quote-gig-apart')).textContent).toContain('The gig is at 7 PM now. Your quote says 8 PM.');
-    expect(screen.getByTestId('quote-main-action').textContent).toBe('Use the gig’s time');
+    expect(screen.getByTestId('quote-main-action').getAttribute('aria-label')).toBe('Use the gig’s time');
   });
 });
 
@@ -254,7 +254,7 @@ describe('on the Duo as a laptop: read on the upright half, acted on below', () 
     await waitFor(() => expect(top.textContent).toContain('Accepted: Old Mill. Your quote says Harbor Hall.'));
     expect(top.textContent).toContain('Accepted by Nora Patel');
     expect(top.querySelector('button')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Keep what the client accepted' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Keep what the client accepted$/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ask the client about the change' })).toBeTruthy();
   });
 });
