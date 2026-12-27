@@ -36,6 +36,26 @@ export const ListenButton: React.FC<{ sound: SongSound; name: string; label: str
   );
 };
 
+/** The song says one BPM, its recording another: said, with the two ways out. */
+export const OtherTempo: React.FC<{ clock: SongClock; className?: string }> = ({ clock, className }) => {
+  const t = useT();
+  const { bpm, recordingBpm, time } = clock;
+  if (recordingBpm == null) return null;
+  return (
+    <div className={cn('flex flex-col gap-2', className)} data-other-tempo>
+      <p className="bw-body-md">{t('The song says {now}, the recording goes at {bpm}. The words follow the recording.', { now: bpm ?? 0, bpm: recordingBpm })}</p>
+      <span className="flex flex-wrap gap-2">
+        <PillButton size="md" variant="outline" fullWidth={false} onClick={() => clock.setBpm(String(recordingBpm))}>
+          {t('Change to {bpm}', { bpm: recordingBpm })}
+        </PillButton>
+        <PillButton size="md" variant="outline" fullWidth={false} onClick={() => clock.setTime({ ...time, segments: [], source: 'tap' })}>
+          {t('Follow {bpm}', { bpm: bpm ?? 0 })}
+        </PillButton>
+      </span>
+    </div>
+  );
+};
+
 /** The first thing of the section: the song's tempo, found in its recording, heard with a click, tapped. */
 export const TempoCard: React.FC<{
   clock: SongClock;
@@ -211,18 +231,8 @@ export const TempoCard: React.FC<{
           {notHeardText(why, t)}
         </p>
       )}
-      {clock.recordingBpm != null && state.is !== 'choose' && !finding && (
-        <div className="flex flex-col gap-2 pt-3 border-t border-border" data-other-tempo>
-          <p className="bw-body-md">{t('The song says {now}, the recording goes at {bpm}. The words follow the recording.', { now: bpm ?? 0, bpm: clock.recordingBpm })}</p>
-          <span className="flex flex-wrap gap-2">
-            <PillButton size="md" variant="outline" fullWidth={false} onClick={() => clock.setBpm(String(clock.recordingBpm))}>
-              {t('Change to {bpm}', { bpm: clock.recordingBpm })}
-            </PillButton>
-            <PillButton size="md" variant="outline" fullWidth={false} onClick={() => clock.setTime({ ...time, segments: [], source: 'tap' })}>
-              {t('Follow {bpm}', { bpm: bpm ?? 0 })}
-            </PillButton>
-          </span>
-        </div>
+      {state.is !== 'choose' && !finding && (
+        <OtherTempo clock={clock} className="pt-3 border-t border-border" />
       )}
       {shown && placed && hearable && (state.is === 'idle' || state.is === 'failed') && findButton('outline')}
     </div>
