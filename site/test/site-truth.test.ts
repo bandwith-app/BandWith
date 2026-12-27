@@ -331,7 +331,10 @@ describe('findings 11 to 19 and 21 to 30: the small claims', () => {
     expect(inApp('Accepted') && inApp("You're booked")).toBe(true);
     for (const l of ['AUDIENCE', 'CREATE RIDER']) expect(inApp(l), l).toBe(true);
     expect(read('src/content/heroUi.ts')).not.toMatch(/Front of stage/);
-    expect(JSON.stringify(PAGES['stage-plot-rider'])).toMatch(/Tap CREATE RIDER, then SHARE LINK WITH THE VENUE/);
+    expect(JSON.stringify(PAGES['stage-plot-rider'])).toMatch(/Tap CREATE RIDER, then Share link, or SHARE RIDER PDF for a file/);
+    // On the button since Dec 26; the long name is only what a screen reader says.
+    for (const l of ['Share link', 'SHARE RIDER PDF', 'Directions']) expect(inApp(l), l).toBe(true);
+    for (const f of ['src/ui/demos/people.ts', 'src/ui/demos/stage-plot-rider.ts', 'src/content/heroUi.ts']) expect(read(f), f).not.toMatch(/Open in Maps|Share link with the venue/);
     expect(answers).not.toMatch(/function,|function bands/);
   });
 
@@ -346,7 +349,7 @@ describe('findings 11 to 19 and 21 to 30: the small claims', () => {
 
 test('every page, in English: none of the old claims is in the text people read', () => {
   const rels = ['index.html', 'get/index.html', 'app/index.html', 'faq/index.html', ...readdirSync(path.join(SITE, 'features')).filter((d) => !d.includes('.')).map((d) => `features/${d}/index.html`)];
-  const old = /Action center|MARK ALL AS PAID|Mark all as paid|Review payouts|View payout|View Analytics|Count in\b|Follow leader|Follow the tempo|Song only|Floor wedge|Make your page|Add songs from library|No Bluetooth or Live offline|You land straight in your band|whole gig sheet|Stage and rider/;
+  const old = /Action center|MARK ALL AS PAID|Mark all as paid|Review payouts|View payout|View Analytics|Count in\b|Follow leader|Follow the tempo|Song only|Floor wedge|Make your page|Add songs from library|No Bluetooth or Live offline|You land straight in your band|whole gig sheet|Stage and rider|Share link with the venue|SHARE LINK WITH THE VENUE|FROM LAST TIME|Open in Maps/;
   for (const rel of rels) {
     const html = built(rel);
     expect(textOf(html), rel).not.toMatch(old);
