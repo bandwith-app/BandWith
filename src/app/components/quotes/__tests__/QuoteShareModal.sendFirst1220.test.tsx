@@ -199,6 +199,109 @@ describe('one lime at a time (Dec 26)', () => {
   });
 });
 
+describe('what is under the finger never becomes another way to send (Dec 27)', () => {
+  const inBar = () => [...document.querySelector('[data-testid="quote-send-bar"]')!.querySelectorAll('button')].map((b) => b.textContent);
+  /** The bar's button, whatever it says by then: the second of two taps on the same spot. */
+  const tapBar = () => {
+    const b = document.querySelector<HTMLButtonElement>('[data-testid="quote-send-bar"] button')!;
+    if (!b.disabled) fireEvent.click(b);
+  };
+
+  it('"Mark as sent" done: the bar is Done, and a second tap emails nobody', async () => {
+    const onClose = vi.fn();
+    mocks.sendQuote.mockResolvedValueOnce({ data: null, error: new Error('network') });
+    open({ onClose });
+    await ready();
+    fireEvent.click(button('Share PDF document'));
+    await screen.findByTestId('quote-not-marked');
+    expect(inBar()).toEqual(['Mark as sent']);
+    tapBar();
+    await waitFor(() => expect(screen.queryByTestId('quote-not-marked')).toBeNull());
+    expect(inBar()).toEqual(['Done']);
+    tapBar();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mocks.publish).not.toHaveBeenCalled();
+    expect(mocks.email).not.toHaveBeenCalled();
+  });
+
+  it('"Send it from my mail app": it went, so the bar is Done', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    open();
+    await ready();
+    fireEvent.click(email());
+    await screen.findByTestId('quote-email-failed');
+    fireEvent.click(button('Send it from my mail app'));
+    await waitFor(() => expect(openExternal).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(inBar()).toEqual(['Done']));
+    tapBar();
+    expect(mocks.email).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Send now" by WhatsApp that could not go: still Send now by WhatsApp, never the email', async () => {
+    mocks.markSent.mockResolvedValueOnce({ data: null, error: LIMIT });
+    open();
+    await ready();
+    fireEvent.click(button('WhatsApp'));
+    await waitFor(() => expect(mocks.markSent).toHaveBeenCalledTimes(1));
+    act(() => void announceTrialStarted({ bandId: BAND, key: 'client_events_month' }));
+    await screen.findByTestId('quote-pro-on');
+    mocks.publish.mockResolvedValueOnce({ data: null, error: new Error('network') });
+    const asked = mocks.publish.mock.calls.length;
+    tapBar();
+    expect(inBar()).toEqual(['Send now']);
+    await waitFor(() => expect(mocks.publish).toHaveBeenCalledTimes(asked + 1));
+    await ready();
+    expect(inBar()).toEqual(['Send now']);
+    tapBar();
+    await waitFor(() => expect(openExternal).toHaveBeenCalledTimes(1));
+    expect(String(vi.mocked(openExternal).mock.calls[0][0])).toMatch(/^https:\/\/wa\.me\//);
+    await waitFor(() => expect(inBar()).toEqual(['Done']));
+    expect(mocks.email).not.toHaveBeenCalled();
+  });
+
+  it('"Send now" while WhatsApp opens: the bar never offers the email meanwhile', async () => {
+    mocks.markSent.mockResolvedValueOnce({ data: null, error: LIMIT });
+    open();
+    await ready();
+    fireEvent.click(button('WhatsApp'));
+    await waitFor(() => expect(mocks.markSent).toHaveBeenCalledTimes(1));
+    act(() => void announceTrialStarted({ bandId: BAND, key: 'client_events_month' }));
+    await screen.findByTestId('quote-pro-on');
+    let opened = () => {};
+    vi.mocked(openExternal).mockImplementationOnce(() => new Promise<void>((resolve) => (opened = resolve)));
+    tapBar();
+    await waitFor(() => expect(openExternal).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('quote-pro-on')).toBeNull();
+    expect(inBar()).toEqual(['Send now']);
+    await act(async () => opened());
+    await waitFor(() => expect(inBar()).toEqual(['Done']));
+  });
+
+  it('sent already, then the email from the list does not go out: the bar stays Done, the email is tried again from the list', async () => {
+    open();
+    await ready();
+    fireEvent.click(button('WhatsApp'));
+    await waitFor(() => expect(inBar()).toEqual(['Done']));
+    mocks.email.mockResolvedValue({ ok: false, error: new Error('no answer') });
+    fireEvent.click(button('Email'));
+    await screen.findByTestId('quote-email-failed');
+    expect(inBar()).toEqual(['Done']);
+    expect(button('Email').disabled).toBe(false);
+  });
+
+  it('opened again after it went: Send is back, Done was for that time', async () => {
+    const sheet = (isOpen: boolean) => <QuoteShareModal isOpen={isOpen} quote={quote} bandId={BAND} bandName="Velvet Static" onClose={() => {}} />;
+    const { rerender } = render(sheet(true));
+    await ready();
+    fireEvent.click(button('WhatsApp'));
+    await waitFor(() => expect(inBar()).toEqual(['Done']));
+    rerender(sheet(false));
+    rerender(sheet(true));
+    await ready();
+    expect(inBar()).toEqual(['Send']);
+  });
+});
+
 describe('#139: an email that does not go out', () => {
   it('says so, takes the send back (still a draft) and offers Try again and the mail app', async () => {
     const onSent = vi.fn();

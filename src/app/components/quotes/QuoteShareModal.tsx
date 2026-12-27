@@ -251,6 +251,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   // whether the Pro trial started since: then "Pro is on" and "Send now".
   const [planPaused, setPlanPaused] = useState<QuoteChannel | null>(null);
   const [proOn, setProOn] = useState(false);
+  /** "Send now" was tapped and its way is not the email: the bar stays that same button until it went. */
+  const [resend, setResend] = useState<QuoteChannel | null>(null);
 
   // "Send quote": what happened, kept at the top of the sheet (the flash
   // below the channels is easy to miss when nobody tapped anything).
@@ -436,6 +438,12 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       });
   }, [isOpen, pdfResult, canUpload, bandId, quote.quoteNumber, alive]);
 
+  // This sheet stays mounted under its page: opened again, it starts from the send, not from the last time's Done.
+  useEffect(() => {
+    setSentNow(false);
+    setSentTo(null);
+  }, [isOpen]);
+
   // "Send quote": one email to the client once everything is ready.
   const emailLinkRef = useRef<(() => Promise<void>) | null>(null);
   const autoSentRef = useRef(false);
@@ -491,6 +499,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     setNotMarked(false);
     setPlanPaused(null);
     setProOn(false);
+    setResend(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
   // 12-20 #141: the trial started from the limit prompt this sheet's send
@@ -635,6 +644,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         // 12-20 #141: the plan prompt opens by itself; this sheet remembers the send.
         setPlanPaused(channel);
         setProOn(false);
+        setResend(null);
         return false;
       }
       if (isLinkChangedError(sent.error) || isVersionChangedError(sent.error)) {
@@ -914,6 +924,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       const subject = tr('{band} — Quote {ref}', { band: bandName, ref: quote.quoteNumber || '' }).trim();
       await openExternal(`mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(linkMessage(p.token))}`);
       emailNote(t('Your mail app opened with the message and the link.'), 'ok');
+      setSentNow(true);
     } finally {
       setSending(null);
     }
@@ -921,9 +932,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
   /** 12-20 #141: "Send now" once Pro is on: the send the limit stopped, on the same channel. */
   const sendAgain = () => {
-    const channel = planPaused;
+    const channel = resend ?? planPaused;
+    if (!canShareLink) return;
     setProOn(false);
     setPlanPaused(null);
+    setResend(channel === 'email' ? null : channel);
     if (channel === 'email') void emailLink();
     else if (channel === 'whatsapp' || channel === 'sms' || channel === 'copy') sendLinkVia(channel);
   };
@@ -959,6 +972,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       return false;
     }
     setNotMarked(false);
+    // The bar is Done from here: a second tap on "Mark as sent" must not find "Send" there.
+    setSentNow(true);
     void notePlanUse(bandId, 'client_events_month');
     onSent?.(id);
     return true;
@@ -1175,15 +1190,17 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   /**
    * The screen's one lime action, at the bottom as in Final balance: what went wrong first, then Done once it was
    * sent some way, else the send itself (by email; with no address, WhatsApp; with no client page, the PDF).
+   * What is under the finger never becomes another way to send: once something went it stays Done (an email that then
+   * fails is tried again from the list), and "Send now" keeps its own way until it went.
    */
   const main: 'mark' | 'again' | 'pro' | 'done' | 'email' | 'whatsapp' | 'pdf' | null = notMarked
     ? 'mark'
-    : emailFailed
-      ? cantSend ? null : 'again'
-      : proOn && planPaused
-        ? 'pro'
-        : sentHero || sentNow
-          ? 'done'
+    : sentHero || sentNow
+      ? 'done'
+      : emailFailed
+        ? cantSend ? null : 'again'
+        : (proOn && planPaused) || resend
+          ? cantSend ? null : 'pro'
           : cantSend
             ? null
             : !canLink
@@ -1656,7 +1673,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
           {main === 'mark' ? (
             <BottomAction words={t('Mark as sent')} icon={<Check />} onClick={() => void markSent()} />
           ) : main === 'pro' ? (
-            <BottomAction words={t('Send now')} icon={<Send />} onClick={sendAgain} />
+            <BottomAction words={t('Send now')} icon={<Send />} loading={!!sending} disabled={!linkReady} onClick={sendAgain} />
           ) : main === 'email' || main === 'again' ? (
             <BottomAction
               tells
