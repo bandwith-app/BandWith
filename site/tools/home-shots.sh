@@ -19,7 +19,9 @@ PARTS=${*:-app pads calendar cards}
 want() { [[ " $PARTS " == *" $1 "* ]]; }
 TMP=$(mktemp -d)
 SERVER=
-trap '[ -z "$SERVER" ] || kill "$SERVER" 2>/dev/null || true; rm -rf "$TMP"' EXIT
+# Gone before a next round asks for the port.
+stop_server() { [ -z "$SERVER" ] || { kill "$SERVER" 2>/dev/null || true; wait "$SERVER" 2>/dev/null || true; SERVER=; }; }
+trap 'stop_server; rm -rf "$TMP"' EXIT
 
 if want app; then
   : "${STORE_TOOLS:?the folder of store-shots.mjs}"
@@ -44,7 +46,7 @@ if want pads || want calendar; then
   node academy/scripts/capture.mjs basics-home-admin@phone --base "http://localhost:$PORT" --out "$TMP/warm" > /dev/null || true
   ! want pads || node academy/scripts/capture.mjs "${IDS:-$PADS}" --theme light --day 2027-01-11 --base "http://localhost:$PORT" --out site/public/shots/pads
   ! want calendar || node academy/scripts/capture.mjs calendar-month --day 2026-12-22 --devices phone,tablet,web,duoClosed,duoBook,duoLaptop --base "http://localhost:$PORT" --out academy/public/shots
-  kill "$SERVER"; SERVER=
+  stop_server
   node academy/scripts/shot-files.mjs
 fi
 
