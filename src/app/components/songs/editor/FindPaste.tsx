@@ -48,7 +48,8 @@ export interface FindPasteProps {
   /** The song has words already: pasting replaces them. */
   has: boolean;
   onPaste: (song: ImportedSong) => void;
-  timesFor: TimesFor;
+  /** Absent: only the words are taken, not when they are sung. */
+  timesFor?: TimesFor;
   /** Lyrics & chords: the short row, with Import. */
   onImport?: () => void;
   /** More of the short row. */

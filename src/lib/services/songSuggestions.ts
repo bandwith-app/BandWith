@@ -186,7 +186,8 @@ export async function reviewSongSuggestion(
       p_decision: decision,
       p_reason: opts.reason?.trim() || null,
       p_applied: opts.applied ?? null,
-      p_edited: !!(opts.edited || opts.applied),
+      // {}: nothing to write here, the values are on the song already.
+      p_edited: !!(opts.edited || Object.keys(opts.applied ?? {}).length),
       ...(opts.seen ? { p_seen: opts.seen } : {}),
     });
     if (error) throw error;
