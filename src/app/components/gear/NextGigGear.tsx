@@ -15,6 +15,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { BesidePane } from '@/app/components/bw/BesidePane';
 import { HubRow } from '@/app/components/band/hub/HubGroup';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { useKeptPart } from '@/app/components/bw/keptPart';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
 import { gearStatusLabel, kitGigDate } from './KitParts';
 import type { EventGearKit, GearKitItemLink, KitGig } from '@/lib/gearKits';
@@ -63,6 +64,7 @@ export const NextGigGear: React.FC<{
   const [picked, setPicked] = useState<string | null>(null);
   const [besideFoot, setBesideFoot] = useState<HTMLElement | null>(null);
   const head = useRef<HTMLElement>(null);
+  const kit = useKeptPart();
   const today = todayLocal();
   const near = comingGearGigs(gigs);
   const gig = near.find((g) => g.id === picked) ?? near[0] ?? null;
@@ -124,7 +126,7 @@ export const NextGigGear: React.FC<{
           {rows(inKit)}
         </div>
       )}
-      <GigKitSection key={gig.id} eventId={gig.id} bandId={bandId} canEdit={canEdit} onKits={onKits} small foot={beside ? besideFoot : foot} />
+      <div ref={kit.slot} className="contents" />
       {!hasKit && !canEdit && !failed && (
         <EmptyState>{t('No kit for this gig yet. The admins choose what goes.')}</EmptyState>
       )}
@@ -132,6 +134,8 @@ export const NextGigGear: React.FC<{
   );
   return (
     <div className="flex flex-col gap-8 pb-4">
+      {/* Beside the list or in it: the same one, with the new kit being written in it. */}
+      {gig && !loading && kit.keep(<GigKitSection key={gig.id} eventId={gig.id} bandId={bandId} canEdit={canEdit} onKits={onKits} small foot={beside ? besideFoot : foot} />)}
       {loading ? (
         <SkeletonRows lead="box" />
       ) : !gig ? (
