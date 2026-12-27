@@ -280,6 +280,11 @@
     width: auto;
     min-width: 60px;
   }
+  /* In a color of its own (the Calendar's search): as large as its day and month, never the width of the card. */
+  .bw-large-text [data-date-col].rounded-full {
+    height: auto;
+    padding: 10px 14px;
+  }
 
   /* What waits on you: beside its button only with room for a name, else the button is under it, for every row alike. */
   .bw-large-text [data-turn] > :first-child:not(.basis-full) {

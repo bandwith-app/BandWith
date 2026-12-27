@@ -279,7 +279,7 @@ interface EventDetailProps {
    */
   onOpenSeriesDate?: (date: string) => void;
   onCancelSeriesDate?: (date: string) => Promise<void> | void;
-  onChat?: () => void;
+  onChat?: () => void | Promise<void>;
   onConfirmQuote?: (event: EventData) => Promise<void> | void;
   onRevertQuote?: (event: EventData) => Promise<void> | void;
   onShareQuote?: (event: EventData) => void;
@@ -572,6 +572,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // once and then wait for the background sync: by then the user may have
   // opened an event again, which onClose (whatever is open) must not close.
   const isPresent = useIsPresent();
+  // The chat is asked for once: a second press while it opens is the same press.
+  const openingChat = useRef(false);
+  const openChat = async () => {
+    if (openingChat.current) return;
+    openingChat.current = true;
+    try {
+      await onChat?.();
+    } finally {
+      openingChat.current = false;
+    }
+  };
   const closedCount = useRef(0);
   // N3: when the last gig change that told people was saved (the server sends one notice per 2 minutes).
   const lastNoticeAt = useRef<number | null>(null);
@@ -3883,7 +3894,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {t('VIEW SETLIST')}
               </PillButton>
               {inChat && (
-                <PillButton variant="dark" size="lg" onClick={onChat}>
+                <PillButton variant="dark" size="lg" onClick={() => void openChat()}>
                   <MessageSquare className="w-4 h-4" />
                   {chatLabel}
                 </PillButton>
@@ -3910,7 +3921,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           </section>
         ) : outsideLineup || (memberRehearsal && !(userResponse === 'accepted' || userResponse === 'maybe')) ? null : (
           <section className={cn('flex flex-col items-center', spanUnder)}>
-            <PillButton variant="dark" size="lg" onClick={onChat}>
+            <PillButton variant="dark" size="lg" onClick={() => void openChat()}>
               <MessageSquare className="w-4 h-4" />
               {chatLabel}
             </PillButton>
@@ -4230,6 +4241,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         {...spotScope(spotsReady ? event.eventId : 'loading')}
         data-strong={strongGig || undefined}
         className="bw-pane-detail bw-event-detail fixed inset-0 z-[90] flex flex-col overflow-hidden bg-background text-foreground select-none"
+        // On its way out it answers no key, and the page that comes in (its chat, under it for half a second) has the focus at once.
+        {...(isPresent ? {} : ({ inert: '' } as Record<string, unknown>))}
         // iPhone Duo: the event colour runs under the rail (Figma "Event detail").
         style={railChrome ? { backgroundColor: theme.accentColor } : undefined}
       >

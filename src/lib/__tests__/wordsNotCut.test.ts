@@ -14,6 +14,7 @@ import header from '@/app/components/layout/Header.tsx?raw';
 import live from '@/app/components/dashboard/StageV2.tsx?raw';
 import thread from '@/app/components/chat/ChatDetailModal.tsx?raw';
 import chats from '@/app/views/ChatView.tsx?raw';
+import calendar from '@/app/views/EventsView.tsx?raw';
 import dateRow from '@/app/components/calendar/DateRow.tsx?raw';
 import desk from '@/app/components/duo/modes/BandDeskMode.tsx?raw';
 import rows from '@/app/components/ui/SortableSongList.tsx?raw';
@@ -182,6 +183,13 @@ describe('words that are never cut', () => {
     // Cut or drawn on purpose.
     expect(chats).toContain('data-preview');
     expect(plot).toContain('data-drawn');
+  });
+  it('a day in a circle (the Calendar’s search) is as large as its day and month at the largest text, never as wide as the card', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    expect(css).toMatch(/\[data-date-col\] \{\s*width: auto;/);
+    expect(css).toMatch(/\[data-date-col\]\.rounded-full \{\s*height: auto;/);
+    expect(calendar).toMatch(/data-date-col\s+className="w-\[52px\] h-14 rounded-full /);
   });
   it('the noun is "Load-in", as on the gig page', () => {
     expect(nextUp).toContain("t('Load-in')");

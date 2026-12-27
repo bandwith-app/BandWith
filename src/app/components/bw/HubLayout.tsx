@@ -374,5 +374,5 @@ export function elementUnderScrim(scrim: HTMLElement, x: number, y: number): HTM
   if (!target || target === scrim) return null;
   // The row whose detail is open: the tap closes it, as before.
   if (target.getAttribute('aria-current') === 'true' || target.getAttribute('aria-selected') === 'true') return null;
-  return target.closest('.bw-nav-bar') || (target.closest('.bw-hub-list') && target.matches('[data-hub-row], [role="tab"]')) ? target : null;
+  return target.closest('.bw-nav-bar') || (target.matches('[role="tab"]') && target.closest('.bw-hub-shell, .bw-hub-list')) || (target.matches('[data-hub-row]') && target.closest('.bw-hub-list')) ? target : null;
 }
