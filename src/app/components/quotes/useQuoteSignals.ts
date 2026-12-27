@@ -7,6 +7,7 @@ import { QUOTE_SENDS_FINISHED } from '@/lib/unfinishedSends';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { QUOTE_CHANGED } from '@/lib/quoteChanged';
 import { onAppResume } from '@/lib/appResume';
+import { BACK_MS } from '@/app/hooks/useBackInFront';
 
 /** The last answer of each band, so the list opens in its groups at once and is read again behind. */
 const last = new Map<string, Record<string, QuoteSignals>>();
@@ -16,8 +17,6 @@ onDeviceAccountLeaves(() => {
 
 /** The steps of one action come within this. */
 const SETTLE_MS = 150;
-/** Going back and forth between two apps does not read everything each time. */
-export const BACK_MS = 10_000;
 
 type Ref = Parameters<typeof getQuoteSignals>[1][number];
 /** What a client reads first: a quote saved with another of these is asked about again at once. */

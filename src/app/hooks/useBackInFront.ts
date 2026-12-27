@@ -1,6 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { onAppResume } from '@/lib/appResume';
 
+/** Going back and forth between two apps does not read everything each time. One pace for what one row says. */
+export const BACK_MS = 10_000;
+
 /**
  * Runs `again` when the app comes back in front, for what another person may have changed meanwhile and no notice tells.
  * On a phone that is the app coming back (appStateChange), whether or not the page is given the focus; a computer's

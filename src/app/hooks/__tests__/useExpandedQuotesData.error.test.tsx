@@ -46,7 +46,7 @@ describe('useExpandedQuotesData', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.error).toBeTruthy();
     expect(result.current.quotes).toBeNull();
-    const home = homeQuoteStats({ currency: 'USD', quotes: result.current.quotes, quotesLoading: result.current.loading, quoteEvents: [{ fee: 1500, currency: 'USD' }] });
+    const home = homeQuoteStats({ currency: 'USD', quotes: result.current.quotes, quoteEvents: [{ fee: 1500, currency: 'USD' }] });
     expect(home).toMatchObject({ totalQuotes: 1, totalPipeline: 1500 });
   });
 
@@ -69,6 +69,21 @@ describe('useExpandedQuotesData', () => {
     getQuotes.mockResolvedValueOnce(okQuotes);
     await act(async () => { await result.current.refetch(); });
     expect(result.current.error).toBeNull();
+  });
+
+  it('read again on the way back: Home’s figures stay as they are until the answer', async () => {
+    getQuotes.mockResolvedValue(okQuotes);
+    const { result } = renderHook(() => useExpandedQuotesData('b1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const figures = () => homeQuoteStats({ currency: 'USD', quotes: result.current.quotes, quotesLoading: result.current.loading, stats: { totalPipeline: 5000, currency: 'USD' }, quoteEvents: [{ fee: 1500, currency: 'USD' }] } as Parameters<typeof homeQuoteStats>[0]);
+    const before = figures();
+    let answer: (v: unknown) => void = () => {};
+    getQuotes.mockReturnValueOnce(new Promise((r) => { answer = r; }));
+    let read: Promise<unknown> = Promise.resolve();
+    act(() => { read = result.current.refetch(); });
+    expect(figures()).toEqual(before);
+    await act(async () => { answer(okQuotes); await read; });
+    expect(figures()).toEqual(before);
   });
 
   it('another band whose read fails never shows the first band’s quotes', async () => {

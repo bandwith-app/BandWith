@@ -82,6 +82,8 @@ export async function getQuoteSignals(bandId: string, quotes: readonly QuoteRef[
       null;
     const accepted = live.filter((q) => String(q.status).toUpperCase() === 'ACCEPTED');
     const money = await getEventPrivate(accepted.map((q) => gigOf(q)?.id).filter((id): id is string => !!id));
+    // Without it a gig paid in full would read "balance not asked".
+    if (money.error) return null;
     const priv = new Map(money.data.map((m) => [m.event_id, m.private as Record<string, unknown>]));
     const moneyOf = (quoteId: string, gigId?: string) => {
       const row = gigId ? priv.get(gigId) : undefined;

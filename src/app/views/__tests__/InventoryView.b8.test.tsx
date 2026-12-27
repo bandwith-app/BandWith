@@ -154,9 +154,9 @@ describe('268 · deleting a kit names the gigs that use it first', { timeout: 30
   beforeEach(() => {
     svc.kits = { kits: [kit], links: [{ kit_id: 'k1', inventory_id: 'inv-1', position: 0 }], uses: [{ event_id: 'g1', kit_id: 'k1' }, { event_id: 'g2', kit_id: 'k1' }] };
     svc.gigs = [
-      { id: 'g1', title: 'Rooftop Session', date: '2026-12-26' },
-      { id: 'g2', title: 'Club night', date: '2027-01-15' },
-      { id: 'g3', title: 'Hudson Valley Wedding', date: '2027-02-06' },
+      { id: 'g1', title: 'Rooftop Session', date: '2030-01-08' },
+      { id: 'g2', title: 'Club night', date: '2030-01-15' },
+      { id: 'g3', title: 'Hudson Valley Wedding', date: '2030-02-06' },
     ];
   });
 

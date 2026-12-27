@@ -939,7 +939,7 @@ const QuoteWizardForm: React.FC<
   // One page for a new quote and for an edit (2.0): opened on its validity (Renew), it has Terms open.
   const [termsOpen, setTermsOpen] = useState(startAt === 'validity' || !!initialData?.includeProposalSummary);
   // Preview & send pressed with no date: said by the button and on the date's row.
-  const { nudged: dateNudge, nudge: askDate, settle: dateSettled } = useNudge('quote-row-date');
+  const { nudged: dateNudge, nudge: askDate, settle: dateSettled } = useNudge('quote-row-date', 'center');
 
   // Lineup bar expansion in Step 1
   const [isRosterExpanded, setIsRosterExpanded] = useState(false);

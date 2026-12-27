@@ -1,3 +1,5 @@
+import { focusByApp, watchTouches } from '@/lib/someoneHere';
+
 /** How long a row that is still being read is waited for, and kept in view while what is above it arrives. */
 const PATIENCE = 10_000;
 /** How often its place is looked at. */
@@ -6,91 +8,108 @@ const LOOK = 60;
 /**
  * Brings a step of the editor (`data-editor-step`) into view, its first control focused.
  * Some rows are disabled until what is saved has been read ("Lyrics timing", "Song parts on the
- * recording"), and a disabled button takes no focus: they get it as soon as they can be tapped,
- * unless the person has done something else meanwhile: a tap, a wheel, a key, or (a screen reader sends
- * none of them) the focus or a scroll elsewhere. Then it stays where it landed: the recording's picture
- * and its tempo come later, above it, and pushed it off the screen of a tablet. Returns what stops the wait.
+ * recording"), and a disabled button takes no focus: they get it as soon as they can be tapped. The
+ * recording's picture and its tempo come later, above the row, and pushed it off the screen of a
+ * tablet: it is brought back.
+ *
+ * Only the person ends it: a tap, a wheel, a key, or (a screen reader sends none of them) the focus or a
+ * scroll elsewhere. What moves by itself doesn't: a sheet that hands the focus over as it closes, the editor's
+ * own first focus, the scroll a browser moves along with a page that grows. Returns what stops the wait.
  */
 export function landOn(body: () => HTMLElement | null, step: string): () => void {
+  watchTouches(); // tells the app's own focus from a person's
   let watch: MutationObserver | null = null;
-  const timers: number[] = [];
+  let timers: number[] = [];
   const find = () => {
     const el = body()?.querySelector<HTMLElement>(`[data-editor-step="${step}"]`) ?? null;
     // `contents` boxes have no place of their own: what is in them does.
     return { el, place: el && getComputedStyle(el).display === 'contents' ? (el.firstElementChild as HTMLElement | null) : el };
   };
   const elsewhere = (e: FocusEvent) => {
-    if (e.target instanceof Node && !find().el?.contains(e.target)) stop();
+    if (!focusByApp() && e.target instanceof Node && !find().el?.contains(e.target)) stop();
   };
+  const click = (e: MouseEvent) => {
+    if (e.isTrusted) stop();
+  };
+  const HANDS = ['pointerdown', 'wheel', 'keydown'] as const;
   const stop = () => {
     timers.forEach((id) => window.clearTimeout(id));
+    timers = [];
     watch?.disconnect();
     watch = null;
-    for (const e of ['pointerdown', 'wheel', 'keydown'] as const) window.removeEventListener(e, stop, true);
+    for (const e of HANDS) window.removeEventListener(e, stop, true);
+    window.removeEventListener('click', click, true);
     window.removeEventListener('focusin', elsewhere, true);
   };
-  /** Where the step is, and how far each box around it is scrolled: the body on a phone, a column on the Duo as a laptop. */
+
+  /** Where the step is, and the boxes around it: the body scrolls on a phone, a column on the Duo as a laptop. */
   const at = () => {
     const { place } = find();
-    const boxes = new Map<Element, number>();
-    for (let box = place?.parentElement; box; box = box.parentElement) boxes.set(box, box.scrollTop);
-    return { top: place?.getBoundingClientRect().top ?? null, boxes };
-  };
-  let was: ReturnType<typeof at> | null = null;
-  /** What has moved the step since it was brought into view: a scroll (the person has gone on), what is above it, or nothing. */
-  const moved = (now: ReturnType<typeof at>): 'scroll' | 'above' | null => {
-    if (!was || was.top === null || now.top === null || Math.abs(now.top - was.top) <= 1) return null;
+    if (!place) return null;
+    const boxes = new Map<Element, { by: number; size: string }>();
     let scrolled = 0;
-    for (const [box, to] of now.boxes) {
-      const by = to - (was.boxes.get(box) ?? to);
-      // A page that got shorter is scrolled back to its new end by the browser, not by the person.
-      if (by < 0 && Math.abs(to - Math.max(0, box.scrollHeight - box.clientHeight)) <= 1) continue;
-      scrolled += by;
+    for (let box = place.parentElement; box; box = box.parentElement) {
+      boxes.set(box, { by: box.scrollTop, size: `${box.scrollHeight}/${box.clientHeight}` });
+      scrolled += box.scrollTop;
     }
-    // Shorter by a hair and then longer, between two looks: that scroll is not what moved the step.
-    if (Math.abs(scrolled) * 2 >= Math.abs(now.top - was.top)) return 'scroll';
-    return 'above';
+    const top = place.getBoundingClientRect().top;
+    // `on`: its place on the page itself, wherever that is scrolled.
+    return { top, on: top + scrolled, boxes };
+  };
+  let was: ReturnType<typeof at> = null;
+  /**
+   * What has moved the step since the last look. A page that is still arriving changes size and moves the step
+   * on it, and browsers then move the scroll too, by as much as they like: that is the page. On a page that
+   * is the same as before, a scroll is a person's.
+   */
+  const moved = (now: ReturnType<typeof at>): 'person' | 'page' | null => {
+    if (!was || !now || Math.abs(now.top - was.top) <= 1) return null;
+    if (Math.abs(now.on - was.on) > 1) return 'page';
+    for (const [box, { size }] of now.boxes) if (was.boxes.get(box)?.size !== size) return 'page';
+    return 'person';
   };
   const bring = () => {
     find().place?.scrollIntoView?.({ block: 'start' });
     was = at();
   };
-  /** Moved by what is above it, it comes back; moved by a scroll, the person has gone on. */
-  const stay = () => {
-    const look = () => {
-      const now = at();
-      const why = moved(now);
-      if (why === 'scroll') return stop();
-      if (why) bring();
-      else was = now;
-      timers.push(window.setTimeout(look, LOOK));
-    };
-    timers.push(window.setTimeout(look, LOOK));
-  };
-  const land = () => {
+  /** Its first control has the focus; nothing else that the app opened over the editor loses it. */
+  const focus = () => {
     const { el } = find();
-    if (!el) return;
-    if (moved(at()) === 'scroll') return stop();
-    bring();
-    const first = el.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>('textarea, input, button');
-    if (!first || first.disabled) return;
-    watch?.disconnect();
-    watch = null;
+    const first = el?.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>('textarea, input, button');
+    const now = document.activeElement;
+    if (!el || !first || first.disabled || el.contains(now)) return;
+    const editor = el.closest('[data-testid="song-editor"]') ?? body();
+    if (landed && now && !now.contains(el) && !editor?.contains(now)) return;
+    landed = true;
     first.focus({ preventScroll: true });
-    stay();
   };
-  for (const e of ['pointerdown', 'wheel', 'keydown'] as const) window.addEventListener(e, stop, { capture: true, passive: true });
+  let landed = false;
+  const look = () => {
+    const now = at();
+    const why = moved(now);
+    if (why === 'person') return stop();
+    if (now && (why || !was)) bring();
+    else was = now ?? was;
+    focus();
+  };
+  const again = () => {
+    look();
+    // Not stopped by that look.
+    if (timers.length) timers.push(window.setTimeout(again, LOOK));
+  };
+  for (const e of HANDS) window.addEventListener(e, stop, { capture: true, passive: true });
+  window.addEventListener('click', click, { capture: true, passive: true });
   timers.push(
     window.setTimeout(() => {
       const root = body();
       if (root) {
-        watch = new MutationObserver(land);
+        watch = new MutationObserver(look);
         watch.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled'] });
       }
       // From here, not before: the editor takes the focus itself as it opens.
       window.addEventListener('focusin', elsewhere, true);
-      land();
-    }, 60),
+      again();
+    }, LOOK),
     window.setTimeout(stop, PATIENCE),
   );
   return stop;
