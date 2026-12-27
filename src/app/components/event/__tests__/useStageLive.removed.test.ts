@@ -451,6 +451,43 @@ describe('…and put back while the band is still on it', () => {
     expect(saves.rows.map((rows) => rows.map((r) => r.id))).toEqual([['row-1', 'row-2', 'row-10', 'row-4', 'row-5']]);
   });
 
+  it('put back, then another song moved by hand before the save: every set keeps its number of songs', async () => {
+    const { both, lead } = band();
+    both({ songs: inSets(SONGS) });
+    both({ songs: inSets(without('row-3')) });
+    both({ songs: inSets(last) });
+    wait(3_000);
+    act(() => lead.result.current.move(0, 1));
+    expect(lead.result.current.songs.map((s) => [s.id, s.setNumber])).toEqual([['row-2', 1], ['row-1', 1], ['row-9', 1], ['row-4', 2], ['row-5', 2]]);
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows.map((rows) => rows.map((r) => [r.id, r.set_number]))).toEqual([[['row-2', 1], ['row-1', 1], ['row-9', 1], ['row-4', 2], ['row-5', 2]]]);
+    // Saved and read again, the song taken to the second set by someone else: a move after that goes by the setlist as it is.
+    const now = [SONGS[1], SONGS[0], SONGS[3], BACK, SONGS[4]].map((s, i) => ({ ...s, setNumber: i < 2 ? 1 : 2 }));
+    both({ songs: now });
+    saves.rows.length = 0;
+    const at0 = lead.result.current.songs.findIndex((s) => s.id === 'row-2');
+    act(() => lead.result.current.move(at0, at0 + 1));
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows).toHaveLength(1);
+    expect(saves.rows[0].map((r) => r.set_number)).toEqual([1, 1, 2, 2, 2]);
+  });
+
+  it('put back, then moved to the end by hand: it stays in the second set, also after the next move', async () => {
+    const { both, lead } = band();
+    both({ songs: inSets(SONGS) });
+    both({ songs: inSets(without('row-3')) });
+    both({ songs: inSets(last) });
+    act(() => lead.result.current.move(2, 4));
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    // Three songs were in the first set, and three are.
+    expect(saves.rows.map((rows) => rows.map((r) => [r.id, r.set_number]))).toEqual([[['row-1', 1], ['row-2', 1], ['row-4', 1], ['row-5', 2], ['row-9', 2]]]);
+    both({ songs: [SONGS[0], SONGS[1], SONGS[3], SONGS[4], BACK].map((s, i) => ({ ...s, setNumber: i < 3 ? 1 : 2 })) });
+    saves.rows.length = 0;
+    act(() => lead.result.current.move(0, 1));
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows.map((rows) => rows.map((r) => [r.id, r.set_number]))).toEqual([[['row-2', 1], ['row-1', 1], ['row-4', 1], ['row-5', 2], ['row-9', 2]]]);
+  });
+
   it('two songs put back one after the other, from two sets: both in their places, each in its own set, saved together', async () => {
     const { both, lead, sax } = band();
     const B4: Row = { ...SONGS[3], id: 'row-11' };

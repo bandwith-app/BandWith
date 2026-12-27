@@ -2128,7 +2128,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Löst sich das Kabel, kann der Ton stoppen oder auf den Lautsprecher des Geräts wechseln. Die App zeigt sofort eine Warnung: steck das Kabel wieder ein. Nach einem Anruf oder einem losen Kabel läuft der Song für die Band weiter: Kommt der Track nicht von selbst zurück, tippe auf **Zurück in den Takt**, und er spielt ab der Stelle, an der die Band ist.",
+          text: "Löst sich das Kabel, kann der Ton stoppen oder auf den Lautsprecher des Geräts wechseln. Die App zeigt sofort eine Warnung: steck das Kabel wieder ein. Nach einem Anruf, bei losem Kabel oder schwachem Signal läuft der Song für die Band weiter: Kommt der Track nicht von selbst zurück, tippe auf **Zurück in den Takt**, und er spielt ab der Stelle, an der die Band ist.",
         },
         {
           type: "devices",

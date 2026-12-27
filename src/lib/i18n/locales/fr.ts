@@ -5475,7 +5475,7 @@ const dict: Dictionary = {
   "Turn on Do Not Disturb": "Active Ne pas déranger",
   "Back in sync": "Se recaler",
   "No sound here. The song goes on.": "Pas de son ici. Le morceau continue.",
-  "This device went silent: a call, another app or the cable. The song goes on for the band.": "Cet appareil est devenu muet : un appel, une autre app ou le câble. Pour le groupe, le morceau continue.",
+  "No sound here: maybe a call, the cable or a weak signal. The song goes on for the band.": "Pas de son ici : peut-être un appel, le câble ou un signal faible. Le morceau continue pour le groupe.",
   "Why “{title}” can’t be played": "Pourquoi « {title} » ne peut pas être lu",
   "Output: {name}": "Sortie : {name}",
   "Turn on Do Not Disturb: notifications come out of the PA too.": "Active Ne pas déranger : les notifications sortent aussi dans la sono.",

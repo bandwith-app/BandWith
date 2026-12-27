@@ -6,18 +6,35 @@ vi.mock('@/lib/regiaAudio', async () => ({
   audioSession: () => () => true,
   cachedAudio: async (refs: string[]) => new Set(refs),
   downloadAudio: async () => ({ ok: true }),
-  playableUrl: async (ref: string) => ({ url: `file://${ref}`, local: true }),
+  playableUrl: async (ref: string) => ({ url: `file://${ref}`, local: saved }),
   createRegiaPlayer: () => {
     throw new Error('the real player is never used in tests');
   },
 }));
 vi.mock('@/lib/services/songs', () => ({ replaceSetlistSongs: vi.fn() }));
 let phone: ((e: { state: 'began' | 'ended'; resume: boolean }) => void) | null = null;
+type Out = { kind: 'usb' | 'wired' | 'speaker'; name: string } | null;
+/** Where the sound goes: the cable to the mixer, unless a test says otherwise. */
+const MIXER: Out = { kind: 'usb', name: 'Mixer' };
+const SPEAKER: Out = { kind: 'speaker', name: 'iPad' };
+let out: Out = MIXER;
+let route: ((o: Out) => void) | null = null;
+const goesTo = (o: Out) => {
+  out = o;
+  route?.(o);
+};
+/** Is the song's file on this device, or streamed? */
+let saved = true;
 vi.mock('@/lib/audioOutput', async () => ({
   ...(await vi.importActual<typeof import('@/lib/audioOutput')>('@/lib/audioOutput')),
-  currentAudioOutput: async () => null,
+  currentAudioOutput: async () => out,
   setPlaybackSession: async () => {},
-  onAudioOutputChange: () => () => {},
+  onAudioOutputChange: (fn: typeof route) => {
+    route = fn;
+    return () => {
+      route = null;
+    };
+  },
   onAudioInterruption: (fn: typeof phone) => {
     phone = fn;
     return () => {
@@ -42,6 +59,7 @@ function phonePlayer() {
   let base = 0;
   let since: number | null = null;
   let call = false;
+  let waiting = false;
   const subs = new Set<() => void>();
   const pos = () => base + (since == null ? 0 : now() - since);
   const emit = () => subs.forEach((f) => f());
@@ -71,6 +89,7 @@ function phonePlayer() {
     }),
     pause: vi.fn(() => {
       halt();
+      taken = false;
       status = 'paused';
       emit();
     }),
@@ -91,7 +110,7 @@ function phonePlayer() {
       since = null;
       emit();
     }),
-    snapshot: () => ({ status, positionMs: pos(), durationMs: status === 'idle' ? null : LENGTH, ...(taken ? { taken } : {}) }),
+    snapshot: () => ({ status, positionMs: pos(), durationMs: status === 'idle' ? null : LENGTH, ...(taken ? { taken } : {}), ...(waiting ? { waiting } : {}) }),
     subscribe: (f: () => void) => {
       subs.add(f);
       return () => subs.delete(f);
@@ -111,6 +130,19 @@ function phonePlayer() {
     hangUp: () => {
       call = false;
     },
+    /** No sound to play yet: the signal is weak, or the file is being read. */
+    dry: () => {
+      halt();
+      waiting = true;
+      emit();
+    },
+    flows: () => {
+      waiting = false;
+      if (status === 'playing') since = now();
+      emit();
+    },
+    /** A new position, told about 4 times a second. */
+    tick: emit,
     sounding: () => since != null,
     at: pos,
   };
@@ -123,6 +155,7 @@ const SONGS: RegiaSong[] = [
 ];
 type P = Partial<Parameters<typeof useStageRegia>[0]>;
 
+const ended = (resume = true) => act(async () => phone?.({ state: 'ended', resume }));
 const setup = (first: P = {}) => {
   const bridge: { current: StageRegiaBridge } = { current: {} };
   const send = vi.fn();
@@ -134,6 +167,11 @@ const setup = (first: P = {}) => {
   );
   const last = () => send.mock.calls[send.mock.calls.length - 1][0] as { playing: boolean; positionMs: number; songId: string };
   return { ...hook, send, player, last };
+};
+/** A call, as an iPhone or iPad says it. */
+const rings = (player: { ring: () => void }) => {
+  phone?.({ state: 'began', resume: false });
+  player.ring();
 };
 const wait = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
 const cueAt = (songId: string, zeroAt: number): RegiaCue => ({ songId, zeroAt, leaderZeroAt: zeroAt, clock: 'me' });
@@ -156,20 +194,22 @@ describe('a call takes the stage manager’s sound', () => {
   beforeEach(() => {
     localStorage.clear();
     phone = null;
+    out = MIXER;
+    saved = true;
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
   });
   afterEach(() => vi.useRealTimers());
 
   it('a short call: the track comes back where the band is, by itself', async () => {
     const { result, player, zero, last } = await playing();
-    act(() => player.ring());
+    act(() => rings(player));
     expect(result.current.silenced).toBe(true);
     await wait(8_000);
     // The song goes on for the band: nobody is told it paused.
     expect(last()).toMatchObject({ playing: true, songId: 'r1' });
     near(result.current.positionMs, 18_000);
     player.hangUp();
-    await act(async () => phone?.({ state: 'ended', resume: true }));
+    await ended();
     expect(player.sounding()).toBe(true);
     near(player.at(), now() - zero);
     expect(result.current.silenced).toBe(false);
@@ -177,13 +217,13 @@ describe('a call takes the stage manager’s sound', () => {
 
   it('a call past the end of the song: silent, and the song is over', async () => {
     const { result, player, last } = await playing();
-    act(() => player.ring());
+    act(() => rings(player));
     await wait(LENGTH);
     expect(result.current.silenced).toBe(false);
     expect(result.current.status).toBe('ended');
     expect(last().playing).toBe(false);
     player.hangUp();
-    await act(async () => phone?.({ state: 'ended', resume: true }));
+    await ended();
     await wait(1000);
     expect(player.sounding()).toBe(false);
   });
@@ -191,11 +231,11 @@ describe('a call takes the stage manager’s sound', () => {
   it('two calls in a row: back in place after each', async () => {
     const { player, zero } = await playing();
     for (const ms of [4_000, 9_000]) {
-      act(() => player.ring());
+      act(() => rings(player));
       await wait(ms);
       expect(player.sounding()).toBe(false);
       player.hangUp();
-      await act(async () => phone?.({ state: 'ended', resume: true }));
+      await ended();
       await wait(500);
       expect(player.sounding()).toBe(true);
       near(player.at(), now() - zero);
@@ -217,33 +257,33 @@ describe('a call takes the stage manager’s sound', () => {
     expect(s.player.sounding()).toBe(false);
     expect(s.result.current.silenced).toBe(true);
     s.player.hangUp();
-    await act(async () => phone?.({ state: 'ended', resume: true }));
+    await ended();
     expect(s.player.sounding()).toBe(true);
     near(s.player.at(), now() - zero);
   });
 
   it('the leader stops during the call: silent after it', async () => {
     const { result, player, rerender } = await playing();
-    act(() => player.ring());
+    act(() => rings(player));
     await wait(3_000);
     rerender({ cue: null });
     await wait(0);
     expect(result.current.silenced).toBe(false);
     player.hangUp();
-    await act(async () => phone?.({ state: 'ended', resume: true }));
+    await ended();
     await wait(1_000);
     expect(player.sounding()).toBe(false);
   });
 
   it('the band goes on to the next song during the call: that one plays, in its place', async () => {
     const { player, rerender } = await playing();
-    act(() => player.ring());
+    act(() => rings(player));
     await wait(3_000);
     const zero = now() + 200;
     rerender({ currentId: 'r2', cue: cueAt('r2', zero) });
     await wait(5_000);
     player.hangUp();
-    await act(async () => phone?.({ state: 'ended', resume: true }));
+    await ended();
     expect(player.load).toHaveBeenLastCalledWith('file://sb://a/2.mp3');
     expect(player.sounding()).toBe(true);
     near(player.at(), now() - zero);
@@ -252,16 +292,16 @@ describe('a call takes the stage manager’s sound', () => {
   it('no signal: the band’s place is on this device too', async () => {
     const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     const { player, zero } = await playing();
-    act(() => player.ring());
+    act(() => rings(player));
     await wait(6_000);
     player.hangUp();
-    await act(async () => phone?.({ state: 'ended', resume: true }));
+    await ended();
     near(player.at(), now() - zero);
     expect(player.sounding()).toBe(true);
     online.mockRestore();
   });
 
-  it('nothing says the sound was taken: a player that stands still while it should play is the sign', async () => {
+  it('nothing says why it stands still: silent, also once the app is seen again; one tap brings it back', async () => {
     const { result, player, zero } = await playing();
     act(() => player.ring(false));
     await wait(1_000);
@@ -269,8 +309,11 @@ describe('a call takes the stage manager’s sound', () => {
     await wait(1_500);
     expect(result.current.silenced).toBe(true);
     player.hangUp();
-    // The app is seen again: tried by itself.
     await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    await act(async () => void window.dispatchEvent(new Event('pageshow')));
+    expect(player.sounding()).toBe(false);
+    expect(result.current.silenced).toBe(true);
+    await act(async () => void (await result.current.toggle()));
     expect(player.sounding()).toBe(true);
     near(player.at(), now() - zero);
     expect(result.current.silenced).toBe(false);
@@ -278,7 +321,7 @@ describe('a call takes the stage manager’s sound', () => {
 
   it('it can’t go on by itself: one tap, back in sync', async () => {
     const { result, player, zero } = await playing();
-    act(() => player.ring());
+    act(() => rings(player));
     await wait(4_000);
     // Still in the call: tapped too early, it stays as it is.
     await act(async () => void (await result.current.backInSync()));
@@ -292,14 +335,18 @@ describe('a call takes the stage manager’s sound', () => {
     expect(result.current.silenced).toBe(false);
   });
 
-  it('the system starts it again itself (Android), behind the band: moved to its place', async () => {
-    const { result, player, zero } = await playing();
+  it('something starts it again itself (Android), nobody knows what stopped it: silent, until the tap', async () => {
+    const { result, player, zero, last } = await playing();
     act(() => player.ring());
     await wait(5_000);
     player.hangUp();
     await act(async () => void (await player.play()));
+    expect(player.sounding()).toBe(false);
+    expect(result.current.silenced).toBe(true);
+    expect(last().playing).toBe(true);
+    await act(async () => void (await result.current.toggle()));
+    expect(player.sounding()).toBe(true);
     near(player.at(), now() - zero);
-    expect(result.current.silenced).toBe(false);
   });
 
   it('played by hand, with no playhead: the song went on meanwhile', async () => {
@@ -308,10 +355,10 @@ describe('a call takes the stage manager’s sound', () => {
     await wait(0);
     await act(async () => void (await result.current.play(0)));
     await wait(10_000);
-    act(() => player.ring());
+    act(() => rings(player));
     await wait(5_000);
     player.hangUp();
-    await act(async () => phone?.({ state: 'ended', resume: true }));
+    await ended();
     near(player.at(), 15_000);
     expect(player.sounding()).toBe(true);
   });
@@ -320,11 +367,256 @@ describe('a call takes the stage manager’s sound', () => {
     const { result, player, last } = await playing();
     await act(async () => void (await result.current.toggle()));
     expect(last().playing).toBe(false);
-    act(() => player.ring());
+    act(() => rings(player));
     player.hangUp();
-    await act(async () => phone?.({ state: 'ended', resume: true }));
+    await ended();
     await wait(5_000);
     expect(player.sounding()).toBe(false);
     expect(result.current.silenced).toBe(false);
+  });
+});
+
+// On a stage a track that starts by itself in the wrong place is worse than a silence with a button.
+describe('the track comes back alone only when it is certain', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    phone = null;
+    out = MIXER;
+    saved = true;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
+  });
+  afterEach(() => vi.useRealTimers());
+  const silent = (s: { player: { sounding: () => boolean }; result: { current: { silenced: boolean } } }) => expect([s.player.sounding(), s.result.current.silenced]).toEqual([false, true]);
+  const byHand = async () => {
+    const s = setup();
+    act(() => s.result.current.turnOn());
+    await wait(0);
+    await act(async () => void (await s.result.current.play(0)));
+    await wait(40_000);
+    return s;
+  };
+
+  it('song 1 played by hand, a call, the band moves to song 2: song 1 never starts again, and Play is song 2', async () => {
+    const s = await byHand();
+    act(() => rings(s.player));
+    await wait(3_000);
+    s.rerender({ currentId: 'r2' });
+    await wait(500);
+    expect(s.result.current.silenced).toBe(false);
+    expect(s.result.current.loadedId).toBeNull();
+    expect(s.last()).toMatchObject({ playing: false });
+    s.player.hangUp();
+    await ended();
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    await wait(2_000);
+    expect(s.player.sounding()).toBe(false);
+    await act(async () => void (await s.result.current.toggle()));
+    expect(s.player.load).toHaveBeenLastCalledWith('file://sb://a/2.mp3');
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), 0);
+  });
+
+  it('a cable pulled out, headphones: the pause comes with no call; unlocked, silent until the tap', async () => {
+    const s = await playing();
+    act(() => {
+      goesTo(SPEAKER);
+      s.player.ring();
+    });
+    s.player.hangUp();
+    await wait(4_000);
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')));
+    await wait(1_000);
+    silent(s);
+    // A call later changes nothing: what stopped the track wasn't it.
+    act(() => phone?.({ state: 'began', resume: false }));
+    await wait(1_000);
+    await ended();
+    silent(s);
+  });
+
+  it('the cable comes out during a call: silent after it, also once it is back in', async () => {
+    const s = await playing();
+    act(() => rings(s.player));
+    await wait(2_000);
+    act(() => goesTo(SPEAKER));
+    await wait(3_000);
+    s.player.hangUp();
+    await ended();
+    silent(s);
+    await wait(10_000);
+    act(() => goesTo(MIXER));
+    await wait(100);
+    silent(s);
+  });
+
+  it('the call itself moved the sound, and it moves back a moment after its end: in place', async () => {
+    const s = await playing();
+    act(() => {
+      goesTo(SPEAKER);
+      rings(s.player);
+    });
+    await wait(5_000);
+    s.player.hangUp();
+    await ended();
+    silent(s);
+    await wait(400);
+    await act(async () => goesTo(MIXER));
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), now() - s.zero);
+  });
+
+  it('a second call right after the first: the first one’s end doesn’t count any more', async () => {
+    const s = await playing();
+    act(() => rings(s.player));
+    await wait(2_000);
+    act(() => goesTo(SPEAKER));
+    await wait(1_000);
+    await ended();
+    silent(s);
+    act(() => phone?.({ state: 'began', resume: false }));
+    s.player.hangUp();
+    await act(async () => goesTo(MIXER));
+    silent(s);
+    await wait(3_000);
+    await ended();
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), now() - s.zero);
+  });
+
+  it('where the sound goes isn’t known: silent', async () => {
+    out = null;
+    const s = await playing();
+    act(() => rings(s.player));
+    await wait(2_000);
+    s.player.hangUp();
+    await ended();
+    silent(s);
+  });
+
+  it('the system says it is over and not to go on: silent', async () => {
+    const s = await playing();
+    act(() => rings(s.player));
+    await wait(2_000);
+    s.player.hangUp();
+    await ended(false);
+    silent(s);
+  });
+
+  it('the pause is heard before the word of the call: a call all the same', async () => {
+    const s = await playing();
+    act(() => s.player.ring());
+    await wait(200);
+    act(() => phone?.({ state: 'began', resume: false }));
+    await wait(5_000);
+    s.player.hangUp();
+    await ended();
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), now() - s.zero);
+  });
+
+  it('the system’s word with the track still sounding: it goes on, untouched', async () => {
+    const s = await playing();
+    s.player.pause.mockClear();
+    act(() => phone?.({ state: 'began', resume: false }));
+    await wait(300);
+    act(() => s.player.tick());
+    await wait(1_500);
+    expect(s.player.pause).not.toHaveBeenCalled();
+    expect(s.player.sounding()).toBe(true);
+    expect(s.result.current.silenced).toBe(false);
+  });
+
+  it('the playhead set again a little while silent: still silent', async () => {
+    const s = await playing();
+    act(() => s.player.ring());
+    s.player.hangUp();
+    await wait(1_000);
+    s.rerender({ cue: cueAt('r1', s.zero + 40) });
+    await wait(1_000);
+    silent(s);
+    // Counted in again from the top: that is a Play, and it plays.
+    const again = now() + 1_000;
+    s.rerender({ cue: cueAt('r1', again) });
+    await wait(3_000);
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), now() - again);
+  });
+
+  it('a weak signal for 3 s on a streamed file with no playhead: not a call, nothing is moved', async () => {
+    saved = false;
+    const s = await byHand();
+    s.player.seek.mockClear();
+    act(() => s.player.dry());
+    await wait(3_000);
+    expect(s.result.current.silenced).toBe(false);
+    act(() => s.player.flows());
+    await wait(1_000);
+    expect(s.player.seek).not.toHaveBeenCalled();
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), 41_000);
+  });
+
+  it('…with the band on the playhead it would come back 3 s late: silent, with the button', async () => {
+    saved = false;
+    const s = await playing();
+    act(() => s.player.dry());
+    await wait(3_000);
+    expect(s.result.current.silenced).toBe(false);
+    act(() => s.player.flows());
+    await wait(100);
+    silent(s);
+    await act(async () => void (await s.result.current.toggle()));
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), now() - s.zero);
+  });
+
+  it('a long one: silent, and it doesn’t start by itself when the signal is back', async () => {
+    saved = false;
+    const s = await playing();
+    act(() => s.player.dry());
+    await wait(6_000);
+    expect(s.result.current.silenced).toBe(true);
+    act(() => s.player.flows());
+    await wait(1_000);
+    silent(s);
+  });
+
+  it('a saved file that stands still for a while: in place by itself when it goes on', async () => {
+    const s = await playing();
+    act(() => s.player.dry());
+    await wait(6_000);
+    expect(s.result.current.silenced).toBe(true);
+    act(() => s.player.flows());
+    await wait(400);
+    act(() => s.player.tick());
+    expect(s.result.current.silenced).toBe(false);
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), now() - s.zero);
+  });
+
+  it('Pause while silent is a pause: the band is told, nothing comes back, and Play goes on from there', async () => {
+    const s = await byHand();
+    act(() => rings(s.player));
+    await wait(5_000);
+    act(() => s.result.current.pause());
+    await wait(0);
+    expect(s.result.current.silenced).toBe(false);
+    expect(s.result.current.status).toBe('paused');
+    expect(s.last().playing).toBe(false);
+    s.player.hangUp();
+    await ended();
+    await wait(2_000);
+    expect(s.player.sounding()).toBe(false);
+    await act(async () => void (await s.result.current.toggle()));
+    near(s.player.at(), 45_000);
+  });
+
+  it('paused by hand on the band’s playhead, then Play: where the band is, not where it was paused', async () => {
+    const s = await playing();
+    act(() => s.result.current.pause());
+    await wait(5_000);
+    await act(async () => void (await s.result.current.toggle()));
+    expect(s.player.sounding()).toBe(true);
+    near(s.player.at(), now() - s.zero);
   });
 });
