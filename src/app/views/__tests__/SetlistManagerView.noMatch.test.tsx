@@ -50,7 +50,7 @@ describe('the repertoire on a wide window: nothing with this status, or this nam
     render(<SetlistManagerView onClose={() => {}} />);
     expect((await screen.findAllByText('Harbor Song')).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: /^Learning/ }));
-    expect(await screen.findByRole('heading', { name: 'No match for “Learning”' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Nothing in “Learning”' })).toBeTruthy();
     expect(screen.queryByText('No songs in library')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
