@@ -162,10 +162,13 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     const stopped = next();
     expect(stopped.className).toMatch(/bw-h2/);
     expect(stopped.className).not.toMatch(/truncate/);
-    // In the transport's own block at the bottom: nothing that comes and goes with Play is between them.
+    // Last of what scrolls, and the transport right after, outside it: at 200% text "Now" pushed Stop off the screen (Dec 27).
     const bottom = () => deck()!.querySelector('[data-v2-deck-bottom]') as HTMLElement;
     expect(bottom()).toContainElement(stopped);
-    expect(bottom()).toContainElement(deck()!.querySelector('[data-v2-transport]') as HTMLElement);
+    const transport = deck()!.querySelector('[data-v2-transport]') as HTMLElement;
+    expect(bottom().parentElement!.className).toMatch(/overflow-y-auto/);
+    expect(bottom().parentElement).not.toContainElement(transport);
+    expect(bottom().parentElement!.nextElementSibling).toContainElement(transport);
     // Before Play the first chord is there already: the map under it does not jump.
     expect(deck()!.querySelector('[data-v2-now-next] [data-v2-next-chord]')).toHaveTextContent('C');
     // It stands where NOW will light up: Play lights the place, it doesn't push it aside.

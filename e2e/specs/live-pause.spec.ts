@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { SEED } from '../support/flows';
 import { brokenWords, cutText, largeText } from '../support/largeText';
-import { WEEKLY } from '../support/live';
+import { stopLive, WEEKLY } from '../support/live';
 import { holdStop } from '../support/live';
 import { big, member, openLiveOn, state, transport } from '../support/liveBand';
 
@@ -107,24 +107,32 @@ test.describe('Rehearsal: pause, and resume from there', () => {
   for (const lang of ['en', 'de'] as const) {
     test.describe(`Stop, in ${lang}`, () => {
       test.use({ lang });
-      test('@smoke Stop has one place at 200%: stopped, in the count-in, playing', async ({ app }) => {
-        test.slow();
-        await openLiveOn(app, SEED.gigToday);
-        const { page } = app;
-        await largeText(app);
-        const stop = async () => {
-          const r = (await transport(page).locator('[data-main-room] + button').boundingBox())!;
-          expect(r.y + r.height, 'on screen').toBeLessThanOrEqual(page.viewportSize()!.height + 0.5);
-          return [r.x, r.y, r.width, r.height].map(Math.round);
-        };
-        const stopped = await stop();
-        await big(page).click();
-        await state(page, 'going');
-        expect(await stop(), 'in the count-in').toEqual(stopped);
-        await page.waitForTimeout(4_000);
-        await state(page, 'going');
-        expect(await stop(), 'playing').toEqual(stopped);
-      });
+      for (const [day, title, plays] of [['a gig', SEED.gigToday, 'going'], ['a rehearsal', WEEKLY, 'pause']] as const) {
+        // Also at 100%: the closed Duo on its side, in German ("LÄUFT", "PAUSE").
+        test(`@smoke Stop has one place at 100% and at 200%, ${day}: stopped, in the count-in, playing`, async ({ app }) => {
+          test.slow();
+          await openLiveOn(app, title);
+          const { page } = app;
+          const stop = async () => {
+            const r = (await transport(page).locator('[data-main-room] + button').boundingBox())!;
+            expect(r.y + r.height, 'on screen').toBeLessThanOrEqual(page.viewportSize()!.height + 0.5);
+            return [r.x, r.y, r.width, r.height].map(Math.round);
+          };
+          for (const size of ['100%', '200%']) {
+            if (size === '200%') await largeText(app);
+            const stopped = await stop();
+            await big(page).click();
+            await state(page, 'going');
+            expect(await stop(), `${size}, in the count-in`).toEqual(stopped);
+            await page.waitForTimeout(4_000);
+            await state(page, plays);
+            expect(await stop(), `${size}, playing`).toEqual(stopped);
+            await stopLive(app);
+            // A tap right after a change is not taken.
+            await page.waitForTimeout(700);
+          }
+        });
+      }
     });
   }
 
