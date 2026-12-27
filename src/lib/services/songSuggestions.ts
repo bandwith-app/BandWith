@@ -1,4 +1,4 @@
-import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
+import { deviceAccount, onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 import { isNoAnswer, isOfflineError } from '../offline/networkErrors';
 import { queueLiveOp } from '../liveOutbox';
@@ -7,6 +7,7 @@ import { newLocalId, sessionUserId } from '../sessionUser';
 import { supabase } from '../supabase';
 import { UserError } from '../userError';
 import { t } from '@/lib/i18n';
+import { forgetLineTimes, keepLineTimes, lineTimesAfter, lineTimesBefore, type KeptLineTimes, type LineTimesAfter } from './suggestedLineTimes';
 import { adoptSuggestionFiles, removeSongFiles } from './songFiles';
 import type { SongChart } from '../ireal';
 import type { SongSuggestion, SuggestionKind, SuggestionStatus } from '../songSuggestions';
@@ -169,11 +170,19 @@ export type SongTexts = { lyrics?: string | null; chord_chart?: SongChart | null
  * song's texts now (304, audit of #725 M5).
  */
 export async function reviewSongSuggestion(
-  suggestion: Pick<SongSuggestion, 'id' | 'kind'>,
+  suggestion: Pick<SongSuggestion, 'id' | 'kind'> & Partial<Pick<SongSuggestion, 'song_id' | 'song_title' | 'proposed'>>,
   decision: 'accept' | 'reject',
   opts: ReviewOptions & { edited?: boolean; song?: { audio_url?: string | null; chart_url?: string | null } | null; seen?: SongTexts } = {},
-): Promise<{ status: SuggestionStatus | null; error: Error | null; conflict?: SongTexts }> {
+): Promise<{ status: SuggestionStatus | null; error: Error | null; conflict?: SongTexts; times?: LineTimesAfter }> {
+  // The song's lines are timed: their times follow the words. Not read, nothing is accepted.
+  let lines: KeptLineTimes | null = null;
+  let kept = false;
+  const me = deviceAccount();
   try {
+    if (decision === 'accept' && (suggestion.kind === 'lyrics' || suggestion.kind === 'chords') && suggestion.song_id) {
+      lines = await lineTimesBefore(suggestion.song_id, suggestion.song_title ?? '', opts.applied ?? suggestion.proposed ?? {});
+      kept = !!lines && !!me && keepLineTimes(me, lines);
+    }
     // A suggested song whose recording doesn't fit in the band's storage
     // stays pending: its move would fail (Codex review of #295, 28cb3199).
     const files = [opts.song?.audio_url, opts.song?.chart_url];
@@ -192,7 +201,11 @@ export async function reviewSongSuggestion(
     });
     if (error) throw error;
     const res = (data || {}) as { status?: SuggestionStatus; song_id?: string; files?: string[]; conflict?: boolean; current?: SongTexts };
-    if (res.conflict) return { status: null, error: null, conflict: res.current ?? {} };
+    if (res.conflict) {
+      if (lines && kept) forgetLineTimes(me!, lines);
+      return { status: null, error: null, conflict: res.current ?? {} };
+    }
+    const times = lines ? await lineTimesAfter(me, lines, kept) : null;
     // A rejected suggested song is gone: so are its files.
     if (res.files?.length) await removeSongFiles(res.files);
     // An accepted one keeps them, moved into the band's folders. The review is
@@ -207,7 +220,7 @@ export async function reviewSongSuggestion(
       }
     }
     notifySuggestionsChanged();
-    return { status: res.status ?? null, error: null };
+    return { status: res.status ?? null, error: null, ...(times ? { times } : {}) };
   } catch (error: any) {
     return { status: null, error };
   }

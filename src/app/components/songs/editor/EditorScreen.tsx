@@ -477,7 +477,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                   setThrown(null);
                 }}
               >
-                {t('Undo')}
+                {t('Bring back')}
               </PillButton>
             }
           >

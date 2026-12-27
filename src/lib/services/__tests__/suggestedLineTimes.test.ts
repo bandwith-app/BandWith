@@ -1,0 +1,122 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// Words accepted onto a song whose lines are timed: the times follow them. Made-up song (New York).
+type Row = Record<string, unknown>;
+const srv = vi.hoisted(() => ({ song: {} as Record<string, unknown>, down: false, noRight: false, readFails: false, onReview: () => {}, reviewed: 0, writes: 0 }));
+vi.mock('../../supabase', () => {
+  const from = () => {
+    const is: [string, unknown][] = [];
+    let set: Row | null = null;
+    const run = () => {
+      const gone = { data: null, error: { message: 'TypeError: Failed to fetch' } };
+      if (srv.down || (srv.readFails && !set)) return gone;
+      if (set) srv.writes++;
+      const hit = is.every(([k, v]) => srv.song[k] === v) && !(set && srv.noRight);
+      if (hit && set) Object.assign(srv.song, set, { updated_at: `t${srv.writes}` });
+      return { data: hit ? structuredClone(srv.song) : null, error: null };
+    };
+    const q = {
+      select: () => q,
+      update: (v: Row) => ((set = v), q),
+      eq: (k: string, v: unknown) => (is.push([k, v]), q),
+      maybeSingle: async () => run(),
+      then: (ok: (v: unknown) => unknown, no?: (e: unknown) => unknown) => Promise.resolve(run()).then((r) => ({ ...r, data: r.data ? [r.data] : [] })).then(ok, no),
+    };
+    return q;
+  };
+  const rpc = async (_: string, a: { p_applied: Row | null }) => {
+    srv.reviewed++;
+    Object.assign(srv.song, a.p_applied ?? { lyrics: NEW }, { updated_at: 'reviewed' });
+    srv.onReview();
+    return { data: { status: 'accepted' }, error: null };
+  };
+  return { supabase: { from, rpc }, isDemoMode: false };
+});
+
+import { reviewSongSuggestion } from '../songSuggestions';
+import { sendKeptLineTimes } from '../suggestedLineTimes';
+import { setDeviceAccount } from '@/lib/deviceAccount';
+import { timingFromBars, validLineTiming } from '@/lib/lineTiming';
+
+const OLD = '# Verse\n[G]Last train out of Croton\nWindows full of rain\nHold my coat';
+const NEW = '# Verse\n[G]Last train out of Croton\nWindows full of rain tonight\nHold my coat';
+const s = { id: 'g', kind: 'lyrics' as const, song_id: 'song', song_title: 'Hudson Line Home', proposed: { lyrics: NEW } };
+const accept = (opts = {}) => reviewSongSuggestion(s, 'accept', opts);
+const kept = () => JSON.parse(localStorage.getItem('bw-line-times:me') ?? '[]') as unknown[];
+
+beforeEach(() => {
+  localStorage.clear();
+  setDeviceAccount('me');
+  Object.assign(srv, { down: false, noRight: false, readFails: false, onReview: () => {}, reviewed: 0, writes: 0 });
+  srv.song = { id: 'song', lyrics: OLD, line_timing: timingFromBars(OLD, [2, 2, 4], 4), updated_at: 't0' };
+});
+afterEach(() => localStorage.clear());
+
+describe('words accepted onto timed lines', () => {
+  it('the times are those of the new words', async () => {
+    expect(await accept()).toMatchObject({ status: 'accepted', times: { state: 'saved', lines: [] } });
+    expect(validLineTiming(srv.song.line_timing, NEW)).toMatchObject({ at: [0, 8, 16] });
+    expect(kept()).toEqual([]);
+  });
+
+  it('accepted with changes: of the words the admin wrote, and the new line is named', async () => {
+    const mine = NEW + '\nOne more light on Main';
+    const res = await accept({ applied: { lyrics: mine }, edited: true });
+    expect(validLineTiming(srv.song.line_timing, mine)).toBeTruthy();
+    expect(res.times).toEqual({ state: 'saved', lines: [4] });
+  });
+
+  it('chords only: nothing is written, the times are still theirs', async () => {
+    const chords = OLD.replace('[G]', '[Em]');
+    expect((await accept({ applied: { lyrics: chords } })).times).toBeUndefined();
+    expect(srv.writes).toBe(0);
+    expect(validLineTiming(srv.song.line_timing, chords)).toBeTruthy();
+  });
+
+  it('times placed again by someone else since (a new tempo) win', async () => {
+    const theirs = { ...timingFromBars(NEW, [1, 1, 1], 4) };
+    srv.onReview = () => void (srv.song.line_timing = theirs);
+    await accept();
+    expect(srv.song.line_timing).toEqual(theirs);
+  });
+
+  it('the times can’t be read: nothing is accepted', async () => {
+    srv.readFails = true;
+    expect((await accept()).error).toBeTruthy();
+    expect(srv.reviewed).toBe(0);
+  });
+
+  it('the signal gone right after: said, kept, and written when it is back', async () => {
+    srv.onReview = () => void (srv.down = true);
+    expect(await accept()).toMatchObject({ status: 'accepted', error: null, times: { state: 'waiting' } });
+    expect(kept()).toHaveLength(1);
+    expect(await sendKeptLineTimes('me')).toEqual([]);
+    expect(kept()).toHaveLength(1);
+    srv.down = false;
+    expect(await sendKeptLineTimes('me')).toMatchObject([{ title: 'Hudson Line Home' }]);
+    expect(validLineTiming(srv.song.line_timing, NEW)).toMatchObject({ at: [0, 8, 16] });
+    expect(kept()).toEqual([]);
+  });
+
+  it('words saved over them before the times go: the times follow those', async () => {
+    srv.onReview = () => void (srv.down = true);
+    await accept();
+    srv.down = false;
+    const later = NEW.replace('my coat', 'my old coat');
+    srv.song.lyrics = later;
+    await sendKeptLineTimes('me');
+    expect(validLineTiming(srv.song.line_timing, later)).toMatchObject({ at: [0, 8, 16] });
+  });
+
+  it('no right to write them: never said as saved', async () => {
+    srv.noRight = true;
+    expect((await accept()).times).toEqual({ state: 'waiting' });
+    expect(kept()).toHaveLength(1);
+  });
+
+  it('a song with no times: accepted as before', async () => {
+    srv.song.line_timing = null;
+    expect((await accept()).times).toBeUndefined();
+    expect(srv.writes).toBe(0);
+  });
+});

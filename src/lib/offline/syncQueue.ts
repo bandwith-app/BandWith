@@ -2043,8 +2043,8 @@ const replayQueue = async (
     if (result.synced > 0 && onSuccessToast) {
       onSuccessToast(
         result.synced > 1
-          ? t('Synced {count} offline updates', { count: result.synced })
-          : t('Synced {count} offline update', { count: result.synced }),
+          ? t('Back online · {count} changes sent', { count: result.synced })
+          : t('Back online · {count} change sent', { count: result.synced }),
       );
     }
   } finally {

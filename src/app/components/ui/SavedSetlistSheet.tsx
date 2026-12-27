@@ -30,10 +30,12 @@ export const SavedSetlistSheet: React.FC<{
   excludeId?: string | null;
   /** The gig already has songs: loading one replaces them. */
   replacing?: boolean;
+  /** A song to add to the one picked (its title), instead of songs to copy. */
+  adding?: string;
   onPick: (setlist: Setlist) => void;
   onClose: () => void;
   zIndex?: number;
-}> = ({ open, setlists, bandId, excludeId, replacing, onPick, onClose, zIndex = 120 }) => {
+}> = ({ open, setlists, bandId, excludeId, replacing, adding, onPick, onClose, zIndex = 120 }) => {
   const t = useT();
   const [gigIds, setGigIds] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState('');
@@ -78,8 +80,8 @@ export const SavedSetlistSheet: React.FC<{
     <BwSheet
       open={open}
       onClose={onClose}
-      overline={replacing ? t('Replaces the songs of this gig') : t('Setlist')}
-      title={replacing ? t('Replace with a saved setlist') : t('Start from a saved setlist')}
+      overline={adding ? adding : replacing ? t('Replaces the songs of this gig') : t('Setlist')}
+      title={adding ? t('Add to a setlist') : replacing ? t('Replace with a saved setlist') : t('Start from a saved setlist')}
       zIndex={zIndex}
       portal
       picker
@@ -104,7 +106,7 @@ export const SavedSetlistSheet: React.FC<{
         )}
         {fromGigs.length > 0 && (
           <div className="flex flex-col gap-2">
-            <h3 className="bw-label-sm text-sheet-foreground/70">{t('From other gigs')}</h3>
+            <h3 className="bw-label-sm text-sheet-foreground/70">{adding ? t('Gig setlists') : t('From other gigs')}</h3>
             {fromGigs.map(row)}
           </div>
         )}

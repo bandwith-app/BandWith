@@ -66,6 +66,9 @@ async function irealList(app: App, search: string, opened = false) {
   return sheet;
 }
 
+/** The editor's X: in its head on a phone and a tablet, in the side rail on the Duo, so it is looked for on the whole page. */
+const closeEditor = (app: App) => app.page.getByRole('button', { name: app.t('Close the editor'), exact: true }).filter({ visible: true }).first().click();
+
 test.describe('Adding songs (admin)', () => {
   test.use({ role: 'admin' });
 
@@ -165,8 +168,7 @@ test.describe('Adding songs (admin)', () => {
     await expect(editor.getByRole('button', { name: app.t('Accept with these changes'), exact: true })).toBeVisible();
     await addLine(app, editor, 'One more line from the admin');
     const box = wordsBox(editor, app);
-    const close = editor.getByRole('button', { name: app.t('Close the editor'), exact: true });
-    const leave = async () => ((await close.count()) ? close.click() : back(app));
+    const leave = () => closeEditor(app);
     await leave();
     await expect(app.page.getByText(app.t('Keep your edits?'))).toBeVisible();
     await app.check('Keep your edits?');
@@ -260,10 +262,8 @@ test.describe('Adding songs (admin)', () => {
 test.describe('Suggesting a change (member)', () => {
   test.use({ role: 'member' });
 
-  /** The X on a phone and a tablet; in Laptop pose it is the bar's Back. */
   const leave = async (app: App) => {
-    const close = songEditor(app).getByRole('button', { name: app.t('Close the editor'), exact: true });
-    await ((await close.count()) ? close.click() : back(app));
+    await closeEditor(app);
     await app.settle();
     await expect(songEditor(app)).toHaveCount(0);
   };

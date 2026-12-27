@@ -143,6 +143,12 @@ describe('checks', () => {
     expect(chordsMissingFromChart('[C]a [Am]b [Bb]c [G7]d', CHART)).toEqual(['Bb']);
     expect(chordsMissingFromChart('[A#]a', { ...CHART, sections: [{ label: null, bars: [{ chords: ['Bb'] }] }] })).toEqual([]);
   });
+  it('seventh chords count as the notes they are', () => {
+    expect(guessKey(['A7', 'D7', 'E7', 'A7'])).toMatchObject({ pc: 9, minor: false, fit: 1 });
+    expect(checkKey('[A7]a [D7]b [E7]c [A7]d', 'A')).toBeNull();
+    expect(checkKey('[G7]a [C7]b [Dm7]c [Bb6]d [F]e', 'F')).toBeNull();
+  });
+
   it('guesses the key and proposes a transposition', () => {
     expect(guessKey(['D', 'A', 'Bm', 'G', 'D'])).toMatchObject({ pc: 2, minor: false });
     const fix = checkKey('[D]a [A]b [Bm]c [G]d [D]e', 'C');

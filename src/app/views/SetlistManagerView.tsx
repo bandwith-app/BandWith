@@ -70,6 +70,7 @@ import {
   getSongUsage, getUpcomingGigsForSetlists, updateSetlist } from '@/lib/services/songs';
 import { deleteOp, stillGone, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
+import { useAddToSetlist } from '@/app/components/songs/useAddToSetlist';
 import { dismissAppToastSaying, showAppToast } from '@/lib/appToast';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
@@ -1183,6 +1184,23 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const kept = await copy();
     return kept ? { data: kept, error: null, kept: true } : answer;
   }, []);
+
+  /** A song's options › Add to a setlist. */
+  const setlistAdder = useAddToSetlist({
+    setlists: shownSetlists,
+    bandId: selectedBand?.id,
+    userId: user?.id,
+    openId: editingSetlistId,
+    read: getSetlistOrKept,
+    onAdded: (id, song, saved) =>
+      setSetlists((prev) =>
+        prev.map((sl) =>
+          sl.id === id
+            ? { ...sl, song_count: (sl.song_count ?? 0) + 1, total_duration_seconds: (sl.total_duration_seconds ?? 0) + (song.duration_seconds || 0), ...savedOrder(sl as KeptSetlist, saved?.rows, saved?.at ?? 0) }
+            : sl,
+        ),
+      ),
+  });
 
   /** The order made in Live that waits on this phone, as the open setlist shows it. */
   const liveOrderRef = useRef<{ setlistId: string; order: NonNullable<ReturnType<typeof waitingLiveOrder>> } | null>(null);
@@ -2608,6 +2626,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         version={pageSong && versions.length > 1 ? { name: pageOwn ? t('My version') : (places?.nameOf(pageSong.band_id) ?? ''), onOpen: () => setVersionsOpen(true) } : null}
         onEdited={(before, after) => void afterEdit(before, after)}
         setlist={setSong ? inSetlist : null}
+        extraActions={canEditSetlists ? setlistAdder.actionFor : undefined}
         over={setPage ? editingSetlistId : null}
         waiting={waitingFor}
         practise={!!cameFor?.practise && cameFor.id === openSongId}
@@ -2654,6 +2673,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               : undefined
         }
       />
+      {setlistAdder.sheet}
       {places && (
         <>
           {pageSong && (
