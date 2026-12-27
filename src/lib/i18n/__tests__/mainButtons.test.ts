@@ -26,9 +26,6 @@ const KEPT: Record<string, string> = {
   'New rider': 'two words; a rider is a "fiche technique" in French',
 };
 
-/** Files somebody else is changing now: theirs to shorten. */
-const LATER = ['band/DeputiesSection.tsx'];
-
 const SOURCES = import.meta.glob<string>(['/src/app/**/*.tsx', '!/src/app/**/__tests__/**'], { query: '?raw', import: 'default', eager: true });
 
 describe('the main buttons are one or two words, in six languages', () => {
@@ -40,7 +37,6 @@ describe('the main buttons are one or two words, in six languages', () => {
   it('none is a sentence, has a name in it, or is long in another language', () => {
     const long: string[] = [];
     for (const [file, source] of Object.entries(SOURCES)) {
-      if (LATER.some((f) => file.endsWith(f))) continue;
       for (const { line, labels } of [...mainButtons(source), ...handedLabels(source)])
         for (const key of labels) {
           const en = key.split('|')[0];
