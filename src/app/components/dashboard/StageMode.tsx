@@ -67,6 +67,7 @@ import { followLabel } from '@/lib/stageBleNotice';
 import { StagePeekPill } from './StagePeek';
 import { StageBleNoticeLine } from '@/app/components/event/StageBleNoticeLine';
 import type { LiveKind } from '@/lib/liveMode';
+import { quietUsed } from '@/lib/quietLive';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
 import { RehearsalDeckControls, RehearsalSessionBar, RehearsalSummaryDialog, summaryOf } from './RehearsalSession';
 import { NoteSheetsHost, RehearsalNotesBar, WedgeNotesPad, marksToWrite, useNoteSheets, type LiveNotes } from './RehearsalNotes';
@@ -956,6 +957,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   const setUnderWay = shownSteps.length > 0 && (current > 0 || (showStep >= 0 && isDone(showStep)));
   // The show is under way: a song plays, or is counted in.
   const showOn = setUnderWay || regiaPlaying || countUi.counting || playheadHere || (!!session && session.status !== 'idle');
+  useEffect(quietUsed, [showOn, regiaPlaying, countUi.counting, playheadHere, live?.playhead?.state?.seq]);
   const smallCard = useSmallCard();
   // Rehearsals: the file and the band pause and resume together, never the file alone.
   const regiaBand = canPause && follow.paused ? { paused: true, press: resumeSong } : canPause && playheadHere && !countUi.counting && !songEnded ? { press: pauseSong } : undefined;

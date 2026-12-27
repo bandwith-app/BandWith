@@ -138,6 +138,10 @@ export const useAppleSystem = (): number => useSyncExternalStore(subscribe, () =
 /** Live open, no touch, no other song and nothing playing for this long: nobody is on stage, and calls ring again. */
 export const REST_MS = 3 * 3_600_000;
 
+let onUsed = () => {};
+/** The band starts, counts in, pauses or goes on (StageMode): the song may be the one already open, and nobody touched this phone. */
+export const quietUsed = (): void => onUsed();
+
 /** A start still on its way: not "off" yet. */
 let starting = 0;
 let wantQuiet = false;
@@ -201,6 +205,7 @@ export function startQuietLive(): () => void {
   follow();
   const off = onQuietChange(follow);
   const offSong = onStageSong(used);
+  onUsed = used;
   const TOUCHES = ['pointerdown', 'keydown', 'wheel'];
   TOUCHES.forEach((e) => document.addEventListener(e, used, { capture: true, passive: true }));
   document.addEventListener('visibilitychange', cameBack);
@@ -238,6 +243,7 @@ export function startQuietLive(): () => void {
     gone = true;
     off();
     offSong();
+    if (onUsed === used) onUsed = () => {};
     TOUCHES.forEach((e) => document.removeEventListener(e, used, { capture: true }));
     document.removeEventListener('visibilitychange', cameBack);
     clearInterval(look);
