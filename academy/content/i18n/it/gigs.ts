@@ -429,7 +429,7 @@ const gigs: AreaText = {
           items: [
             "Apri il gig. Gli admin lo cambiano direttamente nella sua pagina: **Opzioni** (il pulsante … in alto), la matita accanto al locale, i riquadri degli orari e **MODIFICA** accanto a una sezione.",
             "Si apre un foglio con solo quella parte, per esempio **Titolo, data e orari**, **Locale e indirizzo** o **Formazione**.",
-            "Fai le modifiche e tocca **Salva**. Resta disattivato finché non cambi qualcosa. **Annulla**, :x:, Indietro o uno swipe verso il basso chiudono il foglio e lasciano il gig com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?** (per la formazione, **Salvare la formazione?**): **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte del gig chiede lo stesso.",
+            "Fai le modifiche e tocca **Salva**. Resta disattivato finché non cambi qualcosa. :x:, Indietro o uno swipe verso il basso chiudono il foglio e lasciano il gig com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?** (per la formazione, **Salvare la formazione?**): **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte del gig chiede lo stesso.",
             "La scaletta ha il suo editor: tocca **MODIFICA** accanto a **SCALETTA**. Ha il suo **Salva** (vedi [[edit-a-gig-setlist]]).",
           ],
         },
@@ -979,7 +979,7 @@ const gigs: AreaText = {
           title: "Il palco e i canali",
           items: [
             "**Pianta palco**: pedane in scala con le loro misure, prese di corrente con prese e ampere, aste microfono, bodypack in-ear e i numeri di canale di ogni musicista. **DX** e **SX** indicano i lati.",
-            "**Monitor** e **Corrente**, riassunti sotto la pianta.",
+            "**Monitor** e **Corrente**, riassunti sotto la pianta. Sul telefono, un nome o un numero che sul disegno non trova posto è scritto subito sotto.",
             "**Input list**: ogni canale con microfono o DI, asta, 48V e note.",
             "**Mix monitor**: chi sente cosa, con il numero di ogni mix sulla pianta ([[monitor-mixes]]).",
             "**Chi porta cosa**, poi le richieste e le note del rider.",
@@ -1214,8 +1214,8 @@ const gigs: AreaText = {
           title: "Tenere uguali il compenso e il preventivo accettato (admin)",
           items: [
             "Quando il gig nasce da un preventivo che il cliente ha accettato, il foglio dei compensi mostra il **Preventivo accettato** con il suo numero e l’importo.",
-            "Se scrivi un altro importo, il foglio chiede il motivo: compila **Perché è diverso (obbligatorio)**, per esempio uno sconto per il pagamento in contanti o la commissione di un’agenzia. Oppure tocca **Allinea al preventivo** per tornare all’importo accettato dal cliente.",
-            "Finché i due importi sono diversi, la scheda del compenso lo dice in arancione, con il tuo motivo, e **SOLDI** propone **Allinea al preventivo o spiega perché**.",
+            "Se scrivi un altro importo, il foglio chiede il motivo: compila **Perché è diverso (obbligatorio)**, per esempio uno sconto per il pagamento in contanti o la commissione di un’agenzia. Fino ad allora **Salva** è spento (“Scrivi perché è diverso per salvare.”). Oppure tocca **Allinea al preventivo** per tornare all’importo accettato dal cliente.",
+            "Finché i due importi sono diversi, la scheda del compenso lo dice, con il tuo motivo, e **SOLDI** propone **Allinea al preventivo o spiega perché**.",
             "Quando coincidono, il foglio mostra **Come concordato · …** con il numero del preventivo, oppure **Come concordato con il cliente** quando il preventivo non ha un numero.",
           ],
         },

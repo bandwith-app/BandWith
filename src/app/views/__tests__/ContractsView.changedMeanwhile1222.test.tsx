@@ -474,8 +474,8 @@ describe('M3 an email with no clear answer', () => {
   const sendEmail = async () => {
     await show();
     await menu('Send to client');
-    const sheet = await screen.findByTestId('contract-send');
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    const sheet = (await screen.findByTestId('contract-send')).closest('[role="dialog"]') as HTMLElement;
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     return sheet;
   };
   const noAnswer = { data: null, error: new Error('Failed to send a request to the Edge Function') };
@@ -523,8 +523,8 @@ describe('M3 an email with no clear answer', () => {
     await show();
     elsewhere('c-1', { status: 'sent', sent_at: '2026-12-20T09:00:00Z', emailed_at: '2026-12-20T09:00:00Z' });
     await menu('Send to client');
-    const sheet = await screen.findByTestId('contract-send');
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    const sheet = (await screen.findByTestId('contract-send')).closest('[role="dialog"]') as HTMLElement;
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     expect(await within(sheet).findByText('The email could not be sent. Share the link instead.')).toBeTruthy();
     expect(toasts.some((x) => x.message.startsWith('Email sent'))).toBe(false);
   });
@@ -534,8 +534,8 @@ describe('M3 an email with no clear answer', () => {
     await show();
     elsewhere('c-1', { content: 'One set.' });
     await menu('Send to client');
-    const sheet = await screen.findByTestId('contract-send');
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    const sheet = (await screen.findByTestId('contract-send')).closest('[role="dialog"]') as HTMLElement;
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     expect(await within(sheet).findByText(/This document changed meanwhile/)).toBeTruthy();
     expect(db.email).not.toHaveBeenCalled();
   });
@@ -553,12 +553,12 @@ describe('M3 an email with no clear answer', () => {
   it('the address corrected by another admin shows in the field: trying again never puts the old one back', async () => {
     await show();
     await menu('Send to client');
-    const sheet = await screen.findByTestId('contract-send');
+    const sheet = (await screen.findByTestId('contract-send')).closest('[role="dialog"]') as HTMLElement;
     elsewhere('c-1', { client_email: 'new@example.com' });
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     await within(sheet).findByText(/This document changed meanwhile/);
     expect((within(sheet).getByLabelText('Client email') as HTMLInputElement).value).toBe('new@example.com');
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     await waitFor(() => expect(toasts.some((x) => x.message === 'Email sent to new@example.com')).toBe(true));
     expect(row().client_email).toBe('new@example.com');
   });
@@ -567,10 +567,10 @@ describe('M3 an email with no clear answer', () => {
     db.email = vi.fn(async () => ({ data: { success: true, marked: true }, error: null }));
     await show();
     await menu('Send to client');
-    const sheet = await screen.findByTestId('contract-send');
+    const sheet = (await screen.findByTestId('contract-send')).closest('[role="dialog"]') as HTMLElement;
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'new@example.com' } });
     elsewhere('c-1', { client_email: 'new@example.com', content: 'One set.' });
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     await within(sheet).findByText(/This document changed meanwhile/);
     expect((within(sheet).getByLabelText('Client email') as HTMLInputElement).value).toBe('new@example.com');
     expect(db.email).not.toHaveBeenCalled();
@@ -583,7 +583,7 @@ describe('C1 a send from an older copy', () => {
     await menu(row().type === 'rider' ? 'Send rider' : 'Send to client').catch(async () => {
       fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: /^(Send|Resend)/ }));
     });
-    return screen.findByTestId('contract-send');
+    return (await screen.findByTestId('contract-send')).closest('[role="dialog"]') as HTMLElement;
   };
   const showRider = async () => {
     db.rows = [wedding({ type: 'rider', status: 'draft' })];
@@ -600,7 +600,7 @@ describe('C1 a send from an older copy', () => {
   it('a rider with a newer version: the old PDF is not made, and the new version stays a Draft', async () => {
     const sheet = await showRider();
     newVersion();
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     expect(await within(sheet).findByText(/This document changed meanwhile/)).toBeTruthy();
     expect(files.share).not.toHaveBeenCalled();
     expect(row()).toMatchObject({ status: 'draft', version: 2, client_email: 'new@example.com' });
@@ -608,7 +608,7 @@ describe('C1 a send from an older copy', () => {
 
   it('a new version made while the old PDF was being sent: it is not marked, and marking again does not mark it either', async () => {
     const sheet = await showRider();
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     const mark = await screen.findByRole('button', { name: 'Mark as sent' });
     newVersion();
     fireEvent.click(mark);
@@ -634,7 +634,7 @@ describe('C1 a send from an older copy', () => {
   it('nothing changed: the rider is marked as sent, with the address typed', async () => {
     const sheet = await showRider();
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'sound@example.com' } });
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
     await waitFor(() => expect(row()).toMatchObject({ status: 'sent', client_email: 'sound@example.com' }));
   });
@@ -673,12 +673,12 @@ describe('C1 a send from an older copy', () => {
     await show();
     const sheet = await openSend();
     db.noRead = true;
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     expect(await within(sheet).findByText(/Couldn't share the document/)).toBeTruthy();
     expect(db.email).not.toHaveBeenCalled();
   });
 
-  it.each(['WhatsApp', 'Copy link', 'Email'])('signed meanwhile: %s tapped twice leaves it Signed, and nothing goes out', async (way) => {
+  it.each(['WhatsApp', 'Copy link', 'Send by email'])('signed meanwhile: %s tapped twice leaves it Signed, and nothing goes out', async (way) => {
     db.email = vi.fn(async () => ({ data: { success: true, marked: true }, error: null }));
     const writeText = vi.fn(async () => undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -710,9 +710,9 @@ describe('C1 a send from an older copy', () => {
       files.share.mockResolvedValue('shared');
       fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'sound@example.com' } });
       db.loseAnswer = true;
-      fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
       expect(await within(sheet).findByText(/status couldn't be updated/)).toBeTruthy();
-      fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
       await waitFor(() => expect(toasts.some((x) => x.message === 'Marked as sent')).toBe(true));
       expect(row()).toMatchObject({ status: 'sent', client_email: 'sound@example.com' });
     } finally {
@@ -726,9 +726,9 @@ describe('C1 a send from an older copy', () => {
     const sheet = await openSend();
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'new@example.com' } });
     db.loseAnswer = true;
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     expect(await within(sheet).findByText(/could not be sent/)).toBeTruthy();
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     await waitFor(() => expect(toasts.some((x) => x.message === 'Email sent to new@example.com')).toBe(true));
   });
 
@@ -747,7 +747,7 @@ describe('C1 a send from an older copy', () => {
   it('deleted meanwhile: says it in its own words, not "try again"', async () => {
     const sheet = await showRider();
     db.rows = [];
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     const said = await within(sheet).findByRole('alert');
     expect(said.textContent).toContain('This document was deleted, or you can’t manage it anymore.');
     expect(files.share).not.toHaveBeenCalled();

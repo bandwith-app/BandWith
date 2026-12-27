@@ -32,6 +32,7 @@ const SCAN = [
   'rider.html',
   'contract.html',
   'deputy.html',
+  'unsubscribe.html',
   'index.html',
 ];
 

@@ -5,9 +5,9 @@ import { defineLifecycle } from './lifecycle.ts';
  * card, right in its overview.
  *
  * From the code (src/app/components/event/edit/OverviewEditSheets.tsx):
- * - Every card editor is an EditSheet: Cancel and Save in the footer, ✕ in
+ * - Every card editor is an EditSheet: Save in the footer, ✕ in
  *   the header; Save is disabled until something changed.
- * - Leaving with changes (Cancel, ✕, the scrim, system Back) asks first:
+ * - Leaving with changes (✕, the scrim, system Back) asks first:
  *   UnsavedChangesSheet "Save your changes?" with Save / Discard /
  *   Keep editing (src/app/components/bw/UnsavedChanges.tsx). Without changes
  *   it just closes.
@@ -59,7 +59,6 @@ export const cardEdit = defineLifecycle({
     dirty: {
       see: 'The editor with the change; Save enabled.',
       on: {
-        CANCEL: 'leavePrompt',
         CLOSE_X: 'leavePrompt',
         ESCAPE: 'leavePrompt',
         BROWSER_BACK: 'leavePrompt',
@@ -96,7 +95,6 @@ export const cardEdit = defineLifecycle({
     CHANGE: { do: 'Change one value in the editor.' },
     ESCAPE: { do: 'System Back: Escape with no field focused.' },
     BROWSER_BACK: { do: 'System Back: the browser\'s Back.' },
-    CANCEL: { do: 'Tap Cancel.' },
     CLOSE_X: { do: 'Tap ✕.' },
     SAVE: { do: 'Tap Save.' },
     SWITCH_CARD: { do: 'Tap another card\'s edit control on the overview pane.', only: ['duo-book'] },

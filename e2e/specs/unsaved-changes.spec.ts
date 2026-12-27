@@ -5,7 +5,7 @@ import { editSheet, openEditor, openLineupEditor, sectionEdit } from '../support
 
 /**
  * Leaving an overview editor (#178) with changes that aren't saved must ask
- * first, whichever way the user leaves: Cancel, ✕ or Escape (system Back).
+ * first, whichever way the user leaves: ✕ or Escape (system Back).
  * Keep editing goes back to the sheet with the change still there. With no
  * change the sheet just closes.
  *
@@ -98,7 +98,6 @@ const EDITORS: Editor[] = [
 ];
 
 const WAYS: { name: string; leave: (app: App, sheet: Locator) => Promise<void> }[] = [
-  { name: 'Cancel', leave: (app, sheet) => sheet.getByRole('button', { name: app.t('Cancel'), exact: true }).click() },
   { name: '✕', leave: (app, sheet) => sheet.getByRole('button', { name: app.t('Close'), exact: true }).first().click() },
   { name: 'Escape (system Back)', leave: (app) => systemBack(app) },
 ];
@@ -112,7 +111,7 @@ for (const ed of EDITORS) {
       await openEvent(app, ed.event);
     });
 
-    test('with a change, Cancel, ✕ and Escape each ask before discarding', async ({ app }) => {
+    test('with a change, ✕ and Escape each ask before discarding', async ({ app }) => {
       const sheet = await (ed.openIt?.(app) ?? openEditor(app, ed.open(app), ed.title));
       const stillChanged = await ed.change(app, sheet);
       for (const way of WAYS) {

@@ -426,7 +426,7 @@ const gigs: AreaText = {
           items: [
             "Abre el concierto. Los admins lo cambian directamente en su página: **Opciones** (el botón … de arriba), el lápiz junto al lugar, los recuadros de horarios y **EDITAR** junto a una sección.",
             "Se abre una hoja solo con esa parte, por ejemplo **Título, fecha y horarios**, **Sala y ubicación** o **Formación**.",
-            "Haz los cambios y toca **Guardar**. Sigue desactivado hasta que cambies algo. **Cancelar**, :x:, Atrás o deslizar hacia abajo cierran la hoja y dejan el concierto como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?** (en la formación, **¿Guardar la formación?**): **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del concierto pregunta lo mismo.",
+            "Haz los cambios y toca **Guardar**. Sigue desactivado hasta que cambies algo. :x:, Atrás o deslizar hacia abajo cierran la hoja y dejan el concierto como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?** (en la formación, **¿Guardar la formación?**): **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del concierto pregunta lo mismo.",
             "La setlist tiene su propio editor: toca **EDITAR** junto a **SETLIST**. Tiene su propio **Guardar** (consulta [[edit-a-gig-setlist]]).",
           ],
         },
@@ -974,7 +974,7 @@ const gigs: AreaText = {
           title: "El escenario y los canales",
           items: [
             "**Plano de escenario**: tarimas a escala con su tamaño, tomas de corriente con enchufes y amperios, pies de micro, petacas in-ear y los números de canal de cada músico. **DER** e **IZQ** marcan los lados.",
-            "**Monitores** y **Corriente**, resumidos debajo del plano.",
+            "**Monitores** y **Corriente**, resumidos debajo del plano. En el móvil, un nombre o un número que no encuentra sitio en el dibujo se escribe justo debajo.",
             "**Lista de canales**: cada canal con su micro o DI, pie, 48V y notas.",
             "**Mezclas de monitores**: quién oye qué, con el número de cada mezcla en el plano ([[monitor-mixes]]).",
             "**Quién trae qué**, y después los requisitos y las notas del rider.",
@@ -1209,8 +1209,8 @@ const gigs: AreaText = {
           title: "Mantén iguales el caché y el presupuesto aceptado (admins)",
           items: [
             "Cuando el concierto viene de un presupuesto que el cliente aceptó, la hoja del caché muestra el **Presupuesto aceptado** con su número y su importe.",
-            "Escribe otro importe y la hoja pregunta por qué: rellena **Por qué es distinto (obligatorio)**, por ejemplo un descuento por pago en efectivo o una comisión de agencia. O toca **Igualar al presupuesto** para volver al importe que aceptó el cliente.",
-            "Mientras los dos sean distintos, la tarjeta del caché lo indica en naranja, con tu motivo, y **DINERO** ofrece **Iguálalo al presupuesto o explica por qué**.",
+            "Escribe otro importe y la hoja pregunta por qué: rellena **Por qué es distinto (obligatorio)**, por ejemplo un descuento por pago en efectivo o una comisión de agencia. Hasta entonces **Guardar** está apagado («Di por qué es distinto para guardar.»). O toca **Igualar al presupuesto** para volver al importe que aceptó el cliente.",
+            "Mientras los dos sean distintos, la tarjeta del caché lo indica, con tu motivo, y **DINERO** ofrece **Iguálalo al presupuesto o explica por qué**.",
             "Cuando coinciden, la hoja muestra **Según lo acordado · …** con el número del presupuesto, o **Según lo acordado con el cliente** cuando el presupuesto no tiene número.",
           ],
         },

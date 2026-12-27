@@ -303,10 +303,10 @@ const business: AreaModule = {
           items: [
             'Open the send screen (**Send to {name}**): **Other ways** in the preview of a new quote, the big button at the bottom of a saved quote, or **Options** › **Share quote**. On its calendar event, tap **SHARE QUOTE**. For a quote already sent, the same screen is **Remind {name}**.',
             'Pick the **Client language**.',
-            'Pick how the personal link goes out: **Email** (the main button, with the PDF), **WhatsApp**, **Text message** or **Copy message & link**. Each sends a ready message with the link, the total and your name.',
+            'Tap **Send** at the bottom (**Remind** for a reminder): the client gets an email with the personal link and the PDF. Or pick one of the **Other ways**: **WhatsApp**, **Text message** or **Copy message & link**. Each sends a ready message with the link, the total and your name. With no client email on the quote, the button at the bottom is **Share**, on WhatsApp.',
             'Or, under **PDF only**, tap **Share PDF document** (the system share sheet) to send the file yourself, or **Open PDF** to look at it, save it or print it.',
             'To check the PDF, scroll to **Preview the PDF**, under the ways to send. Swipe the pages with the page chips or arrows; tap :refresh: (**Regenerate PDF preview**) after a change.',
-            'Tap **Done**.',
+            'Once it has gone, the button at the bottom is **Done**. To leave without sending, tap :x:.',
           ],
         },
         { type: 'shot', id: 'quote-share', caption: 'The send screen: client language, the ways to send and, below, PDF only.' },
@@ -314,7 +314,7 @@ const business: AreaModule = {
         { type: 'p', text: 'A draft becomes **Sent** as soon as something actually leaves: a link message through any channel, or the PDF through **Share PDF document**. **Open PDF** alone does not change the status. If the PDF went out but the quote could not be marked, the screen says "Shared, but not marked as sent." with **Mark as sent**.' },
         { type: 'note', tone: 'warning', text: 'A quote with a deposit and no way to pay it (no bank details, no payment link) says **No payment details on this quote** before you send it: the client page then tells the client you will send the payment details, instead of promising them. Tap **Add payment details** to add them first.' },
         { type: 'note', tone: 'tip', text: 'When the plan has no room for another client this month, nothing is sent and the plan sheet opens. After **Try Pro**, the send screen says **Pro is on** with **Send now**: one tap sends it the way you had picked.' },
-        { type: 'note', tone: 'tip', text: 'Opening the share screen does not send anything. If the client link could not be prepared, it says "The client link could not be prepared. Check your connection and reopen this screen." and the PDF channels still work.' },
+        { type: 'note', tone: 'tip', text: 'Opening the share screen does not send anything. If the client link could not be prepared, it says "The client link could not be prepared. Check your connection and try again." with **Try again** under it, and the PDF channels still work.' },
         {
           type: 'devices',
           rows: [
@@ -340,7 +340,7 @@ const business: AreaModule = {
           items: [
             'Make sure the quote has a **Client email** (edit the quote if not).',
             'Open the share screen and pick the **Client language**.',
-            'On the send screen (**Send to {name}**), tap **Email** ("To {email}, with the PDF").',
+            'On the send screen (**Send to {name}**), tap **Send** at the bottom. The line over it says where it goes: "By email to {email}, with the PDF".',
           ],
         },
         {
@@ -351,7 +351,7 @@ const business: AreaModule = {
             'Tap **Preview**, check the PDF, then tap **Send**. The quote is saved, the share screen opens and the email goes out by itself once the link and PDF are ready.',
           ],
         },
-        { type: 'p', text: 'Once the email has gone, the send screen shows a big check mark and "Quote sent to {name}" with the other channels under **Share it another way too**. If BandWith cannot send it, the screen says **We couldn’t send the email** and a draft stays a draft: tap **Try again**, or **Send it from my mail app** to open your mail app with the same message and link (the quote is then marked **Sent**). If the answer never comes back (the connection dropped), it says **We couldn’t confirm the email** instead: the email may have gone, so the quote stays **Sent**. Check with the client, or tap **Send it again**.' },
+        { type: 'p', text: 'Once the email has gone, the send screen shows a big check mark and "Quote sent to {name}" with the other channels under **Share it another way too**. If BandWith cannot send it, the screen says **We couldn’t send the email** and a draft stays a draft: tap **Try again**, or **Send it from my mail app** to open your mail app with the same message and link (the quote is then marked **Sent**). If the answer never comes back (the connection dropped), it says **We couldn’t confirm the email** instead: the email may have gone, so the quote stays **Sent**. Check with the client, or tap **Send again**. If the quote had already gone another way, it stays **Sent** and the button at the bottom stays **Done**: to try the email again, tap **Email** in the list.' },
         { type: 'note', tone: 'warning', text: 'You can send one email per minute per quote. When one just went out, the send sheet counts down ("This one goes out in 40 s. Keep this screen open.") and sends the email itself when the countdown ends. If you close the sheet before then, the send is taken back: nothing is emailed and the quote keeps its status. Without a client email, **Send** saves the quote and opens the share screen, where the other channels stay available.' },
       ],
     },
@@ -508,7 +508,7 @@ const business: AreaModule = {
           'Check the amount: the accepted total, minus the deposit received, minus **Other payments received**. If the gig fee differs from the quote, tap **Use the gig fee** or **Use the quote total**.',
           'Pick the due date: **On the gig day**, **7 days after**, **14 days after** or **Pick a date**.',
           'Choose the ways to pay: **Bank transfer**, **Card · Stripe link** and **Cash**, with an optional note.',
-          'Tap **Send by email**, or send it on **WhatsApp** or with **Copy link**. **Preview** opens the client page.',
+          'Tap **Send** at the bottom, by email, or send it on **WhatsApp** or with **Copy link**. **Preview** opens the client page.',
         ] },
         { type: 'p', text: 'The client gets the same quote page, in the quote\'s language, with the balance on top: the amount and the due date, your bank details with copy buttons and the payment reference, a **Pay {amount} by card** button for your Stripe link, and the cash note. The quote stays below it, with what was already received.' },
         { type: 'list', title: 'What the sheet checks first', items: [
@@ -545,7 +545,7 @@ const business: AreaModule = {
           items: [
             'Open the gig made from the accepted quote and tap **FINAL BALANCE** on the fee card.',
             'Check the amount, the due date and the ways to pay ([[final-balance]]). Before the first send, the sheet says **Sending it makes it an invoice with the next number of your band’s own series.**',
-            'Tap **Send by email**, **WhatsApp** or **Copy link**. The number is given at that moment.',
+            'Tap **Send** (by email), **WhatsApp** or **Copy link**. The number is given at that moment.',
             'The sheet now shows the number and the day it was issued, such as Invoice INV-2026-014.',
             'Tap **Invoice PDF** to download it, or to send the file yourself.',
           ],
@@ -797,9 +797,9 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Send to the client',
           items: [
-            'Tap the contract, then **Send** (or **⋯** > **Send to client**). **Send to {client}** opens on the ways to send it: **Email**, **Copy link** and **WhatsApp**. Over them: the fee, date and venue in the contract, and the address the email goes to. **Preview the PDF** shows the whole document.',
-            'Pick the **Client language**: the contract\'s page, its PDF and the message are in that language. Only **Email** needs the **Client email**.',
-            '**Email**: BandWith emails the client a link to the contract, on phone, tablet and computer alike. Nothing to attach: the client opens the contract\'s page and downloads the PDF there. Their reply comes to your email, so they can send the signed copy back that way. "Email sent to {email}".',
+            'Tap the contract, then **Send** (or **⋯** > **Send to client**). **Send to {client}** opens with the fee, date and venue in the contract. **Send** is at the bottom, and the line over it says which address the email goes to. **Copy link** and **WhatsApp** are under **Other ways**. **Preview the PDF** shows the whole document.',
+            'Pick the **Client language**: the contract\'s page, its PDF and the message are in that language. Only **Send** needs the **Client email**.',
+            '**Send**: BandWith emails the client a link to the contract, on phone, tablet and computer alike. Nothing to attach: the client opens the contract\'s page and downloads the PDF there. Their reply comes to your email, so they can send the signed copy back that way. "Email sent to {email}".',
             '**Copy link** puts the message with the link on the clipboard ("Link copied"); **WhatsApp** opens with the same message. The contract is marked **Sent** as it goes out: "Marked as sent".',
           ],
         },
@@ -842,7 +842,7 @@ const business: AreaModule = {
             'Tap **New rider** on the **Riders** tab, or **New contract** and then **Rider**.',
             'Pick the gig, so the rider carries that gig’s stage plot, input list and who brings what, or tap **Without a gig**.',
             'Read it: it starts as the standard rider. To change the text, tap **Edit the text**, then **Done**.',
-            'Tap **Send** to save it and open the send screen.',
+            'Tap **Send** to save it and open the send screen. There **Send** is at the bottom, by email; **Copy link**, the venue’s web link, and **WhatsApp** are under **Other ways**.',
             'Not ready? Tap **Save for later**. On a saved rider, **Web link** (**⋯** > **Share web link**) shares a read-only page for the venue.',
           ],
         },

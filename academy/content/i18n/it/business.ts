@@ -295,10 +295,10 @@ const business: AreaText = {
           items: [
             "Apri la schermata di invio (**Invia a {name}**): **Altri modi** nell’anteprima di un preventivo nuovo, il pulsante grande in fondo a un preventivo salvato, oppure **Opzioni** › **Condividi**. Sul suo evento in calendario, tocca **CONDIVIDI**. Per un preventivo già inviato la stessa schermata è **Ricorda a {name}**.",
             "Scegli la **Lingua del cliente**.",
-            "Scegli come mandare il link personale: **Email** (il pulsante principale, con il PDF), **WhatsApp**, **SMS** o **Copia messaggio e link**. Ognuno manda un messaggio pronto con il link, il totale e il tuo nome.",
+            "Tocca **Invia** in basso (**Ricorda** per un promemoria): il cliente riceve un’email con il link personale e il PDF. Oppure scegli uno degli **Altri modi**: **WhatsApp**, **SMS** o **Copia messaggio e link**. Ognuno manda un messaggio pronto con il link, il totale e il tuo nome. Se nel preventivo manca l’email del cliente, il pulsante in basso è **Condividi**, su WhatsApp.",
             "Oppure, sotto **Solo PDF**, tocca **Condividi il PDF** (il foglio di condivisione del sistema) per mandare tu il file, o **Apri PDF** per guardarlo, salvarlo o stamparlo.",
             "Per controllare il PDF, scorri fino ad **Anteprima del PDF**, sotto i modi per inviarlo. Scorri le pagine con le etichette delle pagine o con le frecce; tocca :refresh: (**Rigenera anteprima PDF**) dopo una modifica.",
-            "Tocca **Fatto**.",
+            "Quando è partito, il pulsante in basso è **Fatto**. Per uscire senza mandarlo, tocca :x:.",
           ],
         },
         { type: "shot", id: "quote-share", caption: "La schermata di invio: lingua del cliente, modi per inviare e, sotto, solo PDF." },
@@ -306,7 +306,7 @@ const business: AreaText = {
         { type: "p", text: "Una bozza diventa **Inviato** appena qualcosa parte davvero: un messaggio con il link da qualsiasi canale, oppure il PDF tramite **Condividi il PDF**. **Apri PDF** da solo non cambia lo stato. Se il PDF è partito ma il preventivo non è stato segnato, la schermata dice “Condiviso, ma non segnato come inviato.” con **Segna come inviato**." },
         { type: "note", tone: "warning", text: "Un preventivo con acconto e nessun modo per pagarlo (né coordinate bancarie né link di pagamento) dice **Nessun dato di pagamento in questo preventivo** prima dell’invio: la pagina del cliente dirà allora che gli manderai tu i dati per pagare, invece di prometterli. Tocca **Aggiungi i dati di pagamento** per aggiungerli prima." },
         { type: "note", tone: "tip", text: "Quando il piano non ha posto per un altro cliente questo mese, non parte nulla e si apre il foglio del piano. Dopo **Prova Pro**, la schermata di invio dice **Pro è attivo** con **Invia ora**: un tocco lo manda nel modo che avevi scelto." },
-        { type: "note", tone: "tip", text: "Aprire la schermata di condivisione non invia nulla. Se il link per il cliente non è pronto, dice “Non è stato possibile preparare il link per il cliente. Controlla la connessione e riapri questa schermata.” e i canali del PDF funzionano comunque." },
+        { type: "note", tone: "tip", text: "Aprire la schermata di condivisione non invia nulla. Se il link per il cliente non è pronto, dice “Non è stato possibile preparare il link per il cliente. Controlla la connessione e riprova.” con **Riprova** sotto, e i canali del PDF funzionano comunque." },
         {
           type: "devices",
           rows: [
@@ -332,7 +332,7 @@ const business: AreaText = {
           items: [
             "Controlla che il preventivo abbia un’**Email del cliente** (altrimenti modifica il preventivo).",
             "Apri la schermata di condivisione e scegli la **Lingua del cliente**.",
-            "Nella schermata di invio (**Invia a {name}**), tocca **Email** (“A {email}, con il PDF”).",
+            "Nella schermata di invio (**Invia a {name}**), tocca **Invia** in basso. La riga sopra dice dove va: “Per email a {email}, con il PDF”.",
           ],
         },
         {
@@ -343,7 +343,7 @@ const business: AreaText = {
             "Tocca **Anteprima**, controlla il PDF, poi tocca **Invia**. Il preventivo viene salvato, si apre la schermata di condivisione e l’email parte da sola appena link e PDF sono pronti.",
           ],
         },
-        { type: "p", text: "Appena l’email è partita, la schermata di invio mostra una grande spunta e “Preventivo inviato a {name}” con gli altri canali sotto **Condividilo anche in un altro modo**. Se BandWith non riesce a inviarla, la schermata dice **Non siamo riusciti a inviare l’email** e una bozza resta una bozza: tocca **Riprova**, oppure **Invialo dalla mia app di posta** per aprire la tua app di posta con lo stesso messaggio e il link (allora il preventivo viene segnato come **Inviato**). Se la risposta non arriva (la connessione è caduta), dice invece **Non siamo riusciti a confermare l’email**: l’email potrebbe essere partita, quindi il preventivo resta **Inviato**. Chiedi al cliente, oppure tocca **Invia di nuovo**." },
+        { type: "p", text: "Appena l’email è partita, la schermata di invio mostra una grande spunta e “Preventivo inviato a {name}” con gli altri canali sotto **Condividilo anche in un altro modo**. Se BandWith non riesce a inviarla, la schermata dice **Non siamo riusciti a inviare l’email** e una bozza resta una bozza: tocca **Riprova**, oppure **Invialo dalla mia app di posta** per aprire la tua app di posta con lo stesso messaggio e il link (allora il preventivo viene segnato come **Inviato**). Se la risposta non arriva (la connessione è caduta), dice invece **Non siamo riusciti a confermare l’email**: l’email potrebbe essere partita, quindi il preventivo resta **Inviato**. Chiedi al cliente, oppure tocca **Invia di nuovo**. Se il preventivo era già partito in un altro modo resta **Inviato** e il pulsante in basso resta **Fatto**: per riprovare con l’email tocca **Email** nell’elenco." },
         { type: "note", tone: "warning", text: "Puoi mandare un’email al minuto per preventivo. Se ne è appena partita una, la schermata di invio fa un conto alla rovescia (“Questa parte tra 40 s. Tieni aperta questa schermata.”) e manda l’email da sola alla fine. Se chiudi la schermata prima, l’invio viene annullato: non parte nessuna email e il preventivo resta com’era. Senza email del cliente, **Invia** salva il preventivo e apre la schermata di condivisione, dove gli altri canali restano disponibili." },
       ],
     },
@@ -500,7 +500,7 @@ const business: AreaText = {
           "Controlla l’importo: il totale accettato, meno l’acconto ricevuto, meno **Altri pagamenti ricevuti**. Se il compenso del gig è diverso dal preventivo, tocca **Usa il compenso del gig** o **Usa il totale del preventivo**.",
           "Scegli la scadenza: **Il giorno del gig**, **7 giorni dopo**, **14 giorni dopo** o **Scegli una data**.",
           "Scegli i modi di pagamento: **Bonifico**, **Carta · link Stripe** e **Contanti**, con una nota facoltativa.",
-          "Tocca **Invia per email**, oppure mandalo su **WhatsApp** o con **Copia link**. **Anteprima** apre la pagina del cliente.",
+          "Tocca **Invia** in basso, per email, oppure mandalo su **WhatsApp** o con **Copia link**. **Anteprima** apre la pagina del cliente.",
         ] },
         { type: "p", text: "Il cliente riceve la stessa pagina del preventivo, nella lingua del preventivo, con il saldo in alto: l’importo e la scadenza, le tue coordinate bancarie con i pulsanti per copiarle e la causale, un pulsante **Paga {amount} con carta** per il tuo link Stripe e la nota sui contanti. Sotto resta il preventivo, con quanto è già stato ricevuto." },
         { type: "list", title: "Cosa controlla prima il foglio", items: [
@@ -537,7 +537,7 @@ const business: AreaText = {
           items: [
             "Apri il gig nato dal preventivo accettato e tocca **SALDO FINALE** nella scheda del compenso.",
             "Controlla l’importo, la scadenza e i modi di pagamento ([[final-balance]]). Prima del primo invio, il foglio dice **Inviandola diventa una richiesta di saldo con il prossimo numero della serie della tua band.**",
-            "Tocca **Invia per email**, **WhatsApp** o **Copia link**. Il numero viene assegnato in quel momento.",
+            "Tocca **Invia** (per email), **WhatsApp** o **Copia link**. Il numero viene assegnato in quel momento.",
             "Ora il foglio mostra il numero e il giorno di emissione, per esempio Richiesta di saldo n. 2026-014.",
             "Tocca **PDF della richiesta** per scaricarla, o per mandare tu il file.",
           ],
@@ -789,9 +789,9 @@ const business: AreaText = {
           type: "steps",
           title: "Inviarlo al cliente",
           items: [
-            "Tocca il contratto, poi **Invia** (o **⋯** > **Invia al cliente**). **Invia a {client}** si apre sui modi di invio: **Email**, **Copia link** e **WhatsApp**. Sopra ci sono compenso, data e locale scritti nel contratto, e l’indirizzo a cui va l’email. **Anteprima del PDF** mostra il documento intero.",
-            "Scegli la **Lingua del cliente**: la pagina del contratto, il suo PDF e il messaggio sono in quella lingua. Solo **Email** chiede l’**Email del cliente**.",
-            "**Email**: BandWith manda al cliente un’email con il link al contratto, da telefono, tablet e computer allo stesso modo. Niente da allegare: il cliente apre la pagina del contratto e scarica lì il PDF. La sua risposta arriva alla tua email, così può rimandarti la copia firmata. “Email inviata a {email}”.",
+            "Tocca il contratto, poi **Invia** (o **⋯** > **Invia al cliente**). **Invia a {client}** si apre con compenso, data e locale scritti nel contratto. **Invia** è in basso, e la riga sopra dice a quale indirizzo va l’email. **Copia link** e **WhatsApp** sono sotto **Altri modi**. **Anteprima del PDF** mostra il documento intero.",
+            "Scegli la **Lingua del cliente**: la pagina del contratto, il suo PDF e il messaggio sono in quella lingua. Solo **Invia** chiede l’**Email del cliente**.",
+            "**Invia**: BandWith manda al cliente un’email con il link al contratto, da telefono, tablet e computer allo stesso modo. Niente da allegare: il cliente apre la pagina del contratto e scarica lì il PDF. La sua risposta arriva alla tua email, così può rimandarti la copia firmata. “Email inviata a {email}”.",
             "**Copia link** copia il messaggio con il link (“Link copiato”); **WhatsApp** si apre con lo stesso messaggio. Il contratto risulta **Inviato** appena parte: “Segnato come inviato”.",
           ],
         },
@@ -834,7 +834,7 @@ const business: AreaText = {
             "Tocca **Nuovo rider** nella scheda **Rider**, oppure **Nuovo contratto** e poi **Rider**.",
             "Scegli il gig, così il rider porta con sé la pianta del palco, l’input list e chi porta cosa di quel gig, oppure tocca **Senza gig**.",
             "Leggilo: parte dal rider standard. Per cambiare il testo, tocca **Modifica il testo**, poi **Fatto**.",
-            "Tocca **Invia** per salvarlo e aprire la schermata di invio.",
+            "Tocca **Invia** per salvarlo e aprire la schermata di invio. Lì **Invia** è in basso, per email; **Copia link**, il link web per il locale, e **WhatsApp** sono sotto **Altri modi**.",
             "Non è pronto? Tocca **Salva per dopo**. In un rider salvato, **Link web** (**⋯** > **Condividi link web**) condivide una pagina in sola lettura per il locale.",
           ],
         },

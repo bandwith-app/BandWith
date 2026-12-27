@@ -30,7 +30,8 @@ test('Contracts: send screen, signed copy, gig moved', async ({ app }) => {
   await app.page.getByRole('button', { name: app.t('Resend'), exact: true }).last().click();
   await app.settle();
   const ways = app.page.getByRole('group', { name: app.t('How to send it') });
-  await expect(ways.getByRole('button', { name: app.t('Email'), exact: true })).toBeVisible();
+  // 2.0: the email is the button at the bottom, with who receives it beside it.
+  await expect(app.page.getByRole('button', { name: app.t('Send by email'), exact: true })).toBeInViewport();
   await expect(ways.getByRole('button', { name: app.t('WhatsApp'), exact: true })).toBeEnabled();
   await expect(ways.getByRole('button', { name: app.t('Copy link'), exact: true })).toBeEnabled();
   await expect(app.page.getByText(app.t('BandWith emails the client a link to the contract, with the PDF on its page.'))).toBeVisible();

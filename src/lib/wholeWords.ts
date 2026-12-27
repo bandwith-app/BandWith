@@ -272,7 +272,8 @@ export function installWholeWords(scale: number, { values = false, also }: { val
         boxes?.observe(el);
       }
       // Only read, not seen (sr-only), or not drawn now; a field in use keeps its place.
-      if (el.offsetHeight < 8 || el === document.activeElement || known.get(el) === key(el)) continue;
+      // One that is so low because of our own size is looked at again, or it would stay that small for good.
+      if (el.offsetHeight < (el.hasAttribute('data-whole') ? 1 : 8) || el === document.activeElement || known.get(el) === key(el)) continue;
       const n = (tries.get(el) ?? 0) + 1;
       if (n > TRIES) continue;
       tries.set(el, n);

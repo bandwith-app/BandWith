@@ -123,7 +123,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, **Salvar as alterações?** pergunta antes: **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas têm o próprio **Salvar** no painel da setlist.",
+          text: "Fechar o painel com :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, **Salvar as alterações?** pergunta antes: **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas têm o próprio **Salvar** no painel da setlist.",
         },
         {
           type: "list",

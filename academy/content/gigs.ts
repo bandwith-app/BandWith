@@ -438,7 +438,7 @@ const gigs: AreaModule = {
           items: [
             'Open the gig. Admins change it right on its page: **Options** (the … button at the top), the pencil next to the venue, the time tiles, and **EDIT** next to a section.',
             'A sheet opens with only that part, for example **Title, date & times**, **Venue & location** or **Lineup**.',
-            'Make your changes and tap **Save**. It stays off until something changed. **Cancel**, :x:, Back or a swipe down closes the sheet and keeps the gig as it was. If you changed something, **Save your changes?** (for the lineup, **Save the lineup?**) asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the gig asks the same.',
+            'Make your changes and tap **Save**. It stays off until something changed. :x:, Back or a swipe down closes the sheet and keeps the gig as it was. If you changed something, **Save your changes?** (for the lineup, **Save the lineup?**) asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the gig asks the same.',
             'The setlist has its own editor: tap **EDIT** next to **SETLIST**. It has its own **Save** (see [[edit-a-gig-setlist]]).',
           ],
         },
@@ -988,7 +988,7 @@ const gigs: AreaModule = {
           title: 'The stage and the channels',
           items: [
             '**Stage plot**: risers to scale with their size, power drops with outlets and amps, mic stands, IEM packs and each musician’s channel numbers. **SR** and **SL** mark the sides.',
-            '**Monitors** and **Power**, summed up under the plot.',
+            '**Monitors** and **Power**, summed up under the plot. On a phone, a name or a number with no free place on the drawing is written right under it.',
             '**Input list**: every channel with its mic or DI, stand, 48V and notes.',
             '**Monitor mixes**: who hears what, with each mix’s number on the plot ([[monitor-mixes]]).',
             '**Who brings what**, then the rider’s requirements and notes.',
@@ -1223,8 +1223,8 @@ const gigs: AreaModule = {
           title: 'Keep the fee and the accepted quote the same (admins)',
           items: [
             'When the gig comes from a quote the client accepted, the fee sheet shows the **Accepted quote** with its number and amount.',
-            'Type another amount and the sheet asks why: fill in **Why it differs (required)**, for example a cash discount or an agency commission. Or tap **Match the quote** to go back to the amount the client accepted.',
-            'While the two differ, the fee card says so in orange, with your reason, and **MONEY** offers **Match the quote or say why**.',
+            'Type another amount and the sheet asks why: fill in **Why it differs (required)**, for example a cash discount or an agency commission. Until then **Save** is off ("Say why it differs to save."). Or tap **Match the quote** to go back to the amount the client accepted.',
+            'While the two differ, the fee card says so, with your reason, and **MONEY** offers **Match the quote or say why**.',
             'When they agree, the sheet shows **As agreed · …** with the quote’s number, or **As agreed with the client** when the quote has no number.',
           ],
         },

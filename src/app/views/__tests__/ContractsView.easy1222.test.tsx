@@ -550,7 +550,8 @@ describe('What the client gets, before Send', () => {
     fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Send to client' }));
     const line = await screen.findByTestId('send-gets');
     await waitFor(() => expect(line.textContent).toContain('$3,600 · Jan 16, 2027 · Glenwood Manor'));
-    expect(line.textContent).toContain('Email goes to emma@example.com');
+    // Who it reaches is beside the button that sends it.
+    expect(document.querySelector('[data-bottom-action]')!.textContent).toBe('By email to emma@example.comSend');
     // A language is named with what is written on it.
     expect(screen.getByRole('button', { name: 'IT Italiano' }).textContent).toBe('IT');
     expect(screen.queryByTestId('gig-changed')).toBeNull();

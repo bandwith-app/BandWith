@@ -1,5 +1,4 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AboveButton } from '@/app/components/bw/AboveButton';
 import { MapPin } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
@@ -59,7 +58,7 @@ import { durationLabel, windowMinutes } from '@/lib/gigDuration';
  * gig or a rehearsal is edited where it is read instead of on a separate
  * Edit page. Same fields, rules and saves as that page (lib/eventOverviewEdit,
  * lib/services/eventEdits). Each sheet starts from what is saved every time
- * it opens; closing it (✕, Cancel, the scrim, a swipe, system Back) with
+ * it opens; closing it (✕, the scrim, a swipe, system Back) with
  * edits asks first: save them, discard them or keep editing.
  */
 
@@ -88,7 +87,7 @@ interface SheetBase {
 /** Another card's pencil was tapped while this editor is open (iPhone Duo rail). */
 const SwitchRequest = createContext<{ pending: boolean; resolve: (go: boolean) => void } | null>(null);
 
-/** Save / Cancel under every editor; Save stays off until something changed. */
+/** One way out, the ✕ (it asks when something changed), and one button, Save, off until something changed. */
 const EditSheet: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -96,15 +95,17 @@ const EditSheet: React.FC<{
   overline: string;
   dirty: boolean;
   canSave?: boolean;
-  /** Why Save is off, shown under the buttons and tied to Save (aria-describedby). */
+  /** Why Save is off, shown under Save and tied to it (aria-describedby). */
   saveHint?: string | null;
+  /** What Save waits for is further down the sheet: a tap on the hint goes there. */
+  onSaveHint?: () => void;
   saving: boolean;
   error: string | null;
   onSave: () => void;
   /** The question on leaving, e.g. "Save the lineup?" (default "Save your changes?"). */
   leaveTitle?: string;
   children: React.ReactNode;
-}> = ({ open, onClose, title, overline, dirty, canSave = true, saveHint, saving, error, onSave, leaveTitle, children }) => {
+}> = ({ open, onClose, title, overline, dirty, canSave = true, saveHint, onSaveHint, saving, error, onSave, leaveTitle, children }) => {
   const hintId = React.useId();
   const t = useT();
   // Leaving with edits (closing, opening another card's editor, or the tab
@@ -177,27 +178,26 @@ const EditSheet: React.FC<{
       footer={
         <div className="flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
-          <div className="grid grid-cols-[2fr_3fr] gap-3">
-            <AboveButton>
-            <PillButton variant="outline" size="lg" onClick={requestClose} disabled={saving}>
-              {t('Cancel')}
-            </PillButton>
-            </AboveButton>
-            <PillButton
-              variant="primary"
-              size="lg"
-              onClick={onSave}
-              loading={saving}
-              disabled={!dirty || !canSave}
-              aria-describedby={saveHint && dirty && !canSave ? hintId : undefined}
-            >
-              {t('Save')}
-            </PillButton>
-          </div>
+          <PillButton
+            variant="primary"
+            size="main"
+            onClick={onSave}
+            loading={saving}
+            disabled={!dirty || !canSave}
+            aria-describedby={saveHint && dirty && !canSave ? hintId : undefined}
+          >
+            {t('Save')}
+          </PillButton>
           {saveHint && dirty && !canSave && (
             /* Why Save is off: beside it at every text size. */
             <p id={hintId} className="text-sm text-muted-foreground text-center">
-              {saveHint}
+              {onSaveHint ? (
+                <button type="button" onClick={onSaveHint} className="min-h-11 px-3 text-base font-semibold text-foreground underline underline-offset-4 [overflow-wrap:anywhere]">
+                  {saveHint}
+                </button>
+              ) : (
+                saveHint
+              )}
             </p>
           )}
         </div>
@@ -914,7 +914,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
                 <Avatar initials={p.initials} />
                 <span className="min-w-0 flex flex-col">
                   <span className={cn(PERSON_NAME, on ? 'text-foreground' : 'text-muted-foreground')}>{p.name}</span>
-                  <span className={cn('bw-body-sm truncate', cant ? 'text-destructive' : 'text-muted-foreground')}>
+                  <span className={cn('bw-body-sm [overflow-wrap:anywhere]', cant ? 'text-destructive' : 'text-muted-foreground')}>
                     {cant ? answerWord(answer) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
@@ -985,6 +985,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   // F1 (D5): a gig off its accepted quote says why (kept in the internal notes).
   const savedReason = feeNoteOf(event.internalNotes) ?? '';
   const [reason, setReason] = useState(savedReason);
+  const reasonField = useRef<HTMLInputElement>(null);
   const startFrom = (from: typeof latest) => {
     setBase(from);
     setTbd(from.wasTbd);
@@ -1091,6 +1092,11 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
       dirty={dirty}
       // 05 #5: the fees shown are not the real ones: nothing to save from them.
       canSave={!feesUnknown && !missingReason}
+      saveHint={!feesUnknown && missingReason ? t('Say why it differs to save.') : null}
+      onSaveHint={() => {
+        reasonField.current?.scrollIntoView?.({ block: 'center' });
+        reasonField.current?.focus({ preventScroll: true });
+      }}
       saving={saving}
       error={feesUnknown ? t('The fees could not be loaded, so they cannot be changed yet. Try again when you are back online.') : error}
       onSave={() => {
@@ -1114,7 +1120,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
                   <Avatar initials={m.initials} />
                   <span className="min-w-0 flex-1 flex flex-col">
                     <span className={PERSON_NAME}>{m.name}</span>
-                    <span className="bw-body-sm text-muted-foreground truncate">{instrumentText(m.role)}</span>
+                    <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{instrumentText(m.role)}</span>
                   </span>
                   <FeeInput name={m.name} value={fees[m.userId] ?? ''} onChange={(val) => { edited(); setFees((prev) => ({ ...prev, [m.userId]: val })); }} />
                 </div>
@@ -1177,6 +1183,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
                 <span className="bw-body-sm text-muted-foreground">{t('The musicians already cost more than the quote: lower their fees to match it.')}</span>
               )}
               <PillField
+                ref={reasonField}
                 label={t('Why it differs (required)')}
                 value={reason}
                 onChange={(e) => { edited(); setReason(e.target.value); }}

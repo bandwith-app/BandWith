@@ -124,9 +124,7 @@ export const Radio = dotIcon('Radio', {
 
 const CAL = 'M3.5 8V18.5M20.5 8V18.5M7 21.5H17M11 4.5H13M7.5 2.5V6.5M16.5 2.5V6.5';
 
-export const Calendar = dotIcon('Calendar', {
-  d: CAL + dot(8, 11.5, 12, 11.5, 16, 11.5, 8, 16, 12, 16, 16, 16),
-});
+export const Calendar = dotIcon('Calendar', GLYPHS.calendar);
 
 export const CalendarPlus = dotIcon('CalendarPlus', { d: `${CAL}M12 11V17M9 14H15` });
 
@@ -263,7 +261,7 @@ export const Save = dotIcon('Save', {
 export const Copy = dotIcon('Copy', { d: `M3.5 6.5V13M6.5 3.5H13${box(8, 8, 12.5, 12.5)}` });
 
 const TRAY = 'M3.5 15V17.5M20.5 15V17.5M6.5 20.5H17.5';
-export const Download = dotIcon('Download', { d: `M12 3.5V9.5M7.5 10L12 14.5L16.5 10${TRAY}` });
+export const Download = dotIcon('Download', GLYPHS.download);
 export const Upload = dotIcon('Upload', { d: `M7.5 8L12 3.5L16.5 8M12 8.5V14${TRAY}` });
 
 export const UploadCloud = dotIcon('UploadCloud', {
@@ -328,19 +326,7 @@ export const MessageSquare = dotIcon('MessageSquare', {
 
 export const Phone = dotIcon('Phone', GLYPHS.phone);
 
-export const Send = dotIcon('Send', {
-  d:
-    open(
-      [
-        [21, 3],
-        [3, 10.5],
-        [10.5, 13.5],
-        [13.5, 21],
-      ],
-      true,
-      2.5,
-    ) + seg(10.5, 13.5, 21, 3, 3.5),
-});
+export const Send = dotIcon('Send', GLYPHS.send);
 
 export const Reply = dotIcon('Reply', { d: 'M9.5 5L4 10.5L9.5 16M9 10.5H14A6.5 6.5 0 0 1 20.5 17V19' });
 
@@ -353,9 +339,8 @@ export const Share2 = dotIcon('Share2', {
   ],
 });
 
-const BELL = `M6 15V10.5A6 6 0 0 1 18 10.5V15M3.5 18.5H20.5${dot(12, 21.75)}`;
-export const Bell = dotIcon('Bell', { d: BELL });
-export const BellOff = dotIcon('BellOff', { d: `${BELL}M3 3L21 21` });
+export const Bell = dotIcon('Bell', GLYPHS.bell);
+export const BellOff = dotIcon('BellOff', GLYPHS.bellOff);
 
 export const Paperclip = dotIcon('Paperclip', {
   d: 'M20.5 11.5L12 20A5.5 5.5 0 0 1 4 12L12.5 3.5A3.5 3.5 0 0 1 17.5 8.5L9 17A1.5 1.5 0 0 1 7 15L14.5 7.5',

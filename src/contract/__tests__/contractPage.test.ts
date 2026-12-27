@@ -155,24 +155,24 @@ describe('/contract.html (12-20 review M1)', () => {
 
   it('a contract the band is updating shows only that', async () => {
     stub({ updating: true, title: 'Year-end gala agreement', band_name: 'Velvet Static' });
-    await open(() => document.querySelector('h2'));
+    await open(() => document.querySelector('h1'));
     expect(text()).toContain('Velvet Static is updating this contract');
     expect(document.querySelector('[data-testid="download"]')).toBeNull();
   });
 
   it('a bad or unknown token: "This link doesn\'t work", and no call for a malformed one', async () => {
     const calls = stub(null, '&l=en', 'nope');
-    await open(() => document.querySelector('h2'));
+    await open(() => document.querySelector('h1'));
     expect(calls).toHaveLength(0);
     expect(text()).toContain('This link doesn’t work');
     stub(null);
-    await open(() => document.querySelector('h2'));
+    await open(() => document.querySelector('h1'));
     expect(text()).toContain('This link doesn’t work');
   });
 
   it('no connection is not a bad link: it offers to try again', async () => {
     stub(503);
-    await open(() => document.querySelector('h2'));
+    await open(() => document.querySelector('h1'));
     expect(text()).toContain('No connection');
     expect([...document.querySelectorAll('button')].some((b) => b.textContent?.includes('Try again'))).toBe(true);
   });

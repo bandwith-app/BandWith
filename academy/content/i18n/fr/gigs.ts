@@ -429,7 +429,7 @@ const gigs: AreaText = {
           items: [
             "Ouvre le concert. Les admins le modifient directement sur sa page : **Options** (le bouton … en haut), le crayon à côté de la salle, les tuiles d’horaires et **MODIFIER** à côté d’une section.",
             "Une feuille s’ouvre avec seulement cette partie, par exemple **Titre, date et horaires**, **Salle & adresse** ou **Formation**.",
-            "Fais tes modifications et touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé. **Annuler**, :x:, Retour ou un glissement vers le bas ferment la feuille et laissent le concert tel quel. Si tu as changé quelque chose, **Enregistrer les modifications ?** (pour la formation, **Enregistrer la formation ?**) demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie du concert pose la même question.",
+            "Fais tes modifications et touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé. :x:, Retour ou un glissement vers le bas ferment la feuille et laissent le concert tel quel. Si tu as changé quelque chose, **Enregistrer les modifications ?** (pour la formation, **Enregistrer la formation ?**) demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie du concert pose la même question.",
             "La setlist a son propre éditeur : touche **MODIFIER** à côté de **SETLIST**. Il a son propre **Enregistrer** (voir [[edit-a-gig-setlist]]).",
           ],
         },
@@ -979,7 +979,7 @@ const gigs: AreaText = {
           title: "La scène et les voies",
           items: [
             "**Plan de scène** : praticables à l’échelle avec leurs dimensions, arrivées électriques avec prises et ampères, pieds de micro, récepteurs in-ear et les numéros de voie de chaque musicien. **JARDIN** et **COUR** indiquent les côtés.",
-            "**Retours** et **Électricité**, résumés sous le plan.",
+            "**Retours** et **Électricité**, résumés sous le plan. Sur téléphone, un nom ou un numéro sans place libre sur le dessin est écrit juste en dessous.",
             "**Patch** : chaque voie avec son micro ou sa DI, son pied, le 48V et les notes.",
             "**Mix retours** : qui entend quoi, avec le numéro de chaque mix sur le plan ([[monitor-mixes]]).",
             "**Qui apporte quoi**, puis les demandes et les notes de la fiche technique.",
@@ -1214,8 +1214,8 @@ const gigs: AreaText = {
           title: "Garder le cachet et le devis accepté identiques (admins)",
           items: [
             "Quand le concert vient d’un devis accepté par le client, la feuille du cachet montre le **Devis accepté** avec son numéro et son montant.",
-            "Saisis un autre montant et la feuille demande pourquoi : remplis **Pourquoi il diffère (obligatoire)**, par exemple une remise pour paiement en espèces ou une commission d’agence. Ou touche **Aligner sur le devis** pour revenir au montant accepté par le client.",
-            "Tant que les deux diffèrent, la carte du cachet le signale en orange, avec ta raison, et **ARGENT** propose **Aligne sur le devis ou dis pourquoi**.",
+            "Saisis un autre montant et la feuille demande pourquoi : remplis **Pourquoi il diffère (obligatoire)**, par exemple une remise pour paiement en espèces ou une commission d’agence. D’ici là, **Enregistrer** est désactivé (« Dis pourquoi il diffère pour enregistrer. »). Ou touche **Aligner sur le devis** pour revenir au montant accepté par le client.",
+            "Tant que les deux diffèrent, la carte du cachet le signale, avec ta raison, et **ARGENT** propose **Aligne sur le devis ou dis pourquoi**.",
             "Quand ils concordent, la feuille affiche **Comme convenu · …** avec le numéro du devis, ou **Comme convenu avec le client** quand le devis n’a pas de numéro.",
           ],
         },

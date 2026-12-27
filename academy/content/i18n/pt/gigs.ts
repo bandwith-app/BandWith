@@ -429,7 +429,7 @@ const gigs: AreaText = {
           items: [
             "Abra o show. Os admins mudam tudo direto na página dele: **Opções** (o botão … no alto), o lápis ao lado do local, os quadros de horário e **EDITAR** ao lado de uma seção.",
             "Abre um painel só com essa parte, por exemplo **Título, data e horários**, **Local e endereço** ou **Formação**.",
-            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. **Cancelar**, :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?** (na formação, **Salvar a formação?**): **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
+            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?** (na formação, **Salvar a formação?**): **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
             "A setlist tem um editor próprio: toque em **EDITAR** ao lado de **SETLIST**. Ele tem o próprio **Salvar** (veja [[edit-a-gig-setlist]]).",
           ],
         },
@@ -979,7 +979,7 @@ const gigs: AreaText = {
           title: "O palco e os canais",
           items: [
             "**Mapa de palco**: praticáveis em escala com o tamanho, pontos de energia com tomadas e amperes, pedestais de microfone, bodypacks in-ear e os números de canal de cada músico. **LD** e **LE** marcam os lados.",
-            "**Monitores** e **Energia**, resumidos embaixo do mapa.",
+            "**Monitores** e **Energia**, resumidos embaixo do mapa. No celular, um nome ou um número sem lugar livre no desenho fica escrito logo embaixo.",
             "**Lista de canais**: cada canal com microfone ou DI, pedestal, 48V e notas.",
             "**Mixes de monitor**: quem ouve o quê, com o número de cada mix no mapa ([[monitor-mixes]]).",
             "**Quem leva o quê**, e depois as exigências e as notas do rider.",
@@ -1214,8 +1214,8 @@ const gigs: AreaText = {
           title: "Manter o cachê igual ao orçamento aceito (admins)",
           items: [
             "Quando o show vem de um orçamento que o cliente aceitou, o painel do cachê mostra o **Orçamento aceito** com o número e o valor dele.",
-            "Digite outro valor e o painel pergunta o motivo: preencha **Por que é diferente (obrigatório)**, por exemplo um desconto por pagamento em dinheiro ou uma comissão de agência. Ou toque em **Igualar ao orçamento** para voltar ao valor que o cliente aceitou.",
-            "Enquanto os dois forem diferentes, o cartão do cachê avisa em laranja, com o seu motivo, e **DINHEIRO** oferece **Iguale ao orçamento ou diga por quê**.",
+            "Digite outro valor e o painel pergunta o motivo: preencha **Por que é diferente (obrigatório)**, por exemplo um desconto por pagamento em dinheiro ou uma comissão de agência. Até lá, **Salvar** fica desligado (“Diga por que é diferente para salvar.”). Ou toque em **Igualar ao orçamento** para voltar ao valor que o cliente aceitou.",
+            "Enquanto os dois forem diferentes, o cartão do cachê avisa, com o seu motivo, e **DINHEIRO** oferece **Iguale ao orçamento ou diga por quê**.",
             "Quando eles batem, o painel mostra **Como combinado · …** com o número do orçamento, ou **Como combinado com o cliente** quando o orçamento não tem número.",
           ],
         },

@@ -294,10 +294,10 @@ const business: AreaText = {
           items: [
             "Abre la pantalla de envío (**Enviar a {name}**): **Otras formas** en la vista previa de un presupuesto nuevo, el botón grande al final de un presupuesto guardado, o **Opciones** › **Compartir**. En su evento del calendario, toca **COMPARTIR**. Para un presupuesto ya enviado, la misma pantalla es **Recordar a {name}**.",
             "Elige el **Idioma del cliente**.",
-            "Elige cómo sale el enlace personal: **Email** (el botón principal, con el PDF), **WhatsApp**, **SMS** o **Copiar mensaje y enlace**. Cada uno envía un mensaje listo con el enlace, el total y tu nombre.",
+            "Toca **Enviar** abajo (**Recordar** para un recordatorio): el cliente recibe un email con el enlace personal y el PDF. O elige una de las **Otras formas**: **WhatsApp**, **SMS** o **Copiar mensaje y enlace**. Cada una envía un mensaje listo con el enlace, el total y tu nombre. Si el presupuesto no tiene el email del cliente, el botón de abajo es **Compartir**, por WhatsApp.",
             "O, en **Solo PDF**, toca **Compartir el PDF** (la hoja de compartir del sistema) para enviar tú el archivo, o **Abrir PDF** para verlo, guardarlo o imprimirlo.",
             "Para revisar el PDF, baja hasta **Vista previa del PDF**, debajo de las formas de enviarlo. Pasa las páginas con los botones de página o las flechas; toca :refresh: (**Regenerar vista previa del PDF**) después de un cambio.",
-            "Toca **Listo**.",
+            "Cuando ha salido, el botón de abajo es **Listo**. Para salir sin enviarlo, toca :x:.",
           ],
         },
         { type: "shot", id: "quote-share", caption: "La pantalla de envío: idioma del cliente, formas de enviar y, debajo, solo PDF." },
@@ -305,7 +305,7 @@ const business: AreaText = {
         { type: "p", text: "Un borrador pasa a **Enviado** en cuanto sale algo de verdad: un mensaje con el enlace por cualquier canal, o el PDF con **Compartir el PDF**. **Abrir PDF** por sí solo no cambia el estado. Si el PDF salió pero el presupuesto no se pudo marcar, la pantalla dice «Compartido, pero no marcado como enviado.» con **Marcar como enviado**." },
         { type: "note", tone: "warning", text: "Un presupuesto con anticipo y sin forma de pagarlo (sin datos bancarios ni enlace de pago) dice **Este presupuesto no tiene datos de pago** antes de enviarlo: la página del cliente dirá entonces que le enviarás los datos de pago, en vez de prometerlos. Toca **Añadir datos de pago** para añadirlos antes." },
         { type: "note", tone: "tip", text: "Cuando el plan no tiene sitio para otro cliente este mes, no se envía nada y se abre la hoja del plan. Después de **Prueba Pro**, la pantalla de envío dice **Pro está activo** con **Enviar ahora**: un toque lo envía por la forma que habías elegido." },
-        { type: "note", tone: "tip", text: "Abrir la pantalla de compartir no envía nada. Si no se pudo preparar el enlace del cliente, dice «No se pudo preparar el enlace para el cliente. Revisa la conexión y vuelve a abrir esta pantalla.» y los canales de PDF siguen funcionando." },
+        { type: "note", tone: "tip", text: "Abrir la pantalla de compartir no envía nada. Si no se pudo preparar el enlace del cliente, dice «No se pudo preparar el enlace para el cliente. Revisa la conexión y vuelve a intentarlo.» con **Reintentar** debajo, y los canales de PDF siguen funcionando." },
         {
           type: "devices",
           rows: [
@@ -331,7 +331,7 @@ const business: AreaText = {
           items: [
             "Comprueba que el presupuesto tiene un **Email del cliente** (si no, edita el presupuesto).",
             "Abre la pantalla de compartir y elige el **Idioma del cliente**.",
-            "En la pantalla de envío (**Enviar a {name}**), toca **Email** («A {email}, con el PDF»).",
+            "En la pantalla de envío (**Enviar a {name}**), toca **Enviar** abajo. La línea de encima dice adónde va: «Por email a {email}, con el PDF».",
           ],
         },
         {
@@ -342,7 +342,7 @@ const business: AreaText = {
             "Toca **Vista previa**, revisa el PDF y toca **Enviar**. El presupuesto se guarda, se abre la pantalla de compartir y el email sale solo en cuanto el enlace y el PDF están listos.",
           ],
         },
-        { type: "p", text: "En cuanto sale el email, la pantalla de envío muestra una gran marca de verificación y «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, la pantalla dice **No pudimos enviar el correo** y un borrador sigue siendo borrador: toca **Reintentar**, o **Enviarlo desde mi app de correo** para abrir tu app de correo con el mismo mensaje y el enlace (entonces el presupuesto queda marcado como **Enviado**). Si la respuesta nunca llega (se cortó la conexión), dice en cambio **No pudimos confirmar el correo**: puede que el correo haya salido, así que el presupuesto sigue **Enviado**. Consúltalo con el cliente o toca **Enviar de nuevo**." },
+        { type: "p", text: "En cuanto sale el email, la pantalla de envío muestra una gran marca de verificación y «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, la pantalla dice **No pudimos enviar el correo** y un borrador sigue siendo borrador: toca **Reintentar**, o **Enviarlo desde mi app de correo** para abrir tu app de correo con el mismo mensaje y el enlace (entonces el presupuesto queda marcado como **Enviado**). Si la respuesta nunca llega (se cortó la conexión), dice en cambio **No pudimos confirmar el correo**: puede que el correo haya salido, así que el presupuesto sigue **Enviado**. Consúltalo con el cliente o toca **Enviar de nuevo**. Si el presupuesto ya había salido por otro canal, sigue **Enviado** y el botón de abajo sigue siendo **Listo**: para volver a intentar el email, toca **Email** en la lista." },
         { type: "note", tone: "warning", text: "Puedes enviar un email por minuto por presupuesto. Si acaba de salir uno, la pantalla de envío hace una cuenta atrás («Este sale en 40 s. Mantén esta pantalla abierta.») y envía el email ella sola al terminar. Si cierras la pantalla antes, el envío se anula: no sale ningún email y el presupuesto conserva su estado. Si no hay email del cliente, **Enviar** guarda el presupuesto y abre la pantalla de compartir, donde los demás canales siguen disponibles." },
       ],
     },
@@ -499,7 +499,7 @@ const business: AreaText = {
           "Revisa el importe: el total aceptado, menos el anticipo recibido, menos **Otros pagos recibidos**. Si el caché del concierto no coincide con el presupuesto, toca **Usar el caché del concierto** o **Usar el total del presupuesto**.",
           "Elige la fecha límite: **El día del concierto**, **7 días después**, **14 días después** o **Elegir una fecha**.",
           "Elige las formas de pago: **Transferencia**, **Tarjeta · enlace de Stripe** y **Efectivo**, con una nota opcional.",
-          "Toca **Enviar por email**, o envíalo por **WhatsApp** o con **Copiar enlace**. **Vista previa** abre la página del cliente.",
+          "Toca **Enviar** abajo, por email, o envíalo por **WhatsApp** o con **Copiar enlace**. **Vista previa** abre la página del cliente.",
         ] },
         { type: "p", text: "El cliente recibe la misma página del presupuesto, en el idioma del presupuesto, con el saldo arriba: el importe y la fecha límite, tus datos bancarios con botones para copiarlos y el concepto, un botón **Pagar {amount} con tarjeta** para tu enlace de Stripe y la nota sobre el efectivo. Debajo sigue el presupuesto, con lo que ya se ha recibido." },
         { type: "list", title: "Lo que revisa primero la hoja", items: [
@@ -536,7 +536,7 @@ const business: AreaText = {
           items: [
             "Abre el concierto creado desde el presupuesto aceptado y toca **SALDO FINAL** en la tarjeta del caché.",
             "Revisa el importe, la fecha límite y las formas de pago ([[final-balance]]). Antes del primer envío, la hoja dice **Al enviarla se convierte en una solicitud de saldo con el siguiente número de la serie de tu banda.**",
-            "Toca **Enviar por email**, **WhatsApp** o **Copiar enlace**. El número se asigna en ese momento.",
+            "Toca **Enviar** (por email), **WhatsApp** o **Copiar enlace**. El número se asigna en ese momento.",
             "La hoja muestra ahora el número y el día de emisión, por ejemplo Solicitud de saldo n.º 2026-014.",
             "Toca **PDF de la solicitud** para descargarla o para enviar tú el archivo.",
           ],
@@ -786,9 +786,9 @@ const business: AreaText = {
           type: "steps",
           title: "Envíalo al cliente",
           items: [
-            "Toca el contrato y luego **Enviar** (o **⋯** > **Enviar al cliente**). **Enviar a {client}** se abre con las formas de enviarlo: **Email**, **Copiar enlace** y **WhatsApp**. Encima están el caché, la fecha y la sala del contrato, y la dirección a la que va el email. **Vista previa del PDF** muestra el documento entero.",
-            "Elige el **Idioma del cliente**: la página del contrato, su PDF y el mensaje están en ese idioma. Solo **Email** necesita el **Email del cliente**.",
-            "**Email**: BandWith envía al cliente un email con el enlace al contrato, igual desde el teléfono, la tableta o el ordenador. Nada que adjuntar: el cliente abre la página del contrato y descarga allí el PDF. Su respuesta llega a tu email, así puede devolverte la copia firmada. «Email enviado a {email}».",
+            "Toca el contrato y luego **Enviar** (o **⋯** > **Enviar al cliente**). **Enviar a {client}** se abre con el caché, la fecha y la sala del contrato. **Enviar** está abajo, y la línea de encima dice a qué dirección va el email. **Copiar enlace** y **WhatsApp** están en **Otras formas**. **Vista previa del PDF** muestra el documento entero.",
+            "Elige el **Idioma del cliente**: la página del contrato, su PDF y el mensaje están en ese idioma. Solo **Enviar** necesita el **Email del cliente**.",
+            "**Enviar**: BandWith envía al cliente un email con el enlace al contrato, igual desde el teléfono, la tableta o el ordenador. Nada que adjuntar: el cliente abre la página del contrato y descarga allí el PDF. Su respuesta llega a tu email, así puede devolverte la copia firmada. «Email enviado a {email}».",
             "**Copiar enlace** copia el mensaje con el enlace («Enlace copiado»); **WhatsApp** se abre con el mismo mensaje. El contrato queda **Enviado** en cuanto sale: «Marcado como enviado».",
           ],
         },
@@ -831,7 +831,7 @@ const business: AreaText = {
             "Toca **Nuevo rider** en la pestaña **Riders**, o **Nuevo contrato** y luego **Rider**.",
             "Elige el concierto para que el rider lleve el plano de escenario, la lista de canales y el quién trae qué de ese concierto, o toca **Sin concierto**.",
             "Léelo: empieza como el rider estándar. Para cambiar el texto, toca **Editar el texto** y luego **Listo**.",
-            "Toca **Enviar** para guardarlo y abrir la pantalla de envío.",
+            "Toca **Enviar** para guardarlo y abrir la pantalla de envío. Ahí **Enviar** está abajo, por email; **Copiar enlace**, el enlace web para el local, y **WhatsApp** están en **Otras formas**.",
             "¿No está listo? Toca **Guardar para después**. En un rider guardado, **Enlace web** (**⋯** > **Compartir enlace web**) comparte una página de solo lectura para el local.",
           ],
         },

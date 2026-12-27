@@ -231,7 +231,6 @@ export const cardEditSteps = stepsFor(cardEdit, {
       await c.app.page.evaluate(() => history.back());
       await c.app.settle();
     },
-    CANCEL: (c) => sheet(c).getByRole('button', { name: c.app.t('Cancel'), exact: true }).click(),
     CLOSE_X: (c) => sheet(c).getByRole('button', { name: c.app.t('Close'), exact: true }).first().click(),
     SAVE: async (c) => {
       await sheet(c).getByRole('button', { name: c.app.t('Save'), exact: true }).click();

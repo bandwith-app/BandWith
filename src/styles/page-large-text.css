@@ -2,8 +2,14 @@
    (src/lib/pageLargeText.ts sets the class). Two columns of words have no room: each thing on its own line,
    nothing past the edge, and the page never scrolls sideways. */
 
-[data-whole][data-whole] {
+.bw-large-text [data-whole][data-whole] {
   font-size: var(--bw-whole) !important;
+}
+/* At the normal text too, a title with a word too long for the phone; on paper it has its own size. */
+@media screen {
+  body:not(.bw-large-text) [data-whole][data-whole] {
+    font-size: var(--bw-whole) !important;
+  }
 }
 .bw-large-text .card {
   padding: 24px 18px;
@@ -11,7 +17,7 @@
 .bw-large-text #app#app {
   --pad: 18px;
 }
-.bw-large-text #app > *,
+.bw-large-text main > *,
 .bw-large-text .col > *,
 .bw-large-text .side > * {
   min-width: 0;
@@ -19,8 +25,19 @@
 .bw-large-text :is(h2, .btn, .go) {
   overflow-wrap: anywhere;
 }
+.bw-large-text p {
+  overflow-wrap: break-word;
+}
 .bw-large-text .stack {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* The fields are as tall as their words. */
+.bw-large-text input[type='text'] {
+  height: auto;
+  min-height: 52px;
+  padding: 10px 16px;
+  border-radius: 28px;
 }
 
 /* A name over its value. */
@@ -34,11 +51,11 @@
 .bw-large-text dd {
   margin-bottom: 10px;
 }
-.bw-large-text :is(dt, .kicker, .pill, .tag, .topbar .kicker) {
+.bw-large-text :is(dt, .kicker, .topbar .kicker, .step .st) {
   white-space: normal;
   overflow-wrap: break-word;
 }
-.bw-large-text :is(.pill, .chip, .tag, .st, button.copy, .go) {
+.bw-large-text :is(.st, button.copy, .go) {
   line-height: 1.15;
 }
 .bw-large-text :is(.facts, .cols, .tiles) {
@@ -74,13 +91,13 @@
 .bw-large-text .actionbar {
   flex-wrap: wrap;
   padding: 14px 12px 12px;
+  border-radius: 28px;
 }
 .bw-large-text .actionbar .what {
   padding-left: 8px;
 }
 .bw-large-text .actionbar .go {
   flex: 1 0 100%;
-  justify-content: space-between;
 }
 
 /* The rider's lists: a row is a small block, its channel first, the rest after it. */
@@ -117,4 +134,11 @@
 }
 .bw-large-text td:empty {
   display: none;
+}
+
+/* The stage plot is drawn to scale: a mark's code, its channels and its mix keep the drawing's size, as in the app
+   (StagePlotView, HELD). The names go in it where there is room, else under it, as large as the phone's text. */
+.bw-large-text .stage :is(.p, .di, .iem, .chs) {
+  font-size: calc(12px / var(--bw-text-scale));
+  line-height: 1.25;
 }
