@@ -433,7 +433,8 @@ export const StageV2Transport: React.FC<{
       data-with-stop={beside ? '' : undefined}
       data-paused={state.kind === 'paused' || undefined}
       style={style}
-      className={cn('@container shrink-0', className)}
+      // Over the song: a lit line that reaches under the bar never takes its taps.
+      className={cn('@container relative z-10 shrink-0', className)}
       onPointerDownCapture={() => {
         pointed.current = true;
         keyed.current = null;
