@@ -68,8 +68,11 @@ beforeEach(async () => {
 describe('answered with no signal', () => {
   it('kept, and carried out once when the signal is back, against the band’s song as it is', async () => {
     await offlineYes();
-    await processSyncQueue();
-    await processSyncQueue();
+    // Said in the words of the bar ("Back online · up to date"), once.
+    const said = vi.fn();
+    await processSyncQueue(said);
+    await processSyncQueue(said);
+    expect(said.mock.calls).toEqual([['Back online · 1 change sent']]);
     expect(srv.propose.mock.calls).toEqual([['m', 'vs', '', base]]);
     expect(await getPendingMutations()).toEqual([]);
   });
