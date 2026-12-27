@@ -20,7 +20,7 @@ const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string 
 export interface ContractView {
   title: string;
   band_name: string;
-  /** Changed after sending: the band is updating it (only title and band come with it). */
+  /** Changed after sending: the band is updating it (only title, band and called_off come with it). */
   updating?: boolean;
   status?: string;
   client_name?: string | null;
@@ -161,6 +161,10 @@ function render(v: ContractView | null, offline = false) {
   }
   if (!v) {
     app.append(simpleCard('BandWith', S.invalidTitle, S.invalidBody));
+    return;
+  }
+  if (v.updating && v.called_off) {
+    app.append(simpleCard(`${S.kicker} · ${fill(S.from, { band: v.band_name })}`, S.offTitle, fill(S.offBody, { band: v.band_name })));
     return;
   }
   if (v.updating) {
