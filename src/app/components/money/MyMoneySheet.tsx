@@ -22,7 +22,7 @@ import { usePayoutWords } from '@/app/components/event/payoutWords';
 import { PayoutPrefSheet } from './PayoutPrefSheet';
 import { buildStatementPdfReady, statementFileName } from '@/lib/services/statementPdf';
 import { StatementGigList, StatementSheet } from '@/app/components/event/StatementSheet';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * "My money" (plan F4): the signed-in member's own gigs in a band with
@@ -361,7 +361,7 @@ export const MyMoneySheet: React.FC<{
                           </ul>
                         )}
                         {rows.length === 0 ? (
-                          <p className="rounded-[24px] bg-card text-card-foreground px-4 py-4 bw-body-md text-muted-foreground">{t('No gigs in this period.')}</p>
+                          <EmptyState>{t('No gigs in this period.')}</EmptyState>
                         ) : (
                           <StatementGigList
                             rows={listed}

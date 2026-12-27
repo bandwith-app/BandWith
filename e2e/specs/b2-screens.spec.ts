@@ -64,7 +64,7 @@ test('@smoke 60: a repertoire that didn’t load says so, not "No songs in libra
   await expect(box).toBeVisible();
   await expect(button(app, 'Try again', box)).toBeVisible();
   await expect(app.page.getByText(app.t('No songs in library'))).toHaveCount(0);
-  await expect(button(app, 'Add first song')).toHaveCount(0);
+  await expect(button(app, 'Add song')).toHaveCount(0);
   await shot(app, '60-repertoire-not-loaded');
 });
 

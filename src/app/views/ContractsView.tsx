@@ -108,7 +108,7 @@ import type { StageUnits } from '@/lib/stageUnits';
 import { planLimitHit } from '@/lib/planLimit';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { MetaLine } from '@/app/components/ui/MetaLine';
-import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
+import { ScreenHeader, IconButton, SearchField, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { useT, intlLocale, getLocale, dateName, type Locale } from '@/lib/i18n';
 import { newUuid } from '@/lib/uuid';
@@ -125,7 +125,7 @@ import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { clearFormDraft, formDraftKey, keepFormDraft, listFormDraftKeys, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 import { useToastClear } from '@/app/hooks/useToastClear';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
 export interface ContractPrefill {
@@ -1541,7 +1541,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const hubShell = useHubShell();
   useSystemBack(!!hubShell && !!viewingId, () => setViewingId(null));
   usePaneFocus(docRef, !!hubShell && !!viewingContract, true, viewingId);
-  const showCreateCta = !loading && !loadError && contracts.length > 0;
+  const showCreateCta = !loading && !loadError;
   /** Nothing to choose between with one kind only. */
   /** A row's ···: the Options sheet, as on a gig (Dec 26). */
   const rowActions = (contract: Contract): SheetAction[] => {
@@ -1820,28 +1820,9 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         ) : loadError ? (
           <LoadFailed message={t('Couldn\'t load documents')} onRetry={loadContracts} />
         ) : contracts.length === 0 ? (
-          <Card className="items-center text-center py-10 gap-4">
-            <FileText className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{t('No documents yet')}</h2>
-              <p className="bw-body-sm text-muted-foreground max-w-xs">
-                {t('Pick a gig and the contract fills itself in. You read it and send it.')}
-              </p>
-            </div>
-            <PillButton
-              size="md"
-              fullWidth={false}
-              icon={<Plus className="w-4 h-4" />}
-              onClick={openCreate}
-            >
-              {t('New contract')}
-            </PillButton>
-          </Card>
+          <EmptyState title={t('No documents yet')}>{t('Pick a gig and the contract fills itself in. You read it and send it.')}</EmptyState>
         ) : filteredContracts.length === 0 ? (
-          <Card className="items-center text-center py-8">
-            <h2 className="bw-h3">{t('No matches')}</h2>
-            <p className="bw-body-sm text-muted-foreground">{t('No documents match your search or filter.')}</p>
-          </Card>
+          <EmptyState title={t('No matches')}>{t('No documents match your search or filter.')}</EmptyState>
         ) : (
           <div className="flex flex-col gap-6" data-testid="docs-list">
           {PLACES.map((place) => {
@@ -2635,7 +2616,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         {docList}
       </div>
 
-      {/* Part U · U1.1: the screen's one primary, pinned at the bottom (the empty state has its own). */}
+      {/* Part U · U1.1: the screen's one primary, pinned at the bottom, with an empty list too. */}
       {showCreateCta && (
         <div ref={listBar} className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">

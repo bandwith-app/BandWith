@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Package, Plus, Trash2, Check, ChevronRight, Music, Mic, Link, Box, Sun, Briefcase, Info, Volume2, Lock } from '@/app/components/icons';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
-import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
+import { ScreenHeader, IconButton, SearchField, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { DetailsRow } from '@/app/components/bw/QuickAdd';
 import {
@@ -48,13 +48,16 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { userMessage } from '@/lib/userError';
+import { PageAction } from '@/app/components/bw/PageAction';
 
 interface InventoryViewProps {
+  /** Said over the page's name, as on every page of the band. */
+  bandName?: string;
   onBack: () => void;
   bandId: string;
   /** Band admin: may create, edit and use kits and all gear (RLS has the last word).
@@ -99,7 +102,7 @@ const formFromItem = (item: InventoryItem): InventoryInput => ({
   ownerId: item.owner_id ?? null,
 });
 
-export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, canEdit = true, ownerNames, onOpenEvent, detailInFront = false }) => {
+export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, bandName, canEdit = true, ownerNames, onOpenEvent, detailInFront = false }) => {
   const t = useT();
   const myId = useOptionalAuth()?.user?.id ?? null;
   const mayEdit = (item: InventoryItem) => canEditInventoryItem(item, myId, canEdit);
@@ -174,6 +177,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const laptop = useLaptopPose();
   /** iPhone Duo as a laptop: where the next gig's name goes, on the Display. */
   const [display, setDisplay] = useState<HTMLElement | null>(null);
+  /** The bar at the foot of "Next gig": Pick a kit goes in it (GigKitSection). */
+  const [foot, setFoot] = useState<HTMLDivElement | null>(null);
   // Part U · U1.1: the one primary (New kit / Add gear) is pinned at the bottom.
   // Dec 20 feedback 313: no New kit while the gear itself didn't load.
   const gearCta = showKits ? canEdit && !kitsError && !loadError : !loading && !loadError;
@@ -743,13 +748,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       </AnimatePresence>,
       document.body,
     );
-  const addGear = !hubShell && !loading && !loadError && (
-    <div className="bw-sticky-cta sticky bottom-0 mt-auto -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-      <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
-        {t('Add gear')}
-      </PillButton>
-    </div>
+  /** With no gig to pack for, adding gear is the thing to do here; otherwise the kit is, and adding is quiet. */
+  const addLeads = !showNext || (gigs !== null && !gigsFailed && !gigs.some((g) => g.date));
+  const addGearButton = (
+    <PillButton variant={addLeads ? 'primary' : 'outline'} className={cn(PILL_WRAPS, 'shrink-0')} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
+      {t('Add gear')}
+    </PillButton>
   );
+  const addGear = !hubShell && !loading && !loadError && <PageAction>{addGearButton}</PageAction>;
   const gearBody = (
     <>
         <SavedCopyLine savedAt={savedAt} />
@@ -770,13 +776,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               onOpenItem={(i) => guard.leave(() => (mayEdit(i) ? openEdit(i) : setViewing(i)))}
               onOpenGig={onOpenEvent}
               display={laptop ? display : null}
+              foot={foot}
             />
             {/* Here the kit comes first: adding a piece of gear is at the end, and quiet. */}
-            {addGear && (
-              <PillButton variant="outline" size="md" className={cn(PILL_WRAPS, 'shrink-0')} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
-                {t('Add gear')}
-              </PillButton>
-            )}
+            {addGear && (addLeads ? addGear : addGearButton)}
+            {!hubShell && <PageAction ref={setFoot} />}
           </>
         ) : showKits ? (
           <>
@@ -788,13 +792,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             ) : kitsError ? (
               <LoadFailed message={t('Couldn’t load your kits')} onRetry={fetchKits} />
             ) : kits.length === 0 ? (
-              <Card className="items-center text-center py-10 gap-4">
-                <Box className="w-10 h-10 text-muted-foreground" />
-                <div className="flex flex-col gap-1">
-                  <h2 className="bw-h3">{t('No kits yet')}</h2>
-                  <p className="bw-body-sm text-muted-foreground max-w-xs">{t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.')}</p>
-                </div>
-              </Card>
+              <EmptyState title={t('No kits yet')}>{t('Bundle the gear you take to a kind of gig, like Club PA or Acoustic duo.')}</EmptyState>
             ) : (
               <ul className="flex flex-col gap-3">
                 {kits.map((kit) => {
@@ -825,11 +823,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               </p>
             )}
             {!hubShell && canEdit && !kitsError && !loadError && (
-              <div className="bw-sticky-cta sticky bottom-0 mt-auto -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+              <PageAction>
                 <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => openKitEditor('new')}>
                   {t('New kit')}
                 </PillButton>
-              </div>
+              </PageAction>
             )}
           </>
         ) : (
@@ -847,24 +845,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
         ) : filteredItems.length === 0 && items.length > 0 && searchQuery.trim() ? (
           // Dec 20 feedback 269: a search with no match isn't an empty gear list.
-          <Card className="items-center text-center py-10 gap-4" role="status">
-            <p className="bw-body-md [overflow-wrap:anywhere]">{t('No match for “{query}”', { query: searchQuery.trim() })}</p>
-            <PillButton size="md" fullWidth={false} onClick={() => setSearchQuery('')}>
-              {t('Clear')}
-            </PillButton>
-          </Card>
+          <EmptyState title={t('No match for “{query}”', { query: searchQuery.trim() })} actions={[{ label: t('Clear'), onClick: () => setSearchQuery('') }]} />
         ) : filteredItems.length === 0 ? (
-          <Card className="items-center text-center py-10 gap-4">
-            <Package className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{items.length === 0 ? t('What do you take to a gig?') : t('No equipment found')}</h2>
-              {items.length === 0 && (
-                <p className="bw-body-sm text-muted-foreground max-w-xs">
-                  {canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.')}
-                </p>
-              )}
-            </div>
-          </Card>
+          <EmptyState title={items.length === 0 ? t('What do you take to a gig?') : t('No equipment found')}>
+            {items.length > 0 ? undefined : canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.')}
+          </EmptyState>
         ) : (
           <ul className="flex flex-col gap-2">
             {filteredItems.map((item) => {
@@ -1085,7 +1070,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         <HubLayout
           data-testid="gear-hub"
           title={t('Gear')}
-          overline={t('Equipment & assets')}
+          overline={bandName}
           onBack={onBack}
           actions={<AcademyHelpButton article={showKits ? 'gear-kits' : 'gear-inventory'} />}
           search={showKits || showNext ? undefined : { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search'), label: t('Search equipment') }}
@@ -1128,9 +1113,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                   {t('New kit')}
                 </PillButton>
               ) : (
-                <PillButton variant={showNext ? 'outline' : 'primary'} className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
-                  {t('Add gear')}
-                </PillButton>
+                <div className="flex flex-col gap-3">
+                  {addGearButton}
+                  {showNext && <div ref={setFoot} className="empty:hidden" />}
+                </div>
               )
             ) : undefined
           }
@@ -1182,7 +1168,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         sticky
         onBack={onBack}
         backLabel={t('Go back')}
-        overline={t('Equipment & assets')}
+        overline={bandName}
         title={t('Gear')}
         collapseTitle={t('Gear')}
         actions={
@@ -1209,7 +1195,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         {laptop && showNext && <div ref={setDisplay} className="bw-hub-fold" />}
       </ScreenHeader>
 
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta && !showNext ? 0 : 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta ? 0 : 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
         {gearBody}
       </div>
 

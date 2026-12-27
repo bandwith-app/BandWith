@@ -34,6 +34,7 @@ import type { EarlierNotes } from './FromLastTime';
 import { scheduleDelete } from '@/lib/deferredDelete';
 import { hideNote } from '@/app/components/event/hiddenNotes';
 import { openReport } from '@/lib/moderation';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 type T = ReturnType<typeof useT>;
 
@@ -674,7 +675,7 @@ export const NotesListSheet: React.FC<{
           // Dec 20 feedback 249: not read is not "No notes yet".
           <LoadFailed compact message={t('Couldn’t load the notes')} onRetry={controls.retry} />
         ) : notes.length === 0 ? (
-          <p className="bw-body-md text-muted-foreground">{t('No notes yet. Tap Mark while you play, write it at the pause.')}</p>
+          <EmptyState>{t('No notes yet. Tap Mark while you play, write it at the pause.')}</EmptyState>
         ) : (
           <NoteGroups notes={notes} songs={songs} controls={controls} members={members} onEdit={onEdit} />
         )}

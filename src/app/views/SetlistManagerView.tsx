@@ -1,5 +1,5 @@
 import { LearningCard, SetlistDisplay, songRow, SongWords } from '@/app/components/strong/SongRows';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { ActionAbout } from '@/app/components/bw/BottomAction';
 import { canDraw, songShape } from '@/lib/songShape';
@@ -80,7 +80,7 @@ import { useConfirm } from '@/app/components/bw/Sheets';
 import type { Song, Setlist, SetlistSong, SetlistState } from '@/lib/services/songs';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
-import { ScreenHeader, IconButton, SearchField, Card, BwSheet, ListRow } from '@/app/components/bw/Screen';
+import { ScreenHeader, IconButton, SearchField, BwSheet, ListRow } from '@/app/components/bw/Screen';
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
 import { SiteSetlistCard } from '@/app/components/setlists/SiteSetlistSheet';
 import { SITE_SETLIST_EVENT, siteAbout, siteAboutText } from '@/lib/siteSetlist';
@@ -1101,7 +1101,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const songsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.songs;
   const setlistsNotRead = notRead?.bandId === selectedBand?.id && !!notRead?.setlists;
   const listNotRead = viewMode === 'songs' ? songsNotRead : setlistsNotRead;
-  const repCta = all ? places.one.length > 0 || places.bands.some((b) => typeof places.lists[b.id] === 'object') : !loading && (viewMode === 'songs' ? shownSongs.length > 0 : canEditSetlists && shownSetlists.length > 0);
+  const repCta = all ? places.one.length > 0 || places.bands.some((b) => typeof places.lists[b.id] === 'object') : !loading && (viewMode === 'songs' ? !listNotRead || shownSongs.length > 0 : canEditSetlists && (!listNotRead || shownSetlists.length > 0));
   const filteredSongs = shownSongs.filter(song =>
     (song.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       song.artist?.toLowerCase().includes(searchQuery.toLowerCase())) &&
@@ -2187,6 +2187,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       : severalBands && !all && !mine && selectedBand
         ? t('New setlist for {band}', { band: selectedBand.name })
         : t('New setlist');
+  /** Over the page's name: the band's, on the band's songs; My songs and all the bands' together have none. */
+  const overBand = mine || all ? undefined : selectedBand?.name;
   const addButton = (
     <div className="flex flex-col gap-2">
       {addTo && <ActionAbout>{addTo}</ActionAbout>}
@@ -2314,48 +2316,25 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={() => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData())} />}
             {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (
               filteredSongs.length === 0 && elsewhere.length > 0 ? null : filteredSongs.length === 0 && mine && !searchQuery ? (
-                <Card className="gap-6 p-6" data-testid="my-songs-empty">
-                  <div className="flex flex-col gap-2">
-                    <h2 className="bw-h2">{t('Songs of your own')}</h2>
-                    <p className="bw-body-lg text-muted-foreground">{t('Only you see them, and they follow you in every band. When one is ready, suggest it.')}</p>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => setShowAddSong(true)}>
-                      {t('Add song')}
-                    </PillButton>
-                    {places.bands.length > 0 && (
-                      <PillButton variant="outline" onClick={() => setBringOpen(true)}>
-                        {t('Bring from a band')}
-                      </PillButton>
-                    )}
-                  </div>
-                </Card>
+                <EmptyState
+                  title={t('Songs of your own')}
+                  data-testid="my-songs-empty"
+                  actions={places.bands.length > 0 ? [{ label: t('Bring from a band'), onClick: () => setBringOpen(true) }] : undefined}
+                >
+                  {t('Only you see them, and they follow you in every band. When one is ready, suggest it.')}
+                </EmptyState>
               ) : filteredSongs.length === 0 ? (
-                <Card className="items-center text-center py-10 gap-4">
-                  <Music2 className="w-10 h-10 text-muted-foreground" />
-                  <div className="flex flex-col gap-1">
-                    <h2 className="bw-h3">{searchQuery ? t('No matches') : t('No songs in library')}</h2>
-                    <p className="bw-body-sm text-muted-foreground max-w-xs">
-                      {searchQuery
-                        ? t('Try another title or artist.')
-                        : t('Add your first song or import your song list.')}
-                    </p>
-                  </div>
-                  {!searchQuery && (
-                    <div className="flex flex-wrap items-center justify-center gap-2">
-                      <PillButton size="md" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={() => setShowAddSong(true)}>
-                        {/* Members suggest songs (the button opens Suggest a song). */}
-                        {isAdmin ? t('Add first song') : t('Suggest a song')}
-                      </PillButton>
-                      {/* Straight into the library: admins only (members suggest songs). */}
-                      {isAdmin && (
-                        <PillButton size="md" variant="outline" fullWidth={false} loading={importing} onClick={() => importInputRef.current?.click()}>
-                          {t('Import list (CSV/TXT)')}
-                        </PillButton>
-                      )}
-                    </div>
-                  )}
-                </Card>
+                searchQuery ? (
+                  <EmptyState title={t('No matches')}>{t('Try another title or artist.')}</EmptyState>
+                ) : (
+                  <EmptyState
+                    title={t('No songs in library')}
+                    // Straight into the library: admins only (members suggest songs).
+                    actions={isAdmin ? [{ label: t('Import list (CSV/TXT)'), loading: importing, onClick: () => importInputRef.current?.click() }] : undefined}
+                  >
+                    {t('Add your first song or import your song list.')}
+                  </EmptyState>
+                )
               ) : (
                 <>
                 {hubShell === 'top' && (
@@ -2433,20 +2412,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 </>
               )
             ) : filteredSetlists.length === 0 ? (
-              <Card className="items-center text-center py-10 gap-4">
-                <ListMusic className="w-10 h-10 text-muted-foreground" />
-                <div className="flex flex-col gap-1">
-                  <h2 className="bw-h3">{searchQuery ? t('No matches') : t('No setlists yet')}</h2>
-                  <p className="bw-body-sm text-muted-foreground max-w-xs">
-                    {searchQuery ? t('Try another name.') : t('Organize your repertoire into performance sets, weddings or gig playlists.')}
-                  </p>
-                </div>
-                {!searchQuery && canEditSetlists && (
-                  <PillButton size="md" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={() => setShowAddSetlist(true)}>
-                    {t('Create first setlist')}
-                  </PillButton>
-                )}
-              </Card>
+              <EmptyState title={searchQuery ? t('No matches') : t('No setlists yet')}>
+                {searchQuery ? t('Try another name.') : t('Organize your repertoire into performance sets, weddings or gig playlists.')}
+              </EmptyState>
             ) : (
               <ul className="flex flex-col gap-4" aria-label={t('All setlists ({count})', { count: filteredSetlists.length })}>
                 {filteredSetlists.map((setlist, i) => (
@@ -3153,13 +3121,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         </p>
                       )}
                       {editorItems.length === 0 && (
-                        <Card className="items-center text-center py-10 gap-3">
-                          <ListMusic className="w-10 h-10 text-muted-foreground" />
-                          <h3 className="bw-h3">{t('Setlist is empty')}</h3>
-                          {editMode && (
-                            <p className="bw-body-sm text-muted-foreground max-w-[240px]">{t('Tap Add songs to build your set.')}</p>
-                          )}
-                        </Card>
+                        <EmptyState title={t('Setlist is empty')}>{editMode ? t('Tap Add songs to build your set.') : undefined}</EmptyState>
                       )}
                       {songPages && canEditThis && !editMode && editorRows.length > 0 && !(laptop && running) && !(strongSet && keyChanged) && (
                         <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>
@@ -3400,7 +3362,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         <HubLayout
           data-testid="repertoire-hub"
           title={mine ? t('My songs') : t('Repertoire')}
-          overline={t('Songs & setlists')}
+          overline={overBand}
           context={repertoireLine}
           onBack={onClose}
           actions={repActions}
@@ -3463,7 +3425,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       <ScreenHeader
         onBack={onClose}
         backLabel={t('Go back')}
-        overline={t('Songs & setlists')}
+        overline={overBand}
         title={mine ? t('My songs') : t('Repertoire')}
         // Back stays in reach down the list, as on every other page of the band.
         collapseTitle={mine ? t('My songs') : t('Repertoire')}

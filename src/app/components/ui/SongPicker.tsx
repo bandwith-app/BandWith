@@ -17,6 +17,7 @@ import { offlineQueueUser } from '@/lib/offline/syncQueue';
 import { readRepertoire } from '@/lib/offline/repertoire';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { usePendingRepertoire } from '@/lib/offline/repertoireQueue';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 export interface PickedSong {
   id: string;
@@ -338,9 +339,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                 </PillButton>
               </div>
             ) : displayed.length === 0 ? (
-              <p className="py-12 text-center bw-body-md text-sheet-foreground/70">
-                {songs.length === 0 ? t('No songs in your library yet.') : t('No matches found.')}
-              </p>
+              <EmptyState sheet>{songs.length === 0 ? t('No songs in your library yet.') : t('No matches found.')}</EmptyState>
             ) : (
               <div className="flex flex-col gap-3">
                 {displayed.map(song => {

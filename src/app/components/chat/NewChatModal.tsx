@@ -29,6 +29,7 @@ import { chatEventGroups } from '@/lib/chatBandRows';
 import { parseLocalDate } from '@/lib/dates';
 import { instrumentText } from '@/lib/instruments';
 import { isCancelledGig, isQuoteRow } from '@/lib/eventStatus';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 interface NewChatModalProps {
   onClose: () => void;
@@ -451,23 +452,14 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                     })}
                     
                     {filteredMembers.length === 0 && searchQuery.trim() ? (
-                      <p className="text-center py-12 bw-body-md text-foreground/85">
-                        {t('No one matches "{query}".', { query: searchQuery.trim() })}
-                      </p>
+                      <EmptyState>{t('No one matches "{query}".', { query: searchQuery.trim() })}</EmptyState>
                     ) : filteredMembers.length === 0 && canMessageAnyMember ? (
-                      <p className="text-center py-12 bw-body-md text-foreground/85">
-                        {t('No one else is in your bands yet.')}
-                      </p>
+                      <EmptyState>{t('No one else is in your bands yet.')}</EmptyState>
                     ) : !canMessageAnyMember && (
                       // B-5: what a member can do, not "you can't".
-                      <div className={cn('flex flex-col gap-3', filteredMembers.length === 0 && 'py-8 items-center text-center')}>
-                        <p className="bw-body-sm text-foreground/85">
-                          {t("You can message your band's admins directly. To reach another member, write in the band chat.")}
-                        </p>
-                        <PillButton variant="outline" size="sm" fullWidth={false} onClick={openBandTab}>
-                          {t('Open band chat')}
-                        </PillButton>
-                      </div>
+                      <EmptyState actions={[{ label: t('Open band chat'), onClick: openBandTab }]}>
+                        {t("You can message your band's admins directly. To reach another member, write in the band chat.")}
+                      </EmptyState>
                     )}
                   </div>
                 )}
@@ -503,9 +495,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                     })}
 
                     {filteredBands.length === 0 && (
-                      <div className="text-center py-12">
-                        <p className="bw-label-md text-foreground/85">{t('NO BANDS FOUND')}</p>
-                      </div>
+                      <EmptyState title={t('NO BANDS FOUND')} />
                     )}
                   </div>
                 )}
@@ -550,10 +540,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                       </PillButton>
                     )}
                     {filteredEvents.length === 0 && (
-                      <div className="text-center py-12 flex flex-col items-center gap-1.5">
-                        <p className="bw-label-md text-foreground/85">{t('NO EVENTS FOUND')}</p>
-                        <p className="bw-body-sm text-foreground/60">{t('You can only chat in events you are participating in.')}</p>
-                      </div>
+                      <EmptyState title={t('NO EVENTS FOUND')}>{t('You can only chat in events you are participating in.')}</EmptyState>
                     )}
                   </div>
                 )}

@@ -89,6 +89,8 @@ import { getBandPricing, type CustomService } from '@/lib/services/pricing';
 import { showAppToast, dismissAppToast } from '@/lib/appToast';
 import { outcomeMessage, clientAnswerNotice, gigReasonText, type GigStep } from '@/lib/quoteAnswer';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { EmptyState } from '@/app/components/ui/EmptyState';
+import { PageAction } from '@/app/components/bw/PageAction';
 
 interface QuotesExpandedProps {
   bandId: string;
@@ -1318,6 +1320,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           </section>
         );
 
+  /** Not one quote, and the list was read: the first is the page's main button, at its foot. */
+  const none = quotes.length === 0 && !(loadFailed && !realQuotes) && !(loading && !realQuotes);
   /** The Duo as a laptop: the upright half is read from a distance, so the total is big and nothing is folded. */
   const worthUpright = pipeline.length > 0 && !searching && (
     <section data-bw-display className="max-w-[728px] w-full mx-auto flex flex-col gap-4" onClick={(e) => e.stopPropagation()}>
@@ -1362,7 +1366,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 }}
               />
             )}
-            <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />
+            {!none && <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />}
           </>
         }
         display={laptop ? worthUpright : null}
@@ -1370,7 +1374,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
       <div
         className="@container bw-clear-deck-bar flex-1 flex flex-col gap-7 px-4 pt-2 max-w-[760px] w-full mx-auto bg-background text-foreground"
-        style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
+        style={{ paddingBottom: none ? 0 : 'calc(var(--safe-bottom) + 40px)' }}
         onClick={() => setActiveChartId(null)}
       >
         {searching && quotes.length > 0 && (
@@ -1417,23 +1421,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />
           ) : quotes.length === 0 ? (
             loading && !realQuotes ? null : (
-              <Card className="items-center text-center py-8 gap-3" data-testid="quotes-empty">
-                <span className="flex flex-col gap-1">
-                  <h3 className="bw-h3">{t('No quotes yet')}</h3>
-                  <p className="bw-body-sm text-muted-foreground">{t('Create your first quote to get started.')}</p>
-                </span>
-                <PillButton size="md" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={startNewQuote}>
-                  {t('Create quote')}
-                </PillButton>
-              </Card>
+              <EmptyState title={t('No quotes yet')} data-testid="quotes-empty">{t('Create your first quote to get started.')}</EmptyState>
             )
           ) : shownQuotes.length === 0 ? (
-            <Card className="items-center text-center py-8 gap-3" data-testid="quotes-none-match">
-              <p className="bw-body-sm text-muted-foreground">{t('No quotes match your search.')}</p>
-              <PillButton size="md" variant="outline" fullWidth={false} onClick={() => { setQuery(''); setListFilter('all'); }}>
-                {t('Show all quotes')}
-              </PillButton>
-            </Card>
+            <EmptyState data-testid="quotes-none-match" actions={[{ label: t('Show all quotes'), onClick: () => { setQuery(''); setListFilter('all'); } }]}>
+              {t('No quotes match your search.')}
+            </EmptyState>
           ) : (
             <QuoteGroups
               quotes={shownQuotes}
@@ -1444,6 +1437,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               onOpen={openQuote}
               onStep={takeStep}
             />
+          )}
+          {none && (
+            <PageAction>
+              <PillButton icon={<Plus className="w-5 h-5" />} onClick={startNewQuote}>
+                {t('New quote')}
+              </PillButton>
+            </PageAction>
           )}
       </div>
 

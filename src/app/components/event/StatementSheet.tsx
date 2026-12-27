@@ -12,7 +12,7 @@ import { usePayoutWords } from './payoutWords';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 const DOT: Record<'paid' | 'sent' | 'due' | 'upcoming', StatusTone> = { paid: 'yes', sent: 'wait', due: 'wait', upcoming: 'off' };
 
@@ -306,7 +306,7 @@ export const StatementSheet: React.FC<{
               </p>
             )}
             {rows.length === 0 ? (
-              <p className="bw-body-sm text-muted-foreground">{t('No gigs in this period.')}</p>
+              <EmptyState>{t('No gigs in this period.')}</EmptyState>
             ) : (
               <StatementGigList rows={rows} today={today} formatMoney={formatMoney} toPay={adminOnly} />
             )}

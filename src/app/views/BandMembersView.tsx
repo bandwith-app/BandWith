@@ -55,7 +55,7 @@ import { LIST_TITLE, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handOver';
 import { createChat, chatErrorMessage } from '@/lib/services/chats';
-import { ScreenHeader, Card, BwSheet } from '@/app/components/bw/Screen';
+import { ScreenHeader, BwSheet } from '@/app/components/bw/Screen';
 import { RowMenu } from '@/app/components/bw/AnchoredMenu';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import { PILL_WRAPS } from '@/app/components/gear/KitParts';
@@ -63,7 +63,7 @@ import { personFirstName, personInitials, personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { ActionError, AskAdminHere } from '@/app/components/bw/SaveStatus';
 import { DeputiesSection } from '@/app/components/band/DeputiesSection';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
@@ -791,20 +791,14 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         ) : loadFailed && members.length === 0 ? (
           <LoadFailed message={t('Couldn’t load your band')} onRetry={() => void fetchMembers()} />
         ) : members.length === 0 ? (
-          <Card className="items-center text-center py-10 gap-4">
-            <UserPlus className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{t('No members yet')}</h2>
-              <p className="bw-body-sm text-muted-foreground">{t('Invite your bandmates to collaborate.')}</p>
-            </div>
-          </Card>
+          <EmptyState title={t('No members yet')}>{t('Invite your bandmates to collaborate.')}</EmptyState>
         ) : (
           <>
             {/* Phone: the counts are the line under the title (U1.3). */}
             <SavedCopyLine savedAt={savedAt} />
 
             {showMemberList && visibleMembers.length === 0 && (
-              <p className="bw-body-md text-muted-foreground py-6">{t('No matches')}</p>
+              <EmptyState title={t('No matches')} />
             )}
             {showMemberList && visibleMembers.length > 0 && (
             <ul className="flex flex-col gap-4" aria-label={t('All members')}>

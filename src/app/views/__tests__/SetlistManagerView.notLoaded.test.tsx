@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react';
 
 // Dec 21 (compared with the drawing of 60): a repertoire that couldn't be read said
-// "No songs in library" and offered "Add first song", next to the error.
+// "No songs in library" and offered to add the first one, next to the error.
 
 const band = vi.hoisted(() => ({ now: { id: 'band-1', name: 'Hudson Line' } }));
 vi.mock('@/lib/BandContext', () => {
@@ -64,11 +64,11 @@ describe('SetlistManagerView: the repertoire could not be read', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     expect(box.textContent).toContain('Could not load your songs and setlists');
     expect(screen.queryByText('No songs in library')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Add first song' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^add (first )?song/i })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: /^setlists/i }));
     expect(screen.getByRole('tab', { name: /^setlists/i }).textContent).not.toMatch(/0/);
     expect(screen.queryByText('No setlists yet')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Create first setlist' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /setlist$/i })).toBeNull();
 
     svc.getSongs.mockResolvedValue({ data: [song], error: null });
     svc.getSetlists.mockResolvedValue({ data: [], error: null });

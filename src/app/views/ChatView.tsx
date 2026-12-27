@@ -515,11 +515,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
         ) : loadFailed ? (
           <LoadFailed message={t('Could not load your chats')} onRetry={onRetryLoad} />
         ) : (
-          <EmptyState
-            icon={<MessageSquare className="w-8 h-8" />}
-            title={chatSearch.trim() ? t('No chats or messages match.') : t('No chats yet')}
-            description={chatSearch.trim() ? t('Try another name or word.') : t('Your band chat is where everyone on the roster talks. Gig chats show up here when you join a gig.')}
-          />
+          <EmptyState title={chatSearch.trim() ? t('No chats or messages match.') : t('No chats yet')}>
+            {chatSearch.trim() ? t('Try another name or word.') : t('Your band chat is where everyone on the roster talks. Gig chats show up here when you join a gig.')}
+          </EmptyState>
         )}
       </div>
 

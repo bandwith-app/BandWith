@@ -226,6 +226,7 @@ import { dateLineup, type DateLineupRow } from '@/lib/dateLineup';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { durationLabel, windowMinutes } from '@/lib/gigDuration';
 import { usePosture } from '@/lib/posture';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 interface EventDetailProps {
   event: EventData;
@@ -3711,7 +3712,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
             ) : gigRehearsals.length === 0 ? (
               gigRehearsalsLoading ? null : (
-                <p className="bg-card rounded-[16px] p-4 bw-body-sm text-muted-foreground">{t('No rehearsal for this gig yet.')}</p>
+                <EmptyState>{t('No rehearsal for this gig yet.')}</EmptyState>
               )
             ) : (
               <ul className="flex flex-col gap-2">
@@ -4604,7 +4605,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     // The same list as on phones: its sets, and an arrow where a song opens.
                     <SetlistReadOnly songs={previewSongs} onOpenSong={openSongPage} />
                   ) : (
-                    <p className="bw-body-md text-muted-foreground">{t('No setlist yet')}</p>
+                    <EmptyState bare>{t('No setlist yet')}</EmptyState>
                   )}
                   {liveReadiness}
                   <RsvpWaitingLine status={rsvpWaiting} />
@@ -4845,29 +4846,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </PillButton>
                   </div>
                 ) : (
-                  <div className="py-8 flex flex-col items-center justify-center text-center gap-3">
-                    <AlertCircle className="w-8 h-8 text-foreground" />
-                    <p className="bw-h3">{t('No setlist assigned')}</p>
-                    <p className="bw-body-sm text-muted-foreground max-w-[260px]">
-                      {isAdmin
-                        ? t('Tap Edit to assign songs or a setlist to this event.')
-                        : t('The band admin has not attached a setlist yet.')}
-                    </p>
-                    {isAdmin && onEdit && (
-                      <PillButton
-                        variant="primary"
-                        size="md"
-                        fullWidth={false}
-                        className="mt-1"
-                        onClick={() => {
-                          setActiveSheet(null);
-                          onEdit();
-                        }}
-                      >
-                        {t('Assign setlist')}
-                      </PillButton>
-                    )}
-                  </div>
+                  <EmptyState
+                    title={t('No setlist assigned')}
+                    actions={isAdmin && onEdit ? [{ label: t('Assign setlist'), onClick: () => { setActiveSheet(null); onEdit(); } }] : undefined}
+                  >
+                    {isAdmin ? t('Tap Edit to assign songs or a setlist to this event.') : t('The band admin has not attached a setlist yet.')}
+                  </EmptyState>
                 )}
               </>
             )}
@@ -4935,11 +4919,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     )}
                   </div>
                 ) : (
-                  <div className="py-8 text-center bw-body-sm text-muted-foreground">
-                    {membersError
-                      ? membersError
-                      : t('No members assigned to this event yet.')}
-                  </div>
+                  <EmptyState>{membersError ? membersError : t('No members assigned to this event yet.')}</EmptyState>
                 )}
               </>
             )}

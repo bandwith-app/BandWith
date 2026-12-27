@@ -6,12 +6,12 @@
 import type { TodoTarget } from '@/lib/todoTargets';
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { AlertCircle, ChevronDown, ChevronRight, ListChecks, Plus, LayoutTemplate } from '@/app/components/icons';
+import { AlertCircle, ChevronDown, ChevronRight, Plus, LayoutTemplate } from '@/app/components/icons';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
+import { BwSheet, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { cn } from '@/app/components/ui/utils';
 import { HomeLabel, LIST_TITLE } from '@/app/components/home/HomeLabel';
@@ -29,6 +29,8 @@ import { haptic } from '@/lib/haptics';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { dateName, useT } from '@/lib/i18n';
 import { NoteText } from '@/app/components/ui/Accidentals';
+import { PageAction } from '@/app/components/bw/PageAction';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 
 const MANY = 8;
 
@@ -119,6 +121,8 @@ const AddOn: React.FC<{ target: TodoTarget; bandId: string; userId?: string; peo
 export const BandTodosView: React.FC<{
   onBack: () => void;
   bandId: string;
+  /** Said over the page's name, as on every page of the band. */
+  bandName?: string;
   userId?: string;
   canEdit: boolean;
   /** Who can add, for the ones who can't ("Ask Leo M."). */
@@ -131,7 +135,7 @@ export const BandTodosView: React.FC<{
   /** No gig yet: the first one is what is missing. */
   onNewEvent?: () => void;
   onOpenLists: () => void;
-}> = ({ onBack, bandId, userId, canEdit, askWho, people, targets, onOpenEvent, onNewEvent, onOpenLists }) => {
+}> = ({ onBack, bandId, bandName, userId, canEdit, askWho, people, targets, onOpenEvent, onNewEvent, onOpenLists }) => {
   const t = useT();
   const { todos, savedAt, failed, reload, setDone } = useBandTodos(bandId);
   const today = todayLocal();
@@ -171,6 +175,7 @@ export const BandTodosView: React.FC<{
   const open = groups ? groups.mine.length + groups.band.length : 0;
   const nothing = groups && open === 0;
   const add = canEdit && targets.length > 0;
+  const firstEvent = !!nothing && canEdit && targets.length === 0 && !!onNewEvent;
   const laptop = useLaptopPose();
   const first = groups?.mine[0] ?? groups?.band[0];
 
@@ -188,8 +193,9 @@ export const BandTodosView: React.FC<{
         sticky
         collapseTitle={t('To-dos')}
         onBack={onBack}
-        overline={groups ? (open === 0 ? t('Nothing open') : t('{count} open', { count: open })) : t('For each gig and rehearsal')}
+        overline={bandName}
         title={t('To-dos')}
+        context={groups && open > 0 ? t('{count} open', { count: open }) : undefined}
         actions={<AcademyHelpButton article="todo-and-task-templates" />}
         className="max-w-2xl mx-auto w-full"
       >
@@ -204,7 +210,7 @@ export const BandTodosView: React.FC<{
           </div>
         )}
       </ScreenHeader>
-      <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: add ? 0 : 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: add || firstEvent ? 0 : 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
         <SavedCopyLine savedAt={savedAt} />
         {!groups ? (
           failed ? (
@@ -215,24 +221,13 @@ export const BandTodosView: React.FC<{
         ) : (
           <>
             {nothing ? (
-              <Card className="items-center text-center py-10 gap-4">
-                <ListChecks className="w-10 h-10 text-muted-foreground" />
-                <div className="flex flex-col gap-1">
-                  <h2 className="bw-h3">{groups.done.length > 0 ? t('All done') : t('Nothing to do yet')}</h2>
-                  <p className="bw-body-sm text-muted-foreground max-w-xs">
-                    {!canEdit
-                      ? t('What the band has to do for each gig shows here. The admins write it: {ask}.', { ask: askWho.charAt(0).toLowerCase() + askWho.slice(1) })
-                      : targets.length > 0
-                        ? t('Write what a gig still needs, who does it and by when. Everyone sees theirs first.')
-                        : t('To-dos belong to a gig or a rehearsal. Add the first one, then write what it needs.')}
-                  </p>
-                </div>
-                {canEdit && targets.length === 0 && onNewEvent && (
-                  <PillButton size="md" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={onNewEvent}>
-                    {t('New gig or rehearsal')}
-                  </PillButton>
-                )}
-              </Card>
+              <EmptyState title={groups.done.length > 0 ? t('All done') : t('Nothing to do yet')}>
+                {!canEdit
+                  ? t('What the band has to do for each gig shows here. The admins write it: {ask}.', { ask: askWho.charAt(0).toLowerCase() + askWho.slice(1) })
+                  : targets.length > 0
+                    ? t('Write what a gig still needs, who does it and by when. Everyone sees theirs first.')
+                    : t('To-dos belong to a gig or a rehearsal. Add the first one, then write what it needs.')}
+              </EmptyState>
             ) : (
               <>
                 <section className="flex flex-col gap-3" aria-label={t('Yours', { context: 'todos' })}>
@@ -242,7 +237,7 @@ export const BandTodosView: React.FC<{
                   {groups.mine.length > 0 ? (
                     <Rows list={groups.mine}>{(x) => row(x, true)}</Rows>
                   ) : (
-                    <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('Nothing for you right now.')}</p>
+                    <EmptyState>{t('Nothing for you right now.')}</EmptyState>
                   )}
                 </section>
                 {groups.band.length > 0 && (
@@ -277,11 +272,17 @@ export const BandTodosView: React.FC<{
           </>
         )}
         {add && groups && (
-          <div className="bw-sticky-cta sticky bottom-0 mt-auto -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <PageAction>
             <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => setAdding(true)}>
               {t('Add to-do')}
             </PillButton>
-          </div>
+          </PageAction>
+        )}
+        {/* A to-do belongs to a gig or a rehearsal: with none, that comes first. */}
+        {firstEvent && (
+          <PageAction>
+            <BottomAction words={t('Create')} about={t('New gig or rehearsal')} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={onNewEvent} />
+          </PageAction>
         )}
       </div>
 

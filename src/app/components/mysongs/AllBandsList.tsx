@@ -1,5 +1,4 @@
 import React from 'react';
-import { Card } from '@/app/components/bw/Screen';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Check, ChevronRight, ListMusic, Loader2, Lock, Users } from '@/app/components/icons';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
@@ -16,6 +15,7 @@ import { setlistsWithSaves, useWaitingSaves } from '@/lib/offline/repertoireQueu
 import type { Song } from '@/lib/services/songs';
 import { keysSaid, opens, versionsOf, type OneSong } from '@/lib/mySongs/oneList';
 import { allSetlists, type PlaceTarget, type RepertoirePlace } from './RepertoirePlaces';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 /** Whose song it is, on a song's page, when the band isn't the one open in the app. */
 export const SongOwnerRow: React.FC<{ name: string }> = ({ name }) => (
@@ -89,9 +89,7 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
         <LoadFailed key={b.id} message={t('Could not load {band}’s songs and setlists', { band: b.name })} noSignal={t('No signal. Open {band}’s repertoire once with signal and it stays on this device.', { band: b.name })} onRetry={refresh} />
       ))}
       {none && (
-        <Card className="items-center text-center py-10 gap-1">
-          <h2 className="bw-h3">{query ? t('No matches') : view === 'songs' ? t('No songs yet') : t('No setlists yet')}</h2>
-        </Card>
+        <EmptyState title={query ? t('No matches') : view === 'songs' ? t('No songs yet') : t('No setlists yet')} />
       )}
       {(songs.length > 0 || setlists.length > 0) && (
         <ul className={cn('flex flex-col', view === 'songs' ? '-mt-2 divide-y divide-border' : 'gap-4')} aria-label={t('All')} data-testid="all-bands-list">

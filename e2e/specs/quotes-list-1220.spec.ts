@@ -104,7 +104,7 @@ test('an empty list has a button to create a quote (#150)', async ({ app }) => {
   const empty = app.page.getByTestId('quotes-empty').filter({ visible: true }).first();
   await expect(empty).toBeVisible();
   await app.check('Quotes: empty list');
-  await empty.getByRole('button', { name: app.t('Create quote') }).click();
+  await app.page.getByRole('button', { name: app.t('New quote'), exact: true }).filter({ visible: true }).last().click();
   await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last()).toBeVisible();
 });
 

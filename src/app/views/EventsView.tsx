@@ -70,6 +70,7 @@ import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 import { isCancelledGig } from '@/lib/eventStatus';
 import { placesIn } from '@/lib/readiness';
 import { useLargeText, useTextScale } from '@/lib/textScale';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 interface EventsViewProps {
   loading?: boolean;
@@ -851,7 +852,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {!hasEvents && (loadFailed ? (
               <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
             ) : saidNoOn(dateKey).length ? null : (
-              <p className="bw-body-md text-muted-foreground">{t('Nothing scheduled on this day.')}</p>
+              <EmptyState>{t('Nothing scheduled on this day.')}</EmptyState>
             ))}
             {ahead && (onAddPersonalGig || onProposeRehearsal) && (
               // Side by side while the words fit, one under the other when they don't.
@@ -1967,47 +1968,28 @@ export const EventsView: React.FC<EventsViewProps> = ({
               })
             ) : (
               // Figma "Calendar / Empty": "Nothing scheduled" hero with quick-create actions.
-              <Card className="items-center text-center py-10 px-6 gap-3">
-                <h3 className="bw-h2">{t('Nothing scheduled')}</h3>
-                <p className="bw-body-md text-muted-foreground max-w-[280px]">
-                  {eventFilter !== 'All' && eventFilter !== 'ALL'
-                    ? eyebrowLabel === 'GIGS' ? t('No upcoming gigs.')
-                      : eyebrowLabel === 'REHEARSALS' ? t('No upcoming rehearsals.')
-                      : eyebrowLabel === 'QUOTES' ? t('No upcoming quotes.')
-                      : eyebrowLabel === 'DRAFTS' ? t('No upcoming drafts.')
-                      : t('No upcoming schedule.')
-                    : isAdmin
-                    ? t('Add your next gig or rehearsal.')
-                    : onProposeRehearsal
-                    ? t('Propose a rehearsal to the band.')
-                    : t('New gigs and rehearsals will show up here.')}
-                </p>
-                <div className="flex items-center gap-2 mt-2 flex-wrap justify-center">
-                  {eventFilter !== 'All' && eventFilter !== 'ALL' && (
-                    <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setEventFilter('ALL')}>
-                      {t('Show All Events')}
-                    </PillButton>
-                  )}
-                  {canCreate && onCreateEvent && (
-                    <>
-                      <PillButton size="sm" variant="dark" fullWidth={false} icon={<Plus className="w-3.5 h-3.5" />} onClick={() => onCreateEvent('gig')}>
-                        {t('Gig')}
-                      </PillButton>
-                      <PillButton size="sm" variant="outline" fullWidth={false} icon={<Plus className="w-3.5 h-3.5" />} onClick={() => onCreateEvent('rehearsal')}>
-                        {t('Rehearsal')}
-                      </PillButton>
-                      <PillButton size="sm" variant="outline" fullWidth={false} icon={<Plus className="w-3.5 h-3.5" />} onClick={() => onCreateEvent('quote')}>
-                        {t('Quote')}
-                      </PillButton>
-                    </>
-                  )}
-                  {!isAdmin && onProposeRehearsal && (
-                    <PillButton size="sm" variant="dark" fullWidth={false} icon={<Plus className="w-3.5 h-3.5" />} onClick={() => onProposeRehearsal()}>
-                      {t('Propose rehearsal')}
-                    </PillButton>
-                  )}
-                </div>
-              </Card>
+              <EmptyState
+                title={t('Nothing scheduled')}
+                actions={[
+                  ...(eventFilter !== 'All' && eventFilter !== 'ALL' ? [{ label: t('Show All Events'), onClick: () => setEventFilter('ALL') }] : []),
+                  ...(canCreate && onCreateEvent
+                    ? ([['gig', t('Gig')], ['rehearsal', t('Rehearsal')], ['quote', t('Quote')]] as const).map(([kind, label]) => ({ label, icon: <Plus className="w-3.5 h-3.5" />, onClick: () => onCreateEvent(kind) }))
+                    : []),
+                  ...(!isAdmin && onProposeRehearsal ? [{ label: t('Propose rehearsal'), icon: <Plus className="w-3.5 h-3.5" />, onClick: () => onProposeRehearsal() }] : []),
+                ]}
+              >
+                {eventFilter !== 'All' && eventFilter !== 'ALL'
+                  ? eyebrowLabel === 'GIGS' ? t('No upcoming gigs.')
+                    : eyebrowLabel === 'REHEARSALS' ? t('No upcoming rehearsals.')
+                    : eyebrowLabel === 'QUOTES' ? t('No upcoming quotes.')
+                    : eyebrowLabel === 'DRAFTS' ? t('No upcoming drafts.')
+                    : t('No upcoming schedule.')
+                  : isAdmin
+                  ? t('Add your next gig or rehearsal.')
+                  : onProposeRehearsal
+                  ? t('Propose a rehearsal to the band.')
+                  : t('New gigs and rehearsals will show up here.')}
+              </EmptyState>
             )}
           </div>
 
@@ -2180,11 +2162,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                         })}
                       </ul>
                       {results.length === 0 && (
-                        <Card className="items-center text-center py-8 gap-2">
-                          <Search className="w-6 h-6 text-muted-foreground" />
-                          <p className="bw-h3">{t('No matching events')}</p>
-                          <p className="bw-body-sm text-muted-foreground">{t('Try a title, venue or client name.')}</p>
-                        </Card>
+                        <EmptyState title={t('No matching events')}>{t('Try a title, venue or client name.')}</EmptyState>
                       )}
                     </>
                   ) : (

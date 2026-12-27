@@ -7503,6 +7503,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               key="inventory"
               onBack={() => setShowInventory(false)}
               bandId={realBand.id}
+              bandName={realBand.name}
               canEdit={isAdminOfBand(realBand.id)}
               ownerNames={Object.fromEntries((realBand.members || []).map((m) => [m.user_id, m.stage_name || m.profile?.full_name || '']))}
               // The gig in front of Gear, which closing it shows again, on the same kit (10).
@@ -7520,6 +7521,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               key="band-todos"
               onBack={() => setShowTodos(false)}
               bandId={realBand.id}
+              bandName={realBand.name}
               userId={user?.id}
               canEdit={isAdminOfBand(realBand.id)}
               askWho={askBandAdmin}
@@ -7544,7 +7546,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               onNewGig={() => handleCreateEvent('gig')}
             />
           )}
-          {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} people={bandTaskPeople(realBand.members, t('Member'))} onNotify={(message, undo) => setSaveToast({ message, type: 'success', ...(undo ? { action: { label: t('Undo'), onClick: undo } } : {}) })} onUseTemplate={(template, kind) => {
+          {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} bandName={realBand.name} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} people={bandTaskPeople(realBand.members, t('Member'))} onNotify={(message, undo) => setSaveToast({ message, type: 'success', ...(undo ? { action: { label: t('Undo'), onClick: undo } } : {}) })} onUseTemplate={(template, kind) => {
             setShowTaskTemplates(false);
             setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset, required: !!t.required, who: t.who?.filter((id) => (realBand.members || []).some((m: any) => m.user_id === id)) })));
             handleCreateEvent(kind);

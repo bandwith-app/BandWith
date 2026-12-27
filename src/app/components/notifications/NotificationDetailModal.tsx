@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { EmptyPane } from '@/app/components/bw/EmptyPane';
 import { askSpot, spot, spotScope } from '@/lib/spotlight';
@@ -13,8 +13,7 @@ import {
   Calendar,
   CurrencyIcon,
   Bell,
-  BellOff,
-  Music,
+    Music,
   Mic2,
   MessageCircle,
   UserPlus,
@@ -848,20 +847,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         // Still being read: not "No notifications yet" (a Wi-Fi that hangs).
         <SkeletonRows lead="circle" count={5} />
       ) : displayedRows.length === 0 ? (
-        /* Figma: Inbox empty — centred icon tile, no card */
-        <div className="flex flex-col items-center text-center gap-4 py-16">
-          <span className="w-14 h-14 rounded-[16px] bg-card text-foreground flex items-center justify-center">
-            {allNotifications.length > 0 ? <Check className="w-6 h-6" /> : <BellOff className="w-6 h-6" />}
-          </span>
-          <div className="flex flex-col gap-1 items-center">
-            <h3 className="bw-h3">{allNotifications.length > 0 ? t('All caught up') : t('No notifications yet')}</h3>
-            <p className="bw-body-sm text-muted-foreground max-w-xs">
-              {filter === 'unread'
-                ? t("No unread notifications. We'll ping you for invites, polls and payments.")
-                : t("We'll ping you for invites, polls and payments.")}
-            </p>
-          </div>
-        </div>
+        <EmptyState title={allNotifications.length > 0 ? t('All caught up') : t('No notifications yet')}>
+          {filter === 'unread' ? t("No unread notifications. We'll ping you for invites, polls and payments.") : t("We'll ping you for invites, polls and payments.")}
+        </EmptyState>
       ) : (
         <>
           {/* Named as on Home. */}

@@ -1,8 +1,8 @@
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React from 'react';
-import { AlertCircle, InstrumentIcon, Link, Loader2, Mail, Pencil, Phone, Plus, Trash2, Users } from '@/app/components/icons';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { AlertCircle, InstrumentIcon, Link, Loader2, Mail, Pencil, Phone, Plus, Trash2 } from '@/app/components/icons';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { UserError, userMessage } from '@/lib/userError';
 import { BwSheet, Card, IconButton, Tag } from '@/app/components/bw/Screen';
 import { ActionError } from '@/app/components/bw/SaveStatus';
@@ -357,13 +357,9 @@ export const DeputiesSection: React.FC<{
       ) : notRead && deputies.length === 0 ? (
         <LoadFailed message={t('Could not load the subs.')} onRetry={() => void load()} />
       ) : deputies.length === 0 ? (
-        <Card className="items-center text-center py-6 gap-3">
-          <Users className="w-8 h-8 text-muted-foreground" aria-hidden />
-          <p className="bw-body-sm text-muted-foreground">{t('No subs yet. Add the players you trust for each instrument.')}</p>
-          <PillButton size="md" variant="outline" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={() => open('new')}>
-            {t('Add sub')}
-          </PillButton>
-        </Card>
+        <EmptyState actions={[{ label: t('Add sub'), icon: <Plus className="w-4 h-4" />, onClick: () => open('new') }]}>
+          {t('No subs yet. Add the players you trust for each instrument.')}
+        </EmptyState>
       ) : (
         // Grid: one column on phones and the closed Duo, two when wide.
         <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-3" aria-label={t('Subs')}>

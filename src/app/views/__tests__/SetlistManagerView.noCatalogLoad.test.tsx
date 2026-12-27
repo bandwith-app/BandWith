@@ -35,9 +35,11 @@ import { SetlistManagerView } from '../SetlistManagerView';
 afterEach(cleanup);
 
 describe('empty library', () => {
-  it('offers Add first song and Import list, not the 700-song load', async () => {
+  it('offers Add song, at the foot, and Import list, not the 700-song load', async () => {
     render(<SetlistManagerView onClose={() => {}} />);
-    expect(await screen.findByRole('button', { name: /add first song/i })).toBeTruthy();
+    const add = await screen.findByRole('button', { name: /^add song$/i });
+    expect(screen.getAllByRole('button', { name: /^add song$/i })).toHaveLength(1);
+    expect(add.closest('[data-empty-state]')).toBeNull();
     expect(screen.getByRole('button', { name: /import list/i })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /700/ })).toBeNull();
     expect(screen.queryByText(/curated repertoire/i)).toBeNull();
