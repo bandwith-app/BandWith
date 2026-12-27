@@ -53,24 +53,19 @@ const view = (over: Json = {}): Json => ({
   status: 'accepted', lang: 'en', band_name: 'Velvet Static', client_name: 'Emma Carter', version: 1, updated_at: null, pdf_url: null, accepted_name: 'Emma Carter', accepted_at: '2026-12-20T15:00:00Z',
   declined_at: null, decline_reason: null, expired: false, unavailable: false, messages: [], quote, balance: null, deposit_paid: false, deposit_paid_amount: null, deposit_paid_currency: null, ...over,
 });
-const off = (over: Json = {}) => ({ deposit: null, paid: null, paid_at: null, ...over });
 const asQuote = (v: Json) => ({ bw_quote_link_seen: v, bw_quote_link_view: v });
 const paid = { deposit_paid: true, deposit_paid_amount: 720, deposit_paid_currency: 'USD' };
 
 describe('the client’s quote, accepted, then called off', () => {
-  it.each(LANGS)('says so first, says who to write to, and asks for nothing (%s)', async (lang) => {
+  it.each(LANGS)('says so first, says who to write to for what was paid, and asks for nothing (%s)', async (lang) => {
     const S = QUOTE_STRINGS[lang];
-    await open('quote', lang, asQuote(view({ called_off: off() })));
+    await open('quote', lang, asQuote(view({ called_off: true })));
     const card = by('called-off')!;
     expect(document.querySelector('#app section')).toBe(card);
-    expect(card.querySelector('h2')!.textContent).toBe(S.offTitle);
-    expect(card.textContent).toContain(fill(S.offBody, { band: 'Velvet Static' }));
-    // Who accepted and when stays on record.
-    expect(card.textContent).toContain('Emma Carter');
-    expect(card.textContent).toContain('2026');
+    // The title and one line, nothing else.
+    expect(card.textContent).toBe(S.offTitle + fill(S.offBody, { band: 'Velvet Static' }));
     for (const not of [S.acceptedTitle, S.depositPaidTitle, S.depositTitle, S.howItGoes, S.nextTitle, S.stepBalanceLater.replace('{band}', 'Velvet Static')]) expect(text()).not.toContain(not);
     expect(document.querySelector('[data-state]')).toBeNull();
-    expect(by('off-received')).toBeNull();
     expect(by('action-bar')).toBeNull();
     // The quote and the messages are still there.
     expect(flat(by('quote-ticket')!.textContent ?? '')).toContain(usd(lang, 2400));
@@ -80,37 +75,23 @@ describe('the client’s quote, accepted, then called off', () => {
     expect(text()).not.toMatch(/undefined|NaN|\{\w+\}/);
   });
 
-  it.each(LANGS)('the deposit received stays, and the date is not confirmed any more (%s)', async (lang) => {
+  // What the answer says came in can be older than what an admin said ($2,000, not $2,400): the page doesn't say it.
+  it.each(LANGS)('whatever had come in, the page is the same: no sum received (%s)', async (lang) => {
     const S = QUOTE_STRINGS[lang];
-    await open('quote', lang, asQuote(view({ ...paid, called_off: off({ deposit: 720 }) })));
-    const card = by('off-received')!;
-    expect(card.querySelector('h2')!.textContent).toBe(fill(S.offReceived, { band: 'Velvet Static' }));
-    expect([...card.querySelectorAll('.totals span')].map((x) => flat(x.textContent ?? ''))).toEqual([S.depositRow, usd(lang, 720)]);
-    expect(by('deposit-paid')).toBeNull();
-    const confirmed = S.depositPaidBodyNoAmount.split('. ').slice(-1)[0];
-    expect(text()).not.toContain(confirmed);
-  });
-
-  it('says what came in when it was less, "Received" when no amount was recorded, and nothing when none of it came in', async () => {
-    await open('quote', 'en', asQuote(view({ ...paid, called_off: off({ deposit: 300 }) })));
-    expect(flat(by('off-received')!.textContent!)).toBe('What Velvet Static receivedDeposit$300');
-    // What was agreed is not what came in: the row of the quote says "asked".
-    expect(text()).toContain('Deposit asked 30%$720');
-    await open('quote', 'en', asQuote(view({ deposit_paid: true, called_off: off() })));
-    expect(flat(by('off-received')!.textContent!)).toBe('What Velvet Static receivedDepositReceived');
-    await open('quote', 'en', asQuote(view({ ...paid, called_off: off({ deposit: 0 }) })));
-    expect(by('off-received')).toBeNull();
-  });
-
-  it('paid in full: the whole sum and its day', async () => {
-    await open('quote', 'en', asQuote(view({ ...paid, called_off: off({ deposit: 720, paid: 2400, paid_at: '2026-12-22T15:00:00Z' }) })));
-    expect(flat(by('off-received')!.textContent!)).toMatch(/^What Velvet Static receivedPaid\$2,400On .*22.*2026$/);
-    expect(by('invoice-ticket')).toBeNull();
+    await open('quote', lang, asQuote(view({ called_off: true })));
+    const none = document.getElementById('app')!.innerHTML;
+    for (const over of [paid, { ...paid, deposit_paid_amount: 300 }, { ...paid, deposit_paid_amount: 0 }, { deposit_paid: true }, { ...paid, balance_paid: true, balance_paid_at: '2026-12-22T15:00:00Z' }]) {
+      await open('quote', lang, asQuote(view({ ...over, called_off: true })));
+      expect(document.getElementById('app')!.innerHTML).toBe(none);
+    }
+    // The deposit of the quote is what was asked, and says so.
+    expect(text()).toContain(fill(S.depositAsked, { percent: '30' }));
+    expect(text()).not.toContain(S.depositPaidBodyNoAmount.split('. ').slice(-1)[0]);
   });
 
   it('asks for nothing even when the way to pay, or a balance, came with it', async () => {
     const balance = { v: 1, currency: 'USD', total: 2400, received: [], amount: 1680, amountLabel: '$1,680', dueDate: null, reference: 'Q-1', bank: null, stripeUrl: 'https://buy.stripe.com/test', cash: null, note: null };
-    for (const v of [view({ quote: { ...quote, pay }, called_off: off() }), view({ balance, called_off: off() })]) {
+    for (const v of [view({ quote: { ...quote, pay }, called_off: true }), view({ balance, called_off: true })]) {
       await open('quote', 'en', asQuote(v));
       expect(by('called-off')).toBeTruthy();
       for (const id of ['deposit-pay', 'deposit-next', 'pay-card', 'invoice-ticket', 'action-bar']) expect(by(id), id).toBeNull();
@@ -121,7 +102,7 @@ describe('the client’s quote, accepted, then called off', () => {
   it('promises nothing about the money, in any language', () => {
     for (const lang of LANGS) {
       const S = QUOTE_STRINGS[lang];
-      for (const s of [S.offTitle, S.offBody, S.offAccepted, S.offAcceptedBand, S.offReceived]) expect(s).not.toMatch(/refund|rimbors|reembols|rembours|erstatt|zurück/i);
+      for (const s of [S.offTitle, S.offBody]) expect(s).not.toMatch(/refund|rimbors|reembols|rembours|erstatt|zurück/i);
     }
   });
 
@@ -129,7 +110,7 @@ describe('the client’s quote, accepted, then called off', () => {
     const on = view(paid);
     await open('quote', 'en', asQuote(on));
     expect(by('deposit-paid')!.textContent).toContain('The date is confirmed.');
-    answers = asQuote(view({ ...paid, called_off: off({ deposit: 720 }) }));
+    answers = asQuote(view({ ...paid, called_off: true }));
     await vi.advanceTimersByTimeAsync(16_000);
     expect(by('called-off')).toBeTruthy();
     expect(text()).not.toContain('The date is confirmed.');
@@ -142,7 +123,7 @@ describe('the client’s quote, accepted, then called off', () => {
   it('before 344, and with the gig on, the page is the one of before', async () => {
     await open('quote', 'en', asQuote(view(paid)));
     const before = document.getElementById('app')!.innerHTML;
-    await open('quote', 'en', asQuote(view({ ...paid, called_off: null })));
+    await open('quote', 'en', asQuote(view({ ...paid, called_off: false })));
     expect(document.getElementById('app')!.innerHTML).toBe(before);
     expect(by('called-off')).toBeNull();
   });
@@ -186,5 +167,18 @@ describe('the rider and the contract of a gig called off', () => {
     await open('contract', lang, { bw_contract_view: { ...deal, called_off: false } });
     expect(by('called-off')).toBeNull();
     expect(text()).toContain(S.nextTitle);
+  });
+  it.each(LANGS)('a contract being changed says it too, not "updating" (%s)', async (lang) => {
+    const S = CONTRACT_STRINGS[lang];
+    const updating = { updating: true, title: deal.title, band_name: 'Velvet Static' };
+    await open('contract', lang, { bw_contract_view: { ...updating, called_off: true } });
+    expect(text()).toContain(S.offTitle);
+    expect(text()).toContain(fill(S.offBody, { band: 'Velvet Static' }));
+    expect(text()).not.toContain(S.updatingBody);
+    for (const v of [updating, { ...updating, called_off: false }]) {
+      await open('contract', lang, { bw_contract_view: v });
+      expect(text()).toContain(S.updatingBody);
+      expect(text()).not.toContain(S.offTitle);
+    }
   });
 });

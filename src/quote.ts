@@ -389,8 +389,7 @@ type StepState = 'now' | 'next' | 'later' | 'done';
 function cameIn(v: QuoteLinkView): { amount: number | null; cur: string } | undefined {
   if (!v.deposit_paid) return undefined;
   const cur = v.deposit_paid_currency && /^[A-Z]{3}$/.test(v.deposit_paid_currency) ? v.deposit_paid_currency : currency;
-  // Called off (344): there what an admin had said came in is still told from the deposit asked.
-  return { amount: (v.called_off ? v.called_off.deposit : v.deposit_paid_amount) ?? null, cur };
+  return { amount: v.deposit_paid_amount ?? null, cur };
 }
 
 /** Accept → deposit → balance, and where the client is now. */
@@ -541,9 +540,9 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   } else {
     line(S.total, money(q.total), 'grand');
     if (q.deposit) {
-      // Something else came in: this is what was asked, and says so.
+      // Something else came in, or the date is off (344): this is what was asked, and says so.
       const got = cameIn(v);
-      const other = got?.amount != null && (got.amount !== q.deposit.amount || got.cur !== currency);
+      const other = v.called_off || (got?.amount != null && (got.amount !== q.deposit.amount || got.cur !== currency));
       line(fill(other ? S.depositAsked : S.deposit, { percent: q.deposit.percent }), money(q.deposit.amount));
     }
     if (q.validUntil) line(S.validUntil, shortDate(q.validUntil));
@@ -791,7 +790,7 @@ function payCard(v: QuoteLinkView, b: ClientBalance) {
  * with Copy buttons, its own payment link), or that it was received.
  */
 function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
-  // Called off: nothing is asked, and what came in is said on its own (receivedCard).
+  // Called off: nothing is asked and nothing is said to have come in (the band knows, statusCard sends there).
   if (v.status !== 'accepted' || v.called_off || !q.deposit || !(q.deposit.amount > 0)) return null;
   const amount = money(q.deposit.amount);
   const kicker = h('div', { class: 'kicker' }, `${v.band_name} · ${S.depositKicker}${q.ref ? ` ${q.ref}` : ''}`);
@@ -855,14 +854,12 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
 
 function statusCard(v: QuoteLinkView) {
   if (v.called_off) {
-    // 344: first of all, that the date is off. The acceptance stays on record; no thank you, no next steps.
-    const at = v.accepted_at ? { ...vars(v), who: v.accepted_name || '', date: stampDate(v.accepted_at), time: stampTime(v.accepted_at) } : null;
+    // 344: first of all, that the date is off, and who to write to for what was paid. No sum: the band knows it.
     return h(
       'section',
       { class: 'card ink', role: 'status', 'data-testid': 'called-off' },
       h('h2', { 'data-focus': true, tabindex: '-1' }, S.offTitle),
       h('p', {}, fill(S.offBody, vars(v))),
-      at ? h('p', { class: 'mute small' }, fill(v.accepted_name ? S.offAccepted : S.offAcceptedBand, at)) : null,
     );
   }
   if (v.status === 'accepted' && v.accepted_at) {
@@ -909,21 +906,6 @@ function statusCard(v: QuoteLinkView) {
     );
   }
   return null;
-}
-
-/** Called off (344): what the client had paid stays said, as the band recorded it. Nothing about giving it back: that is between them. */
-function receivedCard(v: QuoteLinkView): HTMLElement | null {
-  const off = v.called_off;
-  const came = cameIn(v);
-  if (!off || (!off.paid && (!came || came.amount === 0))) return null;
-  const row = off.paid ? [S.statePaid, money(off.paid)] : [S.depositRow, came?.amount ? money(came.amount, came.cur) : S.stepReceived];
-  return h(
-    'section',
-    { class: 'card', 'data-testid': 'off-received' },
-    h('h2', {}, fill(S.offReceived, vars(v))),
-    h('div', { class: 'totals' }, h('div', { class: 'grand' }, h('span', {}, row[0]), h('span', {}, row[1]))),
-    off.paid && off.paid_at ? h('p', { class: 'mute small' }, fill(S.stepAcceptedOn, { date: stampDate(off.paid_at) })) : null,
-  );
 }
 
 /** The client can still answer (accept or decline) on this page. */
@@ -1091,10 +1073,6 @@ function render() {
   } else {
     const status = statusCard(v);
     if (status) col.push(status);
-    const received = receivedCard(v);
-    // Beside it on a wide page, right under it on a phone.
-    if (received && wide) side = received;
-    else if (received) col.push(received);
     const deposit = depositCard(v, v.quote);
     if (deposit) {
       // As the balance: the card above reaches past a fold, so Copy and Pay sit below it.
@@ -1248,7 +1226,7 @@ const viewKey = (a: QuoteLinkView) =>
     a.decline_reason ?? null,
     !!a.expired,
     !!a.unavailable,
-    a.called_off ?? null,
+    !!a.called_off,
     a.messages,
     a.balance,
     a.balance_paid,
