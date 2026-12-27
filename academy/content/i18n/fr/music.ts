@@ -1380,7 +1380,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le répertoire, ouvre la setlist. La tonalité de chaque morceau est au bout de sa ligne.",
+            "Ouvre la setlist, dans le répertoire ou depuis son concert. La tonalité de chaque morceau est au bout de sa ligne.",
             "Touche la tonalité. **Tonalité dans cette setlist** s’ouvre : − et + la décalent d’un demi-ton à la fois.",
             "Touche **OK**. La nouvelle tonalité est enregistrée pour tout le groupe, seulement dans cette setlist.",
           ],
@@ -1456,7 +1456,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Le concert reçoit sa propre setlist, nommée d’après le concert. Quand tu modifies un concert, sa setlist est mise à jour et la formation reçoit un seul push avec ce qui a changé.",
+          text: "Le concert reçoit sa propre setlist, nommée d’après le concert. Quand tu modifies un concert, sa setlist est mise à jour et la formation reçoit un seul push avec ce qui a changé. **Retirer setlist**, dans **Modifier**, l’enlève du concert ; elle reste dans **Setlists**, avec ses morceaux. Il faut une connexion.",
         },
         {
           type: "note",
@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Rien n’est enregistré tant que tu n’as pas touché **Enregistrer**. Ensuite, la formation du concert (tous ceux qui n’ont pas refusé) reçoit un seul push, par exemple « Setlist mise à jour · Rooftop Session » et « Leo M. : 1 morceau déplacé, 1 ajouté. »",
             "Un concert sans setlist en reçoit une à l’enregistrement, nommée d’après le concert.",
             "Si tu quittes le concert sans enregistrer, l’app demande « Enregistrer les modifications de la setlist ? ».",
-            "**+ … autres morceaux** sous l’extrait ouvre toute la setlist en lecture seule ; **Modifier la setlist** en bas de la feuille passe en modification.",
+            "**+ … autres morceaux** sous l’extrait ouvre toute la setlist pour la lire, comme dans **Setlists**, avec **Jouer la setlist** et **Modifier** en bas. **Options** (•••) en haut contient **Nouvelle répétition**, avec les mêmes morceaux, et **Exporter la setlist en PDF**.",
             "L’aperçu ne modifie jamais la setlist lui-même : ni poignées ni X à cet endroit. La page d’un devis n’a pas de section setlist ; les morceaux d’une répétition s’ouvrent avec **MODIFIER** à côté de leur titre, comme **MORCEAUX DE DEMAIN**.",
           ],
         },
@@ -1500,12 +1500,12 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Modifie la setlist des concerts du groupe avec **MODIFIER** à côté de **SETLIST**." },
-            { role: "member", text: "Voit les premiers morceaux dans l’aperçu et toute la setlist avec **+ … autres morceaux**, en lecture seule. Sans setlist, la feuille indique « L’admin du groupe n’a pas encore ajouté de setlist. »" },
+            { role: "member", text: "Voit les premiers morceaux dans l’aperçu et toute la setlist avec **+ … autres morceaux**. Il y trouve **Jouer la setlist** et, dans **Options**, **Exporter la setlist en PDF**, mais pas Modifier. Sans setlist, la feuille indique « L’admin du groupe n’a pas encore ajouté de setlist. »" },
           ],
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet", "web"], text: "Sur un écran large, la page du concert a son propre onglet **SETLIST** à côté de **APERÇU**, **FICHE TECHNIQUE & SCÈNE** et **ARGENT**. Pour un admin, cet onglet est l’éditeur lui-même : fais glisser, retire et ajoute des morceaux sur place, puis **Enregistrer**." }],
+          rows: [{ devices: ["tablet", "web"], text: "Sur un écran large, la page du concert a son propre onglet **SETLIST** à côté de **APERÇU**, **FICHE TECHNIQUE & SCÈNE** et **ARGENT**. Il s’ouvre en lecture, avec **Jouer la setlist** et, pour les admins, **Modifier** à côté du titre. **Modifier** ouvre l’éditeur sur place : fais glisser, retire et ajoute des morceaux, puis **Enregistrer**. Si rien n’a changé, **OK** revient en arrière." }],
         },
       ],
     },
@@ -1521,13 +1521,13 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche **Setlists** et ouvre une setlist.",
+            "Dans le Répertoire, touche **Setlists** et ouvre une setlist. Ou ouvre-la depuis un concert : **+ … autres morceaux** sous l’extrait ou, sur un écran large, l’onglet **SETLIST**.",
             "Touche **Options** (•••) en haut à droite, puis **Exporter la setlist en PDF**.",
             "Sur un téléphone, choisis où l’envoyer dans la feuille de partage. Sur le web, le PDF se télécharge.",
           ],
         },
-        { type: "p", text: "Le PDF contient le nom du groupe, le nom de la setlist et chaque morceau avec son artiste, sa tonalité, son BPM, sa durée et son set." },
-        { type: "p", text: "**Exporter la setlist en PDF** est grisé tant que la setlist est vide." },
+        { type: "p", text: "Le PDF contient le nom du groupe, le nom de la setlist et chaque morceau avec son artiste, sa tonalité, son BPM, sa durée et son set. Depuis un concert, le concert et sa date sont sous le nom de la setlist." },
+        { type: "p", text: "Dans le Répertoire, **Exporter la setlist en PDF** est grisé tant que la setlist est vide." },
       ],
     },
     {

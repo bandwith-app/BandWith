@@ -683,14 +683,14 @@ const gigs: AreaText = {
             "As primeiras músicas com número, título, artista, tom e duração. Com sets, cada set mostra o nome, o número de músicas e as primeiras músicas.",
             "**FLUXO DO SET · ENERGIA**: uma coluna de pontos por música, tão alta quanto a música é longa, de **ABERTURA → BIS** (de 2 a 24 músicas).",
             "**{duration} AO TODO** para o set inteiro.",
-            "**+ … músicas a mais**, abaixo da prévia, abre a setlist inteira só para leitura.",
+            "**+ … músicas a mais**, abaixo da prévia, abre a setlist inteira para ler, com **Tocar a setlist**. **Opções** (•••) tem **Exportar setlist em PDF** e, para admins, **Novo ensaio** com as mesmas músicas.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de uma setlist salva** (também num show passado; um sem músicas avisa). No tablet, a aba **SETLIST** é o próprio editor. Se a setlist foi salva mas o show ainda não a mostra, o editor diz “Salva, mas ainda não vinculada ao show” com **Tentar de novo**, que vincula essa mesma setlist." },
-            { role: "member", text: "Vê a prévia e a setlist inteira, só para leitura. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
+            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de uma setlist salva** (também num show passado; um sem músicas avisa). No tablet, a aba **SETLIST** abre para ler: **Editar**, ao lado do título, abre o editor e **Pronto** volta. Se a setlist foi salva mas o show ainda não a mostra, o editor diz “Salva, mas ainda não vinculada ao show” com **Tentar de novo**, que vincula essa mesma setlist." },
+            { role: "member", text: "Vê a prévia e a setlist inteira, com **Tocar a setlist** e **Exportar setlist em PDF**. Não pode mudá-la. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
           ],
         },
         { type: "note", tone: "tip", text: "Num local sem sinal o Live continua com as músicas. Os apps de celular e tablet guardam as músicas e setlists da banda, então vale até para um show que você nunca abriu; na web, vale para o que você abriu com internet. Sem sinal, as mudanças de setlist feitas nesta página esperam no aparelho e são enviadas depois." },

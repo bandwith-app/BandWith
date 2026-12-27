@@ -678,14 +678,14 @@ const gigs: AreaText = {
             "Las primeras canciones con su número, título, artista, tonalidad y duración. Si hay sets, cada set muestra su nombre, su número de canciones y sus primeras canciones.",
             "**RITMO DEL SET · ENERGÍA**: una columna de puntos por canción, tan alta como larga es la canción, de **APERTURA → BIS** (de 2 a 24 canciones).",
             "**{duration} TOTAL** para todo el set.",
-            "**+ … canciones más**, bajo la vista previa, abre la setlist entera en modo solo lectura.",
+            "**+ … canciones más**, bajo la vista previa, abre la setlist entera para leerla, con **Tocar la setlist**. **Opciones** (•••) tiene **Exportar setlist en PDF** y, para los admins, **Nuevo ensayo** con las mismas canciones.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita la setlist con **EDITAR**: reordena, **Añadir canciones** a un set, **Nuevo set**, o **Empezar con una setlist guardada** (también en un concierto pasado; uno sin canciones lo dice). En una tablet, la pestaña **SETLIST** es el propio editor. Si la setlist se guardó pero el concierto aún no la muestra, el editor dice “Guardada, pero aún no vinculada al concierto” con **Reintentar**, que vincula esa misma setlist." },
-            { role: "member", text: "Ve la vista previa y la setlist entera, en modo solo lectura. Si no hay: **El admin de la banda aún no ha añadido una setlist.**" },
+            { role: "admin", text: "Edita la setlist con **EDITAR**: reordena, **Añadir canciones** a un set, **Nuevo set**, o **Empezar con una setlist guardada** (también en un concierto pasado; uno sin canciones lo dice). En una tablet, la pestaña **SETLIST** se abre para leer: **Editar**, junto al título, abre el editor y **Listo** vuelve atrás. Si la setlist se guardó pero el concierto aún no la muestra, el editor dice “Guardada, pero aún no vinculada al concierto” con **Reintentar**, que vincula esa misma setlist." },
+            { role: "member", text: "Ve la vista previa y la setlist entera, con **Tocar la setlist** y **Exportar setlist en PDF**. No puede cambiarla. Si no hay: **El admin de la banda aún no ha añadido una setlist.**" },
           ],
         },
         { type: "note", tone: "tip", text: "En una sala sin señal el Live sigue teniendo las canciones. Las apps de móvil y tablet guardan las canciones y setlists de tu banda, así que vale incluso para un concierto que nunca abriste; en la web vale para lo que abriste con conexión. Sin señal, los cambios de setlist hechos desde esta página esperan en el dispositivo y se envían después." },

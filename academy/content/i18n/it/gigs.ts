@@ -683,14 +683,14 @@ const gigs: AreaText = {
             "I primi brani con numero, titolo, artista, tonalità e durata. Con i set, ogni set mostra il suo nome, quanti brani ha e i suoi primi brani.",
             "**ANDAMENTO · ENERGIA**: una colonna di punti per brano, alta quanto il brano è lungo, da **APERTURA → BIS** (da 2 a 24 brani).",
             "**{duration} TOTALE** per l’intero set.",
-            "**+ altri … brani** sotto l’anteprima apre tutta la scaletta in sola lettura.",
+            "**+ altri … brani** sotto l’anteprima apre tutta la scaletta da leggere, con **Suona la scaletta**. **Opzioni** (•••) ha **Esporta scaletta in PDF** e, per gli admin, **Nuova prova** con gli stessi brani.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifica la scaletta con **MODIFICA**: riordina, **Aggiungi brani** a un set, **Nuovo set**, o **Parti da una scaletta salvata** (anche su un gig passato; una senza brani lo dice). Su un tablet, la scheda **SCALETTA** è l’editor stesso. Se la scaletta è salvata ma il gig non la mostra ancora, l’editor dice “Salvata, ma non ancora collegata al gig” con **Riprova**, che collega quella stessa scaletta." },
-            { role: "member", text: "Vede l’anteprima e tutta la scaletta, in sola lettura. Se non c’è: **L’admin della band non ha ancora collegato una scaletta.**" },
+            { role: "admin", text: "Modifica la scaletta con **MODIFICA**: riordina, **Aggiungi brani** a un set, **Nuovo set**, o **Parti da una scaletta salvata** (anche su un gig passato; una senza brani lo dice). Su un tablet, la scheda **SCALETTA** si apre da leggere: **Modifica** accanto al titolo apre l’editor, **Fatto** torna indietro. Se la scaletta è salvata ma il gig non la mostra ancora, l’editor dice “Salvata, ma non ancora collegata al gig” con **Riprova**, che collega quella stessa scaletta." },
+            { role: "member", text: "Vede l’anteprima e tutta la scaletta, con **Suona la scaletta** ed **Esporta scaletta in PDF**. Non può cambiarla. Se non c’è: **L’admin della band non ha ancora collegato una scaletta.**" },
           ],
         },
         { type: "note", tone: "tip", text: "In un locale senza segnale Live ha comunque i brani. Le app per telefono e tablet conservano brani e scalette della band, quindi vale anche per un gig che non hai mai aperto; sul web vale per ciò che hai aperto mentre eri online. Senza segnale, le modifiche alla scaletta fatte da questa pagina aspettano sul dispositivo e partono dopo." },

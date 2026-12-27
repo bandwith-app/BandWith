@@ -745,7 +745,7 @@
   <figure class="shot" data-shot="music-setlist-editor" data-device="phone"><figcaption>The setlist editor with two sets, each with its own Add songs.</figcaption></figure>
   <h3 id="art-setlist-key" data-roles="admin,member">Play a song in another key in one setlist</h3>
   <ol class="steps">
-    <li>In the Repertoire, open the setlist. Each song's key is at the end of its row.</li>
+    <li>Open the setlist, in the Repertoire or from its gig. Each song's key is at the end of its row.</li>
     <li>Tap the key. <b class="ui">Key in this setlist</b> opens: − and + move it a semitone at a time.</li>
     <li>Tap <b class="ui">Done</b>. The new key is saved for the whole band, in this setlist only.</li>
   </ol>
@@ -786,7 +786,7 @@
     <li>For another set, tap <b class="ui">New set</b>: <b class="ui">Add songs</b> opens for it. Each set has its own <b class="ui">Add songs to Set …</b>; its <b class="ui">•••</b> moves or removes it.</li>
     <li>Save the gig.</li>
   </ol>
-  <p>The gig gets its own setlist, named after the gig. When the gig's setlist changes, the lineup gets one push with what changed.</p>
+  <p>The gig gets its own setlist, named after the gig. When the gig's setlist changes, the lineup gets one push with what changed. <b class="ui">Remove setlist</b>, under <b class="ui">Edit</b>, takes it off the gig; it stays in <b class="ui">Setlists</b>, with its songs. It needs a connection.</p>
   <aside class="note tip">If the gig has no setlist, its overview says <b class="ui">NO SETLIST ASSIGNED</b>; admins can add songs right there (see <a data-ref="edit-a-gig-setlist">Edit a gig's setlist</a>).</aside>
 
   <h3 id="art-edit-a-gig-setlist" data-roles="admin">Edit a gig's setlist</h3>
@@ -804,22 +804,22 @@
     <li>Nothing is written until you tap <b class="ui">Save</b>. Then the gig's lineup (everyone who hasn't declined) gets one push, for example <b class="ui">“Setlist updated · Rooftop Session”</b> and <b class="ui">“Leo M.: 1 song moved, 1 added.”</b></li>
     <li>A gig with no setlist yet gets one when you save, named after the gig.</li>
     <li>Leaving the gig with changes not saved asks <b class="ui">“Save the setlist changes?”</b>.</li>
-    <li><b class="ui">+ … more songs</b> under the preview opens the whole setlist read-only; <b class="ui">Edit setlist</b> at the bottom of the sheet switches to editing.</li>
+    <li><b class="ui">+ … more songs</b> under the preview opens the whole setlist to read, like in <b class="ui">Setlists</b>, with <b class="ui">Play setlist</b> and <b class="ui">Edit</b> at the bottom. <b class="ui">Options</b> (•••) at the top has <b class="ui">New rehearsal</b>, with the same songs, and <b class="ui">Export setlist as PDF</b>.</li>
     <li>The overview never edits the setlist itself: no grips and no X there. A quote's page has no setlist section; a rehearsal's songs open with their <b class="ui">EDIT</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Edits the setlist of band gigs with <b class="ui">EDIT</b> next to <b class="ui">SETLIST</b>.</div>
-    <div data-role="member">Sees the first songs in the overview and the whole setlist with <b class="ui">+ … more songs</b>, read-only. With no setlist, the sheet says <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
+    <div data-role="member">Sees the first songs in the overview and the whole setlist with <b class="ui">+ … more songs</b>. There they have <b class="ui">Play setlist</b> and, under <b class="ui">Options</b>, <b class="ui">Export setlist as PDF</b>, but no Edit. With no setlist, the sheet says <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
   </div>
-  <div class="devnote" data-devices="tablet,web">On a wide screen the gig page has its own <b class="ui">SETLIST</b> tab next to <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> and <b class="ui">MONEY</b>. For an admin that tab is the editor itself: drag, remove and add songs right there, then <b class="ui">Save</b>.</div>
+  <div class="devnote" data-devices="tablet,web">On a wide screen the gig page has its own <b class="ui">SETLIST</b> tab next to <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> and <b class="ui">MONEY</b>. It opens to read, with <b class="ui">Play setlist</b> and, for admins, <b class="ui">Edit</b> next to the title. <b class="ui">Edit</b> opens the editor right there: drag, remove and add songs, then <b class="ui">Save</b>. With nothing changed, <b class="ui">Done</b> goes back.</div>
 
   <h3 id="art-export-a-setlist-pdf" data-roles="admin,member">Export a setlist as PDF</h3>
   <ol class="steps">
-    <li>In the Repertoire, tap <b class="ui">Setlists</b> and open a setlist.</li>
+    <li>In the Repertoire, tap <b class="ui">Setlists</b> and open a setlist. Or open it from a gig: <b class="ui">+ … more songs</b> under its preview or, on a wide screen, the <b class="ui">SETLIST</b> tab.</li>
     <li>Tap <b class="ui">Options</b> (•••) at the top right, then <b class="ui">Export setlist as PDF</b>.</li>
     <li>On a phone, pick where to send it in the share sheet. On the web, the PDF downloads.</li>
   </ol>
-  <p>The PDF has the band name, the setlist name and each song with artist, key, BPM, duration and set. The button is grayed out while the setlist is empty.</p>
+  <p>The PDF has the band name, the setlist name and each song with artist, key, BPM, duration and set. From a gig, the gig and its date are under the setlist's name. In the Repertoire, the button is grayed out while the setlist is empty.</p>
 
   <h3 id="art-delete-a-setlist" data-roles="admin">Delete a setlist</h3>
   <ol class="steps">

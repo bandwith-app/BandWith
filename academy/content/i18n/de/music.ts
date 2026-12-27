@@ -1380,7 +1380,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne im Repertoire die Setlist. Die Tonart jedes Songs steht am Ende seiner Zeile.",
+            "Öffne die Setlist, im Repertoire oder von ihrem Gig aus. Die Tonart jedes Songs steht am Ende seiner Zeile.",
             "Tippe auf die Tonart. **Tonart in dieser Setlist** öffnet sich: − und + verschieben sie jeweils um einen Halbton.",
             "Tippe auf **Fertig**. Die neue Tonart ist für die ganze Band gespeichert, nur in dieser Setlist.",
           ],
@@ -1456,7 +1456,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Der Gig bekommt seine eigene Setlist, benannt nach dem Gig. Bearbeitest du einen Gig, wird seine Setlist aktualisiert, und die Besetzung bekommt eine Push-Mitteilung mit den Änderungen.",
+          text: "Der Gig bekommt seine eigene Setlist, benannt nach dem Gig. Bearbeitest du einen Gig, wird seine Setlist aktualisiert, und die Besetzung bekommt eine Push-Mitteilung mit den Änderungen. **Setlist entfernen**, unter **Ändern**, nimmt sie vom Gig; sie bleibt mit ihren Songs in **Setlists**. Dafür brauchst du eine Verbindung.",
         },
         {
           type: "note",
@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Gespeichert wird erst, wenn du auf **Speichern** tippst. Dann bekommt die Besetzung des Gigs (alle, die nicht abgesagt haben) eine Push-Mitteilung, zum Beispiel „Setlist aktualisiert · Rooftop Session“ und „Leo M.: 1 Song verschoben, 1 hinzugefügt.“",
             "Ein Gig ohne Setlist bekommt beim Speichern eine, benannt nach dem Gig.",
             "Verlässt du den Gig mit ungespeicherten Änderungen, fragt die App „Änderungen an der Setlist speichern?“.",
-            "**+ … weitere Songs** unter der Vorschau öffnet die ganze Setlist nur zum Lesen; **Setlist bearbeiten** unten im Fenster wechselt zum Bearbeiten.",
+            "**+ … weitere Songs** unter der Vorschau öffnet die ganze Setlist zum Lesen, wie in **Setlists**, mit **Setlist spielen** und **Ändern** unten. **Optionen** (•••) oben hat **Neue Probe**, mit denselben Songs, und **Setlist als PDF exportieren**.",
             "Die Übersicht bearbeitet die Setlist nie selbst: dort gibt es keine Griffe und kein X. Die Seite eines Angebots hat keinen Bereich für die Setlist; die Songs einer Probe öffnest du mit **ÄNDERN** neben ihrem Titel, wie **SONGS FÜR MORGEN**.",
           ],
         },
@@ -1500,12 +1500,12 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Bearbeitet die Setlist von Band-Gigs mit **ÄNDERN** neben **SETLIST**." },
-            { role: "member", text: "Sieht die ersten Songs in der Übersicht und die ganze Setlist mit **+ … weitere Songs**, nur zum Lesen. Ohne Setlist sagt das Fenster „Der Band-Admin hat noch keine Setlist angehängt.“" },
+            { role: "member", text: "Sieht die ersten Songs in der Übersicht und die ganze Setlist mit **+ … weitere Songs**. Dort gibt es **Setlist spielen** und unter **Optionen** **Setlist als PDF exportieren**, aber kein Ändern. Ohne Setlist sagt das Fenster „Der Band-Admin hat noch keine Setlist angehängt.“" },
           ],
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet", "web"], text: "Auf einem breiten Bildschirm hat die Gig-Seite einen eigenen Tab **SETLIST** neben **ÜBERSICHT**, **RIDER & BÜHNE** und **GELD**. Für einen Admin ist dieser Tab selbst der Editor: Zieh, entferne und ergänze Songs gleich dort und tippe dann auf **Speichern**." }],
+          rows: [{ devices: ["tablet", "web"], text: "Auf einem breiten Bildschirm hat die Gig-Seite einen eigenen Tab **SETLIST** neben **ÜBERSICHT**, **RIDER & BÜHNE** und **GELD**. Er öffnet sich zum Lesen, mit **Setlist spielen** und, für Admins, **Ändern** neben dem Titel. **Ändern** öffnet den Editor gleich dort: Zieh, entferne und ergänze Songs und tippe dann auf **Speichern**. Ohne Änderungen führt **Fertig** zurück." }],
         },
       ],
     },
@@ -1521,13 +1521,13 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf **Setlists** und öffne eine Setlist.",
+            "Tippe im Repertoire auf **Setlists** und öffne eine Setlist. Oder öffne sie von einem Gig aus: **+ … weitere Songs** unter der Vorschau oder, auf einem breiten Bildschirm, der Tab **SETLIST**.",
             "Tippe oben rechts auf **Optionen** (•••) und dann auf **Setlist als PDF exportieren**.",
             "Auf dem Handy wählst du im Teilen-Menü, wohin du es schickst. Im Web wird das PDF heruntergeladen.",
           ],
         },
-        { type: "p", text: "Das PDF enthält den Bandnamen, den Namen der Setlist und jeden Song mit Künstler, Tonart, BPM, Dauer und Set." },
-        { type: "p", text: "**Setlist als PDF exportieren** ist ausgegraut, solange die Setlist leer ist." },
+        { type: "p", text: "Das PDF enthält den Bandnamen, den Namen der Setlist und jeden Song mit Künstler, Tonart, BPM, Dauer und Set. Von einem Gig aus stehen unter dem Namen der Setlist der Gig und sein Datum." },
+        { type: "p", text: "Im Repertoire ist **Setlist als PDF exportieren** ausgegraut, solange die Setlist leer ist." },
       ],
     },
     {

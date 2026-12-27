@@ -692,14 +692,14 @@ const gigs: AreaModule = {
             'The first songs with their number, title, artist, key and length. With sets, each set shows its name, its count and its first songs.',
             '**SET FLOW · ENERGY**: a dot column per song, as tall as the song is long, from **OPENER → ENCORE** (2 to 24 songs).',
             '**{duration} TOTAL** for the whole set.',
-            '**+ … more songs** under the preview opens the whole setlist read-only.',
+            '**+ … more songs** under the preview opens the whole setlist to read, with **Play setlist**. **Options** (•••) has **Export setlist as PDF** and, for admins, **New rehearsal** with the same songs.',
           ],
         },
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: 'Edits the setlist with **EDIT**: reorder, **Add songs** to a set, **New set**, or **Start from a saved setlist** (also on a past gig; one with no songs says so). On a tablet, the **SETLIST** tab is the editor itself. If the setlist is saved but the gig can’t show it yet, the editor says “Saved, but not linked to the gig yet” with **Try again**, which links that same setlist.' },
-            { role: 'member', text: 'Sees the preview and the whole setlist, read-only. Without one: **The band admin has not attached a setlist yet.**' },
+            { role: 'admin', text: 'Edits the setlist with **EDIT**: reorder, **Add songs** to a set, **New set**, or **Start from a saved setlist** (also on a past gig; one with no songs says so). On a tablet, the **SETLIST** tab opens to read: **Edit** next to the title opens the editor, **Done** goes back. If the setlist is saved but the gig can’t show it yet, the editor says “Saved, but not linked to the gig yet” with **Try again**, which links that same setlist.' },
+            { role: 'member', text: 'Sees the preview and the whole setlist, with **Play setlist** and **Export setlist as PDF**. Can’t change it. Without one: **The band admin has not attached a setlist yet.**' },
           ],
         },
         { type: 'note', tone: 'tip', text: 'In a venue with no signal Live still has the songs. The phone and tablet apps keep your band’s songs and setlists, so this works even for a gig you never opened; on the web, it works with what you opened while online. Changes to the setlist from this page wait on your device with no signal and are sent later.' },

@@ -1380,7 +1380,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertoire, apri la scaletta. La tonalità di ogni brano è in fondo alla sua riga.",
+            "Apri la scaletta, nel Repertorio o dal suo gig. La tonalità di ogni brano è in fondo alla sua riga.",
             "Tocca la tonalità. Si apre **Tonalità in questa scaletta**: − e + la spostano di un semitono alla volta.",
             "Tocca **Fatto**. La nuova tonalità è salvata per tutta la band, solo in questa scaletta.",
           ],
@@ -1456,7 +1456,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "Il gig riceve una sua scaletta, con il nome del gig. Quando modifichi un gig, la sua scaletta viene aggiornata e la formazione riceve una sola push con cosa è cambiato.",
+          text: "Il gig riceve una sua scaletta, con il nome del gig. Quando modifichi un gig, la sua scaletta viene aggiornata e la formazione riceve una sola push con cosa è cambiato. **Togli scaletta**, in **Modifica**, la toglie dal gig; resta in **Scalette**, con i suoi brani. Serve la connessione.",
         },
         {
           type: "note",
@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Non viene scritto nulla finché non tocchi **Salva**. Poi la formazione del gig (tutti quelli che non hanno rifiutato) riceve una sola push, per esempio “Scaletta aggiornata · Rooftop Session” e “Leo M.: 1 brano spostato, 1 aggiunto.”",
             "Un gig che non ha ancora una scaletta ne riceve una quando salvi, con il nome del gig.",
             "Se esci dal gig con modifiche non salvate, l’app chiede “Salvare le modifiche alla scaletta?”.",
-            "**+ altri … brani** sotto l’anteprima apre la scaletta completa in sola lettura; **Modifica scaletta** in fondo al foglio passa alla modifica.",
+            "**+ altri … brani** sotto l’anteprima apre la scaletta completa da leggere, come in **Scalette**, con **Suona la scaletta** e **Modifica** in fondo. **Opzioni** (•••) in alto ha **Nuova prova**, con gli stessi brani, ed **Esporta scaletta in PDF**.",
             "La panoramica non modifica mai la scaletta: lì non ci sono maniglie né X. La pagina di un preventivo non ha la sezione della scaletta; i brani di una prova si aprono con **MODIFICA** accanto al loro titolo, come **BRANI DI DOMANI**.",
           ],
         },
@@ -1500,12 +1500,12 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Modifica la scaletta dei gig della band con **MODIFICA** accanto a **SCALETTA**." },
-            { role: "member", text: "Vede i primi brani nella panoramica e la scaletta completa con **+ altri … brani**, in sola lettura. Senza scaletta, il foglio dice “L’admin della band non ha ancora collegato una scaletta.”" },
+            { role: "member", text: "Vede i primi brani nella panoramica e la scaletta completa con **+ altri … brani**. Lì ha **Suona la scaletta** e, in **Opzioni**, **Esporta scaletta in PDF**, ma non Modifica. Senza scaletta, il foglio dice “L’admin della band non ha ancora collegato una scaletta.”" },
           ],
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet", "web"], text: "Su uno schermo largo la pagina del gig ha una sua scheda **SCALETTA** accanto a **PANORAMICA**, **RIDER & PALCO** e **SOLDI**. Per un admin quella scheda è l’editor stesso: trascina, togli e aggiungi brani direttamente lì, poi **Salva**." }],
+          rows: [{ devices: ["tablet", "web"], text: "Su uno schermo largo la pagina del gig ha una sua scheda **SCALETTA** accanto a **PANORAMICA**, **RIDER & PALCO** e **SOLDI**. Si apre da leggere, con **Suona la scaletta** e, per gli admin, **Modifica** accanto al titolo. **Modifica** apre l’editor lì stesso: trascina, togli e aggiungi brani, poi **Salva**. Se non hai cambiato nulla, **Fatto** torna indietro." }],
         },
       ],
     },
@@ -1521,13 +1521,13 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca **Scalette** e apri una scaletta.",
+            "Nel Repertorio, tocca **Scalette** e apri una scaletta. Oppure aprila da un gig: **+ altri … brani** sotto l’anteprima o, su uno schermo largo, la scheda **SCALETTA**.",
             "Tocca **Opzioni** (•••) in alto a destra, poi **Esporta scaletta in PDF**.",
             "Su un telefono, scegli dove mandarlo nel foglio di condivisione. Sul web, il PDF viene scaricato.",
           ],
         },
-        { type: "p", text: "Il PDF riporta il nome della band, il nome della scaletta e ogni brano con artista, tonalità, BPM, durata e set." },
-        { type: "p", text: "**Esporta scaletta in PDF** è in grigio finché la scaletta è vuota." },
+        { type: "p", text: "Il PDF riporta il nome della band, il nome della scaletta e ogni brano con artista, tonalità, BPM, durata e set. Da un gig, sotto il nome della scaletta ci sono il gig e la sua data." },
+        { type: "p", text: "Nel Repertorio, **Esporta scaletta in PDF** è in grigio finché la scaletta è vuota." },
       ],
     },
     {
