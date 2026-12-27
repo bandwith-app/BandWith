@@ -116,6 +116,21 @@ describe('a song’s words, fitted to the page', () => {
     });
     expect(size(container)).toBe(40);
   });
+  it('no height for a moment while it is still, then Play before the page is back: the size is found again', async () => {
+    const { container, rerender } = render(<Song id="a" lines={[10, 10, 10]} />);
+    const seen = (to: number) =>
+      act(async () => {
+        tall = to;
+        seenBody();
+        await new Promise((r) => requestAnimationFrame(r));
+      });
+    await seen(0);
+    rerender(<Song id="a" lines={[10, 10, 10]} rest />);
+    await seen(PAGE);
+    expect(size(container)).toBe(40);
+    await seen(90);
+    expect(size(container)).toBe(40);
+  });
   it('opened to the whole window as it starts to play, the page has no height for a moment: the size is found once it has', async () => {
     const { container, rerender } = render(<Song id="a" lines={[10, 10, 10]} />);
     tall = 0;

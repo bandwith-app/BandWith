@@ -28,10 +28,11 @@ export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, w
   const from = words?.from, most = words?.max, still = rest && h.done && found.current === what;
   const top = () => most ?? ((body.current?.clientWidth ?? 0) > 700 ? FIT.wide : FIT.max);
   const live = React.useRef(rest); live.current = rest;
+  const done = React.useRef(h.done); done.current = h.done;
   React.useLayoutEffect(() => {
     const B = body.current; if (!on || !B) return;
-    // While it plays nothing moves, but a size not found yet is still looked for.
-    const see = () => { if (!live.current || found.current !== what) setRoom(`${B.clientWidth}x${B.clientHeight}`); };
+    // While it plays nothing moves, but a size not found yet, or being looked for again, is still looked for.
+    const see = () => { if (!live.current || found.current !== what || !done.current) setRoom(`${B.clientWidth}x${B.clientHeight}`); };
     return watchSize(B, see);
   }, [on, what, rest]);
   React.useLayoutEffect(() => {

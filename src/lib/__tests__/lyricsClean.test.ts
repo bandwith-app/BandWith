@@ -123,6 +123,13 @@ describe('words that only look like something else', () => {
     expect(cleanPastedLyrics('Paper Boats\nFolded in the rain', SONG).text).toBe('Paper Boats\nFolded in the rain');
   });
 
+  it('a section with the song’s own name is a section, not its title', () => {
+    for (const name of ['Intro', 'Chorus']) {
+      const out = cleanPastedLyrics(`${name}\nHey hey hey\n\n[Verse 1]\nSilver rain over town`, { title: name });
+      expect(out.removed, name).toEqual([]);
+      expect(cleanPastedLyrics(`${name}\n\n[Verse 1]\nSilver rain over town`, { title: name }).removed, name).toEqual([]);
+    }
+  });
   it('"Di notte" in a song called Notte is sung; "Testo di Notte" is the page’s title', () => {
     const words = 'Di notte\nLa luna sale piano\n\nResta qui\nFino a domani';
     expect(cleanPastedLyrics(words, { title: 'Notte', artist: 'Ana Ruiz' }).text).toContain('Di notte');
