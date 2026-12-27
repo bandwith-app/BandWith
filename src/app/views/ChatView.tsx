@@ -375,14 +375,14 @@ export const ChatView: React.FC<ChatViewProps> = ({
           </div>
         </div>}
         
-        {/* Search Results Dropdown */}
+        {/* What was found, in the page and above the chats: the last one scrolls clear of the bar and its +. */}
         <AnimatePresence>
           {resultsOpen && (
             <motion.div
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
-              className="absolute top-full left-0 right-0 mt-2 bg-card text-card-foreground rounded-[24px] border border-border max-h-80 overflow-y-auto z-50 py-2"
+              className="mt-2 bg-card text-card-foreground rounded-[24px] border border-border max-h-80 overflow-y-auto py-2"
             >
               {['chat', 'participant', 'message'].map(type => {
                 const typeResults = searchResults.filter(r => r.type === type);

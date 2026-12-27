@@ -13,7 +13,7 @@ import {
   Calendar,
   CurrencyIcon,
   Bell,
-    Music,
+  Music,
   Mic2,
   MessageCircle,
   UserPlus,

@@ -129,7 +129,7 @@ const NavTab: React.FC<{
   void isScrollingDown;
   const badge =
     badgeCount !== undefined && badgeCount > 0 ? (
-      <span data-held-size style={heldSize('12px')} className={cn('absolute', labelled && !railTile ? '-top-2.5 -right-2' : '-top-2 -right-3', NAV_BADGE, 'ring-2 ring-background')}>
+      <span data-held-size style={heldSize('12px')} className={cn('absolute', railTile ? '-top-2 -right-3' : labelled ? '-top-2.5 -right-2' : '-top-1 -right-3', NAV_BADGE, 'ring-2 ring-background')}>
         {badgeText(badgeCount)}
       </span>
     ) : null;
