@@ -63,7 +63,7 @@ vi.mock('@/lib/supabase', () => {
       rpc: async (fn: string, args: { p_save?: Row; p_paid?: boolean }) => {
         if (fn === 'bw_event_private') return { data: [{ event_id: 'g1', private: { ...db.row } }], error: null };
         // 185: the gig follows the balance. 263: a residency's end calls its nights off.
-        const r = save(fn === 'bw_end_gig_series' ? { status: 'cancelled' } : fn === 'bw_quote_balance_mark_paid' ? { deposit_paid: true, payment_status: args.p_paid ? 'paid' : 'partial' } : { payment_status: args.p_save!.payment_status });
+        const r = save(fn === 'bw_end_gig_series' ? { status: 'cancelled' } : fn === 'bw_quote_balance_mark_paid' ? { deposit_paid: true, payment_status: args.p_paid ? 'paid' : 'partial' } : args.p_save!.fee === undefined ? { payment_status: args.p_save!.payment_status } : { payment_status: args.p_save!.payment_status, fee: args.p_save!.fee });
         return r.error ? r : { data: 1, error: null, status: 200 };
       },
     },
@@ -76,6 +76,7 @@ import { depositToCount, inHand, paidGigOf, tellPriceSaved } from '@/lib/paidAmo
 import { keepSaid, setGigPaid, setRestPaid, setSaidPaid, settleOwed } from '@/lib/services/gigPayment';
 import { changeGigStatus } from '@/lib/services/gigStatus';
 import { markQuoteBalancePaid } from '@/lib/services/quoteLinks';
+import { newFeeSave, sendFeeSave } from '@/lib/services/eventFees';
 import { cancelNight, endResidency, markNightsPaid } from '@/lib/services/residency';
 import { PaidPriceHost } from '../PaidPriceSheet';
 
@@ -121,6 +122,7 @@ const price = async (fee: number) => {
   expect(db.row.kept_amount).toBe(kept);
 };
 const answer = async (n: number) => expect((await setSaidPaid('g1', n)).error).toBeNull();
+const openHost = () => render(<PaidPriceHost gigOf={() => ({ status: String(db.row.status), currency: 'USD' })} />);
 const asks = () => screen.queryByTestId('paid-price')?.textContent ?? null;
 
 const doors: Record<string, (paid: boolean) => Promise<{ error: unknown }>> = {
@@ -133,7 +135,7 @@ beforeEach(() => {
   localStorage.clear();
   Object.assign(db, { lose: 0, silent: false });
   db.row = { status: 'confirmed', currency: 'USD', fee: 1000, payment_status: 'partial', deposit_paid: true, deposit_amount: DEPOSIT, paid_amount: null, paid_later_amount: null, paid_later_on: null, kept_amount: null };
-  render(<PaidPriceHost gigOf={() => ({ status: String(db.row.status), currency: 'USD' })} />);
+  openHost();
 });
 afterEach(cleanup);
 
@@ -248,6 +250,28 @@ it('paid, answered, taken off by mistake and put back: the same as before, also 
   await off.undo!();
   expect({ ...db.row, paid_on: undefined }).toEqual({ ...before, paid_on: undefined });
   says(500, 400);
+});
+
+it('its price to be decided again: not a question about $0, and what had come in of the deposit stays said', async () => {
+  const toDecide = () => sendFeeSave('g1', newFeeSave({ members: [] }), { fee: 0, payment_status: 'tbd' });
+  await price(500);
+  await answer(500);
+  await price(1200);
+  await setGigPaid('g1', true);
+  says(500, 700);
+  cleanup();
+  openHost();
+  expect(await toDecide()).toEqual({ kind: 'saved' });
+  await price(0);
+  expect(asks()).toBeNull();
+  says(500);
+  // The save arrives and its answer is lost: sent again from the queue, the answer is still there.
+  db.row = trigger(db.row, { fee: 1200, payment_status: 'partial' });
+  await setGigPaid('g1', true);
+  db.silent = true;
+  expect((await toDecide()).kind).toBe('noAnswer');
+  expect(await toDecide()).toEqual({ kind: 'saved' });
+  says(500);
 });
 
 it.each([

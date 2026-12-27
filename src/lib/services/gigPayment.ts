@@ -16,7 +16,8 @@ import { newFeeSave, sendFeeSave } from './eventFees';
 /** Window event: a gig was marked paid or not paid, from any screen. The events are read again. */
 export const GIG_PAID_CHANGED = 'bw:gig-paid-changed';
 
-type Done = { error: unknown };
+/** `maybe`: no answer came, it may have been saved. */
+type Done = { error: unknown; maybe?: boolean };
 /** `undo` gives back what was there before this one change. */
 type Marked = Done & { undo?: () => Promise<Done> };
 
@@ -142,7 +143,7 @@ const keptAfter = async (how: Keep, eventId: string, row: Record<string, unknown
  * The one door for a change that makes 338 start an admin's answer again: marked paid, not paid any more, called off,
  * from any screen. Reads the gig as it is now, makes the change, and writes the answer again. Not read: not changed.
  */
-export async function keepSaid<T extends { error: unknown }>(eventIds: readonly string[], how: Keep, change: () => Promise<T>): Promise<T | Done> {
+export async function keepSaid<T extends { error: unknown; maybe?: boolean }>(eventIds: readonly string[], how: Keep, change: () => Promise<T>): Promise<T | Done> {
   await settleOwed(eventIds);
   const { data, error } = await getEventPrivate([...eventIds]);
   if (error) return { error };
@@ -155,7 +156,7 @@ export async function keepSaid<T extends { error: unknown }>(eventIds: readonly 
   try {
     const res = await change();
     if (!res.error) for (const o of kept) await payOwed(o);
-    else if (!mayHaveGone(res.error)) kept.forEach((o) => forget(o.eventId));
+    else if (!res.maybe && !mayHaveGone(res.error)) kept.forEach((o) => forget(o.eventId));
     return res;
   } catch (e) {
     if (!mayHaveGone(e)) kept.forEach((o) => forget(o.eventId));
@@ -178,7 +179,7 @@ const writeLater = async (eventId: string, values: Record<string, unknown>, day:
 const setStatus = async (eventId: string, status: string): Promise<Done> => {
   const res = await sendFeeSave(eventId, newFeeSave({ members: [] }), { payment_status: status });
   if (res.kind === 'saved') return { error: null };
-  return { error: ('error' in res ? res.error : null) ?? new Error('Not saved') };
+  return { error: ('error' in res ? res.error : null) ?? new Error('Not saved'), maybe: res.kind === 'noAnswer' };
 };
 
 export async function setGigPaid(eventId: string, paid: boolean): Promise<Marked> {

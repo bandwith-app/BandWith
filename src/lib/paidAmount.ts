@@ -108,6 +108,8 @@ export function paidGap(g: PaidGig): PaidGap | null {
  */
 export function answeredGap(g: PaidGig): PaidGap | null {
   if (g.cancelled || g.keptAmount == null || cents(g.keptAmount) <= cents(g.fee)) return null;
+  // No price yet: nothing to compare it with.
+  if (String(g.paymentStatus ?? '').toLowerCase() === 'tbd') return null;
   const gap: PaidGap = { paid: cents(g.keptAmount) / 100, price: cents(g.fee) / 100, owed: 0, unsettled: true, answered: true };
   return paidCents(g) === null ? { ...gap, onlyDeposit: true, most: cents(g.deposit) / 100 } : gap;
 }
