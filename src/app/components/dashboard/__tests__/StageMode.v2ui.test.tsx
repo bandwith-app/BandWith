@@ -146,14 +146,38 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     const { controls, countIn, playhead } = live({ isLeader: true, canReorder: true });
     stage(controls);
     const play = within(transport()).getByRole('button', { name: 'Play: count in the band, then the song starts' });
-    expect(play).toHaveTextContent('Count-in · 120 BPM');
+    // One line; how it starts is said with the key.
+    expect(play).toHaveTextContent(/^Play$/);
+    expect(document.querySelector('[data-v2-strip]')).toHaveTextContent('Count-in · 120 BPM');
+    const stop = () => within(transport()).getByRole('button', { name: 'Stop · Hold to stop' });
+    expect(stop()).toBeDisabled();
     fireEvent.click(play);
     expect(countIn.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: 'r1', bpm: 120 }));
     expect(playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: 'r1' }));
     cleanup();
     const running = live({ isLeader: true, canReorder: true }, { ...playing(2_500), from: 'leader-phone' });
     stage(running.controls);
-    fireEvent.click(within(transport()).getByRole('button', { name: 'Stop the song for everyone' }));
+    // Stop has its own place, and a finger's tap is harmless: held, or a screen reader's click.
+    expect(transport().querySelector('[data-state]')).toHaveAttribute('data-state', 'going');
+    expect(transport().querySelector('[data-state]')).toHaveTextContent('Playing');
+    fireEvent.click(stop(), { detail: 1 });
+    expect(running.playhead.set).not.toHaveBeenCalled();
+    fireEvent.click(stop(), { detail: 0 });
+    expect(running.playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: false }));
+  });
+
+  it('leader: Options has a Stop to tap, only while the song plays; a member has none', () => {
+    const options = (l: StageLiveControls) => {
+      stage(l);
+      fireEvent.click(screen.getAllByRole('button', { name: 'Options' })[0]);
+      return within(screen.getByRole('dialog', { name: 'Options' }));
+    };
+    expect(options(live({ isLeader: true }).controls).queryByRole('button', { name: 'Stop the song for everyone' })).toBeNull();
+    cleanup();
+    expect(options(live({}, playing(2_500)).controls).queryByRole('button', { name: 'Stop the song for everyone' })).toBeNull();
+    cleanup();
+    const running = live({ isLeader: true }, { ...playing(2_500), from: 'leader-phone' });
+    fireEvent.click(options(running.controls).getByRole('button', { name: 'Stop the song for everyone' }), { detail: 1 });
     expect(running.playhead.set).toHaveBeenCalledWith(expect.objectContaining({ on: false }));
   });
 
@@ -436,7 +460,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     stage(live({ isLeader: true }).controls);
     const online = rows();
     expect(document.querySelector('[data-v2-status]')).toHaveTextContent('Leading');
-    expect(document.querySelector('[data-v2-strip-facts]')).toHaveTextContent('C · 120 BPM');
+    expect(document.querySelector('[data-v2-strip-facts]')).toHaveTextContent('C · Count-in · 120 BPM');
     cleanup();
     stage(live({ isLeader: true, connected: false }).controls);
     expect(rows()).toBe(online);
@@ -605,7 +629,7 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     expect(body()).toBeNull();
     // The song goes on: what the leader can press there is Stop, never a Play that starts it from bar 1.
     expect(screen.queryByRole('button', { name: /^Play: / })).toBeNull();
-    expect(!!screen.queryByRole('button', { name: 'Stop the song for everyone' })).toBe(isLeader);
+    expect(!!screen.queryByRole('button', { name: 'Stop · Hold to stop' })).toBe(isLeader);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).not.toHaveBeenCalled();
     expect(body().scrollTop).toBe(300);
@@ -781,7 +805,8 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     wide(live().controls, flat);
     const rail = document.querySelector('[data-v2-rail]') as HTMLElement;
     const railKey = Array.from(rail.querySelectorAll('span')).find((s) => s.textContent === 'A♭') as HTMLElement;
-    expect(railKey.className).toMatch(/normal-case/);
+    // (Under the title, in the letters of the artist's line: nothing there writes in capitals.)
+    expect(railKey.closest('[class*="uppercase"], [class*="bw-label"]')).toBeNull();
     const facts = Array.from(document.querySelectorAll('[data-v2-title-row] span')).find((s) => s.textContent?.startsWith('E♭m')) as HTMLElement;
     expect(facts.className).toMatch(/normal-case/);
     expect(document.body.textContent).not.toMatch(/Eb|Ab/);

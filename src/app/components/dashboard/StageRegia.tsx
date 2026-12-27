@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ChevronRight, Loader2, Maximize, Play, Power, RotateCw, Search, Volume2, X } from '@/app/components/icons';
+import { AlertTriangle, ChevronRight, Loader2, Maximize, Play, Power, RotateCw, Search, Square, Volume2, X } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
@@ -98,6 +98,8 @@ export const HoldButton: React.FC<{
   'data-count-stop': countStop,
 }) => {
   const timer = useRef<number | undefined>(undefined);
+  /** When a finger or a mouse last pressed it: some browsers give the click of a tap `detail` 0 too. */
+  const pressed = useRef(-Infinity);
   const [holding, setHolding] = useState(false);
   const cancel = () => {
     window.clearTimeout(timer.current);
@@ -107,6 +109,8 @@ export const HoldButton: React.FC<{
   useEffect(() => cancel, [label, disabled]);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const start = () => {
+    // (Two at once, a finger and a key: one hold.)
+    window.clearTimeout(timer.current);
     if (disabled || tap) return;
     setHolding(true);
     timer.current = window.setTimeout(() => {
@@ -123,13 +127,19 @@ export const HoldButton: React.FC<{
       aria-label={hint ? `${label} · ${hint}` : label}
       title={hint}
       onClick={(e) => {
-        if (!tap && e.detail !== 0) return;
+        if (!tap && (e.detail !== 0 || performance.now() - pressed.current < HOLD_MS)) return;
         cancel();
         haptic.medium();
         onHold();
       }}
-      onPointerDown={start}
-      onPointerUp={cancel}
+      onPointerDown={() => {
+        pressed.current = performance.now();
+        start();
+      }}
+      onPointerUp={() => {
+        pressed.current = performance.now();
+        cancel();
+      }}
       onPointerLeave={cancel}
       onPointerCancel={cancel}
       onBlur={cancel}
@@ -355,6 +365,24 @@ export const RegiaMessages: React.FC<{ says: RegiaSays[]; small: boolean; /** In
   );
 };
 
+/** Options, while something plays: Stop with a tap, for who can't hold a button. */
+export const StopRow: React.FC<{ forAll: boolean; press: () => void }> = ({ forAll, press }) => {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        haptic.medium();
+        press();
+      }}
+      className={OPTIONS_ROW}
+    >
+      <OptionsWords name={forAll ? t('Stop the song for everyone') : t('Stop')} />
+      <Square className="w-5 h-5 shrink-0" aria-hidden />
+    </button>
+  );
+};
+
 /**
  * The stage manager's rows in Options, on: Turn off, and from its own screen the rarer things (a song asked for from
  * the floor, the recording with no count-in); from Live the way back to that screen (release gate 2: Options had no
@@ -383,7 +411,7 @@ export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen?: () 
         <OptionsWords name={t('Stage manager')} says={regiaReady(regia, t)} />
         <RegiaTurnOff regia={regia} />
       </div>
-      {stop && go(stop.forAll ? t('Stop the song for everyone') : t('Stop'), null, stop.press)}
+      {stop && <StopRow {...stop} />}
       {onFullScreen && go(t('Stage manager full screen'), null, onFullScreen)}
       {onPlayNow && go(t('Play without the count-in'), t('The recording starts at once, for everyone'), onPlayNow)}
       {onAddSong && go(t('Play a song not in the setlist'), null, onAddSong)}

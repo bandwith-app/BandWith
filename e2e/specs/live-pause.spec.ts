@@ -3,6 +3,7 @@ import { test, expect } from '../fixtures';
 import { SEED } from '../support/flows';
 import { brokenWords, cutText, largeText } from '../support/largeText';
 import { WEEKLY } from '../support/live';
+import { holdStop } from '../support/live';
 import { big, member, openLiveOn, state, transport } from '../support/liveBand';
 
 /**
@@ -129,10 +130,10 @@ test.describe('Rehearsal: pause, and resume from there', () => {
     await openLiveOn(app, SEED.gigToday);
     const { page, t } = app;
     await big(page).click();
-    await expect(big(page)).toHaveAttribute('data-state', 'stop');
+    await expect(big(page)).toHaveAttribute('data-state', 'going');
     await page.waitForTimeout(8_000);
-    await expect(big(page)).toHaveAttribute('data-state', 'stop');
-    await big(page).click();
+    await expect(big(page)).toHaveAttribute('data-state', 'going');
+    await holdStop(app);
     await state(page, 'play');
     await expect(transport(page).getByRole('button', { name: t('From the top'), exact: true })).toHaveCount(0);
   });

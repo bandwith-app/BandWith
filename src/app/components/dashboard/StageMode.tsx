@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArtistKey, StageSetEnd, StageUpNext, type CrewMember } from './StageSetlist';
-import { StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout } from './StageV2Wide';
+import { StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout, type SetlistRowsProps } from './StageV2Wide';
 import { lyricColumns } from '@/lib/liveLayout';
 import { CloseWhenPicking, OptionsGlyph, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, useSideways, useSongFacts, type V2View } from './StageV2';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
@@ -11,7 +11,7 @@ import { usePedals, usePedalsRest, useSwipeNav } from './useSwipeNav';
 import { startUndo, undoLive, type Step, type SwipeUndo } from '@/lib/swipeNav';
 import { stepOver } from '@/lib/stageLive';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
-import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, StickyNote, X } from '@/app/components/icons';
+import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, Square, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
 import { MyMarks } from '@/app/components/songs/pencil/MyMarks';
@@ -73,9 +73,9 @@ import { EarlierNotesSheet } from './FromLastTime';
 import { openCountBySong } from '@/lib/toPractise';
 import { useRegiaMediaKeys } from '@/app/components/event/useRegiaMediaKeys';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaFollowRow, RegiaOptionsEntry, RegiaPinned, RegiaRowPlay, RegiaRowWhy, RegiaSheet, rowSays, rowFailure, TrackHint, useSmallCard } from './StageRegia';
+import { HoldButton, NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaFollowRow, RegiaOptionsEntry, RegiaPinned, RegiaRowPlay, RegiaRowWhy, RegiaSheet, rowSays, rowFailure, StopRow, TrackHint, useSmallCard } from './StageRegia';
 import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
-import { playForAll, regiaBusy, RegiaStop, RegiaTransport, type RegiaSync } from './StageRegiaTransport';
+import { canStop, playForAll, regiaBusy, RegiaStop, RegiaTransport, stopAll, StopButton, type RegiaSync } from './StageRegiaTransport';
 import { enterScreen } from '@/lib/appAnalytics';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { packSavedLabel } from '@/app/components/event/OfflineReadyRow';
@@ -885,8 +885,12 @@ export const StageMode: React.FC<StageModeProps> = ({
           : live.bluetooth === 'leading' || bleLinked(live.bluetooth)
             ? t('Offline · band via Bluetooth')
             : t('Offline');
-  // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo.
-  const { facts: v2Facts, shownKey: v2Key, printedKey } = useSongFacts(lyricsSong, keyHere, myShift);
+  const countHint = (i: number) => {
+    const song = songs[i] && toCountIn(songs[i]);
+    return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(song, { marks: true }) ?? song.bpm) }) : undefined;
+  };
+  // Live v2: the key on my screen (mine if I moved it, and it says so) and the tempo; who leads, how Play starts it.
+  const { facts: v2Facts, shownKey: v2Key, printedKey } = useSongFacts(lyricsSong, keyHere, myShift, live?.v2 && countUi.available ? countHint(Math.max(0, current)) : undefined);
   // Live v2: the first chord on the count-in's last beat (the start cue's, else the song's; transposed for me).
   const countSong = live?.countIn?.state?.on ? songs.find((s) => !!s.id && s.id === live.countIn!.state!.songId) : undefined;
   // Resume (rehearsals): the chord of the bar it comes back on.
@@ -949,7 +953,10 @@ export const StageMode: React.FC<StageModeProps> = ({
     canPause && !countUi.counting && (follow.paused || (playheadHere && !songEnded)) ? (
       <CountInButton counting={false} band={follow.paused ? 'resume' : 'pause'} place={pausedAt} onPress={follow.paused ? resumeSong : pauseSong} />
     ) : live?.v2 && live.isLeader && !countUi.counting && playheadHere && !songEnded ? (
-      <CountInButton counting={false} band="stop" onPress={stopSong} />
+      <HoldButton label={t('Stop')} hint={t('Hold to stop')} onHold={stopSong} className="min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white">
+        <Square className="w-5 h-5" aria-hidden />
+        <span className="bw-label-xs mt-1">{t('Stop')}</span>
+      </HoldButton>
     ) : null;
   // The rehearsal is over: so is the pause.
   const sessionOver = session?.status === 'ended';
@@ -1004,7 +1011,7 @@ export const StageMode: React.FC<StageModeProps> = ({
       } : undefined}
       onPlayNow={live.v2 && currentSong?.audio && !rowFailure(regia!, currentSong) && regia!.status !== 'playing' && regia!.status !== 'loading' ? () => {
         setOptionsOpen(false);
-        void regia!.play(Math.max(0, current));
+        void regia!.play(Math.max(0, current), true);
       } : undefined}
     />
   ) : null;
@@ -1331,10 +1338,6 @@ export const StageMode: React.FC<StageModeProps> = ({
     if (!live.v2) leaderTo(stepOver(songs, Math.max(0, live.index), d, live.skipped ?? new Set()));
     live.go(d);
   };
-  const countHint = (i: number) => {
-    const song = songs[i] && toCountIn(songs[i]);
-    return song?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(song, { marks: true }) ?? song.bpm) }) : undefined;
-  };
   const regiaSync: RegiaSync | undefined = live?.v2
     ? {
         // Live's Play for the song shown (release gate 12-03, D3): everyone moves
@@ -1378,6 +1381,26 @@ export const StageMode: React.FC<StageModeProps> = ({
         accent={accentColor}
       />
     ) : null;
+  // Something plays, and this phone can end it: the Stop beside the main button, and the one to tap in Options.
+  const songOn = countUi.counting || (!!live?.playhead?.state?.on && !setFinished);
+  const stopRow =
+    regiaOn && canStop(regia!, regiaSync, false) ? { forAll: !!regiaSync?.stop, press: () => stopAll(regia!, regiaSync) }
+    : live?.v2 && live.isLeader && songOn ? { forAll: true, press: stopSong } : null;
+  const optionsTop = stopRow || (followRow && regiaRuns) || regiaRows ? (
+    <>
+      {stopRow && (
+        <StopRow
+          forAll={stopRow.forAll}
+          press={() => {
+            setOptionsOpen(false);
+            stopRow.press();
+          }}
+        />
+      )}
+      {regiaRows}
+      {regiaRuns && followRow}
+    </>
+  ) : null;
   // Live v2: A's labelled transport (the strip, the rail and the Laptop deck).
   const renderV2Transport = (p: { onOptions?: () => void; style?: React.CSSProperties; className?: string }) =>
     // Under the stage manager's own screen: its bar is the one.
@@ -1405,14 +1428,14 @@ export const StageMode: React.FC<StageModeProps> = ({
         onPrev={() => live.go(-1)}
         onNext={() => live.go(1)}
         onPlay={playSong}
-        onStop={stopSong}
         onPause={pauseSong}
         onResume={resumeSong}
         place={pausedAt}
-        beside={regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : undefined}
+        // As on the stage manager's screen: Stop always in the same place, held.
+        beside={live.isLeader ? <StopButton counting={countUi.counting} off={!songOn} onStop={stopSong} main={transport.kind === 'going'} /> : regiaOn ? <RegiaStop regia={regia!} sync={regiaSync} /> : undefined}
+        play={live.isLeader ? { label: t('Play', { context: 'live' }), spoken: t('Play: count in the band, then the song starts') } : undefined}
         onFollow={() => live.setFollowing(true)}
         onStayOwn={() => live.setFollowing(false)}
-        playHint={countHint(Math.max(0, current))}
         hint={
           track && track.state.songId === currentSong?.id ? <TrackHint nowPlaying={fileTimed ?? track} clockOffset={trackOffset} /> : follow.paused && !live.isLeader ? t('Paused') : trackOn ? t('Track + band') : undefined
         }
@@ -1423,6 +1446,11 @@ export const StageMode: React.FC<StageModeProps> = ({
         className={p.className}
       />
     ) : null;
+
+  // The setlist's rows say the same on every screen of the stage: "Up next", how the recording is doing here, how long it is.
+  const upNext = live?.v2 ? setlistLine(songs, Math.max(0, current), live.skipped)?.next?.index ?? -1 : -1;
+  const songSays = (song: StageSong, i: number) => [i === upNext && t('Up next'), regiaOn && rowSays(regia!, song, t)].filter(Boolean).join(' · ') || null;
+  const liveRows: Pick<SetlistRowsProps, 'says' | 'length'> = { says: (song, i) => songSays(song as StageSong, i), length: (song) => (song as StageSong).duration ?? null };
 
   // Where the bar at the bottom of the setlist goes, in every layout.
   const footerCell = cn(
@@ -1563,6 +1591,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 onSelect={(i) => live?.select(i)}
                 accent={accentColor}
                 chordSource={chordSource}
+                rows={liveRows}
                 className="flex-1"
               />
               </TransposeProvider>
@@ -2016,7 +2045,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                       </>
                     ) : null
                   }
-                  regia={followRow && regiaRuns ? <>{regiaRows}{followRow}</> : regiaRows}
+                  regia={optionsTop}
                   leaderTools={<V2LeaderTools follow={follow} accent={accentColor} />}
                   song={lyricsContent}
                   view={(bigChords ? 'big' : shownView ?? songView) as V2View}
@@ -2239,7 +2268,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   const isCurrent = index === current;
                   const struck = isStruck(row.song);
                   const { duration } = row.song;
-                  const audioSays = regiaOn ? rowSays(regia!, row.song, t) : null;
+                  const says = songSays(row.song, index);
                   return (
                     <>
                       <span
@@ -2249,29 +2278,32 @@ export const StageMode: React.FC<StageModeProps> = ({
                         {String(index + 1).padStart(2, '0')}
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
-                        {/* How long it is at the right of the title, as on the setlist's own page. */}
-                        <span className="flex items-baseline gap-3">
-                          <span
-                            className={cn('flex-1 min-w-0 bw-h2 normal-case leading-[1.1] line-clamp-2 [overflow-wrap:anywhere]', struck && 'line-through decoration-2 text-white/40')}
-                            style={isCurrent ? { color: accentColor } : undefined}
-                          >
+                        <span
+                          className={cn('min-w-0 flex items-baseline justify-between gap-3 bw-h2 normal-case leading-[1.1] [overflow-wrap:anywhere]', struck && 'line-through decoration-2 text-white/40')}
+                          style={isCurrent ? { color: accentColor } : undefined}
+                        >
+                          <span className="min-w-0">
                             {row.song.title}
                             {struck && <span className="sr-only"> · {t('struck off')}</span>}
                           </span>
-                          {duration && !struck && (
+                          {/* On the title's first line, in every row: one column to read down. */}
+                          {duration && !overlay && !struck && (
                             <span data-row-length className="bw-num text-[14px] font-medium text-white/70 shrink-0" style={MONO}>
                               {duration}
                             </span>
                           )}
                         </span>
-                        {/* Title, artist, key: the order of every song row (Dec 26). */}
-                        {!overlay && !struck && (audioSays ? (
-                          // The stage manager: how its recording is doing, at the end of the line it always has.
-                          <span className="flex items-baseline justify-between gap-3">
-                            <ArtistKey song={row.song} className="bw-num text-[14px] font-medium leading-[1.25] text-white/70" style={MONO} />
-                            <span className="shrink-0 bw-body-sm leading-[1.25] text-white/70">{audioSays}</span>
-                          </span>
-                        ) : <ArtistKey song={row.song} className="bw-num text-[14px] font-medium leading-[1.25] text-white/70" style={MONO} />)}
+                        {/* Title, artist, key: the order of every song row (Dec 26); what there is to say before them (as the stage manager's). */}
+                        {!overlay && !struck && (
+                            <span className="min-w-0 flex flex-col">
+                              {says && (
+                                <span className="bw-body-sm leading-[1.25] font-semibold text-white" style={index === upNext ? { color: accentColor } : undefined}>
+                                  {says}
+                                </span>
+                              )}
+                              <ArtistKey song={row.song} className="bw-num text-[14px] font-medium leading-[1.25] text-white/70" style={MONO} />
+                            </span>
+                        )}
                       </span>
                     </>
                   );
@@ -2472,7 +2504,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 }
               : null
           }
-          regia={regiaRows}
+          regia={optionsTop}
           full={
             phone
               ? {

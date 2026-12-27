@@ -1,7 +1,7 @@
 /**
  * The stage manager's bar (Dec 27, "one system"): Live's own (StageV2Transport), with the player's states in its
  * main button. It is the one main Play while this device plays the band's audio, on the stage manager's own screen
- * and in Live beside the card. Play in sync sends everyone, in one line, as wide as its words; Stop is held, and has
+ * and in Live beside the card. Play in sync sends everyone, in one line; Stop is held, and has
  * its place whatever plays.
  */
 import React from 'react';
@@ -78,25 +78,28 @@ export const stopAll = (regia: StageRegia, sync: RegiaSync | undefined) => {
 };
 
 /** Always in the same place, off when nothing plays: held, so no song is cut off by a stray tap. While it counts nothing sounds yet: a tap is enough. `main`: the one thing to do now. */
-export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync; cued?: boolean; main?: boolean }> = ({ regia, sync, cued = false, main = false }) => {
+export const StopButton: React.FC<{ counting: boolean; off: boolean; onStop: () => void; main?: boolean }> = ({ counting, off, onStop, main = false }) => {
   const t = useT();
-  const counting = !!sync?.stop && !!sync.counting;
   return (
     <HoldButton
       label={counting ? t('Stop the count-in') : t('Stop')}
       hint={counting ? undefined : t('Hold to stop')}
       tap={counting}
       data-count-stop={counting ? '' : undefined}
-      disabled={!canStop(regia, sync, cued)}
-      onHold={() => stopAll(regia, sync)}
+      disabled={off}
+      onHold={onStop}
       fillClassName={main ? 'bg-black/20' : undefined}
-      className={cn(BAR_SIDE, main && 'bg-white text-black', 'grow basis-auto shrink-0 min-h-12 @max-[560px]:min-w-14 @max-[300px]:min-w-12')}
+      className={cn(BAR_SIDE, main && 'bg-white text-black', 'grow basis-auto shrink-0 min-h-12 @min-[440px]:min-h-16 min-w-14 @max-[300px]:min-w-12')}
     >
       <Square className="w-5 h-5 shrink-0" />
-      <span className="@max-[440px]:hidden [.bw-large-text_&]:hidden" style={MONO}>{t('Stop')}</span>
+      <span className="@max-[440px]:hidden @max-[640px]:[.bw-large-text_&]:hidden" style={MONO}>{t('Stop')}</span>
     </HoldButton>
   );
 };
+
+export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync; cued?: boolean; main?: boolean }> = ({ regia, sync, cued = false, main }) => (
+  <StopButton counting={!!sync?.stop && !!sync.counting} off={!canStop(regia, sync, cued)} onStop={() => stopAll(regia, sync)} main={main} />
+);
 
 export const RegiaTransport: React.FC<{
   regia: StageRegia;
@@ -157,7 +160,6 @@ export const RegiaTransport: React.FC<{
         onPrev={onPrev}
         onNext={onNext}
         onPlay={state.kind === 'silent' || fileAlone ? () => void regia.toggle() : send}
-        onStop={() => sync?.stop?.()}
         onPause={at.synced && sync?.pause ? sync.pause : () => void regia.toggle()}
         onResume={() => sync?.paused?.resume()}
         place={sync?.paused?.place || undefined}

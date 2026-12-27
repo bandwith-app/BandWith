@@ -166,6 +166,10 @@ export const expectSong = (page: Page, title: string, timeout = 15_000) =>
 export const liveTransport = (page: Page): Locator => page.locator('[data-v2-transport]').filter({ visible: true }).last();
 export const PLAY = 'Play: count in the band, then the song starts';
 
+/** The leader's Stop, beside the main button: a tap is harmless, so it is held as a finger does. */
+export const liveStop = (app: App, page: Page = app.page): Locator => liveTransport(page).getByRole('button', { name: `${app.t('Stop')} · ${app.t('Hold to stop')}`, exact: true });
+export const holdStop = (app: App, page: Page = app.page) => liveStop(app, page).click({ delay: 1000 });
+
 /** Leave Live: the X beside Options on a phone, else in Options. */
 export async function exitLive(app: App) {
   const x = app.page.locator('[data-bw-stage], .bw-duo-rail').getByRole('button', { name: app.t('Exit Live'), exact: true }).filter({ visible: true });
