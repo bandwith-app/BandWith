@@ -1112,7 +1112,7 @@ const music: AreaModule = {
     {
       id: "score-pages",
       title: "A score's pages, and pages that follow the song",
-      summary: "Add a PDF or photos, put the pages in order, and show once where each part starts: the pages move with the song.",
+      summary: "Add a PDF or photos and put the pages in order. When the song also has its words or chart in BandWith, the pages can move with it.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pdf", "score", "sheet music", "pages", "photos", "page order", "follow play", "turn pages", "rotate"],
@@ -1133,6 +1133,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Make them follow the song",
           items: [
+            "Check that the song has its words or chart in BandWith, with its sections: they are what moves the pages. With only a PDF or photos, **Follow Play** isn't there: the pages stay still and you scroll them.",
             "Under the pages, tap **Follow Play**: **Where each part starts** opens.",
             "Tap the page where the part it names begins. It then asks for the next one.",
             "A part that comes back is read in the same place. Tap the page only if it's written again.",
@@ -1146,7 +1147,6 @@ const music: AreaModule = {
             "When you tap **Play** on the song's page, the part being played lights up and the page moves to it.",
             "Two fingers make the pages larger.",
             "“These pages stay still while it plays.” means nobody has shown where the parts start: admins have **Show where each part starts** beside it.",
-            "The parts are the sections of the song's chart or words. With no sections, **Follow Play** isn't there.",
             "For a PDF, **Open PDF** opens the file outside the page.",
           ],
         },

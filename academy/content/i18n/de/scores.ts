@@ -44,7 +44,7 @@ export const scoresTexts: AreaText['articles'] = [
         "Unter **Dateien** änderst du mit **Stimmen**, wer was spielt.",
         "**Datei ersetzen** setzt eine korrigierte Fassung ein. Alle behalten die Stimme, die darin noch vorkommt.",
         "**Noten entfernen** nimmt sie der ganzen Band weg. Der Song bleibt.",
-        "Nur ein PDF? Füge es mit **Datei hinzufügen** hinzu. Es wird nicht in Stimmen geteilt, aber seine Seiten können dem Song folgen: siehe [[score-pages]].",
+        "Nur ein PDF? Füge es mit **Datei hinzufügen** hinzu. Es wird nicht in Stimmen geteilt, aber seine Seiten können dem Song folgen, wenn er auch seinen Text oder sein Chart hat: siehe [[score-pages]].",
         "Eine Datei darf bis zu 20 MB groß sein. Zum Hinzufügen braucht es eine Verbindung.",
       ] },
     ],

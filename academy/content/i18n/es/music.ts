@@ -1081,7 +1081,7 @@ const music: AreaText = {
     {
       id: "score-pages",
       title: "Las páginas de una partitura, y páginas que siguen la canción",
-      summary: "Añade un PDF o fotos, ordena las páginas y muestra una vez dónde empieza cada parte: las páginas se mueven con la canción.",
+      summary: "Añade un PDF o fotos y ordena las páginas. Si la canción también tiene su letra o su cuadro en BandWith, las páginas pueden moverse con ella.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pdf", "partitura", "páginas", "fotos", "orden de las páginas", "seguir la música", "pasar página", "girar"],
@@ -1102,6 +1102,7 @@ const music: AreaText = {
           type: "steps",
           title: "Hacer que sigan la canción",
           items: [
+            "Comprueba que la canción tenga su letra o su cuadro en BandWith, con sus secciones: son lo que mueve las páginas. Con solo un PDF o fotos, **Seguir la música** no aparece: las páginas se quedan quietas y las desplazas tú.",
             "Debajo de las páginas, toca **Seguir la música**: se abre **Dónde empieza cada parte**.",
             "Toca la página donde empieza la parte que te dice. Después te pide la siguiente.",
             "Una parte que vuelve se lee en el mismo sitio. Toca la página solo si está escrita otra vez.",
@@ -1115,7 +1116,6 @@ const music: AreaText = {
             "Cuando tocas **Reproducir** en la página de la canción, la parte que suena se ilumina y la página va hasta ella.",
             "Con dos dedos agrandas las páginas.",
             "“Estas páginas no se mueven mientras suena.” quiere decir que nadie ha mostrado dónde empiezan las partes: los admins tienen al lado **Mostrar dónde empieza cada parte**.",
-            "Las partes son las secciones del cuadro o de la letra. Sin secciones, **Seguir la música** no aparece.",
             "En un PDF, **Abrir PDF** abre el archivo fuera de la página.",
           ],
         },

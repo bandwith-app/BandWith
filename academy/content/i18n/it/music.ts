@@ -1107,7 +1107,7 @@ const music: AreaText = {
     {
       id: "score-pages",
       title: "Le pagine di uno spartito, e pagine che seguono il brano",
-      summary: "Aggiungi un PDF o delle foto, metti in ordine le pagine e mostra una volta dove inizia ogni parte: le pagine si muovono con il brano.",
+      summary: "Aggiungi un PDF o delle foto e metti in ordine le pagine. Se il brano ha anche il testo o la griglia in BandWith, le pagine possono muoversi con lui.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pdf", "spartito", "pagine", "foto", "ordine delle pagine", "segui la musica", "girare pagina", "ruotare"],
@@ -1128,6 +1128,7 @@ const music: AreaText = {
           type: "steps",
           title: "Farle seguire il brano",
           items: [
+            "Controlla che il brano abbia il testo o la griglia in BandWith, con le sezioni: sono loro a muovere le pagine. Con solo un PDF o delle foto **Segui la musica** non c’è: le pagine restano ferme e le scorri tu.",
             "Sotto le pagine, tocca **Segui la musica**: si apre **Dove inizia ogni parte**.",
             "Tocca la pagina nel punto in cui inizia la parte indicata. Poi ti chiede la successiva.",
             "Una parte che torna si legge nello stesso punto. Tocca la pagina solo se è scritta di nuovo.",
@@ -1141,7 +1142,6 @@ const music: AreaText = {
             "Quando tocchi **Riproduci** nella pagina del brano, la parte che suona si illumina e la pagina si sposta lì.",
             "Con due dita ingrandisci le pagine.",
             "“Queste pagine restano ferme mentre suona.” vuol dire che nessuno ha mostrato dove iniziano le parti: gli admin hanno accanto **Mostra dove inizia ogni parte**.",
-            "Le parti sono le sezioni della griglia o del testo del brano. Senza sezioni, **Segui la musica** non c’è.",
             "Per un PDF, **Apri PDF** apre il file fuori dalla pagina.",
           ],
         },

@@ -1107,7 +1107,7 @@ const music: AreaText = {
     {
       id: "score-pages",
       title: "Die Seiten von Noten, und Seiten, die dem Song folgen",
-      summary: "Füge ein PDF oder Fotos hinzu, ordne die Seiten und zeig einmal, wo jeder Teil beginnt: Die Seiten bewegen sich mit dem Song.",
+      summary: "Füge ein PDF oder Fotos hinzu und ordne die Seiten. Hat der Song auch seinen Text oder sein Chart in BandWith, können sich die Seiten mit ihm bewegen.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["PDF", "Noten", "Seiten", "Fotos", "Reihenfolge der Seiten", "der Musik folgen", "umblättern", "drehen"],
@@ -1128,6 +1128,7 @@ const music: AreaText = {
           type: "steps",
           title: "Dem Song folgen lassen",
           items: [
+            "Der Song braucht seinen Text oder sein Chart in BandWith, mit seinen Abschnitten: Sie bewegen die Seiten. Mit nur einem PDF oder Fotos gibt es **Der Musik folgen** nicht: Die Seiten bleiben stehen, und du scrollst sie selbst.",
             "Tippe unter den Seiten auf **Der Musik folgen**: **Wo jeder Teil beginnt** öffnet sich.",
             "Tippe auf der Seite dorthin, wo der genannte Teil beginnt. Danach wird nach dem nächsten gefragt.",
             "Ein Teil, der wiederkommt, wird an derselben Stelle gelesen. Tippe nur auf die Seite, wenn er noch einmal geschrieben ist.",
@@ -1141,7 +1142,6 @@ const music: AreaText = {
             "Tippst du auf der Songseite auf **Abspielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
             "Mit zwei Fingern vergrößerst du die Seiten.",
             "„Diese Seiten bewegen sich beim Abspielen nicht.“ heißt: Niemand hat gezeigt, wo die Teile beginnen. Admins haben daneben **Zeigen, wo jeder Teil beginnt**.",
-            "Die Teile sind die Abschnitte des Charts oder des Textes. Ohne Abschnitte gibt es **Der Musik folgen** nicht.",
             "Bei einem PDF öffnet **PDF öffnen** die Datei außerhalb der Seite.",
           ],
         },

@@ -1107,7 +1107,7 @@ const music: AreaText = {
     {
       id: "score-pages",
       title: "Les pages d’une partition, et des pages qui suivent le morceau",
-      summary: "Ajoute un PDF ou des photos, mets les pages dans l’ordre et montre une fois où commence chaque partie : les pages avancent avec le morceau.",
+      summary: "Ajoute un PDF ou des photos et mets les pages dans l’ordre. Si le morceau a aussi ses paroles ou sa grille dans BandWith, les pages peuvent avancer avec lui.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["pdf", "partition", "pages", "photos", "ordre des pages", "suivre la musique", "tourner les pages", "pivoter"],
@@ -1128,6 +1128,7 @@ const music: AreaText = {
           type: "steps",
           title: "Leur faire suivre le morceau",
           items: [
+            "Vérifie que le morceau a ses paroles ou sa grille dans BandWith, avec ses sections : ce sont elles qui font avancer les pages. Avec seulement un PDF ou des photos, **Suivre la musique** n’apparaît pas : les pages restent fixes et c’est toi qui les fais défiler.",
             "Sous les pages, touche **Suivre la musique** : **Où commence chaque partie** s’ouvre.",
             "Touche la page là où commence la partie indiquée. L’app demande ensuite la suivante.",
             "Une partie qui revient se lit au même endroit. Touche la page seulement si elle est écrite de nouveau.",
@@ -1141,7 +1142,6 @@ const music: AreaText = {
             "Quand tu touches **Lire** sur la page du morceau, la partie jouée s’éclaire et la page va jusqu’à elle.",
             "Avec deux doigts, tu agrandis les pages.",
             "« Ces pages restent immobiles pendant la lecture. » veut dire que personne n’a montré où commencent les parties : les admins ont **Montrer où commence chaque partie** à côté.",
-            "Les parties sont les sections de la grille ou des paroles. Sans sections, **Suivre la musique** n’apparaît pas.",
             "Pour un PDF, **Ouvrir le PDF** ouvre le fichier hors de la page.",
           ],
         },

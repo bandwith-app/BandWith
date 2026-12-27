@@ -44,7 +44,7 @@ export const scoresTexts: AreaText['articles'] = [
         "En **Archivos**, **Partes** cambia quién toca qué.",
         "**Reemplazar el archivo** pone una versión corregida. Cada uno conserva la parte que sigue en ella.",
         "**Quitar la partitura** la quita a toda la banda. La canción se queda.",
-        "¿Solo un PDF? Añádelo con **Añadir un archivo**. No se divide en partes, pero sus páginas pueden seguir la canción: consulta [[score-pages]].",
+        "¿Solo un PDF? Añádelo con **Añadir un archivo**. No se divide en partes, pero sus páginas pueden seguir la canción si también tiene su letra o su cuadro: consulta [[score-pages]].",
         "Un archivo puede pesar hasta 20 MB. Para añadirlo hace falta conexión.",
       ] },
     ],
