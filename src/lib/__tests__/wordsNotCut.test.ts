@@ -132,11 +132,12 @@ describe('words that are never cut', () => {
   it('normal text: the stage manager’s three views fit a 360 px phone, their words as large as everywhere', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
     const regia = readFileSync('src/app/components/dashboard/StageRegiaFull.tsx', 'utf8');
-    const air = regia.match(/\[&>button\]:px-\[clamp\((\d+)px,calc\(\(100cqw-(\d+)px\)\/6\),16px\)\]/)!;
-    // 254 px of words (12.5px), the check of the picked one, two gaps; the row runs to the screen's edge (16 px more).
-    const wide = (room: number) => 254 + 22 + 8 + 6 * Math.min(16, Math.max(+air[1], (room - +air[2]) / 6));
-    expect(wide(360 - 32)).toBeLessThanOrEqual(360 - 32 + 16);
-    expect(wide(390 - 32)).toBeLessThanOrEqual(390 - 32 + 1);
+    const tabs = regia.match(/className="([^"]*)"\s+label=\{t\('Song view'\)\}/)![1].split(' ');
+    // No sum of letters measured on one machine (on Android's the last view ended 5 px out of the screen): the tabs share the
+    // air that is left, at least 6 px a side, and two words of a longer language go on two lines.
+    for (const c of ['grow', 'shrink', 'px-1.5']) expect(tabs).toContain(`@max-[480px]:[&>button]:${c}`);
+    for (const c of ['whitespace-normal', 'overflow-visible']) expect(tabs).toContain(`@max-[480px]:[&>button>span]:${c}`);
+    expect(tabs.join(' ')).not.toMatch(/cqw|text-\[/);
   });
   it('large text, small phone: room for a word before it gets smaller', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
@@ -154,7 +155,7 @@ describe('words that are never cut', () => {
     expect(css).toMatch(/\[data-tab-head\]:has\(\[data-tab-actions\]\) \{[^}]*flex-wrap: wrap;/);
     // A chat while typing: the pinned gig leaves its room to the messages.
     expect(thread).toContain('data-chat-pinned');
-    expect(css).toMatch(/:root\[data-keyboard="open"\] \.bw-large-text :is\(\[data-chat-pinned\], \[data-chat-people\]\) \{\s*display: none;/);
+    expect(css).toMatch(/:root\[data-keyboard-covers\] \.bw-large-text :is\(\[data-chat-pinned\], \[data-chat-people\]\) \{\s*display: none;/);
     // A setlist's row: its buttons under the song.
     expect(rows).toContain('data-sort-row');
     expect(css).toMatch(/\[data-sort-row\] > :first-child \{\s*--words: calc\(150px \* var\(--bw-text-scale\)\);\s*flex: 1 1 min\(100%, /);

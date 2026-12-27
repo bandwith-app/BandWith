@@ -35,7 +35,7 @@ describe('Poll builder and the keyboard', () => {
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" />);
     const bar = screen.getByRole('button', { name: /Publish poll/i }).closest('.bw-poll-cta');
     expect(bar).not.toBeNull();
-    expect(await readCss()).toMatch(/html\[data-keyboard="open"\] \.bw-poll-cta \{\s*display: none !important;/);
+    expect(await readCss()).toMatch(/html\[data-keyboard-covers\] \.bw-poll-cta \{\s*display: none !important;/);
   });
 
   it('in the Duo laptop pose the poll header holds the Display', () => {

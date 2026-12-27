@@ -326,10 +326,10 @@
       display: none;
     }
   }
-  :root[data-keyboard="open"] .bw-large-text [data-chat-name] {
+  :root[data-keyboard-covers] .bw-large-text [data-chat-name] {
     font-size: calc(24px / var(--bw-text-scale));
   }
-  :root[data-keyboard="open"] .bw-large-text :is([data-chat-pinned], [data-chat-people]) {
+  :root[data-keyboard-covers] .bw-large-text :is([data-chat-pinned], [data-chat-people]) {
     display: none;
   }
 

@@ -67,12 +67,11 @@
    once they are there: while they rise the tools stay still under the finger
    (they went down 34 px at the first sign of the keys, and a tap on Done put a
    chord in the bar). */
-:root[data-keyboard-covers] .bw-song-editing > [data-editor-foot],
-:root[data-platform="android"][data-keyboard="open"] .bw-song-editing > [data-editor-foot] {
+:root[data-keyboard-covers] .bw-song-editing > [data-editor-foot] {
   padding-bottom: 12px;
 }
-/* Typing: the keys take the room of the tabs. */
-:root[data-keyboard="open"] .bw-song-editing > [data-editor-foot="tabs"] {
+/* The keys take the room of the tabs, when they are there: at their first event the page grew and the field dropped. */
+:root[data-keyboard-covers] .bw-song-editing > [data-editor-foot="tabs"] {
   display: none;
 }
 /* Tap, ÷2 and ×2 look small under the BPM: the finger gets 44 px. */
@@ -104,7 +103,7 @@
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-detail.bw-suggestion > .bw-song-editing {
   padding-bottom: 0 !important;
 }
-:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing[data-editor="details"] > [data-editor-body] {
+:root[data-bw-posture="tabletop"]:not([data-keyboard-covers]) .bw-song-editing[data-editor="details"] > [data-editor-body] {
   flex: 1 1 0;
   height: auto;
   min-height: 0;
@@ -112,14 +111,14 @@
   padding-bottom: 0;
   overflow: hidden;
 }
-:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing[data-editor="details"] [data-editor-columns] {
+:root[data-bw-posture="tabletop"]:not([data-keyboard-covers]) .bw-song-editing[data-editor="details"] [data-editor-columns] {
   height: 100%;
   display: flex;
   flex-direction: column;
   gap: calc(var(--bw-deck-top) - var(--bw-display-h));
 }
-:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing [data-editor-left],
-:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing [data-editor-right] {
+:root[data-bw-posture="tabletop"]:not([data-keyboard-covers]) .bw-song-editing [data-editor-left],
+:root[data-bw-posture="tabletop"]:not([data-keyboard-covers]) .bw-song-editing [data-editor-right] {
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -127,16 +126,16 @@
   margin-inline: -16px;
   padding: 12px 16px 24px;
 }
-:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing [data-editor-left] {
+:root[data-bw-posture="tabletop"]:not([data-keyboard-covers]) .bw-song-editing [data-editor-left] {
   flex: 0 0 auto;
   height: calc(var(--bw-display-h) - var(--edit-head, 0px));
 }
-:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing [data-editor-right] {
+:root[data-bw-posture="tabletop"]:not([data-keyboard-covers]) .bw-song-editing [data-editor-right] {
   flex: 1 1 0;
   min-height: 0;
 }
 /* The keys cover the Deck: one column, on the Display. */
-:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-song-editing [data-editor-right] {
+:root[data-bw-posture="tabletop"][data-keyboard-covers] .bw-song-editing [data-editor-right] {
   margin-top: 40px;
 }
 
@@ -255,7 +254,7 @@
     background: var(--color-background);
   }
   /* The keys are up for a new chord's name: the line itself. */
-  :root[data-keyboard="open"] .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) > [data-editor-body] {
+  :root[data-keyboard-covers] .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) > [data-editor-body] {
     min-height: calc(46px * var(--bw-text-scale, 1));
   }
   /* The row with Done: it stays at the right when the text is large and it goes under the field. */
