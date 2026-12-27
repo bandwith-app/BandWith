@@ -227,7 +227,14 @@ const keptQueueOf = (key: string): string | null => {
 };
 const isNewKind = (m: OfflineMutation): boolean => isAction(m) || !isKnownKind(m) || (m.type === 'save_setlist' && !!m.payload?.keepName);
 
-/** What this version sends. A type added above and not here doesn't compile. */
+/**
+ * What this version sends. A type added above and not here doesn't compile.
+ *
+ * Adding a kind: on a version without it a change of that kind waited here while later changes to the
+ * same gig, song or setlist went out (replayQueue goes on past it). So it can be sent after them: send
+ * it only if what it changes is still as it was when it was made (what it was goes in its payload, as
+ * `opened` does for update_event), or it writes the older over the newer.
+ */
 const KNOWN_KINDS: Record<Exclude<OfflineMutation['type'], KeptActionType>, true> = {
   create_event: true, update_event: true, delete_event: true, rsvp: true, create_song: true,
   create_setlist: true, save_setlist: true, edit_song: true, pack_gear: true,
