@@ -9635,6 +9635,9 @@ const dict: Dictionary = {
   "e.g. Lena sings the second verse": "z. B. Lena singt die zweite Strophe",
   "This song has a tempo map: check the new tempo in Song info.": "Dieser Song hat eine Tempo-Map: prüf das neue Tempo in Song-Infos.",
   "This song has a recording: check the new tempo in Song info.": "Dieser Song hat eine Aufnahme: prüf das neue Tempo in Song-Infos.",
+  "Your suggestion is waiting": "Dein Vorschlag wartet",
+  "Your {count} suggestions are waiting": "Deine {count} Vorschläge warten",
+  "The admin hasn’t answered yet": "Der Admin hat noch nicht geantwortet",
 };
 
 export default dict;

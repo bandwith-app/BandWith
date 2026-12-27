@@ -60,7 +60,8 @@ import { OpenRow } from '@/app/components/songs/editor/parts';
 import { SongEditorPage } from '@/app/components/songs/editor/SongEditorPage';
 import { SongSuggestPage } from '@/app/components/songs/editor/SongSuggestPage';
 import { fileNameOf, SongEditor, type SetStatusResult } from '@/app/components/songs/SongEditor';
-import { openSuggestChange } from '@/lib/services/songSuggestions';
+import { openSongSuggestions, openSuggestChange } from '@/lib/services/songSuggestions';
+import { useWaitingSuggestions } from '@/app/hooks/useWaitingSuggestions';
 import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
 import { asEdited } from '@/lib/songDraft';
 import { OPEN_SONG_SECTION, splitChordsLink, type SongStep } from '@/lib/songEdit';
@@ -663,6 +664,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   // Read again when the editor closes, and when the song changes under it.
   const draftKept = React.useMemo(() => reading && !editing && (isAdmin ? !!readKeptEdit(draftKey, asEdited(current)) : !mySongs?.own && !!readKeptSuggestion(userId, current)), [reading, isAdmin, editing, draftKey, current, userId, mySongs?.own]);
 
+  const sentWaiting = useWaitingSuggestions(reading && !isAdmin && !mySongs?.own ? current : null, userId);
+
   if (writing && editing?.suggest) return <SongSuggestPage song={current} pane={pane} step={editing.step} stepRev={editing.rev} onDone={() => setEditing(null)} />;
   if (writing && editing) {
     // The new page has its own editor; off, today's.
@@ -872,9 +875,17 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           statusLabel={statusLabel}
           version={version}
           state={
-            draftKept || mySongs?.state || owner ? (
+            draftKept || sentWaiting.length || mySongs?.state || owner ? (
               <div className="flex flex-col gap-2">
                 {draftKept && <OpenRow icon={<Pencil />} label={t('Draft kept')} hint={!isAdmin ? t('Not sent yet') : mySongs?.own ? t('Not saved yet') : t('Not saved for the band yet')} onClick={() => (isAdmin ? edit(here) : suggestChange())} />}
+                {sentWaiting.length > 0 && (
+                  <OpenRow
+                    icon={<MessageSquare />}
+                    label={sentWaiting.length === 1 ? t('Your suggestion is waiting') : t('Your {count} suggestions are waiting', { count: sentWaiting.length })}
+                    hint={t('The admin hasn’t answered yet')}
+                    onClick={() => openSongSuggestions({ bandId: current.band_id, ...(sentWaiting.length === 1 ? { suggestionId: sentWaiting[0] } : {}) })}
+                  />
+                )}
                 {mySongs?.state ?? owner ?? null}
               </div>
             ) : null
