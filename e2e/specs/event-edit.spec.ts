@@ -359,7 +359,8 @@ test.describe('Show readiness (admin)', () => {
     await app.settle();
     // The new-contract form, filled in for this gig.
     await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
-    const paper = app.page.getByTestId('contract-paper');
+    // (The form's own: on two columns the contract open beside the list waits under it.)
+    const paper = app.page.getByTestId('contract-form').getByTestId('contract-paper');
     await expect(paper).toContainText(`${app.t('Performance agreement')} · ${SEED.gigToday}`);
     await expect(paper).toContainText(SEED.clients[0]);
     await app.check('new contract for the gig');

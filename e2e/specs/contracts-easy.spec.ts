@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type App } from '../fixtures';
-import { openHubPage } from '../support/hub';
+import { besideList, openHubPage } from '../support/hub';
 import { openEvent, eventDetail, SEED } from '../support/flows';
 import { openReadiness } from '../support/event';
 import { setReadFaults, setWriteFaults, shot } from '../support/b2';
@@ -196,7 +196,7 @@ test('@smoke @desktop Contracts: where each one stands, and the next thing to do
   await targets(app, 'doc-next');
   await axe(app, 'doc-actions');
   await axe(app, 'doc-next');
-  await app.page.keyboard.press('Escape');
+  if (!(await besideList(app))) await app.page.keyboard.press('Escape');
   await app.settle();
   await doc(app, 'Wedding performance agreement').click();
   await app.settle();

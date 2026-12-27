@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { escapeRe, eventDetail, openEvent, SEED, systemBack } from '../support/flows';
+import { besideList } from '../support/hub';
 import { turnLiveV2Off } from '../support/live';
 import { openReadyRow, openRepertoire, openSong, openSongOptions, songPage, songEditor, saveSongSection } from '../support/songs';
 
@@ -135,7 +136,10 @@ test('@smoke 248: Open from a gig over the Repertoire brings the song on top, no
     await app.settle();
   }
   await expect(eventDetail(app).filter({ visible: true })).toHaveCount(1);
-  await expect(songPage(app).filter({ visible: true })).toHaveCount(0);
+  // The song is closed; on two columns it stays beside its list, and both are under the gig.
+  const songs = songPage(app).filter({ visible: true });
+  if (await besideList(app)) await expect(songs.locator('xpath=self::*[not(@inert)]')).toHaveCount(0);
+  else await expect(songs).toHaveCount(0);
 });
 
 test('@smoke 248: Open on a gig of another band asks to switch, then opens that band’s song', async ({ app }) => {
