@@ -734,7 +734,7 @@ const basics: AreaText = {
       keywords: ["push", "alertes", "badge", "urgent", "pop-up", "autorisation des notifications", "rappel", "téléphone éteint"],
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
-        { type: "p", text: "BandWith envoie des notifications push pour les invitations de concert, les sondages, les messages de chat, les paiements, les changements dans le groupe, un rappel la veille d’un concert ou d’une répétition et, à la fin d’une répétition, les morceaux à travailler. Toucher une notification ouvre le même écran que l’alerte correspondante. L’icône de l’app affiche un badge avec le nombre de non lues." },
+        { type: "p", text: "BandWith envoie des notifications push pour les invitations de concert, les sondages, les messages de chat, les paiements, les changements dans le groupe, un rappel la veille d’un concert ou d’une répétition et, à la fin d’une répétition, les morceaux à travailler. Toucher une notification ouvre le même écran que l’alerte correspondante. Le nombre sur l’icône de l’app est ce que tu n’as pas encore regardé, dans la cloche et dans le **Chat** ensemble. Quand tu as tout vu, il disparaît." },
         { type: "p", text: "Les éléments urgents (une invitation de concert, un sondage ou une proposition de répétition) affichent aussi une alerte vert citron en haut de l’écran, avec le groupe qui demande, la date et la salle, et un bouton : **Répondre**, **VOTER** ou **VOIR**. L’étiquette **Urgent** n’apparaît que pour un concert dans les 7 jours. Tant que tu n’as pas répondu, l’invitation revient dans l’alerte à la prochaine ouverture de l’app. Touche l’écran assombri ou le bouton de fermeture (**Fermer l’alerte**) pour la ranger. L’alerte s’affiche même quand le push est désactivé." },
         { type: "p", text: "Les notifications push et les e-mails du serveur arrivent dans la langue de ton app ([[change-language]]). Les invitations en double pour le même événement se remplacent, tout comme deux changements du même concert en moins de deux minutes ; les messages de chat et les alertes restent chacun visibles. Un téléphone éteint ou sans réseau reçoit quand même ses notifications push à son retour : jusqu’à trois jours plus tard, ou 12 heures pour un rappel du lendemain." },
         { type: "p", text: "La première fois, ton téléphone demande si BandWith peut envoyer des notifications. Si tu as refusé, les réglages **Notifications** affichent **Les notifications sont désactivées sur cet appareil** ([[notification-settings]]) : touche-le pour ouvrir les réglages du téléphone pour BandWith et les activer." },
@@ -743,7 +743,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["web"], text: "Pas de push sur le web. Regarde la cloche dans l’app." },
-            { devices: ["android"], text: "Les push passent par les services Google Play. Si aucune n’arrive, regarde les réglages **Notifications** dans l’app ; les alertes et l’alerte urgente montrent tout quand l’app est ouverte." },
+            { devices: ["android"], text: "Les push passent par les services Google Play. Si aucune n’arrive, regarde les réglages **Notifications** dans l’app ; les alertes et l’alerte urgente montrent tout quand l’app est ouverte. Le nombre ou le point sur l’icône est mis par le téléphone, d’après les notifications encore dans sa liste : celles que tu as lues dans BandWith en partent." },
           ],
         },
       ],

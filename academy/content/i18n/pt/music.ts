@@ -1382,7 +1382,7 @@ const music: AreaText = {
           items: [
             "Abra a setlist, no repertório ou pelo show dela. O tom de cada música fica no fim da linha dela.",
             "Toque no tom. Abre **Tom nesta setlist**: − e + o mudam de semitom em semitom.",
-            "Toque em **Pronto**. O novo tom fica salvo para a banda toda, só nesta setlist.",
+            "Toque em **Pronto**. O novo tom fica salvo para a banda toda, só nesta setlist. Se você mudar o tom por um show, o painel diz quantos outros shows ou ensaios futuros usam esta setlist: eles também ficam com o tom.",
           ],
         },
         {
@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Nada é gravado até você tocar em **Salvar**. Aí a formação do show (todos que não recusaram) recebe um único push, por exemplo “Setlist atualizada · Rooftop Session” e “Leo M.: 1 música movida, 1 adicionada.”",
             "Um show ainda sem setlist ganha uma quando você salva, com o nome do show.",
             "Sair do show com alterações não salvas pergunta “Salvar as alterações da setlist?”.",
-            "**+ … músicas a mais** embaixo da prévia, ou **Ver as músicas** quando já estão todas ali, abre a setlist inteira para ler, como em **Setlists**, com **Tocar a setlist** e **Editar** embaixo. **Opções** (•••), no alto, tem **Novo ensaio**, com as mesmas músicas, e **Exportar setlist em PDF**.",
+            "**+ … músicas a mais** embaixo da prévia, ou **Ver as músicas** quando já estão todas ali, abre a setlist inteira para ler, como em **Setlists**, com **Tocar a setlist** e **Editar** embaixo. **Opções** (•••), no alto, tem **Novo ensaio**, com as mesmas músicas, e **Exportar setlist em PDF**. Se nada mudou, **Pronto** volta de **Editar** para a leitura.",
             "A visão geral nunca edita a setlist: ali não há alças nem X. A página de um orçamento não tem seção de setlist; as músicas de um ensaio abrem com **EDITAR** ao lado do título delas, como **MÚSICAS DE AMANHÃ**.",
           ],
         },

@@ -381,6 +381,7 @@ const business: AreaText = {
             ["Data di validità superata", "“Questo preventivo è scaduto il {date}.” Accetta e rifiuta spariscono; può scriverti."],
             ["Link sostituito o disattivato", "“Questo link non funziona.” e l’invito a chiederne uno nuovo alla band."],
             ["La data del preventivo è stata data a un altro gig", "“Questa data non è più disponibile.” Accetta e rifiuta spariscono."],
+            ["Il gig di un preventivo accettato è stato annullato", "“Questa data è stata annullata.” Per quanto già pagato, la pagina gli dice di scriverti: non chiede pagamenti e non scrive nessuna somma ricevuta. Se rimetti il gig, la pagina torna com’era."],
             ["La data o l’ora del gig è cambiata e il preventivo non ce l’ha ancora", "“Questo preventivo non si può accettare adesso.” Non viene registrato niente, e la band viene avvisata che il cliente vuole accettare."],
           ],
         },

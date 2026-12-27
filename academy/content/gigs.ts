@@ -505,6 +505,7 @@ const gigs: AreaModule = {
           title: 'What happens',
           items: [
             'A canceled gig: everyone on the lineup who had not declined gets a **Gig cancelled** notification. The band’s other admins and the subs you asked are told too; a sub without an account gets an email.',
+            'The client’s quote page, the contract’s page and the venue’s rider page then open with “This date has been called off.”, and ask for no payment, signature or answer. If you put the gig back, they are as they were.',
             'A deleted upcoming gig leaves every calendar and you see **Event deleted**; its lineup gets **Gig cancelled** too. Its lineup, payouts and notes go with it.',
             'A past gig removed from the archive goes quietly: nobody is told.',
             'The gig’s own setlist is deleted with it, unless another event uses it. Your songs stay in the library.',
@@ -698,7 +699,7 @@ const gigs: AreaModule = {
         {
           type: 'roles',
           rows: [
-            { role: 'admin', text: 'Edits the setlist with **EDIT**: reorder, **Add songs** to a set, **New set**, or **Start from a saved setlist** (also on a past gig; one with no songs says so). On a tablet, the **SETLIST** tab opens to read: **Edit** next to the title opens the editor, **Done** goes back. If the setlist is saved but the gig can’t show it yet, the editor says “Saved, but not linked to the gig yet” with **Try again**, which links that same setlist.' },
+            { role: 'admin', text: 'Edits the setlist with **EDIT**: reorder, **Add songs** to a set, **New set**, or **Start from a saved setlist** (also on a past gig; one with no songs says so). On a tablet, the **SETLIST** tab opens to read, with **Edit** next to the title. With nothing changed, **Done** goes back from the editor to reading, on the phone too. If the setlist is saved but the gig can’t show it yet, the editor says “Saved, but not linked to the gig yet” with **Try again**, which links that same setlist.' },
             { role: 'member', text: 'Sees the preview and the whole setlist, with **Play setlist** and **Export setlist as PDF**. Can’t change it. Without one: **The band admin has not attached a setlist yet.**' },
           ],
         },

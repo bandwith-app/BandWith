@@ -1382,7 +1382,7 @@ const music: AreaText = {
           items: [
             "Öffne die Setlist, im Repertoire oder von ihrem Gig aus. Die Tonart jedes Songs steht am Ende seiner Zeile.",
             "Tippe auf die Tonart. **Tonart in dieser Setlist** öffnet sich: − und + verschieben sie jeweils um einen Halbton.",
-            "Tippe auf **Fertig**. Die neue Tonart ist für die ganze Band gespeichert, nur in dieser Setlist.",
+            "Tippe auf **Fertig**. Die neue Tonart ist für die ganze Band gespeichert, nur in dieser Setlist. Änderst du sie von einem Gig aus, sagt das Fenster, wie viele andere anstehende Gigs oder Proben diese Setlist nutzen: Sie bekommen die Tonart auch.",
           ],
         },
         {
@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Gespeichert wird erst, wenn du auf **Speichern** tippst. Dann bekommt die Besetzung des Gigs (alle, die nicht abgesagt haben) eine Push-Mitteilung, zum Beispiel „Setlist aktualisiert · Rooftop Session“ und „Leo M.: 1 Song verschoben, 1 hinzugefügt.“",
             "Ein Gig ohne Setlist bekommt beim Speichern eine, benannt nach dem Gig.",
             "Verlässt du den Gig mit ungespeicherten Änderungen, fragt die App „Änderungen an der Setlist speichern?“.",
-            "**+ … weitere Songs** unter der Vorschau, oder **Songs ansehen**, wenn schon alle da sind, öffnet die ganze Setlist zum Lesen, wie in **Setlists**, mit **Setlist spielen** und **Ändern** unten. **Optionen** (•••) oben hat **Neue Probe**, mit denselben Songs, und **Setlist als PDF exportieren**.",
+            "**+ … weitere Songs** unter der Vorschau, oder **Songs ansehen**, wenn schon alle da sind, öffnet die ganze Setlist zum Lesen, wie in **Setlists**, mit **Setlist spielen** und **Ändern** unten. **Optionen** (•••) oben hat **Neue Probe**, mit denselben Songs, und **Setlist als PDF exportieren**. Ohne Änderungen führt **Fertig** von **Ändern** zurück zum Lesen.",
             "Die Übersicht bearbeitet die Setlist nie selbst: dort gibt es keine Griffe und kein X. Die Seite eines Angebots hat keinen Bereich für die Setlist; die Songs einer Probe öffnest du mit **ÄNDERN** neben ihrem Titel, wie **SONGS FÜR MORGEN**.",
           ],
         },

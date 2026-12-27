@@ -381,6 +381,7 @@ const business: AreaText = {
             ["Date de validité dépassée", "« Ce devis a expiré le {date}. » Accepter et refuser disparaissent ; il peut t’écrire."],
             ["Lien remplacé ou désactivé", "« Ce lien ne fonctionne pas. » et une indication pour demander un nouveau lien au groupe."],
             ["La date du devis a été donnée à un autre concert", "« Cette date n’est plus disponible. » Accepter et refuser disparaissent."],
+            ["Le concert d’un devis accepté a été annulé", "« Cette date a été annulée. » Pour ce qui a déjà été payé, la page lui dit de t’écrire : elle ne demande aucun paiement et n’indique aucune somme reçue. Si tu rétablis le concert, la page redevient comme avant."],
             ["La date ou l’heure du concert a changé et le devis ne l’a pas encore", "« Ce devis ne peut pas être accepté pour l’instant. » Rien n’est enregistré, et le groupe est prévenu que le client veut accepter."],
           ],
         },

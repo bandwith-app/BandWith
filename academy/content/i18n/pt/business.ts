@@ -381,6 +381,7 @@ const business: AreaText = {
             ["Data de validade vencida", "“Este orçamento expirou em {date}.” Aceitar e recusar somem; ele pode escrever para você."],
             ["Link substituído ou desativado", "“Este link não funciona.” e uma dica para pedir um novo à banda."],
             ["A data do orçamento foi dada a outro show", "“Esta data não está mais disponível.” Aceitar e recusar somem."],
+            ["O show de um orçamento aceito foi cancelado", "“Esta data foi cancelada.” Para o que já foi pago, a página diz para ele escrever para você: não pede nenhum pagamento nem mostra nenhum valor recebido. Se você retomar o show, a página volta a ser como era."],
             ["A data ou a hora do show mudou e o orçamento ainda não a tem", "“Este orçamento não pode ser aceito agora.” Nada é registrado, e a banda é avisada de que o cliente quer aceitar."],
           ],
         },

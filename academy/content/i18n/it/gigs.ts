@@ -496,6 +496,7 @@ const gigs: AreaText = {
           title: "Cosa succede",
           items: [
             "Un gig annullato: chi era in formazione e non aveva rifiutato riceve una notifica **Gig annullato**. Vengono avvisati anche gli altri admin della band e i sostituti che avevi contattato; un sostituto senza account riceve un’email.",
+            "La pagina del preventivo per il cliente, quella del contratto e quella del rider per il locale dicono allora “Questa data è stata annullata.” e non chiedono più pagamenti, firme o risposte. Se rimetti il gig, tornano com’erano.",
             "Un gig futuro eliminato sparisce da tutti i calendari e vedi **Evento eliminato**; anche la sua formazione riceve **Gig annullato**. Formazione, pagamenti e note se ne vanno con lui.",
             "Un gig passato rimosso dall’archivio se ne va in silenzio: nessuno viene avvisato.",
             "La scaletta del gig viene eliminata con lui, a meno che non la usi un altro evento. I tuoi brani restano nella libreria.",
@@ -689,7 +690,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifica la scaletta con **MODIFICA**: riordina, **Aggiungi brani** a un set, **Nuovo set**, o **Parti da una scaletta salvata** (anche su un gig passato; una senza brani lo dice). Su un tablet, la scheda **SCALETTA** si apre da leggere: **Modifica** accanto al titolo apre l’editor, **Fatto** torna indietro. Se la scaletta è salvata ma il gig non la mostra ancora, l’editor dice “Salvata, ma non ancora collegata al gig” con **Riprova**, che collega quella stessa scaletta." },
+            { role: "admin", text: "Modifica la scaletta con **MODIFICA**: riordina, **Aggiungi brani** a un set, **Nuovo set**, o **Parti da una scaletta salvata** (anche su un gig passato; una senza brani lo dice). Su un tablet, la scheda **SCALETTA** si apre da leggere, con **Modifica** accanto al titolo. Se non hai cambiato nulla, **Fatto** torna dall’editor alla lettura, anche sul telefono. Se la scaletta è salvata ma il gig non la mostra ancora, l’editor dice “Salvata, ma non ancora collegata al gig” con **Riprova**, che collega quella stessa scaletta." },
             { role: "member", text: "Vede l’anteprima e tutta la scaletta, con **Suona la scaletta** ed **Esporta scaletta in PDF**. Non può cambiarla. Se non c’è: **L’admin della band non ha ancora collegato una scaletta.**" },
           ],
         },

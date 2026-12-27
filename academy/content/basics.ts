@@ -741,7 +741,7 @@ const basics: AreaModule = {
       keywords: ["push", "alerts", "badge", "urgent", "pop-up", "notification permission", "reminder", "phone off"],
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
-        { type: "p", text: "BandWith sends push notifications for gig invites, polls, chat messages, payments, band changes, a reminder the day before a gig or rehearsal and, when a rehearsal ends, the songs you have to practice. Tapping a push opens the same screen as the matching inbox item. The app icon shows a badge with your unread count." },
+        { type: "p", text: "BandWith sends push notifications for gig invites, polls, chat messages, payments, band changes, a reminder the day before a gig or rehearsal and, when a rehearsal ends, the songs you have to practice. Tapping a push opens the same screen as the matching inbox item. The number on the app’s icon is what you haven’t looked at yet, in the bell and in **Chat** together. When you have seen it all, it goes." },
         { type: "p", text: "Urgent items (a gig invitation, a rehearsal poll or proposal) also show a lime pop-up at the top of the screen with the band that asks, the date and venue, and a button: **Answer**, **VOTE NOW** or **VIEW**. The **Urgent** tag shows only for a gig within the next 7 days. Until you answer, the invitation comes back in the pop-up the next time you open the app. Tap the dimmed screen or the close button (**Dismiss alert**) to put it away. The pop-up shows even when push is off." },
         { type: "p", text: "Pushes and server emails arrive in your app language ([[change-language]]). Duplicate invites to the same event replace each other, and so do two changes to the same gig within two minutes; chat messages and alerts each stay visible. A phone that is off or without signal still gets its pushes when it is back: up to three days later, or 12 hours for a reminder about tomorrow." },
         { type: "p", text: "The first time, your phone asks whether BandWith may send notifications. If you said no, the **Notifications** settings show **Notifications are off on this device** ([[notification-settings]]): tap it to open the phone's settings for BandWith and turn them on." },
@@ -750,7 +750,7 @@ const basics: AreaModule = {
           type: "devices",
           rows: [
             { devices: ["web"], text: "No push on the web. Check the bell in the app." },
-            { devices: ["android"], text: "Pushes come through Google Play services. If none arrive, look at the **Notifications** settings in the app; the inbox and the urgent pop-up still show everything when the app is open." },
+            { devices: ["android"], text: "Pushes come through Google Play services. If none arrive, look at the **Notifications** settings in the app; the inbox and the urgent pop-up still show everything when the app is open. The number or dot on the icon is drawn by the phone, from the notifications still in its list: the ones you have read in BandWith leave it." },
           ],
         },
       ],

@@ -731,7 +731,7 @@ const basics: AreaText = {
       keywords: ["push", "alertas", "globo", "urgente", "aviso emergente", "permiso de notificaciones", "recordatorio", "teléfono apagado"],
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
-        { type: "p", text: "BandWith envía notificaciones push para invitaciones a conciertos, sondeos, mensajes del chat, pagos, cambios en la banda, un recordatorio el día antes de un concierto o ensayo y, cuando termina un ensayo, las canciones que tienes que practicar. Al tocar una push se abre la misma pantalla que con la notificación del buzón. El icono de la app muestra un globo con el número de no leídas." },
+        { type: "p", text: "BandWith envía notificaciones push para invitaciones a conciertos, sondeos, mensajes del chat, pagos, cambios en la banda, un recordatorio el día antes de un concierto o ensayo y, cuando termina un ensayo, las canciones que tienes que practicar. Al tocar una push se abre la misma pantalla que con la notificación del buzón. El número en el icono de la app es lo que aún no has mirado, en la campana y en el **Chat** juntos. Cuando lo has visto todo, desaparece." },
         { type: "p", text: "Lo urgente (una invitación a un concierto, un sondeo o una propuesta de ensayo) también muestra un aviso color lima arriba de la pantalla, con la banda que lo pide, la fecha y la sala, y un botón: **Responder**, **VOTAR AHORA** o **VER**. La etiqueta **Urgente** solo aparece para un concierto en los próximos 7 días. Hasta que respondas, la invitación vuelve a salir en el aviso la próxima vez que abras la app. Toca la pantalla oscurecida o el botón de cerrar (**Cerrar aviso**) para quitarlo. El aviso aparece aunque las push estén desactivadas." },
         { type: "p", text: "Las push y los emails del servidor llegan en el idioma de tu app ([[change-language]]). Las invitaciones repetidas al mismo evento se sustituyen entre sí, igual que dos cambios en el mismo concierto en menos de dos minutos; los mensajes del chat y las alertas se quedan visibles cada uno. Un teléfono apagado o sin señal recibe igualmente sus push cuando vuelve: hasta tres días después, o 12 horas para un recordatorio de mañana." },
         { type: "p", text: "La primera vez, tu móvil pregunta si BandWith puede enviarte notificaciones. Si dijiste que no, en los ajustes de **Notificaciones** aparece **Las notificaciones están desactivadas en este dispositivo** ([[notification-settings]]): tócalo para abrir los ajustes del teléfono para BandWith y activarlas." },
@@ -740,7 +740,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["web"], text: "En la web no hay push. Mira la campana en la app." },
-            { devices: ["android"], text: "Las push llegan a través de los servicios de Google Play. Si no te llega ninguna, mira los ajustes de **Notificaciones** en la app; el buzón y el aviso urgente siguen mostrándolo todo con la app abierta." },
+            { devices: ["android"], text: "Las push llegan a través de los servicios de Google Play. Si no te llega ninguna, mira los ajustes de **Notificaciones** en la app; el buzón y el aviso urgente siguen mostrándolo todo con la app abierta. El número o el punto del icono lo pone el teléfono, según las notificaciones que siguen en su lista: las que has leído en BandWith desaparecen de ahí." },
           ],
         },
       ],

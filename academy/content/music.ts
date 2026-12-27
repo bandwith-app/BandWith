@@ -1385,7 +1385,7 @@ const music: AreaModule = {
           items: [
             "Open the setlist, in the Repertoire or from its gig. Each song's key is at the end of its row.",
             "Tap the key. **Key in this setlist** opens: − and + move it a semitone at a time.",
-            "Tap **Done**. The new key is saved for the whole band, in this setlist only.",
+            "Tap **Done**. The new key is saved for the whole band, in this setlist only. When you change it from a gig, the sheet says how many other gigs or rehearsals still to come use this setlist: they get the key too.",
           ],
         },
         {
@@ -1495,7 +1495,7 @@ const music: AreaModule = {
             "Nothing is written until you tap **Save**. Then the gig's lineup (everyone not declined) gets one push, for example “Setlist updated · Rooftop Session” and “Leo M.: 1 song moved, 1 added.”",
             "A gig with no setlist yet gets one when you save, named after the gig.",
             "Leaving the gig with changes not saved asks “Save the setlist changes?”.",
-            "**+ … more songs** under the preview, or **See songs** when they are all there, opens the whole setlist to read, like in **Setlists**, with **Play setlist** and **Edit** at the bottom. **Options** (•••) at the top has **New rehearsal**, with the same songs, and **Export setlist as PDF**.",
+            "**+ … more songs** under the preview, or **See songs** when they are all there, opens the whole setlist to read, like in **Setlists**, with **Play setlist** and **Edit** at the bottom. **Options** (•••) at the top has **New rehearsal**, with the same songs, and **Export setlist as PDF**. With nothing changed, **Done** goes back from **Edit** to reading.",
             "The overview never edits the setlist itself: no grips and no X there. A quote's page has no setlist section; a rehearsal’s songs open with **EDIT** next to their title, like **SONGS FOR TOMORROW**.",
           ],
         },

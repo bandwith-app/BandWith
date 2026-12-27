@@ -496,6 +496,7 @@ const gigs: AreaText = {
           title: "Was passiert",
           items: [
             "Ein abgesagter Gig: Alle in der Besetzung, die nicht abgesagt hatten, bekommen die Mitteilung **Gig abgesagt**. Die anderen Admins der Band und angefragte Vertretungen werden ebenfalls informiert; eine Vertretung ohne Konto bekommt eine E-Mail.",
+            "Die Angebotsseite des Kunden, die Vertragsseite und die Rider-Seite des Veranstaltungsorts sagen dann „Dieser Termin wurde abgesagt.“ und fragen nicht mehr nach Zahlung, Unterschrift oder Antwort. Setzt du den Gig wieder an, sind sie wie vorher.",
             "Ein gelöschter kommender Gig verschwindet aus allen Kalendern und du siehst **Event gelöscht**; auch seine Besetzung bekommt **Gig abgesagt**. Besetzung, Auszahlungen und Notizen verschwinden mit ihm.",
             "Ein vergangener Gig, der aus dem Archiv entfernt wird, geht still: Niemand wird informiert.",
             "Die eigene Setlist des Gigs wird mitgelöscht, außer ein anderer Termin nutzt sie. Deine Songs bleiben in der Bibliothek.",
@@ -689,7 +690,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig; eine ohne Songs sagt das). Auf einem Tablet öffnet sich der Tab **SETLIST** zum Lesen: **Ändern** neben dem Titel öffnet den Editor, **Fertig** führt zurück. Ist die Setlist gespeichert, aber der Gig zeigt sie noch nicht, sagt der Editor „Gespeichert, aber noch nicht mit dem Gig verknüpft“ mit **Erneut versuchen**, das dieselbe Setlist verknüpft." },
+            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig; eine ohne Songs sagt das). Auf einem Tablet öffnet sich der Tab **SETLIST** zum Lesen, mit **Ändern** neben dem Titel. Ohne Änderungen führt **Fertig** vom Editor zurück zum Lesen, auch auf dem Telefon. Ist die Setlist gespeichert, aber der Gig zeigt sie noch nicht, sagt der Editor „Gespeichert, aber noch nicht mit dem Gig verknüpft“ mit **Erneut versuchen**, das dieselbe Setlist verknüpft." },
             { role: "member", text: "Sieht die Vorschau und die ganze Setlist, mit **Setlist spielen** und **Setlist als PDF exportieren**. Kann sie nicht ändern. Ohne Setlist: **Der Band-Admin hat noch keine Setlist angehängt.**" },
           ],
         },

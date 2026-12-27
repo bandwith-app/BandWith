@@ -734,7 +734,7 @@ const basics: AreaText = {
       keywords: ["push", "alertas", "selo", "urgente", "pop-up", "permissão de notificações", "lembrete", "telefone desligado"],
       related: ["notifications-inbox", "notification-settings", "change-language"],
       body: [
-        { type: "p", text: "O BandWith envia notificações push para convites de shows, enquetes, mensagens do chat, pagamentos, mudanças na banda, um lembrete na véspera de um show ou ensaio e, quando um ensaio termina, as músicas para praticar. Tocar numa notificação push abre a mesma tela do item correspondente nos avisos. O ícone do app mostra um selo com o número de não lidas." },
+        { type: "p", text: "O BandWith envia notificações push para convites de shows, enquetes, mensagens do chat, pagamentos, mudanças na banda, um lembrete na véspera de um show ou ensaio e, quando um ensaio termina, as músicas para praticar. Tocar numa notificação push abre a mesma tela do item correspondente nos avisos. O número no ícone do app é o que você ainda não olhou, no sino e no **Chat** juntos. Quando você já viu tudo, ele some." },
         { type: "p", text: "Itens urgentes (um convite para show, uma enquete ou proposta de ensaio) também mostram um alerta verde-limão no alto da tela, com a banda que pede, a data e o local, e um botão: **Responder**, **VOTAR AGORA** ou **VER**. A etiqueta **Urgente** só aparece para um show nos próximos 7 dias. Até você responder, o convite volta no alerta na próxima vez que abrir o app. Toque na tela escurecida ou no botão de fechar (**Fechar alerta**) para dispensá-lo. O alerta aparece mesmo com o push desativado." },
         { type: "p", text: "As notificações push e os e-mails do servidor chegam no idioma do app ([[change-language]]). Convites repetidos para o mesmo evento substituem uns aos outros, assim como duas mudanças no mesmo show em menos de dois minutos; mensagens do chat e alertas continuam visíveis, cada um. Um telefone desligado ou sem sinal recebe mesmo assim os pushes quando volta: até três dias depois, ou 12 horas para um lembrete sobre amanhã." },
         { type: "p", text: "Na primeira vez, o celular pergunta se o BandWith pode enviar notificações. Se você disse não, nos ajustes de **Notificações** aparece **As notificações estão desativadas neste dispositivo** ([[notification-settings]]): toque para abrir as configurações do celular para o BandWith e ativá-las." },
@@ -743,7 +743,7 @@ const basics: AreaText = {
           type: "devices",
           rows: [
             { devices: ["web"], text: "Não há push na web. Confira o sino no app." },
-            { devices: ["android"], text: "O push chega pelos serviços do Google Play. Se nenhuma notificação chegar, veja os ajustes de **Notificações** no app; os avisos e o alerta urgente continuam mostrando tudo com o app aberto." },
+            { devices: ["android"], text: "O push chega pelos serviços do Google Play. Se nenhuma notificação chegar, veja os ajustes de **Notificações** no app; os avisos e o alerta urgente continuam mostrando tudo com o app aberto. O número ou o ponto no ícone é o celular que põe, a partir das notificações ainda na lista dele: as que você já leu no BandWith saem de lá." },
           ],
         },
       ],
