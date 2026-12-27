@@ -75,7 +75,7 @@ const IN_THE_GUIDE: [string, string, string, RegExp[]][] = [
   ['turning the stage manager on (#223)', 'stage', 'stage-manager', [/Stage manager: play audio here/]],
   ['stage manager audio ahead of the gig (#246)', 'stage', 'stage-manager', [/Audio on this device/, /Download audio/, /Try again/, /3 days before a confirmed gig/]],
   ['the click over Bluetooth (#274)', 'stage', 'stage-click', [/Bluetooth/]],
-  ['say yes once (#267)', 'stage', 'live-mode-offline', [/Download and keep it automatic/]],
+  ['say yes once (#267)', 'stage', 'live-mode-offline', [/\*\*Download\*\*|From now on it downloads by itself/]],
   ['the count-in over Bluetooth and in a browser (#311)', 'stage', 'count-in', [/Bluetooth/, /same beat/, /in a browser/]],
   ['the new Live: the screen, leading, looking at another song, Options', 'stage', 'live-v2-screen', [/Prev/, /Play/, /Next/]],
   ['looking at another song comes back by itself', 'stage', 'live-v2-follow-the-leader', [/Back now/, /8 seconds/]],
