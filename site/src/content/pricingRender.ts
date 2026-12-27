@@ -5,7 +5,7 @@
  */
 import { BILLING, COMPARE, FIGURES, FOUNDING, NEVER_PAID, PAID_SOON, PLANS, PLAN_ANSWERS, perMonth, yearlySaving, type Plan } from './pricing';
 import { qaList } from './answersRender';
-import { signupUrl } from './site';
+import { signupUrl, viaWeb } from './site';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arrow = (name = 'arrow-right') => `<svg class="ico btn__arrow" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -31,7 +31,7 @@ function cost(p: Plan) {
 function card(p: Plan) {
   const cta =
     p.id === 'free'
-      ? `<a class="btn btn--ink plan__btn" href="${signupUrl('site-pricing')}" data-web-door>Start free ${arrow('arrow-up-right')}</a>` +
+      ? `<a class="btn btn--ink plan__btn" href="${signupUrl('site-pricing')}" data-web-door>Start free ${arrow('arrow-up-right')}</a>${viaWeb('site-pricing')}` +
         `<p class="plan__soon plan__soon--free">No card needed.</p>`
       : `<button type="button" class="btn plan__btn plan__btn--soon" aria-disabled="true" aria-describedby="${p.id}-soon">${esc(PAID_SOON.button)}</button>` +
         `<p class="plan__soon" id="${p.id}-soon">${esc(PAID_SOON.help)}</p>`;

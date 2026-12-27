@@ -9,6 +9,10 @@
 /* the cards that come up (language, cookies): their small buttons */
 .lsg .btn,.cns .btn{min-height:44px;padding:0 18px;font-size:13px}.btn--ghost{--b:transparent;--c:#fff;box-shadow:inset 0 0 0 1px var(--line)}
 .ico{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+/* under a "Start free" that opens a store (core/startDoor.ts): the browser, quietly */
+.viaweb{display:none}html[data-store] .viaweb{display:flex;align-items:center;width:fit-content;min-height:44px;font-size:16px;color:var(--dim);text-underline-offset:4px}html[data-store] .viaweb.off{visibility:hidden}
+.end .viaweb{margin-top:-6px}
+html[data-store] .nav nav .viaweb{display:none}@media(max-width:1080px){html[data-store] .nav nav .viaweb{display:flex;font-size:17px;font-weight:400;letter-spacing:-.01em;text-decoration:underline;color:#c9c8c5}}
 /* language: EN · IT · ES in the menu and the footer */
 .nav nav .lsw{display:none}.nav nav .lsw a{padding:0 12px}
 @media(max-width:1080px){.nav nav .lsw{display:inline-flex;margin-top:12px;justify-self:start}

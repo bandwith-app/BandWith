@@ -53,6 +53,20 @@
     } catch (e) { /* no storage: no room, the banner opens as before */ }
   })();
 </script>
+<!-- Where "Start free" leads on this device, before the first paint: core/startDoor.ts has the rules and changes the addresses. -->
+<script data-start-door>
+  (function () {
+    var ua = navigator.userAgent, tp = navigator.maxTouchPoints || 0, sw = { android:true, ios:false };
+    var set = function (v) { document.documentElement.setAttribute('data-store', v); };
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && tp > 1)) {
+      try {
+        var s = JSON.parse(localStorage.getItem('bw-store-banner-switches') || 'null');
+        if (s && typeof s === 'object') sw = { ios: s.ios === true };
+      } catch (e) { /* no storage: the default */ }
+      if (sw.ios || new URLSearchParams(location.search).get('store-banner') === 'preview') set('ios');
+    } else if (/Android/.test(ua) && !/\bSilk\/|\bKF[A-Z]{2,}|\bAFT[A-Z]/.test(ua) && (!/HuaweiBrowser|HMSCore|HarmonyOS/.test(ua) || /GMSCore/.test(ua))) set('android');
+  })();
+</script>
 <!-- Google Analytics 4, Consent Mode v2 basic (src/ui/consent.ts): everything denied, and gtag.js is fetched only after Accept; no ad features. -->
 <script>
   window.dataLayer = window.dataLayer || [];

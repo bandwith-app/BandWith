@@ -6,6 +6,7 @@ import { createStage } from './stage'; import { SCREENS, COVER, ic } from './app
 import { more } from './home-more';
 import { t, th } from '../i18n/runtime';
 import { ownScroll } from '../core/ownScroll';
+import { setStart } from '../core/startDoor';
 import { pause } from '../core/pause';
 import { WORDS, SRC_ON, patchRows, ASK, SAT, BANDS, ST, AGENCY_DAY, freeOn, PLANS_HOME, priceSpans, planUnit } from '../content/homeData';
 // Starts in short pieces with a pause between them (core/pause.ts): one long task kept a slow phone from answering for seconds.
@@ -28,7 +29,7 @@ function setWord(i, user) { const n = WORDS[i], old = $$('.ch', word); if (user)
   pb.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); stage && stage.words(n[5], still); setWord.sync && setWord.sync(i);
   const inn = () => { word.innerHTML = chars(t(n[0])); word.setAttribute('aria-label', t(n[0])); if (!still) gsap.from($$('.ch', word), { yPercent: 112, stagger: .028, duration: .75 }); };
   if (old.length && !still) gsap.to(old, { yPercent: -112, stagger: .016, duration: .3, ease: 'power3.in', onComplete: inn }); else inn();
-  const s = $('#say'), put = () => { $('b', s).textContent = t(n[1]); $('span', s).textContent = t(n[2]); $('#cta span').textContent = t(n[3]); $('#cta').setAttribute('href', n[4]); }; still ? put() : gsap.to(s, { opacity: 0, y: -8, duration: .25, ease: 'power2.in', onComplete() { put(); gsap.fromTo(s, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .6 }); } }); }
+  const s = $('#say'), put = () => { $('b', s).textContent = t(n[1]); $('span', s).textContent = t(n[2]); $('#cta span').textContent = t(n[3]); setStart($('#cta'), n[4]); $('.hero .viaweb').classList.toggle('off', !n[4].includes('start=signup')); }; still ? put() : gsap.to(s, { opacity: 0, y: -8, duration: .25, ease: 'power2.in', onComplete() { put(); gsap.fromTo(s, { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: .6 }); } }); }
 pb.forEach((b, i) => { b.setAttribute('aria-pressed', i === 0); b.onclick = () => setWord(i, true); });
 
 /* ---------- sound: each pad plays, only when asked ---------- */

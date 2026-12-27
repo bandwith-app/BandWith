@@ -56,7 +56,7 @@ test.describe('header (wide screens)', () => {
     const menu = page.locator('#menu');
     await expect(menu).toBeVisible();
     await expect(page.locator('#burger')).toBeHidden();
-    const links = menu.locator(':scope > a');
+    const links = menu.locator(':scope > a:not(.viaweb)');
     await expect(links).toHaveCount(LINKS.length);
     for (let i = 0; i < LINKS.length; i++) {
       await expect(links.nth(i)).toBeVisible();
@@ -64,7 +64,7 @@ test.describe('header (wide screens)', () => {
     }
     const lay = await page.evaluate(() => {
       const nav = document.querySelector('header.nav')!.getBoundingClientRect();
-      const rs = [...document.querySelectorAll('#menu > a')].map((e) => e.getBoundingClientRect());
+      const rs = [...document.querySelectorAll('#menu > a:not(.viaweb)')].map((e) => e.getBoundingClientRect());
       return { lines: new Set(rs.map((r) => Math.round(r.top))).size, outside: rs.filter((r) => r.top < nav.top - 1 || r.bottom > nav.bottom + 1).length };
     });
     expect(lay.lines, 'a link wrapped onto a second line').toBe(1);
@@ -136,7 +136,7 @@ test.describe('header (wide screens)', () => {
   for (const lang of ['it', 'es'] as const) {
     test(`/${lang}/: the links are translated, lead to the same language and still fit the pill`, async ({ page }) => {
       await page.goto(`/${lang}/features/stage/`);
-      const links = page.locator('#menu > a');
+      const links = page.locator('#menu > a:not(.viaweb)');
       await expect(links.first()).toHaveAttribute('href', `/${lang}/app/`);
       await expect(page.locator(`#menu > a[href="/${lang}/pricing/"]`)).toHaveCount(1);
       await expect(page.locator(CURRENT)).toHaveAttribute('href', `/${lang}/app/`);
@@ -176,7 +176,7 @@ test.describe('menu sheet (phones and tablets)', () => {
     await openSheet(page);
     await expect(btn).toHaveAttribute('aria-expanded', 'true');
     await expect(btn).toHaveAttribute('aria-label', 'Close menu');
-    const links = sheet.locator(':scope > a');
+    const links = sheet.locator(':scope > a:not(.viaweb)');
     await expect(links).toHaveCount(LINKS.length);
     const vh = page.viewportSize()!.height;
     for (let i = 0; i < LINKS.length; i++) {
@@ -261,7 +261,7 @@ test.describe('menu sheet (phones and tablets)', () => {
       await page.goto(`/${lang}/features/stage/`);
       await openSheet(page);
       const sheet = page.locator('#menu');
-      const links = sheet.locator(':scope > a');
+      const links = sheet.locator(':scope > a:not(.viaweb)');
       await expect(links.first()).toHaveAttribute('href', `/${lang}/app/`);
       await expect(links.first()).not.toHaveText('The app');
       await expect(page.locator(CURRENT)).toHaveAttribute('href', `/${lang}/app/`);

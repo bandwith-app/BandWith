@@ -18,6 +18,7 @@ import { initLangSuggest } from '../ui/langSuggest';
 import { initConsent } from '../ui/consent';
 import { initInAppBar } from '../ui/inAppBar';
 import { initTracking } from './track';
+import { initStartDoor } from './startDoor';
 import { applyIosState, initStoreBanner } from '../ui/storeBanner';
 
 /**
@@ -172,6 +173,7 @@ export function finish(ctx: Ctx) {
   initConsent(initLangSuggest());
   // Demo and app-link events, sent only after a yes (core/track.ts).
   initTracking();
+  void initStartDoor();
   // Phones and tablets: "Get the app" with the official store badge, when its remote switch is on.
   void initStoreBanner({ onResize: () => ScrollTrigger.refresh() });
   void applyIosState();

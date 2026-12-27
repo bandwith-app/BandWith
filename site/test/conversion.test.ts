@@ -3,8 +3,9 @@
  * - the home hero says what BandWith is, for whom, and that it is free, and
  *   its main button opens the web app's Create account;
  * - every link to the app's sign-up says which spot of the site it is (`src`);
- * - one label per destination: "Start free in your browser" for the web
- *   sign-up as the main call to action, "Get the app" for the Get page;
+ * - one label per destination: "Start free" for the main call to action (a
+ *   store on a phone or a tablet, test/start-door.test.ts), "Get the app"
+ *   for the Get page;
  * - "What is BandWith?" comes right after the prices (the new home, 12-11);
  * - the trust line says only what the app really offers;
  * - "Made by" is ready and switched off.
@@ -94,13 +95,13 @@ describe('every link to the app’s sign-up names its spot', () => {
 
   it('the src says where the link is', () => {
     const where = (l: (typeof links)[number]) =>
-      l.a.closest('.hero') ? 'site-hero' : l.a.closest('.nav') ? 'site-nav' : l.a.closest('#end') ? 'site-footer' : l.a.closest('#web') ? 'site-get-web' : l.a.closest('#ios') ? 'site-get-ios' : l.a.closest('[data-rp-next]') ? 'site-poll' : l.a.closest('.prplans') ? 'site-pricing' : 'elsewhere';
+      l.a.closest('.hero') ? 'site-hero' : l.a.closest('#menu') ? 'site-menu' : l.a.closest('.nav') ? 'site-nav' : l.a.closest('#end') ? 'site-footer' : l.a.closest('#web') ? 'site-get-web' : l.a.closest('#ios') ? 'site-get-ios' : l.a.closest('[data-rp-next]') ? 'site-poll' : l.a.closest('.prplans') ? 'site-pricing' : 'elsewhere';
     for (const l of links) expect(l.src, `${l.rel}: ${text(l.a)}`).toBe(where(l));
   });
 
   it('every page has the header one; the pages with a big hero their hero one; the home its last screen, the Get page its web door, Rehearsals the poll’s next step', () => {
     for (const rel of FILES) {
-      const own = links.filter((l) => l.rel === rel).map((l) => l.src).sort();
+      const own = links.filter((l) => l.rel === rel && !l.a.matches('.viaweb')).map((l) => l.src).sort();
       const hero = rel === 'index.html' || rel === 'app/index.html' || /^(features|band-management-app|bring-your-band|compare|guides|stage-plot-maker|setlist-maker|sheet-music-app|templates)\//.test(rel) ? ['site-hero'] : [];
       const extra = rel === 'index.html' ? ['site-footer'] : rel === 'get/index.html' ? ['site-get-ios', 'site-get-web'] : rel === 'features/rehearsals-polls/index.html' ? ['site-poll'] : rel === 'pricing/index.html' ? ['site-pricing'] : [];
       expect(own, rel).toEqual(['site-nav', ...hero, ...extra].sort());
@@ -110,7 +111,7 @@ describe('every link to the app’s sign-up names its spot', () => {
   it('the Italian and Spanish pages link the same addresses', () => {
     for (const lang of ['it', 'es'] as const) {
       const hrefs = [...page('get/index.html', lang).querySelectorAll('a[href*="start=signup"]')].map((a) => a.getAttribute('href')).sort();
-      expect(hrefs).toEqual(['site-get-ios', 'site-get-web', 'site-nav'].map((s) => signupUrl(s as (typeof SIGNUP_SPOTS)[number])));
+      expect(hrefs).toEqual(['site-get-ios', 'site-get-web', 'site-menu', 'site-nav'].map((s) => signupUrl(s as (typeof SIGNUP_SPOTS)[number])));
     }
   });
 });
@@ -125,12 +126,11 @@ describe('one label for each call to action', () => {
     expect([...new Set(toGet.map((l) => l.label))]).toEqual(['Get the app']);
   });
 
-  it('the sign-up reads "Start free": short in the header and the heroes, whole on the home’s last screen', () => {
+  it('the sign-up reads "Start free" everywhere: on a phone it opens a store, so no button says "in your browser"', () => {
     const cta = all.filter((l) => l.a.matches('[data-web-cta]') && l.href.includes('start=signup'));
-    expect([...new Set(cta.map((l) => l.label))].sort()).toEqual(['Start free', 'Start free in your browser']);
+    expect([...new Set(cta.map((l) => l.label))].sort()).toEqual(['Start free']);
     const end = cta.filter((l) => l.a.closest('#end'));
     expect(end).toHaveLength(1);
-    expect(end[0].label).toBe('Start free in your browser');
     expect(end[0].href).toBe(signupUrl('site-footer'));
   });
 });
