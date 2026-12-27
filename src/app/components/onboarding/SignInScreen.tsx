@@ -314,7 +314,8 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
       </div>
 
       <div className="flex-1 flex flex-col px-4 pt-5 pb-6">
-      <motion.form id="sign-in-form" className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate {...enter}>
+      {/* With the keyboard up a field comes to rest over the middle: Sign in is under it (keyboardInsets.ts centres it). */}
+      <motion.form id="sign-in-form" className="flex flex-col gap-5 [html[data-keyboard=open]_&_input]:scroll-mb-12" onSubmit={handleSubmit} noValidate {...enter}>
         <OrDivider />
 
         <AnimatePresence>
@@ -369,8 +370,8 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
         </div>
       </motion.form>
       </div>
-      {/* At the foot of the page, as on Create account. With the keyboard up only Sign in stays, right above it. */}
-      <div className="shrink-0 px-4 pt-3 flex flex-col gap-3 bg-background [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:sticky [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:bottom-0 [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:z-10 [html[data-keyboard=open]_&>:not([type=submit])]:hidden" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+      {/* At the foot of the page, as on Create account. With the keyboard up only Sign in stays, right above it, and no taller than it must be: on a phone on its side it covered the field. */}
+      <div className="shrink-0 px-4 pt-3 pb-[calc(var(--safe-bottom)+16px)] [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:py-2 flex flex-col gap-3 bg-background [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:sticky [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:bottom-0 [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:z-10 [html[data-keyboard=open]_&>:not([type=submit])]:hidden">
         {/* Full-size biometric sign-in, as easy to hit as the main button. */}
         {canUseBiometric && (
           <PillButton
