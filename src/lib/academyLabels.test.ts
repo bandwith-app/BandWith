@@ -161,7 +161,7 @@ const APP_CODE = Object.values(SOURCES).join('\n');
  * is gone: the guide still said "FROM LAST TIME" when the rehearsal's page had lost that heading, and
  * the key was still there to vouch for it (12-27). Comments don't count: they name what was there before.
  */
-const UNCOMMENTED = APP_CODE.replace(/(?<![^\s{([,;])\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/[^\n]*/g, '$1').replace(/\\(['"`])/g, '$1').replace(/\\u2019|’/g, "'");
+const UNCOMMENTED = APP_CODE.replace(/(^|[\s{([,;])\/\*[\s\S]*?\*\//g, '$1 ').replace(/(^|\s)\/\/[^\n]*/g, '$1').replace(/\\(['"`])/g, '$1').replace(/\\u2019|’/g, "'");
 const written = (text: string) => ["'", '"', '`'].some((q) => UNCOMMENTED.includes(q + text + q));
 
 function texts(b: Block): string[] {

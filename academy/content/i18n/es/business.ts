@@ -23,7 +23,7 @@ const business: AreaText = {
           type: "steps",
           title: "Empieza el presupuesto",
           items: [
-            "Toca **Crear** (el + de la barra inferior) y luego **Presupuesto**. También puedes tocar **+** (**Presupuesto**) arriba a la derecha en la pantalla de Presupuestos (abajo mientras no haya ninguno).",
+            "Toca **Crear** (el + de la barra inferior) y luego **Nuevo presupuesto**. También puedes tocar **+** (**Nuevo presupuesto**) arriba a la derecha en la pantalla de Presupuestos (abajo mientras no haya ninguno).",
             "Está todo en una página. Escribe **Cliente** y **Email del cliente**, adonde llega el presupuesto.",
             "Elige **Fecha** y luego **Empieza** y **Termina**. En **Lugar**, busca el lugar o toca uno de los recientes de la banda (de sus conciertos y presupuestos, el último primero) o **A def.**. Para enviarlo solo hace falta la fecha.",
             "Revisa **Formación**: cuántos tocan, los sets y el precio. Tócala para cambiar **Quién toca**, **Número de sets** y **Min. por set**, y para añadir **Sets extra y extras (opcional)** o una **Petición personalizada** (nombre, precio y cantidad, solo para este presupuesto). Los músicos y sus cachés salen de tu [[pricing-sheet|hoja de precios]]; **Ajustar** cambia quién toca y cada caché.",
@@ -660,7 +660,7 @@ const business: AreaText = {
           type: "list",
           title: "Arriba",
           items: [
-            "**+** (**Presupuesto**) empieza un presupuesto. Si aún no hay ninguno, **Presupuesto** está abajo.",
+            "**+** (**Nuevo presupuesto**) empieza un presupuesto. Si aún no hay ninguno, **Nuevo presupuesto** está abajo.",
             "**Buscar presupuestos** busca por cliente o evento, entre **Todo**, **Enviado** (en manos del cliente) o **Aceptado**.",
             "**{count} presupuestos abiertos** y lo que valen, una línea por moneda: dólares y euros nunca se suman. Son los borradores y los presupuestos en manos del cliente, sin caducar y con el día del concierto aún por llegar. Toca la línea para ver un gráfico: una columna de puntos por presupuesto, hasta siete. Más alta es más grande; más brillante, más cerca de un sí.",
           ],

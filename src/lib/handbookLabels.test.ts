@@ -24,7 +24,7 @@ const same = (s: string) =>
 /** As written, and with the capitals put aside. */
 const both = (files: Record<string, string>) => {
   // Without the comments: they name what was there before.
-  const cased = same(Object.values(files).join('\n').replace(/(?<![^\s{([,;])\/\*[\s\S]*?\*\//g, ' ').replace(/(^|\s)\/\/[^\n]*/g, '$1'));
+  const cased = same(Object.values(files).join('\n').replace(/(^|[\s{([,;])\/\*[\s\S]*?\*\//g, '$1 ').replace(/(^|\s)\/\/[^\n]*/g, '$1'));
   return { cased, plain: cased.toLowerCase() };
 };
 const code = both(CODE);
