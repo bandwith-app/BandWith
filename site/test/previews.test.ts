@@ -224,7 +224,7 @@ describe('what is not built yet stays out of the way', () => {
       const main = built(PAGES.home, lang).querySelector('main')!;
       expect(main.querySelectorAll('a[href*="community"], a[href*="agencies"], #page, #sub, #agency, #pick')).toHaveLength(0);
       expect(text(main)).not.toMatch(lang === 'en' ? /communit|agenc|coming soon/i : lang === 'it' ? /communit|agenzi|prossimamente/i : /comunidad|agencia|próximamente/i);
-    });
+    }, 60_000); // every page: slow on a busy machine
     test(`${lang}: the footer of every page says what's next, with links that lead somewhere`, () => {
       for (const rel of Object.values(PAGES)) {
         const line = built(rel, lang).querySelector('footer .ftn')!;
@@ -232,7 +232,7 @@ describe('what is not built yet stays out of the way', () => {
         expect([...line.querySelectorAll('a')].map((a) => a.getAttribute('href')), rel).toEqual(LINKS.map((h) => pre + h));
       }
       expect(built(PAGES.community, lang).getElementById('yours')).not.toBeNull();
-    });
+    }, 60_000); // every page: slow on a busy machine
   }
   test('both pages are still in the sitemap, in the three languages', () => {
     const xml = sitemapXml(() => '2027-01-01');

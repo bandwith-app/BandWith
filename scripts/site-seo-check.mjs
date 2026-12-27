@@ -8,7 +8,7 @@
  *   node scripts/site-seo-check.mjs --json …               one JSON object per URL
  *
  * For home, the app page, pricing, the FAQ, /get/, What's new, Band management app, Rehearsals, Songs, Live, Calendar and Quotes in
- * English, Italian and Spanish (39 URLs) it checks: HTTP status, final URL (no redirect), canonical,
+ * English, Italian and Spanish (36 URLs) it checks: HTTP status, final URL (no redirect), canonical,
  * the hreflang set (en, it, es, x-default, pointing at each other), <title>,
  * exactly one <h1>, no noindex (meta robots or X-Robots-Tag) and the URL in
  * sitemap.xml. Canonical, hreflang and sitemap always name https://bandwith.fun,

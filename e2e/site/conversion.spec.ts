@@ -138,8 +138,8 @@ test.describe('home hero: one main door, the one that fits the device', () => {
   }
 
   for (const [lang, w] of [
-    ['it', { what: 'L’app gratuita per le band che suonano dal vivo.', go: 'Inizia gratis', pads: 'Suona i pad' }],
-    ['es', { what: 'La app gratis para bandas que tocan en directo.', go: 'Empieza gratis', pads: 'Toca los pads' }],
+    ['it', { what: 'L’app gratis di gestione band.', go: 'Inizia gratis', pads: 'Suona i pad' }],
+    ['es', { what: 'La app gratis de gestión de bandas.', go: 'Empieza gratis', pads: 'Toca los pads' }],
   ] as const) {
     test(`/${lang}/ on a phone: the same hero in ${lang}, its links in the page’s language`, async ({ browser }) => {
       const { context, page } = await visitor(browser, { ua: UA.iphone, touch: 5, lang });
