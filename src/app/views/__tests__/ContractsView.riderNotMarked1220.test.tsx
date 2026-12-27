@@ -23,7 +23,7 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
   })),
   listLinkableEvents: vi.fn(async () => []),
   fetchBandName: vi.fn(async () => 'Velvet Static'),
-  updateContract: mocks.update,
+  markRiderSent: mocks.update,
 }));
 vi.mock('@/lib/services/eventStage', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/eventStage')>()),

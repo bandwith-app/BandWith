@@ -52,6 +52,15 @@ vi.mock('@/lib/services/contracts', async (orig) => ({
     }
     return { data: { ...h.rows.find((r) => r.id === id), ...patch }, error: null };
   }),
+  markRiderSent: vi.fn(async (id: string) => {
+    const patch = { status: 'sent', sent_at: '2026-12-20T10:00:00Z' };
+    h.updates.push({ id, patch });
+    if (h.failUpdates > 0) {
+      h.failUpdates--;
+      return { data: null, error: new Error('offline') };
+    }
+    return { data: { ...h.rows.find((r) => r.id === id), ...patch }, error: null };
+  }),
   // Review B1: the signed copy is kept by the contracts service (no band_files row).
   saveSignedCopy: vi.fn(async (c: any, _file: File, name: string) => {
     h.saved.push({ id: c.id, name, replaced: c.file_url ?? null });
