@@ -2279,16 +2279,23 @@ export const StageMode: React.FC<StageModeProps> = ({
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
                         <span
-                          className={cn('min-w-0 bw-h2 normal-case leading-[1.1] [overflow-wrap:anywhere]', struck && 'line-through decoration-2 text-white/40')}
+                          className={cn('min-w-0 flex items-baseline justify-between gap-3 bw-h2 normal-case leading-[1.1] [overflow-wrap:anywhere]', struck && 'line-through decoration-2 text-white/40')}
                           style={isCurrent ? { color: accentColor } : undefined}
                         >
-                          {row.song.title}
-                          {struck && <span className="sr-only"> · {t('struck off')}</span>}
+                          <span className="min-w-0">
+                            {row.song.title}
+                            {struck && <span className="sr-only"> · {t('struck off')}</span>}
+                          </span>
+                          {/* On the title's first line, in every row: one column to read down. */}
+                          {duration && !overlay && !struck && (
+                            <span data-row-length className="bw-num text-[14px] font-medium text-white/70 shrink-0" style={MONO}>
+                              {duration}
+                            </span>
+                          )}
                         </span>
-                        {/* Title, artist, key: the order of every song row (Dec 26); what there is to say before them, the length at the right (as the stage manager's). */}
+                        {/* Title, artist, key: the order of every song row (Dec 26); what there is to say before them (as the stage manager's). */}
                         {!overlay && !struck && (
-                          <span className="flex items-baseline justify-between gap-3">
-                            <span className="flex-1 min-w-0 flex flex-col">
+                            <span className="min-w-0 flex flex-col">
                               {says && (
                                 <span className="bw-body-sm leading-[1.25] font-semibold text-white" style={index === upNext ? { color: accentColor } : undefined}>
                                   {says}
@@ -2296,12 +2303,6 @@ export const StageMode: React.FC<StageModeProps> = ({
                               )}
                               <ArtistKey song={row.song} className="bw-num text-[14px] font-medium leading-[1.25] text-white/70" style={MONO} />
                             </span>
-                            {duration && (
-                              <span data-row-length className="bw-num text-[14px] font-medium text-white/70 shrink-0" style={MONO}>
-                                {duration}
-                              </span>
-                            )}
-                          </span>
                         )}
                       </span>
                     </>

@@ -896,6 +896,17 @@
     font-size: calc(12px * min(1, 1.6 / var(--bw-text-scale)));
     line-height: 1.15;
   }
+  /* A wide bar's words: 16 px (14 the second line), and up to 1.3 times that, so its four buttons stay in one row. */
+  @container (min-width: 440px) {
+    .bw-large-text [data-v2-transport] :is(.bw-button-sm, [data-play-words]) {
+      font-size: calc(16px * min(1, 1.3 / var(--bw-text-scale)));
+      line-height: 1.15;
+    }
+    .bw-large-text [data-v2-transport] .bw-label-xs {
+      font-size: calc(14px * min(1, 1.3 / var(--bw-text-scale)));
+      line-height: 1.15;
+    }
+  }
   /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */
   @media (max-width: 359px) {
     .bw-large-text button > svg:has(+ span > [data-play-words]) {

@@ -331,7 +331,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   // What went wrong with the song shown (as the Regia bar says it).
   const errFor = regia.error && 'title' in regia.error ? regia.error.title === shown.title : true;
-  const notice = !regia.error || !errFor
+  // Known before Play too, as the card says it: its link has already failed, and the file isn't on this device.
+  const broken = (!regia.error || !errFor) && !(at.loaded && (regia.status === 'playing' || regia.status === 'loading')) ? rowFailure(regia, shown) : null;
+  const notice = broken
+    ? `${t('“{title}” can’t be played.', { title: broken.title })} ${audioReasonText(broken.reason, t)}`
+    : !regia.error || !errFor
     ? null
     : regia.error.kind === 'insert'
       ? t('The song couldn’t be added to the setlist.')
@@ -424,11 +428,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const quietRow = <QuietLiveRow regia={regia} started={active || !!sync?.songId} />;
   const err = regia.error;
   const briefError =
-    err?.kind === 'insert' ? t('Not added') : err?.kind === 'changed' ? t('Pick it again') : err?.kind === 'no-audio' ? t('No recording') : err?.kind === 'load' && err.reason === 'slow' ? t('Slow download') : t('Can’t be played');
+    broken ? (broken.reason === 'slow' ? t('Slow download') : t('Can’t be played')) : err?.kind === 'insert' ? t('Not added') : err?.kind === 'changed' ? t('Pick it again') : err?.kind === 'no-audio' ? t('No recording') : err?.kind === 'load' && err.reason === 'slow' ? t('Slow download') : t('Can’t be played');
   const noticeSays: RegiaSays | null = at.silent
     ? silencedSays(t, weak)
     : notice
-    ? { alert: true, brief: briefError, full: notice, short: regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: regia.error.title }) : notice }
+    ? { alert: true, brief: briefError, full: notice, short: broken || regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: shown.title }) : notice }
     : null;
   const outSays = regia.outputWarning ? outputSays(regia.outputWarning, t) : null;
   // While something plays, where it sounds comes first (as on the card), and always before a pick not added; no sound at all, that.

@@ -1,7 +1,7 @@
 /**
  * The stage manager's bar (Dec 27, "one system"): Live's own (StageV2Transport), with the player's states in its
  * main button. It is the one main Play while this device plays the band's audio, on the stage manager's own screen
- * and in Live beside the card. Play in sync sends everyone, in one line, as wide as its words; Stop is held, and has
+ * and in Live beside the card. Play in sync sends everyone, in one line; Stop is held, and has
  * its place whatever plays.
  */
 import React from 'react';
@@ -89,10 +89,10 @@ export const StopButton: React.FC<{ counting: boolean; off: boolean; onStop: () 
       disabled={off}
       onHold={onStop}
       fillClassName={main ? 'bg-black/20' : undefined}
-      className={cn(BAR_SIDE, main && 'bg-white text-black', 'grow basis-auto shrink-0 min-h-12 min-w-14 @max-[300px]:min-w-12')}
+      className={cn(BAR_SIDE, main && 'bg-white text-black', 'grow basis-auto shrink-0 min-h-12 @min-[440px]:min-h-16 min-w-14 @max-[300px]:min-w-12')}
     >
       <Square className="w-5 h-5 shrink-0" />
-      <span className="@max-[440px]:hidden [.bw-large-text_&]:hidden" style={MONO}>{t('Stop')}</span>
+      <span className="@max-[440px]:hidden @max-[640px]:[.bw-large-text_&]:hidden" style={MONO}>{t('Stop')}</span>
     </HoldButton>
   );
 };

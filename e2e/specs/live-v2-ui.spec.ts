@@ -234,6 +234,21 @@ test.describe('Live v2 screen', () => {
       const box = await b.boundingBox();
       expect(box!.height).toBeGreaterThanOrEqual(56);
     }
+    // A wide bar is full, for who leads: Prev, Play, Stop and Next side by side, none smaller than the others' place.
+    if ((await transport.boundingBox())!.width >= 560) {
+      const four = await transport.evaluate((el) =>
+        [...el.querySelectorAll('button:not([data-v2-options])')].map((b) => b.getBoundingClientRect()).map((r) => ({ left: r.left, right: r.right, width: r.width })).sort((a, b) => a.left - b.left),
+      );
+      expect(four).toHaveLength(4);
+      for (let i = 1; i < 4; i += 1) expect(four[i].left - four[i - 1].right, `the room before button ${i + 1}`).toBeLessThanOrEqual(8);
+      expect(Math.abs(four[2].width - four[3].width), 'Stop as wide as Next').toBeLessThanOrEqual(1);
+      expect(four[0].width, 'Prev is large').toBeGreaterThanOrEqual(110);
+      // Read from a stand: the artist and the key in one size, 14 px or more; the bar's words larger than that.
+      const sizes = await page.locator('[data-v2-rail] [data-artist-key]').evaluateAll((els) => els.flatMap((el) => [el, ...el.querySelectorAll('[data-moved], [data-by]')]).map((el) => parseFloat(getComputedStyle(el).fontSize)));
+      expect(new Set(sizes).size, `one size in the rows: ${sizes}`).toBeLessThanOrEqual(1);
+      for (const s of sizes) expect(s).toBeGreaterThanOrEqual(14);
+      expect(await transport.locator('[data-state] .bw-button-sm').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThan(14);
+    }
     // The transport sits under the song, inside the screen.
     const vp = page.viewportSize()!;
     const tBox = (await transport.boundingBox())!;

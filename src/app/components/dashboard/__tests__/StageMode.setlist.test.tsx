@@ -190,9 +190,11 @@ describe('Stage mode, live v2: setlist awareness (plan L5)', () => {
     const length = document.querySelector('[data-row-length]')!;
     expect(length).toHaveTextContent('4:30');
     const line = document.querySelector('[data-artist-key]')!;
-    // As in the stage manager's list: the length stands beside the artist, the title has its line to itself, never cut.
-    expect(length.parentElement).toContainElement(line as HTMLElement);
-    expect(length.parentElement).not.toHaveTextContent('Canal Street');
+    // One place in every row, as in the stage manager's list: on the title's first line, at the right.
+    expect(length.parentElement).toHaveTextContent(songs[0].title);
+    expect(length.parentElement).toHaveClass('items-baseline', 'justify-between');
+    expect(length.parentElement).not.toContainElement(line as HTMLElement);
+    expect(length.closest('li')!.querySelectorAll('[data-row-length]')).toHaveLength(1);
     expect(screen.getAllByText('Up next')).toHaveLength(1);
     expect(screen.getByText('Up next').closest('li')).toHaveTextContent(songs[1].title);
     expect(document.querySelector('[data-bw-stage] li [class*="line-clamp"]')).toBeNull();
