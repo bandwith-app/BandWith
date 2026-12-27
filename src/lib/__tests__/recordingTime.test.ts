@@ -33,7 +33,7 @@ vi.mock('@/lib/services/songFiles', async (orig) => ({ ...(await orig<object>())
 import { saveSongDraft } from '@/lib/songDraftSave';
 import { changedFields, clockOn, countedWith, draftOf, frontFile, mergeWithTheirs, timesWithFiles, type SongDraft } from '@/lib/songDraft';
 import { keptEditOf } from '@/lib/songEditorDraft';
-import { countedOtherwise, sameBpm, scaledTime, tempoLines, timeKey, timeOf, withChange, withLine, withoutLine, type DraftClock } from '@/lib/songClock';
+import { countedOtherwise, sameBpm, scaledTime, shortChanges, tempoLines, timeKey, timeOf, withChange, withLine, withoutLine, withoutShort, type DraftClock } from '@/lib/songClock';
 import { audioKey, msForBeats, tempoMapFor } from '@/lib/tempoMap';
 import { tapsPlacedAgain } from '@/lib/lrc';
 import { tappedElsewhere, asLineTiming, lyricsHash } from '@/lib/lineTiming';
@@ -141,6 +141,54 @@ describe('changed by hand', () => {
       expect(added.map((s) => Math.round(s.bpm))).toEqual([120, 100, 24, 100]);
       expect(tempoLines(added).map((l) => l.bpm)).toEqual([120, 100]);
     });
+    it('what is too short for a line is said beside them, and can go', () => {
+      const steady = [{ at: 0, bpm: 120 }];
+      let map = withChange(steady, tempoLines(steady), 120, 60_000, 90);
+      map = withChange(map, tempoLines(map), 120, 62_000, 120);
+      expect(tempoLines(map)).toHaveLength(1);
+      const [short, ...more] = shortChanges(map, tempoLines(map));
+      expect(more).toEqual([]);
+      expect(short).toMatchObject({ at: 60_000, bpm: 90 });
+      const gone = withoutShort(map, tempoLines(map), short);
+      expect(gone.every((s) => s.bpm === 120)).toBe(true);
+      expect(shortChanges(gone, tempoLines(gone))).toEqual([]);
+
+      const near = [{ at: 0, bpm: 120 }, { at: 30_000, bpm: 90 }, { at: 90_000, bpm: 140 }];
+      const moved = withLine(near, tempoLines(near), 1, { at: 87_000 });
+      expect(tempoLines(moved).map((l) => l.bpm)).toEqual([120, 140]);
+      expect(shortChanges(moved, tempoLines(moved))).toMatchObject([{ at: 87_000, bpm: 90 }]);
+      expect(withoutShort(moved, tempoLines(moved), shortChanges(moved, tempoLines(moved))[0])).toEqual([near[0], near[2]]);
+    });
+    it('the opening too: without it the song starts with its line; the count before bar 1 isn’t one', () => {
+      const opens = [{ at: 0, bpm: 126 }, { at: 8_000, bpm: 120 }];
+      const [short] = shortChanges(opens, tempoLines(opens));
+      expect(short).toMatchObject({ at: 0, bpm: 126 });
+      expect(withoutShort(opens, tempoLines(opens), short)).toEqual([{ at: 0, bpm: 120 }]);
+      const count = [{ at: 0, bpm: 60 }, { at: 8_000, bpm: 120 }];
+      expect(shortChanges(count, tempoLines(count, 8_000), 8_000)).toEqual([]);
+    });
+    it('a time written by hand inside a stop is taken as written', () => {
+      const lines = tempoLines(stop);
+      expect(withChange(stop, lines, 120, 30_000, 100)).toEqual([stop[0], { at: 30_000, bpm: 100 }]);
+      expect(withChange(stop, lines, 120, 32_000, 100)).toEqual([stop[0], stop[1], { at: 32_000, bpm: 100 }]);
+    });
+    it('a stop never comes so near the tempo beside it that the next edit takes it away', () => {
+      let map = [{ at: 0, bpm: 73 }, { at: 40_000, bpm: 54 }, { at: 41_121, bpm: 73 }];
+      for (const bpm of [71, 73]) map = withLine(map, tempoLines(map), 0, { bpm });
+      expect(map).toHaveLength(3);
+      expect(shortChanges(map, tempoLines(map))).toHaveLength(1);
+      let n = 7;
+      const any = (a: number, b: number) => Math.round(a + ((n = (n * 48271) % 2147483647) / 2147483647) * (b - a));
+      for (let round = 0; round < 3_000; round++) {
+        const one = any(70, 180);
+        const its = any(25, 50);
+        let now = [{ at: 0, bpm: one }, { at: 40_000, bpm: its }, { at: 40_000 + any(60_000 / its, 120_000 / its), bpm: one }];
+        const say = JSON.stringify(now);
+        if (tempoLines(now).length > 1) continue;
+        for (const bpm of [any(60, 200), any(60, 200), one]) now = withLine(now, tempoLines(now), 0, { bpm });
+        expect(shortChanges(now, tempoLines(now)), say).toHaveLength(1);
+      }
+    });
     it('whatever the map, the other lines are as they were, and every stop ends when it did', () => {
       let n = 11;
       const any = (a: number, b: number) => a + ((n = (n * 48271) % 2147483647) / 2147483647) * (b - a);
@@ -218,6 +266,13 @@ describe('Half and Double: the BPM and the recording’s tempo go together', () 
       if ('cant' in half) throw new Error('refused');
       expect(countedOtherwise(half.bpm, half.time, 2)).toMatchObject({ bpm, time: { segments: [{ at: 0, bpm }] } });
     }
+  });
+  it('there and back with a second tempo so near that, halved, they are one line', () => {
+    const two = [{ at: 0, bpm: 104 }, { at: 40_000, bpm: 107 }];
+    const half = countedOtherwise(104, { segments: two, source: 'audio', bar1: 0 }, 0.5);
+    if ('cant' in half) throw new Error('refused');
+    expect(tempoLines(half.time.segments)).toMatchObject([{ bpm: half.bpm }]);
+    expect(countedOtherwise(half.bpm, half.time, 2)).toMatchObject({ bpm: 104, time: { segments: two } });
   });
   it('a tempo that holds and would go past 20 or 400: nothing changes, and it says which', () => {
     const slow = at([120, 30_000], [36, 20_000], [120, 60_000]);

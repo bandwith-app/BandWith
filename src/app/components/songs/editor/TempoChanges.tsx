@@ -5,7 +5,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { clockFileText, clockFromClick, clockFromMidi, type ClockFile } from '@/lib/clockFiles';
-import { minutes, withChange, withLine, withoutLine, type TempoLine } from '@/lib/songClock';
+import { changesText, minutes, shortChanges, withChange, withLine, withoutLine, withoutShort, type TempoLine } from '@/lib/songClock';
 import { parseDurationText } from '@/lib/songFields';
 import { listenPlan } from '@/lib/songSound';
 import { MAX_BPM, MIN_BPM } from '@/lib/tempo';
@@ -47,6 +47,8 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
   };
 
   const shown = all ? lines : lines.slice(0, FEW);
+  // Too short for a line, and the click follows them: never out of reach.
+  const short = shortChanges(time.segments, lines, time.bar1 ?? 0);
   return (
     <div className="flex flex-col gap-3">
       {lines.length > 1 ? (
@@ -89,11 +91,30 @@ export const TempoChanges: React.FC<{ clock: SongClock; sound: SongSound; onRead
           ))}
         </ul>
       ) : (
-        <Small>{lines.length ? t('Steady: the same tempo all through.') : clock.hearable ? t('None yet. Find the tempo and the app writes them here.') : t('None: the song goes at one tempo.')}</Small>
+        <Small>{lines.length ? (short.length ? changesText(lines, t) : t('Steady: the same tempo all through.')) : clock.hearable ? t('None yet. Find the tempo and the app writes them here.') : t('None: the song goes at one tempo.')}</Small>
       )}
-      {lines.length > FEW && (
+      {short.length > 0 && (
+        <ul className="flex flex-col" data-short-changes>
+          {(all ? short : short.slice(0, FEW)).map((c) => (
+            <li key={c.from} className="flex items-center gap-2 min-h-11 px-4">
+              <span className="flex-1 min-w-0 bw-body-md">{t('Short change at {time}: {bpm} BPM', { time: minutes(c.at), bpm: c.bpm })}</span>
+              <IconButton
+                label={t('Remove: {name}', { name: t('Short change at {time}: {bpm} BPM', { time: minutes(c.at), bpm: c.bpm }) })}
+                icon={<Trash2 />}
+                variant="ghost"
+                onClick={() => {
+                  haptic.tap();
+                  setOpen(null);
+                  set(withoutShort(time.segments, lines, c));
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      {(lines.length > FEW || short.length > FEW) && (
         <PillButton size="md" variant="outline" fullWidth={false} className="self-start" onClick={() => setAll(!all)}>
-          {all ? t('Show fewer') : t('Show all {n}', { n: lines.length })}
+          {all ? t('Show fewer') : t('Show all {n}', { n: lines.length + short.length })}
         </PillButton>
       )}
       {open === 'new' && (

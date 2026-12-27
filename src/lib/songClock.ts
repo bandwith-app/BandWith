@@ -277,17 +277,17 @@ export function countedOtherwise<T extends RecordingTime>(bpm: number, time: T, 
   if (first == null || !sameBpm(bpm, first)) return { bpm: next, time };
   const scaled = scaledTime(time, by);
   if (!scaled) return { cant: cantCount(time.segments, by)! };
-  // A half rounded, or one beat a minute apart, is two when it is doubled: the recording's is the true one.
-  const its = tempoLines(scaled.segments, time.bar1 ?? 0)[0].bpm;
-  return { bpm: Math.abs(next - its) > 1 && sameBpm(next, its) ? next : its, time: scaled };
+  // The recording's number, never the song's doubled: half of an odd one is rounded, and two rounded make two.
+  return { bpm: tempoLines(scaled.segments, time.bar1 ?? 0)[0].bpm, time: scaled };
 }
 
 /**
  * The map with other tempos under it (`base`, in order): what no line says (a stop, an opening finding its feet, the count
  * before bar 1) stays at its moments. Where the beats before a stop are others now, the tempo there goes on until one of
- * them falls as the stop began: the stop has the beats it had, and the beats after it fall where they did.
+ * them falls as the stop began: the stop has the beats it had, and the beats after it fall where they did. `typed`: a
+ * moment written by hand, that wins over a stop going on there.
  */
-function laid(segments: readonly TempoSegment[], lines: readonly TempoLine[], base: readonly TempoSegment[]): TempoSegment[] {
+function laid(segments: readonly TempoSegment[], lines: readonly TempoLine[], base: readonly TempoSegment[], typed = -1): TempoSegment[] {
   const said = new Set(lines.flatMap((l) => l.own));
   const one = beatIs(segments);
   const was = segments.length ? counting(segments, segments[0].at) : null;
@@ -298,10 +298,15 @@ function laid(segments: readonly TempoSegment[], lines: readonly TempoLine[], ba
     out.push(...base.filter((s) => s.at > from && s.at < to));
   };
   let done = -Infinity;
+  let cut = false;
   segments.forEach((s, i) => {
-    if (said.has(i)) return;
+    if (said.has(i)) cut = false;
+    if (said.has(i) || cut) return;
     const from = s.at;
-    const end = segments[i + 1]?.at ?? Infinity;
+    const next = segments[i + 1]?.at ?? Infinity;
+    cut = from <= typed && typed < next;
+    if (cut && from === typed) return;
+    const end = cut ? typed : next;
     goOn(done, from);
     let starts = from;
     if (out.length && end < Infinity) {
@@ -309,8 +314,12 @@ function laid(segments: readonly TempoSegment[], lines: readonly TempoLine[], ba
       const ahead = off - Math.round(off);
       const beats = was!.beatAt(end) - was!.beatAt(from);
       const { at, bpm } = out[out.length - 1];
-      const fits = (x: number) =>
-        x > at && x < end && !past((s.bpm * (end - from)) / (end - x)) && (!brief(end - from, beats * one) || brief(end - x, beats * one));
+      const after = base.filter((b) => b.at <= end).pop()?.bpm ?? bpm;
+      const fits = (x: number) => {
+        const its = (s.bpm * (end - from)) / (end - x);
+        // Never so near the tempo beside it that it would be taken for part of it, and go with the next change.
+        return x > at && x < end && !past(its) && !sameBpm(its, bpm) && !sameBpm(its, after) && (!brief(end - from, beats * one) || brief(end - x, beats * one));
+      };
       if (Math.abs(ahead) > 0.001) starts = [ahead, ahead - Math.sign(ahead)].map((x) => from - (x * 60_000) / bpm).find(fits) ?? from;
     }
     out.push(starts === from ? s : { ...s, at: Math.round(starts * 10) / 10, bpm: Math.round(((s.bpm * (end - from)) / (end - starts)) * 1000) / 1000 });
@@ -319,6 +328,32 @@ function laid(segments: readonly TempoSegment[], lines: readonly TempoLine[], ba
   goOn(done, Infinity);
   return out;
 }
+/** What is in the map and too short to be a line: from `at`, the segments `from`… (`count` of them). */
+export interface ShortChange {
+  at: number;
+  bpm: number;
+  from: number;
+  count: number;
+}
+/** What the click follows and no line says, from bar 1 on: with the lines, all there is to hear. */
+export function shortChanges(segments: readonly TempoSegment[], lines: readonly TempoLine[], bar1 = 0): ShortChange[] {
+  const said = new Set(lines.flatMap((l) => l.own));
+  const out: (ShortChange & { ms: number; sum: number })[] = [];
+  segments.forEach((s, i) => {
+    if (said.has(i) || (segments[i + 1]?.at ?? Infinity) <= bar1) return;
+    const ms = Math.max(1, lasts(segments, i));
+    const last = out[out.length - 1];
+    if (last && last.from + last.count === i) Object.assign(last, { count: last.count + 1, ms: last.ms + ms, sum: last.sum + s.bpm * ms });
+    else out.push({ at: Math.max(s.at, 0), bpm: s.bpm, from: i, count: 1, ms, sum: s.bpm * ms });
+  });
+  return out.map(({ ms, sum, ...c }) => ({ ...c, bpm: Math.round(sum / ms) }));
+}
+/** One of them taken away: the line it is in goes on through it. Nothing else moves. */
+export function withoutShort(segments: readonly TempoSegment[], lines: readonly TempoLine[], { from, count }: ShortChange): TempoSegment[] {
+  const next = segments[from + count];
+  const goesOn = !next || lines.some((l) => l.own.includes(from - 1));
+  return [...segments.slice(0, from), ...(goesOn ? [] : [{ ...next, at: segments[from].at }]), ...segments.slice(from + count + (goesOn ? 0 : 1))];
+}
 /** The segments those lines say, without what is hidden in them. */
 const saidBy = (segments: readonly TempoSegment[], lines: readonly TempoLine[]) => lines.flatMap((l) => l.own.map((i) => segments[i]));
 
@@ -326,7 +361,7 @@ const saidBy = (segments: readonly TempoSegment[], lines: readonly TempoLine[]) 
 export function withLine(segments: readonly TempoSegment[], lines: readonly TempoLine[], i: number, to: { at?: number; bpm?: number }): TempoSegment[] {
   const at = to.at ?? lines[i].at;
   const mine = to.bpm != null ? [{ at, bpm: to.bpm }] : saidBy(segments, [lines[i]]).map((s, k) => (k || to.at == null ? s : { ...s, at })).filter((s, k) => !k || s.at > at);
-  return laid(segments, lines, [...saidBy(segments, lines.slice(0, i)).filter((s) => s.at < at), ...mine, ...saidBy(segments, lines.slice(i + 1)).filter((s) => s.at > at)]);
+  return laid(segments, lines, [...saidBy(segments, lines.slice(0, i)).filter((s) => s.at < at), ...mine, ...saidBy(segments, lines.slice(i + 1)).filter((s) => s.at > at)], to.at);
 }
 
 /** A change taken away: the tempo before it goes on. */
@@ -335,7 +370,7 @@ export const withoutLine = (segments: readonly TempoSegment[], lines: readonly T
 /** A new change by hand, from `at` to the next line. `bpm`: the song's, before it where it has no tempo written yet. */
 export function withChange(segments: readonly TempoSegment[], lines: readonly TempoLine[], songBpm: number, at: number, bpm: number): TempoSegment[] {
   const before = segments.length ? saidBy(segments, lines).filter((s) => s.at < at) : at > 0 ? [{ at: 0, bpm: songBpm }] : [];
-  return laid(segments, lines, [...before, { at, bpm }, ...saidBy(segments, lines.filter((l) => l.at > at))]);
+  return laid(segments, lines, [...before, { at, bpm }, ...saidBy(segments, lines.filter((l) => l.at > at))], at);
 }
 
 /** 83,400 → "1:23". */

@@ -9489,6 +9489,7 @@ const dict: Dictionary = {
   "The track counts in by itself: {n} clicks before bar 1.": "La bande a déjà son décompte : {n} clics avant la mesure 1.",
   "Use that count": "Utiliser ce décompte",
   "All of this goes with the song when you save.": "Tout cela part avec le morceau quand tu enregistres.",
+  "Short change at {time}: {bpm} BPM": "Changement bref à {time} : {bpm} BPM",
   "Steady: the same tempo all through.": "Constant : le même tempo du début à la fin.",
   "None yet. Find the tempo and the app writes them here.": "Aucun pour l’instant. Trouve le tempo et l’app les écrit ici.",
   "None: the song goes at one tempo.": "Aucun : le morceau garde un seul tempo.",

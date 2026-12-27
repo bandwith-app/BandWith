@@ -209,6 +209,25 @@ describe('what it has', () => {
     expect(w.tempo_map.segments.slice(2)).toEqual([{ at: 35_000, bpm: 121 }, { at: 92_000, bpm: 100 }]);
   });
 
+  it('a change too short for the list is said under it, and can be taken away', async () => {
+    const at = await open({ bpm: 120, first_downbeat_ms: 0, tempo_map: { ...MAP, segments: [{ at: 0, bpm: 120 }] } });
+    const add = async (time: string, bpm: string) => {
+      await tap(at.getByRole('button', { name: 'Add a change' }));
+      fireEvent.change(at.getByRole('textbox', { name: 'From minute (minutes:seconds)' }), { target: { value: time } });
+      const form = at.getByRole('textbox', { name: 'From minute (minutes:seconds)' }).closest('form')!;
+      fireEvent.change(within(form).getByRole('textbox', { name: 'BPM' }), { target: { value: bpm } });
+      await tap(within(form).getByRole('button', { name: 'Done' }));
+    };
+    await add('1:00', '90');
+    expect(document.querySelector('[data-short-changes]')).toBeNull();
+    await add('1:02', '120');
+    expect(at.getByText('Short change at 1:00: 90 BPM')).toBeTruthy();
+    expect(at.queryByText('Steady: the same tempo all through.')).toBeNull();
+    await tap(at.getByRole('button', { name: 'Remove: Short change at 1:00: 90 BPM' }));
+    expect(document.querySelector('[data-short-changes]')).toBeNull();
+    expect(at.getByText('Steady: the same tempo all through.')).toBeTruthy();
+  });
+
   it('half of it typed in Details, over a map that can’t be halved: said there, with the two ways out', async () => {
     db.row = { ...SONG, bpm: 120, first_downbeat_ms: 0, tempo_map: { ...MAP, segments: [{ at: 0, bpm: 120 }, { at: 30_000, bpm: 36 }, { at: 50_000, bpm: 100 }] } };
     render(<SongEditorPage song={{ ...db.row } as unknown as Song} pane={false} step={null} stepRev={0} onDone={vi.fn()} onSaved={vi.fn()} onSetStatus={vi.fn(async () => true)} liveV2 />);
