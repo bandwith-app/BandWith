@@ -12,6 +12,7 @@ import { useBandMarks } from '@/lib/useBandMarks';
 import { formatDuration } from '@/lib/songFields';
 import { listOf } from '@/lib/mySongs/lists';
 import { setlistLine, setlistShown } from '@/lib/setlistSeconds';
+import { setlistsWithSaves, useWaitingSaves } from '@/lib/offline/repertoireQueue';
 import type { Song } from '@/lib/services/songs';
 import { keysSaid, opens, versionsOf, type OneSong } from '@/lib/mySongs/oneList';
 import { allSetlists, type PlaceTarget, type RepertoirePlace } from './RepertoirePlaces';
@@ -74,9 +75,11 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
   const { bands, lists, one, mineId, openBand, nameOf, refresh } = places;
   const has = (...texts: (string | null | undefined)[]) => !query || texts.some((x) => x?.toLowerCase().includes(query));
   const songs = view === 'songs' ? one.filter((r) => versionsOf(r).some((s) => has(s.title, s.artist))) : [];
-  const setlists = view === 'setlists' ? allSetlists(lists, bands, mineId).filter((s) => has(s.name)) : [];
+  const placeIds = React.useMemo(() => [...bands.map((b) => b.id), ...(mineId ? [mineId] : [])], [bands, mineId]);
+  const saves = useWaitingSaves(placeIds);
+  const setlists = view === 'setlists' ? setlistsWithSaves(allSetlists(lists, bands, mineId), saves).filter((s) => has(s.name)) : [];
   /** The songs beside them, as they are now: a setlist is counted from them (setlistSeconds.ts). */
-  const songsById = React.useMemo(() => new Map([...bands.map((b) => b.id), ...(mineId ? [mineId] : [])].flatMap((id) => listOf(lists, id)?.songs ?? []).map((s) => [s.id, s])), [lists, bands, mineId]);
+  const songsById = React.useMemo(() => new Map(placeIds.flatMap((id) => listOf(lists, id)?.songs ?? []).map((s) => [s.id, s])), [lists, placeIds]);
   const waiting = bands.some((b) => !lists[b.id]);
   const failed = bands.filter((b) => lists[b.id] === 'failed');
   const none = !songs.length && !setlists.length && !waiting && failed.length < bands.length;

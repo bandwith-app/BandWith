@@ -32,15 +32,13 @@ export function installTextScale(): () => void {
   let stopWords: (() => void) | undefined;
   const tell = () => {
     const scale = Math.round((probe.offsetHeight / PROBE_PX) * 100) / 100;
+    if (scale === now) return;
+    now = scale;
     const large = scale >= LARGE;
+    document.body.classList.toggle('bw-large-text', large);
     if (large) document.body.style.setProperty('--bw-text-scale', String(scale));
     else document.body.style.removeProperty('--bw-text-scale');
-    if (isLarge() === large && scale === now) return;
-    document.body.classList.toggle('bw-large-text', large);
-    const same = scale === now;
-    now = scale;
     listeners.forEach((l) => l());
-    if (same) return;
     stopWords?.();
     // Titles keep their words whole; at the normal size it doesn't run.
     stopWords = large ? installWholeWords(scale) : undefined;

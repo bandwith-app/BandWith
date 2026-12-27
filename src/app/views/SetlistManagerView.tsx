@@ -145,7 +145,7 @@ import { addSongsToSet, moveSet, moveSongToSet, setNamesBySong } from '@/lib/set
 import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { keepRepertoire, keptSetlist, readRepertoire, rowsInOrder, savedOrder, type KeptSetlist } from '@/lib/offline/repertoire';
 import { setlistLine, setlistShown } from '@/lib/setlistSeconds';
-import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire, waitingSongEdit } from '@/lib/offline/repertoireQueue';
+import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, setlistsWithSaves, usePendingRepertoire, waitingSongEdit } from '@/lib/offline/repertoireQueue';
 import { asEdited, draftOf } from '@/lib/songDraft';
 import { enqueueMutation, getPendingMutations, removeQueuedMutations, type OfflineMutation } from '@/lib/offline/syncQueue';
 import { WaitingChangesTag, OPEN_NOT_SAVED_EVENT } from '@/app/components/event/WaitingChangesTag';
@@ -323,16 +323,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const extra = [...pending.songs, ...pending.refusedSongs].filter((s) => !here.has(s.id) && (here.add(s.id), true));
     return extra.length ? [...extra, ...songs] : songs;
   }, [songs, pending.songs, pending.refusedSongs]);
+  /** Songs deleted here: out of every setlist at once, until the lists are read again without them. */
+  const [deletedSongs, setDeletedSongs] = useState<ReadonlySet<string>>(() => new Set());
   const shownSetlists = useMemo(() => {
-    const base = setlists.map((sl) => {
-      const save = pending.saves[sl.id];
-      // Its songs as the save that waits has them, once per row.
-      return save ? { ...sl, name: save.name ?? sl.name, song_count: save.songs.length, rows: rowsInOrder(sl.id, save.songs, sl.rows), lengths: sl.lengths ?? {} } : sl;
-    });
+    const base = setlistsWithSaves(setlists, pending.saves).map((sl) => (deletedSongs.size && sl.rows ? { ...sl, rows: sl.rows.filter((r) => !deletedSongs.has(r.song_id)) } : sl));
     const here = new Set(base.map((s) => s.id));
     const extra = [...pending.setlists, ...pending.refusedSetlists].filter((s) => !here.has(s.id) && !hiddenWaiting.has(s.id) && (here.add(s.id), true));
     return extra.length ? [...extra, ...base] : base;
-  }, [setlists, pending.saves, pending.setlists, pending.refusedSetlists, hiddenWaiting]);
+  }, [setlists, pending.saves, pending.setlists, pending.refusedSetlists, hiddenWaiting, deletedSongs]);
   /** "Waiting to send" / "Not saved" on a row. */
   const rowState = (id: string): 'waiting' | 'notSaved' | null =>
     pending.notSaved.has(id) ? 'notSaved' : pending.waiting.has(id) ? 'waiting' : null;
@@ -750,13 +748,17 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     }
     const index = songs.findIndex((s) => s.id === song.id);
     setSongs((prev) => prev.filter((s) => s.id !== song.id));
+    setDeletedSongs((prev) => new Set(prev).add(song.id));
     scheduleDelete({
       key: `song:${song.id}`,
       label: song.title,
       keep: deleteOp('song', song, song.title, had),
       run: () => deleteSongHere(song.id),
       // Not in the list of a band chosen since.
-      restore: () => bandIdRef.current === song.band_id && setSongs((prev) => putBack(prev, song, index)),
+      restore: () => {
+        setDeletedSongs((prev) => new Set([...prev].filter((x) => x !== song.id)));
+        if (bandIdRef.current === song.band_id) setSongs((prev) => putBack(prev, song, index));
+      },
     });
   };
 
@@ -776,9 +778,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       return;
     }
     setSongs((prev) => prev.filter((s) => s.id !== songId));
-    // Out of every setlist too: neither shown nor counted there.
     setEditorOwnSongs((prev) => prev.filter((s) => s.id !== songId));
-    setSetlists((prev) => prev.map((sl) => (sl.rows?.some((r) => r.song_id === songId) ? { ...sl, rows: sl.rows.filter((r) => r.song_id !== songId) } : sl)));
+    setDeletedSongs((prev) => new Set(prev).add(songId));
   };
 
   /**
@@ -1157,7 +1158,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           ? rowsInOrder(setlistId, saved.songs, before).map((r) => ({ ...r, id: r.id ?? '' }))
           : (waitingNew?.rows ?? []);
         const byId = new Map(shownSongsRef.current.map((s) => [s.id, s]));
-        return { data: { ...kept, name: saved?.name ?? kept.name, songs: rows.map((r) => ({ ...r, song: byId.get(r.song_id) })) } as never, error: null };
+        return { data: { ...kept, name: saved?.name ?? kept.name, songs: rows.map((r) => ({ ...r, song: byId.get(r.song_id) ?? (before?.find((x) => x.song_id === r.song_id) as { song?: Song } | undefined)?.song })) } as never, error: null };
       }
     }
     const copy = async () => (bandId ? keptSetlist(await readRepertoire(userId, bandId), setlistId) : null);
@@ -1785,9 +1786,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   /** "5 songs · 19 min" under a set's name. */
   const editorSetMeta = (items: EditorItem[]) => {
-    const seconds = items.reduce((n, it) => n + (songsById.get(it.songId)?.duration_seconds || 0), 0);
-    const count = items.length === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: items.length });
-    return seconds ? `${count} · ${formatHoursMinutes(seconds)}` : count;
+    const here = items.flatMap((it) => songsById.get(it.songId) ?? []);
+    return setlistLine({ count: here.length, seconds: here.reduce((n, s) => n + (s.duration_seconds || 0), 0) }, t);
   };
   const pickingFor = openingRef.current;
   /** Admin of the setlist's own band. */
@@ -1797,11 +1797,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // One that couldn't be loaded has nothing to change yet: Try again first.
   const editMode = canEditThis && setlistEditing && !editorLoadFailed;
   // The setlist drawn, while reading it. Not on the Duo as a laptop: its Display has the song playing (SetGlance).
-  const strongSet = !editMode && editorItems.length > 0 && !(laptop && songPages);
+  const strongSet = !editMode && editorRows.length > 0 && !(laptop && songPages);
   const editorDrawn = strongSet
-    ? editorBlocks.flatMap((b, i) => b.songs.map((it) => {
+    ? editorBlocks.flatMap((b, i) => b.songs.flatMap((it) => {
         const song = songsById.get(it.songId);
-        return { title: song?.title ?? '', seconds: song?.duration_seconds || 0, setNumber: i + 1 };
+        return song ? [{ title: song.title, seconds: song.duration_seconds || 0, setNumber: i + 1 }] : [];
       }))
     : [];
   /** The website's lines under the title, as far as they still hold. */
@@ -2980,9 +2980,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       editorLoadFailed
                         ? undefined
                         : editMode
-                          ? editorItems.length === 1
+                          ? editorRows.length === 1
                             ? t('Setlist · {count} song', { count: 1 })
-                            : t('Setlist · {count} songs', { count: editorItems.length })
+                            : t('Setlist · {count} songs', { count: editorRows.length })
                           : [notOpenBand, strongSet ? t('Setlist') : editorSetMeta(editorItems)].filter(Boolean).join(' · ')
                     }
                     title={editingSetlistName.trim() || t('Setlist')}
@@ -3053,8 +3053,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
                       {strongSet && <SetlistDisplay songs={editorDrawn} />}
                       {/* The page's own line already says how many songs and how long: said once. */}
-                      <div className={strongSet || (songPages && !editMode && editorItems.length > 0) ? 'sr-only' : 'flex items-baseline justify-between gap-3'}>
-                        <h2 className="bw-label-sm text-muted-foreground">{editorItems.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorItems.length })}</h2>
+                      <div className={strongSet || (songPages && !editMode && editorRows.length > 0) ? 'sr-only' : 'flex items-baseline justify-between gap-3'}>
+                        <h2 className="bw-label-sm text-muted-foreground">{editorRows.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorRows.length })}</h2>
                         {editorSongs.length > 0 && (
                           <span className="bw-label-md shrink-0 text-right" aria-label={t('Total running time {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}>
                             {t('Total {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}

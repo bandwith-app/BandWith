@@ -341,7 +341,7 @@ const gigs: AreaModule = {
             'For a gig in the next seven days with a city, the new gig shows **Forecast: {temp}° {sky}** with the sunset time. The gig’s header shows the weather too, until the day has passed.',
             '**Setting**: **Indoor** or **Outdoor**. Editing a gig keeps the saved setting (also **HYBRID** from quotes) unless you change it.',
             '**Estimated guests**: type a number or tap 50, 100, 150, 200 or 300. Every musician sees it on the gig, under **NOTES**.',
-            '**Performance duration**, in minutes: it starts as the time from start to end (8 PM to 11:30 PM is 210, 3 h 30) and follows the times until you change it. If it is longer than that, a line under it says so.',
+            '**Performance duration**, in minutes: it starts as the time from start to end (8 PM to 11:30 PM is 210, 3 h 30 min) and follows the times until you change it. If it is longer than that, a line under it says so.',
           ],
         },
         {

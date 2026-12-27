@@ -9242,6 +9242,7 @@ const dict: Dictionary = {
   "This page isn’t on this device yet. It opens as soon as you’re online.": "Esta página aún no está en este dispositivo. Se abre en cuanto tengas conexión.",
   "This page can’t be shown.": "Esta página no se puede mostrar.",
   "These pages stay still while it plays.": "Estas páginas no se mueven mientras suena.",
+  "They can follow the music once the song has its words or a chart.": "Pueden seguir la música cuando la canción tenga la letra o un cuadro.",
   "Show where each part starts": "Mostrar dónde empieza cada parte",
   "Part {n}": "Parte {n}",
   "Where each part starts": "Dónde empieza cada parte",

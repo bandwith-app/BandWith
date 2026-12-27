@@ -24,7 +24,8 @@ const Page: React.FC<{ start: string; chart?: SongChart | null }> = ({ start, ch
   return (
     <>
       {words.box}
-      <div data-testid="foot">{words.head ? <SectionChords words={words} /> : (placer.picker ?? <WordsBar words={words} onNames={() => {}} />)}</div>
+      <div data-testid="foot">{words.signing && words.sign ? <WordsBar words={words} onSigns={words.toggleSigns} onNames={() => {}} /> : words.head ? <SectionChords words={words} /> : (placer.picker ?? <WordsBar words={words} onSigns={words.toggleSigns} onNames={() => {}} />)}</div>
+      {words.signing && words.sign && <p>Signs on {words.sign.name}</p>}
       <button onClick={() => setText(start)}>back to the start</button>
     </>
   );
@@ -224,9 +225,29 @@ describe('placing chords', () => {
     expect(box.value.slice(0, box.selectionStart)).toMatch(/silver$/);
   });
 
-  it('no words yet: Chord waits for them', () => {
+  it('Signs is one tap from the word at the caret, or the word picked; tapped again, back to writing', () => {
+    const box = open();
+    caret(box, 'Salt and sil');
+    fireEvent.click(foot().getByRole('button', { name: 'Signs' }));
+    expect(screen.getByText('Signs on silver')).toBeInTheDocument();
+    expect(box).toHaveAttribute('readonly');
+    expect(foot().getByRole('button', { name: 'Signs' })).toHaveAttribute('aria-pressed', 'true');
+    expect(foot().getByRole('button', { name: 'Chord' })).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(foot().getByRole('button', { name: 'Signs' }));
+    expect(screen.queryByText(/^Signs on/)).toBeNull();
+    expect(box).not.toHaveAttribute('readonly');
+    select(box, 'shore');
+    fireEvent.click(foot().getByRole('button', { name: 'Signs' }));
+    expect(screen.getByText('Signs on shore')).toBeInTheDocument();
+    // And from its signs to its chords.
+    fireEvent.click(foot().getByRole('button', { name: 'Chord' }));
+    expect(foot().getByText('Chord on “shore”')).toBeInTheDocument();
+  });
+
+  it('no words yet: Chord and Signs wait for them', () => {
     open('');
     expect(foot().getByRole('button', { name: 'Chord' })).toBeDisabled();
+    expect(foot().getByRole('button', { name: 'Signs' })).toBeDisabled();
   });
 
   it('calls a section by the name written on the page, not by its translation', () => {

@@ -80,7 +80,8 @@ describe('performance duration', () => {
     render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={review() as any} currentUserId="me" bandMembers={roster} />);
     openLogistics();
     expect(duration().value).toBe('210');
-    expect(screen.getByText(/3 h 30 min/)).toBeTruthy();
+    // Beside the times and beside the minutes, written the same.
+    expect(screen.getAllByText(/3 h 30 min$/).length).toBeGreaterThan(0);
   });
 
   it('follows the times until set by hand: nothing saved then', async () => {

@@ -266,8 +266,8 @@ export const VoiceLegend: React.FC<{
   );
   const why = dims && !seen && (
     <p role="note" className="basis-full flex flex-wrap items-center gap-x-3 gap-y-1 font-sans bw-body-sm normal-case tracking-normal">
-      <span className={muted}>{t('Lines you don’t sing are dimmed. Tap Everyone to see them all.')}</span>
-      <button type="button" onClick={markSeen} className="min-h-9 px-3 rounded-full border border-current/30 bw-label-sm">
+      <span className={cn('flex-1 basis-[13em] min-w-0', muted)}>{t('Lines you don’t sing are dimmed. Tap Everyone to see them all.')}</span>
+      <button type="button" onClick={markSeen} className="shrink-0 min-h-9 px-3 rounded-full border border-current/30 bw-label-sm">
         {t('Got it')}
       </button>
     </p>

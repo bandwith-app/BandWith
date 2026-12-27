@@ -142,7 +142,7 @@ export const LostChords: React.FC<{ lost: string[] }> = ({ lost }) => {
 };
 
 /** Over the phone's keys, while the words are written. */
-export const WordsBar: React.FC<{ words: WordsBox; onSigns: () => void; onNames: () => void; /** A phone on its side: one row, the page has little room. */ low?: boolean }> = ({ words, onSigns, onNames, low }) => {
+export const WordsBar: React.FC<{ words: WordsBox; onSigns: () => void; onNames: () => void }> = ({ words, onSigns, onNames }) => {
   const t = useT();
   const voicesOn = useFlag('voice_parts');
   // Open until Done: the next words can take one too.
@@ -153,49 +153,49 @@ export const WordsBar: React.FC<{ words: WordsBox; onSigns: () => void; onNames:
   ) : (
     <Voices words={words} line className="flex-1 min-w-0" onNames={onNames} />
   );
+  const color = marks && ink && voicesOn && <ColorButton label={t('Color of the words')} now={ink.now} open={coloring} tight onClick={() => setColoring(!coloring)} />;
   return (
     <div className="@container flex flex-col gap-2" data-words-bar {...STAY}>
       <LostChords lost={words.lost} />
-      {/* Words selected: who sings them, or their color, on a line of their own; what is under it doesn't move. */}
-      {!low && marks && <div className="flex">{marks}</div>}
       <div className="flex flex-wrap items-center gap-2">
         <ChordButton words={words} />
         <SignsButton words={words} onClick={onSigns} />
-        {marks && ink && voicesOn && <ColorButton label={t('Color of the words')} now={ink.now} open={coloring} tight onClick={() => setColoring(!coloring)} />}
-        {marks ? (
-          low ? marks : null
-        ) : (
-          <SideRow className="flex-1 min-w-0">
-            {words.chords.list.length > 0 && (
-              <span role="group" aria-label={t('Chords of the song')} data-bar-chords className="contents">
-                {words.chords.list.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-pressed={words.chords.on === c}
-                    aria-disabled={!words.chords.put || undefined}
-                    onClick={() => words.chords.put?.(c)}
-                    className={cn('h-11 min-w-11 px-3 rounded-full bw-label-md normal-case shrink-0 border-[1.5px] border-foreground aria-disabled:opacity-40', words.chords.on === c && 'bg-foreground text-background')}
-                  >
-                    <ChordToken token={c} />
-                  </button>
-                ))}
-              </span>
-            )}
-            {voicesOn && words.hasWords && (
-              <button type="button" onClick={words.selectHere} className={cn(CHIP, 'border-foreground border-[1.5px]')}>
-                <span aria-hidden className="text-[16px] font-semibold underline decoration-2 underline-offset-2">
-                  A
+        {color}
+        {/* The song's chords, or for the words selected who sings them, and Done: on a phone upright a line of their own, that stays where it is. */}
+        <div className="flex items-center gap-2 grow basis-56 min-w-0">
+          {marks || (
+            <SideRow className="flex-1 min-w-0">
+              {words.chords.list.length > 0 && (
+                <span role="group" aria-label={t('Chords of the song')} data-bar-chords className="contents">
+                  {words.chords.list.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      aria-pressed={words.chords.on === c}
+                      aria-disabled={!words.chords.put || undefined}
+                      onClick={() => words.chords.put?.(c)}
+                      className={cn('h-11 min-w-11 px-3 rounded-full bw-label-md normal-case shrink-0 border-[1.5px] border-foreground aria-disabled:opacity-40', words.chords.on === c && 'bg-foreground text-background')}
+                    >
+                      <ChordToken token={c} />
+                    </button>
+                  ))}
                 </span>
-                {t('Mark')}
-              </button>
-            )}
-            <Sections words={words} className="contents" />
-          </SideRow>
-        )}
-        <PillButton size="md" variant="outline" fullWidth={false} className="shrink-0 ml-auto" onClick={words.done}>
-          {t('Done')}
-        </PillButton>
+              )}
+              {voicesOn && words.hasWords && (
+                <button type="button" onClick={words.selectHere} className={cn(CHIP, 'border-foreground border-[1.5px]')}>
+                  <span aria-hidden className="text-[16px] font-semibold underline decoration-2 underline-offset-2">
+                    A
+                  </span>
+                  {t('Mark')}
+                </button>
+              )}
+              <Sections words={words} className="contents" />
+            </SideRow>
+          )}
+          <PillButton size="md" variant="outline" fullWidth={false} className="shrink-0 ml-auto" onClick={words.done}>
+            {t('Done')}
+          </PillButton>
+        </div>
       </div>
     </div>
   );

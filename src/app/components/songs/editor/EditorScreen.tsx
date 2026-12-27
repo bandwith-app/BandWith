@@ -428,7 +428,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     : inking && chordInk && !wide ? <ChordInks chordInk={chordInk} onDone={() => setInking(false)} />
     : placer.picker;
   // Over the phone's keys while the words are written; a big screen has the tools over the page.
-  const bar = tab === 'words' && !shaping && !wide && !picker && words.focused ? <WordsBar words={words} low={low} onSigns={() => openSigns.current()} onNames={() => setNaming(true)} /> : null;
+  const bar = tab === 'words' && !shaping && !wide && !picker && words.focused ? <WordsBar words={words} onSigns={() => openSigns.current()} onNames={() => setNaming(true)} /> : null;
   const foot = picker ? 'picker' : bar ? 'bar' : tabsInHead ? null : 'tabs';
   const notes = (edit.keptBack || thrown || notice) && (
       <div className={cn('flex flex-col gap-3 max-w-3xl', laptop ? 'px-4 pb-2' : 'pb-5')}>

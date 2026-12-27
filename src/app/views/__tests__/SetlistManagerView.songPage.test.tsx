@@ -93,6 +93,69 @@ const openSet = async (soonSetlists?: string[]) => {
 };
 const page = () => screen.findByTestId('song-reading');
 
+it('a setlist’s page shows what Live plays: a song out of the repertoire too; one this person can’t read is neither shown nor counted', async () => {
+  const old = { ...song('s9', 'Old Pier'), status: 'archived' };
+  svc.getSetlist.mockResolvedValue({
+    data: { id: 'sl-1', band_id: 'band-1', name: 'Rooftop set', songs: [['s2', songs[1]], ['s9', old], ['s8', null]].map(([id, s], i) => ({ id: `ss-${i}`, setlist_id: 'sl-1', song_id: id, position: i, set_number: 1, key: null, song: s })) },
+    error: null,
+  });
+  render(<SetlistManagerView onClose={() => {}} />);
+  fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByText('Rooftop set'));
+  expect(await screen.findByRole('button', { name: /^\d+\s*Old Pier/ })).toBeTruthy();
+  expect(screen.getAllByRole('button', { name: /^\d+\s*(Ferry Lights|Old Pier|Superstition|Valerie)/ })).toHaveLength(2);
+  expect(within(screen.getByTestId('setlist-display')).getByText('2 songs')).toBeTruthy();
+  expect(within(screen.getByTestId('setlist-display')).getByLabelText('Total running time 7 min')).toBeTruthy();
+});
+
+describe('tonight’s singers', () => {
+  const LEO = '11111111-1111-4111-8111-111111111111', NORA = '22222222-2222-4222-8222-222222222222';
+  const withSingers = () => {
+    people.are = [LEO, NORA].map((id) => ({ user_id: id, is_active: true, instrument: 'Vocals', profile: { full_name: id === LEO ? 'Leo' : 'Nora' } }));
+    const sung = { ...songs[0], lyrics: '## Verse\n[G]Boats on the river\n{bv}(ooh, the river){/bv}', vocal_parts: { lead: [LEO], bv: [NORA] } };
+    svc.getSongs.mockResolvedValue({ data: [sung, songs[1], songs[2]], error: null });
+    svc.getSetlist.mockResolvedValue({
+      data: { id: 'sl-1', band_id: 'band-1', name: 'Rooftop set', songs: [{ id: 'ss-1', setlist_id: 'sl-1', song_id: 's1', position: 0, set_number: 1, key: null, vocal_parts: { lead: [NORA], bv: [LEO] }, song: sung }] },
+      error: null,
+    });
+  };
+  const names = async () => [...(await page()).querySelectorAll('[data-line] [data-singer]')].map((el) => el.textContent);
+
+  it('opened from its gig: who sings it that night, said over the words, and “This gig only” to set it', async () => {
+    withSingers();
+    openSongAt({ id: 's1', page: true, setlistId: 'sl-1', gig: true });
+    render(<SetlistManagerView onClose={() => {}} />);
+    await waitFor(async () => expect(within(await page()).getByText('Singers for this gig')).toBeTruthy());
+    const [first, second] = await names();
+    expect(first).toContain('Nora');
+    expect(second).toContain('Leo');
+    fireEvent.click(within(await page()).getByRole('button', { name: 'Who sings what', hidden: true }));
+    expect(await screen.findByRole('button', { name: 'This gig only', hidden: true })).toBeTruthy();
+  });
+
+  it('a song with nobody on it yet: tonight’s singers can be set from its gig all the same', async () => {
+    withSingers();
+    openSongAt({ id: 's2', page: true, setlistId: 'sl-1', gig: true });
+    svc.getSetlist.mockResolvedValue({ data: { id: 'sl-1', band_id: 'band-1', name: 'Rooftop set', songs: [{ id: 'ss-2', setlist_id: 'sl-1', song_id: 's2', position: 0, set_number: 1, key: null, vocal_parts: null, song: songs[1] }] }, error: null });
+    render(<SetlistManagerView onClose={() => {}} />);
+    await waitFor(async () => expect((await page()).textContent).toContain('1 of 1 · Rooftop set'));
+    expect(within(await page()).queryByText('Singers for this gig')).toBeNull();
+    fireEvent.click(within(await page()).getByRole('button', { name: 'Who sings what', hidden: true }));
+    expect(await screen.findByRole('button', { name: 'This gig only', hidden: true })).toBeTruthy();
+  });
+
+  it('opened from the Repertoire: who usually sings it', async () => {
+    withSingers();
+    openSongAt({ id: 's1', page: true });
+    render(<SetlistManagerView onClose={() => {}} />);
+    await waitFor(async () => expect((await names())[0]).toContain('Leo'));
+    expect(within(await page()).queryByText('Singers for this gig')).toBeNull();
+    fireEvent.click(within(await page()).getByRole('button', { name: 'Who sings what', hidden: true }));
+    await screen.findByRole('dialog', { name: 'Who sings what', hidden: true });
+    expect(screen.queryByRole('button', { name: 'This gig only', hidden: true })).toBeNull();
+  });
+});
+
 describe('from the setlist', () => {
   it('a song tapped opens in its place, stopped; Next goes on; Back is the setlist', async () => {
     await openSet();

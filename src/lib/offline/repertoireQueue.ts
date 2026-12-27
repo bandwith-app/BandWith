@@ -28,7 +28,7 @@ import { diffSetlist, hasSetlistChange } from '@/lib/setlistChanges';
 import { newsBefore } from '@/lib/tellBand';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
-import { readRepertoire, type KeptSetlist } from './repertoire';
+import { readRepertoire, rowsInOrder, type KeptSetlist } from './repertoire';
 import { createSetlist, createSong, replaceSetlistSongs, type SavedSetlistRow, type Setlist, type SetlistState, type Song } from '@/lib/services/songs';
 import { LIVE_REFUSED_EVENT, readRefusedLiveOps, type RefusedRepertoireChange } from '@/lib/liveOutbox';
 import { songIdentity } from '@/lib/songPayload';
@@ -460,6 +460,15 @@ export function songsWithEdits<S extends Song>(songs: S[], edits: PendingReperto
   return songs.map((s) => (edits[s.id] ? withSongEdit(s, edits[s.id]) : s));
 }
 
+/** The band's setlists as this phone shows them: name and songs of the saves that wait, one row per song. */
+export function setlistsWithSaves(setlists: KeptSetlist[], saves: PendingRepertoire['saves']): KeptSetlist[] {
+  if (!Object.keys(saves).length) return setlists;
+  return setlists.map((sl) => {
+    const save = saves[sl.id];
+    return save ? { ...sl, name: save.name ?? sl.name, song_count: save.songs.length, rows: rowsInOrder(sl.id, save.songs, sl.rows), lengths: sl.lengths ?? {} } : sl;
+  });
+}
+
 /** The change of one song that waits on this phone, whatever the band on screen. */
 export async function waitingSongEdit(songId: string): Promise<QueuedSongEdit | null> {
   const queue = await getPendingMutations().catch(() => [] as OfflineMutation[]);
@@ -486,6 +495,23 @@ export function usePendingRepertoire(bandId: string | null | undefined, userId: 
     };
   }, [bandId, userId]);
   return pending;
+}
+
+/** The setlists saved here that wait to be sent, of several bands at once ("All"). */
+export function useWaitingSaves(bandIds: string[]): PendingRepertoire['saves'] {
+  const [saves, setSaves] = useState<PendingRepertoire['saves']>({});
+  const key = bandIds.join(',');
+  useEffect(() => {
+    let alive = true;
+    const read = () => void Promise.all(key.split(',').filter(Boolean).map((id) => pendingRepertoire(id))).then((all) => alive && setSaves(Object.assign({}, ...all.map((p) => p.saves))));
+    const unsubscribe = subscribeToSyncQueue(() => read());
+    read();
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
+  }, [key]);
+  return saves;
 }
 
 /**
