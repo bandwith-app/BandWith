@@ -8,6 +8,8 @@ import { SEED, systemBack } from '../support/flows';
  * notification off the bell's number, an invitation and a poll too, and only
  * an answer takes those off "Your turn". It holds after a reload,
  * against a list asked for before the tap, and when the save fails.
+ * Dec 27: looking at the list is enough, once one leaves it. The tests about
+ * opening one have only that one new, so the others don't change the number.
  */
 
 test.use({ role: 'admin' });
@@ -24,14 +26,14 @@ const number = async (app: App) => Number(/\d+/.exec((await bell(app).getAttribu
 const SHOWN: Record<string, string> = { [INVITE]: SEED.wedding, [POLL]: SEED.poll };
 const row = (app: App, title: string) => app.page.locator('[data-inbox-row] [data-card-primary]').filter({ hasText: SHOWN[title] ?? title }).filter({ visible: true }).first();
 
-async function withThree(app: App) {
+async function withThree(app: App, only?: string) {
   await app.editDb((db, { me }) => {
     const wedding = db.events.find((e) => e.title === 'Hudson Valley Wedding')!;
     for (const m of db.event_members) if (m.event_id === wedding.id && m.user_id === me) { m.status = 'pending'; m.responded_at = null; }
     const poll = (db.rehearsal_polls as Array<{ id: string }>)[0];
     const add = (n: number, type: string, title: string, data: Record<string, unknown>) => ({
       id: `e2eb0000-0000-4000-8000-00000000000${n}`, user_id: me, band_id: wedding.band_id, type, title, body: '', data, read: false, priority: 'normal',
-      reference_id: null, reference_type: null, created_at: new Date(Date.now() - n * 60_000).toISOString(), archived: false, read_at: null,
+      reference_id: null, reference_type: null, created_at: new Date(Date.now() - n * 60_000).toISOString(), archived: false, read_at: !only || title === only ? null : new Date().toISOString(),
     });
     db.notifications = [
       ...db.notifications.filter((n) => n.user_id !== me),
@@ -40,7 +42,7 @@ async function withThree(app: App) {
       add(3, 'rehearsal_poll', 'Vote on rehearsal dates', { poll_id: poll.id }),
     ];
   });
-  await expect.poll(() => number(app)).toBe(3);
+  await expect.poll(() => number(app)).toBe(only ? 1 : 3);
 }
 
 async function openInbox(app: App) {
@@ -68,19 +70,19 @@ async function backToTheBell(app: App) {
   await expect.poll(() => bellInFront(app)).toBe(true);
 }
 
-test('@smoke opening takes an invitation, a poll and news off the number; the unanswered ones stay under "Your turn"', async ({ app }) => {
-  // Five times to the bell and back, and a reload: 43 s on the open Duo, over 60 s on a slow CI machine.
-  test.slow(['duo-laptop', 'duo-open'].includes(test.info().project.name), 'five visits to the notifications');
+test('@smoke looking at the list takes them off the number, once one leaves it; the unanswered ones stay under "Your turn"', async ({ app }) => {
+  test.slow(['duo-laptop', 'duo-open'].includes(test.info().project.name), 'three visits to the notifications');
   await withThree(app);
-  let left = 3;
+  await openInbox(app);
+  const dots = app.page.getByLabel(app.t('Unread'), { exact: true }).filter({ visible: true });
+  // Each one on screen for more than a second, also where they don't all fit.
   for (const title of [INVITE, POLL, NEWS]) {
-    await openInbox(app);
-    await row(app, title).click();
-    await app.settle();
-    await backToTheBell(app);
-    left -= 1;
-    await expect.poll(() => number(app), { message: `after opening "${title}"` }).toBe(left);
+    await row(app, title).scrollIntoViewIfNeeded();
+    await app.page.waitForTimeout(1600);
   }
+  expect(await dots.count(), 'their marks stay while the list is open').toBe(3);
+  await backToTheBell(app);
+  await expect.poll(() => number(app), { message: 'after leaving the list' }).toBe(0);
   for (const again of [false, true]) {
     if (again) {
       // A full load of the page, as a reload.
@@ -101,7 +103,7 @@ test('@smoke opening takes an invitation, a poll and news off the number; the un
 });
 
 test('a list asked for before the tap, and answered after it, does not bring the number back', async ({ app }) => {
-  await withThree(app);
+  await withThree(app, NEWS);
   await openInbox(app);
   await setReadFaults(app, { notifications: 'slow' });
   // Back online: everything on screen is asked for again, slowly.
@@ -110,39 +112,39 @@ test('a list asked for before the tap, and answered after it, does not bring the
   await row(app, NEWS).click();
   await app.settle();
   await backToTheBell(app);
-  await expect.poll(() => number(app)).toBe(2);
+  await expect.poll(() => number(app)).toBe(0);
   await app.page.waitForTimeout(2500);
-  expect(await number(app)).toBe(2);
+  expect(await number(app)).toBe(0);
 });
 
 test('a save that fails does not bring the number back, and goes again later', async ({ app }) => {
-  await withThree(app);
+  await withThree(app, NEWS);
   await setWriteFaults(app, { 'notifications.update': 'fail' });
   await openInbox(app);
   await row(app, NEWS).click();
   await app.settle();
   await backToTheBell(app);
-  await expect.poll(() => number(app)).toBe(2);
+  await expect.poll(() => number(app)).toBe(0);
   await app.page.waitForTimeout(1000);
-  expect(await number(app)).toBe(2);
+  expect(await number(app)).toBe(0);
   // A reload: the server works again and gets what it missed.
   await app.open();
-  await expect.poll(() => number(app)).toBe(2);
+  await expect.poll(() => number(app)).toBe(0);
   await expect.poll(async () => (await app.readDb()).notifications.find((n) => n.title === NEWS)?.read).toBe(true);
 });
 
 test('an invitation opened and not answered: off the number, still to answer', async ({ app }) => {
-  await withThree(app);
+  await withThree(app, INVITE);
   await openInbox(app);
   await row(app, INVITE).click();
   await app.settle();
   await backToTheBell(app);
-  await expect.poll(() => number(app)).toBe(2);
+  await expect.poll(() => number(app)).toBe(0);
   expect((await app.readDb()).notifications.find((n) => n.title === INVITE)?.read).toBe(false);
 });
 
 test('a poll already voted on elsewhere asks nothing more once it is opened', async ({ app }) => {
-  await withThree(app);
+  await withThree(app, POLL);
   await app.editDb((db, { me }) => {
     const option = (db.rehearsal_poll_options as Array<{ id: string; poll_id: string }>)[0];
     (db.rehearsal_poll_votes as Array<Record<string, unknown>>).push({ id: 'e2eb0000-0000-4000-8000-0000000000a1', poll_id: option.poll_id, option_id: option.id, user_id: me, created_at: new Date().toISOString() });
@@ -151,5 +153,5 @@ test('a poll already voted on elsewhere asks nothing more once it is opened', as
   await row(app, POLL).click();
   await expect.poll(async () => (await app.readDb()).notifications.find((n) => n.title === POLL)?.read).toBe(true);
   await backToTheBell(app);
-  await expect.poll(() => number(app)).toBe(2);
+  await expect.poll(() => number(app)).toBe(0);
 });

@@ -694,8 +694,8 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Tippe oben rechts auf Start auf die Glocke. Der Eingang (**Eingang**, **Aktivität & Updates**) öffnet sich.",
-            "Wechsle zwischen **Alle** und **Ungelesen**. Ungelesene Einträge haben einen roten Punkt. Das Öffnen der Glocke markiert nichts als gelesen: Öffnest du einen Eintrag, zählt er nicht mehr mit.",
-            "Gig-Einladungen und Probenumfragen, die du noch nicht beantwortet hast, bleiben oben unter **Du bist dran**, bis du antwortest, auch wenn du sie schon geöffnet hast.",
+            "Wechsle zwischen **Alle** und **Ungelesen**. Ungelesene Einträge haben einen roten Punkt. Was du dir angesehen hast, ist nicht mehr neu, sobald du die Liste verlässt, und zählt nicht mehr mit.",
+            "Gig-Einladungen und Probenumfragen, die du noch nicht beantwortet hast, bleiben oben unter **Du bist dran** und auf Start, bis du antwortest, auch wenn du sie schon gesehen oder geöffnet hast.",
             "Tippe auf einen Eintrag. Eine Gig-Einladung öffnet zuerst ihre Detailseite; die meisten anderen Einträge öffnen direkt ihren Bildschirm (einen Chat, einen Termin, eine Umfrage, ein Angebot). Geht es um etwas Bestimmtes (eine Aufgabe, einen Song, eine Antwort), leuchtet diese Stelle etwa zwei Sekunden lang auf. Der Eintrag bleibt in der Glocke, aber nicht mehr als ungelesen.",
             "Wische einen Eintrag nach links und tippe auf **Löschen**, um ihn zu entfernen.",
             "Tippe auf **Alle gelesen**, um alles als gelesen zu markieren, außer dem, was noch auf deine Antwort wartet. Oder tippe neben der Liste auf **Löschen**: Alles geht weg außer Gig-Einladungen und Umfragen, die noch auf deine Antwort warten, und eine Meldung sagt, wie viele es waren, zum Beispiel **Gelöscht: 3.**, mit **Rückgängig**.",

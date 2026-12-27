@@ -1,4 +1,4 @@
-import { seenAs, type InboxRow, type Seen } from './inboxClear';
+import { atLeast, seenAs, type InboxRow, type Seen } from './inboxClear';
 
 /**
  * The notifications opened or dealt with on this phone that the server may not
@@ -15,6 +15,12 @@ interface Entry {
   asks?: boolean;
   /** Saved: gone once a list asked for later has arrived. */
   saved?: number;
+}
+
+export interface SeenRow {
+  id: string;
+  asks?: boolean;
+  how?: Seen;
 }
 
 const KEY = 'bw.inboxSeen.';
@@ -42,7 +48,8 @@ function store(userId: string): void {
   // Over what is there: another tab's taps, not saved yet, stay.
   const all = onDisk(userId);
   for (const [id, e] of entriesOf(userId)) {
-    if (all.get(id)?.how === 'done' && e.how === 'opened') continue; // Answered there.
+    const there = all.get(id);
+    if (there && there.how !== e.how && atLeast(there.how, e.how)) continue; // Opened or answered there.
     if (e.saved !== undefined) all.delete(id);
     else all.set(id, e);
   }
@@ -55,12 +62,12 @@ function store(userId: string): void {
   }
 }
 
-/** Opened, or dealt with: from now on, whatever an older list says. An answer is never taken back by a later look. */
-export function noteSeen(userId: string, rows: readonly { id: string; asks?: boolean }[], how: Seen, at = new Date().toISOString()): void {
+/** Seen, opened or dealt with (`how`, or a row's own): from now on, whatever an older list says. */
+export function noteSeen(userId: string, rows: readonly SeenRow[], every: Seen, at = new Date().toISOString()): void {
   const map = entriesOf(userId);
-  for (const { id, asks } of rows) {
+  for (const { id, asks, how = every } of rows) {
     const had = map.get(id);
-    if (had && (had.how === 'done' || had.how === how)) continue;
+    if (had && atLeast(had.how, how)) continue;
     map.set(id, { how, at: had?.at ?? at, ...(asks === undefined ? {} : { asks }) });
   }
   store(userId);

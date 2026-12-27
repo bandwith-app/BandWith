@@ -44,7 +44,8 @@ vi.mock('@/lib/supabase', () => {
 
 import { getNotifications, getUnreadCount, markAsRead, markSeen } from '../notifications';
 import { __resetInboxSeenForTest } from '@/lib/inboxSeen';
-import { clearAllSplit, isNew, needsYourAnswer } from '@/lib/inboxClear';
+import { clearAllSplit, isNew, lookedAs, needsYourAnswer } from '@/lib/inboxClear';
+import { isFinanceAttention } from '@/lib/financeAttention';
 
 const row = (id: string, type: string, over: Partial<Row> = {}): Row =>
   ({ id, user_id: 'me', type, title: id, data: { event_id: `e-${id}` }, read: false, read_at: null, created_at: '2026-12-22T15:00:00Z', ...over });
@@ -181,5 +182,70 @@ describe('two tabs on one computer', () => {
     await markSeen([{ id: 'i', asks: true }], 'opened');
     reload();
     expect(needsYourAnswer(await get('i'))).toBe(false);
+  });
+});
+
+/**
+ * Dec 27: looking at the list takes the mark off, and nothing else. What the server and the app do with a row
+ * "not read" (join the next news to it, replace it, take it back, show its card) goes on: only `read_at` is written.
+ */
+describe('looked at in the list', () => {
+  const look = (rows: Row[]) => markSeen(rows.map((r) => ({ id: r.id, asks: needsYourAnswer(r), how: lookedAs(r) })), 'looked');
+
+  it('out of every number, on every device, in one write', async () => {
+    srv.rows = [row('news', 'event_update'), row('files', 'band_files_added'), row('quote', 'quote_accepted'), row('ask', 'event_invite'), row('poll', 'rehearsal_poll')];
+    await look(srv.rows as Row[]);
+    expect(srv.patches).toHaveLength(1);
+    expect(srv.patches[0][0]).toEqual({ read_at: expect.any(String) });
+    for (const again of [() => {}, reload, otherDevice]) {
+      again();
+      expect(await count()).toBe(0);
+      expect((await list()).every((n) => !isNew(n))).toBe(true);
+    }
+  });
+
+  it('`read` stays as it was: questions still ask, the "quote accepted" card still comes', async () => {
+    srv.rows = [row('quote', 'quote_accepted', { created_at: new Date().toISOString() }), row('ask', 'event_invite'), row('poll', 'rehearsal_poll'), row('dates', 'rehearsal_proposal'),
+      // The join cards come unread first (JoinRequestsPrompt): the same order as before the glance.
+      row('join', 'system', { data: { kind: 'join_request' } })];
+    await look(srv.rows as Row[]);
+    expect(srv.rows.map((r) => r.read)).toEqual([false, false, false, false, false]);
+    expect(isFinanceAttention(await get('quote') as never, () => true)).toBe(true);
+    for (const id of ['ask', 'poll', 'dates']) expect(needsYourAnswer(await get(id))).toBe(true);
+  });
+
+  it('new songs: read, because the server writes the next ones into the row still unread (337), with no number', async () => {
+    srv.rows = [row('songs', 'song_added', { data: { kind: 'summary', count: 2 } }), row('one', 'song_added', { data: {} })];
+    await look(srv.rows as Row[]);
+    expect(srv.rows.map((r) => [r.read, !!r.read_at])).toEqual([[true, true], [false, true]]);
+  });
+
+  it('opened after: read, as before; never back to "looked at"', async () => {
+    srv.rows = [row('news', 'event_update')];
+    await look(srv.rows as Row[]);
+    await markSeen([{ id: 'news', asks: false }], 'opened');
+    expect(srv.rows[0].read).toBe(true);
+    await look([row('news', 'event_update')]);
+    expect(srv.rows[0].read).toBe(true);
+  });
+
+  it('with no signal: kept here, sent with the next list', async () => {
+    srv.rows = [row('news', 'event_update')];
+    srv.fail = true;
+    await look(srv.rows as Row[]);
+    reload();
+    expect(isNew(await get('news'))).toBe(false);
+    srv.fail = false;
+    await list();
+    await vi.waitFor(() => expect(srv.rows[0].read_at).toBeTruthy());
+    expect(srv.rows[0].read).toBe(false);
+  });
+
+  it('something new to say is a row of its own: the number comes back', async () => {
+    srv.rows = [row('files', 'band_files_added')];
+    await look(srv.rows as Row[]);
+    srv.rows = [row('files2', 'band_files_added', { data: { replaces: ['files'] } })];
+    expect(await count()).toBe(1);
+    expect(isNew(await get('files2'))).toBe(true);
   });
 });

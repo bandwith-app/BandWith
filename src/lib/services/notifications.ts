@@ -1,7 +1,7 @@
 import { isFlagOn } from '@/lib/appFlags';
 import { englishClock } from '@/lib/noticeText';
 import { asksAnswer, foldSeen, type InboxRow, type Seen } from '@/lib/inboxClear';
-import { forgetSaved, markSaved, noteSeen, seenIds, unsavedSeen, withSeen } from '@/lib/inboxSeen';
+import { forgetSaved, markSaved, noteSeen, seenIds, unsavedSeen, withSeen, type SeenRow } from '@/lib/inboxSeen';
 import { inviteKey, inviteRowId } from '@/lib/inviteIds';
 import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
@@ -291,6 +291,8 @@ export const getNotifications = async (options?: {
         .select('*')
         .eq('user_id', user.id)
         .eq('read', false)
+        // Looked at, nothing left to do: it leaves the list with its age, as a read one does.
+        .or('read_at.is.null,type.in.(event_invite,rehearsal_poll,rehearsal_proposal,quote_accepted),data->>requires_rsvp.eq.true')
         // lte: unread rows with the same time as the last row on the page
         // would fall between the two requests (dupes are dropped below).
         .lte('created_at', oldest)
@@ -369,8 +371,17 @@ const saveSeen = async (userId: string): Promise<{ error: Error | null }> => {
     if (error) throw error;
     markSaved(userId, ids, how);
   });
+  /** Opened, still to answer, or looked at in the list: `read` stays false (inboxClear.ts). */
+  const readAt = async (ids: string[], how: Seen) => {
+    if (!ids.length) return;
+    const { error } = await supabase.from('notifications').update({ read_at: at })
+      .eq('user_id', userId).eq('read', false).is('read_at', null).in('id', ids);
+    if (error) throw error;
+    markSaved(userId, ids, how);
+  };
   const ids = (list: typeof waiting) => list.map((e) => e.id);
   await Promise.all([
+    attempt(() => readAt(ids(waiting.filter((e) => e.how === 'looked')), 'looked')),
     read(ids(waiting.filter((e) => e.how === 'done')), 'done'),
     attempt(async () => {
       const opened = waiting.filter((e) => e.how === 'opened');
@@ -383,19 +394,14 @@ const saveSeen = async (userId: string): Promise<{ error: Error | null }> => {
         for (const n of (data ?? []) as InboxRow[]) if (asksAnswer(n)) asking.add(n.id);
       }
       await read(ids(opened.filter((e) => !asking.has(e.id))), 'opened');
-      if (!asking.size) return;
-      // Opened, still to answer: `read` stays false (inboxClear.ts).
-      const { error } = await supabase.from('notifications').update({ read_at: at })
-        .eq('user_id', userId).eq('read', false).is('read_at', null).in('id', [...asking]);
-      if (error) throw error;
-      markSaved(userId, [...asking], 'opened');
+      await readAt([...asking], 'opened');
     }),
   ]);
   return { error: failed };
 };
 
-/** These were opened ('opened'), or need nothing more ('done': answered, "Mark all read"). Kept on this phone until saved. */
-export const markSeen = async (rows: { id: string; asks?: boolean }[], how: Seen): Promise<{ error: Error | null }> => {
+/** These were seen in the list ('looked'), opened ('opened'), or need nothing more ('done': answered, "Mark all read"). Kept on this phone until saved. */
+export const markSeen = async (rows: SeenRow[], how: Seen): Promise<{ error: Error | null }> => {
   try {
     if (!rows.length) return { error: null };
     const { data: { user } } = await getSafeUser();

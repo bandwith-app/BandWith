@@ -701,8 +701,8 @@ const basics: AreaModule = {
           type: "steps",
           items: [
             "Tap the bell at the top right of Home. The inbox (**Inbox**, **Activity & updates**) opens.",
-            "Switch between **All** and **Unread**. Unread items have a red dot. Opening the bell marks nothing as read: opening an item takes it off the number.",
-            "Gig invitations and rehearsal polls you haven't answered stay on top under **Your turn** until you answer, also once you have opened them.",
+            "Switch between **All** and **Unread**. Unread items have a red dot. What you have looked at is no longer new once you leave the list, and it leaves the number.",
+            "Gig invitations and rehearsal polls you haven't answered stay on top under **Your turn**, and on Home, until you answer, also once you have looked at them or opened them.",
             "Tap an item. A gig invitation opens its detail page first; most other items open their screen directly (a chat, an event, a poll, a quote). When it is about one thing (a to-do, a song, an answer to give), that spot lights up for about two seconds. The item stays in the bell, no longer unread.",
             "Swipe an item to the left and tap **Delete** to remove it.",
             "Tap **Mark all read** to mark everything as read except what still needs your answer. Or tap **Clear** beside the list: everything goes except gig invitations and polls that still need your answer, and a message says how many, for example **3 cleared.**, with **Undo**.",

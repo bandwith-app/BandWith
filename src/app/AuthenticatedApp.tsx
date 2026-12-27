@@ -40,7 +40,7 @@ import { useBand } from "@/lib/BandContext";
 import { useScrollDirection } from "@/app/hooks/useScrollDirection";
 import { syncSystemBarsAppearance } from "@/lib/systemBars";
 import { haptic } from "@/lib/haptics";
-import { asksAnswer, isNew, needsYourAnswer, seenAs, type Seen } from "@/lib/inboxClear";
+import { asksAnswer, isNew, lookedAs, needsYourAnswer, seenAs, type Seen } from "@/lib/inboxClear";
 import { adminNamesToTell, answerDoneToast, answerNoticeInput, forgetUntoldFor, resendUntold, sendAnswerNotice, untoldAnswers, type AnswerNoticeOutcome } from "@/lib/answerNotice";
 import { useSaveToast, type SaveToast } from "@/app/hooks/useSaveToast";
 import { deleteEventDraft, useEventDrafts, type EventDraft } from "@/lib/wizardDrafts";
@@ -3103,19 +3103,24 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       ...(inboxNotificationsRef.current ?? []).map((n) => [n.id, n as InboxRow] as const),
     ]);
     const at = new Date().toISOString();
-    const seen = <T extends InboxRow>(n: T): T => (set.has(n.id) ? seenAs(n, how, at) : n);
-    for (const id of unique) openedThisVisit.current.add(id);
-    setUrgentNotification((n) => (n && set.has(n.id) ? null : n));
+    const howOf = (n: InboxRow): Seen => (how === 'looked' ? lookedAs(n) : how);
+    const seen = <T extends InboxRow>(n: T): T => (set.has(n.id) ? seenAs(n, howOf(n), at) : n);
+    // Seen in the list only: what the app asks by itself on opening still asks.
+    if (how !== 'looked') {
+      for (const id of unique) openedThisVisit.current.add(id);
+      setUrgentNotification((n) => (n && set.has(n.id) ? null : n));
+    }
     setRealNotifications((list) => (list || []).map(seen));
     setSelectedNotifications((list) => (list.some((n) => seen(n) !== n) ? list.map(seen) : list));
     setSelectedNotification((n) => (n ? seen(n) : n));
-    const rows = unique.map((id) => { const n = known.get(id); return n ? { id, asks: asksAnswer(n) } : { id }; });
+    const rows = unique.map((id) => { const n = known.get(id); return n ? { id, asks: asksAnswer(n), how: howOf(n) } : { id }; });
     // Noted before anything is waited for: a list on its way, or the app closed now, loses nothing.
     if (user?.id && isDeviceAccount(user.id)) noteSeen(user.id, rows, how, at);
     markSeen(rows, how).then(() => refetchNotifications?.());
   }, [isNative, user?.id, refetchNotifications, setRealNotifications, setSelectedNotification]);
   const markRowsRead = useCallback((ids: string[]) => markRows(ids, 'done'), [markRows]);
   const markRowsOpened = useCallback((ids: string[]) => markRows(ids, 'opened'), [markRows]);
+  const markRowsLooked = useCallback((ids: string[]) => markRows(ids, 'looked'), [markRows]);
   markRowsReadRef.current = markRowsRead;
   markRowsOpenedRef.current = markRowsOpened;
   /**
@@ -3137,9 +3142,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     nav.openHub('inbox', undefined, { again });
     // After it: a notice kept beside the gig on screen would close with that gig.
     setSelectedNotification(null);
-    // UX audit B-16: opening the bell marks nothing read. An item is read once
-    // its detail is opened or acted on; unanswered invites and polls, once
-    // opened, leave the number and stay under "Needs your answer".
+    // Opening the bell writes nothing. What was on screen is no longer new once one leaves the
+    // list (Dec 27, useSeenRows; UX audit B-16 left it new); an item is read once opened or acted
+    // on; unanswered invites and polls leave the number and stay under "Needs your answer".
   }, [inboxNotifications]);
   const handleOpenNotifications = useCallback(() => openInbox(!nav.twoPane.current), [openInbox]);
   // A notice's push: always a step of its own, also on two columns (the gig opened over an earlier notice stays beneath).
@@ -7915,6 +7920,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             retrying={notificationsLoading}
             savedAt={notificationsSavedAt}
             onRetry={() => void refetchNotifications()}
+            onSeen={markRowsLooked}
             // Conflicts: the member's calendar (not declined, theirs). The invite's own event, for
             // its day and time: every event this phone has, a declined one too (Codex rev4 of #703 #8).
             calendarEvents={myTakenDates}

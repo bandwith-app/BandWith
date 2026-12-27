@@ -6,8 +6,8 @@
  * inbox only.
  *
  * "Once" is per person and device: the ids shown are kept in localStorage,
- * so the card never comes back, read or not. Reading it in the inbox first
- * also counts.
+ * so the card never comes back, read or not. Opening it in the inbox first
+ * also counts; seeing it go by in the list does not.
  */
 import type { Notification } from '@/lib/services/notifications';
 import { notificationBandId } from '@/lib/notificationRouting';
