@@ -123,7 +123,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Schließt du das Fenster mit **Abbrechen**, :x:, Zurück oder Wischen nach unten, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt **Änderungen speichern?** zuerst: **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Das gilt auch, wenn du einen anderen Teil öffnest. Die Songs haben ihr eigenes **Speichern** im Setlist-Fenster.",
+          text: "Schließt du das Fenster mit :x:, Zurück oder Wischen nach unten, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt **Änderungen speichern?** zuerst: **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Das gilt auch, wenn du einen anderen Teil öffnest. Die Songs haben ihr eigenes **Speichern** im Setlist-Fenster.",
         },
         {
           type: "list",

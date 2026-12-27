@@ -438,7 +438,7 @@ const gigs: AreaModule = {
           items: [
             'Open the gig. Admins change it right on its page: **Options** (the … button at the top), the pencil next to the venue, the time tiles, and **EDIT** next to a section.',
             'A sheet opens with only that part, for example **Title, date & times**, **Venue & location** or **Lineup**.',
-            'Make your changes and tap **Save**. It stays off until something changed. **Cancel**, :x:, Back or a swipe down closes the sheet and keeps the gig as it was. If you changed something, **Save your changes?** (for the lineup, **Save the lineup?**) asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the gig asks the same.',
+            'Make your changes and tap **Save**. It stays off until something changed. :x:, Back or a swipe down closes the sheet and keeps the gig as it was. If you changed something, **Save your changes?** (for the lineup, **Save the lineup?**) asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the gig asks the same.',
             'The setlist has its own editor: tap **EDIT** next to **SETLIST**. It has its own **Save** (see [[edit-a-gig-setlist]]).',
           ],
         },

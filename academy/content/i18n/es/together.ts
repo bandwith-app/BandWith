@@ -120,7 +120,7 @@ const together: AreaText = {
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
         },
-        { type: "p", text: "Si cierras el panel con **Cancelar**, :x:, Atrás o deslizando hacia abajo, el ensayo queda como estaba. Si cambiaste algo, **¿Guardar los cambios?** pregunta antes: **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones tienen su propio **Guardar** en el panel de la setlist." },
+        { type: "p", text: "Si cierras el panel con :x:, Atrás o deslizando hacia abajo, el ensayo queda como estaba. Si cambiaste algo, **¿Guardar los cambios?** pregunta antes: **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones tienen su propio **Guardar** en el panel de la setlist." },
         {
           type: "list",
           title: "A quién se avisa",

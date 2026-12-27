@@ -429,7 +429,7 @@ const gigs: AreaText = {
           items: [
             "Abra o show. Os admins mudam tudo direto na página dele: **Opções** (o botão … no alto), o lápis ao lado do local, os quadros de horário e **EDITAR** ao lado de uma seção.",
             "Abre um painel só com essa parte, por exemplo **Título, data e horários**, **Local e endereço** ou **Formação**.",
-            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. **Cancelar**, :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?** (na formação, **Salvar a formação?**): **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
+            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?** (na formação, **Salvar a formação?**): **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
             "A setlist tem um editor próprio: toque em **EDITAR** ao lado de **SETLIST**. Ele tem o próprio **Salvar** (veja [[edit-a-gig-setlist]]).",
           ],
         },

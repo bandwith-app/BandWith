@@ -295,10 +295,10 @@ const business: AreaText = {
           items: [
             "Öffne den Sende-Bildschirm (**An {name} senden**): **Andere Wege** in der Vorschau eines neuen Angebots, der große Button unten in einem gespeicherten Angebot oder **Optionen** › **Teilen**. In seinem Kalendertermin tippst du auf **TEILEN**. Bei einem schon verschickten Angebot heißt derselbe Bildschirm **{name} erinnern**.",
             "Wähle die **Sprache des Kunden**.",
-            "Wähle, wie der persönliche Link rausgeht: **E-Mail** (der Hauptbutton, mit dem PDF), **WhatsApp**, **SMS** oder **Nachricht und Link kopieren**. Jeder Weg schickt eine fertige Nachricht mit Link, Summe und deinem Namen.",
+            "Tippe unten auf **Senden** (**Erinnern** für eine Erinnerung): Der Kunde bekommt eine E-Mail mit dem persönlichen Link und dem PDF. Oder nimm einen der Wege unter **Andere Wege**: **WhatsApp**, **SMS** oder **Nachricht und Link kopieren**. Jeder schickt eine fertige Nachricht mit Link, Summe und deinem Namen. Fehlt im Angebot die E-Mail des Kunden, steht unten **Teilen**, über WhatsApp.",
             "Oder tippe unter **Nur PDF** auf **PDF teilen** (das Teilen-Menü des Systems), um die Datei selbst zu verschicken, oder auf **PDF öffnen**, um sie anzusehen, zu speichern oder zu drucken.",
             "Zum Prüfen des PDFs scroll zur **PDF-Vorschau** unter den Wegen zum Senden. Blättere mit den Seiten-Chips oder Pfeilen; tippe nach einer Änderung auf :refresh: (**PDF-Vorschau neu erstellen**).",
-            "Tippe auf **Fertig**.",
+            "Ist es raus, steht unten **Fertig**. Um ohne Senden zu gehen, tippe auf :x:.",
           ],
         },
         { type: "shot", id: "quote-share", caption: "Das Sendefenster: Sprache des Kunden, Wege zum Senden und darunter nur PDF." },
@@ -332,7 +332,7 @@ const business: AreaText = {
           items: [
             "Achte darauf, dass das Angebot eine **E-Mail des Kunden** hat (sonst bearbeite das Angebot).",
             "Öffne das Teilen-Fenster und wähle die **Sprache des Kunden**.",
-            "Tippe auf dem Sendebildschirm (**An {name} senden**) auf **E-Mail** („An {email}, mit dem PDF“).",
+            "Tippe auf dem Sendebildschirm (**An {name} senden**) unten auf **Senden**. Die Zeile darüber sagt, wohin es geht: „Per E-Mail an {email}, mit dem PDF“.",
           ],
         },
         {
@@ -500,7 +500,7 @@ const business: AreaText = {
           "Prüfe den Betrag: die angenommene Summe, minus die erhaltene Anzahlung, minus **Weitere erhaltene Zahlungen**. Weicht die Gage vom Angebot ab, tippe auf **Gage verwenden** oder **Angebotssumme verwenden**.",
           "Wähle die Fälligkeit: **Am Tag des Gigs**, **7 Tage danach**, **14 Tage danach** oder **Datum wählen**.",
           "Wähle die Zahlungswege: **Überweisung**, **Karte · Stripe-Link** und **Bar**, mit einem optionalen Hinweis.",
-          "Tippe auf **Per E-Mail senden**, oder schick es per **WhatsApp** oder mit **Link kopieren**. **Vorschau** öffnet die Kundenseite.",
+          "Tippe unten auf **Senden**, per E-Mail, oder schick es per **WhatsApp** oder mit **Link kopieren**. **Vorschau** öffnet die Kundenseite.",
         ] },
         { type: "p", text: "Der Kunde bekommt dieselbe Angebotsseite in der Sprache des Angebots, mit dem Restbetrag oben: Betrag und Fälligkeit, deine Bankverbindung mit Kopier-Schaltflächen und dem Verwendungszweck, eine Schaltfläche **{amount} mit Karte zahlen** für deinen Stripe-Link und den Hinweis zur Barzahlung. Darunter bleibt das Angebot, mit dem, was schon eingegangen ist." },
         { type: "list", title: "Was das Blatt vorher prüft", items: [
@@ -537,7 +537,7 @@ const business: AreaText = {
           items: [
             "Öffne den Gig aus dem angenommenen Angebot und tippe auf der Gagen-Karte auf **RESTBETRAG**.",
             "Prüfe Betrag, Fälligkeit und Zahlungswege ([[final-balance]]). Vor dem ersten Senden sagt das Blatt **Beim Senden wird daraus eine Zahlungsaufforderung mit der nächsten Nummer der Serie deiner Band.**",
-            "Tippe auf **Per E-Mail senden**, **WhatsApp** oder **Link kopieren**. Die Nummer wird in diesem Moment vergeben.",
+            "Tippe auf **Senden** (per E-Mail), **WhatsApp** oder **Link kopieren**. Die Nummer wird in diesem Moment vergeben.",
             "Das Blatt zeigt jetzt die Nummer und den Tag der Ausstellung, zum Beispiel Zahlungsaufforderung Nr. 2026-014.",
             "Tippe auf **Aufforderung als PDF**, um sie herunterzuladen oder die Datei selbst zu schicken.",
           ],
@@ -789,9 +789,9 @@ const business: AreaText = {
           type: "steps",
           title: "An den Kunden senden",
           items: [
-            "Tippe auf den Vertrag und dann auf **Senden** (oder **⋯** > **An Kunden senden**). **An {client} senden** öffnet sich mit den Wegen zum Senden: **E-Mail**, **Link kopieren** und **WhatsApp**. Darüber stehen Gage, Datum und Location aus dem Vertrag und die Adresse, an die die E-Mail geht. **PDF-Vorschau** zeigt das ganze Dokument.",
-            "Wähle die **Sprache des Kunden**: Die Seite des Vertrags, sein PDF und die Nachricht sind in dieser Sprache. Nur **E-Mail** braucht die **E-Mail des Kunden**.",
-            "**E-Mail**: BandWith schickt dem Kunden eine E-Mail mit dem Link zum Vertrag, vom Handy, Tablet und Computer gleich. Nichts anzuhängen: Der Kunde öffnet die Seite des Vertrags und lädt dort das PDF herunter. Seine Antwort kommt an deine E-Mail, so kann er dir die unterschriebene Kopie zurückschicken. „E-Mail an {email} gesendet“.",
+            "Tippe auf den Vertrag und dann auf **Senden** (oder **⋯** > **An Kunden senden**). **An {client} senden** öffnet sich mit Gage, Datum und Location aus dem Vertrag. **Senden** steht unten, und die Zeile darüber sagt, an welche Adresse die E-Mail geht. **Link kopieren** und **WhatsApp** stehen unter **Andere Wege**. **PDF-Vorschau** zeigt das ganze Dokument.",
+            "Wähle die **Sprache des Kunden**: Die Seite des Vertrags, sein PDF und die Nachricht sind in dieser Sprache. Nur **Senden** braucht die **E-Mail des Kunden**.",
+            "**Senden**: BandWith schickt dem Kunden eine E-Mail mit dem Link zum Vertrag, vom Handy, Tablet und Computer gleich. Nichts anzuhängen: Der Kunde öffnet die Seite des Vertrags und lädt dort das PDF herunter. Seine Antwort kommt an deine E-Mail, so kann er dir die unterschriebene Kopie zurückschicken. „E-Mail an {email} gesendet“.",
             "**Link kopieren** kopiert die Nachricht mit dem Link („Link kopiert“); **WhatsApp** öffnet sich mit derselben Nachricht. Der Vertrag ist **Gesendet**, sobald er rausgeht: „Als gesendet markiert“.",
           ],
         },
@@ -834,7 +834,7 @@ const business: AreaText = {
             "Tippe im Tab **Rider** auf **Neuer Rider** oder auf **Neuer Vertrag** und dann auf **Rider**.",
             "Wähle den Gig, damit der Rider Bühnenplan, Kanalliste und „Wer bringt was“ dieses Gigs enthält, oder tippe auf **Ohne Gig**.",
             "Lies ihn: Er beginnt als Standard-Rider. Um den Text zu ändern, tippe auf **Text bearbeiten** und dann auf **Fertig**.",
-            "Tippe auf **Senden**, um ihn zu speichern und den Sende-Bildschirm zu öffnen.",
+            "Tippe auf **Senden**, um ihn zu speichern und den Sende-Bildschirm zu öffnen. Dort steht **Senden** unten, per E-Mail; **Link kopieren**, der Web-Link für die Location, und **WhatsApp** stehen unter **Andere Wege**.",
             "Noch nicht fertig? Tippe auf **Für später speichern**. Bei einem gespeicherten Rider teilt **Web-Link** (**⋯** > **Web-Link teilen**) eine Seite für die Location, die sie nur lesen kann.",
           ],
         },

@@ -295,10 +295,10 @@ const business: AreaText = {
           items: [
             "Abra a tela de envio (**Enviar para {name}**): **Outras formas** na prévia de um orçamento novo, o botão grande no final de um orçamento salvo, ou **Opções** › **Compartilhar**. No evento dele no calendário, toque em **COMPARTILHAR**. Para um orçamento já enviado, a mesma tela é **Lembrar {name}**.",
             "Escolha o **Idioma do cliente**.",
-            "Escolha como o link pessoal vai sair: **E-mail** (o botão principal, com o PDF), **WhatsApp**, **SMS** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
+            "Toque em **Enviar** embaixo (**Lembrar** para um lembrete): o cliente recebe um e-mail com o link pessoal e o PDF. Ou escolha uma das **Outras formas**: **WhatsApp**, **SMS** ou **Copiar mensagem e link**. Cada uma envia uma mensagem pronta com o link, o total e o seu nome. Se o orçamento não tiver o e-mail do cliente, o botão de baixo é **Compartilhar**, no WhatsApp.",
             "Ou, em **Só o PDF**, toque em **Compartilhar o PDF** (o painel de compartilhamento do sistema) para enviar o arquivo você mesmo, ou em **Abrir PDF** para ver, salvar ou imprimir.",
             "Para conferir o PDF, role até **Ver a prévia do PDF**, abaixo das formas de envio. Passe as páginas com os botões de página ou as setas; toque em :refresh: (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
-            "Toque em **Pronto**.",
+            "Depois de enviado, o botão de baixo é **Pronto**. Para sair sem enviar, toque em :x:.",
           ],
         },
         { type: "shot", id: "quote-share", caption: "A tela de envio: idioma do cliente, formas de envio e, abaixo, só o PDF." },
@@ -332,7 +332,7 @@ const business: AreaText = {
           items: [
             "Confira se o orçamento tem um **E-mail do cliente** (se não tiver, edite o orçamento).",
             "Abra a tela de compartilhamento e escolha o **Idioma do cliente**.",
-            "Na tela de envio (**Enviar para {name}**), toque em **E-mail** (“Para {email}, com o PDF”).",
+            "Na tela de envio (**Enviar para {name}**), toque em **Enviar** embaixo. A linha acima diz para onde vai: “Por e-mail para {email}, com o PDF”.",
           ],
         },
         {
@@ -500,7 +500,7 @@ const business: AreaText = {
           "Confira o valor: o total aceito, menos o sinal recebido, menos **Outros pagamentos recebidos**. Se o cachê do show for diferente do orçamento, toque em **Usar o cachê do show** ou **Usar o total do orçamento**.",
           "Escolha a data limite: **No dia do show**, **7 dias depois**, **14 dias depois** ou **Escolher uma data**.",
           "Escolha as formas de pagamento: **Transferência**, **Cartão · link do Stripe** e **Dinheiro**, com uma nota opcional.",
-          "Toque em **Enviar por e-mail**, ou envie pelo **WhatsApp** ou com **Copiar link**. **Prévia** abre a página do cliente.",
+          "Toque em **Enviar** embaixo, por e-mail, ou envie pelo **WhatsApp** ou com **Copiar link**. **Prévia** abre a página do cliente.",
         ] },
         { type: "p", text: "O cliente recebe a mesma página do orçamento, no idioma do orçamento, com o saldo no topo: o valor e a data limite, seus dados bancários com botões para copiar e a referência, um botão **Pagar {amount} com cartão** para o seu link do Stripe e a nota sobre dinheiro. O orçamento continua embaixo, com o que já foi recebido." },
         { type: "list", title: "O que a folha confere antes", items: [
@@ -537,7 +537,7 @@ const business: AreaText = {
           items: [
             "Abra o show criado a partir do orçamento aceito e toque em **SALDO FINAL** no cartão do cachê.",
             "Confira o valor, a data limite e as formas de pagamento ([[final-balance]]). Antes do primeiro envio, a folha diz **Ao enviar, vira um pedido de saldo com o próximo número da série da sua banda.**",
-            "Toque em **Enviar por e-mail**, **WhatsApp** ou **Copiar link**. O número é dado nesse momento.",
+            "Toque em **Enviar** (por e-mail), **WhatsApp** ou **Copiar link**. O número é dado nesse momento.",
             "A folha passa a mostrar o número e o dia da emissão, por exemplo Pedido de saldo n.º 2026-014.",
             "Toque em **PDF do pedido** para baixar o documento, ou para enviar o arquivo você mesmo.",
           ],
@@ -789,9 +789,9 @@ const business: AreaText = {
           type: "steps",
           title: "Enviar ao cliente",
           items: [
-            "Toque no contrato e depois em **Enviar** (ou em **⋯** > **Enviar ao cliente**). **Enviar para {client}** abre nas formas de envio: **E-mail**, **Copiar link** e **WhatsApp**. Acima ficam o cachê, a data e o local do contrato, e o endereço para onde vai o e-mail. **Ver a prévia do PDF** mostra o documento inteiro.",
-            "Escolha o **Idioma do cliente**: a página do contrato, o PDF e a mensagem ficam nesse idioma. Só o **E-mail** precisa do **E-mail do cliente**.",
-            "**E-mail**: o BandWith envia ao cliente um e-mail com o link para o contrato, igual no celular, no tablet e no computador. Nada para anexar: o cliente abre a página do contrato e baixa o PDF ali. A resposta dele chega ao seu e-mail, então ele pode devolver a cópia assinada. “E-mail enviado para {email}”.",
+            "Toque no contrato e depois em **Enviar** (ou em **⋯** > **Enviar ao cliente**). **Enviar para {client}** abre com o cachê, a data e o local do contrato. **Enviar** fica embaixo, e a linha acima diz para qual endereço vai o e-mail. **Copiar link** e **WhatsApp** ficam em **Outras formas**. **Ver a prévia do PDF** mostra o documento inteiro.",
+            "Escolha o **Idioma do cliente**: a página do contrato, o PDF e a mensagem ficam nesse idioma. Só **Enviar** precisa do **E-mail do cliente**.",
+            "**Enviar**: o BandWith envia ao cliente um e-mail com o link para o contrato, igual no celular, no tablet e no computador. Nada para anexar: o cliente abre a página do contrato e baixa o PDF ali. A resposta dele chega ao seu e-mail, então ele pode devolver a cópia assinada. “E-mail enviado para {email}”.",
             "**Copiar link** copia a mensagem com o link (“Link copiado”); o **WhatsApp** abre com a mesma mensagem. O contrato fica **Enviado** assim que sai: “Marcado como enviado”.",
           ],
         },
@@ -834,7 +834,7 @@ const business: AreaText = {
             "Toque em **Novo rider** na aba **Riders**, ou em **Novo contrato** e depois em **Rider**.",
             "Escolha o show, para que o rider leve o mapa de palco, a lista de canais e o quem leva o quê desse show, ou toque em **Sem show**.",
             "Leia: ele começa como o rider padrão. Para mudar o texto, toque em **Editar o texto** e depois em **Pronto**.",
-            "Toque em **Enviar** para salvar e abrir a tela de envio.",
+            "Toque em **Enviar** para salvar e abrir a tela de envio. Ali **Enviar** fica embaixo, por e-mail; **Copiar link**, o link web para o local, e **WhatsApp** ficam em **Outras formas**.",
             "Ainda não está pronto? Toque em **Salvar para depois**. Num rider salvo, **Link web** (**⋯** > **Compartilhar link web**) compartilha uma página só de leitura para o local.",
           ],
         },

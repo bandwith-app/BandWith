@@ -429,7 +429,7 @@ const gigs: AreaText = {
           items: [
             "Apri il gig. Gli admin lo cambiano direttamente nella sua pagina: **Opzioni** (il pulsante … in alto), la matita accanto al locale, i riquadri degli orari e **MODIFICA** accanto a una sezione.",
             "Si apre un foglio con solo quella parte, per esempio **Titolo, data e orari**, **Locale e indirizzo** o **Formazione**.",
-            "Fai le modifiche e tocca **Salva**. Resta disattivato finché non cambi qualcosa. **Annulla**, :x:, Indietro o uno swipe verso il basso chiudono il foglio e lasciano il gig com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?** (per la formazione, **Salvare la formazione?**): **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte del gig chiede lo stesso.",
+            "Fai le modifiche e tocca **Salva**. Resta disattivato finché non cambi qualcosa. :x:, Indietro o uno swipe verso il basso chiudono il foglio e lasciano il gig com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?** (per la formazione, **Salvare la formazione?**): **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte del gig chiede lo stesso.",
             "La scaletta ha il suo editor: tocca **MODIFICA** accanto a **SCALETTA**. Ha il suo **Salva** (vedi [[edit-a-gig-setlist]]).",
           ],
         },
