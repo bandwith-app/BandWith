@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Check, ChevronRight, Loader2, Maximize, Pause, Play, Plus, Power, RotateCw, Search, Square, Volume2, X } from '@/app/components/icons';
+import { AlertTriangle, ChevronRight, Loader2, Maximize, Power, RotateCw, Search, Volume2, X } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
@@ -10,12 +10,13 @@ import { formatClock, regiaPosition } from '@/lib/stageRegia';
 import { nowMs } from '@/lib/stageClick';
 import { getSongs } from '@/lib/services/songs';
 import { useSystemBack } from '@/lib/backStack';
-import type { PlayFailure, SongAudio, StageRegia } from '@/app/components/event/useStageRegia';
+import type { PlayFailure, StageRegia } from '@/app/components/event/useStageRegia';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { QuietLiveRow, useQuietReminder, useQuietSays } from './QuietLive';
 import { intoMixer } from '@/lib/quietLive';
+import { OPTIONS_ROW, OptionsWords } from './StageV2';
 
 /**
  * Stage manager mode ("Regia") in Stage mode. The Regia's bar (an admin's
@@ -38,14 +39,16 @@ const useTick = (on: boolean, ms = 500) => {
   }, [on, ms]);
 };
 
-const Progress: React.FC<{ positionMs: number; durationMs: number | null; accent: string }> = ({ positionMs, durationMs, accent }) => {
-  const pct = durationMs ? Math.min(100, (positionMs / durationMs) * 100) : 0;
-  return (
-    <span aria-hidden className="block h-1 w-full shrink-0 rounded-full bg-white/15 overflow-hidden">
-      <span className="block h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: accent }} />
+/** Where the recording is: the time, the line, how long it is. */
+export const TrackTime: React.FC<{ positionMs: number; durationMs: number | null; length?: string | null; accent: string; className?: string }> = ({ positionMs, durationMs, length, accent, className }) => (
+  <div data-track-time className={cn('flex items-center gap-3 shrink-0 bw-label-xs text-white/70', className)} style={MONO}>
+    <span className="shrink-0">{formatClock(positionMs)}</span>
+    <span aria-hidden className="flex-1 h-1 rounded-full bg-white/15 overflow-hidden">
+      <span className="block h-full rounded-full" style={{ width: `${durationMs ? Math.min(100, (positionMs / durationMs) * 100) : 0}%`, backgroundColor: accent }} />
     </span>
-  );
-};
+    <span className="shrink-0">{durationMs ? formatClock(durationMs) : length ?? '–'}</span>
+  </div>
+);
 
 /** A tap this soon after a button changed was meant for the one before. */
 export const STRAY_MS = 500;
@@ -82,17 +85,6 @@ export function useJustBack(regia: Pick<StageRegia, 'silenced' | 'status'>): boo
   }, [back]);
   return back && !silent && regia.status === 'playing';
 }
-/** In the big button's place, for that moment. */
-export const BackNow: React.FC<{ className?: string }> = ({ className }) => {
-  const t = useT();
-  return (
-    <span role="status" className={cn('flex-1 min-w-0 min-h-14 flex items-center justify-center gap-2 px-2 bw-button-sm text-white', className)}>
-      <Check className="w-6 h-6 shrink-0" aria-hidden />
-      <span className="min-w-0">{t('In sync')}</span>
-    </span>
-  );
-};
-
 /** A button that acts only once held down for HOLD_MS. */
 export const HoldButton: React.FC<{
   label: string;
@@ -199,18 +191,27 @@ const RegiaTurnOff: React.FC<{ regia: StageRegia }> = ({ regia }) => {
   );
 };
 
+/** "Audio ready 10/10", or how far the download is. */
+export const regiaReady = (regia: StageRegia, t: ReturnType<typeof useT>): string => {
+  const { readiness, downloading, failed } = regia;
+  return regia.checking
+    ? t('Checking the audio…')
+    : downloading
+      ? t('Downloading {done}/{total} · {pct}%', { done: Math.min(downloading.total, downloading.done + 1), total: downloading.total, pct: Math.round(downloading.progress * 100) })
+      : readiness.withAudio === 0
+        ? t('No song in this setlist has audio')
+        : readiness.missing > 0 && failed.length === 0
+          ? t('Audio ready {ready}/{total} · {missing} need internet', { ready: readiness.ready, total: readiness.withAudio, missing: readiness.missing })
+          : t('Audio ready {ready}/{total}', { ready: readiness.ready, total: readiness.withAudio });
+};
+
 interface BarProps {
   regia: StageRegia;
   /** The setlist in its live order (titles for the "next" button, which songs have audio). */
   songs: { id?: string; title: string; audio?: string | null }[];
   currentIndex: number;
-  /** A setlist the song off it can be added to. */
-  canAddSongs: boolean;
-  onAddSong: () => void;
   /** Opens the stage manager's full screen (StageRegiaFull). */
   onFullScreen?: () => void;
-  /** Rehearsals, on the band's song: the big button pauses and resumes everyone with the file. */
-  band?: { paused?: boolean; press: () => void };
   /** The show is under way: nothing in the card gives its room back until the next song. */
   started?: boolean;
   /** The step to silence the device, among the messages (a small screen, where its own row took a song's place). */
@@ -221,29 +222,30 @@ interface BarProps {
 
 type CardSong = { id?: string; title: string; audio?: string | null };
 
-/** The song the card is on, whether it can play here, and the next one that can. */
+/** The song the card is on, and whether it can play here. */
 function cardSong(regia: StageRegia, songs: readonly CardSong[], currentIndex: number) {
   const loadedIndex = songs.findIndex((s) => s.id === regia.loadedId);
   const shown = songs[loadedIndex >= 0 ? loadedIndex : currentIndex] as CardSong | undefined;
   const playing = regia.status === 'playing';
-  const next = regia.nextIndex != null ? songs[regia.nextIndex] : null;
-  const ended = regia.status === 'ended';
   // No audio, or its link already failed (and it isn't on the device).
   const shownAudio = shown?.audio ? regia.audio[shown.audio] : undefined;
   const shownFailed = !!shown?.audio && shownAudio?.state === 'failed' && !regia.cached.has(shown.audio) ? shownAudio.reason : null;
   const loadFailed = regia.error?.kind === 'load' && regia.loadedId === shown?.id;
   const cantPlay = !!shown && !playing && (!shown.audio || !!shownFailed || loadFailed);
-  const nextOk = regia.nextPlayable != null ? songs[regia.nextPlayable] : null;
-  const goesOn = !playing && ((ended && next && regia.nextIndex != null) || (cantPlay && nextOk && regia.nextPlayable != null));
-  return { shown, playing, next, ended, shownFailed, cantPlay, nextOk, playNext: !!goesOn };
+  return { shown, playing, shownFailed, cantPlay };
 }
 
-/** The card's Play has a track to play: it is the one thing in lime then, and the band's count stays calm. */
-export function regiaHasPlay(regia: StageRegia, songs: readonly CardSong[], currentIndex: number): boolean {
-  const { ended, cantPlay } = cardSong(regia, songs, currentIndex);
-  // The song shown can't play here: the next one's track is a calm button, or it would take the band past a song still to play.
-  return ended || !cantPlay;
-}
+/** What a setlist row says about its song's audio, before the artist: only when there is something to know. */
+export const rowSays = (regia: StageRegia, song: { title: string; audio?: string | null }, t: ReturnType<typeof useT>): string | null => {
+  if (!song.audio) return t('No audio');
+  if (regia.cached.has(song.audio)) return null;
+  const a = regia.audio[song.audio];
+  return a?.state === 'downloading'
+    ? a.progress != null ? t('Downloading · {pct}%', { pct: Math.round(a.progress * 100) }) : t('Downloading…')
+    : a?.state === 'queued'
+      ? t('Waiting to download')
+      : null;
+};
 
 /** Why a row's song can't play here; null when it can (also when its file is on the device all the same). */
 export const rowFailure = (regia: StageRegia, song: { title: string; audio?: string | null }): { title: string; reason: PlayFailure } | null => {
@@ -309,7 +311,7 @@ export const RegiaMessages: React.FC<{ says: RegiaSays[]; small: boolean; lines?
             {more > 0 && m === shown[shown.length - 1] && (
               <span className="shrink-0 text-white">
                 {' '}
-                <span aria-hidden className="bw-num text-[13px] font-medium" style={MONO}>+{more}</span>
+                <span aria-hidden className="bw-label-xs" style={MONO}>+{more}</span>
                 <span className="sr-only">{t('+{n} more', { n: more })}</span>
               </span>
             )}
@@ -343,31 +345,37 @@ export const RegiaMessages: React.FC<{ says: RegiaSays[]; small: boolean; lines?
 };
 
 /**
- * Live v2's Options while this device is the stage manager: the way back to its full
- * screen and Turn off, whatever the layout does with the card (release gate 2: Options
- * had no Regia entry while it was on, so Exit Live was the only way out).
+ * The stage manager's rows in Options, on: Turn off, and from its own screen the rarer things (a song asked for from
+ * the floor, the recording with no count-in); from Live the way back to that screen (release gate 2: Options had no
+ * Regia entry while it was on, so Exit Live was the only way out).
  */
-export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen: () => void; accent: string }> = ({ regia, onFullScreen, accent }) => {
+export const RegiaOptionsEntry: React.FC<{ regia: StageRegia; onFullScreen?: () => void; onAddSong?: () => void; onPlayNow?: () => void }> = ({ regia, onFullScreen, onAddSong, onPlayNow }) => {
   const t = useT();
   if (!regia.available || !regia.on) return null;
+  const go = (name: string, says: string | null, press: () => void, spoken?: string) => (
+    <button
+      type="button"
+      onClick={() => {
+        haptic.tap();
+        press();
+      }}
+      aria-label={spoken}
+      className={OPTIONS_ROW}
+    >
+      <OptionsWords name={name} says={says} />
+      <ChevronRight className="w-5 h-5 shrink-0 text-white/60" aria-hidden />
+    </button>
+  );
   return (
-    <div className="flex items-center gap-3 min-w-0">
-      <Volume2 className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />
-      <span className="flex-1 min-w-0 bw-label-xs text-white truncate">{t('Stage manager')}</span>
-      <button
-        type="button"
-        onClick={() => {
-          haptic.tap();
-          onFullScreen();
-        }}
-        aria-label={t('Stage manager full screen')}
-        title={t('Stage manager full screen')}
-        className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 text-white shrink-0"
-      >
-        <Maximize className="w-5 h-5" aria-hidden />
-      </button>
-      <RegiaTurnOff regia={regia} />
-    </div>
+    <>
+      <div className={OPTIONS_ROW}>
+        <OptionsWords name={t('Stage manager')} says={regiaReady(regia, t)} />
+        <RegiaTurnOff regia={regia} />
+      </div>
+      {onFullScreen && go(t('Stage manager full screen'), null, onFullScreen)}
+      {onPlayNow && go(t('Play without the count-in'), t('The recording starts at once, for everyone'), onPlayNow)}
+      {onAddSong && go(t('Play a song not in the setlist'), null, onAddSong)}
+    </>
   );
 };
 
@@ -389,7 +397,6 @@ export const RegiaPinned: React.FC<{
 }> = ({ regia, title, onShowCard, onFullScreen, accent }) => {
   const t = useT();
   // Something on the card wants reading: the speaker warning, a song that can't play, a failed download.
-  const noStray = useNoStrayTaps(`${regia.silenced}`);
   const warn = regia.silenced || !!regia.outputWarning || !!regia.error || !!regia.previousHeld || regia.failed.length > 0;
   return (
     <div
@@ -397,7 +404,6 @@ export const RegiaPinned: React.FC<{
       className="@container sticky top-0 z-20 h-14 shrink-0 flex items-center gap-2 bg-black border-b px-1"
       // Its own height, given back: the column's content doesn't move when it shows (4 px: the column's gap).
       style={{ marginBottom: 'calc(-3.5rem - 4px)', borderColor: accent }}
-      onClickCapture={noStray}
     >
       <button
         type="button"
@@ -414,8 +420,8 @@ export const RegiaPinned: React.FC<{
           <Volume2 className="w-4 h-4 shrink-0" style={{ color: accent }} aria-hidden />
         )}
         {regia.silenced ? (
-          // What is wrong, whole, on the bar's two lines; its button beside it (enlarged on a phone, the button alone: the card says it).
-          <span role="alert" className="flex-1 min-w-0 bw-body-sm leading-tight line-clamp-2 text-white [.bw-large-text_&]:@max-[340px]:sr-only">
+          // What is wrong, whole; the bar's one lime button brings the sound back.
+          <span role="alert" className="flex-1 min-w-0 bw-body-sm leading-tight text-white">
             {silencedSays(t, regia.comeback === 'weak').short}
           </span>
         ) : (
@@ -428,21 +434,6 @@ export const RegiaPinned: React.FC<{
           </span>
         )}
       </button>
-      {regia.silenced && (
-        <button
-          type="button"
-          onClick={() => {
-            haptic.medium();
-            void regia.toggle();
-          }}
-          disabled={regia.comeback === 'weak'}
-          aria-busy={regia.comeback === 'going' || undefined}
-          className="min-h-11 px-3 rounded-full text-black bw-label-xs whitespace-nowrap shrink-0 disabled:opacity-40"
-          style={{ backgroundColor: accent }}
-        >
-          {t('Back in sync')}
-        </button>
-      )}
       {onFullScreen && !regia.silenced && (
         <button
           type="button"
@@ -462,7 +453,7 @@ export const RegiaPinned: React.FC<{
   );
 };
 
-export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAddSongs, onAddSong, onFullScreen, accent, band, started = false, quiet = false, className }) => {
+export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, onFullScreen, accent, started = false, quiet = false, className }) => {
   const t = useT();
   const [asking, setAsking] = useState(false);
   const [showFailed, setShowFailed] = useState(false);
@@ -476,7 +467,6 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
   const quietSays = useQuietSays({ mixer: regia.on && intoMixer(regia.output), started });
   // What was said keeps its room while the show runs, until the next song: nothing under the card moves.
   const saysRef = useRef<HTMLDivElement>(null);
-  const justBack = useJustBack(regia);
   const room = useRef<{ song: string | null; px: number }>({ song: null, px: 0 });
   const song = cardSong(regia, songs, currentIndex).shown?.id ?? null;
   const busy = started || playing;
@@ -485,10 +475,6 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
     const px = saysRef.current?.offsetHeight ?? 0;
     room.current = { song, px: busy && room.current.song === song ? Math.max(room.current.px, px) : px };
   });
-
-  // What each button of the row is now.
-  const { ended: overNow, playNext: nextNow } = cardSong(regia, songs, currentIndex);
-  const noStray = useNoStrayTaps([regia.silenced, justBack, regia.status === 'loading', band ? !!band.paused : playing, !band && (overNow || nextNow)].join());
 
   if (!regia.available) return null;
 
@@ -541,39 +527,30 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
       );
     }
     return (
-      <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1.5 shrink-0', className)}>
-        <button
-          type="button"
-          onClick={() => {
-            haptic.tap();
-            if (regia.heldBy !== null) setAsking(true);
-            else regia.turnOn();
-          }}
-          className="flex items-center gap-2 min-h-11 px-3 py-1 rounded-full border border-white/40 text-white text-left bw-label-xs"
-        >
-          <Volume2 className="w-4 h-4 shrink-0" aria-hidden />
-          {t('Stage manager: play audio here')}
-        </button>
-        <span className="bw-body-sm text-white/60 min-w-0 [overflow-wrap:anywhere]">
-          {regia.heldBy !== null ? (regia.heldBy ? t('Stage manager: {name}', { name: regia.heldBy }) : t('Another device is the stage manager')) : t('Cable to the mixer')}
-        </span>
-      </div>
+      <button
+        type="button"
+        onClick={() => {
+          haptic.tap();
+          if (regia.heldBy !== null) setAsking(true);
+          else regia.turnOn();
+        }}
+        aria-label={t('Stage manager: play audio here')}
+        className={cn(OPTIONS_ROW, className)}
+      >
+        <OptionsWords
+          name={t('Stage manager')}
+          says={regia.heldBy !== null ? (regia.heldBy ? t('Stage manager: {name}', { name: regia.heldBy }) : t('Another device is the stage manager')) : t('Play the band’s audio from this device')}
+        />
+        <ChevronRight className="w-5 h-5 shrink-0 text-white/60" aria-hidden />
+      </button>
     );
   }
 
-  const { shown, next, ended, shownFailed, cantPlay, nextOk, playNext } = cardSong(regia, songs, currentIndex);
+  const { shown, shownFailed, cantPlay } = cardSong(regia, songs, currentIndex);
   const loading = regia.status === 'loading';
-  const { readiness, downloading, failed } = regia;
+  const { downloading, failed } = regia;
   const pct = downloading ? Math.round(downloading.progress * 100) : 0;
-  const statusText = regia.checking
-    ? t('Checking the audio…')
-    : downloading
-      ? t('Downloading {done}/{total} · {pct}%', { done: Math.min(downloading.total, downloading.done + 1), total: downloading.total, pct })
-      : readiness.withAudio === 0
-        ? t('No song in this setlist has audio')
-        : readiness.missing > 0 && failed.length === 0
-          ? t('Audio ready {ready}/{total} · {missing} need internet', { ready: readiness.ready, total: readiness.withAudio, missing: readiness.missing })
-          : t('Audio ready {ready}/{total}', { ready: readiness.ready, total: readiness.withAudio });
+  const statusText = regiaReady(regia, t);
 
   // A song just picked that wasn't added.
   const pick = regia.error?.kind === 'insert' ? t('The song couldn’t be added to the setlist.') : regia.error?.kind === 'changed' ? t('The setlist changed meanwhile. Pick the song again.') : null;
@@ -581,7 +558,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
   const notice =
       regia.error?.kind === 'load'
         ? `${t('“{title}” can’t be played.', { title: regia.error.title })} ${audioReasonText(regia.error.reason, t)}`
-        : regia.error?.kind === 'no-audio' || (cantPlay && !shown?.audio && !nextOk)
+        : regia.error?.kind === 'no-audio' || (cantPlay && !shown?.audio)
           ? t('“{title}” has no audio: the band plays it live.', { title: regia.error?.kind === 'no-audio' ? regia.error.title : shown!.title })
           : cantPlay && shownFailed
             ? `${t('“{title}” can’t be played.', { title: shown!.title })} ${audioReasonText(shownFailed, t)}`
@@ -632,8 +609,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
         // Never squeezed: no min-h-0 / overflow-hidden here (it was once down to its label alone, release
         // gate 2, D7), and nothing in it scrolls: a message is whole, in short words on a small screen.
         // The Duo closed, a phone in landscape: tighter, the setlist's rows need the room.
-        className={cn('@container flex flex-col rounded-[16px] border px-4', tight ? 'gap-1' : 'gap-2', !tight ? 'py-3' : held ? 'py-1.5' : 'py-2', className)}
-        style={{ borderColor: accent }}
+        className={cn('@container flex flex-col rounded-[20px] bg-[#0E0E0E] px-4', tight ? 'gap-1 py-2' : 'gap-2 py-3', className)}
       >
         {/* Label and status share the Turn off button's height (the setlist below keeps its room on short screens). */}
         <div className="flex items-center gap-3 @max-[340px]:gap-2 min-w-0 shrink-0">
@@ -739,118 +715,22 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
               <span className="min-w-0 truncate [.bw-large-text_&]:whitespace-normal hidden @2xl:block">{silencedSays(t, regia.comeback === 'weak').full}</span>
             </span>
           ) : (
-            <span className="flex-1 min-w-0 bw-label-md normal-case text-white truncate">{shown?.title ?? '—'}</span>
-          )}
-          {regia.silenced ? null : cantPlay && !shown?.audio ? (
-            // No audio: said here (the band plays it live), Play below offers the next song.
-            <span className="bw-label-xs text-white/60 shrink-0">{t('No audio')}</span>
-          ) : (
-            <span className="bw-num text-[14px] text-white/80 shrink-0" style={MONO}>
-              {formatClock(regia.positionMs)}
-              {regia.durationMs ? ` / ${formatClock(regia.durationMs)}` : ''}
-            </span>
+            <span className="flex-1 min-w-0 bw-body-sm text-white [overflow-wrap:anywhere]">{shown?.title ?? '–'}</span>
           )}
         </div>
         {/* Beside the line, in room it always has: the setlist and the words under the card don't move when it shows. */}
-        <div className={cn('@container shrink-0 h-4 -my-1.5', held && 'hidden', songSaid && 'hidden')}>
-          <div className="h-full flex items-center gap-3">
-            {previous && !held && (
-              <>
-                <span aria-hidden className="@lg:hidden shrink-0 bw-label-xs text-white/80">
-                  {t('Previous recording')}
-                </span>
-                <span role="status" className="sr-only @lg:not-sr-only @lg:shrink-0 bw-body-sm text-white/80">
-                  {previousRecordingText(previous, t)}
-                </span>
-              </>
-            )}
-            <div className="flex-1 min-w-0">
-              <Progress positionMs={regia.positionMs} durationMs={regia.durationMs} accent={accent} />
-            </div>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 shrink-0" onClickCapture={noStray}>
-          {justBack ? <BackNow /> : <button
-            type="button"
-            onClick={() => {
-              haptic.medium();
-              if (loading) return;
-              if (regia.silenced) void regia.toggle();
-              else if (band) band.press();
-              else if (playNext) {
-                const i = ended && next && regia.nextIndex != null ? regia.nextIndex : regia.nextPlayable!;
-                void regia.play(i);
-              } else void regia.toggle();
-            }}
-            disabled={regia.silenced && regia.comeback === 'weak'}
-            aria-busy={loading || regia.comeback === 'going' || undefined}
-            className={cn('flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-2 rounded-[20px] bw-button-sm disabled:opacity-40', cantPlay && !ended ? 'bg-white/10 text-white' : 'text-black')}
-            // The song shown has no track to play here: the band's Count in is the one in lime.
-            style={cantPlay && !ended ? undefined : { backgroundColor: accent }}
-          >
-            {loading || regia.comeback === 'going' ? (
-              <Loader2 className={cn('w-6 h-6 shrink-0 animate-spin', !loading && '@max-[340px]:hidden [.bw-large-text_&]:hidden')} aria-hidden />
-            ) : regia.silenced ? (
-              <Play className="w-6 h-6 shrink-0 @max-[340px]:hidden [.bw-large-text_&]:hidden" />
-            ) : (band ? !band.paused : playing) ? (
-              <Pause className="w-6 h-6 shrink-0" />
-            ) : (
-              <Play className="w-6 h-6 shrink-0" />
-            )}
-            {/* A narrow card (the Duo closed, on its side): the song's name on a second line, not cut. */}
-            <span className={cn('truncate @max-[340px]:whitespace-normal @max-[340px]:line-clamp-2', regia.silenced ? 'text-center' : '@max-[340px]:text-left', '@max-[340px]:leading-tight [.bw-large-text_&]:whitespace-normal [.bw-large-text_&]:line-clamp-3 [.bw-large-text_&]:leading-tight')}>
-              {loading
-                ? t('Loading…')
-                : regia.silenced
-                  ? t('Back in sync')
-                : band?.paused
-                  ? t('Resume')
-                : band || playing
-                  ? t('Pause')
-                  : ended && next
-                    ? t('Next: {title}', { title: next.title })
-                    : playNext && nextOk
-                      ? t('Play next: {title}', { title: nextOk.title })
-                      : t('Play')}
-            </span>
-          </button>}
-          <HoldButton
-            label={t('Stop')}
-            hint={t('Hold to stop')}
-            disabled={!['playing', 'paused', 'ended'].includes(regia.status)}
-            onHold={() => void regia.stop()}
-            className="min-h-14 px-4 rounded-[20px] bg-white/10 text-white bw-button-sm disabled:opacity-40"
-          >
-            <Square className="w-5 h-5 shrink-0" />
-            <span className="@max-[340px]:sr-only [.bw-large-text_&]:sr-only">{t('Stop')}</span>
-          </HoldButton>
-          {/* The band still plays: Pause stays in reach, in the place of the song to add. */}
-          {(regia.silenced && !loading) || justBack ? (
-            <button
-              type="button"
-              onClick={() => {
-                haptic.medium();
-                if (band && !band.paused) band.press();
-                else regia.pause();
-              }}
-              aria-label={t('Pause')}
-              className="w-14 h-14 flex items-center justify-center rounded-[20px] bg-white/10 text-white shrink-0"
-            >
-              <Pause className="w-6 h-6" aria-hidden />
-            </button>
-          ) : canAddSongs && (
-            <button
-              type="button"
-              onClick={() => {
-                haptic.tap();
-                onAddSong();
-              }}
-              aria-label={t('Play a song not in the setlist')}
-              className="w-14 h-14 flex items-center justify-center rounded-[20px] bg-white/10 text-white shrink-0"
-            >
-              <Plus className="w-6 h-6" />
-            </button>
+        <div className={cn('@container flex items-center gap-3 shrink-0', held && 'hidden', songSaid && 'hidden')}>
+          {previous && !held && (
+            <>
+              <span aria-hidden className="@lg:hidden shrink-0 bw-label-xs text-white/80">
+                {t('Previous recording')}
+              </span>
+              <span role="status" className="sr-only @lg:not-sr-only @lg:shrink-0 bw-body-sm text-white/80">
+                {previousRecordingText(previous, t)}
+              </span>
+            </>
           )}
+          <TrackTime positionMs={regia.positionMs} durationMs={regia.durationMs} accent={accent} className="flex-1 min-w-0" />
         </div>
       </section>
       {saysOpen && (says.length > 0 || held) && (
@@ -915,89 +795,24 @@ const outputKindLabel = (kind: string, t: ReturnType<typeof useT>) =>
   kind === 'usb' ? t('USB') : kind === 'wired' ? t('Cable') : kind === 'hdmi' ? t('HDMI') : kind === 'speaker' ? t('Speaker') : t('Other');
 
 /**
- * The Regia's ▶ on a setlist row (songs with audio only). Its ring shows the
- * song's download: dimmed while waiting, filling up while it comes down, a
- * warning when it can't.
+ * Beside a setlist row, only for a song that can't play here: why. The rows had a ▶ each, eleven buttons that started
+ * a song for the whole band beside a tap that doesn't (Dec 27): Play is one, at the bottom.
  */
-export const RegiaRowPlay: React.FC<{ title: string; playing: boolean; audio?: SongAudio; onPlay: () => void; /** It can't play here: its mark opens the reason. */ onWhy?: () => void; accent: string }> = ({
-  title,
-  playing,
-  audio,
-  onPlay,
-  onWhy,
-  accent,
-}) => {
+export const RegiaRowWhy: React.FC<{ title: string; onWhy: () => void; accent: string }> = ({ title, onWhy, accent }) => {
   const t = useT();
-  const state = playing ? 'playing' : audio?.state ?? 'ready';
-  const progress = audio?.state === 'downloading' ? audio.progress : null;
-  const label = playing
-    ? t('Playing: {title}', { title })
-    : state === 'downloading'
-      ? progress != null
-        ? t('Play {title} · downloading {pct}%', { title, pct: Math.round(progress * 100) })
-        : t('Play {title} · downloading', { title })
-      : state === 'queued'
-        ? t('Play {title} · waiting to download', { title })
-        : state === 'failed'
-          ? onWhy
-            ? t('Why “{title}” can’t be played', { title })
-            : t('Play {title} · can’t be downloaded', { title })
-          : t('Play {title}', { title });
-  const why = state === 'failed' && !!onWhy;
-  // Ring: r=20.5 in a 44 box (stroke 2) → circumference ≈ 128.8.
-  const C = 2 * Math.PI * 20.5;
   return (
     <button
       type="button"
       onClick={(e) => {
         e.stopPropagation();
-        if (why) {
-          haptic.tap();
-          onWhy!();
-          return;
-        }
-        haptic.medium();
-        onPlay();
+        haptic.tap();
+        onWhy();
       }}
-      aria-label={label}
-      aria-pressed={why ? undefined : playing}
-      aria-haspopup={why ? 'dialog' : undefined}
-      className={cn(
-        'relative w-11 h-11 flex items-center justify-center rounded-full border',
-        playing
-          ? 'border-transparent text-black'
-          : state === 'downloading'
-            ? 'border-white/15 text-white'
-            : state === 'queued'
-              ? 'border-dashed border-white/30 text-white/50'
-              : state === 'failed' && !why
-                ? 'border-white/25 text-white/60'
-                : 'border-white/40 text-white',
-      )}
-      style={playing ? { backgroundColor: accent } : undefined}
+      aria-label={t('Why “{title}” can’t be played', { title })}
+      aria-haspopup="dialog"
+      className="w-11 h-11 shrink-0 flex items-center justify-center rounded-full border border-white/40 text-white"
     >
-      {state === 'downloading' && (
-        <svg aria-hidden viewBox="0 0 44 44" className={cn('absolute -inset-px w-[calc(100%+2px)] h-[calc(100%+2px)] -rotate-90', progress == null && 'animate-spin')}>
-          <circle
-            cx="22"
-            cy="22"
-            r="20.5"
-            fill="none"
-            stroke={accent}
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeDasharray={C}
-            strokeDashoffset={progress == null ? C * 0.75 : C * (1 - Math.max(0.04, progress))}
-            style={{ transition: 'stroke-dashoffset 300ms linear' }}
-          />
-        </svg>
-      )}
-      {why ? <AlertTriangle className="w-5 h-5" style={{ color: accent }} aria-hidden /> : <Play className="w-5 h-5" />}
-      {state === 'failed' && !why && (
-        <span aria-hidden className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-black flex items-center justify-center">
-          <AlertTriangle className="w-4 h-4" style={{ color: accent }} />
-        </span>
-      )}
+      <AlertTriangle className="w-5 h-5" style={{ color: accent }} aria-hidden />
     </button>
   );
 };
@@ -1049,7 +864,7 @@ export const NowPlayingStrip: React.FC<StripProps> = ({ nowPlaying, inView, onGo
         {label}
         {!inView && state.title ? ` · ${state.title}` : ''}
       </span>
-      <span className="bw-num text-[14px] text-white/80 shrink-0" style={MONO}>
+      <span className="bw-label-xs text-white/80 shrink-0" style={MONO}>
         {clock}
       </span>
       {!inView && onGo && (
