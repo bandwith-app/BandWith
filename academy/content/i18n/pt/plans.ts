@@ -126,7 +126,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "O painel tem **Ver seu plano** e **Agora não**, e **Testar o Pro** quando a banda pode testar o Pro." },
-          { role: "member", text: "O painel mostra o nome do admin, por exemplo “Alex Kim, o admin, cuida do plano.”, com um botão para mandar uma mensagem, e **OK**." },
+          { role: "member", text: "O painel mostra o nome do admin, por exemplo “Alex Kim, o admin, cuida do plano.”, com um botão para mandar uma mensagem, e **Fechar**." },
         ],
       },
       { type: "note", tone: "tip", text: "O painel nunca abre por cima do Live nem da Cabine. Uma contagem que se renova a cada mês recomeça no primeiro dia do mês da banda." },

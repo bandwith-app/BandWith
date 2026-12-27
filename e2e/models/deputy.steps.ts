@@ -204,7 +204,7 @@ export const deputySteps = stepsFor(deputy, {
     },
     OPEN_CLAIM_LINK: ({ app }) => app.open(`/?deputy=${'d'.repeat(64)}`),
     OK: async ({ app }) => {
-      await app.page.getByRole('dialog', { name: app.t('Sub gigs') }).getByRole('button', { name: app.t('OK'), exact: true }).click();
+      await app.page.getByRole('dialog', { name: app.t('Sub gigs') }).getByRole('status').getByRole('button', { name: app.t('Close'), exact: true }).click();
     },
     YES: ({ app }) => answer(app, BRUNCH, "I'm in").click(),
     NOT_SURE: ({ app }) => answer(app, BRUNCH, 'Not sure yet').click(),

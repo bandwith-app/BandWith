@@ -126,7 +126,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "La hoja tiene **Ver tu plan** y **Ahora no**, y **Prueba Pro** cuando la banda puede probar Pro." },
-          { role: "member", text: "La hoja nombra al admin, por ejemplo «Alex Kim, el admin, se ocupa del plan.», con un botón para escribirle, y **OK**." },
+          { role: "member", text: "La hoja nombra al admin, por ejemplo «Alex Kim, el admin, se ocupa del plan.», con un botón para escribirle, y **Cerrar**." },
         ],
       },
       { type: "note", tone: "tip", text: "La hoja nunca se abre encima del Live ni de la cabina. Un recuento que se renueva cada mes vuelve a empezar el primer día del mes de la banda." },

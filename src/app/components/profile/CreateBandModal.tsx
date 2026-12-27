@@ -58,7 +58,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
   };
 
   // Android Back / Escape close this form first: it can open on top of
-  // another one ("Add personal gig" → "Create a free band"), whose draft must
+  // another one ("New personal gig" → "Create a free band"), whose draft must
   // stay (audit 10 #4). Not while the band is being created.
   useSystemBack(isOpen, () => {
     close();

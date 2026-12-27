@@ -661,7 +661,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [holdSheetId, setHoldSheetId] = useState<string | null>(null);
   const holdInSheet = dateHolds?.find((h) => h.eventId === holdSheetId) ?? null;
   // A quote accepted (246): admins "create the gig" (this band's quotes),
-  // members "Date confirmed" until Got it. A confirmed date is no longer a
+  // members "Date confirmed" until Close. A confirmed date is no longer a
   // possible gig to answer.
   const [quoteReminders, setQuoteReminders, remindersUnread] = useMyQuoteReminders(!isSolo);
   const dueReminders = useMemo(() => shownReminders(quoteReminders, contextBand?.id), [quoteReminders, contextBand?.id]);
@@ -945,7 +945,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       isAdmin={!!isAdmin}
       facts={more?.facts}
       onDirections={deskNextGig ? () => openMaps([deskNextGig.venue, deskNextGig.city].filter(Boolean).join(', ')) : undefined}
-      // A-2: Home's own Your turn (same rows, same actions, "Got it" included).
+      // A-2: Home's own Your turn (same rows, same actions, "Close" included).
       turn={
         <>
           {deskLead}

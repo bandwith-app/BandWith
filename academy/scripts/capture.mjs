@@ -293,7 +293,7 @@ const follow = (stage) => ['seed:v2', 'seed:live', 'member', ...stage.map((s) =>
   `until:/^\\s*Em/.test(document.querySelector('[data-cell][data-follow-now]')?.innerText || '')`, 'wait:300', 'now'];
 // With no signal, in Stage mode: a note of mine on Paper Boats and a note for the band, both waiting on the phone.
 const offlineNotes = (openStage) => ['seed:v2', 'seed:live', 'member', 'push:event|Rooftop Session', 'offline', ...openStage, TOP_CLICK('Options'), 'wait:800',
-  'click:Add note', 'wait:800', 'click:Got it', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Capo 2 on the last chorus', 'click:Save note', 'wait:1500',
+  'click:Add note', 'wait:800', 'click:Continue', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Capo 2 on the last chorus', 'click:Save note', 'wait:1500',
   TOP_CLICK('Options'), 'wait:800', 'click:Add note', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Count in 4 before the bridge', 'click:Suggest to the band', 'wait:1000', 'click:Send suggestion', 'wait:2500'];
 // Harbor Lights' editor, Tempo & track: 6/8, a 2-bar count-in, the band in one beat early.
 const SONG_FORM = [...SONG_EDITOR('Harbor Lights', 'Details'), ...TEMPO,
@@ -403,10 +403,10 @@ const RECIPES = {
     "js:(() => { const i = document.querySelector('[role=dialog] input'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'mar'), i.dispatchEvent(new Event('input', { bubbles: true })), i.focus() })()", 'wait:1200'],
   // ── Live release: voice parts, the count-in, Follow the tempo, offline, date on hold ──
   // A member who sings the backing vocals, My part on (the default; the first-time hint closed).
-  'voice-parts-stage': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE, 'click:Got it'],
-  'voice-parts-stage@wide': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE_WIDE, 'click:Got it'],
-  'who-sings-what': ['seed:v2', 'seed:live', 'seed:voices', ...STAGE, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
-  'who-sings-what@wide': ['seed:v2', 'seed:live', 'seed:voices', ...STAGE_WIDE, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
+  'voice-parts-stage': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE, 'click:Close'],
+  'voice-parts-stage@wide': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE_WIDE, 'click:Close'],
+  'who-sings-what': ['seed:v2', 'seed:live', 'seed:voices', ...STAGE, 'click:Close', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
+  'who-sings-what@wide': ['seed:v2', 'seed:live', 'seed:voices', ...STAGE_WIDE, 'click:Close', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
   // The editor's words with a backing line selected: Voice, with Backing pressed.
   'voice-picker': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Lyrics & chords'), 'wait:300', SELECT_WORDS('(ooh, down the river)'), 'wait:1000'],
   'voice-picker@wide': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Lyrics & chords'), 'wait:300', SELECT_WORDS('(ooh, down the river)'), 'wait:1000', LIST_TOP],

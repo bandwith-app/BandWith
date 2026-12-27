@@ -667,7 +667,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     const token = 'b0000000-aaaa-4000-8000-000000000040';
     asToni(`INSERT INTO band_invitations (band_id, email, role, status, token, invited_by, invitee_name, invitee_instrument, expires_at) VALUES ('${BAND_ID}', 'marta@two.test', 'member', 'pending', '${token}', auth.uid(), 'Marta Cole', 'Vocals', now() + interval '6 days');`);
     await marta.page.goto(`/?invite=${token}`);
-    const join = visible(marta, 'Accept & continue').or(visible(marta, marta.t('Join {band}', { band: BAND }))).or(visible(marta, 'Join band')).first();
+    const join = visible(marta, 'Accept & continue').or(visible(marta, marta.t('Join {band}', { band: BAND }))).or(visible(marta, 'Join')).first();
     await expect(join).toBeVisible({ timeout: 30_000 });
     await marta.shot('invited-again');
     await join.click();

@@ -26,7 +26,7 @@ test.describe('Duo Laptop pose: nothing on the fold', () => {
     test.use({ role: 'member' });
 
     test('@laptop Log personal gig and its venue search stay off the fold', async ({ app }) => {
-      await openCreate(app, 'Add personal gig');
+      await openCreate(app, 'New personal gig');
       await app.check('Log personal gig');
       const venue = app.page
         .getByPlaceholder(app.t('Venue or address'))

@@ -214,8 +214,8 @@ test('@smoke 63 Back while picking the line for a note ends the picking; the lyr
   // Live opens on the song; a first note is in its Options (2.0), which close for the picking.
   await expect(stage).toContainText('Neon on the corner');
   await (await liveControl(app, stage, 'Add note')).click();
-  const gotIt = app.page.getByRole('button', { name: app.t('Got it'), exact: true });
-  if (await gotIt.isVisible({ timeout: 1500 }).catch(() => false)) await gotIt.click();
+  const goOn = app.page.getByRole('button', { name: app.t('Continue'), exact: true });
+  if (await goOn.isVisible({ timeout: 1500 }).catch(() => false)) await goOn.click();
   const whole = app.page.getByRole('button', { name: app.t('Whole song'), exact: true });
   await expect(whole).toBeVisible();
   await app.page.keyboard.press('Escape');

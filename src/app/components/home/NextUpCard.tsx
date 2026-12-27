@@ -340,7 +340,7 @@ export const NextUpEmpty: React.FC<{ isAdmin: boolean; onNewGig?: () => void; on
           onClick={onPersonalGig}
           className="min-h-12 px-5 rounded-full bg-accent text-accent-foreground bw-label-sm active:scale-[var(--press-scale,0.97)] transition-transform"
         >
-          {t('Add personal gig')}
+          {t('New personal gig')}
         </button>
       </div>
     );

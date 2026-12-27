@@ -45,7 +45,7 @@ describe('band invite notice (203)', () => {
     await tapNotice();
     const card = await screen.findByRole('dialog', { name: 'This invite expired' });
     expect(card.textContent).toContain('Ask the band for a new one.');
-    fireEvent.click(within(card).getByRole('button', { name: 'OK' }));
+    fireEvent.click(within(card).getAllByRole('button', { name: 'Close' }).slice(-1)[0]);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'This invite expired' })).toBeNull());
   });
 
@@ -88,7 +88,7 @@ describe('band invite notice (203)', () => {
     const card = await screen.findByRole('dialog', { name: 'Couldn’t load the invite' });
     pending.mockResolvedValueOnce([velvet]);
     fireEvent.click(within(card).getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('button', { name: 'Join band' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Join' })).toBeTruthy();
   });
 
   it('the invite still open: the usual card, no message', async () => {
@@ -96,7 +96,7 @@ describe('band invite notice (203)', () => {
     await waitFor(() => expect(pending).toHaveBeenCalled());
     pending.mockResolvedValue([velvet]);
     await tapNotice();
-    expect(await screen.findByRole('button', { name: 'Join band' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Join' })).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'This invite expired' })).toBeNull();
   });
 

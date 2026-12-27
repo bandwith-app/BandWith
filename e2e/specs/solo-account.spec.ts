@@ -72,13 +72,13 @@ test.describe('solo account: nothing band-only is offered', () => {
     await signUpSolo(app);
     await app.tab('Create');
     const menu = app.page.getByRole('dialog').last();
-    await expect(menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Add personal gig'))}`, 'i') })).toBeVisible();
+    await expect(menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('New personal gig'))}`, 'i') })).toBeVisible();
     for (const bandOnly of ['Propose rehearsal', 'New rehearsal', 'New gig', 'New quote']) {
       await expect(menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(bandOnly))}`, 'i') }), bandOnly).toHaveCount(0);
     }
     await look(app, 'solo Create menu');
 
-    await menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Add personal gig'))}`, 'i') }).click();
+    await menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('New personal gig'))}`, 'i') }).click();
     await app.page.getByPlaceholder(app.t('e.g. Solo acoustic set @ The Blue Room'), { exact: true }).fill('Riverside solo set');
     await app.page.getByPlaceholder('0.00', { exact: true }).fill('150');
     await look(app, 'solo personal gig form');

@@ -24,7 +24,7 @@ const together: AreaText = {
           type: "steps",
           title: "Sur un téléphone",
           items: [
-            "Touche **Créer** (le + de la barre du bas) et choisis **Répétition**. Ou touche un jour libre dans **Calendrier**.",
+            "Touche **Créer** (le + de la barre du bas) et choisis **Nouvelle répétition**. Ou touche un jour libre dans **Calendrier**.",
             "La page propose le prochain jour sans rien et dit combien de membres sont libres. Touche **Date**, **Début** ou **Fin** pour les changer.",
             "Écris le **Lieu**, ou touche un lieu où le groupe a répété récemment. Pas encore de salle ? Touche **Pas encore réservé** : la page de la répétition la demande plus tard.",
             "**Qui vient** commence avec tout le groupe. Touche-le pour une partie seulement : **Voix**, **Rythmique**, **Acoustique**, ou des personnes une par une.",
@@ -251,7 +251,7 @@ const together: AreaText = {
           items: [
             "**Tu viens ?** dans la barre du bas, jusqu’à ta réponse ; ensuite **Ta réponse**, avec **Changer** ([[answer-a-rehearsal-invite]]).",
             "**Live**, en haut à droite : les morceaux avec paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Le jour de la répétition, **Live** est le grand bouton du bas ; sans morceaux, l’admin y voit **Choisir les morceaux**.",
-            "Le jour, les horaires et la durée, ensemble. Les admins les touchent pour les changer. Le lieu est sous le titre, avec **CARTE**.",
+            "Le jour, les horaires et la durée, ensemble. Les admins les touchent pour les changer. Le lieu est sous le titre, avec **Itinéraire**.",
             "**Régie**, sous les morceaux (admins) : un membre peut lancer l’audio et faire avancer l’écran de tous pour cette répétition seulement ([[stage-manager]]).",
             "**Qui vient**, **Notes** et **Tâches** : en un geste, qui vient et les réponses, les notes sur les morceaux, et ce qu’il faut préparer.",
             "Les morceaux du jour. Touches-en un pour l’ouvrir et le travailler ; **MODIFIER** (admins) ou **SETLIST** ouvre la liste entière.",
@@ -392,7 +392,7 @@ const together: AreaText = {
           type: "steps",
           title: "Sur un téléphone",
           items: [
-            "Touche **Créer**, choisis **Répétition**, puis touche **Pas sûr du jour ?**",
+            "Touche **Créer**, choisis **Nouvelle répétition**, puis touche **Pas sûr du jour ?**",
             "Dans **Quels jours ?**, touche les jours à proposer. Chacun montre combien de membres sont libres. Règle **Début** et **Fin**.",
             "**Le groupe vote sur** liste ce que tu proposes. Touche **Retirer le créneau** pour en enlever un. **Un autre jour ou d’autres heures** ajoute un jour avec ses propres horaires.",
             "Si tu veux, règle **Lieu**, **Qui vote** et **Voter avant le** ([[poll-who-votes-and-deadline]]). Le reste est sous **À ajouter si besoin**.",
