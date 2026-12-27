@@ -476,11 +476,25 @@ describe('a recording added', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove the recording' }));
     await waitFor(() => expect(length()).toBe(''));
   });
+  it('swapped for one whose length can’t be read: not the length of the one before', async () => {
+    open({ duration_seconds: null });
+    await add(40);
+    await waitFor(() => expect(length()).toBe('0:40'));
+    await act(async () => {
+      fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File(['?'], 'broken.wav', { type: 'audio/wav' })] } });
+    });
+    await waitFor(() => expect(length()).toBe(''));
+  });
   it('a length written by hand stays', async () => {
     open();
     await add(40);
     await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
     expect(length()).toBe('3:34');
+    // Also written over the recording's own, whatever the next one is.
+    fireEvent.change(screen.getByLabelText('Length'), { target: { value: '3:00' } });
+    await add(65);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+    expect(length()).toBe('3:00');
   });
   it('a link’s field opened by mistake: the file is still there to add, and takes its place', async () => {
     open();

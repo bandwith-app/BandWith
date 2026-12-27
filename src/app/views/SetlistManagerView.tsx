@@ -144,6 +144,7 @@ import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
 import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { keepRepertoire, keptSetlist, readRepertoire, rowsInOrder, savedOrder, type KeptSetlist } from '@/lib/offline/repertoire';
+import { setlistSeconds } from '@/lib/setlistSeconds';
 import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire, waitingSongEdit } from '@/lib/offline/repertoireQueue';
 import { asEdited, draftOf } from '@/lib/songDraft';
 import { enqueueMutation, getPendingMutations, removeQueuedMutations, type OfflineMutation } from '@/lib/offline/syncQueue';
@@ -1529,7 +1530,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       closeSetlistEditor();
       if (go) go();
       // Saved: the setlist itself, as the band sees it, with Play and its keys; not the list it was opened from.
-      else if (!waiting) void openSetlistEditor(id);
+      else if (!waiting) void openSetlistEditor(id, { name });
     };
 
     try {
@@ -2391,7 +2392,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       )}
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
                         <span className={LIST_TITLE}>{setlist.name}</span>
-                        <span className={cn('bw-label-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}{setlist.total_duration_seconds ? ` · ${formatHoursMinutes(setlist.total_duration_seconds)}` : ''}</span>
+                        <span className={cn('bw-label-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}{setlistSeconds(setlist, songsById) ? ` · ${formatHoursMinutes(setlistSeconds(setlist, songsById))}` : ''}</span>
                         <RowState state={rowState(setlist.id)} />
                       </span>
                       {hubShell && setlist.id === editingSetlistId

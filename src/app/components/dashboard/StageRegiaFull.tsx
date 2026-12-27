@@ -669,15 +669,31 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         </span>
       </div>
       <div className="flex items-stretch gap-2">
-        <button
-          type="button"
-          onClick={() => step(-1)}
-          disabled={stepOver(songs, shownIndex, -1, skipped ?? new Set()) === shownIndex}
-          aria-label={t('Previous song')}
-          className={cn('min-h-14 flex items-center justify-center rounded-[20px] bg-white/10 text-white shrink-0 disabled:opacity-40', compactDock ? 'w-12' : 'w-14')}
-        >
-          <ChevronLeft className="w-6 h-6" />
-        </button>
+        {silent && (syncPause || !syncHere) ? (
+          // The band still plays: Pause stays in reach, in the place of the song before.
+          <button
+            type="button"
+            onClick={() => {
+              haptic.medium();
+              if (syncPause) syncPause();
+              else regia.pause();
+            }}
+            aria-label={t('Pause')}
+            className={cn('min-h-14 flex items-center justify-center rounded-[20px] bg-white/10 text-white shrink-0', compactDock ? 'w-12' : 'w-14')}
+          >
+            <Pause className="w-6 h-6" aria-hidden />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => step(-1)}
+            disabled={stepOver(songs, shownIndex, -1, skipped ?? new Set()) === shownIndex}
+            aria-label={t('Previous song')}
+            className={cn('min-h-14 flex items-center justify-center rounded-[20px] bg-white/10 text-white shrink-0 disabled:opacity-40', compactDock ? 'w-12' : 'w-14')}
+          >
+            <ChevronLeft className="w-6 h-6" />
+          </button>
+        )}
         <button
           type="button"
           onClick={onPlay}
@@ -688,9 +704,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           className="flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-3 rounded-[20px] text-black"
           style={{ backgroundColor: goes ? '#fff' : accent }}
         >
-          {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : silent ? <Play className="w-6 h-6 shrink-0" aria-hidden /> : syncHere && !syncPause ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : syncPause || (pauseHere && !syncPaused) ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
+          {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : silent ? (compactDock ? null : <Play className="w-6 h-6 shrink-0" aria-hidden />) : syncHere && !syncPause ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : syncPause || (pauseHere && !syncPaused) ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
           <span className="min-w-0 flex flex-col items-start leading-tight">
-            <span data-play-words className="bw-button-sm truncate max-w-full">{playLabel}</span>
+            <span data-play-words className={cn('bw-button-sm max-w-full', silent ? 'line-clamp-2 text-center leading-tight' : 'truncate')}>{playLabel}</span>
             {playHint && (!compactDock || syncPaused) && <span className="bw-body-sm text-black/70 truncate max-w-full">{playHint}</span>}
           </span>
         </button>

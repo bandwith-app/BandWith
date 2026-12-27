@@ -101,5 +101,20 @@ it('no price any more: what was paid is asked about, and nothing is when nothing
   expect(paidGap(paidGigOf({ fee: null, payment_status: 'paid', paid_amount: 600 }))).toEqual({ paid: 600, price: 0, owed: 0, unsettled: true });
   expect(paidGap(paidGigOf({ fee: null, payment_status: 'paid', paid_amount: null }))).toBeNull();
   expect(saidPaid({ fee: 0, paymentStatus: 'paid' }, 0)).toEqual({ paid_amount: 0, kept_amount: null });
+});
+
+it('what was given back comes off what came last, then off the deposit', () => {
+  // $500 with the deposit, $400 later, and the price lowered.
+  const g = (fee: number) => ({ fee, paymentStatus: 'paid', paidAmount: 900, paidLaterAmount: 400, deposit: 500 });
+  const after = (fee: number, said: number) => {
+    const v = saidPaid(g(fee), said);
+    return [v, moneyByMoment({ ...g(fee), paidAmount: v.paid_amount, paidLaterAmount: 'paid_later_amount' in v ? v.paid_later_amount : 400, keptAmount: v.kept_amount }, 50000)];
+  };
+  expect(after(600, 600)).toEqual([{ paid_amount: 600, paid_later_amount: 100, kept_amount: null }, { deposit: 50000, rest: 0, later: 10000 }]);
+  expect(after(400, 400)).toEqual([{ paid_amount: 400, paid_later_amount: null, kept_amount: 400 }, { deposit: 40000, rest: 0, later: 0 }]);
+  // Less than the deposit, at a price above it: the client's page has to say it too.
+  expect(after(600, 400)).toEqual([{ paid_amount: 400, paid_later_amount: null, kept_amount: 400 }, { deposit: 40000, rest: 0, later: 0 }]);
+  // All of it: nothing moves.
+  expect(after(600, 900)).toEqual([{ paid_amount: 900, kept_amount: 900 }, { deposit: 50000, rest: 0, later: 40000 }]);
   expect(paidGap({ fee: 0, paymentStatus: 'paid', paidAmount: 0 })).toBeNull();
 });

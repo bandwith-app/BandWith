@@ -72,6 +72,7 @@ import { RehearsalDeckControls, RehearsalSessionBar, RehearsalSummaryDialog, sum
 import { NoteSheetsHost, RehearsalNotesBar, WedgeNotesPad, marksToWrite, useNoteSheets, type LiveNotes } from './RehearsalNotes';
 import { EarlierNotesSheet } from './FromLastTime';
 import { openCountBySong } from '@/lib/toPractise';
+import { useRegiaMediaKeys } from '@/app/components/event/useRegiaMediaKeys';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, regiaHasPlay, RegiaOptionsEntry, RegiaPinned, RegiaRowPlay, RegiaSheet, rowFailure, TrackHint, useSmallCard } from './StageRegia';
 import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
@@ -956,6 +957,9 @@ export const StageMode: React.FC<StageModeProps> = ({
   // The show is under way: a song plays, or is counted in.
   const showOn = setUnderWay || regiaPlaying || countUi.counting || playheadHere || (!!session && session.status !== 'idle');
   const smallCard = useSmallCard();
+  // Rehearsals: the file and the band pause and resume together, never the file alone.
+  const regiaBand = canPause && follow.paused ? { paused: true, press: resumeSong } : canPause && playheadHere && !countUi.counting && !songEnded ? { press: pauseSong } : undefined;
+  useRegiaMediaKeys(regia, regiaBand);
   const regiaBar =
     regia && live && songs.length > 0 ? (
       <RegiaBar
@@ -965,8 +969,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         canAddSongs={live.canReorder && !!bandId}
         onAddSong={() => setExtraOpen(true)}
         onFullScreen={regia.on ? () => setRegiaFullPref(true) : undefined}
-        // Rehearsals: the file and the band pause and resume together, never the file alone.
-        band={canPause && follow.paused ? { paused: true, press: resumeSong } : canPause && playheadHere && !countUi.counting && !songEnded ? { press: pauseSong } : undefined}
+        band={regiaBand}
         started={showOn}
         quiet
         accent={accentColor}

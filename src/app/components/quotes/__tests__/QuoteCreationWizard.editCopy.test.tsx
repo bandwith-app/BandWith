@@ -20,6 +20,15 @@ vi.mock('@/lib/services/quotes', async (orig) => ({
   getQuote: vi.fn(async () => ({ data: server.quote, error: server.quote ? null : server.gone ? { code: 'PGRST116', message: 'no rows' } : new Error('offline') })),
   dbQuoteToAppQuote: (q: unknown) => q,
 }));
+const client = vi.hoisted(() => ({ can: 'ask' as string | Error, of: [] as Record<string, unknown>[] }));
+vi.mock('@/lib/services/acceptedVersion', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/acceptedVersion')>()),
+  canAskClient: async (q: Record<string, unknown>) => {
+    client.of.push(q);
+    if (client.can instanceof Error) throw client.can;
+    return client.can;
+  },
+}));
 vi.mock('@/lib/services/pricing', async (orig) => {
   const real = (await orig()) as Record<string, unknown> & { DEFAULT_BAND_PRICING: object };
   return { ...real, getBandPricing: vi.fn(async () => ({ ...real.DEFAULT_BAND_PRICING, country: 'US', currency: 'USD' })) };
@@ -50,6 +59,8 @@ afterEach(() => {
   localStorage.clear();
   server.quote = null;
   server.gone = false;
+  client.can = 'ask';
+  client.of.length = 0;
 });
 
 const saved = {
@@ -301,6 +312,67 @@ describe('a save on a quote changed since it was opened', () => {
       expect(onCreate.mock.lastCall![1]).toMatchObject({ ask: true });
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       expect(takeAsk('q1')).toBe(true);
+    });
+
+    it.each([
+      ['same', /nothing to ask them/],
+      ['linkOff', /link is turned off/],
+      ['byBand', /didn’t accept on their page/],
+    ])('accepted, and nothing can be asked (%s): "Save anyway", with the reason, and no question waits', async (can, why) => {
+      const { kept, onCreate, onClose } = await change();
+      server.quote = answered('ACCEPTED');
+      client.can = can;
+      await close();
+      const ask = await screen.findByRole('dialog', { name: /was accepted while you were editing/ });
+      expect(client.of[client.of.length - 1]).toMatchObject({ venueName: 'Pier 60', status: 'ACCEPTED' });
+      expect(within(ask).queryByRole('button', { name: 'Ask the client about the change' })).toBeNull();
+      expect(within(ask).getByTestId('quote-nothing-to-ask').textContent).toMatch(why);
+      fireEvent.click(within(ask).getByRole('button', { name: 'Save anyway' }));
+      await waitFor(() => expect(kept).toHaveLength(1));
+      expect(onCreate.mock.lastCall![1]).toMatchObject({ share: false, send: false });
+      expect(onCreate.mock.lastCall![1].ask).toBeUndefined();
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(takeAsk('q1')).toBe(false);
+    });
+
+    it('what they accepted can’t be read: nothing is saved and it is said', async () => {
+      const { kept } = await change();
+      server.quote = answered('ACCEPTED');
+      client.can = new Error('offline');
+      await close();
+      await settle();
+      expect(kept).toEqual([]);
+      expect(screen.queryByRole('dialog', { name: /was accepted while you were editing/ })).toBeNull();
+      expect(screen.getByDisplayValue('Pier 60')).toBeTruthy();
+    });
+
+    it('the save didn’t hold (no signal): the next one asks again', async () => {
+      const { kept, onCreate } = await change();
+      server.quote = answered('ACCEPTED');
+      const real = onCreate.getMockImplementation() as (...a: unknown[]) => Promise<unknown>;
+      let lost = true;
+      onCreate.mockImplementation(async (...a: unknown[]) => {
+        const r = await real(...a);
+        if (r === 'moved' || !lost) return r;
+        lost = false;
+        kept.length = 0;
+        return false;
+      });
+      const answerAsk = async () => {
+        const ask = await screen.findByRole('dialog', { name: /was accepted while you were editing/ });
+        fireEvent.click(within(ask).getByRole('button', { name: 'Ask the client about the change' }));
+      };
+      await close();
+      await answerAsk();
+      await waitFor(() => expect(lost).toBe(false));
+      await waitFor(() => expect(screen.queryByRole('dialog', { name: /was accepted while you were editing/ })).toBeNull());
+      expect(kept).toEqual([]);
+      const question = screen.queryByRole('dialog', { name: 'Save your changes?' });
+      if (question) fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
+      await waitFor(() => expect(screen.queryAllByRole('dialog')).toEqual([]));
+      await close();
+      await answerAsk();
+      await waitFor(() => expect(kept).toHaveLength(1));
     });
 
     it('closed without a choice: nothing saved, all as typed', async () => {

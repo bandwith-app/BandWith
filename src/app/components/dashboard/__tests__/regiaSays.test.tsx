@@ -61,7 +61,7 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
     readiness: { withAudio: 2, ready: 2, missing: 0, noAudio: 1 }, downloading: null, cached: new Set(),
     audio: { [file(1)]: { state: 'ready' }, [file(2)]: { state: 'ready' } }, failed: [], retry: vi.fn(), nextPlayable: 1, checking: false,
     error: null, tryAgain: vi.fn(), previous: null, previousHeld: false, output: null, outputWarning: null, status: 'ready',
-    positionMs: 0, durationMs: null, loadedId: null, nextIndex: 1, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null, leadAsk: null, cancelLeadAsk: vi.fn(),
+    positionMs: 0, durationMs: null, loadedId: null, nextIndex: 1, play: vi.fn(), toggle: vi.fn(), pause: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null, leadAsk: null, cancelLeadAsk: vi.fn(),
     ...over,
   }) as unknown as StageRegia;
 const stage = (r: StageRegia, l = live()) => <StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={l} regia={r} accentColor="#D5FB46" onClose={vi.fn()} />;
@@ -264,9 +264,28 @@ describe('a call takes the sound while a song plays', () => {
     const r = silent();
     render(stage(r));
     expect(within(card()).getByRole('alert')).toHaveTextContent('No sound here. The song goes on.');
-    expect(within(card()).queryByRole('button', { name: 'Pause' })).toBeNull();
     fireEvent.click(within(card()).getByRole('button', { name: 'Back in sync' }));
     expect(r.toggle).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([[320, 568], [466, 678], [1194, 834]])('%i × %i: the band still plays, so Pause and Stop are both beside it', (w, h) => {
+    screenOf(w, h);
+    const r = silent();
+    render(stage(r));
+    const pause = within(card()).getByRole('button', { name: 'Pause' });
+    expect(pause).toBeEnabled();
+    expect(within(card()).getByRole('button', { name: /^Stop/ })).toBeEnabled();
+    fireEvent.click(pause);
+    expect(r.pause).toHaveBeenCalledTimes(1);
+    expect(r.toggle).not.toHaveBeenCalled();
+  });
+
+  it('what it says is true for a weak signal too, and nothing is sure to be a call', () => {
+    screenOf(1194, 834);
+    render(stage(silent()));
+    const says = within(card()).getByRole('alert').textContent!;
+    expect(says).toContain('No sound here');
+    expect(says).toMatch(/maybe.*weak signal/i);
   });
 
   it('its messages stay as they are: nothing under the card moves', () => {
@@ -295,6 +314,8 @@ describe('a call takes the sound while a song plays', () => {
     fireEvent.click(within(full).getByRole('button', { name: 'Back in sync' }));
     expect(r.toggle).toHaveBeenCalledTimes(1);
     expect(within(full).getByRole('button', { name: /^Stop/ })).toBeEnabled();
+    fireEvent.click(within(full).getByRole('button', { name: 'Pause' }));
+    expect(r.pause).toHaveBeenCalledTimes(1);
   });
 });
 
