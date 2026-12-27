@@ -726,7 +726,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "An die Location schicken",
           items: [
-            "Tippe auf **TEILEN** (auf einem Tablet **LINK MIT DER LOCATION TEILEN**) oder auf **Rider-Link teilen** und schick ihn auf dem üblichen Weg. Eine Bühne, die noch ein Vorschlag ist, wird zuerst gespeichert (**Bühne gespeichert. Link geteilt**), damit die Location den Plan und die Kanäle sieht, die du siehst.",
+            "Tippe auf **TEILEN** (auf einem Tablet **Link teilen**) oder auf **Rider-Link teilen** und schick ihn auf dem üblichen Weg. Eine Bühne, die noch ein Vorschlag ist, wird zuerst gespeichert (**Bühne gespeichert. Link geteilt**), damit die Location den Plan und die Kanäle sieht, die du siehst.",
             "Oder tippe auf **PDF** / **Rider-PDF teilen** für eine Datei. Ihre erste Seite ist das Tech Pack ([[tech-pack-and-day-of-show]]).",
             "Für das Pult der Tontechnik tippe unter **Kanalliste** auf **CSV**.",
             "Der Rider zeigt **GESENDET** mit dem Datum (auf einem Tablet **AN LOCATION GESENDET {date}**). Die Bereitschaft wechselt zu **Rider v{version} · an die Location gesendet**. Auch das Teilen des PDFs zählt als gesendet, das Speichern auf dem Handy nicht.",

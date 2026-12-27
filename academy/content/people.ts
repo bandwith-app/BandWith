@@ -689,7 +689,7 @@ const people: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Adds, edits and deletes any item, the band’s and the members’ personal gear, and manages kits.' },
-            { role: 'member', text: 'Sees all the band’s gear and kits. Adds their own gear with **Add my gear** and changes or deletes only that.' },
+            { role: 'member', text: 'Sees all the band’s gear and kits. Adds their own gear with **Add gear** and changes or deletes only that.' },
           ],
         },
         { type: 'p', text: 'On the **Band** page, the **Gear** row says how things are: “{count} in repair”, “{count} missing” or “All in order”.' },
@@ -697,7 +697,7 @@ const people: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: '**Next gig**, **Items** and **Kits** are tabs. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear** (**Add my gear** for members), or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
+            { devices: ['tablet'], text: '**Next gig**, **Items** and **Kits** are tabs. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear**, or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
             { devices: ['duoBook', 'duoLand'], text: 'The gear list is the left page, with the search and the main button beside it, then the **Next gig**, **Items** and **Kits** tabs. A kit, or the form to add or edit an item, opens on the right page.' },
           ],
         },
@@ -715,7 +715,7 @@ const people: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On **Gear**, tap **Add gear** (admins) or **Add my gear** (members).',
+            'On **Gear**, tap **Add gear**.',
             'Under **What is it?**, type the name and press Enter, or tap **Add**. The field is ready for the next item right away.',
             'More than one? Write how many after the name, like “Shure SM58 x4”. A line under the field says how it was read, and **Keep as typed** puts it back.',
             'Have a list already? Paste it, one item per line. Check the lines, leave out what you don’t want, then tap **Add**.',
@@ -925,7 +925,7 @@ const people: AreaModule = {
     { q: 'Does a sub need the app?', a: 'No. The request link opens a web page where they answer in one tap. With the app they get notifications and see all their requests in Sub gigs. Without it, BandWith emails them when the date, times or venue change or the gig is canceled, and the day before if they said yes.' },
     { q: 'Can a sub see the gig price or the client?', a: 'No. A sub sees only the logistics, their role and the fee offered to them. The street address appears after they say yes.' },
     { q: 'The wrong person opened a sub link. What do I do?', a: 'Open the sub on Members, tap Unlink account and confirm (for a sub with no account, Revoke sent links). All old links stop working; send the next request by message.', roles: ['admin'] },
-    { q: 'Can members add gear?', a: 'Yes, their own personal gear with Add my gear. They can change or delete only that. The band’s gear is managed by admins.', roles: ['member'] },
+    { q: 'Can members add gear?', a: 'Yes, their own personal gear with Add gear. They can change or delete only that. The band’s gear is managed by admins.', roles: ['member'] },
     { q: 'Do members see subs?', a: 'No. The subs list and the requests are admin-only.' },
     { q: 'Where do I change the band logo?', a: 'On the Band page, tap Band details, then Band logo. It also goes on your quote PDFs.', roles: ['admin'] },
     { q: 'Where do I set a member’s default fee?', a: 'On **Members**, tap the person, then **In the band**: **Default fee** and **Save**. It is used for new gigs.', roles: ['admin'] },
