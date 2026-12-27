@@ -9,7 +9,7 @@ import { transposeChart } from '@/lib/transpose';
 import { EditorNote } from './parts';
 import { useSuggesting } from './suggesting';
 
-/** Songs whose key was offered and refused: not asked again on the other page, nor at the next opening. */
+/** Songs whose key was offered and refused: not asked again on the other page, nor when the song is opened again, until the app restarts. */
 const refused = new Set<string>();
 
 /**

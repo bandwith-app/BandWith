@@ -3,6 +3,7 @@
  * server it is a hidden band with an owner and no members (325), so songs,
  * setlists, files and offline copies work there as in any band.
  */
+import { withLineTimes } from './suggestedLineTimes';
 import { supabase } from '../supabase';
 import { deviceAccount } from '../deviceAccount';
 import { flushLiveOutbox, readLiveOutbox } from '../liveOutbox';
@@ -133,14 +134,30 @@ export const takeBandSong = async (songId: string, bandId: string, parts: SongPa
   return res;
 };
 
-/** Accept the picked parts, or none. `seen`: the band's song as the admin was looking at it. */
-export const reviewSongVersion = (id: string, decision: 'accept' | 'reject', opts: { parts?: SongPart[]; reason?: string; seen?: SongFields }) =>
-  call<{ status?: string; conflict?: boolean; current?: SongFields }>('bw_review_song_version', {
-    p_id: id,
-    p_decision: decision,
-    p_parts: opts.parts ?? [],
-    p_reason: opts.reason?.trim() || null,
-    p_seen: opts.seen ?? null,
-  });
+/**
+ * Accept the picked parts, or none. `seen`: the band's song as the admin was looking at it. `song`: the
+ * band's, and what this writes on it; the times of its lines follow the words, as for a suggestion.
+ */
+export const reviewSongVersion = async (
+  id: string,
+  decision: 'accept' | 'reject',
+  opts: { parts?: SongPart[]; reason?: string; seen?: SongFields; song?: { id: string; title: string; to: SongFields } },
+) => {
+  const send = () =>
+    call<{ status?: string; conflict?: boolean; current?: SongFields }>('bw_review_song_version', {
+      p_id: id,
+      p_decision: decision,
+      p_parts: opts.parts ?? [],
+      p_reason: opts.reason?.trim() || null,
+      p_seen: opts.seen ?? null,
+    });
+  if (decision !== 'accept' || !opts.song) return { ...(await send()), times: null };
+  try {
+    const { res, times } = await withLineTimes({ id: opts.song.id, title: opts.song.title, suggestion: id }, { ...opts.song.to }, send, (r) => (r.error || !r.data ? null : !r.data.conflict));
+    return { ...res, times };
+  } catch (error) {
+    return { data: null, error: error as Error, times: null };
+  }
+};
 
 export const stateOfLink = (link: SongLink, mine: SongFields): LinkState => linkState({ member: link.member, song: link.song, base: link.base, mine, proposal: link.proposal });
