@@ -6,12 +6,13 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 
 const svc = vi.hoisted(() => ({ getMessages: vi.fn(), getChat: vi.fn(), getChatParticipants: vi.fn() }));
 vi.mock('@/lib/offline/storage', async () => (await import('@/lib/offline/__tests__/keptStore')).storageMock());
+const live = vi.hoisted(() => ({ tell: (_m: unknown) => {}, sizes: [] as { el: Element; fire: () => void }[] }));
 const answer = vi.hoisted(() => ({ event: { data: null, error: null } as { data: unknown; error: unknown } }));
 vi.mock('@/lib/services/chats', async (original) => ({
   ...(await original<typeof import('@/lib/services/chats')>()),
   ...svc,
   markChatAsRead: vi.fn(async () => ({})),
-  subscribeToChat: () => () => {},
+  subscribeToChat: (_id: string, f: (m: unknown) => void) => { live.tell = f; return () => {}; },
   subscribeToReceipts: () => () => {},
 }));
 vi.mock('@/lib/supabase', () => {
@@ -24,7 +25,12 @@ vi.mock('@/lib/supabase', () => {
 vi.mock('@/lib/services/notifications', () => ({ markChatNotificationsAsRead: vi.fn(), sendPushToUsers: vi.fn() }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/services/presence', () => ({ useOnlinePresence: () => new Set<string>() }));
-globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
+globalThis.ResizeObserver = class {
+  constructor(private fire: () => void) {}
+  observe(el: Element) { live.sizes.push({ el, fire: this.fire }); }
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof ResizeObserver;
 
 import { ChatDetailModal } from '../ChatDetailModal';
 import { keptStore } from '@/lib/offline/__tests__/keptStore';
@@ -115,6 +121,30 @@ describe('a search result tapped with no signal', () => {
     await signal(true);
     await waitFor(() => expect(rowOf('p10')?.getAttribute('data-highlighted')).toBe('true'));
     expect(screen.queryByText(NOT_HERE)).toBeNull();
+  });
+
+  it('one I wrote on another device comes in meanwhile: the message looked for still opens', async () => {
+    await readBefore(page(51, 100));
+    result('p10', 10);
+    await settle();
+    await act(async () => live.tell({ ...msg('mine', 'On my way', at(101)), sender_id: 'me', sender: { id: 'me', full_name: 'Me' } }));
+    expect(screen.getByText('On my way')).toBeTruthy();
+    expect(screen.getByText(NOT_HERE)).toBeTruthy();
+    svc.getMessages.mockImplementation(async (_id: string, o: { before?: string }) => ({ data: o?.before ? page(1, 50) : page(51, 100), error: null }));
+    await signal(true);
+    await waitFor(() => expect(rowOf('p10')?.getAttribute('data-highlighted')).toBe('true'));
+  });
+
+  it('newer than the copy: at the newest one kept, and still there when the keyboard opens', async () => {
+    await readBefore(page(51, 100));
+    live.sizes.length = 0;
+    result('p200', 200);
+    await settle();
+    expect(screen.getByText(NOT_HERE)).toBeTruthy();
+    const el = rowOf('p100')!.closest<HTMLElement>('.overflow-y-auto')!;
+    for (const [k, value] of Object.entries({ scrollHeight: 2000, clientHeight: 300 })) Object.defineProperty(el, k, { value, configurable: true });
+    act(() => live.sizes.filter((s) => s.el === el).forEach((s) => s.fire()));
+    expect(el.scrollTop).toBe(1700);
   });
 
   it('with signal, an older page that was refused: Try again goes there', async () => {
