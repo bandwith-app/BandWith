@@ -9639,6 +9639,8 @@ const dict: Dictionary = {
   "Your suggestion is waiting": "Il tuo suggerimento è in attesa",
   "Your {count} suggestions are waiting": "I tuoi {count} suggerimenti sono in attesa",
   "The admin hasn’t answered yet": "L’admin non ha ancora risposto",
+  "Again: {words} …": "Di nuovo: {words} …",
+  "The same again": "Di nuovo uguale",
 };
 
 export default dict;

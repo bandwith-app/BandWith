@@ -9,6 +9,7 @@ import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { useReadSize } from '@/lib/songPage/pageLook';
 import { useSongScore } from '@/lib/score/store';
 import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChords, useLyricsDoc, type ChordRowPart } from '@/lib/lyrics';
+import { repeatedSections } from '@/lib/songPage/repeats';
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
@@ -313,6 +314,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const tr = useT();
   // Shown in the band's format (section names, chords on their words), whatever was saved.
   const sections = React.useMemo(() => parseLyrics(normalizeLyrics(lyrics)), [lyrics]);
+  const repeats = React.useMemo(() => repeatedSections(sections), [sections]);
   // My notes (109): under their lines, and lines to tap while adding one.
   const refs = useLineRefs(lyrics);
   // Voice parts (§5): a legend when the song uses them; my part bright, the others dimmed.
@@ -361,6 +363,10 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
           // data-lyric-section / LyricsLine's data-line: Follow the tempo (StageFollow) lights the line being sung.
           <section key={i} data-lyric-section={i} className="flex flex-col gap-1">
             {s.name && <h3 className={`bw-label-md ${muted} uppercase mb-1`}><NoteText text={sectionLabel(s.name, tr)} /></h3>}
+            {/* The name alone, written again: what to sing there. */}
+            {repeats[i] != null && (
+              <p data-repeats className={`${muted} [overflow-wrap:anywhere]`}>{repeats[i] ? tr('Again: {words} …', { words: repeats[i]!.replace(/[\s,;:.…]+$/, '') }) : tr('The same again')}</p>
+            )}
             {s.lines.map((line, j) =>
               line.trim() ? (
                 refs?.get(`${i}:${j}`) ? (
