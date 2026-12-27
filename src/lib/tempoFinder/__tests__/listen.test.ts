@@ -7,6 +7,7 @@ vi.mock('../../services/songFiles', () => ({ isStoredSongFile: (r: string) => r.
 import { findIn, forListening, openSound, playableUrl, soundBytes, whyNot } from '../listen';
 import { LISTEN_RATE } from '../hear';
 import { Tape } from '../synth.testkit';
+import { tempoLines } from '../../songClock';
 
 const REF = 'sb://song-files/b/a.mp3';
 const why = (p: Promise<unknown>) => p.then(() => 'opened', whyNot);
@@ -93,6 +94,14 @@ describe('finding without a worker', () => {
     stop.abort();
     await expect(again).rejects.toThrow('Stopped');
   });
+
+  it('a song that changes a little is called by the tempo it starts with, as its first line', async () => {
+    const t = new Tape(175);
+    t.play(t.play(0.2, { bpm: 104, bars: 20 }), { bpm: 107, bars: 56 });
+    const found = (await findIn({ samples: t.x, sampleRate: LISTEN_RATE }))!;
+    expect(tempoLines(found.segments, found.bar1.ms).map((l) => l.bpm)).toEqual([104, 107]);
+    expect(Math.round(found.bpm)).toBe(104);
+  }, 60_000);
 
   it('halves the rate by averaging', () => expect(Array.from(forListening({ samples: Float32Array.of(1, 3, 5, 7), sampleRate: 22050 }).samples)).toEqual([2, 6]));
 });
