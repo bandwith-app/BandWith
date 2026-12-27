@@ -38,6 +38,6 @@ tags: [ios, android]
 - assertVisible: "(?i)hudson valley wedding"
 - takeScreenshot: rsvp-reopen-still-open
 - scrollUntilVisible:
-    element: "Lineup · 5 of 5 confirmed.*"
+    element: "(?i).*5 of 5 going.*"
     centerElement: true
     timeout: 60000
