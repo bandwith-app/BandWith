@@ -157,9 +157,15 @@ export const StagePlotView: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps -- badgeOf reads inputs and mixes, listed
     [measured, size, plot, units, inputs, mixes, t],
   );
-  // What had no free place in the drawing is read under it: "KY Keys", "2 × Power drop (2 × 20 A)".
+  // What had no free place in the drawing is read under it: "KY Keys", "DI 18, 19", "2 × Power drop (2 × 20 A)".
   const under = places
-    ? counted(byKind(plot.items).filter((i) => places.captions[i.id] === null).map((i) => underWords(i, units, t)))
+    ? counted(
+        byKind(plot.items).flatMap((i) => {
+          const words = places.captions[i.id] === null;
+          const channels = places.badges[i.id] === null ? badgeOf(i) : '';
+          return words || channels ? [[underWords(i, units, t, words), channels].filter(Boolean).join(' ')] : [];
+        }),
+      )
     : [];
   const size2 = stageSizeIn(plot, units);
   const ratio = plotRatio(plot);
@@ -579,11 +585,12 @@ const DIAMETER = { md: 44, sm: 34, xs: 18 } as const;
 /** Risers first. */
 const byKind = (items: PlotItem[]) => [...items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));
 
-/** An item of the list under the stage, with what it is. */
-const underWords = (item: PlotItem, units: StageUnits, t: ReturnType<typeof useT>): string => {
+/** An item of the list under the stage: what it is, with its own words when the drawing has no place for them. */
+const underWords = (item: PlotItem, units: StageUnits, t: ReturnType<typeof useT>, words: boolean): string => {
   if (item.kind === 'riser') return [t('Riser'), riserSize(item, units)].filter(Boolean).join(' ');
   if (item.kind === 'power') return `${t('Power drop')} (${powerCaption(item)})`;
-  return [item.kind === 'player' ? item.code : item.kind === 'iem' ? 'IEM' : kindName(item.kind, t), item.label].filter(Boolean).join(' ');
+  const name = item.kind === 'player' ? item.code : item.kind === 'iem' ? 'IEM' : item.kind === 'di' ? 'DI' : kindName(item.kind, t);
+  return [name, words && item.label].filter(Boolean).join(' ');
 };
 
 /** Equal ones once, with how many they are. */
@@ -726,7 +733,7 @@ const PlotMark: React.FC<{
   onKeyDown?: (e: React.KeyboardEvent) => void;
   onClick?: () => void;
   /** Where its number and its words have a free place, measured from the stage's corner; without it, under and beside the mark. */
-  at?: { from: Rect; badge?: Rect; caption?: Rect | null };
+  at?: { from: Rect; badge?: Rect | null; caption?: Rect | null };
 }> = ({ item, plot, units, channels, size, selected, lifted, onPointerDown, name, describedBy, onKeyDown, onClick, at }) => {
   const t = useT();
   const d = DIAMETER[size];
@@ -735,6 +742,7 @@ const PlotMark: React.FC<{
   const put = (r: Rect | null | undefined, border = 0): React.CSSProperties | undefined =>
     at && r ? { left: r.left - at.from.left - border, top: r.top - at.from.top - border, right: 'auto', bottom: 'auto', margin: 0, transform: 'none', translate: 'none' } : undefined;
   const read = at?.caption !== null;
+  const number = size !== 'xs' && at?.badge !== null ? channels : '';
   const control = name
     ? {
         role: 'button',
@@ -778,7 +786,7 @@ const PlotMark: React.FC<{
             {item.label}
           </span>
         )}
-        {channels && size !== 'xs' && <ChannelBadge channels={channels} style={put(at?.badge)} />}
+        {number && <ChannelBadge channels={number} style={put(at?.badge)} />}
       </div>
     );
   }
@@ -863,7 +871,7 @@ const PlotMark: React.FC<{
         {...control}
       >
         {size !== 'xs' && 'IEM'}
-        {channels && size !== 'xs' && <ChannelBadge channels={channels} side={mixBadgeSide(item)} style={put(at?.badge, 1.5)} />}
+        {number && <ChannelBadge channels={number} side={mixBadgeSide(item)} style={put(at?.badge, 1.5)} />}
         {caption(item.label ?? '', 1.5)}
       </span>
     );
@@ -893,7 +901,7 @@ const PlotMark: React.FC<{
         {...control}
       >
         {size !== 'xs' && 'DI'}
-        {channels && size !== 'xs' && <ChannelBadge channels={channels} style={put(at?.badge, 1.5)} />}
+        {number && <ChannelBadge channels={number} style={put(at?.badge, 1.5)} />}
       </span>
     );
   }
@@ -905,7 +913,7 @@ const PlotMark: React.FC<{
       onPointerDown={onPointerDown}
       {...control}
     >
-      {channels && size !== 'xs' && <ChannelBadge channels={channels} side={mixBadgeSide(item)} style={put(at?.badge, 1.5)} />}
+      {number && <ChannelBadge channels={number} side={mixBadgeSide(item)} style={put(at?.badge, 1.5)} />}
     </span>
   );
 };
