@@ -227,16 +227,20 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={leader.controls} regia={regia(false)} onClose={onClose} />);
     expect(screen.queryByText('Press Play: the band is counted in, then the song starts')).toBeNull();
     expect(screen.queryByLabelText('My notes')).toBeNull();
-    expect(screen.queryByText('Stage manager: play audio here')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Stage manager: play audio here' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     const sheet = within(screen.getByRole('dialog', { name: 'Options' }));
     expect(sheet.getByLabelText('My notes')).toBeTruthy();
-    expect(sheet.getByText('Stage manager: play audio here')).toBeTruthy();
+    // Easy to find for the one who needs it: the first row (it was the last of a long list).
+    const way = sheet.getByRole('button', { name: 'Stage manager: play audio here' });
+    expect(way).toHaveTextContent('Stage managerPlay the band’s audio from this device');
+    expect(document.querySelector('[data-v2-options-sheet]')!.firstElementChild).toContainElement(way);
     // "Note" picks a line on the song: the sheet gets out of the way.
     fireEvent.click(sheet.getByRole('button', { name: 'Add note' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull());
     cleanup();
     // This device plays the audio: its player stays on screen.
+    localStorage.setItem('bw-regia-full-v1', '0');
     const running = live({ isLeader: true, canReorder: true }, { ...playing(2_500), from: 'leader-phone' });
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={running.controls} regia={regia(true)} onClose={onClose} />);
     // Nothing over the song while it just plays (the design): Hold and Tap tempo are in Options.

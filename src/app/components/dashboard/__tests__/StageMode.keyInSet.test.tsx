@@ -53,7 +53,7 @@ describe('the stage manager’s full screen: a song cued, not the band’s yet',
     stage({ regia });
     fireEvent.keyDown(window, { key: 'PageDown' });
     const pane = document.querySelector('[data-regia-song]')!;
-    return { song: words(pane), head: words(screen.getByRole('heading', { level: 2, name: 'Second' }).parentElement!) };
+    return { song: words(pane), head: words(document.querySelector('[data-regia-full]')!.querySelector('[data-v2-title-row], [data-v2-strip]')!) };
   };
 
   it('its chords are in the key this setlist plays it in, as its name says', () => {

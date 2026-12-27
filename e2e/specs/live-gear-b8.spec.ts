@@ -67,24 +67,20 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
     await expect(stage).toBeAttached();
     await app.settle();
     await (await liveControl(app, stage, 'Stage manager: play audio here')).click();
-    // Its own full screen first: Back to admin, then the bar in Live.
-    await visible(app.page.getByRole('button', { name: app.t('Back to admin'), exact: true })).click();
-    const backAsk = app.page.getByRole('alertdialog', { name: app.t('Back to admin?') });
-    await expect(backAsk).toBeVisible();
-    await backAsk.getByRole('button', { name: app.t('Back to admin'), exact: true }).click();
+    // Its own full screen first: Back to Live, where its card is.
+    await visible(app.page.getByRole('button', { name: app.t('Back to Live'), exact: true })).click();
     const bar = app.page.getByRole('region', { name: app.t('Stage manager'), exact: true }).filter({ visible: true });
     await expect(bar).toBeVisible();
     // Audio ready, then Play: the song plays to the mixer.
     await expect(bar.getByText(/Audio ready/)).toBeVisible({ timeout: 20_000 });
-    await bar.getByRole('button', { name: /^Play/ }).first().click();
-    await expect(bar.getByRole('button', { name: app.t('Pause') })).toBeVisible({ timeout: 20_000 });
+    await app.page.locator('.bw-regia-dock [data-state="play"]').filter({ visible: true }).click();
 
     // 242: Turn off is held while it plays.
     const off = bar.getByRole('button', { name: `${app.t('Turn off')} · ${app.t('Hold to turn off')}` });
-    await expect(off).toBeVisible();
+    await expect(off).toBeVisible({ timeout: 20_000 });
     await expect(off).toContainText(app.t('Hold to turn off'));
     await off.click();
-    await expect(bar.getByRole('button', { name: app.t('Pause') })).toBeVisible();
+    await expect(off).toBeVisible();
     await shot(app, '242-hold-to-turn-off');
 
     // 241: Exit Live asks; Stay in Live keeps the audio playing.
@@ -96,7 +92,7 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
     await ask.getByRole('button', { name: app.t('Stay in Live'), exact: true }).click();
     await expect(ask).toHaveCount(0);
     await expect(stage).toBeAttached();
-    await expect(bar.getByRole('button', { name: app.t('Pause') })).toBeVisible();
+    await expect(off).toBeVisible();
 
     // System Back asks too; Stop and exit leaves.
     await systemBack(app);

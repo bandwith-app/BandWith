@@ -81,24 +81,26 @@ describe('pages in Live', () => {
     const set = [{ ...songs[0], score: null }, songs[1]] as unknown as StageSong[];
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={set} bandId="b1" live={controls} regia={regia} onClose={vi.fn()} />);
     const full = document.querySelector<HTMLElement>('[data-regia-full]')!;
-    const tab = (name: string) => within(full).getByRole<HTMLButtonElement>('tab', { name });
-    // The band's song has no pages: its words, and Score can't be picked.
-    expect(tab('Score').disabled).toBe(true);
-    expect(tab('Lyrics').getAttribute('aria-selected')).toBe('true');
-    fireEvent.click(within(full).getAllByRole('button', { name: 'Cue Harbor Lights' })[0]);
+    const views = () => {
+      if (!screen.queryByRole('dialog', { name: 'Options' })) fireEvent.click(within(full).getByRole('button', { name: 'Options' }));
+      return within(screen.getByRole('dialog', { name: 'Options' }));
+    };
+    const cue = () => fireEvent.click(within(full).getAllByRole('button', { name: 'Cue Harbor Lights' })[0]);
+    // The band's song has no pages: its words, and no Score to pick.
+    expect(views().queryByRole('radio', { name: 'Score' })).toBeNull();
+    cue();
     await waitFor(() => expect(pages(full)).toBeTruthy());
-    expect(tab('Score').getAttribute('aria-selected')).toBe('true');
-    expect(tab('Lyrics').getAttribute('aria-selected')).toBe('false');
-    fireEvent.click(tab('Lyrics'));
+    expect(views().getByRole('radio', { name: 'Score' }).getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(views().getByRole('radio', { name: 'Lyrics' }));
     expect(pages(full)).toBeNull();
-    fireEvent.click(tab('Score'));
+    fireEvent.click(views().getByRole('radio', { name: 'Score' }));
     await waitFor(() => expect(pages(full)).toBeTruthy());
   });
   it('a view picked on a song without pages leaves the pages of the others open', async () => {
     const set = [{ ...songs[0], score: null }, songs[1]] as unknown as StageSong[];
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={set} bandId="b1" live={controls} regia={regia} onClose={vi.fn()} />);
     const full = document.querySelector<HTMLElement>('[data-regia-full]')!;
-    fireEvent.click(within(full).getByRole('tab', { name: 'Lyrics' }));
+    fireEvent.keyDown(window, { key: '1' });
     fireEvent.click(within(full).getAllByRole('button', { name: 'Cue Harbor Lights' })[0]);
     await waitFor(() => expect(pages(full)).toBeTruthy());
   });
@@ -145,8 +147,7 @@ describe('a song with only a PDF or photos is a song to read in Live', () => {
     show([pdf(1, 'Ferry Lights'), pdf(2, 'Harbor Lights')], at(0), { regia });
     const full = () => document.querySelector<HTMLElement>('[data-regia-full]')!;
     await waitFor(() => expect(pages(full())).toBeTruthy());
-    fireEvent.click(within(full()).getByRole('button', { name: 'Back to admin' }));
-    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Back to admin' }));
+    fireEvent.click(within(full()).getByRole('button', { name: 'Back to Live' }));
     await waitFor(() => expect(document.querySelector('[data-live-song] [data-pages]')).toBeTruthy());
   });
   it('a setlist of words, a PDF and nothing: each song shows what it has', async () => {
