@@ -313,8 +313,9 @@ const MAJOR_QUALITY = ['M', 'm', 'm', 'M', 'M', 'm', 'd'];
 const triad = (chord: string): { pc: number; q: 'M' | 'm' | 'd' } | null => {
   const id = chordIdentity(chord);
   if (!id) return null;
-  const pc = Number(id.match(/^\d+/)![0]);
-  const rest = id.replace(/^\d+/, '');
+  // "A7" is 9 and then "7", never 97: the note is read from the chord, the rest after its digits.
+  const pc = pitchClass(chord.replace(/♭/g, 'b').replace(/♯/g, '#').match(/^[A-G][b#]?/)![0])!;
+  const rest = id.slice(String(pc).length);
   const q = /^dim|^m7b5/.test(rest) ? 'd' : /^m(?!aj)/.test(rest) ? 'm' : 'M';
   return { pc, q };
 };
