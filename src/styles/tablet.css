@@ -260,6 +260,10 @@ html[data-keyboard="open"][data-bw-nav-dock="left"] .bw-nav-bar {
   width: 100%;
   padding-inline: max(0px, calc((100% - 760px) / 2));
 }
+/* What is shown by itself beside the list is under every page opened there (a suggestion, from its notice). */
+[data-bw-beside='resting'] {
+  z-index: 71 !important;
+}
 .bw-hub-detail-slot {
   border-left: 1px solid var(--border);
 }

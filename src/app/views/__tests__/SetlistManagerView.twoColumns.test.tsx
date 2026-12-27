@@ -36,6 +36,7 @@ import { practiceSession } from '@/lib/practiceSession';
 import { handleBackFromStack } from '@/lib/backStack';
 import { askSpot, clearSpot, spotGoneLine } from '@/lib/spotlight';
 import { SITE_SETLIST_EVENT } from '@/lib/siteSetlist';
+import { REPERTOIRE_LIST } from '@/lib/songEdit';
 
 vi.setConfig({ testTimeout: 20_000 });
 const songs = [song('s1', 'Superstition'), song('s2', 'Ferry Lights'), song('s3', 'Valerie', 'learning')];
@@ -219,4 +220,25 @@ it('the second fails, then the first answers: the list is there, no longer "coul
   await first({ data: songs, error: null });
   await shows('Valerie words');
   expect(screen.queryByText('Could not load your songs and setlists')).toBeNull();
+});
+
+it('the song shown by itself says so, for what is opened there to be over it; touched, it is the person’s', async () => {
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  expect(beside()[0].dataset.bwBeside).toBe('resting');
+  fireEvent.pointerDown(beside()[0]);
+  await waitFor(() => expect(beside()[0].dataset.bwBeside).toBe(''));
+});
+
+it('Repertoire asked for with a song in its editor: the song is beside the list, not its editor over it', async () => {
+  render(<SetlistManagerView onClose={() => {}} />);
+  await shows('Valerie words');
+  fireEvent.click(screen.getAllByText('Superstition')[0]);
+  await shows('Superstition words');
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit song', hidden: true }));
+  await screen.findByTestId('song-editor');
+  act(() => void window.dispatchEvent(new Event(REPERTOIRE_LIST)));
+  await waitFor(() => expect(screen.queryByTestId('song-editor')).toBeNull());
+  await shows('Superstition words');
+  expect(marked()).toContain('Superstition');
 });

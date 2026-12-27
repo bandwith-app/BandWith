@@ -197,7 +197,7 @@ const formatLength = (s?: number) => (s ? `${Math.floor(s / 60)}:${String(Math.r
 const isImage = (ref: string) => /\.(png|jpe?g|webp|gif|heic)(\?|$)/i.test(ref);
 
 export const SongPage: React.FC<SongPageProps> = (props) => {
-  const { song, pane, beside = false, onClose } = props;
+  const { song, pane, beside = false, resting, onClose } = props;
   const waiting = song ? null : (props.waiting ?? null);
   const t = useT();
   // Its own band's people and role, whichever band is open.
@@ -234,7 +234,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           // A setlist is one page: its songs change inside it.
           key={props.setlist || waiting?.inSetlist ? 'setlist' : (props.pageOf ?? (song ?? waiting)!.id)}
           {...(pane ? paneMotion(beside) : { initial: { opacity: 0, y: 24 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: 24 }, transition: { type: 'spring' as const, damping: 32, stiffness: 340 } })}
-          {...besideList(beside)}
+          {...besideList(beside, resting)}
           className={cn('bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', whole && 'bw-song-full')}
           style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
           role={beside ? 'region' : 'dialog'}

@@ -2192,6 +2192,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   });
   useRestingTouch(!!restingSong, () => setOpenSongId(restingSong));
   const shownSongId = restingSong ?? openSongId;
+  // Closed from elsewhere (the Repertoire asked for again), it stays beside the list but not as it was left: not its
+  // editor, nor playing on the whole window over the list.
+  const lastOpen = useRef<string | null>(null);
+  const closedTimes = useRef(0);
+  if (restingSong && lastOpen.current === restingSong) closedTimes.current += 1;
+  lastOpen.current = restingSong ? null : openSongId;
   const isSetlistHere = (x: { id: string }) => setlists.some((s) => s.id === x.id);
   const restingSetlist = useRestingId({
     on: listReady && viewMode === 'setlists' && !openSongId && !setPage && !cameFor,
@@ -2746,7 +2752,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       />
       {/* Part U · U2.4: tapping a song opens its page (a pane beside the list on tablets and the open Duo). */}
       <SongPage
-        key={pick}
+        key={`${pick} ${closedTimes.current}`}
         song={setPage || viewMode === 'songs' ? pageSong : null}
         pageOf={pageOf?.id}
         version={pageSong && versions.length > 1 ? { name: pageOwn ? t('My version') : (places?.nameOf(pageSong.band_id) ?? ''), onOpen: () => setVersionsOpen(true) } : null}
@@ -3162,7 +3168,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <motion.div
             key={`setlist-${pick}`}
             {...paneMotion(beside)}
-            {...besideList(beside)}
+            {...besideList(beside, !!setlistByItself)}
             ref={setlistPaneRef}
             data-under-song={setPage ? '' : undefined}
             className="bw-pane-detail fixed inset-0 z-[80] bg-background text-foreground flex flex-col"
