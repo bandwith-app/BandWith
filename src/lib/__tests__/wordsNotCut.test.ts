@@ -63,13 +63,17 @@ describe('words that are never cut', () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
     const css = readFileSync('src/styles/large-text.css', 'utf8');
     const held = (selector: string) => css.slice(css.indexOf(selector)).slice(0, 220);
-    for (const selector of ['.bw-large-text [data-picker-foot] > p', '.bw-ed-answer-bar :is([data-testid="also-that-day"], [data-testid="residency-moved"]', '[data-testid="quote-travel-changed"]']) {
+    for (const selector of ['.bw-large-text [data-picker-foot] > p', '.bw-ed-answer-bar :is([data-testid="also-that-day"], [data-testid="residency-moved"]', '[data-testid="quote-travel-changed"]', '.bw-large-text [data-site-foot] > p']) {
       expect(css).toContain(selector);
-      expect(held(selector)).toMatch(/font-size: min\(14px, 22px \/ var\(--bw-text-scale\)\);/);
+      expect(held(selector)).toMatch(/font-size: min\(14px, 22px \/ var\(--bw-text-scale\)\) !important;/);
     }
     // The two answers side by side where they fit whole: a full-width button never leaves its line to the other.
     expect(css).toMatch(/\.bw-ed-answer-bar \.grid > button\[data-variant\] \{\s*width: auto;\s*flex: 1 1 max-content;/);
     expect(css).toMatch(/\[data-testid="reask-answer"\] button\[data-variant\] \{\s*width: auto;\s*flex: 1 1 max-content;/);
+    // The time wheel's rows are 32 px apart.
+    expect(css).toMatch(/\[role="spinbutton"\] > \[data-offset\] \{\s*font-size: min\(24px, 28px \/ var\(--bw-text-scale\)\) !important;/);
+    // Only the day picker's "Pick a day" goes: over a time or a number that line says what it is for, also read aloud.
+    expect(css.match(/[^\n]*\[data-picker-overline\][^\n]*/g)).toEqual(['  .bw-large-text [data-picker-sheet]:has([data-picker-foot]) [data-picker-overline] {']);
     expect(css).toMatch(/\.bw-large-text \[data-tag\] \{\s*height: auto;/);
     expect(css).toMatch(/\[data-testid="inbox-kind-dot"\]\) \{\s*flex: 1 1 auto;\s*min-width: min-content;/);
   });
