@@ -127,6 +127,8 @@ describe('words that are never cut', () => {
     // A setlist's row: its buttons under the song.
     expect(rows).toContain('data-sort-row');
     expect(css).toMatch(/\[data-sort-row\] > :first-child \{\s*--words: calc\(150px \* var\(--bw-text-scale\)\);\s*flex: 1 1 min\(100%, /);
+    // A round button is as tall as its words.
+    expect(css).toMatch(/\.rounded-full:where\(\.h-7, \.h-8, \.h-9, \.h-10, \.h-11, \.h-12\)[^{]*\{\s*height: auto;/);
     // Open Duo's Home: the times by their length, on one line ("6:30 / PM"), so who is in stays above the fold.
     expect(desk).toContain('data-desk-times');
     expect(css).toMatch(/\[data-desk-times\] > \* \{\s*flex: 1 0 auto;/);

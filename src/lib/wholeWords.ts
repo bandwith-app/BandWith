@@ -85,6 +85,13 @@ const isCut = (el: HTMLElement) =>
     || (el.matches('[class*="line-clamp-"]') && el.scrollHeight > el.clientHeight + 5)
     || (!!el.parentElement?.clientWidth && el.offsetWidth > el.parentElement.clientWidth + 1));
 
+/** Whole, but pushed past the end of its row by what stands before it ("30 min total"): how wide it is, else 0. */
+function pastRow(el: HTMLElement): number {
+  const row = el.parentElement!.getBoundingClientRect();
+  const at = el.getBoundingClientRect();
+  return row.width > 0 && at.right > row.right + 1.5 && !/absolute|fixed/.test(getComputedStyle(el).position) ? Math.ceil(at.width) : 0;
+}
+
 type Mark = { row: HTMLElement; item?: HTMLElement; lead?: HTMLElement; end?: HTMLElement };
 const beside = (p: HTMLElement) => Array.from(p.children).filter((c): c is HTMLElement => c instanceof HTMLElement && c.offsetWidth > 0 && getComputedStyle(c).position !== 'absolute');
 /** An icon, a dot or an arrow: under the word it would say nothing, and it takes little of its room. */
@@ -273,7 +280,7 @@ export function installWholeWords(scale: number, { values = false, also }: { val
     all.forEach(undo);
     short = new Set(values ? all.filter((el) => el.matches('.whitespace-nowrap') && isCut(el)) : []);
     if (values) all.filter((el) => !short.has(el) && isCut(el)).forEach((el) => el.setAttribute('data-lines', ''));
-    const lacks = (el: HTMLElement) => (isField(el) ? fieldLacks(el) : short.has(el) ? (isCut(el) ? Math.max(el.scrollWidth, el.offsetWidth) : 0) : brokenWidth(el));
+    const lacks = (el: HTMLElement) => (isField(el) ? fieldLacks(el) : short.has(el) ? (isCut(el) ? Math.max(el.scrollWidth, el.offsetWidth) : 0) : brokenWidth(el) || (values ? pastRow(el) : 0));
     let bad = all.map((el) => [el, lacks(el)] as const).filter(([, w]) => w > 0);
     if (values) {
       const bars = bad.flatMap(([el]) => (!isField(el) && el.matches(IN_BAR) ? [el] : []));
@@ -281,7 +288,7 @@ export function installWholeWords(scale: number, { values = false, also }: { val
       fit(bars, scale, IN_BAR_LEAST);
       fit(labels, scale, LABEL_LEAST);
       const tried = new Set([...bars, ...labels]);
-      const whole = new Set([...tried].filter((el) => !hasBrokenWord(el)));
+      const whole = new Set([...tried].filter((el) => !lacks(el)));
       bad = bad.filter(([el]) => !whole.has(el));
       // Not by so little: at its own size, with more room.
       for (const el of tried) if (!whole.has(el)) {

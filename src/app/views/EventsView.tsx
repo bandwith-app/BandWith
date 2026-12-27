@@ -2009,7 +2009,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
           {/* ═══ PAST EVENTS: count + archive link (Figma) ═══ */}
           {pastEvents.length > 0 && (
-            <div className="flex items-center justify-between gap-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 py-2">
               <span className="bw-body-md text-muted-foreground">
                 {pastEvents.length === 1 ? t('{count} past event', { count: pastEvents.length }) : t('{count} past events', { count: pastEvents.length })}
               </span>
@@ -2226,7 +2226,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               <button
                 type="button"
                 onClick={onOpenPastEvents}
-                className="min-h-11 flex items-center justify-between gap-3 bw-body-md text-muted-foreground cursor-pointer"
+                className="min-h-11 flex flex-wrap items-center justify-between gap-3 bw-body-md text-muted-foreground cursor-pointer"
               >
                 <span>{pastEvents.length === 1 ? t('{count} past event', { count: pastEvents.length }) : t('{count} past events', { count: pastEvents.length })}</span>
                 <span className="flex items-center gap-2 bw-button-sm text-foreground">

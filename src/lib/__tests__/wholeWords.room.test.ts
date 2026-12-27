@@ -109,6 +109,12 @@ describe('what doesn’t fit at the phone’s larger text', () => {
     expect($('#n').hasAttribute('data-whole')).toBe(false);
   });
 
+  it('what is pushed past the end of its row goes under what stands before it', () => {
+    draw('<div data-flex="y" data-w="280"><span data-w="190">+ 4 more songs</span><span id="p" class="bw-label-xs" data-w="150">30 min total</span></div>');
+    expect($('div').hasAttribute('data-wrap-row')).toBe(true);
+    expect($('#p').style.getPropertyValue('--bw-line')).toBe('100%');
+  });
+
   it('a few words meant for one line go on two rather than push away the day before them', () => {
     draw('<div data-flex="y"><i data-w="60">17</i><span id="f" class="whitespace-nowrap truncate bw-label-sm" data-w="100">Noch keine Vertretung gefunden</span><span data-w="90">$250</span></div>');
     expect($('#f').hasAttribute('data-lines')).toBe(true);

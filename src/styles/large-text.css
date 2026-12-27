@@ -584,12 +584,23 @@
     white-space: normal;
     overflow: visible;
   }
+  /* Every round button with words in it is as tall as they are, never less than it was: on two lines they lay on its edges
+     ("Missing info", "Add songs to Set 1", a filter in the Calendar). One as wide as it is tall has an icon and stays. */
+  .bw-large-text :where(button, a).rounded-full:where(.h-7, .h-8, .h-9, .h-10, .h-11, .h-12):where(:not(.w-7, .w-8, .w-9, .w-10, .w-11, .w-12, [data-nav-tab])) {
+    height: auto;
+    padding-block: 4px;
+    line-height: 1.15;
+  }
+  .bw-large-text :where(button, a).rounded-full:where(.h-7) { min-height: 28px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-8) { min-height: 32px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-9) { min-height: 36px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-10) { min-height: 40px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-11) { min-height: 44px; }
+  .bw-large-text :where(button, a).rounded-full:where(.h-12) { min-height: 48px; }
   /* A small button standing among words ("Indoor or outdoor?"): whole, on two lines on a small phone. */
   .bw-large-text button.h-7.whitespace-nowrap {
     height: auto;
-    min-height: 28px;
     max-width: 100%;
-    padding-block: 4px;
     border-radius: 20px;
     white-space: normal;
     text-align: left;
