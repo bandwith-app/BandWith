@@ -22,6 +22,7 @@ import { savedOverList } from '@/lib/savedOverList';
 import { NavProvider, closeEveryCopy, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
 import { layerIn, openedSince, placeKey, topOf, type NavState } from '@/app/nav/navModel';
 import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
+import { useProfileBeside } from '@/app/nav/useProfileBeside';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -3556,33 +3557,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a band switch
   }, [shownBandId]);
-  // Figma "Duo · Identity" (open): the profile editor sits on the trailing
-  // page next to "Who you are", instead of an empty placeholder.
-  // When two pages become one (the Duo turned to Laptop or closed), the
-  // editor the app opened here leaves, so it does not cover what Settings
-  // opened since (Band members…). One with unsaved changes stays.
-  const profileOpenedByApp = useRef(false);
-  const profileDirty = useRef(false);
-  const showEditProfileNow = useRef(showEditProfile);
-  showEditProfileNow.current = showEditProfile;
-  useEffect(() => {
-    if (twoPane && isIdentityOpen) {
-      if (!showEditProfileNow.current) profileOpenedByApp.current = true;
-      setShowEditProfile(true);
-    } else if (!twoPane && profileOpenedByApp.current) {
-      profileOpenedByApp.current = false;
-      if (!profileDirty.current) setShowEditProfile(false);
-    }
-  }, [twoPane, isIdentityOpen]);
-  useEffect(() => {
-    if (!showEditProfile) {
-      profileOpenedByApp.current = false;
-      profileDirty.current = false;
-    }
-  }, [showEditProfile]);
-  const onProfileDirtyChange = useCallback((dirty: boolean) => {
-    profileDirty.current = dirty;
-  }, []);
+  const onProfileDirtyChange = useProfileBeside({ twoPane, identityOpen: isIdentityOpen, shown: showEditProfile, covered: !!nav.top.over, setShown: setShowEditProfile });
 
   // The Inbox list and the notification it opened (NotificationDetailModal's close).
   const closeInbox = () => {
