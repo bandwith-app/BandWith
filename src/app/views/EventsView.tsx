@@ -1331,7 +1331,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {cadence ? (
               <Fact>
                 <Repeat className="w-2.5 h-2.5 shrink-0" aria-hidden />
-                <span className="truncate">{cadence}</span>
+                <span className="min-w-0">{cadence}</span>
               </Fact>
             ) : event.seriesId ? (
               <Fact data-residency-mark className="pointer-events-auto" title={t('Residency')}>

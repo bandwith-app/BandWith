@@ -202,3 +202,22 @@ test.describe('Home in German on a narrow phone', () => {
     expect(await cutText(row)).toEqual([]);
   });
 });
+
+// "POSIBLE CONCIERTO" ended at "CONCIER" beside its amount and its Answer, on a tablet and on a phone.
+for (const lang of ['en', 'it', 'es', 'de', 'fr', 'pt'] as const) {
+  test.describe(`Calendar's dates in ${lang}`, () => {
+    test.use({ lang });
+    test('@phone-portrait-only what each date is, whole beside its amount, on every width', async ({ app }) => {
+      test.skip(test.info().project.name !== 'phone-portrait', 'widths set here');
+      await app.tab('Calendar');
+      const rows = app.page.getByTestId('date-row').filter({ visible: true });
+      const asks = app.page.locator('[data-asks]').filter({ visible: true });
+      for (const [width, height] of [[320, 640], [390, 844], [768, 1024], [820, 1180], [1180, 820]]) {
+        await app.page.setViewportSize({ width, height });
+        await app.settle();
+        await expect(asks.first()).toBeVisible();
+        for (const row of await rows.all()) expect(await cutText(row.locator('[data-part="facts"]')), `at ${width}`).toEqual([]);
+      }
+    });
+  });
+}
