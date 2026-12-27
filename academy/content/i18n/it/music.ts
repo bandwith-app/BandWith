@@ -1142,7 +1142,7 @@ const music: AreaText = {
             "Quando tocchi **Riproduci** nella pagina del brano, la parte che suona si illumina e la pagina si sposta lì.",
             "Con due dita ingrandisci le pagine.",
             "“Queste pagine restano ferme mentre suona.” vuol dire che nessuno ha mostrato dove iniziano le parti: gli admin hanno accanto **Mostra dove inizia ogni parte**.",
-            "Le pagine che restano ferme si scorrono con un dito. Anche un pedale o una tastiera (← →, Pag su, Pag giù) le volta; dopo l’ultima, Live va al brano successivo.",
+            "Le pagine che restano ferme si scorrono con un dito. Anche un pedale o una tastiera (frecce, Pag su, Pag giù) le volta; dopo l’ultima, Live va al brano successivo.",
             "Per un PDF, **Apri PDF** apre il file fuori dalla pagina.",
           ],
         },
