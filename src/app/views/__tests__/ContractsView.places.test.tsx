@@ -128,4 +128,19 @@ describe('upright, the list behind a paper being made or edited is dimmed, as Re
     expect(screen.getByTestId('contract-form').contains(title)).toBe(true);
     expect((title as HTMLInputElement).value).toBe('Pier agreement');
   });
+
+  it('written in: a tap over a row’s Send, seen through the dimming, never sends', async () => {
+    await draw();
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Rooftop agreement' }));
+    fireEvent.click(within(await screen.findByTestId('doc-detail')).getByRole('button', { name: /^Edit/ }));
+    const form = await screen.findByTestId('contract-form');
+    fireEvent.change(within(form).getByDisplayValue('Rooftop agreement'), { target: { value: 'Pier agreement' } });
+    const send = within(screen.getByTestId('docs-turn')).getByRole('button', { name: /^Send/, hidden: true });
+    const pressed = vi.fn();
+    send.addEventListener('click', pressed);
+    page.elementFromPoint = () => send;
+    fireEvent.click(scrim()!);
+    expect(await screen.findByRole('button', { name: /^Discard/ })).toBeTruthy();
+    expect(pressed).not.toHaveBeenCalled();
+  });
 });

@@ -315,7 +315,9 @@ export const Selector: React.FC<{
   action?: boolean;
   /** Words after the label that are never cut (a gig's date): the label is what gives way. */
   end?: string | null;
-}> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel: said, icon, action, end }) => {
+  /** The label is never lost: two lines when it must, and `end` under it where it has no room beside. */
+  whole?: boolean;
+}> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel: said, icon, action, end, whole }) => {
   const ariaLabel = said ?? (end && typeof children === 'string' ? `${children} · ${end}` : undefined);
   const cls = cn(
     // max-w-full + min-w-0: a label wider than the row (a long medley title) truncates instead of pushing the sheet sideways.
@@ -326,6 +328,7 @@ export const Selector: React.FC<{
     // A 44 px tap on a 28/36 px chip (U1.6): the hit area grows 8/4 px above and below (from inside its border),
     // so rows that wrap need 16 px between small chips and 8 px between the others (tapRows.scan.test.ts).
     onClick && "relative after:absolute after:inset-x-0 after:content-['']",
+    whole && (size === 'sm' ? 'h-auto min-h-7 py-1 rounded-[18px]' : 'h-auto min-h-9 py-1.5 rounded-[18px]'),
     onClick && (size === 'sm' ? (selected ? 'after:-inset-y-2' : 'after:-inset-y-[9px]') : selected ? 'after:-inset-y-1' : 'after:-inset-y-[5px]'),
     className,
   );
@@ -336,8 +339,20 @@ export const Selector: React.FC<{
       {/* Part U (U1.4): selected = inverse surface + a check, never lime. */}
       {onClick && selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
       {icon && React.cloneElement(icon, { className: cn(icon.props.className, 'shrink-0') })}
-      <span className="truncate min-w-0">{children}</span>
-      {end && <span className="shrink-0">· {end}</span>}
+      {whole ? (
+        <span className="min-w-0 overflow-hidden text-left">
+          {/* The dot stands before the date only beside the name: first on its line, it is out of the box. */}
+          <span className="flex flex-wrap -ml-5">
+            <span data-chip-name className="min-w-0 max-w-full pl-5 line-clamp-2 whitespace-normal [overflow-wrap:anywhere]">{children}</span>
+            {end && <span className="relative shrink-0 pl-5 before:content-['·'] before:absolute before:left-0 before:w-5 before:text-center">{end}</span>}
+          </span>
+        </span>
+      ) : (
+        <>
+          <span className="truncate min-w-0">{children}</span>
+          {end && <span className="shrink-0">· {end}</span>}
+        </>
+      )}
       {count != null && <span className="opacity-60 shrink-0">{count}</span>}
     </>
   );

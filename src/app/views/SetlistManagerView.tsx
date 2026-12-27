@@ -255,6 +255,15 @@ interface CameFor {
 const editorSnapshot = (name: string, songIds: string[], sets: number[], rowIds: (string | undefined)[]) =>
   JSON.stringify([name.trim(), songIds, compactSets(sets), rowIds.map((r) => r ?? null)]);
 
+/**
+ * A list with an answer of the server in it that isn't the last one asked for. Over the kept copy (`copy`: its
+ * rows as they were put on screen) it takes their place, and what was added or changed here since stays as it is.
+ */
+function overCopy<T extends { id: string }>(shown: T[], got: T[], copy: ReadonlySet<unknown> | undefined): T[] {
+  const mine = shown.filter((x) => (copy ? !copy.has(x) : !got.some((s) => s.id === x.id)));
+  return [...mine, ...got.filter((s) => !mine.some((x) => x.id === s.id))];
+}
+
 type SongFilter = 'all' | 'ready' | 'learning' | 'suggested';
 
 /**
@@ -508,6 +517,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [notRead, setNotRead] = useState<{ bandId: string; songs: boolean; setlists: boolean } | null>(null);
   /** The band each list on screen belongs to (read from the server, or the copy kept here). */
   const listOf = useRef<{ songs?: string; setlists?: string }>({});
+  /** The rows of the kept copy, while it is all that list has: an answer of the server takes their place. */
+  const copyRows = useRef<{ songs?: Set<unknown>; setlists?: Set<unknown> }>({});
   const [editorLoadFailed, setEditorLoadFailed] = useState(false);
   /** The setlist as loaded (name, songs, sets), to tell unsaved edits apart. */
   const [editorBaseline, setEditorBaseline] = useState<string | null>(null);
@@ -643,6 +654,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // Another band's lists never stay on screen while, or after, this one's fail to load.
     if ([listOf.current.songs, listOf.current.setlists].some((of) => of && of !== bandId)) {
       listOf.current = {};
+      copyRows.current = {};
       setSongs([]);
       setSetlists([]);
       // Or the emptied lists would be kept as that band's offline copy.
@@ -660,9 +672,17 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const here = () => alive.current && bandIdRef.current === bandId;
     if (kept && !answered && here()) {
       // Only where there is nothing yet: a list read since is newer than the copy.
-      if (!has('songs')) setSongs(withoutGone('song', kept.songs));
+      if (!has('songs')) {
+        const rows = withoutGone('song', kept.songs);
+        copyRows.current.songs = new Set(rows);
+        setSongs(rows);
+      }
       // A key changed here meanwhile (330) is in it from the start.
-      if (!has('setlists')) setSetlists(withoutGone('setlist', kept.setlists).map((s) => (s.rows ? { ...s, rows: withMyKeys(s.rows, kept.savedAt) } : s)));
+      if (!has('setlists')) {
+        const rows = withoutGone('setlist', kept.setlists).map((s) => (s.rows ? { ...s, rows: withMyKeys(s.rows, kept.savedAt) } : s));
+        copyRows.current.setlists = new Set(rows);
+        setSetlists(rows);
+      }
       listOf.current = { songs: bandId, setlists: bandId };
       setLoading(false);
     }
@@ -670,19 +690,27 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (!here()) return;
 
     // Asked again since: a song added meanwhile isn't in this answer, so it never takes the place of a list on
-    // screen. Only where there is none yet it is shown, until the newer answer comes (or if that one failed).
+    // screen. Only where there is none yet, or only the older copy kept here, it is shown, until the newer answer
+    // comes (or if that one failed).
     if (no !== readNo.current) {
-      const gotSongs = listOf.current.songs === bandId ? null : songsRes.data;
-      const gotSetlists = listOf.current.setlists === bandId ? null : setlistsRes.data;
+      const copy = copyRows.current;
+      const gotSongs = has('songs') && !copy.songs ? null : songsRes.data;
+      const gotSetlists = has('setlists') && !copy.setlists ? null : setlistsRes.data;
       if (gotSongs) {
-        setSongs((prev) => [...prev.filter((x) => !gotSongs.some((s) => s.id === x.id)), ...gotSongs]);
+        const was = copy.songs;
+        setSongs((prev) => overCopy(prev, withoutGone('song', gotSongs), was));
         setSongsFor(bandId);
         listOf.current.songs = bandId;
+        copy.songs = undefined;
       }
       if (gotSetlists) {
-        setSetlists((prev) => [...prev.filter((x) => !gotSetlists.some((s) => s.id === x.id)), ...gotSetlists]);
+        const was = copy.setlists;
+        setSetlists((prev) => overCopy(prev, withoutGone('setlist', gotSetlists), was));
         listOf.current.setlists = bandId;
+        copy.setlists = undefined;
       }
+      // What failed since was said over the copy: this is newer than that.
+      if (gotSongs && gotSetlists) setNotice((n) => (n?.load ? null : n));
       if (listOf.current.songs === bandId && listOf.current.setlists === bandId) {
         setNotRead(null);
         setLoading(false);
@@ -694,10 +722,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       setSongs(songsRes.data);
       setSongsFor(bandId);
       listOf.current.songs = bandId;
+      copyRows.current.songs = undefined;
     }
     if (setlistsRes.data) {
       setSetlists(setlistsRes.data);
       listOf.current.setlists = bandId;
+      copyRows.current.setlists = undefined;
     }
     if (songsRes.data && setlistsRes.data) setFresh({ bandId, at: Date.now() });
     const missing = { songs: !songsRes.data && listOf.current.songs !== bandId, setlists: !setlistsRes.data && listOf.current.setlists !== bandId };
