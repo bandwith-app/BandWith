@@ -41,8 +41,8 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['stage manager (#223, #243)', 'stage', [/stage manager plays the songs/i, /Audio ready/, /Now playing/]],
   ['full screen (#228)', 'stage', [/Full screen/]],
   ['pedals (#236)', 'stage', [/page-turner pedal/i]],
-  // The new Live (live_v2, on in production): Full screen keeps the strip and the three buttons; there is no Song only.
-  ['Full screen, same screen (new Live)', 'stage', [/Full screen gives Live the whole display/, /The strip and the three buttons stay/]],
+  // The new Live (live_v2, on in production): Full screen keeps the strip and the big buttons; there is no Song only.
+  ['Full screen, same screen (new Live)', 'stage', [/Full screen gives Live the whole display/, /The strip and the big buttons stay/]],
   ['calendar sync for everyone (#220)', 'calendar-gigs', [/Calendar sync/, /Apple/, /Google/, /Outlook/, /Add to calendar/]],
   ['venue search finds venues by name (#222)', 'calendar-gigs', [/by name/]],
   ['pending invites (#224)', 'people', [/Invited/, /Send again/, /Cancel invite/]],
@@ -55,7 +55,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['changes wait for signal (#270, #271)', 'devices', [/changes waiting for signal/, /Band › App settings › Offline & live/, /next 7 days/, /Wi-Fi only/]],
   ['count-in (#290), over Bluetooth too (#311)', 'stage', [/tap Play/, /count-in/, /Vibrate on every beat/, /Sound in headphones/]],
   ['the song plays on every phone (new Live)', 'stage', [/chord to play now lights up on its beat/, /line being sung is tinted/, /Up next/]],
-  ['the new Live screen: strip, look and come back, Options', 'stage', [/Live opens on the song/, /Tap the strip for the whole setlist/, /Back now/, /after 8 seconds/, /In Options, for rehearsals/, /Prev, Play or Following, Next/]],
+  ['the new Live screen: strip, look and come back, Options', 'stage', [/Live opens on the song/, /Tap the strip for the whole setlist/, /Back now/, /after 8 seconds/, /In Options, for rehearsals/, /Prev, Play or Following, Next/, /The leader also has Stop, held/]],
   ['voice parts (#264, #266)', 'songs', [/Lead, 2nd voice, Backing, All or Spoken/, /with My part/, /who sings what/, /each singer gets a color/]],
   ['voice parts on stage (#264)', 'stage', [/My part dims the rest/, /Everyone shows it all/, /2nd voice, Backing, All and Spoken/]],
   ['song tempo fields for the stage (#272)', 'songs', [/time signature/, /count-in of 1 or 2 bars/]],
@@ -143,7 +143,7 @@ describe('the site covers the app', () => {
     expect(HOME_ANSWERS.map((x) => x.a).join(' ')).toMatch(/setlists of your next 7 days/);
     expect(a('stage')).toMatch(/next 7 days/);
     expect(a('stage')).toMatch(/taps Play/);
-    expect(a('stage')).toMatch(/Stop ends it on every phone/);
+    expect(a('stage')).toMatch(/Stop ends it on every phone: held while the song plays, a tap during the count-in/);
     expect(a('stage')).toMatch(/Moving highlight/);
     expect(a('songs')).toMatch(/with My part/);
     expect(a('quotes-contracts')).toMatch(/Possible gig row under Your turn/);

@@ -63,22 +63,29 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
     const page = await open(browser, '/features/stage/');
     const demo = page.locator('[data-stage-demo]');
     await demo.scrollIntoViewIfNeeded();
-    // The new Live: Prev, Play, Next. Nothing of the old one.
+    // The new Live: Prev, Play, Stop, Next. Nothing of the old one.
     await expect(demo.locator('[data-act="count"]')).toHaveCount(0);
     await expect(demo).not.toContainText(/Count in\b|Follow leader|Following leader/);
     const play = demo.locator('[data-act="play"]');
     await expect(play).toContainText('Play');
-    await expect(play).toContainText('Count-in · 100 BPM');
+    await expect(demo.locator('.sds__m')).toContainText('Count-in · 100 BPM');
+    const stop = demo.locator('[data-act="stop"]');
+    await expect(stop).toBeDisabled();
     await play.click();
     await expect(demo.locator('[data-sd-count]')).toHaveCount(4);
     await expect(demo.locator('[data-sd-log] li').first()).toContainText('on every phone');
-    // It runs to Go and clears by itself (5 beats at 100 BPM); then the song plays and the button is Stop.
+    // It runs to Go and clears by itself (5 beats at 100 BPM); then the song plays: Stop, in its own place, is held to end it.
     await expect(demo.locator('[data-sd-count] .is-go')).toHaveCount(4, { timeout: 6000 });
     await expect(demo.locator('[data-sd-count]')).toHaveCount(0, { timeout: 6000 });
-    await expect(play).toHaveAttribute('aria-pressed', 'true');
-    await expect(play).toContainText('Stop');
-    await play.click();
-    await expect(play).toHaveAttribute('aria-pressed', 'false');
+    await expect(play).toHaveCount(0);
+    await expect(demo.locator('.sdp__going')).toHaveText('Playing');
+    // A tap by mistake ends nothing, and the log says what to do.
+    await stop.click();
+    await expect(demo.locator('.sdp__going')).toHaveText('Playing');
+    await expect(demo.locator('[data-sd-log] li').first()).toContainText('Hold Stop to end the song for everyone');
+    await stop.click({ delay: 1000 });
+    await expect(play).toHaveCount(1);
+    await expect(stop).toBeDisabled();
     await expect(demo.locator('[data-sd-log] li').first()).toContainText('Stop · for the whole band');
 
     // No internet: Leo, Sara (iPhone) and Nico (Android) count together; Tom's web app shows nothing.
@@ -90,8 +97,8 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
     await expect(demo.locator('[data-sd-log] li').first()).toContainText('over Bluetooth · the web app misses it');
     // The count-in never starts the click by itself.
     await expect(demo).not.toHaveClass(/is-click/);
-    // Stop ends it on every phone.
-    await play.click();
+    // Stop ends it on every phone: in the count-in a tap is enough.
+    await stop.click();
     await expect(demo.locator('[data-sd-count]')).toHaveCount(0);
     // Wi‑Fi back in the middle of a count: the web app joins on the beat the others are on.
     await play.click();
@@ -139,8 +146,9 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
       const page = await open(browser, `/${lang}/features/stage/`);
       const demo = page.locator('[data-stage-demo]');
       await demo.scrollIntoViewIfNeeded();
-      // Play is Play in the app's Italian and Spanish too; the line under it is translated.
-      await expect(demo.locator('[data-act="play"]')).toHaveText(lang === 'it' ? /^Play\s*Conteggio · 100 BPM$/ : /^Play\s*Cuenta · 100 BPM$/);
+      // Play is Play in the app's Italian and Spanish too; the count-in's line under the title is translated.
+      await expect(demo.locator('[data-act="play"]')).toHaveText('Play');
+      await expect(demo.locator('.sds__m span')).toHaveText(lang === 'it' ? 'Conteggio · 100 BPM' : 'Cuenta · 100 BPM');
       await demo.locator('[data-sd-wifi]').click();
       await demo.locator('[data-act="opts"]').click();
       await demo.locator('[data-act="click"]').click();
@@ -149,6 +157,9 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
       await demo.locator('[data-act="play"]').click();
       await expect(demo.locator('[data-sd-count] .is-go').first()).toHaveText(lang === 'it' ? 'Via' : 'Ya', { timeout: 6000 });
       await expect(demo.locator('[data-sd-count]')).toHaveCount(0, { timeout: 6000 });
+      await demo.locator('[data-act="stop"]').click();
+      await demo.locator('[data-act="stop"]').click({ delay: 1000 });
+      await expect(demo.locator('[data-act="play"]')).toHaveCount(1);
       const misses = await page.evaluate(() => [...((window as unknown as { __bwI18nMisses?: Set<string> }).__bwI18nMisses ?? [])]);
       expect(misses).toEqual([]);
       await expect(demo).not.toContainText(/Bluetooth · the web app|Count-in|needs a connection|has no Bluetooth|Back now|Auto in|Looking|Stay here|Options/);

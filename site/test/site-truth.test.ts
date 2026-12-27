@@ -93,6 +93,11 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
     expect(stage).toMatch(/after 8 seconds the screen goes back to the band by itself/);
     expect(stage).toMatch(/In Options, for rehearsals/);
     expect(stage).toMatch(/Prev, Play or Following, Next/);
+    // Stop has its own place, for who leads, and is held (Dec 27): no "three buttons" any more, and Play is never Stop.
+    for (const s of [stage, stageDemo, answers, read('src/content/heroUi.ts')]) expect(s).not.toMatch(/three (big )?buttons|Play or Stop/);
+    expect(stage).toMatch(/Hold Stop to end it for the whole band/);
+    expect(stageDemo).toMatch(/data-act="stop"/);
+    for (const lang of ['it', 'es'] as const) expect(DICT[lang]['Hold to stop']).toBe(APP[lang]['Hold to stop']);
     for (const l of ['Live', 'The band follows your screen', 'Moving highlight', 'Up next', 'Back now']) expect(inApp(l), l).toBe(true);
     // The Academy articles of the new Live are the ones linked.
     expect(PAGES.stage.learn.map((l) => l.id)).toEqual(expect.arrayContaining(['live-v2-screen', 'live-v2-lead-a-song', 'live-v2-follow-the-leader', 'live-v2-options']));

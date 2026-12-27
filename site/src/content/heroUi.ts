@@ -170,15 +170,15 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   stage: {
     from: 'live-v2-screen',
-    alt: 'Live on a phone: song 1 of 11, Superstition, with September next, the chords of the verse and the chorus, and Prev, Play with the count-in at 100 BPM, and Next',
+    alt: 'Live on a phone: song 1 of 11, Superstition, with September next, the chords of the verse and the chorus, the count-in at 100 BPM, and the buttons Prev, Play, Stop and Next',
     screen:
-      `<div class="hs-head"><p class="hs-m"><span data-i18n-skip>01/11</span></p><p class="hs-t">${keep('Superstition')}</p><p class="hs-m hs-dim">Next · ${keep('September')}</p></div>` +
+      `<div class="hs-head"><p class="hs-m"><span data-i18n-skip>01/11</span></p><p class="hs-t">${keep('Superstition')}</p><p class="hs-m"><span data-i18n-skip>E♭m</span> · <span>Count-in · 100 BPM</span></p><p class="hs-m hs-dim">Next · ${keep('September')}</p></div>` +
       `<p class="hs-row hs-row--set"><span class="hs-m">Chord chart</span>${mark(3, 'r')}<span class="hs-m hs-live"><i class="hs-led"></i>Leading</span></p>` +
       `<ol class="hs-songs">` +
         `<li class="is-on"><span class="hs-m">Verse</span><b data-i18n-skip>E♭m · E♭m</b></li>` +
         `<li><span class="hs-m">Chorus</span><b data-i18n-skip>B♭7 · A♭7</b></li>` +
       `</ol>` +
-      `<div class="hs-bar hs-bar--live"><span class="hs-btn hs-btn--dim">${ico('chevron-left')}Prev</span><span class="hs-btn hs-btn--click">${mark(2)}<b>Play</b><span class="hs-m">Count-in · 100 BPM</span></span><span class="hs-btn hs-btn--lime">${mark(1)}Next${ico('chevron-right')}</span></div>`,
+      `<div class="hs-bar hs-bar--live"><span class="hs-btn hs-btn--dim">${ico('chevron-left')}</span><span class="hs-btn hs-btn--lime">${mark(2)}${ico('play')}<b data-i18n-skip>Play</b></span><span class="hs-btn hs-btn--dim"><i></i></span><span class="hs-btn hs-btn--ink">${mark(1, 'r')}${ico('chevron-right')}</span></div>`,
     notes: notes(
       ['The leader taps Next', 'Every phone in the band moves to the same song.'],
       ['Play counts the band in', 'The same countdown on every phone, then the song starts.'],
