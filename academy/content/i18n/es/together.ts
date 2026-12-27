@@ -225,7 +225,7 @@ const together: AreaText = {
             "Las canciones del día. Toca una para abrirla y practicar; **EDITAR** (admins) o **SETLIST** abre la lista completa.",
             "**NOTAS PARA LA BANDA**: el objetivo o la nota del ensayo, si la hay (las notas por canción están en **NOTAS DEL ENSAYO**).",
             "**TAREAS**: qué preparar, quién lo hace y cuántas están hechas. Toca una tarea para marcarla.",
-            "**COSTE DE SALA**: la sala, las horas, el total y **Dividido entre {count} asistentes**, con el importe **POR PERSONA**.",
+            "**COSTE DE SALA**: la sala, las horas, el total y **Dividido entre {count} asistentes**, con el importe **C/U**.",
             "Abajo: **CHAT DEL ENSAYO** para los admins y para los miembros que dijeron que van. **Opciones** (…) tiene **Añadir al calendario**; los admins ven también **Editar título, fecha y horarios** y **Eliminar este ensayo**, los miembros **Retirarme de este ensayo**.",
           ],
         },
@@ -573,8 +573,8 @@ const together: AreaText = {
           items: [
             "En **Chat**, toca el botón del lápiz (**Nuevo chat**) de arriba.",
             "Elige el **Tipo de chat**: **DIRECTOS**, **BANDA** o **EVENTO**. La hoja se abre en **BANDA**.",
-            "Busca y elige una persona (**Buscar admins…** o **Buscar miembros…**), una banda (**Buscar bandas…**) o un evento (**Buscar eventos…**).",
-            "Toca el botón de abajo: **Escribir a …** o **Abrir el chat de …**.",
+            "Busca una persona (**Buscar admins…** o **Buscar miembros…**), una banda (**Buscar bandas…**) o un evento (**Buscar eventos…**).",
+            "Toca la fila: el chat se abre.",
           ],
         },
         { type: "p", text: "Si el chat ya existe, BandWith lo abre en vez de crear otro. Una banda tiene un solo chat de banda con todos los miembros activos; un evento tiene un solo chat con su formación." },
@@ -620,7 +620,7 @@ const together: AreaText = {
           title: "Responde a un mensaje",
           items: [
             "En un móvil o una tablet, desliza el mensaje hacia la derecha, o mantén pulsada su burbuja y toca **Responder**. Con un ratón, pasa el puntero por encima y haz clic en **Responder al mensaje**.",
-            "El cuadro de texto muestra **Respondiendo a …**. Escribe y envía. Toca **Cancelar respuesta** para dejarlo.",
+            "El cuadro de texto muestra **Respondiendo a {name}**. Escribe y envía. Toca **Cancelar respuesta** para dejarlo.",
           ],
         },
         {
@@ -667,7 +667,7 @@ const together: AreaText = {
           ],
         },
         { type: "p", text: "El chat incluye la formación del evento (todos los que no han rechazado) y los admins de la banda. Las personas que se añaden a la formación más tarde entran en el chat cuando se envía el siguiente mensaje." },
-        { type: "p", text: "Una franja arriba muestra el evento: el título, **Hoy** / **Mañana** o la fecha, **Montaje …** (o **Inicio …**) y el lugar, además de **Cancelado** o **Evento pasado** cuando corresponde. Tócala para abrir el evento." },
+        { type: "p", text: "Una franja arriba muestra el evento: el título, **Hoy** / **Mañana** o la fecha, **Montaje {time}** (o **Inicio {time}**) y el lugar, además de **Cancelado** o **Evento pasado** cuando corresponde. Tócala para abrir el evento." },
         { type: "note", tone: "privacy", text: "La franja y el panel lateral solo muestran logística: horarios, lugar y estado. Nunca el caché ni el cliente." },
         {
           type: "roles",
@@ -679,7 +679,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles (una tablet en horizontal, o un móvil de doble pantalla abierto), un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación …/…** y quién está en línea, con **Abrir el concierto**." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles (una tablet en horizontal, o un móvil de doble pantalla abierto), un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación {count}/{total}** y quién está en línea, con **Abrir el concierto**." },
           ],
         },
         { type: "shot", id: "shot-event-chat", caption: "Un chat de evento con la franja del evento. En una tablet, el panel de contexto está al lado." },

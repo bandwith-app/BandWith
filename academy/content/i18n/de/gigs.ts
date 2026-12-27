@@ -1490,7 +1490,7 @@ const gigs: AreaText = {
             "**Anfrage absagen** zieht eine Anfrage zurück (bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst). Änderst du Datum, Zeiten oder Ort, schreibt BandWith den Vertretungen ohne Konto per E-Mail und sagt es dir. Für alle, die die E-Mail nicht erreicht, bereitet BandWith eine Nachricht vor, die du selbst schickst (**… Bescheid geben**). Beim Speichern siehst du, wie viele Leute in der App informiert wurden. Bevor du einen Gig mit gebuchten Vertretungen ohne Konto und ohne E-Mail löschst, bittet dich BandWith, sie zuerst zu informieren.",
           ],
         },
-        { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs, sobald sie bestätigt sind. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Bandmitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },
+        { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs, sobald sie bestätigt sind. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Mitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },
       ],
     },
     {

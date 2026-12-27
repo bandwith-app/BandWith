@@ -275,7 +275,7 @@ const basics: AreaText = {
       keywords: ["novità", "nuova versione", "aggiornamento", "cambiamenti", "note di rilascio", "nuovo"],
       related: ["welcome-tour", "offline-mode"],
       body: [
-        { type: "p", text: "La prima volta che apri una nuova versione, alcune schede mostrano cosa è cambiato; con **Salta** o **Fatto** non tornano più. Una piccola etichetta **Novità** resta sui punti cambiati finché non li apri." },
+        { type: "p", text: "La prima volta che apri una nuova versione, alcune schede mostrano cosa è cambiato; con **Salta** o **Fatto** non tornano più. Una piccola etichetta **Nuovo** resta sui punti cambiati finché non li apri." },
         {
           type: "list",
           title: "In questa versione",
@@ -768,7 +768,7 @@ const basics: AreaText = {
             "Brani e scalette nuovi, le loro modifiche, e le modifiche alla scaletta fatte dalla pagina di un gig.",
             "Per gli admin: una nuova spesa di un gig, l’annullamento o l’eliminazione di un gig (con **Annulla**), e le modifiche a stage plot e canali.",
           ] },
-        { type: "p", text: "La striscia conta ciò che è in attesa, per esempio **Sei offline · 2 modifiche in attesa di segnale**: toccala per vedere l’elenco. Quando torna la connessione parte tutto, e la striscia dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**. Se sei online e dopo mezzo minuto qualcosa non è ancora partito, dice **Non ancora inviato: 1 modifica**, con **Invia ora**." },
+        { type: "p", text: "La striscia conta ciò che è in attesa, per esempio **Sei offline · 2 modifiche in attesa di segnale**: toccala per vedere l’elenco. Quando torna la connessione parte tutto, e la striscia dice **Di nuovo online · invio di 2 modifiche**, poi **Di nuovo online · tutto aggiornato**. Se qualcosa non parte, dice **Non ancora inviato: 1 modifica**: tocca **Invia ora** per riprovare subito, o le parole per vedere l’elenco. Se eri già online, quella striscia compare dopo mezzo minuto." },
         { type: "p", text: "Niente viene scartato senza dirtelo. Se il server rifiuta una modifica, o intanto qualcun altro ha cambiato la stessa cosa, vedi **Non salvato** e decidi tu: per esempio **Elimina comunque** per un gig, una canzone, una scaletta o una cosa da fare che qualcun altro ha cambiato, **Usa il mio** o **Tieni il loro** per una spesa corretta da due admin, **Riprova** per quello che non è andato a buon fine. Le trovi anche in **Impostazioni e account** › **Offline e live**." },
         { type: "list", title: "Serve la connessione per", items: [
             "Salvare un preventivo (offline resta sul dispositivo come bozza) e inviare preventivi, contratti e richieste di saldo.",
