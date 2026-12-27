@@ -1130,6 +1130,8 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await expect(liveTransport(page).locator('[data-v2-track]')).toContainText(app.t('Paused'), { timeout: 15_000 });
 
     // The row's own Play, on a song with a tempo: the band's count, and everyone goes there. Stop, held, ends it for everyone.
+    // (For half a second after Pause no tap counts: STRAY_MS in useNoStrayTaps.)
+    await app.page.waitForTimeout(700);
     await (await regiaList(app)).getByRole('button', { name: app.t('Play {title}', { title: 'Valerie' }), exact: true }).click();
     await expectSong(page, 'Valerie');
     await expect(liveTransport(page).locator('[data-v2-track]')).toContainText(app.t('Track + band'), { timeout: 20_000 });
