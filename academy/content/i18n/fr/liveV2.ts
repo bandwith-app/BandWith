@@ -527,7 +527,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Touche le bouton quand chaque ligne commence. Une ligne d’accords sans rien de chanté après, comme une intro ou un solo, se tape quand ses accords commencent ; une ligne d’accords suivie de lignes chantées commence avec elles.",
           "Trop tôt ? **Annuler** retire le dernier tap. Perdu ? **Retour 5 s** ramène la piste en arrière et retire les lignes tapées après ce point. **Recommencer** les retire toutes.",
           "Quand toutes les lignes sont marquées, touche **OK**, puis **Enregistrer** en haut du morceau.",
-          "Besoin d’une pause ? Ferme (X, Retour ou un toucher à côté) : il demande, par exemple, « Enregistrer 12 lignes ? ». **Enregistrer**, sous **Tu finiras plus tard**, garde tes taps sur cet appareil, et rouvrir **Synchro des paroles** reprend à la ligne suivante. **Continuer** reste, **Abandonner** les efface.",
+          "Besoin d’une pause ? Ferme (X, Retour ou un toucher à côté) : il demande, par exemple, « Enregistrer 12 lignes ? ». **Enregistrer**, sous **Tu finiras plus tard**, garde tes taps sur cet appareil, et rouvrir **Synchro des paroles** reprend à la ligne suivante. **Continuer** reste, **Abandonner** les supprime.",
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Synchro des paroles pendant que la piste joue : trois lignes tapées, la suivante sur le grand bouton." },

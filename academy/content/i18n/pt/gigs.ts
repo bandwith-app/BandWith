@@ -706,7 +706,7 @@ const gigs: AreaText = {
       keywords: ["rider", "rider técnico", "mapa de palco", "lista de canais", "canais", "backline", "link para o local", "quem leva o quê"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê. Os riders de todos os próximos shows ficam na página **Banda**, em **Riders e palco**: lá os admins têm o próximo a resolver no botão de baixo." },
+        { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê. Os riders de todos os próximos shows ficam na página **Banda**, em **Riders e palco**: lá o botão de baixo leva os admins ao próximo a resolver, com o nome dele em cima: **Preparar**, **Compartilhar link** ou **Ver a resposta**." },
         { type: "p", text: "Um show novo parte do rider da sua banda, quando a banda tem um ([[band-rider]]); um show solo parte do equipamento do próprio músico. Para quem ouve o quê no palco, veja [[monitor-mixes]]." },
         {
           type: "steps",
@@ -739,7 +739,7 @@ const gigs: AreaText = {
             "O local abre o link num navegador, sem conta.",
             "Ela mostra o rider, os horários e o local do show, o mapa de palco, a lista de canais (com o pedestal, o 48V e as notas de cada canal) e quem leva o quê, no idioma do local quando disponível. As medidas e a energia aparecem nas unidades do palco da banda.",
             "Ela também traz para quem ligar no dia do show, os horários de abertura das portas e a hora limite, e botões para baixar o PDF e o CSV ([[venue-rider-page]]).",
-            "O local pode responder ali mesmo, **Está bem** ou **Precisa de alterações**, e você vê a resposta no show ([[venue-answers-the-rider]]). A confirmação vale para a versão que o local viu: se depois você mudar o mapa, os canais ou quem leva o quê, o show mostra **Alterado depois que o local concordou**; toque em **Enviar a nova versão**.",
+            "O local pode responder ali mesmo, **Está bem** ou **Precisa de alterações**, e você vê a resposta no show ([[venue-answers-the-rider]]). A confirmação vale para a versão que o local viu: se depois você mudar o mapa, os canais ou quem leva o quê, o show mostra **Alterado depois que o local concordou**; toque em **Enviar** embaixo, sob “A nova versão, para” e o nome do local (no tablet, **Enviar a nova versão** no aviso).",
             "Ela nunca mostra o cliente nem nenhum cachê.",
           ],
         },
@@ -1160,7 +1160,7 @@ const gigs: AreaText = {
           title: "O que você vê no show",
           items: [
             "Os admins recebem uma notificação, e um push quando os pushes estão ligados, assim que o local responde.",
-            "O cartão do rider mostra **ESTÁ BEM** ou **PRECISA DE ALTERAÇÕES**. Abaixo, uma linha como Aprovado por Jane D., diretora de produção, 1 dez, com a nota do local. Se o palco mudar depois que o local concordou, o cartão mostra **NÃO CONFIRMADO** e oferece **Enviar a nova versão**.",
+            "O cartão do rider mostra **ESTÁ BEM** ou **PRECISA DE ALTERAÇÕES**. Abaixo, uma linha como Aprovado por Jane D., diretora de produção, 1 dez, com a nota do local. Se o palco mudar depois que o local concordou, o cartão mostra **NÃO CONFIRMADO**, e **Enviar**, embaixo (no tablet, **Enviar a nova versão**), manda ao local o rider atualizado.",
             "Um rider que você enviou, sem resposta na versão atual, diz **Aguardando o local**.",
             "A preparação do show mostra **Rider v{version} · o local diz que está bem** ou **Rider v{version} · o local pede alterações** ([[show-readiness]]). Depois de uma mudança em um palco que o local tinha aprovado, mostra **Rider v{version} · alterado depois que o local aprovou** até o local responder de novo.",
           ],

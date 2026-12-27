@@ -265,7 +265,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Eliminando un brano lo togli da tutte le scalette che lo contengono, e la registrazione e lo spartito caricati vengono cancellati per sempre passati i 10 secondi. Se l’eliminazione non va a buon fine (niente rete), il brano torna e l’app lo dice. Un brano suonato in un gig in arrivo chiede invece prima, indicando scalette e gig che lo perdono, e quell’eliminazione non si può annullare.",
+          text: "Eliminando un brano lo togli da tutte le scalette che lo contengono, e la registrazione e lo spartito caricati vengono eliminati per sempre passati i 10 secondi. Se l’eliminazione non va a buon fine (niente rete), il brano torna e l’app lo dice. Un brano suonato in un gig in arrivo chiede invece prima, indicando scalette e gig che lo perdono, e quell’eliminazione non si può annullare.",
         },
         {
           type: "roles",
@@ -2091,7 +2091,7 @@ const music: AreaText = {
             "Dai a ogni brano una **Registrazione** (un file audio) nel suo editor, in **Dettagli** › **File**. I brani senza spostano comunque la band, ma non suona nulla.",
             "Collega il dispositivo al mixer (vedi i consigli sul cavo più sotto) e silenzialo: tocca **Consenti** o **Come** nella riga sopra il player, oppure attiva Non disturbare su un computer. Una sveglia suona comunque: spegni le tue per la serata. Poi fai chiamare il dispositivo due volte, prima che la band inizi.",
             "Nei giorni prima, con internet, apri il gig o le prove: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/11). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato o delle prove. Con **Solo con Wi-Fi** attivo aspetta il Wi-Fi. I file restano sul dispositivo e non finiscono nel backup del telefono.",
-            "Apri il gig mentre sei online, apri Live e tocca **Opzioni** › **Regia: audio da qui** (la prima riga). Il dispositivo scarica l’audio della serata: una riga mostra a che punto è, e in scaletta ogni brano che manca ancora lo dice.",
+            "Apri il gig mentre sei online, apri Live e tocca **Opzioni** › **Regia: audio da qui** (la prima riga). Il dispositivo scarica l’audio della serata: una riga mostra a che punto è, e in scaletta ogni brano che manca ancora lo dice, con l’anello intorno al suo **Play** che si riempie mentre arriva.",
             "Aspetta che **Audio pronto** conti tutti i brani (per esempio 11/11): da lì suona anche senza internet. Se un brano non si scarica, la regia te lo dice (vedi sotto).",
           ],
         },
@@ -2099,21 +2099,23 @@ const music: AreaText = {
           type: "steps",
           title: "Sul palco",
           items: [
-            "C’è un solo **Play in sync**, in basso, dove Live ha **Play**. Suona il brano sul tuo schermo: quello di tutti passa lì e mostra **In riproduzione** con il tempo. I brani in scaletta non partono mai da soli: un tocco porta il brano solo sul tuo schermo.",
-            "Lo schermo della regia è Live, con la stessa scaletta, la stessa barra e le stesse **Opzioni**: il brano in corso è pieno di lime, il prossimo ha il contorno. Sul telefono o sul tablet in verticale tocca il nome del brano per la scaletta; **Testo**, **Testo e accordi**, **Griglia accordi** e **Accordi grandi** si scelgono in **Opzioni**. Tocca un brano in scaletta, scorri il brano o usa **Indietro** e **Avanti** per prepararlo: si muove solo il tuo schermo, la band e l’audio restano dove sono finché **Play in sync** porta tutti lì. Mentre un brano è in attesa, lo schermo dice su quale brano è ancora la band. A fine brano il successivo è già pronto. **Torna a Live** lascia suonare l’audio e chiede conferma solo mentre suona qualcosa; **Regia a tutto schermo** sulla scheda in Live riapre lo schermo.",
+            "Ogni brano in scaletta con l’audio ha il suo **Play**, il pulsante tondo in fondo alla riga: toccalo e quel brano parte per tutti. Se la band la guida un altro, prima chiede **Prendere la guida?**. In basso, dove Live ha **Play**, **Play in sync** fa lo stesso con il brano sul tuo schermo. Tutti gli schermi passano al brano e mostrano **In riproduzione** con il tempo.",
+            "Lo schermo della regia è Live, con la stessa scaletta, la stessa barra e le stesse **Opzioni**: il brano in corso è pieno di lime, il prossimo dice **Dopo**. Su un tablet o un computer la scaletta resta accanto al testo, e **Testo**, **Testo e accordi**, **Griglia accordi** e **Accordi grandi** sono schede sopra il brano. Sul telefono tocca il nome del brano per la scaletta; le viste sono in **Opzioni**. **Torna a Live** lascia suonare l’audio e chiede conferma solo mentre suona qualcosa. In Live la scaletta ha lo stesso **Play** su ogni riga, e **Regia a tutto schermo** sulla scheda riapre lo schermo.",
+            "Per preparare un brano senza farlo partire, tocca il suo nome in scaletta, scorri il brano o usa **Indietro** e **Avanti**: si muove solo il tuo schermo. La sua riga dice **In attesa**, e sopra la barra leggi quale brano la band sta suonando, o vede ancora. Poi **Play in sync** porta tutti sul tuo. A fine brano il successivo è già pronto.",
             "In **Opzioni** ci sono anche **Le mie note** e **Arrangiamento**, come in Live. Se la band la guida un altro, c’è lo stesso interruttore di Live: **Stai seguendo**, o **Segui** per tornare con la band.",
-            "**Play in sync** funziona come **Play** in Live: la band riceve il conteggio, poi l’audio e tutti gli schermi partono insieme sulla battuta 1, con gli accordi e la riga cantata accesi sul movimento. Il pulsante grande diventa **Stop** e ferma il brano per tutta la band; in prova dice **Pausa**, poi **Riprendi** e **Dall’inizio**, come in Live. Un brano senza BPM non può avere il conteggio: il suo audio suona da solo. Per far partire subito una registrazione, tocca **Opzioni** › **Avvia senza conteggio**. Mentre un altro brano è in attesa, l’audio si ferma con **Tieni premuto per fermare**, così un tocco per sbaglio non ferma la musica.",
-            "Un brano senza audio, o che qui non si può suonare, lo dice in scaletta e sopra la barra: la band lo suona dal vivo, e **Play in sync** dà comunque il conteggio a tutti.",
+            "**Play in sync** funziona come **Play** in Live: la band riceve il conteggio, poi l’audio e tutti gli schermi partono insieme sulla battuta 1, con gli accordi e la riga cantata accesi sul movimento. Il **Play** su una riga parte allo stesso modo. Un brano senza BPM non può avere il conteggio: il suo audio suona da solo. Per far partire subito una registrazione, tocca **Opzioni** › **Avvia senza conteggio**.",
+            "**Stop** è sempre accanto al pulsante grande, ed è spento quando non suona niente. Mentre un brano suona, tieni premuto **Stop**: un tocco per sbaglio non ferma la musica. Durante il conteggio basta un tocco. Se tenere premuto è scomodo, in **Opzioni** c’è **Ferma il brano per tutti**, con un tocco. Se la band la guida un altro, il tuo **Stop** ferma solo la registrazione. In un gig intanto il pulsante grande dice **In riproduzione**; in prova dice **Pausa**, poi **Riprendi** e **Dall’inizio**, come in Live.",
+            "Un brano **Senza audio** non ha **Play** sulla sua riga: la band lo suona dal vivo, e **Play in sync** dà comunque il conteggio a tutti. Un brano che qui non si può suonare ha lì un avviso: toccalo per leggere il perché.",
             "Per un brano che non è in scaletta, tocca **Suona un brano fuori scaletta** (sotto la scaletta e in **Opzioni**) e sceglilo dal repertorio. Entra in scaletta subito dopo il brano attuale, per tutti.",
             "Per passare la regia, l’altro admin tocca **Regia: audio da qui** sul suo dispositivo e poi **Prendila**: il tuo audio si ferma. **Disattiva** chiude la regia sul tuo dispositivo. Mentre un brano suona, **Disattiva** va tenuto premuto (**Tieni premuto per disattivare**), come **Stop**. Se lasci Live mentre l’audio suona (**Esci da Live**, Indietro o un’altra scheda), prima ti chiede **Fermare l’audio della band?**: **Resta** lo lascia suonare, **Ferma ed esci** lo ferma.",
           ],
         },
-        { type: "shot", id: "stage-manager", caption: "Lo schermo della regia: la scaletta a sinistra, Paper Boats in attesa a destra, e Play in sync." },
+        { type: "shot", id: "stage-manager", caption: "Lo schermo della regia: la scaletta a sinistra con un Play su ogni brano, Paper Boats in attesa a destra, e Play in sync." },
         {
           type: "table",
           head: ["Chi", "Cosa vede"],
           rows: [
-            ["La regia (un admin, o il membro scelto per l’evento)", "La scaletta, il brano e un solo **Play in sync**, dove esce il suono e quanti brani sono pronti."],
+            ["La regia (un admin, o il membro scelto per l’evento)", "La scaletta con un **Play** su ogni brano, il brano e **Play in sync**, dove esce il suono e quanti brani sono pronti."],
             ["Gli altri admin e i membri", "Il brano in play, con **In riproduzione** o **In pausa** e il tempo. Se sei su un altro brano, **Vai** ti porta lì."],
             ["Tutti, quando la regia esce", "La striscia sparisce. Live funziona come prima."],
           ],
@@ -2269,7 +2271,7 @@ const music: AreaText = {
           title: "Si aggiorna da sola",
           items: [
             "Quando un admin cambia la scaletta o uno dei suoi brani, la tua copia si aggiorna quando apri l’app, quando ci torni, e in background quando il telefono lo permette.",
-            "La copia viene cancellata il giorno dopo il gig, quando lasci la band o cambia il tuo ruolo, e quando esci dall’account, con i suoi file.",
+            "La copia viene eliminata il giorno dopo il gig, quando lasci la band o cambia il tuo ruolo, e quando esci dall’account, con i suoi file.",
           ],
         },
         {
@@ -2296,7 +2298,7 @@ const music: AreaText = {
     {
       id: "offline-and-live-settings",
       title: "Cambia la tua scelta offline",
-      summary: "Attiva o spegni i download automatici, aspetta il Wi-Fi, guarda lo spazio occupato e cancella ciò che è salvato.",
+      summary: "Attiva o spegni i download automatici, aspetta il Wi-Fi, guarda lo spazio occupato ed elimina ciò che è salvato.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["impostazioni", "offline", "solo wifi", "cancellare offline", "memoria", "spazio", "download automatico", "dati mobili", "giga", "hotspot", "a consumo"],

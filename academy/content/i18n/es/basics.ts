@@ -156,7 +156,7 @@ const basics: AreaText = {
             "**El inicio rápido ha caducado. Entra una vez con tu contraseña para reactivarlo.** aparece cuando el acceso guardado ya no es válido.",
             "**Tu contraseña ha cambiado. Entra una vez con ella para reactivar el inicio rápido.** aparece después de restablecer la contraseña.",
             "Al cerrar sesión se conserva el inicio rápido de esa cuenta, así que Face ID sigue funcionando la próxima vez.",
-            "Al eliminar tu cuenta se borra el inicio rápido del dispositivo.",
+            "Al eliminar tu cuenta se elimina el inicio rápido del dispositivo.",
           ],
         },
         {
@@ -635,7 +635,7 @@ const basics: AreaText = {
           type: "list",
           items: [
             "Un selector de fecha u hora: solo se cierra el selector; la hoja desde la que lo abriste sigue abierta.",
-            "Una hoja o un diálogo abierto (Términos, una invitación, **¿Activar Face ID?**, una confirmación de borrado).",
+            "Una hoja o un diálogo abierto (Términos, una invitación, **¿Activar Face ID?**, una confirmación para eliminar).",
             "Una sección dentro de una pantalla (una sección de Ajustes vuelve a la lista de secciones).",
             "Una página o un panel a pantalla completa (la página Banda, el buzón, un evento).",
             "Desde otra pestaña vuelve a Inicio.",
@@ -681,7 +681,7 @@ const basics: AreaText = {
     {
       id: "notifications-inbox",
       title: "El buzón de notificaciones",
-      summary: "Lee, responde, marca y borra tus notificaciones.",
+      summary: "Lee, responde, marca y elimina tus notificaciones.",
       roles: ["admin", "member", "deputy"],
       kind: "task",
       keywords: ["notificaciones", "campana", "buzón", "no leídas", "marcar como leídas", "borrar", "actividad"],
@@ -699,7 +699,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "La página de detalle de una invitación a un concierto muestra **Detalles del evento**: la fecha, los **Horarios** (montaje, prueba de sonido, inicio), la **Sala**, tu **Tu caché** y cualquier **Conflicto de agenda** con tu calendario. Toca **Voy** para responder con un solo toque (si tienes otro evento ese mismo día, primero se abre la hoja de respuesta), **No puedo ir** (se abre la hoja de respuesta con esa opción ya elegida, para añadir una nota antes de enviar) o **Añadir al calendario**. Los sondeos de ensayo tienen **Votar**." },
-        { type: "note", tone: "warning", text: "Cuando desaparece **Deshacer**, lo que borraste sale de tu lista para siempre. Las invitaciones y los sondeos que aún tienes que responder se quedan." },
+        { type: "note", tone: "warning", text: "Cuando desaparece **Deshacer**, lo que eliminaste sale de tu lista para siempre. Las invitaciones y los sondeos que aún tienes que responder se quedan." },
         { type: "note", tone: "privacy", text: "Una invitación a un concierto solo muestra tu propio caché y quién más está en la formación, nunca sus cachés." },
         { type: "p", text: "Una notificación de otra banda pregunta primero si quieres cambiar de banda ([[several-bands]])." },
         {
@@ -830,7 +830,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["duoBook", "duoLand"], text: "La lista de secciones se queda en la página izquierda y la sección abierta en la derecha; primero se abre **Notificaciones**. Mientras confirmas **Eliminar cuenta**, lo que se va a borrar sigue visible a la izquierda." },
+            { devices: ["duoBook", "duoLand"], text: "La lista de secciones se queda en la página izquierda y la sección abierta en la derecha; primero se abre **Notificaciones**. Mientras confirmas **Eliminar cuenta**, lo que se va a eliminar sigue visible a la izquierda." },
             { devices: ["android"], text: "Atrás desde una sección vuelve a la lista de secciones." },
           ],
         },
@@ -973,7 +973,7 @@ const basics: AreaText = {
           type: "list",
           items: [
             "**Bloqueo de la app** (solo móviles y tablets): pide Face ID, la huella o el código del dispositivo cuando BandWith se vuelve a abrir después de cerrarla. Desactivado hasta que digas que sí. Por dispositivo ([[app-lock]]).",
-            "**Estadísticas de uso anónimas** (solo apps de Android e iOS): desactivadas hasta que digas que sí. BandWith lo pregunta una vez, después del primer tour; puedes cambiar la respuesta aquí cuando quieras. Solo comparte qué pantallas se usan y con qué frecuencia, nunca tus canciones, conciertos, mensajes ni contactos, y nada para publicidad. Al desactivarlas se borra lo recogido en este dispositivo. Por dispositivo.",
+            "**Estadísticas de uso anónimas** (solo apps de Android e iOS): desactivadas hasta que digas que sí. BandWith lo pregunta una vez, después del primer tour; puedes cambiar la respuesta aquí cuando quieras. Solo comparte qué pantallas se usan y con qué frecuencia, nunca tus canciones, conciertos, mensajes ni contactos, y nada para publicidad. Al desactivarlas se elimina lo recogido en este dispositivo. Por dispositivo.",
             "**Enviar informes de errores**: activado salvo que lo desactives. Cuando algo falla, BandWith envía el error, la pantalla donde ocurrió y la versión de la app, para poder arreglarlo. Si es la propia app del teléfono la que falla, también se envían los detalles completos, cuando **Estadísticas de uso anónimas** también está activado. Nunca tus canciones, conciertos, mensajes ni contactos. Por dispositivo.",
             "**Los conciertos personales son privados**: una fila informativa, no un interruptor. Solo tú ves el título y el lugar de tus conciertos personales; las bandas solo ven que estás ocupado ([[personal-gigs]]).",
             "**Exportar mis datos**: una copia en JSON de lo que es tuyo ([[export-your-data]]).",
@@ -1018,13 +1018,13 @@ const basics: AreaText = {
     {
       id: "delete-your-account",
       title: "Elimina tu cuenta",
-      summary: "Borra para siempre tu perfil, tus conciertos personales y tus mensajes directos.",
+      summary: "Elimina para siempre tu perfil, tus conciertos personales y tus mensajes directos.",
       roles: ["admin", "member", "deputy"],
       kind: "task",
       keywords: ["eliminar cuenta", "cerrar cuenta", "borrar cuenta", "darse de baja"],
       related: ["export-your-data", "privacy-and-account-settings", "make-admin"],
       body: [
-        { type: "note", tone: "warning", text: "No se puede deshacer. Se borran tu perfil, tus conciertos personales y tus mensajes directos. Tus mensajes en los chats de la banda, de los conciertos y de grupo se quedan, como de un **Antiguo miembro**. Si quieres una copia, exporta antes tus datos." },
+        { type: "note", tone: "warning", text: "No se puede deshacer. Se eliminan tu perfil, tus conciertos personales y tus mensajes directos. Tus mensajes en los chats de la banda, de los conciertos y de grupo se quedan, como de un **Antiguo miembro**. Si quieres una copia, exporta antes tus datos." },
         {
           type: "steps",
           items: [
@@ -1034,7 +1034,7 @@ const basics: AreaText = {
             "Toca **Eliminar**. La app cierra tu sesión.",
           ],
         },
-        { type: "p", text: "Antes de pedirte `DELETE`, la app revisa tus bandas. Si eres el único admin de una banda que tiene otros miembros, te lo dice y te da un botón con el nombre de la banda para pasarla: elige quién será el admin y tú pasas a ser miembro ([[make-admin]]). Si pagas Pro en el App Store o Google Play, te avisa de que la suscripción se sigue renovando hasta que la canceles allí y te ofrece **Gestionar suscripción**; un Pro pagado en la web se cancela con la cuenta. En ambos casos la banda vuelve a Free. Las bandas en las que solo estás tú aparecen en una lista: se borran con tu cuenta." },
+        { type: "p", text: "Antes de pedirte `DELETE`, la app revisa tus bandas. Si eres el único admin de una banda que tiene otros miembros, te lo dice y te da un botón con el nombre de la banda para pasarla: elige quién será el admin y tú pasas a ser miembro ([[make-admin]]). Si pagas Pro en el App Store o Google Play, te avisa de que la suscripción se sigue renovando hasta que la canceles allí y te ofrece **Gestionar suscripción**; un Pro pagado en la web se cancela con la cuenta. En ambos casos la banda vuelve a Free. Las bandas en las que solo estás tú aparecen en una lista: se eliminan con tu cuenta." },
         { type: "p", text: "Al eliminarla también se quita de este dispositivo el acceso con Face ID / huella de esa cuenta. Si te registraste con Apple, la app te pide que confirmes con Apple, y BandWith se quita de tu cuenta de Apple. Donde no puede hacerlo, te dice dónde quitarla tú." },
       ],
     },
@@ -1056,7 +1056,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Los cambios que aún no se han enviado no se pierden al cerrar sesión. Si quedan algunos en espera, la app pregunta antes: **Enviar ahora** los envía, **Cerrar sesión igualmente** los conserva en este dispositivo para tu cuenta, y se envían cuando vuelvas a iniciar sesión. Al cerrar sesión también salen del dispositivo las setlists de la banda con sus archivos, las grabaciones y todo lo guardado para cuando no hay señal, así la siguiente persona no puede verlo. Si la app se cierra a medias, termina la próxima vez que se abre. Pasa lo mismo cuando es el servidor el que termina tu sesión, por ejemplo por una cuenta cerrada. Si falla, la app dice **No se pudo cerrar la sesión. Inténtalo de nuevo.**" },
         { type: "p", text: "Con el inicio rápido activado para esta cuenta, Face ID te hace entrar igualmente la próxima vez." },
-        { type: "note", tone: "tip", text: "¿Sin internet? La app pregunta antes: para volver a entrar hace falta internet, y al cerrar sesión tus bandas, conciertos y canciones se borran del dispositivo. **Quedarse** lo conserva todo; **Cerrar sesión igualmente** continúa." },
+        { type: "note", tone: "tip", text: "¿Sin internet? La app pregunta antes: para volver a entrar hace falta internet, y al cerrar sesión tus bandas, conciertos y canciones se eliminan del dispositivo. **Quedarse** lo conserva todo; **Cerrar sesión igualmente** continúa." },
       ],
     },
     {
@@ -1223,10 +1223,10 @@ const basics: AreaText = {
             "Las pestañas van ancladas, con iconos y nombres: una barra a lo largo del borde izquierdo en horizontal, una barra abajo en vertical. Nada queda debajo de ellas.",
             "Las hojas se abren como tarjetas centradas sin tirador. **Crear** se abre como un menú emergente sobre su botón en vertical, junto a la barra en horizontal.",
             "La página Banda, el buzón y otros centros ocupan toda la ventana hasta que abres algo; entonces se retiran a la columna de la lista.",
-            "**Miembros**, **Repertorio**, **Contratos y docs** y **Equipo** comparten un mismo diseño. En horizontal, dos columnas: a la izquierda el título, las pestañas con su número, la búsqueda, que sigue a la vista al desplazarte, la lista y un solo botón principal al pie; a la derecha lo que está abierto, con su fila marcada. Hay algo abierto desde el principio. En vertical: las pestañas van arriba, la lista ocupa todo el ancho y lo que abres se desliza por encima desde la derecha, con la lista atenuada detrás.",
+            "**Miembros**, **Repertorio**, **Contratos y docs** y **Equipo** comparten un mismo diseño. En horizontal, dos columnas: a la izquierda el título, las pestañas con su número, la búsqueda, que sigue a la vista al desplazarte, la lista y, al pie, el botón solo con contorno para añadir; a la derecha lo que está abierto, con su fila marcada y su propio botón principal en lima. Hay algo abierto desde el principio. En un ordenador es igual. En vertical: las pestañas van arriba, la lista ocupa todo el ancho y lo que abres se desliza por encima desde la derecha, con la lista atenuada detrás.",
             "Nuevo concierto, nuevo ensayo y nuevo presupuesto se abren en una sola pantalla: las mismas filas que en el teléfono, en columnas, con una vista previa en vivo al lado. Se guarda exactamente igual que en el teléfono.",
             "En una pantalla grande, de 1400 px de ancho o más, el chat de un evento tiene una tercera columna con los detalles del evento, para leerlos mientras escribes.",
-            "Con un teclado físico, Escape cierra la capa de arriba.",
+            "Con un teclado físico, Escape cierra la capa de arriba. En esas listas, las flechas arriba y abajo van de fila en fila y Enter abre una.",
           ],
         },
       ],
