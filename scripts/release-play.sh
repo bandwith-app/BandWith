@@ -5,6 +5,12 @@
 #
 #   scripts/release-play.sh 1.0.24              # dist-android/BandWith-play-1.0.24.aab
 #   scripts/release-play.sh 1.0.24 --no-billing # without the Play billing key (plans not buyable)
+#   scripts/release-play.sh 2.0.0 --test 1      # try-out of 2.0.0 for Internal testing, 1 to 99
+#
+# A try-out has the version's name and a code just under it (2.0.0 is 42000000,
+# its try-outs 41999901 to 41999999): Google takes a code only once, and the
+# version that goes to everybody still installs over every try-out. Only for a
+# version ending in .0: under 2.0.1 there are the codes of 2.0.0's own fixes.
 #
 # Same version names and codes as the tester APK (scripts/android-version-code.sh):
 # the two are different packages, so their codes never meet.
@@ -25,13 +31,20 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-USAGE='usage: scripts/release-play.sh <version, e.g. 1.0.24> [--no-billing]'
+USAGE='usage: scripts/release-play.sh <version, e.g. 1.0.24> [--no-billing] [--test <1-99>]'
 VERSION="${1:?$USAGE}"
 shift
 BILLING=1
+TEST=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --no-billing) BILLING="" ;;
+    --test)
+      TEST="${2:-}"
+      [[ "$TEST" =~ ^[1-9][0-9]?$ ]] || { echo "$USAGE" >&2; exit 1; }
+      [[ "$VERSION" =~ ^(android-v)?[0-9]+\.[0-9]+\.0$ ]] || { echo "--test only for a version ending in .0: under $VERSION there are codes of other releases." >&2; exit 1; }
+      shift
+      ;;
     *) echo "$USAGE" >&2; exit 1 ;;
   esac
   shift
@@ -59,6 +72,7 @@ BW_ANDROID_KEYSTORE_PASSWORD="$(security find-generic-password -s 'BandWith Andr
 export BW_ANDROID_KEYSTORE="$KEYSTORE" BW_ANDROID_KEYSTORE_PASSWORD
 export BW_ANDROID_VERSION_NAME="$VERSION"
 export BW_ANDROID_VERSION_CODE="$(scripts/android-version-code.sh "$VERSION")"
+[ -z "$TEST" ] || BW_ANDROID_VERSION_CODE=$((BW_ANDROID_VERSION_CODE - 100 + TEST))
 case "$BW_ANDROID_VERSION_CODE" in '' | *[!0-9]*) echo "BW_ANDROID_VERSION_CODE must be a number." >&2; exit 1 ;; esac
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
@@ -95,7 +109,7 @@ if grep -q "debuggable" <<<"$MANIFEST"; then
 fi
 
 mkdir -p dist-android
-OUT="dist-android/BandWith-play-$VERSION.aab"
+OUT="dist-android/BandWith-play-$VERSION${TEST:+-test$TEST}.aab"
 cp "$AAB" "$OUT"
 echo "Built $OUT: $PACKAGE $VERSION (code $BW_ANDROID_VERSION_CODE)$([ -n "$BILLING" ] || echo ', without Play billing')"
 echo "Next: Play Console › Test and release › Internal testing › Create new release › upload it; the owner starts the rollout."

@@ -482,14 +482,14 @@ describe('Options', () => {
     expect(within(sheet).getByRole('list', { name: 'Song details' }).textContent).toContain('Learning');
     expect(within(sheet).queryByRole('button', { name: /status/ })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: /^Suggest a change/ }));
-    expect(p.onSuggestChange).toHaveBeenCalledWith(song);
-    const again = await options2();
+    // The song's own editor, in the page's place, and what is under the title says whose it is.
+    const editor = await screen.findByTestId('song-editor');
+    expect(editor.textContent).toContain('Your suggestion');
+    expect(p.onSuggestChange).not.toHaveBeenCalled();
+    fireEvent.click(within(editor).getByRole('button', { name: 'Close the editor' }));
+    const again = await options();
     expect(rows(more(again))).toEqual(['points', 'ug']);
   });
-  const options2 = async () => {
-    tap(within(page()).getByRole('button', { name: 'Options' }));
-    return (await screen.findByRole('list', { name: 'Song details' })).closest<HTMLElement>('[role="dialog"]')!;
-  };
 
   it('a member reads the band’s note, and has no button to change it', async () => {
     known();
@@ -555,6 +555,7 @@ describe('a song with nothing in it yet', () => {
     const p = props({ song: bare, isAdmin: false });
     render(<SongPage {...p} />);
     fireEvent.click(within(page()).getByRole('button', { name: 'Suggest the lyrics' }));
-    expect(p.onSuggestChange).toHaveBeenCalled();
+    expect(screen.getByTestId('song-editor').querySelector('[data-editor-step="words"]')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Send to the admin' })).toBeTruthy();
   });
 });

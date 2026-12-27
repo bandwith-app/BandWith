@@ -168,6 +168,7 @@ export function useWordsBox({
   shown,
   onUndo,
   onChartSign,
+  signsRead = false,
 }: {
   text: string;
   /** What the band wrote on the words (songs.band_marks). */
@@ -182,6 +183,8 @@ export function useWordsBox({
   onUndo?: () => void;
   /** A sign of the chart tapped among the words: they are changed on its bar. */
   onChartSign?: (at: ChartSign['at']) => void;
+  /** The signs on the words are only read: they aren't this person's to change. */
+  signsRead?: boolean;
 }): WordsBox {
   const t = useT();
   const voicesOn = useFlag('voice_parts');
@@ -918,6 +921,12 @@ export function useWordsBox({
               >
                 <ChordToken token={b.label} />
               </button>
+            );
+          if (b.kind === 'sign' && signsRead)
+            return (
+              <span key={b.key} data-sign={`${b.line}:${b.word}`} data-x={b.x} data-y={b.y} className={cn(SIGN_SPOT, 'pointer-events-none')} style={{ left: b.x, top: b.y }}>
+                <span className={cn(SIGN, 'text-[12px] leading-[14px]')}>{b.label}</span>
+              </span>
             );
           if (b.kind === 'sign')
             return (

@@ -82,3 +82,19 @@
 :root[data-bw-song-v2] .bw-words-drawn .bw-voice-all {
   font-weight: inherit;
 }
+/* What changed inside a line (SongDiff): put in is solid, taken away is struck. */
+[data-changed] {
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 0.2em;
+  padding: 0 0.15em;
+  margin: 0 -0.15em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+[data-change='del'] [data-changed] {
+  background: none;
+  color: inherit;
+  text-decoration: line-through;
+  text-decoration-thickness: 0.1em;
+}
