@@ -487,11 +487,12 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await openPencil(marta);
     await tool(marta, 'circle');
     await tapWord(marta, 'keeps');
-    await visible(marta, 'Write a note on the whole song').click();
+    await penDown(marta);
+    // Her note of before is here with no signal, in no saved gig either: she changes it.
+    await visible(marta, 'My note: Come in after the drums').click();
     await marta.page.getByRole('textbox', { name: marta.t('My note'), exact: true }).fill('Slower than the recording');
     await visible(marta, 'Save note').click();
     await marta.settle();
-    await penDown(marta);
     // Her own song too: a chord of hers.
     await edit(marta, SONG, 'mine');
     await putChord(marta, '4:1', 'Em');
@@ -511,16 +512,16 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     expect(hersOf(SONG)!.lyrics).not.toContain('[Em]');
   });
   await step('N3 the signal is back: each thing goes out once', async () => {
-    const herNotes = () => sql(`select 1 from song_personal_notes n join songs s on s.id = n.song_id where n.user_id = '${MARTA}' and s.band_id = '${BAND_ID}'`).length;
+    const herNotes = () => sql(`select n.body from song_personal_notes n join songs s on s.id = n.song_id where n.user_id = '${MARTA}' and s.band_id = '${BAND_ID}'`);
     await marta.offline(false);
     await onServer('five marks', () => marksOf(MARTA), ['breath', 'circle', 'circle', 'hold', 'text'], 60_000);
-    await onServer('two notes', herNotes, 2, 60_000);
+    await onServer('her note, changed and still one', herNotes, [{ body: 'Slower than the recording' }], 60_000);
     await onServer('her chord', () => hersOf(SONG)?.lyrics?.includes('[Em]the'), true, 60_000);
     await marta.page.waitForTimeout(8_000);
     await marta.reopen();
     await marta.page.waitForTimeout(4_000);
     expect(marksOf(MARTA)).toHaveLength(5);
-    expect(herNotes()).toBe(2);
+    expect(herNotes()).toEqual([{ body: 'Slower than the recording' }]);
     expect(songOf(SONG)!.lyrics, 'the band’s song is not touched').not.toContain('[Em]the');
   });
   // ------------------------------------------------------------ 4, the gig: Live on three screens
