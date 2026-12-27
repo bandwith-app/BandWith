@@ -25,11 +25,11 @@ import type { LineupPlayer } from '@/lib/stagePlot';
 import { stageUnitsFor, type StageUnits } from '@/lib/stageUnits';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { daysTo } from '@/lib/bandTodoList';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 
 type Band = NonNullable<Parameters<typeof useEventMembers>[0]['selectedBand']> & { id: string; name: string };
 
-const longDay = (iso: string) => parseLocalDate(iso).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+const longDay = (iso: string) => dateName(parseLocalDate(iso), { weekday: 'short', month: 'short', day: 'numeric' });
 
 /** One gig's rider, on the same page as from the gig. */
 const GigRider: React.FC<{ gig: RiderGig; band: Band; units: StageUnits; isAdmin: boolean; userId?: string; onClose: () => void }> = ({ gig, band, units, isAdmin, userId, onClose }) => {

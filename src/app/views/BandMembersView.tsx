@@ -70,7 +70,7 @@ import { useBandFeatures } from '@/lib/bandFeatures';
 import { PendingInvitesSection } from '@/app/components/band/PendingInvitesSection';
 import { JoinRequestsSection } from '@/app/components/band/JoinRequestsSection';
 import { INVITE_SHEET_EVENT, takeInviteSheetRequest, DELETE_BAND_SHEET_EVENT, takeDeleteBandSheetRequest } from '@/app/components/notifications/InviteNoticeActions';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, intlLocale, useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { isValidEmail } from '@/lib/services/contracts';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -343,7 +343,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   const gigDay = (day: string | null) => {
     if (!day) return t('Date to be confirmed');
     const [y, m, d] = day.slice(0, 10).split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+    return dateName(new Date(y, m - 1, d), { month: 'short', day: 'numeric' });
   };
   // "Club night · Jan 15 · Needs bass" (the D wireframe of case 192).
   const gigLine = (g: MemberGig) =>

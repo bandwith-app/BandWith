@@ -11,7 +11,7 @@ const ME = 'u-me';
 const TODAY = '2026-11-28';
 const base = (over: Partial<YourTurnInput> = {}): YourTurnInput => ({
   today: TODAY,
-  now: new Date('2026-11-28T12:00:00Z'),
+  now: new Date(2026, 10, 28, 18),
   userId: ME,
   isAdmin: true,
   events: [],
@@ -329,6 +329,41 @@ expect(rows().map((i) => i.turn.state)).toEqual(['no_gig', 'gig_waiting', 'quest
         expect(got.map((i) => i.id)).toEqual(['quote-p0', 'quote-p1', 'quote-p9', 'owing-client']);
       });
 
+      const gigsOf = (over: Record<string, Partial<QuoteSignals>>) => Object.fromEntries(played.map((p) => [p.id, { ...s0, gig: 'confirmed' as const, gigDate: p.on, ...over[p.id] }]));
+      const toSettle = { paid: true, gap: { owed: 0, unsettled: true } as unknown as QuoteSignals['gap'] };
+
+      it('more than three to settle: the clients’ row says how many more, the old ones too; with no client in it they keep their own', () => {
+        const some = ['p1', 'p2', 'p3', 'p4', 'p20'];
+        const over = Object.fromEntries(some.map((id) => [id, toSettle]));
+        const got = years({ quoteSignals: gigsOf(over), owing: money.filter((c) => !some.includes(c.quoteId!)) });
+        expect(got.map((i) => i.id)).toEqual(['quote-p1', 'quote-p2', 'quote-p3', 'owing-client']);
+        expect(got[3]).toMatchObject({ unsettled: 2 });
+        const alone = years({ quotes: ['p1', 'p2', 'p3', 'p4'].map((id) => quote(id, { status: 'ACCEPTED', eventDate: played.find((p) => p.id === id)!.on })), quoteSignals: gigsOf(over), owing: [] });
+        expect(alone.map((i) => i.id)).toEqual(['quote-p1', 'quote-p2', 'quote-p3', 'quote-p4']);
+      });
+
+      it('the clients’ row comes right after the balances, and before all that is past when somebody is late', () => {
+        const payouts = [1, 9, 40].map((n) => ({ eventId: `pay${n}`, title: 'Fall Fest', date: ago(n), total: 400, payouts: [1] }));
+        expect(years({ payouts }).map((i) => i.id)).toEqual(['payout-pay1', 'quote-p0', 'quote-p1', 'payout-pay9', 'quote-p2', 'owing-client', 'payout-pay40']);
+        const late = [...money, { ...due('someone', ago(50), 80), state: 'late', late: true, daysLate: 20, dueDate: ago(20), since: ago(20), asked: true } as OwingClient];
+        expect(years({ payouts, owing: late, events: [gig('today', TODAY)], lineups: { today: [{ name: 'Me', userId: ME, status: 'pending' }] } }).map((i) => i.id).slice(0, 3)).toEqual(['rsvp-today', 'owing-client', 'payout-pay1']);
+      });
+
+      it('still on after midnight: not "played" until it ends, or until noon with no end time', () => {
+        const at = (now: Date, times: Partial<QuoteSignals>, owing: OwingClient[] = [due('a', ago(1), 500)]) =>
+          yourTurn(base({ now, quotes: [quote('a', { status: 'ACCEPTED', eventDate: ago(1) })], quoteSignals: { a: { ...s0, gig: 'confirmed', gigDate: ago(1), ...times } }, owing })).map((i) => i.kind);
+        const ends = { gigStart: '22:00:00', gigEnd: '01:30:00' };
+        const today = (h: number, m = 0) => new Date(2026, 10, 28, h, m);
+        // Nor in the clients' row, which has it from the money.
+        expect(at(today(0, 30), ends)).toEqual([]);
+        expect(at(today(1, 30), ends)).toEqual(['quote']);
+        expect(at(today(0, 10), { gigStart: '19:00:00', gigEnd: '23:00:00' })).toEqual(['quote']);
+        expect(at(today(11, 59), {})).toEqual([]);
+        expect(at(today(12), {})).toEqual(['quote']);
+        // Late on a due date is late whatever the hour.
+        expect(at(today(0, 30), ends, [{ ...due('b', ago(1), 500), state: 'late', late: true } as OwingClient])).toEqual(['owing']);
+      });
+
       it('accepted with no gig, or not confirmed, for a day over 60 days ago: only in Quotes', () => {
         const at = (state: 'none' | 'pending', on: string) => yourTurn(base({ quotes: [quote('a', { status: 'ACCEPTED', eventDate: on })], quoteSignals: { a: { ...s0, gig: state } } })).length;
         expect([at('none', ago(61)), at('pending', ago(61)), at('none', ago(60)), at('pending', ago(60)), at('none', '2027-06-01')]).toEqual([0, 0, 1, 1, 1]);
@@ -346,6 +381,10 @@ expect(rows().map((i) => i.turn.state)).toEqual(['no_gig', 'gig_waiting', 'quest
           // Never on a guess.
           expect(at({ ...q, sentAt: undefined })).toBe(1);
         }
+        // A quote that never runs out, sent long ago: no reminder for ever. With an end it goes on until then.
+        expect(at({ updatedAt: `${ago(70)}T10:00:00Z` })).toBe(0);
+        expect(at({ updatedAt: `${ago(20)}T10:00:00Z` })).toBe(1);
+        expect(at({ updatedAt: `${ago(70)}T10:00:00Z`, validUntil: '2027-03-01' })).toBe(1);
         expect(at({ status: 'NEGOTIATING', updatedAt: `${ago(70)}T10:00:00Z` }, { question: 'Any news?' })).toBe(1);
       });
 
@@ -359,7 +398,7 @@ expect(rows().map((i) => i.turn.state)).toEqual(['no_gig', 'gig_waiting', 'quest
           payouts: [{ eventId: 'pay', title: 'Fall Fest', date: ago(7), total: 400, payouts: [1] }],
           owing: [due('someone', ago(400), 50)],
         }));
-        expect(got.map((i) => i.id)).toEqual(['quote-ahead', 'rsvp-today', 'vote-v', 'quote-new', 'payout-pay', 'quote-played', 'quote-old', 'owing-client', 'quote-quiet']);
+        expect(got.map((i) => i.id)).toEqual(['quote-ahead', 'rsvp-today', 'vote-v', 'quote-new', 'payout-pay', 'quote-played', 'owing-client', 'quote-old', 'quote-quiet']);
       });
     });
 
@@ -422,6 +461,20 @@ describe('"None of these work" is an answer (Codex audit 12-17 #10)', () => {
   });
   it('a member who said none work has nothing left to do', () => {
     expect(yourTurn(base({ isAdmin: false, polls: [poll] }))).toEqual([]);
+  });
+});
+
+describe('somebody waits for an answer: not among what is past (Dec 26)', () => {
+  const awaiting = (over: Record<string, unknown>) => [{ eventId: 'e1', userId: 'u2', name: 'Marcus', title: 'Fall Fest', date: '2026-11-07', fee: 200, paidAt: '2026-11-10T10:00:00Z', overdue: true, ...over }] as never;
+  const polls = [{ id: 'v', title: 'Dates', status: 'polling', options: [{ has_voted: false }] }];
+  it('the pay that hasn’t arrived, and "Did you receive it?"', () => {
+    expect(yourTurn(base({ polls, awaiting: awaiting({ flaggedAt: '2026-11-12T10:00:00Z' }) })).map((i) => i.kind)).toEqual(['notArrived', 'vote']);
+    expect(yourTurn(base({ polls, isAdmin: false, awaiting: awaiting({ userId: ME }) })).map((i) => i.kind)).toEqual(['received', 'vote']);
+  });
+  it('a to-do due today for last night’s gig is today’s; one whose day has gone by isn’t', () => {
+    const mine = (id: string, due_date: string) => ({ id, event_id: id, title: 'Send the invoice', due_date, event: { title: 'Fall Fest', date: '2026-11-20', type: 'gig', status: 'confirmed' } });
+    const items = yourTurn(base({ todos: [mine('now', TODAY), mine('old', '2026-11-24')], payouts: [{ eventId: 'p1', date: '2026-11-26', total: 100, payouts: [1] }], events: [gig('next', '2026-12-01')], lineups: { next: [{ name: 'Marcus', userId: 'u2', status: 'pending' }] } }));
+    expect(items.map((i) => i.id)).toEqual(['todo-now', 'lineup-next', 'payout-p1', 'todo-old']);
   });
 });
 

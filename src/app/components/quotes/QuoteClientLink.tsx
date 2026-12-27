@@ -23,7 +23,7 @@ import { quoteStateText, quoteTurn, signalsOf } from '@/lib/quoteTurn';
 import { PillButton } from '@/app/components/bw/Form';
 import { NamedLabel } from '@/app/components/bw/NamedLabel';
 import { cn } from '@/app/components/ui/utils';
-import { clockTime, useT, intlLocale, loadLocale, useLocaleReady, type Locale } from '@/lib/i18n';
+import { dateName, clockTime, useT, intlLocale, loadLocale, useLocaleReady, type Locale } from '@/lib/i18n';
 import { openExternal } from '@/lib/nativeFiles';
 import type { Quote } from '@/app/data/quotes';
 import {
@@ -155,7 +155,7 @@ const GigApart: React.FC<{ quote: Quote; gig: QuoteGigSchedule; day: boolean; on
   const t = useT();
   const dayWords = (iso?: string | null) => {
     const d = iso ? parseLocalDate(iso.slice(0, 10)) : null;
-    return d && !isNaN(d.getTime()) ? d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+    return d && !isNaN(d.getTime()) ? dateName(d, { weekday: 'short', month: 'short', day: 'numeric' }) : '';
   };
   return (
     <div className="flex flex-col gap-1.5" data-testid="quote-gig-apart">
@@ -403,7 +403,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // One clock per language (U1.8): "26 Nov, 9:41 AM" in English, "26 nov, 09:41" elsewhere.
   const when = (iso: string) => {
     const d = new Date(iso);
-    return `${d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' })}, ${clockTime(d)}`;
+    return `${dateName(d, { day: 'numeric', month: 'short' })}, ${clockTime(d)}`;
   };
 
   const messages = useMemo(() => activity.filter((a) => a.kind === 'client_message' || a.kind === 'band_reply'), [activity]);
@@ -469,7 +469,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     }
     return at;
   }, [activity]);
-  const dayOf = (iso: string) => new Date(iso).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  const dayOf = (iso: string) => dateName(new Date(iso), { month: 'short', day: 'numeric' });
 
   // 156: past its date the quote is Expired here too, as in the list and on the client's page.
   const expired = isQuoteExpired(quote.status, quote.validUntil);
@@ -1152,7 +1152,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       return (
         <p className="bw-body-md">
           {validDay && !isNaN(validDay.getTime())
-            ? t('Expired: it was valid until {date}. The client can no longer accept it.', { date: validDay.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) })
+            ? t('Expired: it was valid until {date}. The client can no longer accept it.', { date: dateName(validDay, { month: 'short', day: 'numeric' }) })
             : t('Expired: the client can no longer accept it.')}
         </p>
       );

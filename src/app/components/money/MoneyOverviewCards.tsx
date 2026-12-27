@@ -6,7 +6,7 @@ import { FoldCard } from '@/app/components/bw/FoldCard';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { PillButton } from '@/app/components/bw/Form';
-import { useT, intlLocale, t as tr } from '@/lib/i18n';
+import { dateName, useT, intlLocale, t as tr } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { invoiceNumber } from '@/lib/invoice';
@@ -43,7 +43,7 @@ const sumsByCurrency = (items: { amount: number; currency: string | null }[]): s
 
 const shortDay = (ymd: string): string => {
   const [y, m, d] = ymd.split('-').map(Number);
-  return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  return dateName(new Date(y, (m || 1) - 1, d || 1), { month: 'short', day: 'numeric' });
 };
 
 export const FirstAmount: React.FC<{ total: string; otherTestId?: string }> = ({ total, otherTestId }) => {

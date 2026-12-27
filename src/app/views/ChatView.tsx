@@ -31,7 +31,7 @@ import { searchChatsAndMessages, SearchResult } from '@/lib/services/chats';
 import { useBlockedIds } from '@/lib/blockedPeople';
 import { useRailSearch } from '@/lib/railActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
-import { useT, intlLocale } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { daysSince } from '@/lib/chatListTime';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { FORM_DRAFTS_CHANGED, formDraftKey, readFormDraft } from '@/lib/formDraft';
@@ -265,7 +265,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       : chat.type === 'event'
         ? [
             kindName[eventKindOf({ eventType: chat.eventType })],
-            chat.eventDate && parseLocalDate(chat.eventDate).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: showsYear(parseLocalDate(chat.eventDate)) ? 'numeric' : undefined }),
+            chat.eventDate && dateName(parseLocalDate(chat.eventDate), { weekday: 'short', month: 'short', day: 'numeric', year: showsYear(parseLocalDate(chat.eventDate)) ? 'numeric' : undefined }),
           ]
         : [];
     return [...of, chat.bandLabel].filter((x): x is string => !!x);
@@ -278,7 +278,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
     if (days < 1) return t('Today');
     if (days === 1) return t('Yesterday');
     if (days < 7) return t('{count}d ago', { count: days });
-    return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+    return dateName(date, { month: 'short', day: 'numeric' });
   };
 
 

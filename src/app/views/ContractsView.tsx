@@ -2184,6 +2184,49 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       </div>
     </section>
   );
+  const gets = formType === 'contract' && draftSlot !== 'other' && (
+    <GetsCard gets={formGets} email={formClientEmail} terms={quoteTerms} onAddPlace={canAddPlace ? addPlace : undefined}>
+      {apartNow && (
+        <p role="status" data-testid="terms-apart" className="flex items-start gap-2 bw-body-md">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+          <span className="min-w-0">{t('The text below was written without these terms. Check it before you send.')}</span>
+        </p>
+      )}
+      {apartNow && !formChanges.length && canRewrite() && rewriteButton}
+      {olderDate && (
+        <p role="status" data-testid="other-date" className="flex items-start gap-2 bw-body-md">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+          <span className="min-w-0">{otherDateWords(olderDate)}</span>
+        </p>
+      )}
+      {otherFee && (
+        <p role="status" data-testid="other-fee" className="flex items-start gap-2 bw-body-md">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+          <span className="min-w-0">{t('The text still has the fee of the other gig, {fee}. Change it before you send.', { fee: otherFee })}</span>
+        </p>
+      )}
+    </GetsCard>
+  );
+  const asksSomething = asked.title || asked.client || asked.email || asked.event;
+  const askedFields = asksSomething && (
+    <>
+      {asked.title && titleField}
+      {asked.client && clientField}
+      {asked.email && emailField}
+      {asked.event && (
+        <>
+          {eventField}
+          {dateField}
+        </>
+      )}
+    </>
+  );
+  // On the Duo as a laptop, over the fold: what the client gets, to read while the fields are filled in under it.
+  // A rider and a blank document have none: what they ask (their name), else their details.
+  const docTop = gets || askedFields || detailsRow;
+
+  const detailsHere = !(laptop && docTop === detailsRow) && detailsRow;
+
   const docOverlays = (
     <>
       {createPortal(
@@ -2236,13 +2279,20 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             data-testid="contract-form"
             className="bw-pane-detail bw-fold-form fixed inset-0 z-[100] flex flex-col bg-background text-foreground outline-none"
           >
-            <ScreenHeader
+            <div className={cn('shrink-0 flex flex-col', laptop && 'max-h-[var(--bw-display-h)]')}>
+              <ScreenHeader
                 pane
-              onBack={() => formGuard.leave(closeForm)}
-              overline={editingId ? t('Edit document') : formType === 'rider' ? t('New rider') : draftSlot === 'other' ? t('New document') : t('New contract')}
-              title={formHeading}
-              titleSize="h1"
-            />
+                onBack={() => formGuard.leave(closeForm)}
+                overline={editingId ? t('Edit document') : formType === 'rider' ? t('New rider') : draftSlot === 'other' ? t('New document') : t('New contract')}
+                title={formHeading}
+                titleSize="h1"
+              />
+              {laptop && (
+                <div className="flex-1 min-h-0 overflow-y-auto">
+                  <fieldset disabled={refused} className="px-4 pt-4 pb-3 max-w-xl w-full flex flex-col gap-6">{docTop}</fieldset>
+                </div>
+              )}
+            </div>
 
             <div className="flex-1 overflow-y-auto px-4 pt-6 pb-8 max-w-xl w-full flex flex-col gap-6">
               {offeredDraft && !refused && (
@@ -2300,46 +2350,16 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               )}
 
               {/* What the app doesn't know: the only fields to fill in. */}
-              {asked.title && titleField}
-              {asked.client && clientField}
-              {asked.email && emailField}
-              {asked.event && (
-                <>
-                  {eventField}
-                  {dateField}
-                </>
-              )}
+              {!(laptop && docTop === askedFields) && askedFields}
 
               {/* 12-20 #165, Dec 22: what the client gets, always in view: Details closed hides none of it. */}
-              {formType === 'contract' && draftSlot !== 'other' && (
-                <GetsCard gets={formGets} email={formClientEmail} terms={quoteTerms} onAddPlace={canAddPlace ? addPlace : undefined}>
-                  {apartNow && (
-                    <p role="status" data-testid="terms-apart" className="flex items-start gap-2 bw-body-md">
-                      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-                      <span className="min-w-0">{t('The text below was written without these terms. Check it before you send.')}</span>
-                    </p>
-                  )}
-                  {apartNow && !formChanges.length && canRewrite() && rewriteButton}
-                  {olderDate && (
-                    <p role="status" data-testid="other-date" className="flex items-start gap-2 bw-body-md">
-                      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-                      <span className="min-w-0">{otherDateWords(olderDate)}</span>
-                    </p>
-                  )}
-                  {otherFee && (
-                    <p role="status" data-testid="other-fee" className="flex items-start gap-2 bw-body-md">
-                      <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-                      <span className="min-w-0">{t('The text still has the fee of the other gig, {fee}. Change it before you send.', { fee: otherFee })}</span>
-                    </p>
-                  )}
-                </GetsCard>
-              )}
+              {!laptop && gets}
 
               {standard && !editingId && <p className="bw-body-md" data-testid="standard-terms">{t('These are the standard terms: they don’t say your fee. Add it before you send.')}</p>}
 
               {quoteUnread && <LoadFailed compact message={t('Couldn’t load the quote')} onRetry={rereadQuote} retrying={rereading} />}
-              {editingId ? detailsRow : docText}
-              {editingId ? docText : detailsRow}
+              {editingId ? detailsHere : docText}
+              {editingId ? docText : detailsHere}
               </fieldset>
             </div>
 

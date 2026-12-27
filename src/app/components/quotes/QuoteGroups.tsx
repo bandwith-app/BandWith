@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
-import { dateName, useT, intlLocale } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { groupQuotes, quoteStateText, quoteStepLabel, type QuoteGroup, type QuoteSignals, type QuoteTurn } from '@/lib/quoteTurn';
 import type { Quote } from '@/app/data/quotes';
@@ -47,7 +47,7 @@ const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, o
   const meta = [
     // Said once: a quote with no title of its own has the client's name as its title, and "Sent today" is the state.
     quote.clientName !== title && quote.clientName,
-    turn.state !== 'sent_today' && sent && !isNaN(sent.getTime()) ? t('sent {date}', { date: sent.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) }) : null,
+    turn.state !== 'sent_today' && sent && !isNaN(sent.getTime()) ? t('sent {date}', { date: dateName(sent, { month: 'short', day: 'numeric' }) }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
