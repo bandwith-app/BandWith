@@ -115,6 +115,12 @@ describe('what doesn’t fit at the phone’s larger text', () => {
     expect($('#p').style.getPropertyValue('--bw-line')).toBe('100%');
   });
 
+  it('a time and its small PM stay together: their tile gets wider', () => {
+    draw('<div data-grid="2" data-w="200"><span data-flex="y" class="whitespace-nowrap" id="v"><b data-w="80" class="bw-num">3:00</b><i id="pm" class="bw-label-sm" data-w="40">PM</i></span><span>x</span></div>');
+    expect($('#v').hasAttribute('data-wrap-row')).toBe(false);
+    expect($('div').dataset.columns).toBe('1');
+  });
+
   it('a few words meant for one line go on two rather than push away the day before them', () => {
     draw('<div data-flex="y"><i data-w="60">17</i><span id="f" class="whitespace-nowrap truncate bw-label-sm" data-w="100">Noch keine Vertretung gefunden</span><span data-w="90">$250</span></div>');
     expect($('#f').hasAttribute('data-lines')).toBe(true);

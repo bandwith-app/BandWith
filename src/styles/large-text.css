@@ -265,6 +265,10 @@
     flex: 1 1 min-content;
     padding-right: 0;
   }
+  /* The small line over the title has the room it needs here, as on every other page. */
+  .bw-large-text [data-tab-head]:has([data-tab-actions]) [data-held-size] {
+    font-size: var(--held-size) !important;
+  }
   .bw-large-text [data-tab-actions] {
     display: contents;
   }

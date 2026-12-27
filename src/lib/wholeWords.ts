@@ -107,6 +107,8 @@ function rowAround(el: HTMLElement, from: HTMLElement): Mark | null {
     // The columns of a tablet's page stand side by side: that is the page, not a row.
     if (p.offsetHeight > window.innerHeight * 0.7) return null;
     if (/auto|scroll/.test(s.overflowY) && p.scrollHeight > p.clientHeight + 1) return null;
+    // Parts of one value, meant for one line ("3:00" and its small "PM"): they stay together, what is around them gives.
+    if (p.classList.contains('whitespace-nowrap')) continue;
     // A row that wraps gave the word all it has already.
     if (/flex/.test(s.display) && !s.flexDirection.startsWith('column') && s.flexWrap === 'nowrap') {
       const at = item.getBoundingClientRect();
