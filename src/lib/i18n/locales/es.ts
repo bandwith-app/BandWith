@@ -9640,6 +9640,11 @@ const dict: Dictionary = {
   "The admin hasn’t answered yet": "El admin aún no ha respondido",
   "Again: {words} …": "Otra vez: {words} …",
   "The same again": "Otra vez igual",
+  "Add to a setlist": "Añadir a una setlist",
+  "Added to {setlist}": "Añadida a {setlist}",
+  "{song} is already in {setlist}": "{song} ya está en {setlist}",
+  "Couldn’t add it to {setlist}. Try again.": "No se pudo añadir a {setlist}. Inténtalo de nuevo.",
+  "Gig setlists": "Setlists de conciertos",
 };
 
 export default dict;
