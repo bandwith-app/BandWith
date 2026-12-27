@@ -49,6 +49,15 @@ describe('one main button', () => {
 });
 
 describe('nothing here yet: one look', () => {
+  it('is plain text for a screen reader; only what appears while you type (a search with no match) is read out', () => {
+    const { rerender } = render(<EmptyState title="No kits yet">Bundle the gear you take.</EmptyState>);
+    expect(screen.queryByRole('status')).toBeNull();
+    rerender(<EmptyState>No notes yet.</EmptyState>);
+    expect(screen.queryByRole('status')).toBeNull();
+    rerender(<EmptyState live title="No match for “snare”" />);
+    expect(screen.getByRole('status').textContent).toBe('No match for “snare”');
+  });
+
   it('no centred card made by hand', () => {
     const made = sources.filter(([, src]) => /<Card[^>]*className="[^"]*items-center[^"]*text-center/.test(src)).map(([path]) => path);
     expect(made).toEqual([]);

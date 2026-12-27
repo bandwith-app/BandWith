@@ -15,6 +15,8 @@ export interface EmptyStateProps {
    * it is the page's main button, at its bottom (PageAction).
    */
   actions?: { label: React.ReactNode; onClick: () => void; icon?: React.ReactNode; loading?: boolean; spoken?: string }[];
+  /** It appears while the person types (a search with no match): a screen reader says it. Any other is plain text. */
+  live?: boolean;
   /** On a dark sheet: its own ink and card. */
   sheet?: boolean;
   /** Inside a card already, or a list with no card: the words alone. */
@@ -31,7 +33,7 @@ export interface EmptyStateProps {
  *   <EmptyState title="No kits yet">Bundle the gear you take.</EmptyState>
  *   <EmptyState>Nothing for you right now.</EmptyState>
  */
-export const EmptyState: React.FC<EmptyStateProps> = ({ title, children, actions, sheet = false, bare = false, variant = 'card', className, ...rest }) => {
+export const EmptyState: React.FC<EmptyStateProps> = ({ title, children, actions, live = false, sheet = false, bare = false, variant = 'card', className, ...rest }) => {
   if (variant === 'line') {
     return (
       <motion.p {...presets.content} className={cn('bw-body-md text-muted-foreground py-2', className)} role="status">
@@ -46,7 +48,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ title, children, actions
       data-testid={rest['data-testid']}
       className={cn('flex flex-col text-left', title ? 'gap-5' : 'gap-4', !bare && ['rounded-[24px]', sheet ? 'bg-sheet-foreground/[0.08]' : 'bg-card', title ? 'p-5' : 'px-4 py-5'], className)}
     >
-      <div role="status" className="flex flex-col gap-2">
+      <div role={live ? 'status' : undefined} className="flex flex-col gap-2">
         {title && <h2 className={cn('bw-h2 [overflow-wrap:anywhere]', sheet ? 'text-sheet-foreground' : 'text-foreground')}>{title}</h2>}
         {children && <p className={cn('bw-body-md [overflow-wrap:anywhere]', quiet)}>{children}</p>}
       </div>

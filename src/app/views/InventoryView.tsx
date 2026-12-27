@@ -845,7 +845,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
           <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
         ) : filteredItems.length === 0 && items.length > 0 && searchQuery.trim() ? (
           // Dec 20 feedback 269: a search with no match isn't an empty gear list.
-          <EmptyState title={t('No match for “{query}”', { query: searchQuery.trim() })} actions={[{ label: t('Clear'), onClick: () => setSearchQuery('') }]} />
+          <EmptyState live title={t('No match for “{query}”', { query: searchQuery.trim() })} actions={[{ label: t('Clear'), onClick: () => setSearchQuery('') }]} />
         ) : filteredItems.length === 0 ? (
           <EmptyState title={items.length === 0 ? t('What do you take to a gig?') : t('No equipment found')}>
             {items.length > 0 ? undefined : canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.')}
