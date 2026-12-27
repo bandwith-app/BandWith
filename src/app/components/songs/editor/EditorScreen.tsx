@@ -39,6 +39,8 @@ import { EditorNote } from './parts';
 import { Preview, type PreviewSong } from './Preview';
 import { useSteadyTaps } from './steadyTaps';
 import { ShapeButton, ShapesBox } from './ShapesBox';
+import { SuggestDetails } from './SuggestDetails';
+import { SuggestingProvider, type Suggesting } from './suggesting';
 import { useBars } from './useBars';
 import { useDraftSteps } from './useDraftSteps';
 import { useKeptFocus } from './useKeptFocus';
@@ -129,9 +131,11 @@ export interface EditorScreenProps {
   isNew?: NewSongParts;
   /** Said over the parts: work brought back, a file that waits for the signal. */
   notice?: React.ReactNode;
+  /** A member's: what is written goes to the admins, the band's song stays as it is. */
+  suggest?: Suggesting;
 }
 
-export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, stepRev = 0, onClose, liveV2, isNew, notice }) => {
+export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, stepRev = 0, onClose, liveV2, isNew, notice, suggest }) => {
   const t = useT();
   const { wide, twoPane } = useRailLayout();
   const laptop = useLaptopPose();
@@ -190,6 +194,8 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const marks = draft.marks ?? null;
   /** The chart comes, goes or is another one: the band's signs go with it, from the words to its bars and back. */
   const withChart = (to: SongChart | null, lyrics = draft.lyrics, from: BandMarks | null = marks) => {
+    // The band's signs on the words aren't a member's to move: they find their bars when the band has the chart.
+    if (suggest && !suggest.hasChart) return { patch: { chart: to }, lost: 0 };
     const r = moveChart(from, lyrics, draft.chart, to);
     return { patch: { chart: r.chart, ...(r.marks || draft.marks ? { marks: r.marks } : {}) }, lost: r.lost };
   };
@@ -211,7 +217,9 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     body.current?.scrollTo?.(0, 0);
   };
   // A phone has no room for the tools over the page: each chord has its own way in.
-  const ofChord = wide ? undefined : (c: string, alone = true) => (chordTokenSymbol(c) ? null : <ShapeButton chord={chordLabel(c)} own={draft.marks?.shapes} onDraw={openShapes} beside={low} alone={alone} />);
+  const ofChord = wide || suggest ? undefined : (c: string, alone = true) => (chordTokenSymbol(c) ? null : <ShapeButton chord={chordLabel(c)} own={draft.marks?.shapes} onDraw={openShapes} beside={low} alone={alone} />);
+  /** On the words they are the band's own; a suggestion carries the ones on a chart. */
+  const signsOn = !suggest || !!draft.chart;
   /** Signs, for the word or the section picked: with a chart they are on its bars. */
   const openSigns = React.useRef(() => {});
   const inkNow = React.useRef<Ink | undefined>(undefined);
@@ -228,11 +236,11 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     // With its color: only the words have one for each chord.
     ofChord: ofChord && ((c: string) => <OfChord shape={ofChord(c)} color={<ColorButton label={t('Color of the chord')} now={inkNow.current} tight={!low} onClick={() => setInking(true)} />} beside={low} />),
     beside: low,
-    side: <ChordsOrSigns signs={false} onChange={(on) => on && openSigns.current()} />,
+    side: signsOn ? <ChordsOrSigns signs={false} onChange={(on) => on && openSigns.current()} /> : undefined,
   });
   /** A phone: the colors of the chord picked are open, in the place of the chords. */
   const [inking, setInking] = React.useState(false);
-  const words = useWordsBox({ text: draft.lyrics, marks, onChange: (lyrics, typing, wrote) => steps.change({ lyrics, ...(wrote !== undefined ? { marks: wrote } : {}) }, typing), placer, chart: draft.chart, shown: tab === 'words' && !shaping, onUndo: steps.undo, onChartSign: (at) => openBar.current(at) });
+  const words = useWordsBox({ text: draft.lyrics, marks, onChange: (lyrics, typing, wrote) => steps.change({ lyrics, ...(wrote !== undefined ? { marks: wrote } : {}) }, typing), placer, chart: draft.chart, shown: tab === 'words' && !shaping, onUndo: steps.undo, onChartSign: (at) => openBar.current(at), signsRead: !signsOn });
   const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, song: { id: loaded.id, band_id: loaded.band_id, bpm: draft.bpm }, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart' && !shaping, wide, ofChord, beside: low, onChange: (chart, typing) => (chart ? steps.change({ chart }, typing) : setChart(null)) });
 
   const { chordInk } = words;
@@ -321,12 +329,15 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     return () => window.removeEventListener('keydown', undo);
   });
 
-  const scoreParts = useScoreParts({ edit });
-  const take = ({ song, score, recording, parts }: Taken) => {
+  const digital = useScoreParts({ edit });
+  const scoreParts = suggest ? null : digital;
+  const take = ({ song: found, score, recording, parts }: Taken) => {
     setImporting(null);
+    // Of what is found, a suggestion takes what it can carry.
+    const song: ImportedSong = !suggest ? found : { lyrics: found.lyrics, chart: found.chart, key: found.key, bpm: found.bpm };
     // Who plays what is asked at once, over the part of the editor the rest went to.
     if (parts) scoreParts?.open(parts);
-    if (!score && !recording && !Object.keys(song).length) return go('details');
+    if (!score && !recording && !Object.values(song).some(Boolean)) return go('details');
     // The same words without chords (a page copied, a .txt): the song's chords stay on them.
     const words = song.lyrics ? replaceWords(normalizeLyrics(draft.lyrics), normalizeLyrics(song.lyrics)) : null;
     const lost = words?.lost ?? [];
@@ -357,7 +368,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     // Each part goes where it is edited, and Undo there takes it out again.
     const to: EditorTab = song.lyrics || song.times ? 'words' : song.chart ? 'chart' : 'details';
     go(to, to === 'details' ? undefined : patch);
-    showAppToast(lost.length ? lostText(t, lost) : left ? `${t('Added.')} ${noBar(left)}` : t('Added. Save to keep it'), lost.length || left ? 'info' : 'success');
+    showAppToast(lost.length ? lostText(t, lost) : left ? `${t('Added.')} ${noBar(left)}` : suggest ? suggest.added : t('Added. Save to keep it'), lost.length || left ? 'info' : 'success');
   };
   const paste = (song: ImportedSong) => take({ song });
 
@@ -376,9 +387,9 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     if (canSave) void persist.run();
   };
 
-  const analyze = chordAnalyzerOn() ? () => setAnalyzeOpen(true) : undefined;
+  const analyze = chordAnalyzerOn() && !suggest ? () => setAnalyzeOpen(true) : undefined;
   const label: Record<EditorTab, string> = { details: t('Details'), words: t('Lyrics & chords'), chart: t('Chart', { context: 'song' }) };
-  const tabs = ['details', 'words', 'chart'] as const;
+  const tabs: EditorTab[] = suggest && !suggest.details ? ['words', 'chart'] : ['details', 'words', 'chart'];
   const tablist = (
     <div
       role="tablist"
@@ -424,13 +435,13 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     : tab !== 'words' ? null
     : words.returning ? <PutBack words={words} />
     : words.signing ? <WordSigns words={words} />
-    : words.head ? <SectionChords words={words} chart={!!draft.chart} onSigns={() => openSigns.current()} />
+    : words.head ? <SectionChords words={words} chart={!!draft.chart} onSigns={signsOn ? () => openSigns.current() : undefined} />
     : inking && chordInk && !wide ? <ChordInks chordInk={chordInk} onDone={() => setInking(false)} />
     : placer.picker;
   // Over the phone's keys while the words are written; a big screen has the tools over the page.
-  const bar = tab === 'words' && !shaping && !wide && !picker && words.focused ? <WordsBar words={words} onSigns={() => openSigns.current()} onNames={() => setNaming(true)} /> : null;
+  const bar = tab === 'words' && !shaping && !wide && !picker && words.focused ? <WordsBar words={words} onSigns={signsOn ? () => openSigns.current() : undefined} onNames={() => setNaming(true)} /> : null;
   const foot = picker ? 'picker' : bar ? 'bar' : tabsInHead ? null : 'tabs';
-  const notes = (edit.keptBack || thrown || notice) && (
+  const notes = (edit.keptBack || thrown || notice || suggest?.behind) && (
       <div className={cn('flex flex-col gap-3 max-w-3xl', laptop ? 'px-4 pb-2' : 'pb-5')}>
         {edit.keptBack && (
           <div data-kept-edit>
@@ -441,7 +452,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 </PillButton>
               }
             >
-              {isNew ? t('The song you were adding is back.') : t('Your unsaved changes are back.')}
+              {isNew ? t('The song you were adding is back.') : !suggest ? t('Your unsaved changes are back.') : suggest.behind ? t('Your draft is back. The band changed the song since: sent like this, your version takes the place of the new one.') : t('Your draft is back. Not sent yet.')}
               {edit.keptBack.fileLost && ` ${t('Choose the file again: it wasn’t uploaded yet.')}`}
             </EditorNote>
           </div>
@@ -466,6 +477,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             {t('Your changes are discarded.')}
           </EditorNote>
         )}
+        {suggest?.behind && !edit.keptBack && <EditorNote>{t('The band changed the song while you were writing. Sent like this, your version takes the place of the new one.')}</EditorNote>}
         {notice}
       </div>
     );
@@ -479,13 +491,14 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     setPeek(true);
   };
   /** A phone has no room for the tools over the page: how it reads, and the shapes, are at its top. */
-  const look = wide ? undefined : <LookRow onPreview={openPeek} onShapes={() => openShapes()} />;
+  const look = wide ? undefined : <LookRow onPreview={openPeek} onShapes={suggest ? undefined : () => openShapes()} />;
   const tools = wide && tab === 'words' && !shaping && (
     <div data-editor-tools className="shrink-0 px-4 @min-[760px]:px-6 py-3 border-t border-border">
-      <WordsTools words={words} onSigns={() => openSigns.current()} onNames={() => setNaming(true)} onShapes={() => openShapes()} />
+      <WordsTools words={words} onSigns={signsOn ? () => openSigns.current() : undefined} onNames={() => setNaming(true)} onShapes={() => openShapes()} />
     </div>
   );
   return (
+    <SuggestingProvider value={suggest ?? null}>
     <StyleNamesProvider value={marks?.names ?? null}>
       <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-tools-open={foot === 'picker' || undefined} data-tools-tall={(tab === 'chart' && !shaping && bars.tall) || undefined} data-wide={wide || undefined} data-preview={beside ? 'beside' : peeking ? 'over' : wide && !laptop ? 'off' : undefined} data-inked={!!marks?.inks?.chords || undefined} style={inkStyle(marks?.inks)} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
         <div ref={top} data-editor-top className="shrink-0">
@@ -496,7 +509,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             <span data-head-name className="flex-1 min-w-[88px] flex flex-col gap-0.5">
               {/* Never cut: a long name is smaller, on the lines it needs. */}
               <h1 data-long={name.length > 60 ? 'very' : name.length > 30 || undefined} className={cn('bw-h3 !leading-[1.05] text-balance [overflow-wrap:anywhere]', name.length > 60 ? '!text-[14px]' : name.length > 30 && '!text-[17px]')}>{name}</h1>
-              <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
+              <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{suggest ? suggest.under : mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
             </span>
             {tabsInHead && (
               <span data-head-tabs className={cn('min-w-0 flex', low ? 'shrink-0' : 'order-last basis-full @min-[900px]:order-none @min-[900px]:basis-auto @min-[900px]:flex-1')}>{tablist}</span>
@@ -523,13 +536,21 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             <PillButton
               size="sm"
               fullWidth={false}
-              icon={<Check className="w-4 h-4" />}
+              icon={suggest ? suggest.act.icon : <Check className="w-4 h-4" />}
               loading={persist.saving}
               aria-disabled={!canSave || undefined}
+              aria-label={suggest?.act.label}
               className="h-11 min-w-11 ml-auto aria-disabled:opacity-40"
               onClick={save}
             >
-              <span data-save-word>{t('Save')}</span>
+              {suggest ? (
+                <>
+                  <span data-save-word className="@min-[560px]:hidden">{suggest.act.short}</span>
+                  <span className="hidden @min-[560px]:inline">{suggest.act.label}</span>
+                </>
+              ) : (
+                <span data-save-word>{t('Save')}</span>
+              )}
             </PillButton>
           </header>
           <div data-editor-strip className="px-4 pt-1 pb-2 empty:py-0">
@@ -553,7 +574,8 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           {!laptop && notes}
           {/* Locked while saving: nothing typed meanwhile is dropped when the editor closes. */}
           <fieldset disabled={persist.saving} className="contents">
-            {tab === 'details' && (
+            {tab === 'details' && suggest?.details && <SuggestDetails edit={edit} suggest={suggest.details} />}
+            {tab === 'details' && !suggest && (
               <EditorDetails
                 edit={edit}
                 wide={wide}
@@ -606,7 +628,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 onMarks={(to) => steps.change({ marks: to })}
               />
             )}
-            {tab === 'chart' && !shaping && <EditorChart edit={edit} bars={bars} onChange={setChart} onFix={(to) => steps.change(to)} onImport={() => setImporting('chords')} onAnalyze={analyze} look={look ?? <ShapesButton onClick={() => openShapes()} />} />}
+            {tab === 'chart' && !shaping && <EditorChart edit={edit} bars={bars} onChange={setChart} onFix={(to) => steps.change(to)} onImport={() => setImporting('chords')} onAnalyze={analyze} look={look ?? (suggest ? null : <ShapesButton onClick={() => openShapes()} />)} />}
           </fieldset>
         </div>
         {edit.fileInputEl}
@@ -659,5 +681,6 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
       {edit.guard.sheet}
       {edit.conflictSheet}
     </StyleNamesProvider>
+    </SuggestingProvider>
   );
 };

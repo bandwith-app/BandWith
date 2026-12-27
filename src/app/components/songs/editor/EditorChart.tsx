@@ -15,6 +15,7 @@ import { foldChart, hasRoad, playOut, writtenOut } from '@/lib/songPage/play';
 import type { SongEdit } from '../useSongEdit';
 import { ChordsCheck } from './ChordsCheck';
 import { EditorNote } from './parts';
+import { useSuggesting } from './suggesting';
 import type { BarsBox } from './useBars';
 import { NAMES } from './useWordsBox';
 
@@ -32,6 +33,7 @@ export const EditorChart: React.FC<{
 }> = ({ edit, bars, onChange, onFix, onImport, onAnalyze, look }) => {
   const t = useT();
   const mine = useOnlyMine();
+  const suggest = useSuggesting();
   const { draft, beforeAnalysis, setBeforeAnalysis } = edit;
   const { chart, lyrics } = draft;
   const [full, setFull] = React.useState(false);
@@ -63,7 +65,9 @@ export const EditorChart: React.FC<{
               </PillButton>
             }
           >
-            {t('Chart removed: {what}. Until you save, nothing is lost.', { what: `${bars.removed.title || t('Chord chart')}, ${countOf(chartBarCount(bars.removed))}` })}
+            {suggest
+              ? t('Chart removed: {what}.', { what: `${bars.removed.title || t('Chord chart')}, ${countOf(chartBarCount(bars.removed))}` })
+              : t('Chart removed: {what}. Until you save, nothing is lost.', { what: `${bars.removed.title || t('Chord chart')}, ${countOf(chartBarCount(bars.removed))}` })}
           </EditorNote>
         )}
         <p className="bw-body-lg text-muted-foreground max-w-[46ch]">{mine ? t('No chart yet. With one, you read the song by bars.') : t('No chart yet. With one, the band reads the song by bars.')}</p>
@@ -120,7 +124,8 @@ export const EditorChart: React.FC<{
         <PillButton size="sm" variant="outline" fullWidth={false} aria-label={t('Replace the chart')} onClick={onImport}>
           {t('Replace')}
         </PillButton>
-        <IconButton label={t('Remove the chart', { context: 'song' })} icon={<Trash2 />} variant="ghost" size="sm" onClick={bars.remove} />
+        {/* A suggestion changes the band's chart, it can't take it away. */}
+        {!suggest?.hasChart && <IconButton label={t('Remove the chart', { context: 'song' })} icon={<Trash2 />} variant="ghost" size="sm" onClick={bars.remove} />}
       </div>
       {chart.source === 'audio-analysis' && beforeAnalysis && (
         <EditorNote

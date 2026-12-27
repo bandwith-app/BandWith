@@ -16,6 +16,7 @@ import { ChordsCheck } from './ChordsCheck';
 import { FindPaste } from './FindPaste';
 import { EditorNote, OpenRow } from './parts';
 import { StylesSheet } from './StylesSheet';
+import { useSuggesting } from './suggesting';
 import type { WordsBox } from './useWordsBox';
 
 const letters = (s: string) => s.replace(/\s+/g, '');
@@ -42,7 +43,9 @@ export const EditorWords: React.FC<{
 }> = ({ edit, words, wide, onChange, onFix, onPaste, onImport, onChart, naming, onNaming, onMarks, look }) => {
   const t = useT();
   const mine = useOnlyMine();
-  const voicesOn = useFlag('voice_parts');
+  const suggesting = !!useSuggesting();
+  // Who sings, and what is written on the words, stay the band's: a suggestion doesn't carry them.
+  const voicesOn = useFlag('voice_parts') && !suggesting;
   const { draft, loaded } = edit;
   const [hintOff, setHintOff] = React.useState(false);
   const has = !!draft.lyrics.trim();
@@ -50,10 +53,10 @@ export const EditorWords: React.FC<{
   const still = React.useRef(draft.lyrics);
   if (!words.focused && !words.placing) still.current = draft.lyrics;
   const text = still.current;
-  const hints = useVoiceSuggestions(text, hintOff);
+  const hints = useVoiceSuggestions(text, hintOff || suggesting);
   const parts = React.useMemo(() => songVoiceParts(normalizeLyrics(text)), [text]);
   const untidy = React.useMemo(() => letters(normalizeLyrics(text)) !== letters(text), [text]);
-  const strays = words.strays.length;
+  const strays = suggesting ? 0 : words.strays.length;
   const help = !has
     ? [t('Chords in the text go on their words.')]
     : words.placing
@@ -66,7 +69,7 @@ export const EditorWords: React.FC<{
     <VoiceAssignmentScope songId={loaded.id || undefined} songTitle={draft.title} lyrics={draft.lyrics} savedLyrics={loaded.lyrics}>
       <div data-editor-step="words" className="flex flex-col gap-4 max-w-3xl">
         <div className="flex flex-col gap-2">
-          <FindPaste title={draft.title} artist={draft.artist} has={has} onPaste={onPaste} timesFor={edit.timesFor} onImport={onImport}>
+          <FindPaste title={draft.title} artist={draft.artist} has={has} onPaste={onPaste} timesFor={suggesting ? undefined : edit.timesFor} onImport={onImport}>
             {has && look}
           </FindPaste>
           <p role="status" className="bw-body-sm text-muted-foreground min-h-10">
@@ -82,7 +85,7 @@ export const EditorWords: React.FC<{
               </PillButton>
             }
           >
-            {t('Section names and chords can be tidied up. Saving does it too.')}
+            {suggesting ? t('Section names and chords can be tidied up. Sending does it too.') : t('Section names and chords can be tidied up. Saving does it too.')}
           </EditorNote>
         )}
         {hints.length > 0 && (

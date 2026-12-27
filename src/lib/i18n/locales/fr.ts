@@ -9548,6 +9548,22 @@ const dict: Dictionary = {
   "{n} notifications arrived during Live": "{n} notifications reçues pendant le Live",
   "In Settings, Apps, Phone, Incoming Calls, choose Banner, not Full Screen.": "Dans Réglages, Apps, Téléphone, Appels reçus, choisis Bannière, pas Plein écran.",
   "In Settings, Apps, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.": "Dans Réglages, Apps, FaceTime (ou Téléphone), Appels reçus, choisis Bannière, pas Plein écran.",
+  "Your draft is back. The band changed the song since: sent like this, your version takes the place of the new one.": "Ton brouillon est de retour. Le groupe a modifié le morceau entre-temps : envoyée ainsi, ta version prend la place de la nouvelle.",
+  "Your draft is back. Not sent yet.": "Ton brouillon est de retour. Pas encore envoyé.",
+  "The band changed the song while you were writing. Sent like this, your version takes the place of the new one.": "Le groupe a modifié le morceau pendant que tu écrivais. Envoyée ainsi, ta version prend la place de la nouvelle.",
+  "Section names and chords can be tidied up. Sending does it too.": "Les noms des parties et les accords peuvent être mis en ordre. L’envoi le fait aussi.",
+  "Couldn’t read that file. MusicXML, ChordPro or text.": "Impossible de lire ce fichier. MusicXML, ChordPro ou texte.",
+  "A suggestion has words and chords, not pages or recordings. Send this file to the admin in the chat.": "Une suggestion contient des paroles et des accords, pas de pages ni d’enregistrements. Envoie ce fichier à l’admin dans le chat.",
+  "A suggestion for the band": "Une suggestion pour le groupe",
+  "Add to the suggestion": "Ajouter à la suggestion",
+  "MusicXML, ChordPro or text. You see what’s inside before anything changes.": "MusicXML, ChordPro ou texte. Tu vois le contenu avant tout changement.",
+  "Added. Not accepted yet": "Ajouté. Pas encore accepté",
+  "One part was sent, this is what’s left.": "Une partie a été envoyée, voici ce qui reste.",
+  "Sent. The band’s song changes when an admin accepts it.": "Envoyé. Le morceau du groupe change quand un admin l’accepte.",
+  "Draft kept. Not sent yet.": "Brouillon conservé. Pas encore envoyé.",
+  "Send to the band": "Envoyer au groupe",
+  "Added. Not sent yet": "Ajouté. Pas encore envoyé",
+  "Chart removed: {what}.": "Grille retirée : {what}.",
 };
 
 export default dict;

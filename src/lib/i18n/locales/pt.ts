@@ -9548,6 +9548,22 @@ const dict: Dictionary = {
   "{n} notifications arrived during Live": "{n} notificações chegaram durante o Live",
   "In Settings, Apps, Phone, Incoming Calls, choose Banner, not Full Screen.": "Em Ajustes, Apps, Telefone, Ligações Recebidas, escolha Banner, não Tela Cheia.",
   "In Settings, Apps, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.": "Em Ajustes, Apps, FaceTime (ou Telefone), Ligações Recebidas, escolha Banner, não Tela Cheia.",
+  "Your draft is back. The band changed the song since: sent like this, your version takes the place of the new one.": "Seu rascunho voltou. A banda mudou a música nesse meio-tempo: enviada assim, sua versão toma o lugar da nova.",
+  "Your draft is back. Not sent yet.": "Seu rascunho voltou. Ainda não enviado.",
+  "The band changed the song while you were writing. Sent like this, your version takes the place of the new one.": "A banda mudou a música enquanto você escrevia. Enviada assim, sua versão toma o lugar da nova.",
+  "Section names and chords can be tidied up. Sending does it too.": "Os nomes das partes e os acordes podem ser organizados. Enviar também faz isso.",
+  "Couldn’t read that file. MusicXML, ChordPro or text.": "Não foi possível ler o arquivo. Use MusicXML, ChordPro ou texto.",
+  "A suggestion has words and chords, not pages or recordings. Send this file to the admin in the chat.": "Uma sugestão leva letra e acordes, não páginas nem gravações. Envie este arquivo ao admin pelo chat.",
+  "A suggestion for the band": "Uma sugestão para a banda",
+  "Add to the suggestion": "Adicionar à sugestão",
+  "MusicXML, ChordPro or text. You see what’s inside before anything changes.": "MusicXML, ChordPro ou texto. Você vê o que tem dentro antes de mudar algo.",
+  "Added. Not accepted yet": "Adicionado. Ainda não aceito",
+  "One part was sent, this is what’s left.": "Uma parte foi enviada, isto é o que falta.",
+  "Sent. The band’s song changes when an admin accepts it.": "Enviado. A música da banda muda quando um admin aceitar.",
+  "Draft kept. Not sent yet.": "Rascunho mantido. Ainda não enviado.",
+  "Send to the band": "Enviar para a banda",
+  "Added. Not sent yet": "Adicionado. Ainda não enviado",
+  "Chart removed: {what}.": "Grade removida: {what}.",
 };
 
 export default dict;
