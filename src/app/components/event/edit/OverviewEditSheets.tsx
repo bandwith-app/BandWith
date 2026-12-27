@@ -97,13 +97,15 @@ const EditSheet: React.FC<{
   canSave?: boolean;
   /** Why Save is off, shown under Save and tied to it (aria-describedby). */
   saveHint?: string | null;
+  /** What Save waits for is further down the sheet: a tap on the hint goes there. */
+  onSaveHint?: () => void;
   saving: boolean;
   error: string | null;
   onSave: () => void;
   /** The question on leaving, e.g. "Save the lineup?" (default "Save your changes?"). */
   leaveTitle?: string;
   children: React.ReactNode;
-}> = ({ open, onClose, title, overline, dirty, canSave = true, saveHint, saving, error, onSave, leaveTitle, children }) => {
+}> = ({ open, onClose, title, overline, dirty, canSave = true, saveHint, onSaveHint, saving, error, onSave, leaveTitle, children }) => {
   const hintId = React.useId();
   const t = useT();
   // Leaving with edits (closing, opening another card's editor, or the tab
@@ -189,7 +191,13 @@ const EditSheet: React.FC<{
           {saveHint && dirty && !canSave && (
             /* Why Save is off: beside it at every text size. */
             <p id={hintId} className="text-sm text-muted-foreground text-center">
-              {saveHint}
+              {onSaveHint ? (
+                <button type="button" onClick={onSaveHint} className="min-h-11 px-3 text-base font-semibold text-foreground underline underline-offset-4 [overflow-wrap:anywhere]">
+                  {saveHint}
+                </button>
+              ) : (
+                saveHint
+              )}
             </p>
           )}
         </div>
@@ -977,6 +985,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
   // F1 (D5): a gig off its accepted quote says why (kept in the internal notes).
   const savedReason = feeNoteOf(event.internalNotes) ?? '';
   const [reason, setReason] = useState(savedReason);
+  const reasonField = useRef<HTMLInputElement>(null);
   const startFrom = (from: typeof latest) => {
     setBase(from);
     setTbd(from.wasTbd);
@@ -1083,6 +1092,11 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
       dirty={dirty}
       // 05 #5: the fees shown are not the real ones: nothing to save from them.
       canSave={!feesUnknown && !missingReason}
+      saveHint={!feesUnknown && missingReason ? t('Say why it differs to save.') : null}
+      onSaveHint={() => {
+        reasonField.current?.scrollIntoView?.({ block: 'center' });
+        reasonField.current?.focus({ preventScroll: true });
+      }}
       saving={saving}
       error={feesUnknown ? t('The fees could not be loaded, so they cannot be changed yet. Try again when you are back online.') : error}
       onSave={() => {
@@ -1169,6 +1183,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
                 <span className="bw-body-sm text-muted-foreground">{t('The musicians already cost more than the quote: lower their fees to match it.')}</span>
               )}
               <PillField
+                ref={reasonField}
                 label={t('Why it differs (required)')}
                 value={reason}
                 onChange={(e) => { edited(); setReason(e.target.value); }}

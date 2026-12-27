@@ -7295,6 +7295,7 @@ const dict: Dictionary = {
   "Save the lineup?": "Salvar a formação?",
   "Add a title to save.": "Adicione um título para salvar.",
   "Pick a date to save.": "Escolha uma data para salvar.",
+  "Say why it differs to save.": "Diga por que é diferente para salvar.",
   "Pick at least one person to save.": "Escolha pelo menos uma pessoa para salvar.",
   "Couldn’t load the notes": "Não foi possível carregar as notas",
   "Couldn’t load who’s free": "Não foi possível carregar quem está livre",
