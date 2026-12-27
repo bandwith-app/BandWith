@@ -74,7 +74,7 @@ describe('the card once you have it', () => {
         await p.press(way);
         const a = ASKS[`${tool}:done`];
         expect([p.card().hidden, text(p.$('[data-next] h3')), text(p.$('[data-next] p'))], way).toEqual([false, a.title, a.text]);
-        const go = p.card().querySelectorAll('a');
+        const go = p.card().querySelectorAll('a:not(.viaweb)');
         expect([go.length, go[0].getAttribute('href'), text(go[0]), go[0].hasAttribute('data-web-cta')]).toEqual([1, signupUrl(`tool-${tool}`), 'Start free', true]);
         expect(text(p.$('[data-next-no=done]'))).toBe('No thanks');
         expect(text(p.$('[data-next] small'))).toBe(a.plan ?? '');
@@ -139,7 +139,7 @@ describe('the card once you have it', () => {
     expect(p.$('[data-next-said]').getAttribute('role')).toBe('status');
     await vi.advanceTimersByTimeAsync(20000);
     await p.press('[data-pdf]'); await vi.advanceTimersByTimeAsync(3000);
-    expect([p.heard(), p.root.querySelectorAll('[data-next] a')]).toEqual(['', expect.objectContaining({ length: 1 })]);
+    expect([p.heard(), p.root.querySelectorAll('[data-next] a:not(.viaweb)')]).toEqual(['', expect.objectContaining({ length: 1 })]);
   });
   it('No thanks: gone for 30 days on that tool only, and the keyboard goes back to the button pressed', async () => {
     const p = start('setlist');
@@ -457,7 +457,7 @@ describe('the strip over somebody else’s sheet', () => {
     it(`${tool}: says who it is for, one button, the way back, and it closes`, async () => {
       expect(start(tool).strip().hidden).toBe(true);
       link[tool]();
-      const p = start(tool), a = ASKS[`${tool}:link`], go = p.strip().querySelectorAll('a');
+      const p = start(tool), a = ASKS[`${tool}:link`], go = p.strip().querySelectorAll('a:not(.viaweb)');
       expect([p.strip().hidden, text(p.$('[data-shared] p'))]).toEqual([false, `${a.title} ${a.text}`]);
       expect([go.length, go[0].getAttribute('href'), text(go[0])]).toEqual([1, signupUrl(`tool-${tool}-link`), 'Start free']);
       expect(p.strip().compareDocumentPosition(p.$('.pm-top')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -469,16 +469,16 @@ describe('the strip over somebody else’s sheet', () => {
       // The next link, that month: where it comes from, and nothing else.
       link[tool]('Others');
       const q = start(tool);
-      expect([q.strip().hidden, q.strip().querySelectorAll('a').length, text(q.strip())]).toEqual([false, 0, expect.stringMatching(/came from a link/)]);
+      expect([q.strip().hidden, q.strip().querySelectorAll('a:not(.viaweb)').length, text(q.strip())]).toEqual([false, 0, expect.stringMatching(/came from a link/)]);
     });
     it(`${tool}: not over one that is on your own shelf`, async () => {
       const mine = start(tool);
       mine.type('[data-f=band]', 'Mine'); await vi.advanceTimersByTimeAsync(1000);
       link[tool]('Mine');
       const p = start(tool);
-      expect([p.strip().hidden, p.strip().querySelectorAll('a').length]).toEqual([false, 0]);
+      expect([p.strip().hidden, p.strip().querySelectorAll('a:not(.viaweb)').length]).toEqual([false, 0]);
       link[tool]('Theirs');
-      expect(start(tool).strip().querySelectorAll('a')).toHaveLength(1);
+      expect(start(tool).strip().querySelectorAll('a:not(.viaweb)')).toHaveLength(1);
     });
     it(`${tool}: goes with the first change, and is there again after Undo unless it was closed`, async () => {
       link[tool]();
@@ -527,12 +527,12 @@ describe('a link of your own', () => {
     forget();
     const kept = marks(tool);
     expect([(JSON.parse(kept) as string[]).length, kept.length < 400]).toEqual([20, true]);
-    const asks = (b: string) => { link(tool, b); const n = start(tool).strip().querySelectorAll('a').length; forget(); return n; };
+    const asks = (b: string) => { link(tool, b); const n = start(tool).strip().querySelectorAll('a:not(.viaweb)').length; forget(); return n; };
     expect([asks('Mine 20'), asks('Mine 1'), asks('Mine 0'), asks('Theirs')]).toEqual([0, 0, 1, 1]);
   });
   it('somebody else’s, passed on, does not become yours', async () => {
     link('setlist', 'Theirs'); const p = start('setlist'); await p.press('[data-link]'); forget();
-    link('setlist', 'Theirs'); expect(start('setlist').strip().querySelectorAll('a')).toHaveLength(1);
+    link('setlist', 'Theirs'); expect(start('setlist').strip().querySelectorAll('a:not(.viaweb)')).toHaveLength(1);
   });
 });
 

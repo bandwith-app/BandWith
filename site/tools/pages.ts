@@ -35,6 +35,8 @@ export const PAGES: Record<string, string> = {
   songsInASetlist: 'guides/how-many-songs-in-a-setlist/index.html',
   stagePlotMaker: 'stage-plot-maker/index.html',
   setlistMaker: 'setlist-maker/index.html',
+  freeTools: 'free-tools/index.html',
+  guides: 'guides/index.html',
   templates: 'templates/index.html',
   techRider: 'templates/tech-rider/index.html',
   bandContract: 'templates/band-contract/index.html',

@@ -58,10 +58,10 @@ export function yearlySaving(): number {
   );
 }
 
-/** Under the paid plans' button, until the plans can be bought (owner, 2026-12-06: from January). */
+/** Under the paid plans' button, until the page sells them (owner, 2026-12-06: from January). True before the day and after it: nothing on this static page changes with the date (test/plans-day.test.ts). */
 export const PAID_SOON = {
-  button: 'Available in January',
-  help: 'A band admin turns it on in the app from January. Everything is free until then.',
+  button: 'From January 1, 2027',
+  help: 'A band admin turns it on in the app, from January 1, 2027. The Free plan needs nothing.',
 };
 
 const F = FIGURES;
@@ -145,10 +145,10 @@ export const COMPARE: [string, string, string, string][] = [
 
 /** Founding bands (§0.4): right after the cards, on the same Monthly / Yearly switch. */
 export const FOUNDING = {
-  who: 'A band that created at least one rehearsal or gig before paid plans start is a founding band. No minimum number of members.',
+  who: 'A band that created at least one rehearsal or gig before January 1, 2027 is a founding band. No minimum number of members.',
   /** The three steps, [when, what]. */
   steps: [
-    ['At the launch', `${F.founding.months} months of Pro, free, until March 31, 2027.`],
+    ['From January 1, 2027', `${F.founding.months} months of Pro, free, until March 31, 2027.`],
     [`Within ${F.founding.months} months`, `Choose Pro or Bandleader within those ${F.founding.months} months. The first payment is the day you subscribe.`],
     ['While you’re subscribed', 'The founding price stays as long as the subscription is active.'],
   ] as [string, string][],

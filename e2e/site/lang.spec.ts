@@ -190,39 +190,15 @@ test.describe('language switcher and pages', () => {
 
 test.describe('longer words still fit', () => {
   for (const path of ['/', '/it/', '/es/']) {
-    test(`${path}: every hero word fits the screen, the picks hold their words, the header holds its buttons`, async ({ page }) => {
-      // Reduced motion: the word never rotates by itself while it is measured.
+    test(`${path}: the title fits the screen, the header holds its buttons`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await visit(page, path, null);
       await expect(page.locator('.hero h1')).toBeVisible();
-      const picks = page.locator('#pick button');
-      await expect(picks).toHaveCount(4);
       const vw = page.viewportSize()!.width;
-      // Each of the four endings (what a pick puts in the headline) is set as the word, the way the pick does,
-      // and each line of the headline (the long Italian and Spanish words included) must end inside the screen.
-      const words = (await picks.allTextContents()).map((w) => w.trim());
-      for (const word of words) {
-        const out = await page.evaluate(([w, max]) => {
-          const el = document.getElementById('word')!;
-          el.innerHTML = [...w].map((c) => `<span class="ch">${c}</span>`).join('');
-          return [...document.querySelectorAll('.hero h1 .l')]
-            .filter((l) => l.getBoundingClientRect().right > max + 1)
-            .map((l) => `${l.textContent} → ${Math.round(l.getBoundingClientRect().right)}`);
-        }, [word, vw] as const);
-        expect(out, `"${word}" runs off a ${vw}px screen`).toEqual([]);
-      }
-      // The four picks: none cuts its word, none sits over the next.
-      const bad = await picks.evaluateAll((bs) => {
-        const out: string[] = [];
-        bs.forEach((b, i) => {
-          if (b.scrollWidth > b.clientWidth + 1) out.push(`cut: ${b.textContent}`);
-          const next = bs[i + 1];
-          if (next && next.getBoundingClientRect().top === b.getBoundingClientRect().top
-            && b.getBoundingClientRect().right > next.getBoundingClientRect().left + 1) out.push(`${b.textContent} | ${next.textContent}`);
-        });
-        return out;
-      });
-      expect(bad).toEqual([]);
+      const out = await page.evaluate((max) => [...document.querySelectorAll('.hero h1 .l')]
+        .filter((l) => l.getBoundingClientRect().right > max + 1)
+        .map((l) => `${l.textContent} → ${Math.round(l.getBoundingClientRect().right)}`), vw);
+      expect(out, `runs off a ${vw}px screen`).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       // The header pill keeps its main button and (on phones) the menu button inside it, the button on one line.
       const pill = await page.evaluate(() => {

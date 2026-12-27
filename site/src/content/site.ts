@@ -16,6 +16,12 @@ export const SIGNUP_SPOTS = ['site-hero', 'site-nav', 'site-menu', 'site-get-web
 export type SignupSpot = (typeof SIGNUP_SPOTS)[number];
 export const signupUrl = (spot: SignupSpot) => `${APP_URL}/?start=signup&src=${spot}`;
 
+/**
+ * The quiet way in under a "Start free" that leads to a store (core/startDoor.ts): shown only then
+ * (html[data-store], look/frame.css). On a computer the button is the browser already.
+ */
+export const viaWeb = (spot: SignupSpot, words = 'or use it in your browser') => `<a class="viaweb" href="${signupUrl(spot).replace('&', '&amp;')}">${words}</a>`;
+
 /** The free tools that lead to the app after a file or a copy, and over a sheet opened from a link (ui/maker/invite.ts). */
 export type ToolSpot = Extract<SignupSpot, `tool-${string}`>;
 export type Tool = 'setlist' | 'stage-plot' | 'rider' | 'contract' | 'invoice';

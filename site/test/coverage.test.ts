@@ -46,7 +46,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['calendar sync for everyone (#220)', 'calendar-gigs', [/Calendar sync/, /Apple/, /Google/, /Outlook/, /Add to calendar/]],
   ['venue search finds venues by name (#222)', 'calendar-gigs', [/by name/]],
   ['pending invites (#224)', 'people', [/Invited/, /Send again/, /Cancel invite/]],
-  ['final balance (#229)', 'quotes-contracts', [/FINAL BALANCE/, /Mark deposit received/, /Mark as paid/, /Stripe/]],
+  ['final balance (#229)', 'quotes-contracts', [/FINAL BALANCE/, /Mark received/, /Mark as paid/, /Stripe/]],
   ['opt-in usage statistics in the apps (#238)', 'privacy', [/Anonymous usage statistics/]],
   // Release d3515141 (11-22). Labels as the app shows them (src/lib/i18n, English source).
   ['the beat light over Bluetooth (#274)', 'stage', [/same beat light over Bluetooth/]],

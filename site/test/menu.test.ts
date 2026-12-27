@@ -4,8 +4,8 @@
  * every tool by group. One information architecture for both:
  * - three verbs in the order of a band's week, then "Built in"; the pages keep
  *   their names;
- * - the header: the app, what's coming, pricing, the Academy, Log in, and
- *   Start free.
+ * - the header (12-26): Features, Free tools, Pricing, Guides, Log in, and
+ *   Start free. The Academy is on the home, in the footer and on /guides/.
  * Behaviour (open, close, keyboard, focus, current page): e2e/site/menu.spec.ts.
  */
 import { describe, expect, it } from 'vitest';
@@ -59,11 +59,12 @@ describe('information architecture', () => {
 describe('the header', () => {
   const nav = (rel: string) => new JSDOM(englishPage(rel)).window.document.querySelector('header.nav')!;
 
-  it('the app, what is coming, pricing, the Academy, then Log in; Start free beside it', () => {
+  it('Features, Free tools, Pricing, Guides, then Log in; Start free beside it', () => {
     const n = nav('index.html');
     expect([...n.querySelectorAll('#menu > a')].map((a) => [text(a), a.getAttribute('href')])).toEqual([
-      ['The app', '/app/'], ['Community Next', '/community/'], ['Agencies Coming', '/agencies/'], ['Pricing', '/pricing/'],
-      ['Academy', 'https://app.bandwith.fun/academy/en/'], ['Log in', 'https://app.bandwith.fun/?bw_screen=sign-in'],
+      ['Features', '/app/'], ['Free tools', '/free-tools/'], ['Pricing', '/pricing/'], ['Guides', '/guides/'], ['Log in', 'https://app.bandwith.fun/?bw_screen=sign-in'],
+      // seen only where Start free opens a store (html[data-store])
+      ['Use it in your browser', 'https://app.bandwith.fun/?start=signup&src=site-menu'],
     ]);
     expect(text(n.querySelector(':scope > a.btn[data-web-cta]'))).toBe('Start free');
     expect(n.querySelectorAll(':scope > a.btn')).toHaveLength(1);
@@ -74,6 +75,40 @@ describe('the header', () => {
   it('is the same on every page', () => {
     const first = nav('index.html').outerHTML;
     for (const rel of Object.values(FILES)) expect(nav(rel).outerHTML, rel).toBe(first);
+  });
+});
+
+describe('the section you are on, and the two lists behind the menu', () => {
+  const doc = (rel: string) => new JSDOM(englishPage(rel)).window.document;
+  const section = (rel: string) => { const d = doc(rel).body.dataset; return d.section ?? d.page; };
+  const hub = (rel: string) => [...doc(rel).querySelectorAll('[data-hub] a')].map((a) => a.getAttribute('href')!.replace(/#.*/, ''));
+  const names = [...doc('index.html').querySelectorAll<HTMLElement>('[data-nav-page]')].map((a) => a.dataset.navPage);
+
+  it('every page a list leads to exists, and lights that item of the menu (the transposer and the two calculators live in a guide)', () => {
+    for (const [rel, name] of [['free-tools/index.html', 'free-tools'], ['guides/index.html', 'guides']] as const) {
+      expect(names).toContain(name);
+      expect(section(rel)).toBe(name);
+      expect(hub(rel).length, rel).toBe(8);
+      for (const href of hub(rel)) {
+        const to = `${href.slice(1)}index.html`;
+        expect(Object.values(FILES), href).toContain(to);
+        expect(section(to), href).toBe(href.startsWith('/guides/') ? 'guides' : name);
+      }
+    }
+  });
+  it('a link to a calculator lands on it', () => {
+    const links = [...doc('free-tools/index.html').querySelectorAll('[data-hub] a[href*="#"]')].map((a) => a.getAttribute('href')!.split('#'));
+    expect(links).toHaveLength(3);
+    for (const [path_, id] of links) expect(doc(`${path_.slice(1)}index.html`).getElementById(id), path_).not.toBeNull();
+  });
+  it('no tool and no guide is left out: every page under /templates/, /guides/ and /compare/, and the two makers', () => {
+    const all = new Set([...hub('free-tools/index.html'), ...hub('guides/index.html')]);
+    for (const rel of Object.values(FILES).filter((f) => /^(templates\/.+|guides\/.+|compare\/.*|stage-plot-maker|setlist-maker|band-management-app)\/?index\.html$|^(stage-plot-maker|setlist-maker|band-management-app)\//.test(f)))
+      expect([...all], rel).toContain(`/${rel.replace('index.html', '')}`);
+  });
+  it('the Academy, off the menu, is one tap from the home, the guides and every footer', () => {
+    for (const rel of ['index.html', 'guides/index.html']) expect(doc(rel).querySelector('main [href^="https://app.bandwith.fun/academy/"], main [action^="https://app.bandwith.fun/academy/"]'), rel).not.toBeNull();
+    for (const rel of Object.values(FILES)) expect(doc(rel).querySelector('footer a[href="https://app.bandwith.fun/academy/en/"]'), rel).not.toBeNull();
   });
 });
 

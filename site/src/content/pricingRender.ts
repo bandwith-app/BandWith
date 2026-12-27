@@ -5,7 +5,7 @@
  */
 import { BILLING, COMPARE, FIGURES, FOUNDING, NEVER_PAID, PAID_SOON, PLANS, PLAN_ANSWERS, perMonth, yearlySaving, type Plan } from './pricing';
 import { qaList } from './answersRender';
-import { signupUrl } from './site';
+import { signupUrl, viaWeb } from './site';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const arrow = (name = 'arrow-right') => `<svg class="ico btn__arrow" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -31,7 +31,7 @@ function cost(p: Plan) {
 function card(p: Plan) {
   const cta =
     p.id === 'free'
-      ? `<a class="btn btn--ink plan__btn" href="${signupUrl('site-pricing')}" data-web-door>Start free ${arrow('arrow-up-right')}</a>` +
+      ? `<a class="btn btn--ink plan__btn" href="${signupUrl('site-pricing')}" data-web-door>Start free ${arrow('arrow-up-right')}</a>${viaWeb('site-pricing')}` +
         `<p class="plan__soon plan__soon--free">No card needed.</p>`
       : `<button type="button" class="btn plan__btn plan__btn--soon" aria-disabled="true" aria-describedby="${p.id}-soon">${esc(PAID_SOON.button)}</button>` +
         `<p class="plan__soon" id="${p.id}-soon">${esc(PAID_SOON.help)}</p>`;
@@ -66,7 +66,7 @@ export function pricingPage() {
       `<p class="label"><span class="led"></span>Plans</p>` +
       `<h1 class="h1 prhead__title" id="pr-h" data-split>Pay only to work with clients.</h1>` +
       `<p class="lead prhead__lead">Music, the stage, your people and your money are free on every plan. A band pays when it works with clients like a business.</p>` +
-      `<p class="prhead__note"><span class="cap-line__led" aria-hidden="true"></span><span>Start free, no card. Paid plans start in January. Sign up before they do and every band you create gets Pro free until March 31, 2027.</span></p>` +
+      `<p class="prhead__note"><span class="cap-line__led" aria-hidden="true"></span><span>Start free, no card. Paid plans from January 1, 2027. With an account made before that day, every band you create has Pro free until March 31, 2027.</span></p>` +
     `</div></section>`;
 
   const plans =
