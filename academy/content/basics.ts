@@ -704,14 +704,14 @@ const basics: AreaModule = {
           items: [
             "Tap the bell at the top right of Home. The inbox (**Inbox**, **Activity & updates**) opens.",
             "Switch between **All** and **Unread**. Unread items have a red dot. Opening the bell marks nothing as read: opening an item takes it off the number.",
-            "Gig invitations and rehearsal polls you haven't answered stay on top under **Needs your answer** until you answer, also once you have opened them.",
+            "Gig invitations and rehearsal polls you haven't answered stay on top under **Your turn** until you answer, also once you have opened them.",
             "Tap an item. A gig invitation opens its detail page first; most other items open their screen directly (a chat, an event, a poll, a quote). When it is about one thing (a to-do, a song, an answer to give), that spot lights up for about two seconds. The item stays in the bell, no longer unread.",
             "Swipe an item to the left and tap **Delete** to remove it.",
-            "Tap **Mark all read** to mark everything as read except what still needs your answer. Or tap **Clear**, then **Clear all**: everything goes except gig invitations and polls that still need your answer, and the inbox says what it did, for example **3 cleared. 2 still need your answer.**",
+            "Tap **Mark all read** to mark everything as read except what still needs your answer. Or tap **Clear** beside the list: everything goes except gig invitations and polls that still need your answer, and a message says how many, for example **3 cleared.**, with **Undo**.",
           ],
         },
         { type: "p", text: "A gig invitation's detail page shows **Event specifications**: date, **Timings** (load-in, soundcheck, start), **Venue**, **Your fee** and any **Schedule conflict** with your calendar. Tap **Going** to answer in one tap (if another event of yours is on the same day, the RSVP sheet opens first), or **Can't make it** (it opens the RSVP sheet with that answer chosen, for a note before you send), or **Add to calendar**. Rehearsal polls have **Vote on dates**." },
-        { type: "note", tone: "warning", text: "**Clear all notifications?** removes them from your list for good. You can't undo this. Invitations and polls you still have to answer stay." },
+        { type: "note", tone: "warning", text: "Once **Undo** is gone, what you cleared is off your list for good. Invitations and polls you still have to answer stay." },
         { type: "note", tone: "privacy", text: "A gig invitation shows only your own fee and who else is on the lineup, never their fees." },
         { type: "p", text: "A notification from another band asks whether to switch band first ([[several-bands]])." },
         {
@@ -1199,7 +1199,7 @@ const basics: AreaModule = {
             { devices: ["phoneLand"], text: "Same layout as portrait. Screens scroll as one when the keyboard leaves little room." },
             { devices: ["tablet"], text: "List and detail side by side; sheets become centered cards; the nav is docked: a rail on the left in landscape, a tab bar at the bottom in portrait." },
             { devices: ["duoClosed"], text: "The side rail replaces the tab bar and every screen's Back and Search." },
-            { devices: ["duoBook"], text: "Lists on the left page, details on the right; empty right page says **Pick an event** or **Pick a chat**, and on Home it shows the next date." },
+            { devices: ["duoBook"], text: "Lists on the left page, details on the right; until you open something the right page says **Details open on this side.**, and on Home it shows the next date." },
             { devices: ["duoLaptop"], text: "Glanceable content on the Display, every control on the Deck, nothing across the fold." },
             { devices: ["duoLand"], text: "Two even pages across the open display, like Book." },
             { devices: ["android"], text: "Back follows the app's layers; Back on Home asks **Tap again to exit**." },
@@ -1282,7 +1282,7 @@ const basics: AreaModule = {
       keywords: ["duo", "book", "two pages", "dual screen", "spanned"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Open like a book, the app uses both pages. Lists stay on the left page and the item you open is on the right. On Home the right page shows the next date and what changed. On the other screens, until you open something, it says **Pick an event**, **Pick a chat** or **Your band, side by side**, with **Details open on this side.**" },
+        { type: "p", text: "Open like a book, the app uses both pages. Lists stay on the left page and the item you open is on the right. On Home the right page shows the next date and what changed. On the other screens, until you open something, it says **Details open on this side.**, or on Chat **Tap a chat to read it here.**" },
         {
           type: "list",
           title: "Examples",

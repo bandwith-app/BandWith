@@ -697,14 +697,14 @@ const basics: AreaText = {
           items: [
             "Tippe oben rechts auf Start auf die Glocke. Der Posteingang (**Posteingang**, **Aktivität & Updates**) öffnet sich.",
             "Wechsle zwischen **Alle** und **Ungelesen**. Ungelesene Einträge haben einen roten Punkt. Das Öffnen der Glocke markiert nichts als gelesen: Öffnest du einen Eintrag, zählt er nicht mehr mit.",
-            "Gig-Einladungen und Probenumfragen, die du noch nicht beantwortet hast, bleiben oben unter **Wartet auf deine Antwort**, bis du antwortest, auch wenn du sie schon geöffnet hast.",
+            "Gig-Einladungen und Probenumfragen, die du noch nicht beantwortet hast, bleiben oben unter **Du bist dran**, bis du antwortest, auch wenn du sie schon geöffnet hast.",
             "Tippe auf einen Eintrag. Eine Gig-Einladung öffnet zuerst ihre Detailseite; die meisten anderen Einträge öffnen direkt ihren Bildschirm (einen Chat, einen Termin, eine Umfrage, ein Angebot). Geht es um etwas Bestimmtes (eine Aufgabe, einen Song, eine Antwort), leuchtet diese Stelle etwa zwei Sekunden lang auf. Der Eintrag bleibt in der Glocke, aber nicht mehr als ungelesen.",
             "Wische einen Eintrag nach links und tippe auf **Löschen**, um ihn zu entfernen.",
-            "Tippe auf **Alle gelesen**, um alles als gelesen zu markieren, außer dem, was noch auf deine Antwort wartet. Oder tippe auf **Löschen** und dann **Alle löschen**: Alles geht weg außer Gig-Einladungen und Umfragen, die noch auf deine Antwort warten, und die Liste sagt, was passiert ist, zum Beispiel **Gelöscht: 3. 2 warten noch auf deine Antwort.**",
+            "Tippe auf **Alle gelesen**, um alles als gelesen zu markieren, außer dem, was noch auf deine Antwort wartet. Oder tippe neben der Liste auf **Löschen**: Alles geht weg außer Gig-Einladungen und Umfragen, die noch auf deine Antwort warten, und eine Meldung sagt, wie viele es waren, zum Beispiel **Gelöscht: 3.**, mit **Rückgängig**.",
           ],
         },
         { type: "p", text: "Die Detailseite einer Gig-Einladung zeigt **Eventdetails**: Datum, **Zeiten** (Load-in, Soundcheck, Beginn), **Location**, **Deine Gage** und einen eventuellen **Terminkonflikt** mit deinem Kalender. Tippe auf **Dabei**, um mit einem Tipp zu antworten (hast du am selben Tag einen anderen Termin, öffnet sich zuerst das Antwortfenster), auf **Kann nicht** (das Antwortfenster öffnet sich mit dieser Auswahl, für eine Notiz vor dem Senden) oder auf **Zum Kalender hinzufügen**. Probenumfragen haben **Termine abstimmen**." },
-        { type: "note", tone: "warning", text: "**Alle Mitteilungen löschen?** entfernt sie endgültig aus deiner Liste. Das lässt sich nicht rückgängig machen. Einladungen und Umfragen, auf die du noch antworten musst, bleiben." },
+        { type: "note", tone: "warning", text: "Ist **Rückgängig** weg, ist das Gelöschte endgültig aus deiner Liste. Einladungen und Umfragen, auf die du noch antworten musst, bleiben." },
         { type: "note", tone: "privacy", text: "Eine Gig-Einladung zeigt nur deine eigene Gage und wer sonst in der Besetzung ist, nie deren Gagen." },
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst, ob du die Band wechseln möchtest ([[several-bands]])." },
         {
@@ -1192,7 +1192,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Dasselbe Layout wie im Hochformat. Lässt die Tastatur wenig Platz, scrollt der Bildschirm als Ganzes." },
             { devices: ["tablet"], text: "Liste und Detail nebeneinander; Fenster werden zu zentrierten Karten; die Navigation ist angedockt: eine Leiste links im Querformat, unten im Hochformat." },
             { devices: ["duoClosed"], text: "Die seitliche Leiste ersetzt die Tab-Leiste sowie Zurück und Suche auf jedem Bildschirm." },
-            { devices: ["duoBook"], text: "Listen auf der linken Seite, Details rechts; eine leere rechte Seite zeigt **Wähle einen Termin** oder **Wähle einen Chat**, auf Start den nächsten Termin." },
+            { devices: ["duoBook"], text: "Listen auf der linken Seite, Details rechts; bis du etwas öffnest, zeigt die rechte Seite **Details öffnen sich auf dieser Seite.**, auf Start den nächsten Termin." },
             { devices: ["duoLaptop"], text: "Inhalte zum schnellen Ablesen auf dem Display, alle Bedienelemente auf dem Deck, nichts über dem Falz." },
             { devices: ["duoLand"], text: "Zwei gleich große Seiten über das ganze aufgeklappte Display, wie bei Buch." },
             { devices: ["android"], text: "Zurück folgt den Ebenen der App; Zurück auf Start fragt **Zum Beenden erneut tippen**." },
@@ -1275,7 +1275,7 @@ const basics: AreaText = {
       keywords: ["Duo", "Buch", "zwei Seiten", "Dual-Screen", "aufgeklappt"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Wie ein Buch aufgeklappt nutzt die App beide Seiten. Listen bleiben links, was du öffnest, steht rechts. Auf Start zeigt die rechte Seite den nächsten Termin und was sich geändert hat. Auf den anderen Bildschirmen zeigt sie, bis du etwas öffnest, **Wähle einen Termin**, **Wähle einen Chat** oder **Deine Band, Seite an Seite**, mit **Details öffnen sich auf dieser Seite.**" },
+        { type: "p", text: "Wie ein Buch aufgeklappt nutzt die App beide Seiten. Listen bleiben links, was du öffnest, steht rechts. Auf Start zeigt die rechte Seite den nächsten Termin und was sich geändert hat. Auf den anderen Bildschirmen zeigt sie, bis du etwas öffnest, **Details öffnen sich auf dieser Seite.** oder im Chat **Tippe auf einen Chat, um ihn hier zu lesen.**" },
         {
           type: "list",
           title: "Beispiele",

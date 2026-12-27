@@ -78,9 +78,11 @@ describe('SetlistManagerView: a slow load never lands on another setlist', () =>
     expect(name.value).toBe('Brooklyn Wedding');
     expect(screen.queryByRole('button', { name: /remove empire state of mind/i })).toBeNull();
 
+    // Save is on once something changed.
+    fireEvent.change(name, { target: { value: 'Brooklyn Wedding (late)' } });
     fireEvent.click(screen.getByRole('button', { name: /save setlist/i }));
     await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalled());
-    expect(svc.replaceSetlistSongs).toHaveBeenCalledWith('sl-b', [{ id: 'row-sl-b', song_id: 'song-b', set_number: 1 }], expect.objectContaining({ name: 'Brooklyn Wedding' }));
+    expect(svc.replaceSetlistSongs).toHaveBeenCalledWith('sl-b', [{ id: 'row-sl-b', song_id: 'song-b', set_number: 1 }], expect.objectContaining({ name: 'Brooklyn Wedding (late)' }));
   });
 
   // Round 2 (Codex B5): A, then B, then A again. The first A answer arrives

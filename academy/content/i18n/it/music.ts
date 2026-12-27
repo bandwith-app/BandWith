@@ -1440,7 +1440,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Crea un gig (vedi [[create-a-gig]]). Per un gig che hai già, aprilo e usa invece la sua sezione **SCALETTA**, che funziona allo stesso modo.",
-            "Apri la sezione **Scaletta e brani**.",
+            "In un nuovo gig, tocca **Scaletta** sotto **Aggiungi solo se ti serve**.",
             "Per partire da una scaletta salvata, tocca **Parti da una scaletta salvata** e scegline una. Quando ci sono già dei brani, lo stesso pulsante diventa **Sostituisci con una scaletta salvata**.",
             "Per aggiungere brani, tocca **Aggiungi brani**, spuntali, poi tocca **Aggiungi … brani**. Per un brano che non è ancora nella libreria, scrivi il titolo e tocca **+ Aggiungi … come nuovo brano**.",
             "Per un altro set, tocca **Nuovo set**: si apre **Aggiungi brani** per quel set. Ogni set ha il suo **Aggiungi brani al Set …**; il suo pulsante ••• lo sposta o lo rimuove.",
@@ -1760,7 +1760,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Apri Live sul gig. Si apre sul primo brano, o su quello dov’eri se stasera hai chiuso Live: **Ricomincia dall’inizio** riporta la band al primo. Il tuo pulsante centrale in basso dice **Play**.",
-            "Tocca **Avanti** o **Indietro**, oppure scorri il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento, **Annulla: torna a …** resta visibile per 3 secondi.",
+            "Tocca **Avanti** o **Indietro**, oppure scorri il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento, **Band spostata su … · Annulla** resta visibile per 3 secondi.",
             "Tocca **Play** per avviare il brano: ogni telefono fa il conteggio, poi segue il brano dalla battuta 1. Il pulsante diventa **Stop** (vedi [[count-in]] e [[follow-the-tempo]]).",
             "In prova il pulsante diventa invece **Pausa**. Ferma il brano per tutti, anche l’audio della regia, e lascia accesa la riga: i membri leggono **In pausa**. **Riprendi** dà il conteggio alla band e riparte dall’inizio di quella battuta, scritta sotto il pulsante (“Ritornello · Battuta 2”); **Dall’inizio** ricomincia dalla battuta 1. Per riprendere da un altro punto, tieni premuta quella riga e tocca **Sì, da qui**. Una sezione in **Ripeti** continua a ripetersi dopo **Riprendi**. Un altro brano, o chiudere Live, dimentica la pausa. A un gig c’è solo **Stop**.",
             "Per saltare a un brano qualsiasi, tocca la striscia in alto per aprire la scaletta e tocca il brano (**Vai a …**).",
@@ -2138,7 +2138,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Se il cavo si stacca, il suono può fermarsi o passare all’altoparlante del dispositivo. L’app mostra subito un avviso: ricollega il cavo. Dopo una chiamata o un cavo staccato il brano va avanti per la band: se la base non torna da sola, tocca **Di nuovo a tempo** e riparte da dove è la band.",
+          text: "Se il cavo si stacca, il suono può fermarsi o passare all’altoparlante del dispositivo. L’app mostra subito un avviso: ricollega il cavo. Dopo una chiamata o un cavo staccato il brano va avanti per la band: se la base non torna da sola, tocca **Torna a tempo** e riparte da dove è la band.",
         },
         {
           type: "devices",

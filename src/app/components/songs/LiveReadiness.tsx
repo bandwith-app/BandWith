@@ -116,10 +116,14 @@ const CheckList: React.FC<{
 }> = ({ readiness, isAdmin, only, onFix, onTellAdmin }) => {
   const t = useT();
   const checks = only ? readiness.checks.filter((c) => c.status === only) : readiness.checks;
+  // Without a tempo the lyrics can't be timed (their row in the editor is off): that is fixed first.
+  const noTempo = readiness.checks.some((c) => c.key === 'tempo' && c.status === 'fix');
   return (
     <ul className="flex flex-col gap-3">
       {checks.map((c) => {
-        const fix = isAdmin ? checkFix(t, c) : null;
+        const waits = noTempo && c.key === 'lines';
+        const own = isAdmin ? checkFix(t, c) : null;
+        const fix = own && waits ? t('Set the tempo first.') : own;
         return (
           <li key={c.key} className="flex items-start gap-3" data-check={c.key} data-status={c.status}>
             <CheckIcon status={c.status} />
@@ -127,7 +131,7 @@ const CheckList: React.FC<{
               <span className="bw-label-sm">{checkTitle(t, c)}</span>
               <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{checkStatus(t, c)}</span>
               {fix &&
-                (onFix ? (
+                (onFix && !waits ? (
                   <button
                     type="button"
                     onClick={() => onFix(c.key)}

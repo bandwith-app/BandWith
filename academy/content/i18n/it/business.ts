@@ -151,7 +151,7 @@ const business: AreaText = {
           title: "Guarda chi è libero (admin)",
           items: [
             "Apri l’evento del preventivo in calendario.",
-            "Sotto **FORMAZIONE**, accanto a ogni nome c’è la sua risposta sulla data: **LIBERO**, **NON POSSO** o **SENZA RISPOSTA**. Dopo la formazione ci sono i membri che non ne fanno parte, con **Non in formazione**.",
+            "Sotto **FORMAZIONE**, accanto a ogni nome c’è la sua risposta sulla data: **LIBERO**, **NON PUÒ** o **SENZA RISPOSTA**. Dopo la formazione ci sono i membri che non ne fanno parte, con **Non in formazione**.",
             "La pagina del preventivo ha invece **Chi è libero**, e così un evento ancora senza formazione: i membri sono raggruppati in **Liberi ({count})**, **Non possono ({count})** e **Senza risposta ({count})**, e **In formazione** segna quelli che hai messo nel preventivo.",
             "Qualcuno non può? **Trova un sostituto** compare quando il gig è confermato. Vedi [[find-a-deputy]].",
           ],
@@ -226,7 +226,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Apre e modifica il listino prezzi." },
-            { role: "member", text: "Non ha un punto di accesso. Se ci arriva comunque, vede **Serve l’accesso admin**: “Solo gli admin della band possono vedere e configurare le formule economiche e logistiche di questa band.”" },
+            { role: "member", text: "Non ha un punto di accesso. Se ci arriva comunque, vede **Solo gli admin**: “I prezzi e i preventivi li gestiscono gli admin della band.”" },
           ],
         },
       ],
@@ -704,13 +704,13 @@ const business: AreaText = {
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
         { type: "p", text: "Nella Home, tocca **Contratti & doc** sotto **Strumenti della band**, oppure tocca **Contratti & doc** nella pagina **Band**." },
-        { type: "shot", id: "contracts-list", caption: "Contratti e documenti: ricerca, schede, totali e documenti." },
+        { type: "shot", id: "contracts-list", caption: "Contratti e documenti: ricerca, schede e i documenti nei loro gruppi." },
         {
           type: "list",
           items: [
             "**Cerca documenti** per titolo, cliente o evento.",
             "Le schede **Tutto**, **Contratti** e **Rider**, ciascuna con il suo conteggio.",
-            "**Totale doc**, **Firmato** e **In attesa** (bozza, inviato o visualizzato).",
+            "I documenti stanno in tre gruppi: **Tocca a te** (da finire o da inviare), **In attesa del cliente** e **Fatto**.",
             "Una scheda per documento dice a parole a che punto è, con cliente, data dell’evento e gig collegato. Aprila per le date di invio, visualizzazione e firma, cosa fare adesso, il documento e un pulsante lime per quel passo; **⋯** ha le sue azioni.",
             "**Nuovo contratto** in basso; nella scheda Rider diventa **Nuovo rider**.",
           ],

@@ -212,4 +212,19 @@ describe('Repertoire setlist editor: set blocks', () => {
     await waitFor(() => expect(svc.replaceSetlistSongs).toHaveBeenCalledTimes(1));
     expect(closed).toContain(toasts[0].id);
   });
+
+  it('Save is off until something changes; saved, the setlist itself is there to play, and the list has its new minutes', async () => {
+    await edit();
+    const button = () => screen.getByRole('button', { name: 'Save setlist' });
+    expect(button().getAttribute('aria-disabled')).toBe('true');
+    await save();
+    expect(svc.replaceSetlistSongs).not.toHaveBeenCalled();
+    removeFirst();
+    expect(button().getAttribute('aria-disabled')).toBeNull();
+    await save();
+    expect(await screen.findByRole('button', { name: 'Play setlist' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save setlist' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Back to repertoire' }));
+    expect(await screen.findByText('1 song · 3 min')).toBeTruthy();
+  });
 });

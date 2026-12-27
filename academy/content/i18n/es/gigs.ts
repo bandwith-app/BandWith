@@ -310,7 +310,7 @@ const gigs: AreaText = {
           items: [
             "**Inicio** y **Fin** enmarcan el show. Una hora de fin anterior a la de inicio significa que el show pasa de medianoche: de 21:00 a 02:00 es un solo concierto que termina a la mañana siguiente.",
             "Un concierto sigue entre los próximos hasta que acaba su día o, si pasa de medianoche, hasta que el show termina de verdad: en Inicio, en la lista del Calendario y en su propia página. El archivo de eventos pasados se guía por la fecha.",
-            "**Montaje (opcional)** y **Prueba (opcional)** son horas de llegada. Aparecen en el concierto como **MONTAJE** y **PRUEBA**, en la tarjeta de Inicio del miembro y en el Live. No se inventa nada: una hora que nadie ha puesto dice **A def.**.",
+            "**Montaje (opcional)** y **Prueba (opcional)** son horas de llegada. Aparecen en el concierto como **Montaje** y **Prueba de sonido**, en la tarjeta de Inicio del miembro y en el Live. No se inventa nada: una hora que nadie ha puesto dice **A def.**.",
           ],
         },
         {
@@ -318,7 +318,7 @@ const gigs: AreaText = {
           title: "Lugar",
           items: [
             "Escribe en **Sala / lugar** y elige una sugerencia: basta con un toque, incluso con el teclado abierto. Un sitio con nombre rellena la sala y su calle; una dirección sin más se convierte en la propia sala. También se rellenan la ciudad, la región, el código postal y el país.",
-            "En el concierto, el nombre de la sala es un enlace: tócalo (o **MAPA**) para abrirlo en tu app de mapas. **Logística y notas** tiene **Copiar** para la dirección completa y **Mapas**.",
+            "En el concierto, el nombre de la sala es un enlace: tócalo (o **MAPA**) para abrirlo en tu app de mapas. **Notas** tiene **Copiar** para la dirección completa y **Mapas**.",
             "Deja la sala vacía o elige **A def.** cuando aún no la sepas: la tarjeta avisará entonces **Falta la sala**.",
           ],
         },
@@ -1354,7 +1354,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Responde con un toque",
           items: [
-            "En Inicio, en **Te toca**, o en el buzón (la campana), en **Pendiente de respuesta**: toca **Me apunto** o **No puedo** en la línea del concierto.",
+            "En Inicio o en el buzón (la campana), en **Te toca**: toca **Me apunto** o **No puedo** en la línea del concierto.",
             "Tu respuesta aparece en su sitio, con **Deshacer** y **Añadir una nota** para los admins.",
           ],
         },
@@ -1514,7 +1514,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Cómo responde",
           items: [
-            "En **¿Puedes ir?**, el sustituto responde **Me apunto**, **Aún no sé** o **No puedo**, con un mensaje opcional a la banda. La página que se abre desde el enlace tiene las mismas tres respuestas.",
+            "En **¿Te apuntas?**, el sustituto responde **Me apunto**, **Aún no sé** o **No puedo**, con un mensaje opcional a la banda. La página que se abre desde el enlace tiene las mismas tres respuestas.",
             "El estado pasa a **El puesto es tuyo**, **Confirmarás más adelante** o **Dijiste que no puedes**. **Cambiar tu respuesta** le permite cambiarla.",
             "Si la banda cambia después la fecha, los horarios o el lugar, la petición muestra **Algo cambió** con los valores antiguos y nuevos, y pregunta **Sigue bien**. El sustituto también recibe el aviso: un push en la app, o un email si no tiene cuenta.",
             "El día antes del concierto, un sustituto que dijo que sí recibe un recordatorio con la carga, la hora de inicio y el lugar (por email si no tiene cuenta).",

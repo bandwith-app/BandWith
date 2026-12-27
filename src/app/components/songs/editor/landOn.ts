@@ -26,7 +26,9 @@ export function landOn(body: () => HTMLElement | null, step: string): () => void
     return { el, place: el && getComputedStyle(el).display === 'contents' ? (el.firstElementChild as HTMLElement | null) : el };
   };
   const elsewhere = (e: FocusEvent) => {
-    if (!focusByApp() && e.target instanceof Node && !find().el?.contains(e.target)) stop();
+    if (!(e.target instanceof Node) || find().el?.contains(e.target)) return;
+    if (focusByApp()) taken = true;
+    else stop();
   };
   const click = (e: MouseEvent) => {
     if (e.isTrusted) stop();
@@ -72,18 +74,23 @@ export function landOn(body: () => HTMLElement | null, step: string): () => void
     find().place?.scrollIntoView?.({ block: 'start' });
     was = at();
   };
+  /** The control that got the focus. */
+  let landed: HTMLElement | null = null;
+  /** It lost it to the app, or was off or gone for a moment. Else a person let it go: the keyboard put away. */
+  let taken = false;
   /** Its first control has the focus; nothing else that the app opened over the editor loses it. */
   const focus = () => {
     const { el } = find();
     const first = el?.querySelector<HTMLInputElement | HTMLTextAreaElement | HTMLButtonElement>('textarea, input, button');
     const now = document.activeElement;
+    if (landed && (!landed.isConnected || landed.matches(':disabled'))) taken = true;
     if (!el || !first || first.disabled || el.contains(now)) return;
     const editor = el.closest('[data-testid="song-editor"]') ?? body();
-    if (landed && now && !now.contains(el) && !editor?.contains(now)) return;
-    landed = true;
+    if (landed && (!taken || (now && !now.contains(el) && !editor?.contains(now)))) return;
+    landed = first;
+    taken = false;
     first.focus({ preventScroll: true });
   };
-  let landed = false;
   const look = () => {
     const now = at();
     const why = moved(now);

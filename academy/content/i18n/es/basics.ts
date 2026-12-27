@@ -694,14 +694,14 @@ const basics: AreaText = {
           items: [
             "Toca la campana arriba a la derecha en Inicio. Se abre el buzón (**Buzón**, **Actividad y novedades**).",
             "Cambia entre **Todo** y **No leídas**. Las no leídas tienen un punto rojo. Abrir la campana no marca nada como leído: al abrir una notificación, deja de contar en el número.",
-            "Las invitaciones a conciertos y los sondeos de ensayo que aún no has respondido se quedan arriba, en **Pendiente de respuesta**, hasta que respondas, aunque ya las hayas abierto.",
+            "Las invitaciones a conciertos y los sondeos de ensayo que aún no has respondido se quedan arriba, en **Te toca**, hasta que respondas, aunque ya las hayas abierto.",
             "Toca una notificación. Una invitación a un concierto abre primero su página de detalle; la mayoría de las demás abren directamente su pantalla (un chat, un evento, un sondeo, un presupuesto). Si trata de algo concreto (una tarea, una canción, una respuesta), ese punto se ilumina unos dos segundos. La notificación se queda en la campana, pero ya no aparece como no leída.",
             "Desliza una notificación hacia la izquierda y toca **Eliminar** para quitarla.",
-            "Toca **Marcar todas leídas** para marcarlo todo como leído, salvo lo que aún espera tu respuesta. O toca **Borrar** y luego **Borrar todo**: se va todo menos las invitaciones a conciertos y los sondeos que aún esperan tu respuesta, y el buzón dice qué hizo, por ejemplo **Eliminadas: 3. 2 aún esperan tu respuesta.**",
+            "Toca **Marcar todas leídas** para marcarlo todo como leído, salvo lo que aún espera tu respuesta. O toca **Borrar** junto a la lista: se va todo menos las invitaciones a conciertos y los sondeos que aún esperan tu respuesta, y un mensaje dice cuántas, por ejemplo **Eliminadas: 3.**, con **Deshacer**.",
           ],
         },
         { type: "p", text: "La página de detalle de una invitación a un concierto muestra **Detalles del evento**: la fecha, los **Horarios** (montaje, prueba de sonido, inicio), la **Sala**, tu **Tu caché** y cualquier **Conflicto de agenda** con tu calendario. Toca **Voy** para responder con un solo toque (si tienes otro evento ese mismo día, primero se abre la hoja de respuesta), **No puedo ir** (se abre la hoja de respuesta con esa opción ya elegida, para añadir una nota antes de enviar) o **Añadir al calendario**. Los sondeos de ensayo tienen **Vota las fechas**." },
-        { type: "note", tone: "warning", text: "**¿Borrar todas las notificaciones?** las quita de tu lista para siempre. No se puede deshacer. Las invitaciones y los sondeos que aún tienes que responder se quedan." },
+        { type: "note", tone: "warning", text: "Cuando desaparece **Deshacer**, lo que borraste sale de tu lista para siempre. Las invitaciones y los sondeos que aún tienes que responder se quedan." },
         { type: "note", tone: "privacy", text: "Una invitación a un concierto solo muestra tu propio caché y quién más está en la formación, nunca sus cachés." },
         { type: "p", text: "Una notificación de otra banda pregunta primero si quieres cambiar de banda ([[several-bands]])." },
         {
@@ -1181,7 +1181,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "El mismo diseño que en vertical. Las pantallas se desplazan enteras cuando el teclado deja poco espacio." },
             { devices: ["tablet"], text: "Lista y detalle lado a lado; las hojas se convierten en tarjetas centradas; la navegación va anclada: una barra a la izquierda en horizontal, abajo en vertical." },
             { devices: ["duoClosed"], text: "La barra lateral sustituye a la barra de pestañas y al Atrás y Buscar de cada pantalla." },
-            { devices: ["duoBook"], text: "Listas en la página izquierda, detalles en la derecha; la página derecha vacía dice **Elige un evento** o **Elige un chat**, y en Inicio muestra la próxima fecha." },
+            { devices: ["duoBook"], text: "Listas en la página izquierda, detalles en la derecha; hasta que abras algo la página derecha dice **Los detalles se abren en este lado.**, y en Inicio muestra la próxima fecha." },
             { devices: ["duoLaptop"], text: "Lo que se lee de un vistazo en el Display, todos los controles en el Deck, nada sobre el pliegue." },
             { devices: ["duoLand"], text: "Dos páginas iguales en toda la pantalla abierta, como en el modo libro." },
             { devices: ["android"], text: "Atrás sigue las capas de la app; Atrás en Inicio pregunta **Toca otra vez para salir**." },
@@ -1264,7 +1264,7 @@ const basics: AreaText = {
       keywords: ["duo", "libro", "dos páginas", "doble pantalla", "extendido"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Abierta como un libro, la app usa las dos páginas. Las listas se quedan en la página izquierda y lo que abres, en la derecha. En Inicio la página derecha muestra la próxima fecha y qué ha cambiado. En las demás pantallas, hasta que abras algo, dice **Elige un evento**, **Elige un chat** o **Tu banda, lado a lado**, con **Los detalles se abren en este lado.**" },
+        { type: "p", text: "Abierta como un libro, la app usa las dos páginas. Las listas se quedan en la página izquierda y lo que abres, en la derecha. En Inicio la página derecha muestra la próxima fecha y qué ha cambiado. En las demás pantallas, hasta que abras algo, dice **Los detalles se abren en este lado.** o, en Chat, **Toca un chat para leerlo aquí.**" },
         {
           type: "list",
           title: "Ejemplos",

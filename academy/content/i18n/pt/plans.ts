@@ -118,7 +118,7 @@ export const plansTexts: AreaText['articles'] = [
           ["Eventos com clientes este mês", "**Sem espaço para um novo evento com cliente este mês**. O orçamento ou o contrato fica como rascunho. Revisões, reenvios e os documentos seguintes do mesmo show nunca contam de novo."],
           ["Armazenamento", "**O armazenamento da banda está cheio**. Os arquivos que já estão lá continuam disponíveis para ler, tocar e baixar; um novo envio espera por espaço."],
           ["Admins", "**Sem espaço para outro admin**. Em **Membros da banda**, **Tornar admin** fica apagado, com o número de admins para os quais o plano tem espaço."],
-          ["Bandas Free que você administra", "**Uma banda Free por conta**. Para administrar outra banda, passe uma das suas para o Pro, ou deixe que outra pessoa a crie e convide você."],
+          ["Bandas Free que você administra", "Uma banda Free por conta. Para administrar outra banda, passe uma das suas para o Pro, ou deixe que outra pessoa a crie e convide você."],
           ["Histórico dos gráficos", "**Estatísticas** mostra os últimos dias que o plano inclui, com uma linha que diz isso. As exportações e o resumo do dinheiro nunca são cortados."],
         ],
       },

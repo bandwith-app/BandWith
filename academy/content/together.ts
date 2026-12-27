@@ -802,7 +802,7 @@ const together: AreaModule = {
           rows: [
             {
               devices: ['tablet', 'duoBook', 'duoLand'],
-              text: 'With two panes (a tablet in landscape, or a dual-screen phone open), a context pane beside the thread shows the times (**Load in**, **Soundcheck**, **Show**, **Out**), the place, the status, **In this chat · Lineup {count}/{total}** and who is online, with **Open gig**.',
+              text: 'With two panes (a tablet in landscape, or a dual-screen phone open), a context pane beside the thread shows the times (**Load-in**, **Soundcheck**, **Show**, **Out**), the place, the status, **In this chat · Lineup {count}/{total}** and who is online, with **Open gig**.',
             },
           ],
         },

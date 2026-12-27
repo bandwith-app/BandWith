@@ -1,11 +1,11 @@
 <section class="chapter" id="ch-music">
   <h1>Repertorio, scalette e Live</h1>
-  <p class="lead">Tutti i brani della band stanno in un'unica libreria, il Repertoire. Da qui l'admin compone le scalette (setlist) dei gig, e sul palco ognuno legge testi e accordi restando sullo stesso brano degli altri.</p>
+  <p class="lead">Tutti i brani della band stanno in un'unica libreria, il Repertoire. Da qui l'admin compone le scalette dei gig, e sul palco ognuno legge testi e accordi restando sullo stesso brano degli altri.</p>
 
   <h2>Il Repertoire e i brani</h2>
 
   <h3 id="art-repertoire-overview" data-roles="admin,member">La schermata Repertoire</h3>
-  <p>Il Repertoire è la libreria dei brani della band. Ogni brano appartiene alla band e ogni membro attivo può leggerli tutti. Le setlist si compongono a partire da questi brani.</p>
+  <p>Il Repertoire è la libreria dei brani della band. Ogni brano appartiene alla band e ogni membro attivo può leggerli tutti. Le scalette si compongono a partire da questi brani.</p>
   <p class="steps-title">Aprire il Repertoire</p>
   <ol class="steps">
     <li>Nella pagina <b class="ui">Band</b>, toccare <b class="ui">Repertoire</b>.</li>
@@ -31,11 +31,11 @@
   </table>
   <div class="roles">
     <div data-role="admin">Vede <b class="ui">Add song</b> in fondo all'elenco Songs e <b class="ui">New setlist</b> in fondo all'elenco Setlists. <b class="ui">Options</b> (•••), in alto, contiene <b class="ui">Import song list</b>. Può modificare, cambiare di stato ed eliminare ogni brano.</div>
-    <div data-role="member">Legge tutti i brani e le setlist. Il pulsante in fondo all'elenco Songs è <b class="ui">Suggest a song</b>; nell'elenco Setlists non c'è alcun pulsante.</div>
+    <div data-role="member">Legge tutti i brani e le scalette. Il pulsante in fondo all'elenco Songs è <b class="ui">Suggest a song</b>; nell'elenco Setlists non c'è alcun pulsante.</div>
     <div data-role="deputy">Il sostituto non è membro della band e non ha il Repertoire: vede solo i gig per cui è stato chiamato e, una volta confermato, le loro prove (vedi <a data-ref="deputy-gigs">Gig da sostituto</a>).</div>
   </div>
   <div class="devnote" data-devices="tablet">In orizzontale, una colonna a sinistra tiene la ricerca, <b class="ui">Songs</b> e <b class="ui">Setlists</b>, i filtri per stato e <b class="ui">Add song</b>; il brano o la scaletta aperti sono accanto alla lista. In verticale, i brani sono una tabella con <b class="ui">Key</b>, <b class="ui">Tempo</b>, <b class="ui">Status</b> e <b class="ui">Length</b>, e il brano aperto ci scorre sopra.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">Il Repertoire è la pagina di sinistra: l'intestazione, la ricerca con <b class="ui">Add song</b> accanto, le schede, i filtri e l'elenco. La pagina di destra mostra il brano o la setlist aperti; finché non se ne apre uno dice «Tap a song to play it, open its lyrics or edit it.»</div>
+  <div class="devnote" data-devices="duoBook,duoLand">Il Repertoire è la pagina di sinistra: l'intestazione, la ricerca con <b class="ui">Add song</b> accanto, le schede, i filtri e l'elenco. La pagina di destra mostra il brano o la scaletta aperti; finché non se ne apre uno dice «Tap a song to play it, open its lyrics or edit it.»</div>
   <div class="devnote" data-devices="duoLaptop">La scheda <b class="ui">Band repertoire</b> passa nella metà superiore (il Display), gli elenchi restano nella metà inferiore.</div>
   <figure class="shot" data-shot="music-repertoire" data-device="phone"><figcaption>Il Repertoire sull'elenco dei brani.</figcaption></figure>
 
@@ -49,7 +49,7 @@
   <p class="steps-title">Aggiungere brani da iReal Pro</p>
   <ol class="steps">
     <li>Nella stessa pagina, tocca <b class="ui">Several songs from iReal Pro</b> e scrivi il titolo in <b class="ui">Search the forum</b>.</li>
-    <li>Toccare <b class="ui">Search the iReal Pro forum</b>: il forum si apre su quella ricerca. Poi si tocca un brano o una playlist, oppure si incolla un link irealb:// in <b class="ui">iReal Pro link</b> (vedi <a data-ref="import-from-ireal-pro">importare una partitura da iReal Pro</a>).</li>
+    <li>Toccare <b class="ui">Search the iReal Pro forum</b>: il forum si apre su quella ricerca. Poi si tocca un brano o una playlist, oppure si incolla un link irealb:// in <b class="ui">iReal Pro link</b> (vedi <a data-ref="import-from-ireal-pro">importare una griglia da iReal Pro</a>).</li>
     <li>Compare tutta la lista, con già spuntati i brani che si chiamano come la ricerca. Si spuntano gli altri che servono, poi si tocca il pulsante in basso, che li conta.</li>
     <li>Entrano insieme come <b class="ui">Learning</b>, con accordi, tonalità e tempo. Un brano già presente resta fuori, e l’app dice quanti sono.</li>
   </ol>
@@ -78,7 +78,7 @@
       <tr><td><b class="ui">Length</b></td><td><b class="ui">Details</b></td><td>Minuti e secondi, scritti 3:30 o 330. Serve per i totali delle scalette.</td></tr>
       <tr><td>Il testo</td><td><b class="ui">Details</b>, <b class="ui">Lyrics &amp; chords</b></td><td><b class="ui">Find lyrics</b> apre una ricerca sul web, <b class="ui">Paste lyrics</b> porta dentro il testo copiato. Si scrive e si corregge in <b class="ui">Lyrics &amp; chords</b>: vedi <a data-ref="lyrics-and-chords-format">come si scrivono testi e accordi</a>.</td></tr>
       <tr><td>Gli accordi</td><td><b class="ui">Details</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chart</b></td><td><b class="ui">Import chords</b> legge un file o il testo copiato (vedi <a data-ref="import-chords-and-lyrics">importare accordi e testi in un brano</a>). A mano si mettono sulle parole o nelle battute: vedi <a data-ref="chord-editor">modificare gli accordi di un brano</a>.</td></tr>
-      <tr><td><b class="ui">Recording</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>Il file che usa <b class="ui">Play</b>: vedi <a data-ref="play-a-song-recording">ascoltare una registrazione, aprire una partitura o un link</a>. Sul telefono, un link al posto del file è in <b class="ui">More tools</b>.</td></tr>
+      <tr><td><b class="ui">Recording</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>Il file che usa <b class="ui">Play</b>: vedi <a data-ref="play-a-song-recording">ascoltare una registrazione, aprire uno spartito o un link</a>. Sul telefono, un link al posto del file è in <b class="ui">More tools</b>.</td></tr>
       <tr><td><b class="ui">YouTube video</b>, <b class="ui">Spotify</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>Link che la band apre dalle <b class="ui">Options</b> del brano.</td></tr>
       <tr><td><b class="ui">Score</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>PDF o foto, fino a 20 MB ciascuno. Le pagine possono seguire il brano: vedi <a data-ref="score-pages">Le pagine di uno spartito</a>.</td></tr>
       <tr><td><b class="ui">Band note</b></td><td><b class="ui">Details</b></td><td>Idee di arrangiamento, cambi di tonalità. La legge tutta la band, sopra la musica. In <b class="ui">My songs</b> è <b class="ui">Song note</b>, e la legge solo chi l’ha scritta.</td></tr>
@@ -86,16 +86,16 @@
       <tr><td><b class="ui">Status &amp; genre</b></td><td><b class="ui">Details</b> › <b class="ui">More tools</b></td><td><b class="ui">Learning</b> o <b class="ui">Ready</b>, e i generi con cui filtrare la libreria quando si prepara una scaletta.</td></tr>
     </tbody>
   </table>
-  <aside class="note privacy">Registrazioni e partiture caricate restano private per la band: le aprono solo i suoi membri. I file in <b class="ui">My songs</b> li apre solo chi li ha caricati.</aside>
+  <aside class="note privacy">Registrazioni e spartiti caricati restano privati per la band: li aprono solo i suoi membri. I file in <b class="ui">My songs</b> li apre solo chi li ha caricati.</aside>
 
   <h3 id="art-song-menu-actions" data-roles="admin,member">La pagina del brano</h3>
   <p>Toccando un brano nel Repertoire si apre la sua pagina, direttamente sulla musica. In alto ci sono il titolo, la tonalità e i BPM, poi le parole, la griglia o lo spartito. Lo schermo resta acceso finché la pagina è aperta.</p>
   <p class="steps-title">Aprire il menu</p>
   <ol class="steps">
-    <li>Toccare la pagina, oppure <b class="ui">Tap for play and edit</b> in alto a destra (i membri leggono <b class="ui">Tap for play and more</b>). Il menu compare in alto e in basso, sopra le parole. Un altro tocco sulla pagina lo nasconde.</li>
+    <li>Toccare la pagina, oppure la freccia in basso a destra (<b class="ui">Show the menu</b>). Il menu compare in alto e in basso, sopra le parole. Un altro tocco sulla pagina lo nasconde.</li>
     <li>In alto: <b class="ui">Back</b>, <b class="ui">Edit song</b> (admin), <b class="ui">My setup</b> e <b class="ui">Options</b> (•••).</li>
     <li>In basso: <b class="ui">My key</b>, <b class="ui">Size</b> e <b class="ui">Count-in</b>, poi <b class="ui">Lyrics</b>, <b class="ui">Chart</b> e <b class="ui">Score</b> (solo quelli che il brano ha), <b class="ui">Chords</b> per mostrare o nascondere gli accordi sopra le parole, e <b class="ui">Play</b>.</li>
-    <li>Toccare <b class="ui">Play</b>: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi <a data-ref="play-a-song-recording">ascoltare una registrazione, aprire una partitura o un link</a>). Mentre suona il menu se ne va; un tocco sulla pagina lo riporta, con <b class="ui">Pause</b>.</li>
+    <li>Toccare <b class="ui">Play</b>: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi <a data-ref="play-a-song-recording">ascoltare una registrazione, aprire uno spartito o un link</a>). Mentre suona il menu se ne va; il pulsante in basso a destra è <b class="ui">Pause</b>.</li>
   </ol>
   <p class="steps-title">Sulla pagina</p>
   <ul>
@@ -148,7 +148,7 @@
     <li>Il brano esce dall'elenco e in basso compare <b class="ui">Deleted “…”</b> con <b class="ui">Undo</b> e un conto alla rovescia di 10 secondi.</li>
     <li><b class="ui">Undo</b> lo riporta indietro. Passati i 10 secondi, o lasciata la schermata, il brano viene eliminato.</li>
   </ol>
-  <aside class="note warning">L'eliminazione toglie il brano da tutte le setlist che lo contengono e, passati i 10 secondi, cancella definitivamente registrazione e partitura caricate. Se l'eliminazione non riesce (niente segnale), il brano torna e l'app lo dice. Un brano previsto da un gig in programma chiede invece prima conferma, con le setlist e i gig che lo perdono, e quell'eliminazione è irreversibile.</aside>
+  <aside class="note warning">L'eliminazione toglie il brano da tutte le scalette che lo contengono e, passati i 10 secondi, cancella definitivamente registrazione e spartito caricati. Se l'eliminazione non riesce (niente segnale), il brano torna e l'app lo dice. Un brano previsto da un gig in programma chiede invece prima conferma, con le scalette e i gig che lo perdono, e quell'eliminazione è irreversibile.</aside>
   <div class="roles">
     <div data-role="admin">Modifica, cambia di stato ed elimina ogni brano della band.</div>
     <div data-role="member">Non può modificare né eliminare i brani della band: <b class="ui">Suggest a change</b> manda la correzione agli admin (vedi <a data-ref="suggest-a-change-to-a-song">suggerire una modifica a un brano</a>). Una copia in <b class="ui">My songs</b> si modifica liberamente (vedi <a data-ref="my-songs">i miei brani: il tuo repertorio</a>).</div>
@@ -180,7 +180,7 @@
   </table>
   <p class="steps-title">Un brano, le sue versioni</p>
   <ul>
-    <li><b class="ui">All</b> mostra ogni brano una volta sola, propri e delle band insieme: titolo, artista, poi dove si trova con la sua tonalità. Da lì si apre la propria versione, se c’è. Dal nome di una band, da una scaletta o da un concerto si apre sempre quella della band.</li>
+    <li><b class="ui">All</b> mostra ogni brano una volta sola, propri e delle band insieme: titolo, artista, poi dove si trova con la sua tonalità. Da lì si apre la propria versione, se c’è. Dal nome di una band, da una scaletta o da un gig si apre sempre quella della band.</li>
     <li>Un brano con più versioni dice sotto il titolo quale si sta leggendo. Un tocco mostra le altre e cosa cambia.</li>
     <li>Se la propria versione è in un’altra tonalità, il numero accanto dice di quanti semitoni si sposta da quella della band: <b class="ui">D +2</b>.</li>
     <li>Salvare la propria versione non cambia mai il brano di una band. Quando è diversa, l’app chiede se la band deve averla: un admin la aggiorna, un membro la suggerisce agli admin. <b class="ui">Only my version</b> ferma la domanda per quel brano; in <b class="ui">Versions</b> il pulsante resta.</li>
@@ -369,7 +369,7 @@
   <ul>
     <li>Nella pagina del brano, in Live e sul leggio a terra di un dispositivo a doppio schermo.</li>
     <li>Una legenda in cima al brano elenca le parti usate e chi canta ognuna, ad es. “Backing · Sam, Alex”. Compare solo se il brano ha delle parti.</li>
-    <li>Anche senza segnale: le parti viaggiano con la setlist sul telefono (vedi <a data-ref="live-mode-offline">Live senza segnale</a>).</li>
+    <li>Anche senza segnale: le parti viaggiano con la scaletta sul telefono (vedi <a data-ref="live-mode-offline">Live senza segnale</a>).</li>
     <li>Una nota di prova su una riga indica la parte, ad es. “Backing · line 3”.</li>
   </ul>
   <p class="steps-title">Come si scrivono</p>
@@ -403,13 +403,13 @@
   <!-- SCREENSHOT PLACEHOLDER: voice-picker@phone (integrated pass) -->
 
   <h3 id="art-who-sings-what" data-roles="admin">Dire chi canta cosa</h3>
-  <p>Ogni cantante ha un colore, la sua parte e le righe che canta, per tutti i gig o solo per una setlist.</p>
+  <p>Ogni cantante ha un colore, la sua parte e le righe che canta, per tutti i gig o solo per una scaletta.</p>
   <ol class="steps">
     <li>Aprire la pagina del brano, o Live. Se nessuno ha ancora una parte, <b class="ui">Who sings what</b> è sotto l’ultima riga del testo.</li>
     <li>Nella legenda in cima al testo si tocca <b class="ui">Who sings what</b>. Ogni cantante ha una riga nel suo colore, ad es. “Lena P. · Lead” o “Sam O. · Backing”.</li>
     <li>Per aggiungere un cantante si tocca <b class="ui">Add a voice</b>, si sceglie un membro, si scrive la sua parte in <b class="ui">Their part</b>, ad es. “Harmony above”, e si tocca <b class="ui">Add</b>. Un brano può avere tutte le voci che servono.</li>
     <li>Si tocca un nome, poi sotto il nome le parti che canta e le righe del testo che canta: ogni riga toccata prende il colore di quel cantante; toccandola di nuovo la si toglie.</li>
-    <li>Su un gig si sceglie <b class="ui">Every gig</b> per salvarlo sul brano, oppure <b class="ui">This gig only</b> per questa setlist, ad es. quando canta un sostituto.</li>
+    <li>Su un gig si sceglie <b class="ui">Every gig</b> per salvarlo sul brano, oppure <b class="ui">This gig only</b> per questa scaletta, ad es. quando canta un sostituto.</li>
     <li>Si tocca <b class="ui">Save</b>.</li>
   </ol>
   <ul>
@@ -454,7 +454,7 @@
   <ol class="steps">
     <li>In <b class="ui">Lyrics &amp; chords</b>, toccare <b class="ui">Import</b>. In <b class="ui">Details</b> il pulsante è <b class="ui">Import chords</b>, e in <b class="ui">Chart</b>, se non c’è ancora una griglia, <b class="ui">Import a chart</b>.</li>
     <li><b class="ui">Choose a file</b>: MusicXML, ChordPro, testo, un PDF o una foto. Oppure si incollano gli accordi sopra le parole, o un link di iReal Pro, e si tocca <b class="ui">Read</b>.</li>
-    <li><b class="ui">What’s inside</b> elenca quello che è stato trovato, ognuno con il suo interruttore: testo e accordi, griglia, partitura, registrazione. Ognuno dice se sostituisce quello che il brano ha già o se lo tiene.</li>
+    <li><b class="ui">What’s inside</b> elenca quello che è stato trovato, ognuno con il suo interruttore: testo e accordi, griglia, spartito, registrazione. Ognuno dice se sostituisce quello che il brano ha già o se lo tiene.</li>
     <li>Toccare <b class="ui">Add to the song</b>, poi <b class="ui">Save</b>.</li>
   </ol>
   <p class="steps-title">Buono a sapersi</p>
@@ -470,7 +470,7 @@
     <div data-role="member">Importa nei brani di <b class="ui">My songs</b>. Per un brano della band usa <b class="ui">Suggest a change</b> (vedi <a data-ref="suggest-a-change-to-a-song">suggerire una modifica a un brano</a>).</div>
   </div>
 
-  <h3 id="art-import-from-ireal-pro" data-roles="admin,member">Importare una partitura da iReal Pro</h3>
+  <h3 id="art-import-from-ireal-pro" data-roles="admin,member">Importare una griglia da iReal Pro</h3>
   <p class="steps-title">In un brano</p>
   <ol class="steps">
     <li>Nell’editor del brano, aprire <b class="ui">Import chords</b> in <b class="ui">Details</b>, poi <b class="ui">Look for it in the iReal Pro forum</b>.</li>
@@ -488,22 +488,22 @@
   <aside class="note tip">Se il browser blocca la finestra del forum, consentire i pop-up per BandWith e riprovare.</aside>
   <div class="devnote" data-devices="web">Il forum si apre in una finestra accanto all’app. Si trascina il link di un brano sul riquadro, oppure lo si copia e si tocca <b class="ui">Paste link</b>.</div>
 
-  <h3 id="art-open-a-chart-from-another-app" data-roles="admin,member">Aprire una partitura MusicXML da un'altra app</h3>
+  <h3 id="art-open-a-chart-from-another-app" data-roles="admin,member">Aprire uno spartito MusicXML da un'altra app</h3>
   <ol class="steps">
     <li>Da un'altra app (ad esempio iReal Pro o File) si condivide o si apre un file MusicXML con BandWith.</li>
     <li>BandWith apre il foglio <b class="ui">Received file</b>: l'admin vede <b class="ui">Attach the chord chart</b>, il membro <b class="ui">Suggest the chord chart</b>.</li>
-    <li>Si sceglie il brano di destinazione, cercandolo con <b class="ui">Find a song</b>. Se il brano ha già una partitura, viene indicato che sarà sostituita.</li>
+    <li>Si sceglie il brano di destinazione, cercandolo con <b class="ui">Find a song</b>. Se il brano ha già una griglia, viene indicato che sarà sostituita.</li>
     <li>Si tocca <b class="ui">Open chords</b> per controllarla, oppure <b class="ui">Done</b>.</li>
   </ol>
   <ul>
     <li>Per un brano nuovo occorre prima aggiungerlo: il file resta in attesa in <b class="ui">Import chords and lyrics</b> › <b class="ui">From file</b> › <b class="ui">Received file</b>, dove <b class="ui">Use it</b> lo allega.</li>
     <li><b class="ui">Discard the file</b> scarta il file.</li>
-    <li>Una partitura con il testo ma senza sigle degli accordi non dà una griglia; per usare il testo si importa il file in <b class="ui">Lyrics &amp; chords</b> (vedi <a data-ref="import-chords-and-lyrics">importare accordi e testi in un brano</a>).</li>
+    <li>Uno spartito con il testo ma senza sigle degli accordi non dà una griglia; per usare il testo si importa il file in <b class="ui">Lyrics &amp; chords</b> (vedi <a data-ref="import-chords-and-lyrics">importare accordi e testi in un brano</a>).</li>
     <li>Se i brani non si caricano, il foglio dice “Couldn’t load your songs” con <b class="ui">Try again</b>. Non dice mai che il repertorio è vuoto quando semplicemente non è riuscito a leggerlo.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">La partitura viene allegata subito al brano della band.</div>
-    <div data-role="member">La partitura arriva all'admin come suggerimento; il brano della band resta invariato finché non viene accettata.</div>
+    <div data-role="admin">La griglia viene aggiunta subito al brano della band.</div>
+    <div data-role="member">La griglia arriva all'admin come suggerimento; il brano della band resta invariato finché non viene accettata.</div>
   </div>
   <div class="devnote" data-devices="web">Non disponibile: la ricezione di file da altre app funziona nelle app per iPhone, iPad e Android.</div>
 
@@ -538,7 +538,7 @@
     <div data-role="member">Li vede solo in <b class="ui">My songs</b>, per una lista propria.</div>
   </div>
 
-  <h3 id="art-play-a-song-recording" data-roles="admin,member">Ascoltare una registrazione, aprire una partitura o un link</h3>
+  <h3 id="art-play-a-song-recording" data-roles="admin,member">Ascoltare una registrazione, aprire uno spartito o un link</h3>
   <ol class="steps">
     <li>Aprire il brano e toccare la pagina: <b class="ui">Play</b> è in basso. Sul telefono, il pulsante rotondo sulla riga di un brano lo fa partire dalla lista.</li>
     <li>Il conteggio mostra come si conta, poi il brano parte: la riga e l’accordo che si suonano si accendono e la pagina scorre con loro. <b class="ui">Moving highlight</b> in <b class="ui">My setup</b> lo spegne.</li>
@@ -578,7 +578,7 @@
   </ul>
   <p class="steps-title">Aggiungere un file personale</p>
   <ol class="steps">
-    <li>Con <b class="ui">My notes</b> attivo si tocca <b class="ui">Add file</b> e si sceglie una registrazione o una partitura.</li>
+    <li>Con <b class="ui">My notes</b> attivo si tocca <b class="ui">Add file</b> e si sceglie una registrazione o uno spartito.</li>
     <li>Il file compare come chip sotto la barra: toccandolo si apre, con la sua X e una conferma si rimuove.</li>
   </ol>
   <p>Per condividere una nota con la band si tocca <b class="ui">Suggest to the band</b> nel foglio della nota: arriva all'admin come suggerimento, insieme alla riga a cui si riferiva.</p>
@@ -600,7 +600,7 @@
     <li>Quando un admin corregge le parole, i segni restano sulle loro. Se una parola o una battuta non c’è più, la matita dice quanti segni aveva, con <b class="ui">Rub out</b>.</li>
     <li>I segni sono nell’account: si ritrovano sugli altri dispositivi, anche senza segnale. In Live si leggono; spegnendo <b class="ui">My notes</b> si nascondono.</li>
     <li>Per un testo più lungo c’è una nota: vedi <a data-ref="my-notes-and-files">Le mie note e i miei file su un brano</a>.</li>
-    <li>Sulle pagine di un PDF o di una foto non si può scrivere.</li>
+    <li>La matita scrive anche sulle pagine di un PDF o di una foto: prima si tocca <b class="ui">Score</b>. Un segno resta sulla sua pagina, anche se un admin cambia l’ordine. Se la pagina viene tolta, la matita dice quanti segni aveva.</li>
   </ul>
 
   <h3 id="art-score-pages" data-roles="admin,member">Le pagine di uno spartito, e pagine che seguono il brano</h3>
@@ -702,21 +702,21 @@
     <li>Il membro riceve una push con l'esito e la motivazione.</li>
     <li>Se il brano è cambiato dopo il suggerimento, la schermata avvisa che il confronto è con la versione attuale. Se qualcuno ha salvato il brano dopo l'apertura del suggerimento, accettando una modifica al testo o agli accordi non si accetta niente: <b class="ui">The song changed meanwhile</b> mostra le due versioni. Toccare <b class="ui">Keep the song as it is now</b> (il suggerimento resta in attesa) o <b class="ui">Use the suggestion</b> (<b class="ui">Use your version</b> se si stava accettando con modifiche).</li>
     <li>Una nota per la band viene aggiunta alle note del brano. Una nuova tonalità, un nuovo tempo o una nuova durata mostrano i valori, con <b class="ui">Apply in Song info</b> e <b class="ui">Reject</b>: <b class="ui">Apply in Song info</b> apre <b class="ui">Song info</b> con i nuovi valori, e salvando lì il suggerimento è accettato. Non viene aggiunto alle note.</li>
-    <li>Un suggerimento che include una partitura di accordi sostituisce anche quella del brano.</li>
+    <li>Un suggerimento che include una griglia sostituisce anche quella del brano.</li>
     <li>I suggerimenti esaminati restano su <b class="ui">Reviewed</b>. Un elenco lungo mostra prima i più recenti: <b class="ui">Load older suggestions</b>, in fondo, carica gli altri.</li>
     <li>Mentre l'elenco si carica, lo dice. Se non si carica, dice “Couldn’t load the suggestions” con <b class="ui">Try again</b>, mai che non c'è nulla da esaminare.</li>
   </ul>
   <div class="devnote" data-devices="tablet,duoBook,duoLand">I suggerimenti si aprono nel secondo pannello, accanto al Repertoire.</div>
 
-  <h2>Le setlist</h2>
+  <h2>Le scalette</h2>
 
-  <h3 id="art-build-a-setlist" data-roles="admin">Comporre una setlist</h3>
-  <p>La scaletta (setlist) si crea nel Repertoire: si aggiungono brani a ogni set, si ordinano e si salva.</p>
+  <h3 id="art-build-a-setlist" data-roles="admin">Comporre una scaletta</h3>
+  <p>La scaletta (scaletta) si crea nel Repertoire: si aggiungono brani a ogni set, si ordinano e si salva.</p>
   <ol class="steps">
-    <li>Nel Repertoire l'admin tocca <b class="ui">Setlists</b> e poi <b class="ui">New setlist</b>. Se non ci sono ancora setlist c'è anche <b class="ui">Create first setlist</b>.</li>
+    <li>Nel Repertoire l'admin tocca <b class="ui">Setlists</b> e poi <b class="ui">New setlist</b>. Se non ci sono ancora scalette c'è anche <b class="ui">Create first setlist</b>.</li>
     <li>Inserisce un <b class="ui">Setlist name *</b>, ad esempio Jazz night 1st set, e tocca <b class="ui">Create setlist</b>.</li>
-    <li>La nuova setlist si apre, con la scelta dei brani in cima.</li>
-    <li>Cercare, o toccare un chip di genere per filtrare, spuntare i brani e toccare <b class="ui">Add … songs</b>. Per aggiungerne altri più tardi, aprire la setlist, toccare <b class="ui">Edit</b>, poi <b class="ui">Add songs</b>.</li>
+    <li>La nuova scaletta si apre, con la scelta dei brani in cima.</li>
+    <li>Cercare, o toccare un chip di genere per filtrare, spuntare i brani e toccare <b class="ui">Add … songs</b>. Per aggiungerne altri più tardi, aprire la scaletta, toccare <b class="ui">Edit</b>, poi <b class="ui">Add songs</b>.</li>
     <li>Per un secondo set tocca <b class="ui">New set</b>: nasce il Set 2 e <b class="ui">Add songs</b> si apre per quel set. Da lì ogni set ha il suo <b class="ui">Add songs to Set …</b> sotto i brani.</li>
     <li>Per spostare un brano dentro il suo set, tenerlo premuto e trascinarlo; per spostarlo in un altro set toccare ⇄ sulla sua riga e scegliere il set; la X sulla riga lo rimuove.</li>
     <li>Se vuole, cambia il <b class="ui">Setlist name</b> in alto.</li>
@@ -726,7 +726,7 @@
   <ul>
     <li><b class="ui">Setlist order (… songs)</b> con il <b class="ui">Total</b> della durata.</li>
     <li>Con più set, ogni set è un blocco: <b class="ui">Set 1</b>, <b class="ui">Set 2</b>… con i suoi brani e la durata, e il suo <b class="ui">Add songs to Set …</b>.</li>
-    <li>Il <b class="ui">•••</b> di un set (<b class="ui">Set … options</b>) ha <b class="ui">Move set up</b>, <b class="ui">Move set down</b> e <b class="ui">Remove set</b>. Rimuovere un set toglie i suoi brani dalla setlist; restano nella libreria.</li>
+    <li>Il <b class="ui">•••</b> di un set (<b class="ui">Set … options</b>) ha <b class="ui">Move set up</b>, <b class="ui">Move set down</b> e <b class="ui">Remove set</b>. Rimuovere un set toglie i suoi brani dalla scaletta; restano nella libreria.</li>
     <li>Quanti brani non hanno durata: aggiungendola con Edit il totale diventa esatto.</li>
   </ul>
   <p>Dopo il salvataggio i membri attivi della band ricevono un'unica push con le modifiche, ad esempio <b class="ui">“Setlist updated · Rooftop set”</b> e <b class="ui">“Leo M.: 2 songs moved, 1 added.”</b>; un cambio di nome viene segnalato solo se nessun brano è cambiato.</p>
@@ -734,11 +734,11 @@
   <p>Si può partire anche da bandwith.fun, con il crea scalette gratuito: lì si tocca <b class="ui">Portala in BandWith</b>. Con un account nuovo i brani sono nel repertorio e la scaletta è pronta quando la band è creata. Con un account esistente l'app mostra <b class="ui">Your setlist is here</b>: da lì la si aggiunge alla propria band (serve essere admin), oppure <b class="ui">Not now</b> e la si ritrova in Songs &amp; setlists.</p>
   <aside class="note tip">Uscendo dall'editor con modifiche non salvate compare <b class="ui">“Save the setlist changes?”</b> con <b class="ui">Save</b>, <b class="ui">Discard</b> e <b class="ui">Keep editing</b>.</aside>
   <div class="roles">
-    <div data-role="admin">Crea, modifica, rinomina ed elimina le setlist.</div>
+    <div data-role="admin">Crea, modifica, rinomina ed elimina le scalette.</div>
     <div data-role="member">Apre le scalette in sola lettura: ordine, set, tonalità e durata, <b class="ui">Play setlist</b> e, in <b class="ui">Options</b>, <b class="ui">Export setlist as PDF</b>. Niente Edit, niente Save.</div>
   </div>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">La setlist si apre nel secondo pannello, accanto all'elenco delle setlist.</div>
-  <figure class="shot" data-shot="music-setlist-editor" data-device="phone"><figcaption>L'editor della setlist con due set, ognuno con il suo Add songs.</figcaption></figure>
+  <div class="devnote" data-devices="tablet,duoBook,duoLand">La scaletta si apre nel secondo pannello, accanto all'elenco delle scalette.</div>
+  <figure class="shot" data-shot="music-setlist-editor" data-device="phone"><figcaption>L'editor della scaletta con due set, ognuno con il suo Add songs.</figcaption></figure>
   <h3 id="art-setlist-key" data-roles="admin,member">Suonare un brano in un’altra tonalità in una scaletta</h3>
   <ol class="steps">
     <li>Nel Repertoire, aprire la scaletta. La tonalità di ogni brano è in fondo alla sua riga.</li>
@@ -757,39 +757,39 @@
     <div data-role="member">Vede in che tonalità si suona ogni brano. Non può cambiarla.</div>
   </div>
 
-  <h3 id="art-setlists-and-sets" data-roles="admin,member">Setlist, set e setlist salvate</h3>
-  <p>Una setlist è un elenco ordinato di brani della band, diviso in set (Set 1, Set 2…), ad esempio prima e dopo una pausa. Un brano sta in una setlist una volta sola.</p>
+  <h3 id="art-setlists-and-sets" data-roles="admin,member">Scaletta, set e scalette salvate</h3>
+  <p>Una scaletta è un elenco ordinato di brani della band, diviso in set (Set 1, Set 2…), ad esempio prima e dopo una pausa. Un brano sta in una scaletta una volta sola.</p>
   <ul>
     <li>I set funzionano allo stesso modo nel Repertoire, nel modulo del gig e nella panoramica del gig: ogni set è un blocco con il suo <b class="ui">Add songs to Set …</b>, e <b class="ui">New set</b> sotto l'ultimo crea il set successivo.</li>
     <li>Per spostare un brano in un altro set si tocca ⇄ sulla sua riga e si sceglie il set, oppure <b class="ui">New set</b> per dargli un set tutto suo in fondo. Anche aggiungerlo da <b class="ui">Add songs to Set …</b> di un altro set lo sposta: i brani di un altro set mostrano <b class="ui">In Set …</b>, e una volta spuntati <b class="ui">Moves from Set …</b>.</li>
     <li>Il <b class="ui">•••</b> di un set lo sposta su o giù o lo rimuove. I set sono numerati in ordine; un set senza brani non viene salvato.</li>
-    <li>Ogni setlist del Repertoire è una setlist salvata. Un gig le propone sotto <b class="ui">Start from a saved setlist</b> (<b class="ui">Replace with a saved setlist</b> quando il gig ha già brani): prima quelle create nel Repertoire, poi <b class="ui">From other gigs</b>.</li>
-    <li>Caricando una setlist salvata in un gig, il gig ne riceve una copia propria, con il nome del gig (ad esempio “Rooftop Session setlist”). Modificare in seguito la setlist del gig non cambia quella di partenza.</li>
-    <li>Ogni setlist di un gig compare anche nel Repertoire sotto <b class="ui">Setlists</b>.</li>
+    <li>Ogni scaletta del Repertoire è una scaletta salvata. Un gig le propone sotto <b class="ui">Start from a saved setlist</b> (<b class="ui">Replace with a saved setlist</b> quando il gig ha già brani): prima quelle create nel Repertoire, poi <b class="ui">From other gigs</b>.</li>
+    <li>Caricando una scaletta salvata in un gig, il gig ne riceve una copia propria, con il nome del gig (ad esempio “Rooftop Session setlist”). Modificare in seguito la scaletta del gig non cambia quella di partenza.</li>
+    <li>Ogni scaletta di un gig compare anche nel Repertoire sotto <b class="ui">Setlists</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Scrive le setlist ovunque: nel Repertoire, nel modulo del gig, nella panoramica del gig e in Live.</div>
-    <div data-role="member">Legge tutte le setlist della band; la modifica è riservata agli admin.</div>
+    <div data-role="admin">Scrive le scalette ovunque: nel Repertoire, nel modulo del gig, nella panoramica del gig e in Live.</div>
+    <div data-role="member">Legge tutte le scalette della band; la modifica è riservata agli admin.</div>
   </div>
 
-  <h3 id="art-attach-a-setlist-to-a-gig" data-roles="admin">Associare una setlist a un gig</h3>
-  <p>Brani o una setlist salvata si aggiungono mentre si crea un gig; su un gig esistente si usa la sua sezione <b class="ui">SETLIST</b>.</p>
+  <h3 id="art-attach-a-setlist-to-a-gig" data-roles="admin">Associare una scaletta a un gig</h3>
+  <p>Brani o una scaletta salvata si aggiungono mentre si crea un gig; su un gig esistente si usa la sua sezione <b class="ui">SETLIST</b>.</p>
   <ol class="steps">
     <li>L'admin crea un gig (vedi <a data-ref="create-a-gig">Creare un gig</a>). Per un gig già esistente si apre il gig e si usa invece la sua sezione <b class="ui">SETLIST</b>, che funziona allo stesso modo.</li>
-    <li>Apre la sezione <b class="ui">Setlist &amp; songs</b>.</li>
-    <li>Per partire da una setlist salvata tocca <b class="ui">Start from a saved setlist</b> e ne sceglie una. Quando ci sono già brani, lo stesso pulsante dice <b class="ui">Replace with a saved setlist</b>.</li>
+    <li>In un nuovo gig, tocca <b class="ui">Setlist</b> sotto <b class="ui">Add only if you need it</b>.</li>
+    <li>Per partire da una scaletta salvata tocca <b class="ui">Start from a saved setlist</b> e ne sceglie una. Quando ci sono già brani, lo stesso pulsante dice <b class="ui">Replace with a saved setlist</b>.</li>
     <li>Per aggiungere brani tocca <b class="ui">Add songs</b>, li spunta e tocca <b class="ui">Add … songs</b>. Un brano non ancora in libreria: ne scrive il titolo e tocca <b class="ui">+ Add … as a new song</b>.</li>
     <li>Per un altro set tocca <b class="ui">New set</b>: <b class="ui">Add songs</b> si apre per quel set. Ogni set ha il suo <b class="ui">Add songs to Set …</b>; il suo <b class="ui">•••</b> lo sposta o lo rimuove.</li>
     <li>Salva il gig.</li>
   </ol>
-  <p>Il gig riceve una setlist propria con il nome del gig. Quando la setlist del gig cambia, la formazione riceve un'unica push con le modifiche.</p>
-  <aside class="note tip">Se il gig non ha setlist, la panoramica mostra <b class="ui">NO SETLIST ASSIGNED</b>; l'admin può aggiungere brani direttamente lì (vedi <a data-ref="edit-a-gig-setlist">Modificare la setlist di un gig</a>).</aside>
+  <p>Il gig riceve una scaletta propria con il nome del gig. Quando la scaletta del gig cambia, la formazione riceve un'unica push con le modifiche.</p>
+  <aside class="note tip">Se il gig non ha scaletta, la panoramica mostra <b class="ui">NO SETLIST ASSIGNED</b>; l'admin può aggiungere brani direttamente lì (vedi <a data-ref="edit-a-gig-setlist">Modificare la scaletta di un gig</a>).</aside>
 
-  <h3 id="art-edit-a-gig-setlist" data-roles="admin">Modificare la setlist di un gig</h3>
+  <h3 id="art-edit-a-gig-setlist" data-roles="admin">Modificare la scaletta di un gig</h3>
   <p>Brani riordinati, aggiunti e rimossi dalla panoramica del gig, senza aprire il modulo di modifica.</p>
   <ol class="steps">
     <li>L'admin apre un gig in programma: la sezione <b class="ui">SETLIST</b> della panoramica ne mostra un'anteprima, con il numero di brani accanto al titolo e i primi brani (con più set, nome, numero di brani e primi brani di ogni set).</li>
-    <li>Tocca <b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b>: la setlist si apre in un foglio.</li>
+    <li>Tocca <b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b>: la scaletta si apre in un foglio.</li>
     <li>Per spostare un brano dentro il suo set, tenerlo premuto e trascinarlo; da tastiera mettere a fuoco la maniglia e usare le frecce su e giù. Per spostarlo in un altro set toccare ⇄ sulla sua riga e scegliere il set.</li>
     <li>Per rimuovere un brano tocca la sua X (<b class="ui">Remove song</b>).</li>
     <li>Per aggiungere brani tocca <b class="ui">Add songs</b> sotto il set (<b class="ui">Add songs to Set …</b> quando ce ne sono più di uno), spunta i brani e tocca <b class="ui">Add … songs</b>. I brani già nel set mostrano <b class="ui">In set</b>; quelli di un altro set mostrano <b class="ui">In Set …</b> e, spuntati, si spostano qui.</li>
@@ -798,52 +798,52 @@
   </ol>
   <ul>
     <li>Nulla viene scritto prima di <b class="ui">Save</b>. A quel punto la formazione del gig (chiunque non abbia rifiutato) riceve un'unica push, ad esempio <b class="ui">“Setlist updated · Rooftop Session”</b> e <b class="ui">“Leo M.: 1 song moved, 1 added.”</b></li>
-    <li>Un gig ancora senza setlist ne riceve una al salvataggio, con il nome del gig.</li>
+    <li>Un gig ancora senza scaletta ne riceve una al salvataggio, con il nome del gig.</li>
     <li>Uscendo dal gig con modifiche non salvate compare <b class="ui">“Save the setlist changes?”</b>.</li>
-    <li><b class="ui">+ … more songs</b> sotto l'anteprima apre la setlist completa in sola lettura; <b class="ui">Edit setlist</b> in fondo al foglio passa alla modifica.</li>
-    <li>La panoramica non modifica mai la setlist: lì niente maniglie né X. La pagina di un preventivo non ha una sezione setlist; i brani di una prova si aprono con il loro <b class="ui">EDIT</b>.</li>
+    <li><b class="ui">+ … more songs</b> sotto l'anteprima apre la scaletta completa in sola lettura; <b class="ui">Edit setlist</b> in fondo al foglio passa alla modifica.</li>
+    <li>La panoramica non modifica mai la scaletta: lì niente maniglie né X. La pagina di un preventivo non ha una sezione scaletta; i brani di una prova si aprono con il loro <b class="ui">EDIT</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Modifica la setlist dei gig della band con <b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b>.</div>
-    <div data-role="member">Vede i primi brani nella panoramica e la setlist completa con <b class="ui">+ … more songs</b>, in sola lettura. Senza setlist, il foglio indica <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
+    <div data-role="admin">Modifica la scaletta dei gig della band con <b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b>.</div>
+    <div data-role="member">Vede i primi brani nella panoramica e la scaletta completa con <b class="ui">+ … more songs</b>, in sola lettura. Senza scaletta, il foglio indica <b class="ui">“The band admin has not attached a setlist yet.”</b></div>
   </div>
   <div class="devnote" data-devices="tablet">La pagina del gig ha una scheda <b class="ui">SETLIST</b> dedicata, accanto a <b class="ui">OVERVIEW</b>, <b class="ui">RIDER &amp; STAGE</b> e <b class="ui">MONEY</b>. Per un admin quella scheda è l'editor stesso: trascinare, rimuovere e aggiungere brani lì, poi <b class="ui">Save</b>.</div>
 
-  <h3 id="art-export-a-setlist-pdf" data-roles="admin,member">Esportare una setlist in PDF</h3>
+  <h3 id="art-export-a-setlist-pdf" data-roles="admin,member">Esportare una scaletta in PDF</h3>
   <ol class="steps">
-    <li>Nel Repertoire si tocca <b class="ui">Setlists</b> e si apre una setlist.</li>
+    <li>Nel Repertoire si tocca <b class="ui">Setlists</b> e si apre una scaletta.</li>
     <li>Toccare <b class="ui">Options</b> (•••) in alto a destra, poi <b class="ui">Export setlist as PDF</b>.</li>
     <li>Sul telefono si sceglie la destinazione nel foglio di condivisione; sul web il PDF viene scaricato.</li>
   </ol>
-  <p>Il PDF riporta il nome della band, il nome della setlist e ogni brano con artista, tonalità, BPM, durata e set. Il pulsante è grigio finché la setlist è vuota.</p>
+  <p>Il PDF riporta il nome della band, il nome della scaletta e ogni brano con artista, tonalità, BPM, durata e set. Il pulsante è grigio finché la scaletta è vuota.</p>
 
-  <h3 id="art-delete-a-setlist" data-roles="admin">Eliminare una setlist</h3>
+  <h3 id="art-delete-a-setlist" data-roles="admin">Eliminare una scaletta</h3>
   <ol class="steps">
-    <li>Nel Repertoire l'admin tocca <b class="ui">Setlists</b> e apre la setlist.</li>
+    <li>Nel Repertoire l'admin tocca <b class="ui">Setlists</b> e apre la scaletta.</li>
     <li>Tocca <b class="ui">Options</b> (•••) in alto a destra, poi <b class="ui">Delete setlist</b>.</li>
-    <li>La setlist esce dall'elenco e in basso compare <b class="ui">Undo</b> per 10 secondi.</li>
+    <li>La scaletta esce dall'elenco e in basso compare <b class="ui">Undo</b> per 10 secondi.</li>
     <li><b class="ui">Undo</b> la riporta indietro; dopo viene eliminata.</li>
   </ol>
-  <aside class="note warning">I gig che usano la setlist la perdono una volta eliminata. I brani restano in libreria. Una setlist collegata a un gig in programma chiede invece prima conferma, con i nomi dei gig, e quell'eliminazione è irreversibile.</aside>
+  <aside class="note warning">I gig che usano la scaletta la perdono una volta eliminata. I brani restano in libreria. Una scaletta collegata a un gig in programma chiede invece prima conferma, con i nomi dei gig, e quell'eliminazione è irreversibile.</aside>
 
   <h2>Notifiche e permessi</h2>
 
-  <h3 id="art-music-notifications" data-roles="admin,member">Notifiche su brani e setlist</h3>
+  <h3 id="art-music-notifications" data-roles="admin,member">Notifiche su brani e scalette</h3>
   <table class="grid">
     <thead><tr><th>Modifica</th><th>Chi viene avvisato</th><th>Come</th></tr></thead>
     <tbody>
-      <tr><td>Salvataggio della setlist di un gig (panoramica o modulo del gig)</td><td>La formazione del gig, tranne chi ha salvato</td><td>Un'unica push: <b class="ui">“Setlist updated · &lt;gig&gt;”</b> con <b class="ui">“2 songs moved, 1 added”</b></td></tr>
-      <tr><td>Salvataggio di una setlist nel Repertoire</td><td>I membri attivi della band, tranne chi ha salvato</td><td>Un'unica push: <b class="ui">“Setlist updated · &lt;setlist&gt;”</b>, oppure l'avviso del cambio di nome</td></tr>
+      <tr><td>Salvataggio della scaletta di un gig (panoramica o modulo del gig)</td><td>La formazione del gig, tranne chi ha salvato</td><td>Un'unica push: <b class="ui">“Setlist updated · &lt;gig&gt;”</b> con <b class="ui">“2 songs moved, 1 added”</b></td></tr>
+      <tr><td>Salvataggio di una scaletta nel Repertoire</td><td>I membri attivi della band, tranne chi ha salvato</td><td>Un'unica push: <b class="ui">“Setlist updated · &lt;setlist&gt;”</b>, oppure l'avviso del cambio di nome</td></tr>
       <tr><td>Modifica di un brano (nella sua pagina o nell'editor degli accordi)</td><td>I membri attivi della band, tranne chi ha salvato</td><td>Un'unica push: <b class="ui">“Song updated · &lt;song&gt;”</b> con i campi modificati</td></tr>
       <tr><td>Brani nuovi nella band: aggiunti, importati o suggeriti e accettati</td><td>I membri attivi della band, tranne chi li ha aggiunti o suggeriti</td><td>Una sola push per tutti quelli che arrivano insieme, un paio di minuti dopo l’ultimo</td></tr>
       <tr><td>Brano o modifica suggeriti</td><td>Gli admin attivi della band</td><td>Push</td></tr>
       <tr><td>Suggerimento esaminato</td><td>Il membro che l'ha proposto</td><td>Push, con la motivazione</td></tr>
-      <tr><td>Setlist riordinata in Live</td><td>La formazione del gig, tranne chi ha spostato i brani</td><td>Un'unica push: <b class="ui">“Setlist updated · &lt;gig&gt;”</b>, come per un salvataggio dalla panoramica</td></tr>
+      <tr><td>Scaletta riordinata in Live</td><td>La formazione del gig, tranne chi ha spostato i brani</td><td>Un'unica push: <b class="ui">“Setlist updated · &lt;gig&gt;”</b>, come per un salvataggio dalla panoramica</td></tr>
     </tbody>
   </table>
-  <p>I testi sono scritti nella lingua impostata nell'app di ciascuno. Un gig aperto ricarica la setlist appena un admin la modifica, così i membri vedono il nuovo ordine senza aggiornare.</p>
+  <p>I testi sono scritti nella lingua impostata nell'app di ciascuno. Un gig aperto ricarica la scaletta appena un admin la modifica, così i membri vedono il nuovo ordine senza aggiornare.</p>
 
-  <h3 id="art-music-what-members-can-do" data-roles="admin,member,deputy">Cosa possono fare admin, membri e sostituti con brani e setlist</h3>
+  <h3 id="art-music-what-members-can-do" data-roles="admin,member,deputy">Cosa possono fare admin, membri e sostituti con brani e scalette</h3>
   <table class="grid">
     <thead><tr><th>Azione</th><th>Admin</th><th>Membro</th></tr></thead>
     <tbody>
@@ -853,21 +853,21 @@
       <tr><td>Importare un elenco di brani</td><td>Sì</td><td>No</td></tr>
       <tr><td>Esaminare i suggerimenti</td><td>Sì, tutti quelli della band</td><td>Vede solo i propri</td></tr>
       <tr><td>Note e file personali</td><td>Solo i propri</td><td>Solo i propri</td></tr>
-      <tr><td>Leggere le setlist ed esportarle in PDF</td><td>Sì</td><td>Sì</td></tr>
-      <tr><td>Creare, modificare, riordinare, eliminare setlist</td><td>Sì</td><td>No</td></tr>
+      <tr><td>Leggere le scalette ed esportarle in PDF</td><td>Sì</td><td>Sì</td></tr>
+      <tr><td>Creare, modificare, riordinare, eliminare scalette</td><td>Sì</td><td>No</td></tr>
       <tr><td>Aprire Live su un gig in programma, o Live su una prova in programma</td><td>Sì, come leader</td><td>Sì, come follower</td></tr>
       <tr><td>Spostare il brano corrente della band, riordinare sul palco, avviare la luce del tempo della band</td><td>Sì</td><td>No: scorre i brani e usa la luce del tempo solo sul proprio telefono</td></tr>
     </tbody>
   </table>
   <aside class="note privacy">Gli admin non vedono note e file dei membri. I membri vedono solo i propri suggerimenti; gli admin li vedono tutti.</aside>
   <div class="roles">
-    <div data-role="deputy">Il sostituto non è membro della band: niente Repertoire né Live. I suoi gig da sostituto mostrano data, orari, luogo, ruolo e compenso offerto e, una volta confermato, la setlist del gig e i brani delle sue prove. Accanto a ogni tonalità si legge di quanti semitoni è lontana da quella del brano, se la band lo suona in un’altra.</div>
+    <div data-role="deputy">Il sostituto non è membro della band: niente Repertoire né Live. I suoi gig da sostituto mostrano data, orari, luogo, ruolo e compenso offerto e, una volta confermato, la scaletta del gig e i brani delle sue prove. Accanto a ogni tonalità si legge di quanti semitoni è lontana da quella del brano, se la band lo suona in un’altra.</div>
   </div>
 
   <h2>Live</h2>
 
   <h3 id="art-stage-mode" data-roles="admin,member">Live</h3>
-  <p>Una schermata nera, leggibile a colpo d'occhio, per suonare: testo o accordi del brano corrente, la setlist e, il giorno del gig, il programma della serata. Funziona ai gig e alle prove.</p>
+  <p>Una schermata nera, leggibile a colpo d'occhio, per suonare: testo o accordi del brano corrente, la scaletta e, il giorno del gig, il programma della serata. Funziona ai gig e alle prove.</p>
   <p class="steps-title">Aprire Live</p>
   <ol class="steps">
     <li>Aprire un gig di band in arrivo e toccare <b class="ui">Live</b> in alto a destra. Il giorno del gig è il pulsante grande in basso, <b class="ui">Open Live</b>.</li>
@@ -877,20 +877,20 @@
   </ol>
   <p class="steps-title">Cosa c’è sullo schermo</p>
   <ul>
-    <li>Live si apre sul brano corrente. Una striscia in alto mostra la posizione del brano nella setlist e il titolo, per esempio “04/12 Superstition”, poi <b class="ui">Next</b> con il titolo del brano successivo, o <b class="ui">Last song</b>.</li>
+    <li>Live si apre sul brano corrente. Una striscia in alto mostra la posizione del brano nella scaletta e il titolo, per esempio “04/12 Superstition”, poi <b class="ui">Next</b> con il titolo del brano successivo, o <b class="ui">Last song</b>.</li>
     <li>Il brano occupa il centro, nella vista scelta. Segue la band quando il brano cambia.</li>
     <li>In basso ci sono tre pulsanti: <b class="ui">Prev</b>, <b class="ui">Next</b> e, tra i due, uno che cambia con il ruolo. L'admin che guida vede <b class="ui">Play</b>, <b class="ui">Stop</b> (in prova, <b class="ui">Pause</b>), o <b class="ui">Leading</b> su un brano senza BPM. Un membro vede <b class="ui">Following</b>, <b class="ui">Back now</b> o <b class="ui">Follow</b>.</li>
     <li>Il pulsante tondo sulla striscia è <b class="ui">Options</b>. Lì c'è tutto ciò che non serve a ogni battito.</li>
     <li>Anche scorrere il brano di lato passa al brano successivo o precedente; lo fanno pure le frecce e Pagina su/giù, per le pedaliere voltapagina.</li>
   </ul>
-  <p class="steps-title">La setlist e il programma della serata</p>
+  <p class="steps-title">La scaletta e il programma della serata</p>
   <ul>
-    <li>Toccare la striscia per aprire la setlist. Mostra <b class="ui">Live · …</b> con la data, il titolo del gig, il locale e la città.</li>
-    <li>Il programma della serata: Load in, Soundcheck, Show ed End con i loro orari, nel formato della lingua dell'app (in inglese, “9 PM”). Il prossimo momento è evidenziato come <b class="ui">Next · …</b>, quelli passati sono attenuati.</li>
+    <li>Toccare la striscia per aprire la scaletta. Mostra <b class="ui">Live · …</b> con la data, il titolo del gig, il locale e la città.</li>
+    <li>Il programma della serata: Load-in, Soundcheck, Show ed End con i loro orari, nel formato della lingua dell'app (in inglese, “9 PM”). Il prossimo momento è evidenziato come <b class="ui">Next · …</b>, quelli passati sono attenuati.</li>
     <li>La <b class="ui">Setlist</b> con numeri, titoli, tonalità e durata. Il brano corrente è evidenziato. I brani saltati stasera sono barrati.</li>
     <li><b class="ui">Prev</b> e <b class="ui">Next</b> sono in basso, con in mezzo il pulsante <b class="ui">Beat light</b> e, per l'admin che guida, <b class="ui">Play</b>.</li>
     <li>Per tornare al brano, toccare accanto a <b class="ui">Setlist</b> la scheda con il nome della vista (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> o <b class="ui">Chord chart</b>).</li>
-    <li>Dove c'è spazio (telefono in orizzontale, tablet in orizzontale, dispositivo a doppio schermo aperto a libro), la setlist resta invece in una colonna accanto al brano. Toccare un brano lì per andarci.</li>
+    <li>Dove c'è spazio (telefono in orizzontale, tablet in orizzontale, dispositivo a doppio schermo aperto a libro), la scaletta resta invece in una colonna accanto al brano. Toccare un brano lì per andarci.</li>
   </ul>
   <p class="steps-title">In Options</p>
   <ul>
@@ -905,8 +905,8 @@
   </ul>
   <p class="steps-title">A una prova</p>
   <ul>
-    <li>La stessa schermata, con il titolo e la data della prova nella setlist.</li>
-    <li>La setlist sono i brani della prova, nel loro ordine. Se non ne è stato scelto nessuno compare <b class="ui">“No songs picked for this rehearsal yet.”</b></li>
+    <li>La stessa schermata, con il titolo e la data della prova nella scaletta.</li>
+    <li>La scaletta sono i brani della prova, nel loro ordine. Se non ne è stato scelto nessuno compare <b class="ui">“No songs picked for this rehearsal yet.”</b></li>
     <li>Testo, accordi, trasposizione, dimensione del testo, luce del tempo e My notes funzionano come in un gig.</li>
     <li>L'admin guida e i membri seguono, via internet e via Bluetooth, come in un gig. Chiunque sia nella prova può aprirlo.</li>
     <li>Niente programma della serata (niente orari di load-in, soundcheck, show o fine) e niente <b class="ui">Skip a song</b>.</li>
@@ -945,32 +945,32 @@
   <ul>
     <li>Live è disponibile per i gig e le prove della band in programma; non per preventivi, eventi passati o gig personali.</li>
     <li>Lo schermo resta acceso finché Live è aperto.</li>
-    <li>Una setlist senza testi né griglie non ha un brano su cui aprirsi: Live mostra il programma della serata e la setlist, con <b class="ui">Full screen</b> e la X (<b class="ui">Exit Live</b>) in alto a destra. <b class="ui">Exit full screen</b> o Indietro lasciano lo schermo intero.</li>
-    <li>Senza setlist compare <b class="ui">“No setlist attached to this gig.”</b></li>
-    <li>Nelle app per telefono e tablet le setlist dei prossimi 7 giorni restano sul dispositivo, così Live funziona senza segnale (vedi <a data-ref="live-mode-offline">Live senza segnale</a>).</li>
+    <li>Una scaletta senza testi né griglie non ha un brano su cui aprirsi: Live mostra il programma della serata e la scaletta, con <b class="ui">Full screen</b> e la X (<b class="ui">Exit Live</b>) in alto a destra. <b class="ui">Exit full screen</b> o Indietro lasciano lo schermo intero.</li>
+    <li>Senza scaletta compare <b class="ui">“No setlist attached to this gig.”</b></li>
+    <li>Nelle app per telefono e tablet le scalette dei prossimi 7 giorni restano sul dispositivo, così Live funziona senza segnale (vedi <a data-ref="live-mode-offline">Live senza segnale</a>).</li>
     <li>Sul web non si scarica nulla da sé, ma un gig aperto mentre si era online viene conservato: Live si apre da quella copia senza segnale. Uno spartito oltre i 5 MB aspetta che si tocchi <b class="ui">Download for offline</b> nella pagina del gig.</li>
     <li>Senza internet e senza copia sul dispositivo compare <b class="ui">“Offline: the setlist couldn’t be loaded.”</b> con <b class="ui">Try again</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Guida: avvia ogni brano con <b class="ui">Play</b>, sposta il brano corrente della band, riordina la scaletta tenendo premuto e trascinando un brano, salta un brano per stasera e avvia la luce del tempo della band (vedi <a data-ref="lead-stage-mode">guidare la band in Live</a>).</div>
     <div data-role="member">Segue il leader, guarda per un momento un altro brano, o resta per conto proprio (vedi <a data-ref="follow-in-stage-mode">Seguire il leader in Live</a>).</div>
-    <div data-role="deputy">Niente Live per i sostituti: una volta confermati, leggono solo la setlist di quel gig e i brani delle sue prove.</div>
+    <div data-role="deputy">Niente Live per i sostituti: una volta confermati, leggono solo la scaletta di quel gig e i brani delle sue prove.</div>
   </div>
-  <figure class="shot" data-shot="music-stage" data-device="phone"><figcaption>Live il giorno del gig: programma, setlist e Prev / Next.</figcaption></figure>
+  <figure class="shot" data-shot="music-stage" data-device="phone"><figcaption>Live il giorno del gig: programma, scaletta e Prev / Next.</figcaption></figure>
 
   <h3 id="art-lead-stage-mode" data-roles="admin">Guidare la band in Live</h3>
   <p>Da admin si avvia ogni brano con <b class="ui">Play</b>, si sposta la band su un altro brano, si cambia l’ordine e si salta un brano per stasera.</p>
   <ol class="steps">
     <li>Aprire Live sul gig. Si apre sul primo brano, o su quello dove si era se Live è stato chiuso la sera stessa: <b class="ui">Start from the top</b> riporta la band al primo. Il pulsante centrale in basso dice <b class="ui">Play</b>.</li>
-    <li>Toccare <b class="ui">Next</b> o <b class="ui">Prev</b>, o scorrere il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento compare per 3 secondi <b class="ui">Undo: back to …</b>.</li>
+    <li>Toccare <b class="ui">Next</b> o <b class="ui">Prev</b>, o scorrere il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento compare per 3 secondi <b class="ui">Moved the band to … · Undo</b>.</li>
     <li>Toccare <b class="ui">Play</b> per avviare il brano: ogni telefono fa il count-in, poi segue il brano dalla battuta 1. Il pulsante diventa <b class="ui">Stop</b> (vedi <a data-ref="count-in">Contare l'attacco della band</a> e <a data-ref="follow-the-tempo">Seguire il tempo</a>).</li>
-    <li>In prova il pulsante diventa invece <b class="ui">Pause</b>. Ferma il brano per tutti, compreso l'audio della regia, e lascia accesa la riga: i membri leggono <b class="ui">Paused</b>. <b class="ui">Resume</b> dà il count-in e riprende dall'inizio di quella battuta, scritta sotto il pulsante (“Chorus · Bar 2”); <b class="ui">From the top</b> riparte dalla battuta 1. Per riprendere da un altro punto si tiene premuta quella riga e si tocca <b class="ui">Yes, from here</b>. Una sezione in <b class="ui">Hold</b> continua a ripetersi dopo <b class="ui">Resume</b>. Un altro brano, o la chiusura di Live, dimentica la pausa. In concerto c'è solo <b class="ui">Stop</b>.</li>
-    <li>Per saltare a un brano qualsiasi, toccare la striscia in alto per aprire la setlist e toccare il brano (<b class="ui">Go to …</b>).</li>
-    <li>Per cambiare l'ordine, tenere premuto un brano nella setlist finché si solleva, trascinarlo al nuovo posto e rilasciare. Uno scorrimento rapido fa ancora scorrere l'elenco, e un tocco rende ancora corrente il brano.</li>
+    <li>In prova il pulsante diventa invece <b class="ui">Pause</b>. Ferma il brano per tutti, compreso l'audio della regia, e lascia accesa la riga: i membri leggono <b class="ui">Paused</b>. <b class="ui">Resume</b> dà il count-in e riprende dall'inizio di quella battuta, scritta sotto il pulsante (“Chorus · Bar 2”); <b class="ui">From the top</b> riparte dalla battuta 1. Per riprendere da un altro punto si tiene premuta quella riga e si tocca <b class="ui">Yes, from here</b>. Una sezione in <b class="ui">Hold</b> continua a ripetersi dopo <b class="ui">Resume</b>. Un altro brano, o la chiusura di Live, dimentica la pausa. Su un gig c'è solo <b class="ui">Stop</b>.</li>
+    <li>Per saltare a un brano qualsiasi, toccare la striscia in alto per aprire la scaletta e toccare il brano (<b class="ui">Go to …</b>).</li>
+    <li>Per cambiare l'ordine, tenere premuto un brano nella scaletta finché si solleva, trascinarlo al nuovo posto e rilasciare. Uno scorrimento rapido fa ancora scorrere l'elenco, e un tocco rende ancora corrente il brano.</li>
     <li>Per saltare un brano stasera, toccare <b class="ui">Skip a song</b> sopra la scaletta, poi <b class="ui">Skip</b> accanto al brano. Il titolo viene barrato e <b class="ui">Prev</b> / <b class="ui">Next</b> lo scavalcano. <b class="ui">Bring back</b> lì accanto lo rimette.</li>
   </ol>
   <table class="grid">
-    <thead><tr><th>Stato nella setlist</th><th>Significato</th></tr></thead>
+    <thead><tr><th>Stato nella scaletta</th><th>Significato</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Live</b></td><td>Il leader sta guidando: via internet oppure, senza internet, via Bluetooth (app per telefono e tablet).</td></tr>
       <tr><td><b class="ui">Offline</b></td><td>Niente internet e niente Bluetooth: al momento non arriva nulla alla band.</td></tr>
@@ -981,7 +981,7 @@
     <li>Un brano senza BPM non può avere il count-in: il pulsante dice <b class="ui">Leading</b> e la band segue comunque di brano in brano.</li>
     <li>Senza internet, una riga in Live dice chi è collegato al leader via Bluetooth: <b class="ui">1 phone connected to you</b>, <b class="ui">3 phones connected to you</b> oppure <b class="ui">No phones connected yet: ask the band to open Live</b>. Finché internet funziona questa riga non compare.</li>
     <li>I membri che aprono Live più tardi si allineano al brano corrente.</li>
-    <li>Un nuovo ordine vale per tutti, anche per chi è per conto proprio, e viene salvato nella setlist del gig; il gig dietro Live lo mostra subito.</li>
+    <li>Un nuovo ordine vale per tutti, anche per chi è per conto proprio, e viene salvato nella scaletta del gig; il gig dietro Live lo mostra subito.</li>
     <li>Chiudendo Live viene salvato anche uno spostamento ancora in attesa.</li>
     <li>Chiudendo Live si fermano anche il count-in, la luce del tempo e un brano avviato con <b class="ui">Play</b>, su tutti i telefoni, via internet e via Bluetooth.</li>
     <li>Se più admin guidano contemporaneamente, prevale lo spostamento più recente.</li>
@@ -1000,7 +1000,7 @@
   </ol>
   <ul>
     <li>Guardare un altro brano cambia solo il proprio schermo. I membri non possono spostare il brano degli altri né cambiare l'ordine.</li>
-    <li>Nella setlist (toccare la striscia), il pulsante accanto a <b class="ui">Setlist</b> dice <b class="ui">Waiting for leader</b> finché non viene visto il telefono dell'admin, poi <b class="ui">Following leader</b>. Per conto proprio dice <b class="ui">Follow leader</b>: toccarlo per tornare a seguire.</li>
+    <li>Nella scaletta (toccare la striscia), il pulsante accanto a <b class="ui">Setlist</b> dice <b class="ui">Waiting for leader</b> finché non viene visto il telefono dell'admin, poi <b class="ui">Following leader</b>. Per conto proprio dice <b class="ui">Follow leader</b>: toccarlo per tornare a seguire.</li>
     <li>Senza internet, una riga in Live dice come si è collegati al leader: <b class="ui">Connected to the leader's phone</b> significa che lo si segue via Bluetooth, <b class="ui">Not connected: ask the leader to open Live</b> che il telefono non l'ha ancora trovato. Con internet questa riga non compare.</li>
     <li><b class="ui">Offline</b> indica che al momento nulla può raggiungere il telefono.</li>
   </ul>
@@ -1010,7 +1010,7 @@
   <ol class="steps">
     <li>In Live, toccare <b class="ui">Options</b>. Sotto <b class="ui">For rehearsals</b>, toccare <b class="ui">Beat light</b> (<b class="ui">Start the beat light</b>).</li>
     <li>A ogni battito un bagliore lampeggia sul bordo dello schermo, più luminoso sul primo battito della battuta.</li>
-    <li>Toccare di nuovo <b class="ui">Beat light</b> (<b class="ui">Stop the beat light</b>) per fermarla. Nella setlist (toccare la striscia), lo stesso pulsante sta tra <b class="ui">Prev</b> e <b class="ui">Next</b> e mostra il BPM del brano.</li>
+    <li>Toccare di nuovo <b class="ui">Beat light</b> (<b class="ui">Stop the beat light</b>) per fermarla. Nella scaletta (toccare la striscia), lo stesso pulsante sta tra <b class="ui">Prev</b> e <b class="ui">Next</b> e mostra il BPM del brano.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Chi lo avvia</th><th>Effetto</th></tr></thead>
@@ -1078,7 +1078,7 @@
     <li>Un brano che parte prima del movimento 1 (ad esempio <b class="ui">First note on beat 4</b>) ha il <b class="ui">GO</b> sulla sua prima nota, non sull'1.</li>
     <li>La band conta alla rovescia (4 3 2 1, il predefinito) o in avanti (1 2 3 4). Lo sceglie il leader sotto <b class="ui">For the whole band</b> nelle opzioni del count-in, e ogni telefono della band conta così.</li>
     <li>Alla fine del conto il brano parte dalla battuta 1 su ogni telefono (dopo <b class="ui">Resume</b>, dalla battuta in cui era in pausa) e l'evidenziazione segue la band (vedi <a data-ref="follow-the-tempo">Seguire il tempo</a>). Se la luce del tempo è attiva, prosegue a tempo. Il count-in non avvia mai la luce del tempo da sé.</li>
-    <li>Ogni telefono ha le sue opzioni, conservate sul dispositivo: in Live toccare <b class="ui">Options</b>, poi <b class="ui">Count-in</b> sotto <b class="ui">For rehearsals</b> (nella setlist, <b class="ui">Count-in</b> è sulla stessa riga di <b class="ui">Setlist</b>). <b class="ui">Vibrate on every beat</b> è più forte sul primo battito della battuta. <b class="ui">Sound in headphones</b> è <b class="ui">Off</b> o <b class="ui">Click</b>: il click suona solo in cuffia o negli in-ear, a meno che non sia attivo <b class="ui">Also through the phone’s speaker</b> (nel browser quell'interruttore serve per sentirlo).</li>
+    <li>Ogni telefono ha le sue opzioni, conservate sul dispositivo: in Live toccare <b class="ui">Options</b>, poi <b class="ui">Count-in</b> sotto <b class="ui">For rehearsals</b> (nella scaletta, <b class="ui">Count-in</b> è sulla stessa riga di <b class="ui">Setlist</b>). <b class="ui">Vibrate on every beat</b> è più forte sul primo battito della battuta. <b class="ui">Sound in headphones</b> è <b class="ui">Off</b> o <b class="ui">Click</b>: il click suona solo in cuffia o negli in-ear, a meno che non sia attivo <b class="ui">Also through the phone’s speaker</b> (nel browser quell'interruttore serve per sentirlo).</li>
     <li>Un brano impostato su <b class="ui">With a track</b> si conta come gli altri: <b class="ui">Play</b> c’è, e la base parte allineata alla battuta 1 della band.</li>
     <li>Mentre la regia suona l’audio dei brani, <b class="ui">Play</b> resta: il file della regia parte con la band, dopo il conteggio.</li>
     <li>Un brano senza BPM non si può contare: il pulsante di chi guida dice <b class="ui">Leading</b>. Il BPM si aggiunge nell’editor del brano, in <b class="ui">Details</b>.</li>
@@ -1142,7 +1142,7 @@
   <p class="steps-title">Prima del gig</p>
   <ol class="steps">
     <li>Dare a ogni brano una <b class="ui">Recording</b> (un file audio) nel suo editor, in <b class="ui">Details</b> › <b class="ui">Files</b>. I brani senza spostano comunque la band, ma non suona nulla.</li>
-    <li>Il dispositivo va collegato al mixer (consigli sul cavo più sotto), con Non disturbare attivo, così le notifiche non escono dall’impianto.</li>
+    <li>Il dispositivo va collegato al mixer (consigli sul cavo più sotto) e silenziato, così una chiamata non esce dall’impianto: toccare <b class="ui">Allow</b> o <b class="ui">How</b> sulla riga sopra il player, o attivare Non disturbare su un computer. Le sveglie suonano lo stesso. Poi farsi chiamare due volte, per essere sicuri.</li>
     <li>Nei giorni prima, con internet, si apre il gig o le prove: sotto la scaletta, <b class="ui">Audio on this device</b> conta i brani già sul dispositivo (per esempio 3/11). <b class="ui">Download audio</b> scarica gli altri. Nell’app sul telefono parte da solo quando si apre l’app con internet nei 3 giorni prima di un gig confermato o delle prove. Con <b class="ui">Wi-Fi only</b> attivo aspetta il Wi-Fi. I file restano sul dispositivo e non finiscono nel backup del telefono.</li>
     <li>Si apre il gig online, poi Live, e si tocca <b class="ui">Options</b> › <b class="ui">Stage manager: play audio here</b>. Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al ▶ di ogni brano si riempie mentre scarica.</li>
     <li>Quando <b class="ui">Audio ready</b> conta tutti i brani (per esempio 11/11), da lì suona anche senza internet. Se un brano non si scarica, la regia lo dice (vedi sotto).</li>
@@ -1190,7 +1190,7 @@
   <p>Nelle app per iPhone, iPad e Android il telefono dell'admin trasmette anche via Bluetooth il brano corrente, l'ordine, la luce del tempo, il count-in e il punto del brano (Follow the tempo). I telefoni dei membri nelle vicinanze li ricevono senza abbinamento e senza internet.</p>
   <p class="steps-title">Preparazione prima del gig</p>
   <ol class="steps">
-    <li>Tutti hanno la setlist sul telefono: con un sì al download (vedi <a data-ref="live-mode-offline">Live senza segnale</a>) o aprendo il gig una volta online. La chiave Bluetooth del gig arriva con lei.</li>
+    <li>Tutti hanno la scaletta sul telefono: con un sì al download (vedi <a data-ref="live-mode-offline">Live senza segnale</a>) o aprendo il gig una volta online. La chiave Bluetooth del gig arriva con lei.</li>
     <li>Per il count-in, ogni telefono apre anche il gig una volta con internet, per primo quello del leader: è così che un telefono può controllare che il conto arrivi da un admin della band.</li>
     <li>Si attiva il Bluetooth e si consente a BandWith di usarlo.</li>
     <li>Sul palco tutti aprono Live. Senza internet, una riga sotto lo stato del leader e sotto il pulsante dei membri dice com'è il collegamento: il leader vede ad esempio <b class="ui">3 phones connected to you</b>, i membri vedono <b class="ui">Connected to the leader's phone</b>. Finché internet funziona la riga non compare.</li>
@@ -1200,7 +1200,7 @@
     <li><b class="ui">Allow Bluetooth to stay with the band when the internet drops.</b> (il leader vede <b class="ui">Allow Bluetooth so the band can follow you when the internet drops.</b>): BandWith non ha il permesso di usare il Bluetooth. Il pulsante accanto è <b class="ui">Open Settings</b> su iPhone e iPad, <b class="ui">Allow</b> su Android. Questa riga compare anche quando internet funziona.</li>
     <li><b class="ui">Bluetooth is off: turn it on in Control Center to stay in sync without internet.</b> su iPhone e iPad; su Android <b class="ui">Bluetooth is off: turn it on to stay in sync without internet.</b>, con il pulsante <b class="ui">Turn on</b>.</li>
     <li><b class="ui">Not connected: ask the leader to open Live</b>: il telefono non ha ancora trovato quello del leader. Il leader vede <b class="ui">No phones connected yet: ask the band to open Live</b>.</li>
-    <li><b class="ui">This device and the leader have different setlists: connect to the internet once to follow the leader.</b> Compare quando sono stati aggiunti o tolti brani dopo l'ultimo caricamento della setlist sul telefono; un semplice cambio d'ordine non crea problemi. Fino ad allora quel telefono non segue i brani del leader. La luce del tempo, il count-in e Follow the tempo del leader gli arrivano comunque via Bluetooth finché il telefono del leader è a portata. Al brano del leader si va a mano: la luce del tempo e Follow the tempo compaiono su quel brano.</li>
+    <li><b class="ui">This device and the leader have different setlists: connect to the internet once to follow the leader.</b> Compare quando sono stati aggiunti o tolti brani dopo l'ultimo caricamento della scaletta sul telefono; un semplice cambio d'ordine non crea problemi. Fino ad allora quel telefono non segue i brani del leader. La luce del tempo, il count-in e Follow the tempo del leader gli arrivano comunque via Bluetooth finché il telefono del leader è a portata. Al brano del leader si va a mano: la luce del tempo e Follow the tempo compaiono su quel brano.</li>
     <li><b class="ui">This device's time and the leader's are far apart: set both to automatic date and time.</b> I messaggi del leader portano la sua ora; se è molto avanti rispetto a quella del telefono non vengono seguiti, perché un telefono potrebbe falsificarla.</li>
     <li><b class="ui">This device can't follow the leader without internet.</b> (il leader vede <b class="ui">This device can't lead the band without internet.</b>): il Bluetooth di quel telefono non è in grado di farlo.</li>
     <li>Finché una riga dice <b class="ui">Leader not verified yet: connect to the internet once to check it.</b> o <b class="ui">Leader not verified yet: ask the leader to connect to the internet once.</b>, il telefono segue i brani ma senza internet non riceve il count-in. Basta un passaggio online con Live aperto: del telefono del membro nel primo caso, di quello del leader nel secondo.</li>
@@ -1211,21 +1211,21 @@
 
   <h3 id="art-stage-mode-on-devices" data-roles="admin,member">Live su telefoni, tablet e dispositivi a doppio schermo</h3>
   <p>La disposizione di Live cambia secondo il dispositivo e la postura.</p>
-  <div class="devnote" data-devices="phone,phoneLand,duoClosed">Una colonna: la striscia in alto, il brano, e <b class="ui">Prev</b>, il pulsante centrale e <b class="ui">Next</b> in basso. Su uno schermo stretto <b class="ui">Prev</b> e <b class="ui">Next</b> sono solo frecce. Toccare la striscia per la setlist e il programma della serata.</div>
+  <div class="devnote" data-devices="phone,phoneLand,duoClosed">Una colonna: la striscia in alto, il brano, e <b class="ui">Prev</b>, il pulsante centrale e <b class="ui">Next</b> in basso. Su uno schermo stretto <b class="ui">Prev</b> e <b class="ui">Next</b> sono solo frecce. Toccare la striscia per la scaletta e il programma della serata.</div>
   <div class="devnote" data-devices="tablet,web,duoBook">Su uno schermo largo in orizzontale e su un dispositivo a doppio schermo aperto a libro, Live occupa tutto lo schermo. Una colonna accanto al brano contiene il locale, la <b class="ui">Setlist</b> con tutti i brani (evidenziato quello corrente), l'accordo da suonare ora e il successivo in grande, il punto in cui è la band e la mappa delle sezioni del brano. Toccare un brano nella colonna per andarci. <b class="ui">Options</b> passa in fondo alla riga in basso.</div>
-  <div class="devnote" data-devices="tablet">In verticale, una fascia sopra il brano contiene un pallino per ogni brano della setlist, l'accordo di adesso e il successivo in grande, il punto in cui è la band, le sezioni per nome e l'attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo.</div>
+  <div class="devnote" data-devices="tablet">In verticale, una fascia sopra il brano contiene un pallino per ogni brano della scaletta, l'accordo di adesso e il successivo in grande, il punto in cui è la band, le sezioni per nome e l'attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo.</div>
   <div class="devnote" data-devices="duoClosed"><b class="ui">Open Live</b> si trova nella barra laterale e il giorno del gig ne è l'azione principale. Live nasconde la barra.</div>
   <div class="devnote" data-devices="duoLaptop">Spia da palco: il dispositivo si appoggia sul pavimento del palco come un monitor. Il brano sta sulla metà verticale. La metà in piano contiene l'accordo di adesso e il successivo, il punto in cui è la band, la mappa delle sezioni, l'attacco del brano successivo e i pulsanti. Anche frecce e Pagina su/giù fanno avanzare, quindi funzionano le pedaliere Bluetooth voltapagina.</div>
-  <div class="devnote" data-devices="web">Funzionano la sincronizzazione via internet e la luce del tempo. Niente sincronizzazione Bluetooth, e non si scarica nulla da sé: un gig aperto mentre si era online si apre comunque in Live dalla sua copia. Uno spartito oltre i 5 MB aspetta che si tocchi <b class="ui">Download for offline</b> nella pagina del gig. <b class="ui">Full screen</b> nasconde anche le barre del browser, dove il browser lo permette.</div>
-  <p>Una setlist senza testi né griglie mantiene su ogni dispositivo una disposizione più semplice: il programma della serata e la setlist, con <b class="ui">Full screen</b> ed <b class="ui">Exit full screen</b>. Il tasto Indietro di Android ed Esc chiudono prima Live, non il gig sottostante.</p>
+  <div class="devnote" data-devices="web">Funzionano la sincronizzazione via internet e la luce del tempo. Niente sincronizzazione Bluetooth, e non si scarica nulla da sé: un gig aperto mentre si era online si apre comunque in Live dalla sua copia. <b class="ui">Full screen</b> nasconde anche le barre del browser, dove il browser lo permette.</div>
+  <p>Una scaletta senza testi né griglie mantiene su ogni dispositivo una disposizione più semplice: il programma della serata e la scaletta, con <b class="ui">Full screen</b> ed <b class="ui">Exit full screen</b>. Il tasto Indietro di Android ed Esc chiudono prima Live, non il gig sottostante.</p>
 
   <h2>Senza segnale</h2>
 
   <h3 id="art-live-mode-offline" data-roles="admin,member">Live senza segnale</h3>
-  <p>In molti locali il segnale non c'è. Nelle app per telefono e tablet BandWith conserva sul dispositivo le setlist dei 7 giorni successivi, così Live si aprono e funzionano senza internet.</p>
+  <p>In molti locali il segnale non c'è. Nelle app per telefono e tablet BandWith conserva sul dispositivo le scalette dei 7 giorni successivi, così Live si aprono e funzionano senza internet.</p>
   <p class="steps-title">Cosa resta sul dispositivo</p>
   <ul>
-    <li>Ogni gig e prova dei prossimi 7 giorni a cui si partecipa e che ha una setlist. I gig rifiutati restano fuori.</li>
+    <li>Ogni gig e prova dei prossimi 7 giorni a cui si partecipa e che ha una scaletta. I gig rifiutati restano fuori.</li>
     <li>Per ogni brano: titolo, artista, tonalità, BPM, il testo con accordi e parti vocali, la griglia accordi e chi canta cosa.</li>
     <li>Le proprie note e i propri file su quei brani. Nessuna nota di altri.</li>
     <li>Lo spartito PDF caricato dalla band su ogni brano, così <b class="ui">Open the score</b> funziona senza segnale.</li>
@@ -1235,13 +1235,13 @@
   <ol class="steps">
     <li>Circa una settimana prima del gig arriva una push, ad es. “La scaletta di sabato, pronta anche senza segnale · Scarica testi, accordi e strutture per The Loft, Brooklyn (12 brani). Tocca per vedere cosa include.” (la push segue la lingua dell'utente).</li>
     <li>Toccandola si apre il gig con un foglio: <b class="ui">Have the setlist with you, even without signal.</b> Spiega cosa viene conservato, dove e quanto spazio occupa all'incirca.</li>
-    <li><b class="ui">Download and keep it automatic</b>: questa setlist e le prossime arrivano da sole, senza altre domande.</li>
+    <li><b class="ui">Download and keep it automatic</b>: questa scaletta e le prossime arrivano da sole, senza altre domande.</li>
     <li><b class="ui">Only this gig</b> (per una prova <b class="ui">Only this rehearsal</b>) conserva solo questa.</li>
     <li><b class="ui">Not now</b>: l'app lo richiede ancora una volta, il giorno prima.</li>
   </ol>
   <p class="steps-title">Nella pagina del gig</p>
   <ul>
-    <li>Sotto la setlist, <b class="ui">Offline ready · updated …</b> indica che la setlist è sul dispositivo e aggiornata.</li>
+    <li>Sotto la scaletta, <b class="ui">Offline ready · updated …</b> indica che la scaletta è sul dispositivo e aggiornata.</li>
     <li><b class="ui">Not on this device yet</b> indica che non c'è ancora: <b class="ui">Download for offline</b> la scarica finché c'è segnale. La prima volta lo stesso foglio chiede come.</li>
     <li>Se il download non riesce: <b class="ui">“Couldn’t download it. Try again with internet.”</b></li>
   </ul>
@@ -1255,13 +1255,13 @@
   </ul>
   <p class="steps-title">Si aggiorna da sola</p>
   <ul>
-    <li>Quando un admin cambia la setlist o uno dei suoi brani, la copia si aggiorna all'apertura dell'app, al suo ritorno in primo piano e in background quando il telefono lo consente.</li>
+    <li>Quando un admin cambia la scaletta o uno dei suoi brani, la copia si aggiorna all'apertura dell'app, al suo ritorno in primo piano e in background quando il telefono lo consente.</li>
     <li>La copia viene rimossa il giorno dopo il gig, quando si lascia la band o cambia il ruolo, e al logout, con i suoi file.</li>
   </ul>
   <aside class="note privacy">La copia sta solo sul dispositivo ed è solo di chi lo usa. Gli admin vedono se un telefono è pronto, mai cosa contiene.</aside>
   <div class="roles">
-    <div data-role="admin">Riceve la stessa domanda la prima volta e in più vede chi nella band è pronto (vedi <a data-ref="offline-members-ready">Vedere chi ha la setlist senza segnale</a>).</div>
-    <div data-role="member">Dice sì una volta; poi le setlist arrivano da sole.</div>
+    <div data-role="admin">Riceve la stessa domanda la prima volta e in più vede chi nella band è pronto (vedi <a data-ref="offline-members-ready">Vedere chi ha la scaletta senza segnale</a>).</div>
+    <div data-role="member">Dice sì una volta; poi le scalette arrivano da sole.</div>
     <div data-role="deputy">Per i sostituti non si scarica nulla in anticipo: chi è confermato legge la scaletta del gig con la connessione, e può rileggere senza segnale una data già aperta.</div>
   </div>
   <div class="devnote" data-devices="web">Sul web l'app si apre anche senza segnale, su un computer dove è già stata usata. Non si scarica nulla da sé, ma un gig aperto mentre si era online viene conservato, e Live si apre da quella copia. Uno spartito oltre i 5 MB aspetta che si tocchi <b class="ui">Download for offline</b> nella pagina del gig. I propri file, la sincronizzazione Bluetooth e il download automatico ci sono solo nelle app per telefono e tablet: sul palco usare quelle.</div>
@@ -1272,28 +1272,28 @@
   <p>Si accendono o spengono i download automatici, si aspetta il Wi-Fi, si vede lo spazio occupato e si elimina ciò che è conservato.</p>
   <ol class="steps">
     <li>Dal menu si tocca <b class="ui">Settings &amp; account</b> e poi <b class="ui">Offline &amp; live</b>.</li>
-    <li><b class="ui">Automatic download</b> acceso: i brani e i testi delle band e ogni setlist dei prossimi 7 giorni arrivano da soli. Spento: ogni gig chiede prima.</li>
+    <li><b class="ui">Automatic download</b> acceso: i brani e i testi delle band e ogni scaletta dei prossimi 7 giorni arrivano da soli. Spento: ogni gig chiede prima.</li>
     <li>Con <b class="ui">Wi-Fi only</b> acceso, quello che si scarica da solo aspetta il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che si chiede a mano arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se si è in Wi-Fi, <b class="ui">Download what’s missing</b> chiede prima.</li>
-    <li><b class="ui">Space used</b> mostra quante setlist sono conservate e quanto spazio occupano, ad es. “2 setlists · 1.4 MB”.</li>
-    <li>Per liberare spazio si tocca <b class="ui">Delete all</b> e di nuovo <b class="ui">Delete all</b> per confermare. Le setlist tornano quando si apre il gig con segnale. <b class="ui">Recordings</b> mostra gli audio dei brani salvati sul dispositivo (dalla scheda <b class="ui">Audio</b> di un brano o da una setlist); <b class="ui">Delete recordings</b> li toglie solo da lì.</li>
-    <li><b class="ui">Your next 7 days</b> elenca i gig e le prove in arrivo, ognuno con ciò che c'è sul dispositivo: per esempio <b class="ui">Ready with no signal</b>, <b class="ui">Songs not downloaded yet</b> o <b class="ui">No setlist yet</b>. <b class="ui">Download what’s missing</b> scarica il resto: quanto pesa, circa, è scritto sotto il pulsante. Con <b class="ui">Wi-Fi only</b> attivo e un Wi-Fi non certo, chiede prima: <b class="ui">Download now</b> o <b class="ui">Wait for Wi-Fi</b>.</li>
+    <li><b class="ui">Space used</b> mostra quante scalette sono conservate e quanto spazio occupano, ad es. “2 setlists · 1.4 MB”.</li>
+    <li>Per liberare spazio si tocca <b class="ui">Delete all</b> e di nuovo <b class="ui">Delete all</b> per confermare. Le scalette tornano quando si apre il gig con segnale. <b class="ui">Recordings</b> mostra gli audio dei brani salvati sul dispositivo (dalla scheda <b class="ui">Audio</b> di un brano o da una scaletta); <b class="ui">Delete recordings</b> li toglie solo da lì.</li>
+    <li><b class="ui">Your next 7 days</b> elenca i gig e le prove in arrivo, ognuno con ciò che c'è sul dispositivo: per esempio <b class="ui">Ready with no signal</b>, <b class="ui">Songs not downloaded yet</b> o <b class="ui">No setlist yet</b>. <b class="ui">Download what’s missing</b> scarica il resto. Con <b class="ui">Wi-Fi only</b> attivo e un Wi-Fi non certo, mostra quanto pesa e chiede: <b class="ui">Download now</b> o <b class="ui">Wait for Wi-Fi</b>.</li>
   </ol>
   <ul>
     <li><b class="ui">Automatic download</b> segue l'account su tutti i dispositivi; <b class="ui">Wi-Fi only</b> e ciò che è conservato valgono solo per quel dispositivo.</li>
-    <li>Il testo di una setlist pesa poco; la maggior parte dello spazio la occupano i propri file sui brani.</li>
+    <li>Il testo di una scaletta pesa poco; la maggior parte dello spazio la occupano i propri file sui brani.</li>
   </ul>
   <!-- SCREENSHOT PLACEHOLDER: settings-offline-live@phone (integrated pass) -->
 
-  <h3 id="art-offline-members-ready" data-roles="admin">Vedere chi ha la setlist senza segnale</h3>
-  <p>Su un gig o una prova si vede quanti membri hanno la setlist sul telefono e si ricorda agli altri di scaricarla.</p>
+  <h3 id="art-offline-members-ready" data-roles="admin">Vedere chi ha la scaletta senza segnale</h3>
+  <p>Su un gig o una prova si vede quanti membri hanno la scaletta sul telefono e si ricorda agli altri di scaricarla.</p>
   <ol class="steps">
-    <li>Si apre il gig o la prova. Sotto la setlist c'è <b class="ui">Offline: … of … members ready</b>.</li>
+    <li>Si apre il gig o la prova. Sotto la scaletta c'è <b class="ui">Offline: … of … members ready</b>.</li>
     <li>Se sono tutti pronti compare “Everyone has the setlist on their phone.” e non serve altro.</li>
     <li>Altrimenti si tocca la riga: elenca chi non è ancora pronto.</li>
     <li>Si tocca <b class="ui">Remind</b> accanto a un nome: riceve una push che gli chiede di scaricarla, e la riga dice quando, per esempio <b class="ui">Reminded at 3:10 PM</b>.</li>
   </ol>
   <ul>
-    <li>Un membro è pronto quando l'app sul suo telefono o tablet ha l'ultima versione di questa setlist. Dopo una modifica alla setlist, i telefoni tornano a contare quando si sono aggiornati.</li>
+    <li>Un membro è pronto quando l'app sul suo telefono o tablet ha l'ultima versione di questa scaletta. Dopo una modifica alla scaletta, i telefoni tornano a contare quando si sono aggiornati.</li>
     <li>Ogni membro riceve al massimo un promemoria ogni 6 ore per lo stesso gig. I promemoria funzionano da 7 giorni prima del gig: prima, la riga dice da che giorno, per esempio <b class="ui">Remind from Jan 8</b>.</li>
     <li>Chi usa solo l'app web non può essere pronto: la copia per l'assenza di segnale sta nelle app per telefono e tablet.</li>
   </ul>
@@ -1306,22 +1306,22 @@
     <li>Le note personali su un brano (vedi <a data-ref="my-notes-and-files">Le mie note e i miei file su un brano</a>).</li>
     <li>Una <b class="ui">Note for the band</b> e le modifiche suggerite a un brano.</li>
     <li>Le note e i segni di prova.</li>
-    <li>Il nuovo ordine della setlist deciso dal leader in Live.</li>
-    <li>I brani e le setlist nuovi creati nel Repertoire, e le modifiche alle setlist: ognuno mostra <b class="ui">Waiting to send</b> nell'elenco finché non arriva alla band. I file richiedono la connessione: <b class="ui">Add without the file</b> aggiunge il brano ora e il file più tardi. Senza segnale l'app non può controllare se un brano è già in libreria, e lo dice.</li>
+    <li>Il nuovo ordine della scaletta deciso dal leader in Live.</li>
+    <li>I brani e le scalette nuovi creati nel Repertoire, e le modifiche alle scalette: ognuno mostra <b class="ui">Waiting to send</b> nell'elenco finché non arriva alla band. I file richiedono la connessione: <b class="ui">Add without the file</b> aggiunge il brano ora e il file più tardi. Senza segnale l'app non può controllare se un brano è già in libreria, e lo dice.</li>
     <li>Le modifiche a un brano (l'editor, gli accordi) e quelle alla scaletta fatte dalla pagina di un gig.</li>
-    <li>I voti sulle date di prova, una nuova spesa di un gig, l'annullamento o l'eliminazione di un gig e le modifiche a stage plot e canali (vedi <a data-ref="offline-mode">Usare BandWith offline</a>).</li>
+    <li>I voti sulle date di prova, una nuova spesa di un gig, l'annullamento o l'eliminazione di un gig e le modifiche a pianta palco e canali (vedi <a data-ref="offline-mode">Usare BandWith offline</a>).</li>
   </ul>
   <p class="steps-title">Cosa si vede</p>
   <ul>
     <li>Una barra in alto conta tutto ciò che aspetta sul dispositivo, ad es. <b class="ui">You’re offline · 2 changes waiting for signal</b> (con una sola, <b class="ui">You’re offline · 1 change waiting for signal</b>); senza nulla in attesa dice quando l'app si è aggiornata l'ultima volta, per esempio “Offline · updated 7:05 PM”, oppure <b class="ui">You’re offline · showing saved info</b> quando non lo sa. Compare anche sopra Live.</li>
     <li>La barra conta queste modifiche insieme a gig e prove creati o modificati senza segnale (vedi <a data-ref="offline-mode">Usare BandWith offline</a>). I messaggi di chat non sono nel numero: ogni messaggio dice <b class="ui">Waiting for connection</b> o <b class="ui">Not sent</b> nella sua chat.</li>
-    <li>Un'etichetta conta solo la parte di Live e prove, ad es. <b class="ui">2 changes waiting for signal</b>: se aspetta anche una modifica a un gig, il numero della barra è più alto. In Live l'etichetta sta nella setlist (toccare la striscia), sotto il titolo; la striscia stessa dice “Offline · content from …” con l'ora in cui i brani sono stati salvati sul dispositivo; nella pagina del gig o della prova sta sotto la setlist, nella riga dell'offline.</li>
-    <li>Dopo che il leader ha trascinato un brano senza segnale, lo stato indica <b class="ui">Saved on this device</b>, poi <b class="ui">Saved</b> quando arriva alla setlist della band.</li>
+    <li>Un'etichetta conta solo la parte di Live e prove, ad es. <b class="ui">2 changes waiting for signal</b>: se aspetta anche una modifica a un gig, il numero della barra è più alto. In Live l'etichetta sta nella scaletta (toccare la striscia), sotto il titolo; la striscia stessa dice “Offline · content from …” con l'ora in cui i brani sono stati salvati sul dispositivo; nella pagina del gig o della prova sta sotto la scaletta, nella riga dell'offline.</li>
+    <li>Dopo che il leader ha trascinato un brano senza segnale, lo stato indica <b class="ui">Saved on this device</b>, poi <b class="ui">Saved</b> quando arriva alla scaletta della band.</li>
     <li>Se si è online e dopo mezzo minuto qualcosa non è partito, la barra indica <b class="ui">Not sent yet: 1 change</b>, con <b class="ui">Send now</b>. Se intanto qualcun altro ha cambiato la stessa cosa, si sceglie: <b class="ui">Delete anyway</b> o <b class="ui">Cancel it anyway</b> per un gig, <b class="ui">Use mine</b> o <b class="ui">Keep theirs</b> per una spesa.</li>
     <li>Al ritorno del segnale la barra dice <b class="ui">Back online · sending 2 changes</b>, poi <b class="ui">Back online · up to date</b>, e l'etichetta sparisce. <b class="ui">Send now</b> nella barra invia subito entrambi i tipi. Se una modifica a un gig o a una prova aspetta un nuovo tentativo, la barra dice <b class="ui">Back online · 1 change will be sent shortly</b>. Finché il server non ha risposto, l'etichetta dice <b class="ui">2 changes waiting to send</b>.</li>
     <li>Una nota, un suggerimento o un nuovo ordine che il server rifiuta resta sul telefono: l'etichetta dice <b class="ui">1 change wasn’t saved</b>; toccandola lo si vede, con <b class="ui">Copy</b> (compare <b class="ui">Copied</b>), <b class="ui">Try again</b> e <b class="ui">Remove</b> (compare <b class="ui">Removed</b> con <b class="ui">Undo</b>).</li>
-    <li>Un nuovo ordine dei brani fatto mentre qualcun altro cambiava la setlist (anche toccando Exit subito dopo uno spostamento) dice “Your new song order wasn’t saved. Someone changed the setlist.”: <b class="ui">Use my order</b> salva il proprio, tenendo dopo i brani aggiunti dall'altro; <b class="ui">Keep theirs</b> lascia perdere il proprio.</li>
-    <li>Un nuovo brano o una nuova setlist che il server rifiuta mostra <b class="ui">Not saved</b> nel Repertoire: toccarlo per vedere cos'era, con <b class="ui">Copy</b>, <b class="ui">Try again</b> e <b class="ui">Remove</b>. Con segnale debole, un brano o una setlist senza risposta entro 4 secondi resta sul telefono, e il foglio Add song si può sempre chiudere.</li>
+    <li>Un nuovo ordine dei brani fatto mentre qualcun altro cambiava la scaletta (anche toccando Exit subito dopo uno spostamento) dice “Your new song order wasn’t saved. Someone changed the setlist.”: <b class="ui">Use my order</b> salva il proprio, tenendo dopo i brani aggiunti dall'altro; <b class="ui">Keep theirs</b> lascia perdere il proprio.</li>
+    <li>Un nuovo brano o una nuova scaletta che il server rifiuta mostra <b class="ui">Not saved</b> nel Repertoire: toccarlo per vedere cos'era, con <b class="ui">Copy</b>, <b class="ui">Try again</b> e <b class="ui">Remove</b>. Con segnale debole, un brano o una scaletta senza risposta entro 4 secondi resta sul telefono, e il foglio Add song si può sempre chiudere.</li>
   </ul>
   <p class="steps-title">Quando parte</p>
   <ul>
@@ -1335,30 +1335,30 @@
 
   <h2>Domande frequenti</h2>
   <dl class="faq">
-    <dt>I membri possono modificare brani o setlist?</dt>
-    <dd>No. Leggono tutti i brani e le setlist e suggeriscono nuovi brani e modifiche a testi, accordi o note, che un admin esamina. Le setlist sono modificabili solo dagli admin.</dd>
+    <dt>I membri possono modificare brani o scalette?</dt>
+    <dd>No. Leggono tutti i brani e le scalette e suggeriscono nuovi brani e modifiche a testi, accordi o note, che un admin esamina. Le scalette sono modificabili solo dagli admin.</dd>
     <dt>Chi vede le mie note su un brano?</dt>
     <dd>Solo chi le scrive: né la band né gli admin. Per condividerne una si apre e si tocca <b class="ui">Suggest to the band</b>.</dd>
     <dt>Ho trasportato un brano sul mio schermo. È cambiato per tutti?</dt>
     <dd>No. <b class="ui">My key</b>, nella pagina del brano o in Live, cambia solo il proprio schermo. Per cambiare la tonalità alla band, un admin usa <b class="ui">Key and chords</b> nell'editor del brano.</dd>
     <dt>Perché un membro non può importare un elenco di brani?</dt>
     <dd>L'elenco finisce direttamente nella libreria della band, quindi l'importazione è riservata agli admin. I membri suggeriscono un brano alla volta.</dd>
-    <dt>La setlist di un gig modificata cambia quella salvata da cui è stata caricata?</dt>
-    <dd>No. Il gig ne riceve una copia propria con il nome del gig; la setlist di partenza resta com'era.</dd>
+    <dt>La scaletta di un gig modificata cambia quella salvata da cui è stata caricata?</dt>
+    <dd>No. Il gig ne riceve una copia propria con il nome del gig; la scaletta di partenza resta com'era.</dd>
     <dt>La band riceve una notifica per ogni brano spostato?</dt>
     <dd>No. Nulla viene inviato prima del salvataggio; poi ognuno riceve un'unica push che riassume le modifiche.</dd>
     <dt>Live funziona senza internet?</dt>
-    <dd>Sì. Le app per telefono e tablet conservano brani e scalette della band, così Live li ha anche senza segnale; si dice sì una volta al download per tenere anche le proprie note e i propri file dei prossimi 7 giorni. Il telefono del leader tiene la band sullo stesso brano via Bluetooth, con luce del tempo e count-in. Sul web non si scarica nulla da sé e non c'è la sincronizzazione Bluetooth, ma ciò che si è aperto online si apre comunque in Live. Uno spartito oltre i 5 MB aspetta che si tocchi <b class="ui">Download for offline</b> nella pagina del gig.</dd>
-    <dt>Il telefono scarica le setlist senza chiedere?</dt>
-    <dd>No. La prima volta lo chiede un foglio. Con <b class="ui">Download and keep it automatic</b> le setlist successive arrivano da sole; si cambia quando si vuole in Settings › <b class="ui">Offline &amp; live</b>.</dd>
-    <dt>Le setlist sul telefono contengono compensi o contratti?</dt>
+    <dd>Sì. Le app per telefono e tablet conservano brani e scalette della band, così Live li ha anche senza segnale; si dice sì una volta al download per tenere anche le proprie note e i propri file dei prossimi 7 giorni. Il telefono del leader tiene la band sullo stesso brano via Bluetooth, con luce del tempo e count-in. Sul web non si scarica nulla da sé e non c'è la sincronizzazione Bluetooth, ma ciò che si è aperto online si apre comunque in Live.</dd>
+    <dt>Il telefono scarica le scalette senza chiedere?</dt>
+    <dd>No. La prima volta lo chiede un foglio. Con <b class="ui">Download and keep it automatic</b> le scalette successive arrivano da sole; si cambia quando si vuole in Settings › <b class="ui">Offline &amp; live</b>.</dd>
+    <dt>Le scalette sul telefono contengono compensi o contratti?</dt>
     <dd>No. Solo testi, accordi, strutture, parti vocali, i PDF degli spartiti della band e le proprie note e file. Compensi, contratti, preventivi e note degli altri membri non finiscono mai sul telefono.</dd>
     <dt>Perché alcune righe del testo sono attenuate?</dt>
     <dd>È attivo <b class="ui">My part</b>: le righe che non si cantano sono un po' attenuate. Toccando <b class="ui">Everyone</b> in cima al brano si vedono tutte.</dd>
     <dt>La luce del tempo si sente?</dt>
     <dd>No, è solo visiva: un bagliore sul bordo dello schermo a ogni battito.</dd>
     <dt>Perché il telefono smette di seguire il leader?</dt>
-    <dd>Uno sguardo a un altro brano (<b class="ui">Prev</b>, <b class="ui">Next</b>, uno scorrimento o la setlist) dura 8 secondi: poi lo schermo torna da sé al brano del leader, oppure toccare <b class="ui">Back now</b>. Se si è toccato <b class="ui">Stay here</b> o <b class="ui">Following</b>, si resta per conto proprio finché non si tocca <b class="ui">Follow</b>.</dd>
+    <dd>Uno sguardo a un altro brano (<b class="ui">Prev</b>, <b class="ui">Next</b>, uno scorrimento o la scaletta) dura 8 secondi: poi lo schermo torna da sé al brano del leader, oppure toccare <b class="ui">Back now</b>. Se si è toccato <b class="ui">Stay here</b> o <b class="ui">Following</b>, si resta per conto proprio finché non si tocca <b class="ui">Follow</b>.</dd>
     <dt>Cosa succede a un brano suggerito che l'admin rifiuta?</dt>
     <dd>Viene eliminato con i file allegati e il membro riceve una push con la motivazione, se indicata.</dd>
     <dt>Perché sul web il forum di iReal Pro non si apre dentro l'app?</dt>

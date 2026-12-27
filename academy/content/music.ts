@@ -1443,7 +1443,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "Create a gig (see [[create-a-gig]]). For a gig you already have, open it and use its **SETLIST** section instead, which works the same way.",
-            "Open the **Setlist & songs** section.",
+            "In a new gig, tap **Setlist** under **Add only if you need it**.",
             "To start from a saved setlist, tap **Start from a saved setlist** and pick one. Once there are songs, the same button reads **Replace with a saved setlist**.",
             "To add songs, tap **Add songs**, tick them, then tap **Add … songs**. A song that isn't in the library yet: type its title and tap **+ Add … as a new song**.",
             "For another set, tap **New set**: **Add songs** opens for it. Each set has its own **Add songs to Set …**; its ••• button moves or removes it.",
@@ -1655,7 +1655,7 @@ const music: AreaModule = {
           title: "The setlist and the run of show",
           items: [
             "Tap the strip to open the setlist. It shows **Live · …** with the date, the gig title, venue and city.",
-            "The run of show: Load in, Soundcheck, Show and End with their times, on the clock of your language (in English, “9 PM”). The next one is highlighted as **Next · …**; past ones fade.",
+            "The run of show: Load-in, Soundcheck, Show and End with their times, on the clock of your language (in English, “9 PM”). The next one is highlighted as **Next · …**; past ones fade.",
             "The **Setlist** with numbers, titles, key and duration. The current song is highlighted. Songs skipped tonight are crossed out.",
             "**Prev** and **Next** are at the bottom, with the **Beat light** button between them and, for the admin who leads, **Play**.",
             "To go back to the song, tap the tab named after your song view (**Lyrics**, **Lyrics & chords** or **Chord chart**), beside **Setlist**.",
@@ -1763,7 +1763,7 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "Open Live on the gig. It opens on the first song, or on the song where you were if you closed Live tonight: **Start from the top** takes the band back to the first one. Your middle button at the bottom says **Play**.",
-            "Tap **Next** or **Prev**, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, **Undo: back to …** shows for 3 seconds.",
+            "Tap **Next** or **Prev**, or swipe the song sideways, to move the band to the next or the previous song. After a swipe, **Moved the band to … · Undo** shows for 3 seconds.",
             "Tap **Play** to start the song: every phone counts in, then follows the song from bar 1. The button becomes **Stop** (see [[count-in]] and [[follow-the-tempo]]).",
             "In a rehearsal the button becomes **Pause** instead. It stops the song for everyone, the stage manager's audio too, and keeps the line lit: members read **Paused**. **Resume** counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); **From the top** starts again from bar 1. To resume from another place, hold that line and tap **Yes, from here**. A section on **Hold** goes on repeating after **Resume**. Another song, or closing Live, forgets the pause. A gig has **Stop** only.",
             "To jump to any song, tap the strip at the top to open the setlist and tap the song (**Go to …**).",
@@ -2524,7 +2524,7 @@ const music: AreaModule = {
     { term: "Leader", definition: "In Live, the band admin whose song changes and order reach every member.", see: "lead-stage-mode" },
     { term: "Following", definition: "A member's state in Live: the screen stays on the leader's song and place. After a look at another song, Back now or Follow brings it back.", see: "follow-in-stage-mode" },
     { term: "Beat light", definition: "Live's visual metronome: a glow on each beat, in time across phones.", see: "stage-click" },
-    { term: "Run of show", definition: "Load in, Soundcheck, Show and End times, above the setlist in Live.", see: "stage-mode" },
+    { term: "Run of show", definition: "Load-in, Soundcheck, Show and End times, above the setlist in Live.", see: "stage-mode" },
     { term: "Floor wedge", definition: "Live on a dual-screen device folded like a laptop: the song on the upright half; the chords, the sections and the buttons on the flat half.", see: "stage-mode-on-devices" },
     { term: "Offline setlist", definition: "The copy of a gig's or rehearsal's setlist kept on your phone for when there is no signal: lyrics, chords, voice parts and your own notes.", see: "live-mode-offline" },
     { term: "Voice part", definition: "Who sings a line or a few words: Lead, 2nd voice, Backing, All or Spoken, each with its own look.", see: "voice-parts" },

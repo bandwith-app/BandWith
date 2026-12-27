@@ -559,7 +559,7 @@ const rows: Record<string, Record<Locale, string>> = {
   'Tap Going and you’ve answered. The invitation stays open with your answer, so you can add a note or change it later.': {
     it: 'Tocca Ci sono e hai risposto. L’invito resta aperto con la tua risposta: puoi aggiungere una nota o cambiarla dopo.',
     es: 'Toca Voy y ya has respondido. La invitación sigue abierta con tu respuesta: puedes añadir una nota o cambiarla después.',
-    fr: 'Touche Présent et c’est répondu. L’invitation reste ouverte avec ta réponse : tu peux ajouter une note ou la modifier plus tard.',
+    fr: 'Touche Je viens et c’est répondu. L’invitation reste ouverte avec ta réponse : tu peux ajouter une note ou la modifier plus tard.',
     de: 'Tippe auf Dabei, und du hast geantwortet. Die Einladung bleibt mit deiner Antwort offen: Du kannst eine Notiz hinzufügen oder sie später ändern.',
     pt: 'Toque em Vou e pronto, você respondeu. O convite continua aberto com sua resposta: dá para adicionar uma nota ou mudar depois.',
   },

@@ -54,6 +54,7 @@ import { withoutEmptyNames } from '@/lib/songPage/shownWords';
 import { marksText } from '@/lib/songPage/signWords';
 import type { ImportedSong } from '@/lib/songImport';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
+import { secondsOf } from '@/lib/audioLength';
 import { foldSemitones, parseKey, prefersFlats, transposeChart, transposeKey, transposeLyrics } from '@/lib/transpose';
 import { UserError } from '@/lib/userError';
 
@@ -137,6 +138,30 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
     if (kind === 'audio') setDraft((d) => ({ ...d, [slot]: { ...d[slot], file: p.file } }));
     else setDraft((d) => ({ ...d, score: { ...d.score, file: p.file }, pages: null }));
   };
+
+  // A song with a recording and no length counts as nothing in a setlist's minutes: it takes the recording's.
+  const lengthRead = React.useRef<number | null>(null);
+  const { file: recording, ref: stored, link } = draft.audio;
+  const noRecording = !recording && !stored && !link.trim();
+  React.useEffect(() => {
+    // One written by hand stays.
+    const put = (n: number) => {
+      const was = lengthRead.current;
+      lengthRead.current = n || null;
+      setDraft((d) => (d.durationSeconds !== n && (!d.durationSeconds || d.durationSeconds === was) ? { ...d, durationSeconds: n } : d));
+    };
+    if (noRecording && lengthRead.current) put(0);
+    if (!recording || typeof recording.arrayBuffer !== 'function') return;
+    let live = true;
+    void recording
+      .arrayBuffer()
+      .then(secondsOf)
+      .then((n) => live && n && put(Math.round(n)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [recording, noRecording, setDraft]);
 
   const fileInputEl = <input ref={fileInput} type="file" accept={songFileAccept()} onChange={(e) => void handleFile(e)} className="hidden" aria-hidden tabIndex={-1} data-files-input />;
 
