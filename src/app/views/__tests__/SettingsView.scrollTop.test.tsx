@@ -63,3 +63,11 @@ describe('Settings: a section opens at its top', () => {
     expect(layer.scrollTop).toBe(370);
   });
 });
+
+describe('Settings over another page', () => {
+  it('Back says in words where it goes: "Back to the quote", not a bare arrow', () => {
+    render(<SettingsView onClose={() => {}} initialSection="main" backLabel="Back to the quote" />);
+    expect(screen.getByRole('button', { name: 'Back to the quote' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  });
+});
