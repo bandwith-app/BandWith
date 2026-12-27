@@ -9,7 +9,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({
-  updateContract: vi.fn(),
+  markRiderSentTo: vi.fn(),
   shareLink: vi.fn(),
 }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), confirm: vi.fn() } }));
@@ -26,7 +26,7 @@ vi.mock('@/lib/services/eventStage', async (orig) => ({
 }));
 vi.mock('@/lib/services/contracts', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/contracts')>()),
-  updateContract: mocks.updateContract,
+  markRiderSent: mocks.markRiderSentTo,
 }));
 vi.mock('@/lib/nativeFiles', () => ({ shareFile: vi.fn(), shareLink: mocks.shareLink, openFile: vi.fn(), openExternal: vi.fn() }));
 
@@ -42,7 +42,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 beforeEach(() => {
-  mocks.updateContract.mockReset();
+  mocks.markRiderSentTo.mockReset();
   mocks.shareLink.mockReset().mockResolvedValue('copied');
 });
 
@@ -53,7 +53,7 @@ const open = () =>
 
 describe('the rider hook', () => {
   it('the link went out but marking failed: riderNotMarked, and "Mark as sent" marks it', async () => {
-    mocks.updateContract.mockResolvedValueOnce({ data: null, error: new Error('offline') });
+    mocks.markRiderSentTo.mockResolvedValueOnce({ data: null, error: new Error('offline') });
     const { result } = open();
     await waitFor(() => expect(result.current.rider?.id).toBe('rider-1'));
     let res: string | undefined;
@@ -64,7 +64,7 @@ describe('the rider hook', () => {
     expect(result.current.riderNotMarked).toBe(true);
     expect(result.current.rider?.sentAt).toBeNull();
 
-    mocks.updateContract.mockResolvedValueOnce({ data: { id: 'rider-1' }, error: null });
+    mocks.markRiderSentTo.mockResolvedValueOnce({ data: { id: 'rider-1', status: 'sent', sent_at: '2026-12-21T15:00:00Z' }, error: null });
     let marked: boolean | undefined;
     await act(async () => {
       marked = await result.current.markRiderSent();
@@ -75,7 +75,7 @@ describe('the rider hook', () => {
   });
 
   it('marked: nothing to say', async () => {
-    mocks.updateContract.mockResolvedValue({ data: { id: 'rider-1' }, error: null });
+    mocks.markRiderSentTo.mockResolvedValue({ data: { id: 'rider-1', status: 'sent', sent_at: '2026-12-21T15:00:00Z' }, error: null });
     const { result } = open();
     await waitFor(() => expect(result.current.rider?.id).toBe('rider-1'));
     await act(async () => {
@@ -84,6 +84,20 @@ describe('the rider hook', () => {
     expect(result.current.riderNotMarked).toBe(false);
     expect(result.current.rider?.sentAt).toBeTruthy();
   });
+});
+
+it('the venue answered before it was marked: their answer is what the page has, never "Sent" over it', async () => {
+  const { getEventRider } = await import('@/lib/services/eventStage');
+  const { result } = open();
+  await waitFor(() => expect(result.current.rider?.status).toBe('draft'));
+  const answer = { answer: 'ok' as const, version: 1, at: '2026-12-21T15:01:00Z' };
+  mocks.markRiderSentTo.mockResolvedValue({ data: { id: 'rider-1', status: 'viewed', sent_at: '2026-12-21T15:00:00Z', viewed_at: '2026-12-21T15:01:00Z' }, error: null });
+  vi.mocked(getEventRider).mockResolvedValueOnce({ data: { id: 'rider-1', title: 'Technical rider', version: 1, status: 'viewed', sentAt: '2026-12-21T15:00:00Z', viewedAt: '2026-12-21T15:01:00Z', answer }, error: null });
+  await act(async () => {
+    await result.current.shareRiderLink();
+  });
+  expect(result.current.riderNotMarked).toBe(false);
+  expect(result.current.rider).toMatchObject({ status: 'viewed', answer });
 });
 
 describe('the rider page', () => {

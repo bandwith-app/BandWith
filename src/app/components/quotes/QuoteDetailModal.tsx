@@ -574,7 +574,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         bandName={selectedBand?.name}
         onClose={() => setIsShareOpen(false)}
         onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
-        onSent={() => onSent?.({ ...quote, status: 'SENT' })}
+        onSent={(_id, status) => onSent?.({ ...quote, status })}
         kind={shareKind}
         onAskClient={askWhenOpen}
         onLinkChanged={() => setLinkRefresh((n) => n + 1)}
