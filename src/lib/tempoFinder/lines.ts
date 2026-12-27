@@ -122,3 +122,64 @@ export function segmentsOf(beats: number[]): TempoSegment[] {
   }
   return out;
 }
+
+/** A stretch that holds for this many beats says where the beat is; a slip is over in fewer. */
+const SURE_BEATS = 16;
+/** It takes this many at least: in fewer it is a jump. */
+const SLIPS_BEATS = 4;
+/** One that holds for this many, and goes straight into the next, leaves no doubt about where the beat is there. */
+const LEADS_BEATS = 64;
+
+/**
+ * Half a beat lost or won: over a fill or a push the beats move, in a few seconds, onto what falls between them, and then
+ * go on exactly as before. No band does that: the tempo before and after is the same, and between them there is half a
+ * beat too much or too little. Such stretches are put back on one beat: the one the song was on until there, or, of the
+ * two, the one that `sounds` more like it.
+ */
+export function unslipped(beats: number[], sounds: (beats: number[]) => number): number[] {
+  const between = (its: number[]) => its.slice(1).map((b, k) => (b + its[k]) / 2);
+  const at = changesAt(beats);
+  const parts = at.slice(1).map((to, k) => ({ from: at[k], to, beats: to - at[k], step: (beats[to] - beats[at[k]]) / (to - at[k]) }));
+  type Held = (typeof parts)[number] & { side: boolean };
+  const chains: Held[][] = [[]];
+  parts.forEach((p, k) => {
+    if (p.beats < SURE_BEATS) return;
+    const chain = chains[chains.length - 1];
+    const last = chain[chain.length - 1];
+    if (last && Math.abs(last.step / p.step - 1) < 0.003) {
+      if (last.to === p.from) return void chain.push({ ...p, side: last.side });
+      const more = (beats[p.from] - beats[last.to]) / ((last.step + p.step) / 2) - (p.from - last.to);
+      // All at once it may be written so (a bar of 7/8): then both sides of it sound right where they are.
+      const written = p.from - last.to < SLIPS_BEATS && [last, p].every((x) => sounds(beats.slice(x.from, x.to + 1)) >= sounds(between(beats.slice(x.from, x.to + 1))));
+      if (parts[k - 2]?.to === last.to && Math.abs(Math.abs(more) - 0.5) < 0.1 && !written) return void chain.push({ ...p, side: !last.side });
+    }
+    chains.push([{ ...p, side: false }]);
+  });
+  const out: number[] = [];
+  let done = 0;
+  for (const chain of chains) {
+    if (!chain.some((p) => p.side)) continue;
+    const [one, other] = [false, true].map((side) => {
+      const its: number[] = [];
+      for (const p of chain) {
+        const own = beats.slice(p.from, p.to + 1);
+        const right = p.side === side ? own : between(own);
+        // From the last one there, as many as fit.
+        const last = its[its.length - 1];
+        const n = its.length ? Math.round((right[0] - last) / p.step) : 1;
+        for (let k = 1; k < n; k++) its.push(last + ((right[0] - last) * k) / n);
+        its.push(...(n ? right : right.slice(1)));
+      }
+      return its;
+    });
+    const led = parts.some((p) => p.to === chain[0].from && p.beats >= LEADS_BEATS);
+    const right = !led && sounds(other) > sounds(one) ? other : one;
+    const next = chain[chain.length - 1].to + 1;
+    const near = chain[0].step / 2;
+    out.push(...beats.slice(done, chain[0].from).filter((b) => b < right[0] - near), ...right);
+    // What comes after goes on from there.
+    while (out.length && next < beats.length && out[out.length - 1] > beats[next] - near) out.pop();
+    done = next;
+  }
+  return [...out, ...beats.slice(done)];
+}

@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { MonoSound } from '../audioDecode';
 import { decodeWithin } from '../audioLength';
 import { savedAudioUrl } from '../regiaAudio';
+import { tempoLines } from '../songClock';
 import { isStoredSongFile, resolveSongFileUrl } from '../services/songFiles';
 import { finding, type FoundTempo, type Known } from './find';
 import { LISTEN_RATE } from './hear';
@@ -117,13 +118,20 @@ export interface FindOpts {
 
 const stopped = () => new DOMException('Stopped', 'AbortError');
 
+/** Called by the tempo it starts with, as the list under it says: the number the song gets and its first line are one. */
+function named(found: FoundTempo | null): FoundTempo | null {
+  const first = found && tempoLines(found.segments, found.bar1.ms)[0]?.bpm;
+  if (!found || !first || first === Math.round(found.bpm)) return found;
+  return { ...found, bpm: first, heard: found.bpm, others: found.others.map((x) => (x * first) / found.bpm) };
+}
+
 /** In a worker; where there is none, in short steps with the screen free in between. Null: no steady beat. */
 export async function findIn(sound: Pick<MonoSound, 'samples' | 'sampleRate'>, { known = {}, onPart, signal }: FindOpts = {}): Promise<FoundTempo | null> {
   const { samples, rate } = forListening(sound);
   if (signal?.aborted) throw stopped();
   if (typeof Worker !== 'undefined') {
     try {
-      return await inWorker(samples, rate, known, onPart, signal);
+      return named(await inWorker(samples, rate, known, onPart, signal));
     } catch (e) {
       if (signal?.aborted) throw e;
       // No worker on this device: here, a little at a time.
@@ -137,7 +145,7 @@ export async function findIn(sound: Pick<MonoSound, 'samples' | 'sampleRate'>, {
     if (signal?.aborted) throw stopped();
     step = steps.next();
   }
-  return step.value;
+  return named(step.value);
 }
 
 function inWorker(samples: Float32Array, rate: number, known: Known, onPart: FindOpts['onPart'], signal: AbortSignal | undefined): Promise<FoundTempo | null> {

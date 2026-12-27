@@ -9,9 +9,9 @@
  */
 import { detectBar1 } from '../trackBar1';
 import type { TempoSegment } from '../tempoMap';
-import { alongPath, LEAN, onTheBeat, placeBeats, returns, tempoPath, TEMPOS, type Lean } from './beats';
+import { alongPath, LEAN, likeBeats, onTheBeat, placeBeats, returns, tempoPath, TEMPOS, type Lean } from './beats';
 import { COLORS, FPS, hearing, type Heard } from './hear';
-import { segmentsOf } from './lines';
+import { segmentsOf, unslipped } from './lines';
 
 export interface Known {
   /** The song's own time signature ("4/4", "6/8"…); null: not said. */
@@ -23,6 +23,8 @@ export interface Known {
 export interface FoundTempo {
   /** The song's tempo, or the one it starts with when it changes; counted like the app does (the dotted beat in 6/8). */
   bpm: number;
+  /** The tempo most of it goes at, as heard, where `bpm` is its first line's (listen.ts): what the finder is asked with. */
+  heard?: number;
   /** False: it can be counted another way (`others`), the ear decides. */
   sure: boolean;
   /** Other tempos it could be, the likely one first: half, double… */
@@ -107,7 +109,8 @@ export function* finding(samples: Float32Array, rate: number, known: Known = {})
   }
   yield 0.75;
   if (clearness(curves, path) < NO_BEAT) return null;
-  const at = onTheBeat(h.all, placeBeats(h.all, alongPath(path)).at);
+  const MS = 1000 / FPS;
+  const at = unslipped(onTheBeat(h.all, placeBeats(h.all, alongPath(path)).at).map((f) => f * MS), (b) => likeBeats(h.all, b.map((ms) => ms / MS))).map((ms) => ms / MS);
   yield 0.9;
   const beats = at.map((f) => Math.round(h.msOf(f) * 10) / 10).filter((ms) => ms >= -40).map((ms) => Math.max(0, ms));
   if (beats.length < 8) return null;
