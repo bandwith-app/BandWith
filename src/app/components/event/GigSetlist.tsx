@@ -166,12 +166,18 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
       const buttons = (
         <>
           {play && (
-            <PillButton className="flex-1 whitespace-nowrap" size={head ? 'md' : 'lg'} fullWidth={false} variant={head ? 'outline' : 'primary'} icon={<Play className="w-[18px] h-[18px]" />} onClick={() => { haptic.tap(); onOpenSong!(ordered[0].songId!, true); }}>
-              {t('Play setlist')}
+            <PillButton className="flex-1 min-w-0 whitespace-nowrap" size={head ? 'md' : 'lg'} fullWidth={false} variant={head ? 'outline' : 'primary'} spoken={t('Play setlist')} icon={<Play className="w-[18px] h-[18px]" />} onClick={() => { haptic.tap(); onOpenSong!(ordered[0].songId!, true); }}>
+              {head ? t('Play setlist') : (
+                // One row at the foot: where it is narrow (a small phone, larger text), the short word.
+                <>
+                  <span className="@max-[22.5rem]:hidden">{t('Play setlist')}</span>
+                  <span className="hidden @max-[22.5rem]:inline" aria-hidden>{t('Play')}</span>
+                </>
+              )}
             </PillButton>
           )}
           {onEdit && (
-            <PillButton className={play && !head ? undefined : 'flex-1'} size={head ? 'md' : 'lg'} fullWidth={false} variant="outline" spoken={editName} icon={<Pencil className="w-[18px] h-[18px]" />} onClick={onEdit}>
+            <PillButton className={play && !head ? 'shrink-0' : 'flex-1'} size={head ? 'md' : 'lg'} fullWidth={false} variant="outline" spoken={editName} icon={<Pencil className="w-[18px] h-[18px]" />} onClick={onEdit}>
               {t('Edit')}
             </PillButton>
           )}
@@ -182,7 +188,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
           )}
         </>
       );
-      return head ? buttons : <div className="w-full max-w-[40rem] flex flex-wrap items-center gap-3">{buttons}</div>;
+      return head ? buttons : <div className="@container w-full max-w-[40rem]"><div className="flex items-center gap-3">{buttons}</div></div>;
     };
 
     const overlays = typeof document === 'undefined' ? null : createPortal(
