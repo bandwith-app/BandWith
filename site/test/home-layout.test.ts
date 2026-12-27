@@ -115,3 +115,11 @@ describe('tap a pad: every screen it opens is there, at its size', () => {
     expect(readFileSync(path.join(SITE, '../src/lib/quietLive.ts'), 'utf8')).toContain("const ROW_KEY = 'bw:quiet-live:row';");
   });
 });
+
+describe('the last screen on a phone: the pads leave with the words', () => {
+  it('past the point where the words scroll away, the canvas moves by the same amount', () => {
+    const main = readFileSync(path.join(SITE, 'src/look3d/main.ts'), 'utf8');
+    expect(main).toContain("leave = innerWidth < v * .95 ? e + $('#end').offsetHeight - $('.end .st').offsetHeight : Infinity;");
+    expect(main).toContain('y > leave ? leave - y : 0');
+  });
+});

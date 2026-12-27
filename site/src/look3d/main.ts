@@ -82,7 +82,7 @@ const note = (f, v, d) => { if (!on || !ac) return; const n = ac.currentTime, o 
 const duo = initInstruments({ keys: $('.keys'), strings: $('.str'), note });
 
 /* ---------- scroll ---------- */
-let glue = null, keysT = [], cover = [], vhPx = innerHeight;
+let glue = null, leave = Infinity, keysT = [], cover = [], vhPx = innerHeight;
 // where the pads may go: never under the sentence, the bar or the buttons, at any width
 const ruler = document.createElement('b'); ruler.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font-weight:inherit;pointer-events:none'; ruler.setAttribute('aria-hidden', 'true');
 const longest = (h, list) => { h.append(ruler); let w = 0; for (const t of list) { ruler.textContent = t; w = Math.max(w, ruler.offsetWidth); } ruler.textContent = ''; return w; };
@@ -99,11 +99,13 @@ function measure() { veilTo(); if (!stage) return; stage.box = heroBox(); stage.
   keysT = still ? [[0, 0], [d - 1, 0], [d, 1], [s - 1, 1], [s, 3], [k - v - 1, 3], [k - v, 4], [e - v, 4], [e - v + 1, 7]] : [[0, 0], [v * .12, 0], [d + v * .12, 1], [s - v * 1.15, 1], [s - 2, 2], [s + v * .35, 3], [s + sH, 3], [k - v, 3], [k - v * .22, 4], [e - v * 1.02, 4], [e - v, 6], [e + v * .28, 7]];
   const p = $('#phone'), b = p.getBoundingClientRect(), st = $('#six .st').getBoundingClientRect(); stage.rect = { x: b.left, y: b.top - st.top, w: b.width, h: b.height, r: b.width * .142 };
   const kb = $('#pbox').getBoundingClientRect(), ka = $('#all').getBoundingClientRect(); stage.kitBox = [kb.left, kb.top - ka.top, kb.right, kb.bottom - ka.top];
-  cover = [[top($('#new')) + 90, k - v], [top($('#patch')) + 90, e - v]]; glue = [k, k + kH + v]; }
+  cover = [[top($('#new')) + 90, k - v], [top($('#patch')) + 90, e - v]]; glue = [k, k + kH + v];
+  // on a tall screen the last pads sit above the words: when the words scroll away, the pads go with them, never behind them
+  leave = innerWidth < v * .95 ? e + $('#end').offsetHeight - $('.end .st').offsetHeight : Infinity; }
 const Tat = y => { for (let i = 1; i < keysT.length; i++) if (y < keysT[i][0]) { const [a, p] = keysT[i - 1], [b, q] = keysT[i]; return p + (q - p) * clamp((y - a) / (b - a || 1)); } return keysT[keysT.length - 1][1]; };
 function onScroll() { const y = scrollY; if (!stage || !keysT.length) return; const t = Tat(y); Math.abs(t - stage.T) > 1.2 ? stage.jump(t) : stage.T = t; stage.live = !cover.some(([a, b]) => y > a && y < b);
   // the tools ride with their section the whole way: the pads stay inside their box while the page scrolls
-  if (glue) { const [a, b] = glue, d = y > a - vhPx && y < b ? a - y : 0; if (d !== onScroll.d) { onScroll.d = d; stage.canvas.style.transform = d ? `translateY(${d}px)` : ''; } } }
+  if (glue) { const [a, b] = glue, d = y > a - vhPx && y < b ? a - y : y > leave ? leave - y : 0; if (d !== onScroll.d) { onScroll.d = d; stage.canvas.style.transform = d ? `translateY(${d}px)` : ''; } } }
 
 async function scenes() {
   if (!still) {

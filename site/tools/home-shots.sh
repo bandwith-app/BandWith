@@ -26,8 +26,14 @@ if want app; then
   # A copy of the tools: their own demo build and their own pictures stay as they are.
   mkdir "$TMP/tools"
   cp "$STORE_TOOLS"/*.mjs "$STORE_TOOLS"/*.json "$TMP/tools/"
-  node "$TMP/tools/store-shots.mjs" 01-home,02-gig,03-live,04-song,06-quote,07-money --devices phone63 --lang en-US,it-IT --repo "$PWD" --out "$TMP/drafts"
+  # Live's line about Do Not Disturb closed from the start (as in capture.mjs): closed later, its room stays empty above the words.
+  if ! grep -q 'bw:quiet-live:row' "$TMP/tools/"*.mjs; then
+    sed -i.bak "s/localStorage.setItem('bw-live-v2', 'on');/& localStorage.setItem('bw:quiet-live:row', 'closed');/" "$TMP/tools/store-shots.mjs"
+    grep -q 'bw:quiet-live:row' "$TMP/tools/store-shots.mjs" || { echo 'store-shots.mjs changed: close the Do Not Disturb line there'; exit 1; }
+  fi
+  node "$TMP/tools/store-shots.mjs" "${APP_IDS:-01-home,02-gig,03-live,04-song,06-quote,07-money}" --devices phone63 --lang en-US,it-IT --repo "$PWD" --out "$TMP/drafts"
   for name in 01-home 02-gig 03-live 04-song 06-quote 07-money; do
+    [ -f "$TMP/tools/raw/$name@phone63.png" ] || continue
     cwebp -quiet -q 82 -resize 780 0 "$TMP/tools/raw/$name@phone63.png" -o "site/public/shots/app/${name#*-}.en.webp"
     cwebp -quiet -q 82 -resize 780 0 "$TMP/tools/raw/$name@phone63.it-IT.png" -o "site/public/shots/app/${name#*-}.it.webp"
   done
