@@ -295,6 +295,12 @@ describe('Academy labels are the app’s labels', () => {
     expect(unknown).toEqual([]);
   }, 60_000);
 
+  // "Open in Maps" is on the pages for people without the app. In the app it is "Directions", Sub gigs too.
+  it('the way there is "Directions" wherever the guide is about the app', () => {
+    const outside = ['share-a-gig', 'deputies-on-a-gig', 'deputy-reply-page'];
+    expect([...english].filter(([id, g]) => !outside.includes(id) && labelsOf(g).includes('Open in Maps')).map(([id]) => id)).toEqual([]);
+  });
+
   it.each(Object.keys(ACADEMY))('%s: every label of every guide is the app’s translation', (lang) => {
     const translated = new Map(ACADEMY[lang].flatMap((m) => m.articles.map((a) => [a.id, a] as const)));
     const wrong: string[] = [];

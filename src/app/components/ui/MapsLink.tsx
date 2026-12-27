@@ -40,11 +40,12 @@ const closeMaps = () => {
 // Its account left: the next one never finds it open.
 onDeviceAccountLeaves(closeMaps);
 
+/** The way to a place, from where the person is. */
 export const mapsUrls = (query: string) => {
   const q = encodeURIComponent(query);
   return {
-    apple: `https://maps.apple.com/?q=${q}`,
-    google: `https://www.google.com/maps/search/?api=1&query=${q}`,
+    apple: `https://maps.apple.com/?daddr=${q}`,
+    google: `https://www.google.com/maps/dir/?api=1&destination=${q}`,
     waze: `https://waze.com/ul?q=${q}&navigate=yes`,
   };
 };
@@ -201,8 +202,8 @@ export const MapsLink: React.FC<MapsLinkProps> = ({ query, children, className, 
         e.stopPropagation();
         openMaps(q);
       }}
-      aria-label={tr('Open {place} in Maps', { place: q })}
-      title={tr('Open {place} in Maps', { place: q })}
+      aria-label={tr('Directions to {place}', { place: q })}
+      title={tr('Directions to {place}', { place: q })}
       className={cn(
         'group inline-flex items-center gap-1.5 min-w-0 max-w-full text-left active:opacity-70',
         className,

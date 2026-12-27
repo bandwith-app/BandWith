@@ -73,6 +73,12 @@ describe('205: an invite for another email', () => {
     expect(screen.getByText('An admin of Velvet Static approves it. You’ll get a notification.')).toBeTruthy();
   });
 
+  it('an invite that can’t be opened has one Close', async () => {
+    svc.preview.mockResolvedValue(null);
+    render(<InviteLinkNotice token="tok-1" onDone={() => {}} onSignOut={() => {}} />);
+    expect(await screen.findByRole('button', { name: 'Close' })).toBeTruthy();
+  });
+
   it('keeps Sign out for opening it with the right email', async () => {
     svc.preview.mockResolvedValue({ email: 'leo@example.com', band: { name: 'Velvet Static' } });
     const onSignOut = vi.fn();

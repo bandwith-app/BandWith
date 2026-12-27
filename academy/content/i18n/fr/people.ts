@@ -550,7 +550,7 @@ const people: AreaText = {
             "Date, installation, balance, concert, salle, ville, rôle et **Cachet proposé**. L’adresse apparaît après un oui.",
             "Pour répondre : **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message facultatif. Plus tard, **Modifier ta réponse**.",
             "Si le concert a changé : **Quelque chose a changé**, puis **Toujours OK** ou **Je ne peux plus**.",
-            "Après un oui : **Ouvrir dans Plans**, **Ajouter au calendrier**, **Google Agenda** et **M'abonner à mes concerts**.",
+            "Après un oui : **Itinéraire**, **Ajouter au calendrier**, **Google Agenda** et **M'abonner à mes concerts**.",
           ],
         },
         { type: "p", text: "Les demandes en cours passent en premier ; les autres sont sous **Passées et clôturées**. Les demandes s’affichent à partir d’il y a 30 jours. La ligne du haut liste les « Groupes qui t'appellent comme remplaçant »." },

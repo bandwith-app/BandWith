@@ -24,7 +24,8 @@ import {
 } from '@/lib/stagePlot';
 import { fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
 import { placePlotText, type Letter, type PlotMarkBox, type PlotTextPlaces, type Rect } from '@/lib/plotText';
-import { powerText, riserText } from '@/lib/showSchedule';
+import { watchSize } from '@/lib/watchSize';
+import { powerText, riserSize, riserText } from '@/lib/showSchedule';
 
 /** Width / depth of the drawn stage: wider stages draw wider, never too flat or too tall. */
 export function plotRatio(plot: StagePlot): number {
@@ -127,18 +128,12 @@ export const StagePlotView: React.FC<{
     const ruler = letters.current;
     const held = heldLetters.current;
     if (!el || !ruler || !held) return;
-    const read = () => {
+    return watchSize([el, ruler], () => {
       const letterOf = (e: HTMLElement): Letter => ({ width: e.offsetWidth / RULER.length, height: e.offsetHeight });
       const next = { width: el.clientWidth, height: el.clientHeight, letter: letterOf(ruler), held: letterOf(held) };
       if (!next.width || !next.letter.width) return;
       setMeasured((was) => (was && was.width === next.width && was.height === next.height && was.letter.width === next.letter.width ? was : next));
-    };
-    read();
-    if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(read);
-    watch.observe(el);
-    watch.observe(ruler);
-    return () => watch.disconnect();
+    });
   }, [size]);
   const places = useMemo<PlotTextPlaces | null>(
     () =>
@@ -162,9 +157,9 @@ export const StagePlotView: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps -- badgeOf reads inputs and mixes, listed
     [measured, size, plot, units, inputs, mixes, t],
   );
-  // What had no free place in the drawing is read under it: "KY Keys".
+  // What had no free place in the drawing is read under it: "KY Keys", "2 × Power drop (2 × 20 A)".
   const under = places
-    ? [...new Set(plot.items.filter((i) => places.captions[i.id] === null).map((i) => [i.kind === 'player' ? i.code : i.kind === 'riser' ? '' : i.kind === 'iem' ? 'IEM' : kindName(i.kind, t), captionOf(i, units, t)].filter(Boolean).join(' ')))]
+    ? counted(byKind(plot.items).filter((i) => places.captions[i.id] === null).map((i) => underWords(i, units, t)))
     : [];
   const size2 = stageSizeIn(plot, units);
   const ratio = plotRatio(plot);
@@ -397,7 +392,7 @@ export const StagePlotView: React.FC<{
           {RULER}
         </span>
         {/* Risers first: they sit under the musicians on them. */}
-        {[...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser')).map((item) => (
+        {byKind(plot.items).map((item) => (
           <PlotMark
             key={item.id}
             item={item}
@@ -580,6 +575,23 @@ export const StagePlotView: React.FC<{
 };
 
 const DIAMETER = { md: 44, sm: 34, xs: 18 } as const;
+
+/** Risers first. */
+const byKind = (items: PlotItem[]) => [...items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser'));
+
+/** An item of the list under the stage, with what it is. */
+const underWords = (item: PlotItem, units: StageUnits, t: ReturnType<typeof useT>): string => {
+  if (item.kind === 'riser') return [t('Riser'), riserSize(item, units)].filter(Boolean).join(' ');
+  if (item.kind === 'power') return `${t('Power drop')} (${powerCaption(item)})`;
+  return [item.kind === 'player' ? item.code : item.kind === 'iem' ? 'IEM' : kindName(item.kind, t), item.label].filter(Boolean).join(' ');
+};
+
+/** Equal ones once, with how many they are. */
+const counted = (words: string[]): string[] =>
+  [...new Set(words)].map((w) => {
+    const n = words.filter((x) => x === w).length;
+    return n > 1 ? `${n} × ${w}` : w;
+  });
 
 const RULER = '0000000000';
 /** Codes and numbers are part of the drawing: with large text they grow as far as it holds them, the words are read under it. */

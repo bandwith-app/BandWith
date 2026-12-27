@@ -550,7 +550,7 @@ const people: AreaText = {
             "Datum, Load-in, Soundcheck, Show, Location, Stadt, Rolle und **Angebotene Gage**. Die Adresse erscheint nach einer Zusage.",
             "Zum Antworten: **Bin dabei**, **Noch unsicher** oder **Ich kann nicht**, mit optionaler Nachricht. Später **Antwort ändern**.",
             "Hat sich der Gig geändert: **Etwas hat sich geändert**, dann **Passt weiterhin** oder **Ich kann nicht mehr**.",
-            "Nach einer Zusage: **In Karten öffnen**, **Zum Kalender hinzufügen**, **Google Kalender** und **Meine Gigs abonnieren**.",
+            "Nach einer Zusage: **Route**, **Zum Kalender hinzufügen**, **Google Kalender** und **Meine Gigs abonnieren**.",
           ],
         },
         { type: "p", text: "Offene Anfragen stehen oben; geschlossene unter **Vergangen und geschlossen**. Angezeigt werden Anfragen ab 30 Tagen zurück. Die Zeile oben nennt die „Bands, die dich als Vertretung anfragen“." },
