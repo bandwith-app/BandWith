@@ -380,6 +380,7 @@ const business: AreaText = {
             ["Ha pasado la fecha de validez", "«Este presupuesto caducó el {date}.» Aceptar y rechazar desaparecen; puede escribirte."],
             ["Enlace sustituido o desactivado", "«Este enlace no funciona.» y una indicación para pedir uno nuevo a la banda."],
             ["La fecha del presupuesto se ha dado a otro concierto", "«Esta fecha ya no está disponible.» Aceptar y rechazar desaparecen."],
+            ["El concierto de un presupuesto aceptado se canceló", "«Esta fecha se ha cancelado.» Para lo que ya se haya pagado, la página le dice que te escriba: no pide ningún pago ni indica ninguna suma recibida. Si recuperas el concierto, la página queda como estaba."],
             ["La fecha o la hora del concierto cambió y el presupuesto aún no la tiene", "«Este presupuesto no se puede aceptar ahora.» No se registra nada, y se avisa a la banda de que el cliente quiere aceptar."],
           ],
         },

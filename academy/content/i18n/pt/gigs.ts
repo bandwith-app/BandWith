@@ -496,6 +496,7 @@ const gigs: AreaText = {
           title: "O que acontece",
           items: [
             "Um show cancelado: todos da formação que não tinham recusado recebem a notificação **Show cancelado**. Os outros admins da banda e os substitutos que você chamou também são avisados; um substituto sem conta recebe um email.",
+            "A página do orçamento para o cliente, a do contrato e a do rider para o local dizem então “Esta data foi cancelada.” e não pedem mais pagamento, assinatura nem resposta. Se você retomar o show, elas voltam a ser como eram.",
             "Um show futuro excluído sai de todos os calendários e você vê **Evento excluído**; a formação dele também recebe **Show cancelado**. A formação, os pagamentos e as notas vão junto.",
             "Um show passado removido do arquivo sai em silêncio: ninguém é avisado.",
             "A setlist do próprio show é excluída junto, a menos que outro evento a use. Suas músicas continuam na biblioteca.",
@@ -689,7 +690,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de uma setlist salva** (também num show passado; um sem músicas avisa). No tablet, a aba **SETLIST** abre para ler: **Editar**, ao lado do título, abre o editor e **Pronto** volta. Se a setlist foi salva mas o show ainda não a mostra, o editor diz “Salva, mas ainda não vinculada ao show” com **Tentar de novo**, que vincula essa mesma setlist." },
+            { role: "admin", text: "Edita a setlist com **EDITAR**: reordena, **Adicionar músicas** a um set, **Novo set**, ou **Começar de uma setlist salva** (também num show passado; um sem músicas avisa). No tablet, a aba **SETLIST** abre para ler, com **Editar** ao lado do título. Se nada mudou, **Pronto** volta do editor para a leitura, também no celular. Se a setlist foi salva mas o show ainda não a mostra, o editor diz “Salva, mas ainda não vinculada ao show” com **Tentar de novo**, que vincula essa mesma setlist." },
             { role: "member", text: "Vê a prévia e a setlist inteira, com **Tocar a setlist** e **Exportar setlist em PDF**. Não pode mudá-la. Sem setlist: **O admin da banda ainda não anexou uma setlist.**" },
           ],
         },

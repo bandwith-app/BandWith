@@ -1341,7 +1341,7 @@ const music: AreaText = {
           items: [
             "Abre la setlist, en el repertorio o desde su concierto. La tonalidad de cada canción está al final de su fila.",
             "Toca la tonalidad. Se abre **Tono en esta setlist**: − y + la mueven de semitono en semitono.",
-            "Toca **Listo**. La nueva tonalidad queda guardada para toda la banda, solo en esta setlist.",
+            "Toca **Listo**. La nueva tonalidad queda guardada para toda la banda, solo en esta setlist. Si la cambias desde un concierto, la hoja dice cuántos otros conciertos o ensayos próximos usan esta setlist: también reciben la tonalidad.",
           ],
         },
         {
@@ -1444,7 +1444,7 @@ const music: AreaText = {
             "No se guarda nada hasta que tocas **Guardar**. Entonces la formación del concierto (todos los que no han rechazado) recibe una sola push, por ejemplo «Setlist actualizada · Rooftop Session» y «Leo M.: 1 canción movida, 1 añadida.»",
             "Un concierto que aún no tiene setlist recibe una al guardar, con el nombre del concierto.",
             "Si sales del concierto con cambios sin guardar, se te pregunta «¿Guardar los cambios de la setlist?».",
-            "**+ … canciones más** debajo de la vista previa, o **Ver canciones** cuando ya están todas, abre la setlist completa para leerla, como en **Setlists**, con **Tocar la setlist** y **Editar** abajo. **Opciones** (•••), arriba, tiene **Nuevo ensayo**, con las mismas canciones, y **Exportar setlist en PDF**.",
+            "**+ … canciones más** debajo de la vista previa, o **Ver canciones** cuando ya están todas, abre la setlist completa para leerla, como en **Setlists**, con **Tocar la setlist** y **Editar** abajo. **Opciones** (•••), arriba, tiene **Nuevo ensayo**, con las mismas canciones, y **Exportar setlist en PDF**. Si no has cambiado nada, **Listo** vuelve de **Editar** a la lectura.",
             "El resumen nunca edita la setlist: ahí no hay asas ni X. La página de un presupuesto no tiene sección de setlist; las canciones de un ensayo se abren con **EDITAR** junto a su título, como **CANCIONES DE MAÑANA**.",
           ],
         },

@@ -389,6 +389,7 @@ const business: AreaModule = {
             ['Validity date passed', '"This quote expired on {date}." Accept and decline disappear; they can write to you.'],
             ['Link replaced or turned off', '"This link doesn\'t work." and a hint to ask the band for a new one.'],
             ['The quote’s date was given to another gig', '"This date is no longer available." Accept and decline disappear.'],
+            ['The gig of an accepted quote was called off', '"This date has been called off." For anything already paid, the page tells them to write to you: it asks for no payment and names no sum as received. If you put the gig back, the page is as it was.'],
             ['The gig’s date or time changed, and the quote doesn’t have it yet', '"This quote can’t be accepted right now." Nothing is recorded, and the band is told that the client wants to accept.'],
           ],
         },

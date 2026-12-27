@@ -1382,7 +1382,7 @@ const music: AreaText = {
           items: [
             "Ouvre la setlist, dans le répertoire ou depuis son concert. La tonalité de chaque morceau est au bout de sa ligne.",
             "Touche la tonalité. **Tonalité dans cette setlist** s’ouvre : − et + la décalent d’un demi-ton à la fois.",
-            "Touche **OK**. La nouvelle tonalité est enregistrée pour tout le groupe, seulement dans cette setlist.",
+            "Touche **OK**. La nouvelle tonalité est enregistrée pour tout le groupe, seulement dans cette setlist. Si tu la changes depuis un concert, la feuille dit combien d’autres concerts ou répétitions à venir utilisent cette setlist : ils prennent aussi la tonalité.",
           ],
         },
         {
@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Rien n’est enregistré tant que tu n’as pas touché **Enregistrer**. Ensuite, la formation du concert (tous ceux qui n’ont pas refusé) reçoit un seul push, par exemple « Setlist mise à jour · Rooftop Session » et « Leo M. : 1 morceau déplacé, 1 ajouté. »",
             "Un concert sans setlist en reçoit une à l’enregistrement, nommée d’après le concert.",
             "Si tu quittes le concert sans enregistrer, l’app demande « Enregistrer les modifications de la setlist ? ».",
-            "**+ … autres morceaux** sous l’extrait, ou **Voir les morceaux** quand ils y sont tous, ouvre toute la setlist pour la lire, comme dans **Setlists**, avec **Jouer la setlist** et **Modifier** en bas. **Options** (•••) en haut contient **Nouvelle répétition**, avec les mêmes morceaux, et **Exporter la setlist en PDF**.",
+            "**+ … autres morceaux** sous l’extrait, ou **Voir les morceaux** quand ils y sont tous, ouvre toute la setlist pour la lire, comme dans **Setlists**, avec **Jouer la setlist** et **Modifier** en bas. **Options** (•••) en haut contient **Nouvelle répétition**, avec les mêmes morceaux, et **Exporter la setlist en PDF**. Si rien n’a changé, **OK** revient de **Modifier** à la lecture.",
             "L’aperçu ne modifie jamais la setlist lui-même : ni poignées ni X à cet endroit. La page d’un devis n’a pas de section setlist ; les morceaux d’une répétition s’ouvrent avec **MODIFIER** à côté de leur titre, comme **MORCEAUX DE DEMAIN**.",
           ],
         },

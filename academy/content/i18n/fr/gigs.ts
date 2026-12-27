@@ -496,6 +496,7 @@ const gigs: AreaText = {
           title: "Ce qui se passe",
           items: [
             "Un concert annulé : chaque personne de la formation qui n’avait pas refusé reçoit une notification **Concert annulé**. Les autres admins du groupe et les remplaçants sollicités sont prévenus aussi ; un remplaçant sans compte reçoit un email.",
+            "La page du devis pour le client, celle du contrat et celle du rider pour la salle disent alors « Cette date a été annulée. » et ne demandent plus ni paiement, ni signature, ni réponse. Si tu rétablis le concert, elles redeviennent comme avant.",
             "Un concert à venir supprimé disparaît de tous les calendriers et tu vois **Événement supprimé** ; sa formation reçoit aussi **Concert annulé**. Sa formation, ses paiements et ses notes partent avec lui.",
             "Un concert passé retiré des archives part sans bruit : personne n’est prévenu.",
             "La setlist propre au concert est supprimée avec lui, sauf si un autre événement l’utilise. Tes morceaux restent dans la bibliothèque.",
@@ -689,7 +690,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter des morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé ; une setlist sans morceaux le dit). Sur une tablette, l’onglet **SETLIST** s’ouvre en lecture : **Modifier** à côté du titre ouvre l’éditeur, **OK** revient en arrière. Si la setlist est enregistrée mais que le concert ne l’affiche pas encore, l’éditeur indique « Enregistrée, mais pas encore liée au concert » avec **Réessayer**, qui lie cette même setlist." },
+            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter des morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé ; une setlist sans morceaux le dit). Sur une tablette, l’onglet **SETLIST** s’ouvre en lecture, avec **Modifier** à côté du titre. Si rien n’a changé, **OK** revient de l’éditeur à la lecture, aussi sur le téléphone. Si la setlist est enregistrée mais que le concert ne l’affiche pas encore, l’éditeur indique « Enregistrée, mais pas encore liée au concert » avec **Réessayer**, qui lie cette même setlist." },
             { role: "member", text: "Voit l’aperçu et toute la setlist, avec **Jouer la setlist** et **Exporter la setlist en PDF**. Ne peut pas la modifier. Sans setlist : **L’admin du groupe n’a pas encore ajouté de setlist.**" },
           ],
         },

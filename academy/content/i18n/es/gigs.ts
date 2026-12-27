@@ -493,6 +493,7 @@ const gigs: AreaText = {
           title: "Qué pasa",
           items: [
             "Un concierto cancelado: todos los de la formación que no lo habían rechazado reciben un aviso **Concierto cancelado**. Los demás admins de la banda y los sustitutos a los que preguntaste también reciben el aviso; un sustituto sin cuenta recibe un email.",
+            "La página del presupuesto para el cliente, la del contrato y la del rider para la sala dicen entonces «Esta fecha se ha cancelado.» y ya no piden pagos, firmas ni respuestas. Si recuperas el concierto, quedan como estaban.",
             "Un concierto próximo eliminado desaparece de todos los calendarios y ves **Evento eliminado**; su formación también recibe **Concierto cancelado**. Su formación, sus pagos y sus notas se van con él.",
             "Un concierto pasado quitado del archivo se va en silencio: no se avisa a nadie.",
             "La setlist propia del concierto se elimina con él, salvo que la use otro evento. Tus canciones se quedan en la biblioteca.",
@@ -684,7 +685,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Edita la setlist con **EDITAR**: reordena, **Añadir canciones** a un set, **Nuevo set**, o **Empezar con una setlist guardada** (también en un concierto pasado; uno sin canciones lo dice). En una tablet, la pestaña **SETLIST** se abre para leer: **Editar**, junto al título, abre el editor y **Listo** vuelve atrás. Si la setlist se guardó pero el concierto aún no la muestra, el editor dice “Guardada, pero aún no vinculada al concierto” con **Reintentar**, que vincula esa misma setlist." },
+            { role: "admin", text: "Edita la setlist con **EDITAR**: reordena, **Añadir canciones** a un set, **Nuevo set**, o **Empezar con una setlist guardada** (también en un concierto pasado; uno sin canciones lo dice). En una tablet, la pestaña **SETLIST** se abre para leer, con **Editar** junto al título. Si no has cambiado nada, **Listo** vuelve del editor a la lectura, también en el teléfono. Si la setlist se guardó pero el concierto aún no la muestra, el editor dice “Guardada, pero aún no vinculada al concierto” con **Reintentar**, que vincula esa misma setlist." },
             { role: "member", text: "Ve la vista previa y la setlist entera, con **Tocar la setlist** y **Exportar setlist en PDF**. No puede cambiarla. Si no hay: **El admin de la banda aún no ha añadido una setlist.**" },
           ],
         },

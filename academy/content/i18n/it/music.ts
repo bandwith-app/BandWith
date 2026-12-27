@@ -1382,7 +1382,7 @@ const music: AreaText = {
           items: [
             "Apri la scaletta, nel Repertorio o dal suo gig. La tonalità di ogni brano è in fondo alla sua riga.",
             "Tocca la tonalità. Si apre **Tonalità in questa scaletta**: − e + la spostano di un semitono alla volta.",
-            "Tocca **Fatto**. La nuova tonalità è salvata per tutta la band, solo in questa scaletta.",
+            "Tocca **Fatto**. La nuova tonalità è salvata per tutta la band, solo in questa scaletta. Se la cambi da un gig, il foglio dice quanti altri gig o prove in programma usano questa scaletta: prendono anche loro la tonalità.",
           ],
         },
         {
@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Non viene scritto nulla finché non tocchi **Salva**. Poi la formazione del gig (tutti quelli che non hanno rifiutato) riceve una sola push, per esempio “Scaletta aggiornata · Rooftop Session” e “Leo M.: 1 brano spostato, 1 aggiunto.”",
             "Un gig che non ha ancora una scaletta ne riceve una quando salvi, con il nome del gig.",
             "Se esci dal gig con modifiche non salvate, l’app chiede “Salvare le modifiche alla scaletta?”.",
-            "**+ altri … brani** sotto l’anteprima, o **Vedi i brani** quando ci sono già tutti, apre la scaletta completa da leggere, come in **Scalette**, con **Suona la scaletta** e **Modifica** in fondo. **Opzioni** (•••) in alto ha **Nuova prova**, con gli stessi brani, ed **Esporta scaletta in PDF**.",
+            "**+ altri … brani** sotto l’anteprima, o **Vedi i brani** quando ci sono già tutti, apre la scaletta completa da leggere, come in **Scalette**, con **Suona la scaletta** e **Modifica** in fondo. **Opzioni** (•••) in alto ha **Nuova prova**, con gli stessi brani, ed **Esporta scaletta in PDF**. Se non hai cambiato nulla, **Fatto** torna da **Modifica** alla lettura.",
             "La panoramica non modifica mai la scaletta: lì non ci sono maniglie né X. La pagina di un preventivo non ha la sezione della scaletta; i brani di una prova si aprono con **MODIFICA** accanto al loro titolo, come **BRANI DI DOMANI**.",
           ],
         },

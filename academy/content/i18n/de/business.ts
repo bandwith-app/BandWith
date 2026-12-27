@@ -381,6 +381,7 @@ const business: AreaText = {
             ["Gültigkeitsdatum überschritten", "„Dieses Angebot ist am {date} abgelaufen.“ Annehmen und Ablehnen verschwinden; schreiben kann er dir weiterhin."],
             ["Link ersetzt oder deaktiviert", "„Dieser Link funktioniert nicht.“ und der Hinweis, die Band um einen neuen zu bitten."],
             ["Der Termin des Angebots ging an einen anderen Gig", "„Dieser Termin ist nicht mehr verfügbar.“ Annehmen und Ablehnen verschwinden."],
+            ["Der Gig eines angenommenen Angebots wurde abgesagt", "„Dieser Termin wurde abgesagt.“ Zu bereits Bezahltem soll der Kunde dir schreiben: Die Seite verlangt keine Zahlung und nennt keinen erhaltenen Betrag. Setzt du den Gig wieder an, ist die Seite wie vorher."],
             ["Datum oder Uhrzeit des Gigs haben sich geändert, und das Angebot hat sie noch nicht", "„Dieses Angebot kann gerade nicht angenommen werden.“ Es wird nichts festgehalten, und die Band erfährt, dass der Kunde annehmen möchte."],
           ],
         },
