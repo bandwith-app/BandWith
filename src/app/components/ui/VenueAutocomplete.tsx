@@ -339,9 +339,8 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
                     <span className="bw-label-md text-foreground truncate">{title}</span>
                     {subtext && <span className="bw-body-sm text-muted-foreground truncate">{subtext}</span>}
                   </span>
-                  <span className="bw-label-xs text-muted-foreground shrink-0">
-                    {item.provider === 'google' ? 'Google' : t('Map')}
-                  </span>
+                  {/* Google asks for its name on each; the others' is at the top of the list. */}
+                  {item.provider === 'google' && <span className="bw-label-xs text-muted-foreground shrink-0">Google</span>}
                 </button>
               );
             })}

@@ -142,7 +142,7 @@ export default function InviteLinkNotice({ token, onDone, onSignOut }: InviteLin
             </div>
           ) : (
             <PillButton size="md" onClick={onDone}>
-              {t('OK')}
+              {t('Close')}
             </PillButton>
           )}
         </motion.section>

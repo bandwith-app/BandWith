@@ -392,7 +392,7 @@ export const DeputyGigCard: React.FC<{
               icon={<MapPin className="w-4 h-4" />}
               onClick={openMaps}
             >
-              {t('Open in Maps')}
+              {t('Directions')}
             </PillButton>
           )}
           {oneOff && (

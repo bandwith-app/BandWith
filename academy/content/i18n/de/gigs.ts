@@ -321,7 +321,7 @@ const gigs: AreaText = {
           title: "Location",
           items: [
             "Tippe bei einem neuen Gig in **Ort**, bei einem angelegten in **Location / Ort**, und wähle einen Vorschlag: Ein Tipp genügt, auch bei offener Tastatur. Ein benannter Ort füllt Location und Straße aus; eine reine Adresse wird selbst zur Location. Stadt, Region, Postleitzahl und Land werden ebenfalls eingetragen.",
-            "Im Gig ist der Name der Location ein Link: Tippe darauf (oder auf **KARTE**), um ihn in deiner Karten-App zu öffnen. **Notizen** hat **Kopieren** für die vollständige Adresse und **Karten**.",
+            "Im Gig ist der Name der Location ein Link: Tippe darauf (oder auf **Route**), um ihn in deiner Karten-App zu öffnen. **Notizen** hat **Kopieren** für die vollständige Adresse und **Route**.",
             "Lass die Location leer oder wähle **Offen**, wenn du sie noch nicht kennst: Die Karte warnt dann mit **Location fehlt**.",
           ],
         },
@@ -576,7 +576,7 @@ const gigs: AreaText = {
           title: "Oben auf der Seite",
           items: [
             "Wie viele Tage es noch sind, der Titel und **Du bist dabei**, wenn du zugesagt hast.",
-            "Die Location und ihre Adresse: Tippe darauf (oder auf **KARTE**) für den Weg. Das Wetter erscheint, wenn der Gig näher rückt.",
+            "Die Location und ihre Adresse: Tippe darauf (oder auf **Route**) für den Weg. Das Wetter erscheint, wenn der Gig näher rückt.",
             "Die Zeiten zusammen: **Load-in**, **Soundcheck**, **Show** und **Ende**. Admins tippen darauf, um sie zu ändern.",
             "Jeder Teil einen Tipp entfernt: **Setlist**, **Equipment-Kit** (für Mitglieder **Du bringst mit**), **Besetzung**, **Rider & Bühne** und **Geld** (für Mitglieder **Deine Gage**).",
             "Oben rechts öffnet **Live** den Gig in Live ([[stage-mode]]), und **Optionen** (…) hat den Rest. Beim Scrollen bleibt Zurück oben, mit **ÜBERSICHT**, **SETLIST**, **RIDER & BÜHNE** und **GELD** (Admins), um zu einem Teil zu springen.",
@@ -1580,7 +1580,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe auf **Erstellen** und wähle **Privaten Gig hinzufügen**.",
+            "Tippe auf **Erstellen** und wähle **Neuer privater Gig**.",
             "Füll **Datum**, **Beginnt**, **Endet** und **Name** aus.",
             "Ergänze bei Bedarf **Ort**, **Deine Gage** und **Notizen**.",
             "Tippe auf **Erstellen**.",

@@ -18,7 +18,7 @@ describe('ErrorState actions', () => {
         title="You're not on this gig any more"
         body="An admin took you off."
         onBack={() => {}}
-        backLabel="OK"
+        backLabel="Close"
         actions={[
           { label: 'Message the admin', onClick: write },
           { label: 'Remove notice', onClick: remove },
@@ -26,7 +26,7 @@ describe('ErrorState actions', () => {
       />,
     );
     const names = screen.getAllByRole('button').map((b) => b.textContent);
-    expect(names).toEqual(['Message the admin', 'Remove notice', 'OK']);
+    expect(names).toEqual(['Message the admin', 'Remove notice', 'Close']);
     fireEvent.click(screen.getByRole('button', { name: 'Remove notice' }));
     expect(remove).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: 'Message the admin' }));

@@ -64,3 +64,57 @@ describe("keyboard up: a gig's bottom bar (Open Live, the answer)", () => {
     }
   });
 });
+
+describe('keyboard up: the room at the foot of a page', () => {
+  /** Every rule with the @media it stands in, comments dropped. */
+  const walk = (css: string) => {
+    const out: { selector: string; body: string; media: string }[] = [];
+    const open: { head: string; from: number }[] = [];
+    let from = 0;
+    const text = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] === '{') {
+        open.push({ head: text.slice(from, i).trim(), from: i + 1 });
+        from = i + 1;
+      } else if (text[i] === ';') from = i + 1;
+      else if (text[i] === '}') {
+        const rule = open.pop();
+        from = i + 1;
+        if (rule && !rule.head.startsWith('@')) out.push({ selector: rule.head, body: text.slice(rule.from, i), media: open.map((o) => o.head).join(' ') });
+      }
+    }
+    return out;
+  };
+
+  // Emulator check, iPad upright, "Ask the band" scrolled to its end: the tab bar's 90 px went with the first event of
+  // the keys (keyboardWillShow) and the view shrank half a second later, so the field went 845 > 935 > 615. On a phone
+  // the same with the Publish bar (147 > 298 > 147) and with the song editor's three parts (415 > 524 > 304).
+  it('goes with the keys (data-keyboard-covers), never at their first event', async () => {
+    const early: string[] = [];
+    for (const name of ['index.css', 'tablet.css', 'song-editing.css', 'large-text.css', 'duo-panes.css', 'theme.css']) {
+      for (const r of walk(await readCss(name))) {
+        // A low view (max-height) is one the keys have already made low.
+        if (/max-height/.test(r.media)) continue;
+        if (!/(^|[;\s])(display|position|flex|overflow|overflow-y|bottom|height|min-height|padding|padding-bottom|scroll-padding-bottom|--bw-nav-bottom|--bw-nav-clear)\s*:/.test(r.body)) continue;
+        for (const part of r.selector.split(/,\s*(?=:root|html|\[data)/)) {
+          if (!/data-keyboard="open"/.test(part) || /data-keyboard-covers|data-platform="android"/.test(part)) continue;
+          // The Duo half folded: a sheet or a list goes up to the Display once and stays (616 > 182). Not a page with its bar at
+          // the foot, where the field left the screen until the view shrank (contract 380 > 747 > 153, song 505 > 1060 > 380).
+          if (/data-bw-posture="tabletop"/.test(part) && name !== 'song-editing.css' && !/\.bw-fold-form\.flex-col/.test(part)) continue;
+          // The rail of a tablet on its side stays.
+          if (/data-bw-nav-dock="left"/.test(part)) continue;
+          early.push(`${name}: ${part.replace(/\s+/g, ' ').slice(0, 160)}`);
+        }
+      }
+    }
+    expect(early).toEqual([]);
+  });
+
+  it('a tablet held upright: the tab bar and the room under every page go together', async () => {
+    const nav = walk(await readCss('tablet.css')).filter((r) => /--bw-nav-bottom:\s*calc|bottom:\s*var\(--bw-nav-bottom\)/.test(r.body));
+    expect(nav).toHaveLength(2);
+    for (const r of nav) expect(r.selector).toContain(':not([data-keyboard-covers])');
+    const bar = walk(await readCss('index.css')).filter((r) => /\.bw-nav-bar$/.test(r.selector) && /display:\s*none/.test(r.body));
+    expect(bar.map((r) => r.selector)).toEqual(['html[data-keyboard-covers] .bw-nav-bar']);
+  });
+});

@@ -93,7 +93,7 @@ describe('invite for another address (E-14)', () => {
 
 describe('start screen (E-18)', () => {
   it('the invite way in is a full outline button', () => {
-    const i = welcomeSrc.indexOf("t('Join my band (invite or email)')");
+    const i = welcomeSrc.indexOf("t('Join a band')");
     expect(i).toBeGreaterThan(0);
     expect(welcomeSrc.slice(Math.max(0, i - 400), i)).toMatch(/variant="outline"/);
   });

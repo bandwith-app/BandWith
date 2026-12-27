@@ -7,7 +7,7 @@
  * someone waits for) and songs to practise. Each item carries one action.
  * The quotes' rows are the Quotes list's own (lib/quoteTurn): what is the
  * band's turn there has its row here, with the same words. A quote accepted
- * comes first; members have "Date confirmed" (Got it, 246).
+ * comes first; members have "Date confirmed" (Close, 246).
  * What is about today, a day to come or an answer someone waits for is above
  * anything about a day gone by; among those the newest first. Old quotes don't
  * fill Home: the list in Quotes keeps them, and their money the clients' row.
@@ -56,7 +56,7 @@ export type TurnItem =
   | ({ kind: 'sub'; id: string; sortKey: string } & SubAsk)
   // An answer of mine that is saved, but the notice to the admins didn't go: they don't know yet.
   | { kind: 'untold'; id: string; eventId: string; title: string; date: string | null; sortKey: string }
-  // 246, members: the date of an accepted quote (day, time, place; no money), until Got it.
+  // 246, members: the date of an accepted quote (day, time, place; no money), until Close.
   | { kind: 'confirmed'; id: string; quoteId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   // possible: a gig not confirmed yet, an admin asked if they're free (members have a hold).
   | { kind: 'rsvp'; id: string; event: TurnEvent; possible?: boolean; /** The band asking, when it isn't the one on screen. */ bandName?: string; sortKey: string }

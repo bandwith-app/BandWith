@@ -318,7 +318,7 @@ const gigs: AreaText = {
           title: "Lugar",
           items: [
             "En un concierto nuevo escribe en **Lugar**, en uno ya creado en **Sala / lugar**, y elige una sugerencia: basta con un toque, incluso con el teclado abierto. Un sitio con nombre rellena la sala y su calle; una dirección sin más se convierte en la propia sala. También se rellenan la ciudad, la región, el código postal y el país.",
-            "En el concierto, el nombre de la sala es un enlace: tócalo (o **MAPA**) para abrirlo en tu app de mapas. **Notas** tiene **Copiar** para la dirección completa y **Mapas**.",
+            "En el concierto, el nombre de la sala es un enlace: tócalo (o **Cómo llegar**) para abrirlo en tu app de mapas. **Notas** tiene **Copiar** para la dirección completa y **Cómo llegar**.",
             "Deja la sala vacía o elige **A def.** cuando aún no la sepas: la tarjeta avisará entonces **Falta la sala**.",
           ],
         },
@@ -571,7 +571,7 @@ const gigs: AreaText = {
           title: "La parte de arriba",
           items: [
             "Cuántos días faltan, el título, y **Estás dentro** si dijiste que sí.",
-            "El lugar y su dirección: tócalos (o toca **MAPA**) para saber cómo llegar. El tiempo aparece cuando el concierto está cerca.",
+            "El lugar y su dirección: tócalos (o toca **Cómo llegar**) para saber cómo llegar. El tiempo aparece cuando el concierto está cerca.",
             "Los horarios juntos: **Montaje**, **Prueba**, **Show** y **Fin**. Los admins los tocan para cambiarlos.",
             "Cada parte a un toque: **Setlist**, **Kit de equipo** (para un miembro, **Tú llevas**), **Formación**, **Rider y escenario** y **Dinero** (para un miembro, **Tu caché**).",
             "Arriba a la derecha, **Live** abre el concierto en Live ([[stage-mode]]) y **Opciones** (…) tiene lo demás. Al desplazarte, Atrás se queda arriba, con **RESUMEN**, **SETLIST**, **RIDER Y ESCENARIO** y **DINERO** (admins) para saltar a una parte.",
@@ -1577,7 +1577,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Toca **Crear** y elige **Añadir concierto personal**.",
+            "Toca **Crear** y elige **Nuevo concierto personal**.",
             "Rellena **Fecha**, **Empieza**, **Termina** y **Nombre**.",
             "Si quieres, añade **Lugar**, **Tu caché** y **Notas**.",
             "Toca **Crear**.",

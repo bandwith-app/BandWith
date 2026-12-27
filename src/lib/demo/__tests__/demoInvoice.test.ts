@@ -15,7 +15,7 @@ describe('demo client: invoice numbers (211)', () => {
     localStorage.clear();
     c = createDemoClient();
     wedding = (await c.from('quotes').select('id').eq('event_name', 'Hudson Valley Wedding').single()).data.id;
-    gala = (await c.from('quotes').select('id').eq('event_name', 'Year-end gala').single()).data.id;
+    gala = (await c.from('quotes').select('id').eq('event_name', 'Spring gala').single()).data.id;
   });
   const assign = (q: string, day: string | null = '2026-12-01') => c.rpc('bw_quote_invoice_assign', { p_quote_id: q, p_issued_on: day });
 

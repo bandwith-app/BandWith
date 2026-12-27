@@ -73,7 +73,7 @@ test.describe('leaving a form asks', () => {
   });
 
   test('@smoke 22: personal gig, Cancel asks "Save as a draft?"', async ({ app }) => {
-    await openCreate(app, 'Add personal gig');
+    await openCreate(app, 'New personal gig');
     const title = app.page.getByPlaceholder(app.t('e.g. Solo acoustic set @ The Blue Room'), { exact: true });
     await title.fill('Hudson Yards solo set');
     await app.page.getByRole('button', { name: app.t('Cancel'), exact: true }).filter({ visible: true }).last().click();

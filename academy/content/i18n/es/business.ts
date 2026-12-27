@@ -23,7 +23,7 @@ const business: AreaText = {
           type: "steps",
           title: "Empieza el presupuesto",
           items: [
-            "Toca **Crear** (el + de la barra inferior) y luego **Presupuesto**. También puedes tocar **+** (**Presupuesto**) arriba a la derecha en la pantalla de Presupuestos.",
+            "Toca **Crear** (el + de la barra inferior) y luego **Nuevo presupuesto**. También puedes tocar **+** (**Nuevo presupuesto**) arriba a la derecha en la pantalla de Presupuestos.",
             "Está todo en una página. Escribe **Cliente** y **Email del cliente**, adonde llega el presupuesto.",
             "Elige **Fecha** y luego **Empieza** y **Termina**. En **Lugar**, busca el lugar o toca uno de los recientes de la banda (de sus conciertos y presupuestos, el último primero) o **A def.**. Para enviarlo solo hace falta la fecha.",
             "Revisa **Formación**: cuántos tocan, los sets y el precio. Tócala para cambiar **Quién toca**, **Número de sets** y **Min. por set**, y para añadir **Sets extra y extras (opcional)** o una **Petición personalizada** (nombre, precio y cantidad, solo para este presupuesto). Los músicos y sus cachés salen de tu [[pricing-sheet|hoja de precios]]; **Ajustar** cambia quién toca y cada caché.",
@@ -194,7 +194,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Guardar borrador** está siempre arriba, en el teléfono, la tableta y el ordenador, y guarda al momento." },
-        { type: "p", text: "Lo que escribes en un presupuesto nuevo también se guarda en este dispositivo, hasta que lo guardes o lo descartes: si la app se cierra, un **Presupuesto** nuevo normal se abre de nuevo como lo dejaste, con **Continúas con tu borrador del** día y **Empezar de nuevo** para empezar uno nuevo desde cero: el borrador anterior no se borra, queda pendiente con los demás. Un presupuesto que empieza desde un día del calendario, un cliente, un título o una lista de tareas nunca se abre con un borrador antiguo ni sobrescribe ninguno: si ya hay un borrador pendiente, el presupuesto nuevo se guarda como otro borrador. Un aviso nombra el borrador pendiente más reciente (el evento; si no, el cliente; si no, **Presupuesto**) y dice **Tienes un borrador sin guardar del** día con **Abrir**; si hay más pendientes, están detrás de un solo botón, **Mostrar 2 más** (con tu número) (si has escrito algo, antes te pregunta si guardarlo o descartarlo). El borrador se abre como lo dejaste, sin el día ni la lista de tareas con los que acababas de empezar. Un borrador que empezó con su propia lista de tareas la conserva, y al guardarlo se añade la lista si el presupuesto tiene fecha. **Guardar borrador** y **Descartar** afectan solo al borrador del presupuesto en pantalla, y **Empezar de nuevo** no borra nada. Si dejas un presupuesto con cambios por otra pantalla (una notificación, el menú, el Buzón), antes te hace la misma pregunta." },
+        { type: "p", text: "Lo que escribes en un presupuesto nuevo también se guarda en este dispositivo, hasta que lo guardes o lo descartes: si la app se cierra, un **Nuevo presupuesto** normal se abre de nuevo como lo dejaste, con **Continúas con tu borrador del** día y **Empezar de nuevo** para empezar uno nuevo desde cero: el borrador anterior no se borra, queda pendiente con los demás. Un presupuesto que empieza desde un día del calendario, un cliente, un título o una lista de tareas nunca se abre con un borrador antiguo ni sobrescribe ninguno: si ya hay un borrador pendiente, el presupuesto nuevo se guarda como otro borrador. Un aviso nombra el borrador pendiente más reciente (el evento; si no, el cliente; si no, **Nuevo presupuesto**) y dice **Tienes un borrador sin guardar del** día con **Abrir**; si hay más pendientes, están detrás de un solo botón, **Mostrar 2 más** (con tu número) (si has escrito algo, antes te pregunta si guardarlo o descartarlo). El borrador se abre como lo dejaste, sin el día ni la lista de tareas con los que acababas de empezar. Un borrador que empezó con su propia lista de tareas la conserva, y al guardarlo se añade la lista si el presupuesto tiene fecha. **Guardar borrador** y **Descartar** afectan solo al borrador del presupuesto en pantalla, y **Empezar de nuevo** no borra nada. Si dejas un presupuesto con cambios por otra pantalla (una notificación, el menú, el Buzón), antes te hace la misma pregunta." },
         { type: "note", tone: "privacy", text: "Un borrador de presupuesto no se envía al cliente, y los miembros no pueden abrirlo. Un borrador con fecha les da solo la tarjeta que les pide reservar la fecha, con el día, la hora y el lugar; un borrador sin fecha no avisa a la banda hasta que elijas una. Consulta [[ask-lineup-availability]]." },
       ],
     },
@@ -660,7 +660,7 @@ const business: AreaText = {
           type: "list",
           title: "Arriba",
           items: [
-            "**+** (**Presupuesto**) empieza un presupuesto. Si aún no hay ninguno, **Crear presupuesto** empieza el primero.",
+            "**+** (**Nuevo presupuesto**) empieza un presupuesto. Si aún no hay ninguno, **Crear presupuesto** empieza el primero.",
             "**Buscar presupuestos** busca por cliente o evento, entre **Todo**, **Enviado** (en manos del cliente) o **Aceptado**.",
             "**{count} presupuestos abiertos** y lo que valen, una línea por moneda: dólares y euros nunca se suman. Son los borradores y los presupuestos en manos del cliente, sin caducar y con el día del concierto aún por llegar. Toca la línea para ver un gráfico: una columna de puntos por presupuesto, hasta siete. Más alta es más grande; más brillante, más cerca de un sí.",
           ],
@@ -1342,7 +1342,7 @@ const business: AreaText = {
           items: [
             "En una lista, toca **⋯** > **Usar en un concierto** (o ábrela y toca **Elegir concierto**).",
             "**Añadir a…** muestra los próximos conciertos, ensayos y presupuestos de la banda, y luego tus **Borradores guardados**. Toca uno: las tareas se añaden al momento. En un evento, el mensaje tiene **Deshacer**.",
-            "O, en **Empezar uno nuevo, con estas tareas**, toca **Nuevo concierto**, **Nuevo ensayo** o **Presupuesto**. Los formularios de concierto y de ensayo se abren con las tareas ya puestas; en un presupuesto, se añaden al guardarlo.",
+            "O, en **Empezar uno nuevo, con estas tareas**, toca **Nuevo concierto**, **Nuevo ensayo** o **Nuevo presupuesto**. Los formularios de concierto y de ensayo se abren con las tareas ya puestas; en un presupuesto, se añaden al guardarlo.",
           ],
         },
         {

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSystemBack } from '@/lib/backStack';
 import { Plus, Trash2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -23,6 +23,7 @@ import {
   type StagePlot,
 } from '@/lib/stagePlot';
 import { fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
+import { placePlotText, type Letter, type PlotMarkBox, type PlotTextPlaces, type Rect } from '@/lib/plotText';
 import { powerText, riserText } from '@/lib/showSchedule';
 
 /** Width / depth of the drawn stage: wider stages draw wider, never too flat or too tall. */
@@ -111,6 +112,60 @@ export const StagePlotView: React.FC<{
       el.scrollIntoView({ block: 'nearest' });
     }
   });
+  const badgeOf = (item: PlotItem) =>
+    inputs && (item.kind === 'player' || item.kind === 'di')
+      ? channelNumbers(item.id, inputs)
+      : item.kind === 'wedge' || item.kind === 'iem'
+        ? mixBadge(item.id, mixes)
+        : '';
+  // The words around the marks, once the stage and a letter are measured: none over another, at any width and text size.
+  const letters = useRef<HTMLSpanElement>(null);
+  const heldLetters = useRef<HTMLSpanElement>(null);
+  const [measured, setMeasured] = useState<{ width: number; height: number; letter: Letter; held: Letter } | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const ruler = letters.current;
+    const held = heldLetters.current;
+    if (!el || !ruler || !held) return;
+    const read = () => {
+      const letterOf = (e: HTMLElement): Letter => ({ width: e.offsetWidth / RULER.length, height: e.offsetHeight });
+      const next = { width: el.clientWidth, height: el.clientHeight, letter: letterOf(ruler), held: letterOf(held) };
+      if (!next.width || !next.letter.width) return;
+      setMeasured((was) => (was && was.width === next.width && was.height === next.height && was.letter.width === next.letter.width ? was : next));
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    watch.observe(ruler);
+    return () => watch.disconnect();
+  }, [size]);
+  const places = useMemo<PlotTextPlaces | null>(
+    () =>
+      measured && size !== 'xs'
+        ? placePlotText(
+            plot.items.map(
+              (item): PlotMarkBox => ({
+                id: item.id,
+                kind: item.kind,
+                box: markBox(item, plot, size, measured),
+                badge: badgeOf(item) || undefined,
+                side: item.kind === 'wedge' || item.kind === 'iem' ? mixBadgeSide(item) : undefined,
+                caption: captionOf(item, units, t) || undefined,
+              }),
+            ),
+            measured,
+            measured.letter,
+            measured.held,
+          )
+        : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- badgeOf reads inputs and mixes, listed
+    [measured, size, plot, units, inputs, mixes, t],
+  );
+  // What had no free place in the drawing is read under it: "KY Keys".
+  const under = places
+    ? [...new Set(plot.items.filter((i) => places.captions[i.id] === null).map((i) => [i.kind === 'player' ? i.code : i.kind === 'riser' ? '' : i.kind === 'iem' ? 'IEM' : kindName(i.kind, t), captionOf(i, units, t)].filter(Boolean).join(' ')))]
+    : [];
   const size2 = stageSizeIn(plot, units);
   const ratio = plotRatio(plot);
   const canAdd = plot.items.length < LIMITS.items;
@@ -335,6 +390,12 @@ export const StagePlotView: React.FC<{
         onPointerCancel={editable ? clearPress : undefined}
         onContextMenu={editable ? (e) => e.preventDefault() : undefined}
       >
+        <span ref={letters} aria-hidden className="absolute invisible pointer-events-none whitespace-pre bw-label-xs normal-case">
+          {RULER}
+        </span>
+        <span ref={heldLetters} aria-hidden data-held-size style={HELD} className="absolute invisible pointer-events-none whitespace-pre font-mono text-[12px] leading-[1.2]">
+          {RULER}
+        </span>
         {/* Risers first: they sit under the musicians on them. */}
         {[...plot.items].sort((a, b) => Number(b.kind === 'riser') - Number(a.kind === 'riser')).map((item) => (
           <PlotMark
@@ -342,13 +403,8 @@ export const StagePlotView: React.FC<{
             item={item}
             plot={plot}
             units={units}
-            channels={
-              inputs && (item.kind === 'player' || item.kind === 'di')
-                ? channelNumbers(item.id, inputs)
-                : item.kind === 'wedge' || item.kind === 'iem'
-                  ? mixBadge(item.id, mixes)
-                  : ''
-            }
+            channels={badgeOf(item)}
+            at={places && measured ? { from: markBox(item, plot, size, measured), badge: places.badges[item.id], caption: places.captions[item.id] } : undefined}
             size={size}
             selected={editable && selected === item.id}
             lifted={liftedId === item.id}
@@ -420,6 +476,13 @@ export const StagePlotView: React.FC<{
           <span title={t('Stage right')}>{t('SR')}</span>
           <span className="flex-1 text-center">{[t('AUDIENCE'), size2 ? t('stage {size}', { size: size2 }) : ''].filter(Boolean).join(' · ')}</span>
           <span title={t('Stage left')}>{t('SL')}</span>
+        </p>
+      )}
+      {under.length > 0 && (
+        <p data-plot-under className="bw-label-xs normal-case text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
+          {under.map((words) => (
+            <span key={words}>{words}</span>
+          ))}
         </p>
       )}
 
@@ -518,6 +581,46 @@ export const StagePlotView: React.FC<{
 
 const DIAMETER = { md: 44, sm: 34, xs: 18 } as const;
 
+const RULER = '0000000000';
+/** Codes and numbers are part of the drawing: with large text they grow as far as it holds them, the words are read under it. */
+const HELD = { '--held-size': '12px' } as React.CSSProperties;
+
+/** Drawn to scale when both the stage and the riser have a size; centered on its point, never past the stage's edges. */
+const riserBox = (item: PlotItem, plot: StagePlot): Rect => {
+  const width = plot.widthM && item.widthM ? Math.min(1, item.widthM / plot.widthM) : 0.3;
+  const height = plot.depthM && item.depthM ? Math.min(1, item.depthM / plot.depthM) : 0.3;
+  return { width, height, left: Math.min(1 - width, Math.max(0, item.x - width / 2)), top: Math.min(1 - height, Math.max(0, item.y - height / 2)) };
+};
+
+/** A mark's drawn size in px (a riser is a share of the stage: riserBox). */
+const markSize = (kind: PlotItemKind, size: 'md' | 'sm' | 'xs'): [number, number] => {
+  const xs = size === 'xs';
+  if (kind === 'power' || kind === 'stand') return xs ? [8, 8] : [18, 18];
+  if (kind === 'iem') return xs ? [7, 7] : [28, 16];
+  if (kind === 'di') return xs ? [6, 6] : [22, 16];
+  if (kind === 'speaker') {
+    const w = xs ? 4 : size === 'sm' ? 12 : 16;
+    return [w, w * 2.8];
+  }
+  if (kind === 'wedge') {
+    const w = xs ? 8 : size === 'sm' ? 22 : 30;
+    return [w, Math.round(w * 0.45)];
+  }
+  return [DIAMETER[size], DIAMETER[size]];
+};
+
+const markBox = (item: PlotItem, plot: StagePlot, size: 'md' | 'sm' | 'xs', stage: { width: number; height: number }): Rect => {
+  if (item.kind === 'riser') {
+    const r = riserBox(item, plot);
+    return { left: r.left * stage.width, top: r.top * stage.height, width: r.width * stage.width, height: r.height * stage.height };
+  }
+  const [width, height] = markSize(item.kind, size);
+  return { left: item.x * stage.width - width / 2, top: item.y * stage.height - height / 2, width, height };
+};
+
+const captionOf = (item: PlotItem, units: StageUnits, t: ReturnType<typeof useT>): string =>
+  item.kind === 'riser' ? riserCaption(item, units, t) : item.kind === 'power' ? powerCaption(item) : item.kind === 'speaker' || item.kind === 'wedge' || item.kind === 'di' ? '' : item.label ?? '';
+
 /** Name of a riser, power drop, stand or IEM pack. */
 const kindName = (kind: PlotItemKind, t: ReturnType<typeof useT>): string =>
   kind === 'riser' ? t('Riser') : kind === 'power' ? t('Power drop') : kind === 'stand' ? t('Mic stand') : kind === 'iem' ? t('IEM pack') : '';
@@ -610,9 +713,16 @@ const PlotMark: React.FC<{
   describedBy?: string;
   onKeyDown?: (e: React.KeyboardEvent) => void;
   onClick?: () => void;
-}> = ({ item, plot, units, channels, size, selected, lifted, onPointerDown, name, describedBy, onKeyDown, onClick }) => {
+  /** Where its number and its words have a free place, measured from the stage's corner; without it, under and beside the mark. */
+  at?: { from: Rect; badge?: Rect; caption?: Rect | null };
+}> = ({ item, plot, units, channels, size, selected, lifted, onPointerDown, name, describedBy, onKeyDown, onClick, at }) => {
   const t = useT();
   const d = DIAMETER[size];
+  const [markW, markH] = markSize(item.kind, size);
+  /** From the mark's own corner (inside its border). */
+  const put = (r: Rect | null | undefined, border = 0): React.CSSProperties | undefined =>
+    at && r ? { left: r.left - at.from.left - border, top: r.top - at.from.top - border, right: 'auto', bottom: 'auto', margin: 0, transform: 'none', translate: 'none' } : undefined;
+  const read = at?.caption !== null;
   const control = name
     ? {
         role: 'button',
@@ -643,28 +753,30 @@ const PlotMark: React.FC<{
           className={cn(
             'rounded-full flex items-center justify-center font-semibold shrink-0',
             item.lead ? 'bg-white text-black ring-2 ring-black' : 'bg-black text-white',
-            size === 'xs' ? 'text-[0px]' : size === 'sm' ? 'text-[11px]' : 'text-[13px]',
+            size === 'xs' ? 'text-[0px]' : size === 'sm' ? 'text-[12px]' : 'text-[13px]',
             ring,
           )}
-          style={{ width: d, height: d, fontFamily: 'var(--font-sans)' }}
+          data-held-size
+          style={{ width: d, height: d, fontFamily: 'var(--font-sans)', '--held-size': size === 'xs' ? '0px' : size === 'sm' ? '12px' : '13px' } as React.CSSProperties}
         >
           {size !== 'xs' && item.code}
         </span>
-        {item.label && size !== 'xs' && (
-          <span className="absolute top-full mt-1 bw-label-xs text-muted-foreground whitespace-nowrap normal-case text-[10px]">
+        {item.label && size !== 'xs' && read && (
+          <span className="absolute top-full mt-1 bw-label-xs text-muted-foreground whitespace-nowrap normal-case" style={put(at?.caption)}>
             {item.label}
           </span>
         )}
-        {channels && size !== 'xs' && <ChannelBadge channels={channels} />}
+        {channels && size !== 'xs' && <ChannelBadge channels={channels} style={put(at?.badge)} />}
       </div>
     );
   }
   // Under the mark, kept inside the stage near its sides.
-  const caption = (text: string) =>
-    text && size !== 'xs' ? (
+  const caption = (text: string, border = 0) =>
+    text && size !== 'xs' && read ? (
       <span
+        style={put(at?.caption, border)}
         className={cn(
-          'absolute top-full mt-0.5 bw-label-xs text-muted-foreground whitespace-nowrap normal-case text-[9px] pointer-events-none',
+          'absolute top-full mt-0.5 bw-label-xs text-muted-foreground whitespace-nowrap normal-case pointer-events-none',
           item.x < 0.2 ? 'left-0' : item.x > 0.8 ? 'right-0' : 'left-1/2 -translate-x-1/2',
         )}
       >
@@ -672,12 +784,7 @@ const PlotMark: React.FC<{
       </span>
     ) : null;
   if (item.kind === 'riser') {
-    // Drawn to scale when both the stage and the riser have a size.
-    const w = plot.widthM && item.widthM ? Math.min(1, item.widthM / plot.widthM) : 0.3;
-    const h = plot.depthM && item.depthM ? Math.min(1, item.depthM / plot.depthM) : 0.3;
-    // Centered on its point, but never past the stage's edges.
-    const left = Math.min(1 - w, Math.max(0, item.x - w / 2));
-    const top = Math.min(1 - h, Math.max(0, item.y - h / 2));
+    const { left, top, width: w, height: h } = riserBox(item, plot);
     return (
       <span
         className={cn('absolute rounded-[6px] bg-black/[0.07] border-[1.5px] border-black/45', ring, grab, focusRing)}
@@ -685,9 +792,9 @@ const PlotMark: React.FC<{
         onPointerDown={onPointerDown}
         {...control}
       >
-        {size !== 'xs' && (
+        {size !== 'xs' && read && (
           // On its top edge, like a tab: the musicians on the riser keep their own labels below.
-          <span className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 px-1 rounded-[3px] bg-white dark:bg-background bw-label-xs text-[9px] leading-[11px] text-black/60 dark:text-foreground/60 whitespace-nowrap pointer-events-none">
+          <span style={put(at?.caption, 1.5)} className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-1/2 px-1 rounded-[3px] bg-white dark:bg-background bw-label-xs leading-[14px] text-black/60 dark:text-foreground/60 whitespace-nowrap pointer-events-none">
             {riserCaption(item, units, t)}
           </span>
         )}
@@ -695,11 +802,10 @@ const PlotMark: React.FC<{
     );
   }
   if (item.kind === 'power') {
-    const s = size === 'xs' ? 8 : 18;
     return (
       <span
         className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-black text-white flex items-center justify-center', ring, grab, focusRing)}
-        style={{ ...style, width: s, height: s }}
+        style={{ ...style, width: markW, height: markH }}
         onPointerDown={onPointerDown}
         {...control}
       >
@@ -714,15 +820,14 @@ const PlotMark: React.FC<{
     );
   }
   if (item.kind === 'stand') {
-    const s = size === 'xs' ? 8 : 18;
     return (
       <span
         className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-full flex items-center justify-center text-black', ring, grab, focusRing)}
-        style={{ ...style, width: s, height: s }}
+        style={{ ...style, width: markW, height: markH }}
         onPointerDown={onPointerDown}
         {...control}
       >
-        <svg viewBox="0 0 18 18" width={s} height={s} aria-hidden className="pointer-events-none">
+        <svg viewBox="0 0 18 18" width={markW} height={markH} aria-hidden className="pointer-events-none">
           <circle cx="9" cy="9" r="7.5" fill="white" stroke="currentColor" strokeWidth="1.5" />
           <circle cx="9" cy="9" r="2" fill="currentColor" />
           <path d="M9 9 15 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -740,22 +845,22 @@ const PlotMark: React.FC<{
           grab,
           focusRing,
         )}
-        style={{ ...style, width: size === 'xs' ? 7 : 26, height: size === 'xs' ? 7 : 14, fontSize: 7 }}
+        style={{ ...style, width: markW, height: markH, fontSize: 12, lineHeight: 1, ...HELD }}
+        data-held-size
         onPointerDown={onPointerDown}
         {...control}
       >
         {size !== 'xs' && 'IEM'}
-        {channels && size !== 'xs' && <ChannelBadge channels={channels} side={mixBadgeSide(item)} />}
-        {caption(item.label ?? '')}
+        {channels && size !== 'xs' && <ChannelBadge channels={channels} side={mixBadgeSide(item)} style={put(at?.badge, 1.5)} />}
+        {caption(item.label ?? '', 1.5)}
       </span>
     );
   }
   if (item.kind === 'speaker') {
-    const w = size === 'xs' ? 4 : size === 'sm' ? 12 : 16;
     return (
       <span
         className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-black', ring, grab, focusRing)}
-        style={{ ...style, width: w, height: w * 2.8 }}
+        style={{ ...style, width: markW, height: markH }}
         onPointerDown={onPointerDown}
         {...control}
       />
@@ -770,39 +875,40 @@ const PlotMark: React.FC<{
           grab,
           focusRing,
         )}
-        style={{ ...style, width: size === 'xs' ? 6 : 22, height: size === 'xs' ? 6 : 14, fontSize: 7 }}
+        style={{ ...style, width: markW, height: markH, fontSize: 12, lineHeight: 1, ...HELD }}
+        data-held-size
         onPointerDown={onPointerDown}
         {...control}
       >
         {size !== 'xs' && 'DI'}
-        {channels && size !== 'xs' && <ChannelBadge channels={channels} />}
+        {channels && size !== 'xs' && <ChannelBadge channels={channels} style={put(at?.badge, 1.5)} />}
       </span>
     );
   }
   // Wedge monitor.
-  const w = size === 'xs' ? 8 : size === 'sm' ? 22 : 30;
   return (
     <span
       className={cn('absolute -translate-x-1/2 -translate-y-1/2 rounded-[5px] border-[1.5px] border-black bg-white', ring, grab, focusRing)}
-      style={{ ...style, width: w, height: Math.round(w * 0.45) }}
+      style={{ ...style, width: markW, height: markH }}
       onPointerDown={onPointerDown}
       {...control}
     >
-      {channels && size !== 'xs' && <ChannelBadge channels={channels} side={mixBadgeSide(item)} />}
+      {channels && size !== 'xs' && <ChannelBadge channels={channels} side={mixBadgeSide(item)} style={put(at?.badge, 1.5)} />}
     </span>
   );
 };
 
-/** The desk channels of a musician or DI box, top right of its mark. */
 /**
  * Desk channels on a musician / DI box, hung off the mark's top-right corner.
  * A monitor's mix (`side` given, mixBadgeSide) hangs off its outer side and
  * barely overlaps it, so "IEM" stays readable.
  */
-const ChannelBadge: React.FC<{ channels: string; side?: 'left' | 'right' }> = ({ channels, side }) => (
+const ChannelBadge: React.FC<{ channels: string; side?: 'left' | 'right'; style?: React.CSSProperties }> = ({ channels, side, style }) => (
   <span
+    data-held-size
+    style={{ ...HELD, ...style }}
     className={cn(
-      'absolute -top-2 px-1 rounded-full bg-white border border-black text-black font-mono text-[9px] leading-[13px] whitespace-nowrap pointer-events-none',
+      'absolute -top-2 px-1 rounded-full bg-white border border-black text-black font-mono text-[12px] leading-[1.2] whitespace-nowrap pointer-events-none',
       side === 'left' ? 'right-full -mr-1' : side === 'right' ? 'left-full -ml-1' : 'left-full -ml-2.5',
     )}
   >

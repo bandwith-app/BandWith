@@ -497,7 +497,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
           >
             <span className="leading-none">{day}</span>
             {free && (
-              <span aria-hidden className="bw-heat-count text-[9px] leading-none font-mono opacity-80">
+              <span aria-hidden className="bw-heat-count text-[12px] leading-none font-mono opacity-80">
                 {free.free}/{free.total}
               </span>
             )}
@@ -738,7 +738,7 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
             >
               <span className={cn(heat && 'leading-none')}>{day}</span>
               {free && (
-                <span aria-hidden className="bw-heat-count text-[9px] leading-none font-mono opacity-80">
+                <span aria-hidden className="bw-heat-count text-[12px] leading-none font-mono opacity-80">
                   {free.free}/{free.total}
                 </span>
               )}

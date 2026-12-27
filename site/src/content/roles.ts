@@ -1,6 +1,6 @@
 /**
  * "Same gig, three views": one gig and what each role's phone receives.
- * Demo gig: Hudson Valley Wedding, Glenwood Manor, Sat, Nov 21, 2026 (Academy demo data).
+ * Demo gig: Hudson Valley Wedding, Glenwood Manor, on the demo's day (demoDates.ts).
  * Rules follow the Academy article what-members-see-on-a-gig and the deputy
  * articles: a member sees their own fee and the logistics, setlist and rider
  * read-only; a deputy sees only their request (times, venue, role, fee
@@ -9,6 +9,8 @@
  * sees the client, the band fee, the contract or other people's fees.
  * site/test/roles.test.ts holds these rules.
  */
+
+import { dayLabel, DEMO } from './demoDates';
 
 export type Role = 'admin' | 'member' | 'deputy';
 export const ROLES: Role[] = ['admin', 'member', 'deputy'];
@@ -27,7 +29,7 @@ export type Section = { title: string; fields: Field[] };
 export const GIG = {
   kicker: 'Gig · Confirmed',
   title: 'Hudson Valley Wedding',
-  when: 'Sat, Nov 21 · 8:30 PM',
+  when: `${dayLabel(DEMO.gig)} · 8:30 PM`,
 };
 
 export const SECTIONS: Section[] = [

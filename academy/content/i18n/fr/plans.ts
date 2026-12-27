@@ -126,7 +126,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "La feuille a **Voir ta formule** et **Pas maintenant**, et **Essayer Pro** quand le groupe peut essayer Pro." },
-          { role: "member", text: "La feuille nomme l’admin, par exemple « Alex Kim, l’admin, s’occupe de la formule. », avec un bouton pour lui écrire, et **OK**." },
+          { role: "member", text: "La feuille nomme l’admin, par exemple « Alex Kim, l’admin, s’occupe de la formule. », avec un bouton pour lui écrire, et **Fermer**." },
         ],
       },
       { type: "note", tone: "tip", text: "La feuille ne s’ouvre jamais par-dessus le Live ou la régie. Un compteur qui se renouvelle chaque mois repart le premier jour du mois du groupe." },

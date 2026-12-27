@@ -330,7 +330,7 @@ const gigs: AreaModule = {
           title: 'Venue',
           items: [
             'On a new gig type in **Place**, on one already there in **Venue / location**, and pick a suggestion: one tap is enough, even with the keyboard up. A named place fills in the venue and its street; a plain address becomes the venue itself. The city, region, postcode and country are filled in too.',
-            'On the gig, the venue name is a link: tap it (or **MAP**) to open it in your maps app. **Notes** has **Copy** for the full address and **Maps**.',
+            'On the gig, the venue name is a link: tap it (or **Directions**) to open it in your maps app. **Notes** has **Copy** for the full address and **Directions**.',
             'Leave the venue empty or pick **TBD** when you don’t know it yet: the card then warns **Missing venue**.',
           ],
         },
@@ -585,7 +585,7 @@ const gigs: AreaModule = {
           title: 'The top of the page',
           items: [
             'How many days are left, the title, and **You\'re in** once you said yes.',
-            'The venue and its address: tap them (or **MAP**) for directions. The weather shows once the gig is near.',
+            'The venue and its address: tap them (or **Directions**) for directions. The weather shows once the gig is near.',
             'The times together: **Load-in**, **Soundcheck**, **Show** and **End**. Admins tap them to change them.',
             'One tap to each part: **Setlist**, **Gear kit** (for a member, **You bring**), **Lineup**, **Rider & stage** and **Money** (for a member, **Your fee**).',
             'At the top right, **Live** opens the gig in Live ([[stage-mode]]) and **Options** (…) has the rest. Once you scroll, Back stays at the top, with **OVERVIEW**, **SETLIST**, **RIDER & STAGE** and **MONEY** (admins) to jump to a part.',
@@ -1594,7 +1594,7 @@ const gigs: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Tap **Create** and pick **Add personal gig**.',
+            'Tap **Create** and pick **New personal gig**.',
             'Fill in **Date**, **Starts**, **Ends** and **Name**.',
             'If you like, add **Place**, **Your fee** and **Notes**.',
             'Tap **Create**.',

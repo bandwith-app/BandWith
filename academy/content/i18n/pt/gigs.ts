@@ -321,7 +321,7 @@ const gigs: AreaText = {
           title: "Local",
           items: [
             "Em um show novo, digite em **Local**, em um já criado, em **Local / endereço**, e escolha uma sugestão: um toque basta, mesmo com o teclado aberto. Um lugar com nome preenche o local e a rua; um endereço simples vira o próprio local. A cidade, o estado, o CEP e o país também são preenchidos.",
-            "No show, o nome do local é um link: toque nele (ou em **MAPA**) para abri-lo no app de mapas. **Notas** tem **Copiar** para o endereço completo e **Mapas**.",
+            "No show, o nome do local é um link: toque nele (ou em **Como chegar**) para abri-lo no app de mapas. **Notas** tem **Copiar** para o endereço completo e **Como chegar**.",
             "Deixe o local vazio ou escolha **A def.** quando ainda não souber: o cartão então avisa **Falta o local**.",
           ],
         },
@@ -576,7 +576,7 @@ const gigs: AreaText = {
           title: "O alto da página",
           items: [
             "Quantos dias faltam, o título, e **Você está dentro** se você disse sim.",
-            "O local e o endereço: toque neles (ou em **MAPA**) para o trajeto. O tempo aparece quando o show está perto.",
+            "O local e o endereço: toque neles (ou em **Como chegar**) para o trajeto. O tempo aparece quando o show está perto.",
             "Os horários juntos: **Montagem**, **Passagem**, **Show** e **Fim**. Os admins tocam para mudar.",
             "Cada parte a um toque: **Setlist**, **Kit de equipamento** (para um membro, **Você leva**), **Formação**, **Rider e palco** e **Dinheiro** (para um membro, **Seu cachê**).",
             "No alto à direita, **Live** abre o show no Live ([[stage-mode]]) e **Opções** (…) tem o resto. Ao rolar, Voltar fica no alto, com **VISÃO GERAL**, **SETLIST**, **RIDER E PALCO** e **DINHEIRO** (admins) para pular a uma parte.",
@@ -1585,7 +1585,7 @@ const gigs: AreaText = {
         {
           type: "steps",
           items: [
-            "Toque em **Criar** e escolha **Adicionar show pessoal**.",
+            "Toque em **Criar** e escolha **Novo show pessoal**.",
             "Preencha **Data**, **Começa**, **Termina** e **Nome**.",
             "Se quiser, adicione **Local**, **Seu cachê** e **Notas**.",
             "Toque em **Criar**.",

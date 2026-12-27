@@ -1,5 +1,5 @@
 /** The tech rider: who to call, when, what is on stage and who brings it. */
-// Demo year: 2027 (Saturday, Jan 16)
+import { DEMO } from '../../content/demoDates';
 import { INTL_LOCALE } from '../../i18n/langs';
 import { dayText, filled, lines, list, missingIn, str, type Paper, type Values } from './form';
 import type { Block, Fact } from './doc';
@@ -29,7 +29,7 @@ export const rider: Paper = {
     { name: 'Power and the rest', fields: [{ k: 'power', l: 'Power', kind: 'area', rows: 2 }, { k: 'plot', l: 'The stage plot', wide: true, max: 160 }, { k: 'other', l: 'Anything else', kind: 'area', rows: 3 }] },
   ],
   example: (say) => ({
-    band: 'Velvet Static', event: say('Hudson Valley Wedding'), date: '2027-01-16', venue: 'Glenwood Manor, Rhinebeck, NY', lineup: say('Five people: drums, bass, guitar, keys, lead vocal'),
+    band: 'Velvet Static', event: say('Hudson Valley Wedding'), date: DEMO.gig, venue: 'Glenwood Manor, Rhinebeck, NY', lineup: say('Five people: drums, bass, guitar, keys, lead vocal'),
     people: [{ role: say('Band leader'), name: 'Leo M.', phone: '(555) 010-0142', mail: 'leo@example.com' }, { role: say('Venue, sound'), name: 'Dana R.', phone: '(555) 010-0177', mail: 'sound@example.com' }],
     loadin: say('3:00 PM'), setup: say('60 minutes'), soundcheck: say('4:30 PM'), check: say('45 minutes'), show: say('8:30 PM–12:30 AM'), end: say('Right after the show'),
     access: say('One van. Tell us where to unload and where it can stay.'),

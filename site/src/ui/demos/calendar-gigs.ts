@@ -1,13 +1,14 @@
 import { gsap } from 'gsap';
 import { clock12 } from '../../core/time';
 import { t, th } from '../../i18n/runtime';
+import { dayLabel, dayOfMonth, DEMO, longDay, monthDay, monthOf, type DemoScene } from '../../content/demoDates';
 
 /**
  * Try it: create a gig on one page as Leo (admin), then see what reaches
  * each musician. Labels and rules follow the app's New gig
  * (CreateEventModal, DatePicker, FreeHeat) and the Academy articles
  * create-a-gig, gig-lineup-and-fees, free-slots-and-conflicts and
- * answer-a-gig-invitation. November 2026, today is Tue 17.
+ * answer-a-gig-invitation. The month is the demo gig's (content/demoDates.ts).
  */
 
 export interface Musician { id: string; name: string; ini: string; inst: string; fee: number; you?: boolean }
@@ -22,39 +23,46 @@ export const ROSTER: Musician[] = [
 export const PRESETS: [label: string, n: number][] = [['Solo', 1], ['Duo', 2], ['Trio', 3], ['Full band', ROSTER.length]];
 export const presetIds = (n: number) => ROSTER.slice(0, n).map((m) => m.id);
 
-const TODAY = 17;
-const OFFSET = 6; // Nov 1 2026 is a Sunday: six days of October before it (Monday first).
 const WD = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-export const weekday = (d: number) => WD[(d - 1 + OFFSET) % 7];
-/** Band events already on the calendar (they get a dot in the picker). */
-export const EVENTS: Record<number, ['gig' | 'rehearsal', string]> = {
-  9: ['rehearsal', 'Weekly rehearsal'], 16: ['rehearsal', 'Weekly rehearsal'], 20: ['gig', 'Rooftop Session'],
-  23: ['rehearsal', 'Weekly rehearsal'], 28: ['gig', 'Tech Summit Afterparty'], 30: ['rehearsal', 'Weekly rehearsal'],
-};
 const ALL = ROSTER.map((m) => m.id);
 const BAND_BUT_TOM = ALL.filter((id) => id !== 'tom');
-/** Who is busy on a day, and with what (each musician only ever sees their own). */
-export const BUSY: Record<number, Record<string, string>> = {
-  18: { tom: 'Session at Studio 4 · 7:00 PM' },
-  20: Object.fromEntries(ALL.map((id) => [id, 'Rooftop Session · 9:00 PM'])),
-  21: { lena: 'Piano bar set · 9:00 PM' },
-  23: Object.fromEntries(BAND_BUT_TOM.map((id) => [id, 'Weekly rehearsal · 7:00 PM'])),
-  25: { sara: 'Choir concert · 8:00 PM', nico: 'Drum clinic · 6:00 PM' },
-  27: { sara: 'Choir concert · 8:00 PM' },
-  28: Object.fromEntries(ALL.map((id) => [id, 'Tech Summit Afterparty · 9:00 PM'])),
-  30: Object.fromEntries(BAND_BUT_TOM.map((id) => [id, 'Weekly rehearsal · 7:00 PM'])),
-};
-/** Members with nothing else on that day (counts only, from today on). */
-export const freeOn = (d: number): number | null => (d < TODAY ? null : ROSTER.length - Object.keys(BUSY[d] ?? {}).length);
 export const heat = (free: number, total = ROSTER.length) => (free >= total ? 4 : free / total >= 0.75 ? 3 : free / total >= 0.5 ? 2 : free > 0 ? 1 : 0);
-/** "Nov 20 has a gig — Nov 21 is free." (DatePicker conflict hint). */
-export function conflict(d: number) {
-  const ev = EVENTS[d];
-  if (!ev) return null;
-  let next = d + 1;
-  while (EVENTS[next]) next++;
-  return { text: `Nov ${d} has a ${ev[0]}`, next: next <= 30 ? next : null, nextLabel: next <= 30 ? `Nov ${next}` : `Dec ${next - 30}` };
+
+/** The wedding's month (content/demoDates.ts) with the band's other days in it; today is the Tuesday before. */
+export function calendarOf(scene: DemoScene) {
+  const M = monthOf(scene.gig), W = dayOfMonth(scene.gig), today = W - 4;
+  const inMonth = (d: number) => d >= 1 && d <= M.length;
+  const mondays = [-5, 2, 9, 16, 23].map((n) => W + n).filter(inMonth);
+  const everyone = (ids: string[], what: string) => Object.fromEntries(ids.map((id) => [id, what]));
+  /** Band events already on the calendar (they get a dot in the picker). */
+  const events: Record<number, ['gig' | 'rehearsal', string]> = {
+    ...Object.fromEntries(mondays.map((d) => [d, ['rehearsal', 'Weekly rehearsal']])),
+    [W - 6]: ['gig', 'Rooftop Session'], [W - 1]: ['gig', 'Tech Summit Afterparty'], [W + 7]: ['gig', 'Uptown Fest Opening'],
+  };
+  /** Who is busy on a day, and with what (each musician only ever sees their own). */
+  const busy: Record<number, Record<string, string>> = {
+    ...Object.fromEntries(mondays.filter((d) => d > today).map((d) => [d, everyone(BAND_BUT_TOM, 'Weekly rehearsal · 7:00 PM')])),
+    [W - 3]: { tom: 'Session at Studio 4 · 7:00 PM' },
+    [W - 1]: everyone(ALL, 'Tech Summit Afterparty · 9:00 PM'),
+    [W]: { lena: 'Piano bar set · 9:00 PM' },
+    [W + 4]: { sara: 'Choir concert · 8:00 PM', nico: 'Drum clinic · 6:00 PM' },
+    [W + 6]: { sara: 'Choir concert · 8:00 PM' },
+    [W + 7]: everyone(ALL, 'Uptown Fest Opening · 9:00 PM'),
+  };
+  /** Members with nothing else on that day (counts only, from today on). */
+  const freeOn = (d: number): number | null => (d < today ? null : ROSTER.length - Object.keys(busy[d] ?? {}).length);
+  /** "Apr 9 has a gig — Apr 10 is free." (DatePicker conflict hint). After the month's last day it goes on into the next one. */
+  const conflict = (d: number) => {
+    const ev = events[d];
+    if (!ev) return null;
+    let next = d + 1;
+    while (events[next]) next++;
+    return { text: `${monthDay(M.day(d))} has a ${ev[0]}`, next: next <= M.length ? next : null, nextLabel: monthDay(M.day(next)) };
+  };
+  return { M, today, events, busy, freeOn, conflict };
 }
+const { M: MONTH, today: TODAY, events: EVENTS, busy: BUSY, freeOn, conflict } = calendarOf(DEMO);
+const label = (d: number) => dayLabel(MONTH.day(d));
 
 type Answer = 'pending' | 'in' | 'out';
 type Fold = 'who' | 'needs';
@@ -101,7 +109,6 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
   const lineup = () => ROSTER.filter((m) => s.picked.includes(m.id));
   const total = () => (s.tbd ? 0 : lineup().reduce((a, m) => a + (s.fees[m.id] || 0), 0));
   const bandFee = () => total() + EXTRA;
-  const dateLong = (d: number) => `${weekday(d)}, Nov ${d}, 2026`;
   const presetOn = (n: number) => s.picked.length === n && presetIds(n).every((id) => s.picked.includes(id));
 
   /* ── Leo's phone ─────────────────────────────────────────────── */
@@ -118,14 +125,14 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     const ev = EVENTS[d];
     const sel = s.day === d;
     const tab = (s.day ?? TODAY) === d ? 0 : -1;
-    const label = `${weekday(d)}, November ${d}${ev ? `, has a ${ev[0]}` : ''}${free != null ? `, ${free} of ${ROSTER.length} free` : ''}`;
-    return `<button type="button" class="cgd${sel ? ' is-sel' : ''}${d === TODAY ? ' is-today' : ''}${d < TODAY ? ' is-past' : ''}" data-heat="${free != null ? heat(free) : ''}" data-day="${d}" data-k="d${d}" data-act="day" tabindex="${tab}" aria-pressed="${sel}" aria-label="${label}"${d === TODAY ? ' aria-current="date"' : ''}>` +
+    const said = `${longDay(MONTH.day(d))}${ev ? `, has a ${ev[0]}` : ''}${free != null ? `, ${free} of ${ROSTER.length} free` : ''}`;
+    return `<button type="button" class="cgd${sel ? ' is-sel' : ''}${d === TODAY ? ' is-today' : ''}${d < TODAY ? ' is-past' : ''}" data-heat="${free != null ? heat(free) : ''}" data-day="${d}" data-k="d${d}" data-act="day" tabindex="${tab}" aria-pressed="${sel}" aria-label="${said}"${d === TODAY ? ' aria-current="date"' : ''}>` +
       `<span>${d}</span>${free != null ? `<small aria-hidden="true">${free}/${ROSTER.length}</small>` : ''}${ev ? `<i class="cgd__dot" data-kind="${ev[0]}" aria-hidden="true"></i>` : ''}</button>`;
   };
   const monthGrid = (cell: (d: number) => string) => {
     const pad = (n: number, from: number) => Array.from({ length: n }, (_, i) => `<span class="cgd cgd--out" aria-hidden="true">${from + i}</span>`).join('');
     return `<div class="cgm__wd" aria-hidden="true">${WD.map((w) => `<span>${w[0]}</span>`).join('')}</div>` +
-      `<div class="cgm__grid">${pad(OFFSET, 26)}${Array.from({ length: 30 }, (_, i) => cell(i + 1)).join('')}${pad(6, 1)}</div>`;
+      `<div class="cgm__grid">${pad(MONTH.before, MONTH.last - MONTH.before + 1)}${Array.from({ length: MONTH.length }, (_, i) => cell(i + 1)).join('')}${pad(MONTH.after, 1)}</div>`;
   };
 
   const dateRow = () => {
@@ -133,9 +140,9 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     const c = s.day ? conflict(s.day) : null;
     const status = free == null ? '' : `<p class="cgp__free" data-heat="${heat(free)}" role="status"><i aria-hidden="true"></i>${free >= ROSTER.length ? `${free} of ${ROSTER.length} free · no conflicts` : `${free} of ${ROSTER.length} free`}</p>`;
     const warn = c ? `<p class="cgp__warn" role="status"><svg class="ico" aria-hidden="true"><use href="#i-zap"/></svg><span data-i18n-skip>${th(`${c.text}${c.next ? ` — <button type="button" data-k="nf" data-act="day" data-day="${c.next}">${c.nextLabel}</button> is free.` : ` — ${c.nextLabel} is free.`}`)}</span></p>` : '';
-    const month = `<div class="cgm cgm--pick" role="group" aria-label="November 2026"><p class="cgm__h">November 2026</p>${monthGrid(dayCell)}` +
+    const month = `<div class="cgm cgm--pick" role="group" aria-label="${MONTH.name}, pick a day"><p class="cgm__h" data-month>${MONTH.name}</p>${monthGrid(dayCell)}` +
       `<p class="cgm__leg"><span>Free in band calendars · ${ROSTER.length} members</span><span class="cgm__scale" aria-hidden="true">${[0, 1, 2, 3, 4].map((l) => `<i data-heat="${l}"></i>`).join('')}</span></p></div>`;
-    const picked = s.day ? `<button type="button" class="cgf__v cgf__pick" data-k="date" data-act="date" aria-expanded="${s.pick}">${dateLong(s.day)}</button>` : '';
+    const picked = s.day ? `<button type="button" class="cgf__v cgf__pick" data-k="date" data-act="date" aria-expanded="${s.pick}">${label(s.day)}</button>` : '';
     return row('Date', picked + (s.pick ? month : '') + status + warn);
   };
 
@@ -184,9 +191,9 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     const team = lineup().filter((m) => (m.you ? 'in' : s.answers[m.id]) !== 'out');
     const yes = team.filter((m) => m.you || s.answers[m.id] === 'in').length;
     return `<p class="cgp__kick"><span class="cgp__dot cgp__dot--pink"></span>Velvet Static · Schedule</p><p class="cgp__h cgp__h--cal">Calendar</p>` +
-      `<div class="cgm" aria-label="November 2026: ${dateLong(d)} is now a gig" role="img"><p class="cgm__h">November 2026</p>${monthGrid(cell)}` +
+      `<div class="cgm" aria-label="${MONTH.name}: ${label(d)} is now a gig" role="img"><p class="cgm__h" data-month>${MONTH.name}</p>${monthGrid(cell)}` +
       `<p class="cgm__leg cgm__leg--kinds"><span data-kind="gig">gig</span><span data-kind="rehearsal">rehearsal</span></p></div>` +
-      `<div class="cgp__card"><p class="cgp__kick"><span class="cgp__dot"></span>Gig · Confirmed</p><p class="cgp__title">${TITLE}</p><p class="cgp__meta">${weekday(d)}, Nov ${d} · 8:30 PM · ${s.venue ?? 'Venue TBD'}</p>` +
+      `<div class="cgp__card"><p class="cgp__kick"><span class="cgp__dot"></span>Gig · Confirmed</p><p class="cgp__title">${TITLE}</p><p class="cgp__meta">${label(d)} · 8:30 PM · ${s.venue ?? 'Venue TBD'}</p>` +
       `<p class="cgp__meters"><span><em>Lineup</em>${yes} of ${team.length} confirmed</span><span><em>Fee</em>${s.tbd ? 'To be discussed' : usd(bandFee())}</span></p></div>`;
   };
 
@@ -213,7 +220,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
       ? `<div class="cgi__acts"><button type="button" class="cgi__b cgi__b--yes" data-k="a-${m.id}" data-act="accept" data-m="${m.id}">Going</button><button type="button" class="cgi__b" data-k="x-${m.id}" data-act="decline" data-m="${m.id}">Can’t make it</button></div>`
       : `<p class="cgi__done" data-a="${a}">${a === 'in' ? 'You’re confirmed' : 'Declined'}</p>`;
     return `<div class="cgi"><p class="cgi__tag"><span class="cgp__dot"></span>Gig invitation</p><p class="cgi__t">${TITLE}</p>` +
-      `<p class="cgi__kv"><span>Date</span><b>${weekday(d)}, Nov ${d}</b></p><p class="cgi__kv"><span>Timings</span><b>Load-in 3:00 PM · Show 8:30 PM</b></p><p class="cgi__kv"><span>Venue</span><b>${s.venue ?? 'Venue TBD'}</b></p>${feeRow}` +
+      `<p class="cgi__kv"><span>Date</span><b>${label(d)}</b></p><p class="cgi__kv"><span>Timings</span><b>Load-in 3:00 PM · Show 8:30 PM</b></p><p class="cgi__kv"><span>Venue</span><b>${s.venue ?? 'Venue TBD'}</b></p>${feeRow}` +
       `<p class="cgi__clash${clash ? ' is-on' : ''}">${clash ? `<b>Schedule conflict</b>${clash}` : 'No schedule conflicts in your calendar'}</p>${answer}</div>`;
   };
 
@@ -261,7 +268,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
         s = { ...s, day: d, pick: false, nudge: false };
         const c = conflict(d);
         const free = freeOn(d);
-        say(c ? `${c.text} · pick ${c.nextLabel} instead` : free == null ? `<b>${dateLong(d)}</b> · in the past` : `<b>${dateLong(d)}</b> · ${free} of ${ROSTER.length} free`);
+        say(c ? `${c.text} · pick ${c.nextLabel} instead` : free == null ? `<b>${label(d)}</b> · in the past` : `<b>${label(d)}</b> · ${free} of ${ROSTER.length} free`);
         render();
         phone.querySelector<HTMLElement>('[data-act="date"]')?.focus({ preventScroll: true });
         return;
@@ -276,7 +283,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
         }
         s = { ...s, created: true };
         const others = lineup().filter((x) => !x.you).length;
-        say(`Gig created · <b>${dateLong(s.day!)}</b> on everyone’s calendar`);
+        say(`Gig created · <b>${label(s.day!)}</b> on everyone’s calendar`);
         if (others) say(`Inbox · “${TITLE}” is pending. Waiting for ${others} member${others > 1 ? 's' : ''} to confirm.`);
         render('create');
         return;
@@ -310,7 +317,7 @@ export function initCalendarGigsDemo(root: HTMLElement | null, reduce: boolean) 
     const step = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<string, number>)[e.key];
     if (!step) return;
     e.preventDefault();
-    const d = Math.min(30, Math.max(1, Number(el.dataset.day) + step));
+    const d = Math.min(MONTH.length, Math.max(1, Number(el.dataset.day) + step));
     const next = phone.querySelector<HTMLElement>(`button.cgd[data-day="${d}"]`);
     if (!next) return;
     phone.querySelectorAll<HTMLElement>('button.cgd').forEach((x) => (x.tabIndex = -1));

@@ -3,7 +3,7 @@
  * called off. A starting point: every term is the example's, written in a
  * field, and nothing here says what a law asks for.
  */
-// Demo year: 2027 (Saturday, Jan 16)
+import { DEMO } from '../../content/demoDates';
 import { INTL_LOCALE } from '../../i18n/langs';
 import { amount, dayText, fill, flawed, lines, missingIn, str, type Ctx, type Paper, type Values } from './form';
 import type { Block, Fact } from './doc';
@@ -36,7 +36,7 @@ export const contract: Paper = {
   example: (say, lang) => ({
     band: 'Velvet Static', bandBy: 'Leo M.', bandAddr: '27 Sample St, Brooklyn, NY', bandMail: '(555) 010-0142',
     client: 'Emma Parker', clientBy: 'Emma Parker', clientAddr: '9 Example Ave, Beacon, NY', clientMail: 'emma@example.com',
-    event: say('Hudson Valley Wedding'), date: '2027-01-16', venue: 'Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY',
+    event: say('Hudson Valley Wedding'), date: DEMO.gig, venue: 'Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY',
     loadin: say('3:00 PM'), soundcheck: say('4:30 PM'), start: say('8:30 PM'), end: say('12:30 AM'), breaks: say('Three sets of 60 minutes, with two breaks'),
     fee: plain(240000, lang), currency: currencyIn(lang), deposit: plain(60000, lang), depositBy: say('When both have signed'), balanceBy: say('On the night, before the band leaves'), pay: say('By check or bank transfer to the band'), late: say('Agreed with the band first, for an extra fee'),
     bandGives: lines(say, 'Five musicians and their instruments', 'PA and lights for a room of 150 people', 'A mix of background songs for the breaks'),

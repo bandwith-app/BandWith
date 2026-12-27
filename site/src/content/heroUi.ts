@@ -9,7 +9,7 @@
  * Drawn, not captured, so the hero is translated with the page (the
  * dictionaries hold the Italian and Spanish UI's words) and the examples are
  * the site's own (README, "The examples are American"): Velvet Static,
- * Hudson Valley Wedding at Glenwood Manor, Rhinebeck, NY, Sat, Nov 21, 2026,
+ * Hudson Valley Wedding at Glenwood Manor, Rhinebeck, NY, the demo's day (demoDates.ts),
  * the Rooftop Session at Aurora Rooftop, Brooklyn, 12-hour clock, dollars.
  * Each screen follows the Academy capture named in `from` (layout and the
  * app's labels, src/lib/i18n) and the page's own demo where it has one (the
@@ -19,7 +19,9 @@
  * The notes go 1 lime, 2 paper, 3 ink: what the band does, what everyone
  * sees, what stays with an admin (or the server).
  */
-import { dayLabel, dayOfMonth, pollDays, weekdayOf } from './demoDates';
+import { dayLabel, dayOfMonth, DEMO, monthDay, monthOf, pollDays, weekdayOf } from './demoDates';
+
+const WHEN = dayLabel(DEMO.gig), SENT = monthDay(DEMO.on(-8)), OPENED = monthDay(DEMO.on(-7)), MONTH = monthOf(DEMO.gig).name;
 export type HeroTone = 'lime' | 'paper' | 'ink';
 export type HeroNote = { tone: HeroTone; label: string; line: string };
 export type HeroUi = {
@@ -71,10 +73,10 @@ export function pollHeroScreen(now: Date = new Date()) {
 export const HERO_UI: Record<string, HeroUi> = {
   'calendar-gigs': {
     from: 'gig-workspace-admin',
-    alt: 'A gig on a phone: Hudson Valley Wedding at Glenwood Manor, Sat, Nov 21, 2026, load-in 3:00 PM, soundcheck 4:30 PM, show 8:30 PM, and Show readiness 5/6 with lyrics and charts to do',
+    alt: `A gig on a phone: Hudson Valley Wedding at Glenwood Manor, ${WHEN}, load-in 3:00 PM, soundcheck 4:30 PM, show 8:30 PM, and Show readiness 5/6 with lyrics and charts to do`,
     screen:
       `<div class="hs-gig">${mark(1)}<p class="hs-tags"><span class="hs-tag hs-tag--ink">Gig</span><span class="hs-tag hs-tag--ink">Confirmed</span><span class="hs-tag hs-tag--ink">You’re in</span></p>` +
-        `<p class="hs-t">Hudson Valley Wedding</p><p class="hs-m" data-i18n-skip>Glenwood Manor · 14 Orchard Rd</p><p class="hs-m hs-gig__when">Sat, Nov 21, 2026 · 8:30 PM–12:30 AM</p></div>` +
+        `<p class="hs-t">Hudson Valley Wedding</p><p class="hs-m" data-i18n-skip>Glenwood Manor · 14 Orchard Rd</p><p class="hs-m hs-gig__when">${WHEN} · 8:30 PM–12:30 AM</p></div>` +
       `<div class="hs-times hs-times--3">${mark(2)}<div><span class="hs-m">Load-in</span><b>3:00 PM</b></div><div><span class="hs-m">Soundcheck</span><b>4:30 PM</b></div><div><span class="hs-m">Show</span><b>8:30 PM</b></div></div>` +
       `<p class="hs-h">Show readiness · 5/6</p>` +
       `<ul class="hs-list hs-card">${mark(3)}` +
@@ -90,16 +92,16 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   'quotes-contracts': {
     from: 'quote-client-confirmation',
-    alt: 'A quote on a phone: the Northwind year-end gala, Discussing, the client asking to add a DJ set after the band, Reply, and What happened: opened by the client on Nov 14, sent on Nov 13',
+    alt: `A quote on a phone: the Northwind spring gala, Discussing, the client asking to add a DJ set after the band, Reply, and What happened: opened by the client on ${OPENED}, sent on ${SENT}`,
     screen:
       `<div class="hs-head">${mark(3, 'r')}<p class="hs-tags"><span class="hs-tag hs-tag--quote">Quote</span><span class="hs-tag hs-tag--quote">Discussing</span></p>` +
-        `<p class="hs-t">Year-end gala</p><p class="hs-m hs-dim" data-i18n-skip>Northwind Conferences · $4,700</p></div>` +
+        `<p class="hs-t">Spring gala</p><p class="hs-m hs-dim" data-i18n-skip>Northwind Conferences · $4,700</p></div>` +
       `<div class="hs-card hs-convo"><p class="hs-m hs-dim">Conversation</p>` +
-        `<div class="hs-bubble">${mark(2)}<p>Could you add a DJ set after the band? We would like music until 1 AM.</p><p class="hs-m hs-dim">${keep('Northwind Conferences')} · Nov 16, 5:00 PM</p></div>` +
+        `<div class="hs-bubble">${mark(2)}<p>Could you add a DJ set after the band? We would like music until 1 AM.</p><p class="hs-m hs-dim">${keep('Northwind Conferences')} · ${monthDay(DEMO.on(-5))}, 5:00 PM</p></div>` +
         `<span class="hs-btn hs-btn--lime hs-btn--wide">${ico('message-circle')}Reply</span>` +
       `</div>` +
       `<div class="hs-card hs-log">${mark(1)}<p class="hs-m hs-dim">What happened</p>` +
-        [['Opened by the client', 'Nov 14'], ['Sent via WhatsApp', 'Nov 13']].map(([w, d]) => `<p><span>${w}</span><span class="hs-m hs-dim">${d}</span></p>`).join('') +
+        [['Opened by the client', OPENED], ['Sent via WhatsApp', SENT]].map(([w, d]) => `<p><span>${w}</span><span class="hs-m hs-dim">${d}</span></p>`).join('') +
       `</div>`,
     notes: notes(
       ['A link, sent your way', 'WhatsApp, text or email: the client opens it with no account.'],
@@ -111,7 +113,7 @@ export const HERO_UI: Record<string, HeroUi> = {
     from: 'basics-home-admin',
     alt: 'Fees and payouts on a phone after Hudson Valley Wedding: five musicians with their fees, Leo M. and Sara marked Received, three still owed, and Mark as sent',
     screen:
-      head('Hudson Valley Wedding', 'Money', 'Sat, Nov 21 · Payouts due $1,020') +
+      head('Hudson Valley Wedding', 'Money', `${WHEN} · Payouts due $1,020`) +
       `<ul class="hs-pay">${mark(1)}` +
         [['LM', 'Leo M.', 'Bass', '$480', true], ['SA', 'Sara', 'Vocals', '$400', true], ['NI', 'Nico', 'Drums', '$420', false], ['TO', 'Tom', 'Guitar', '$420', false], ['LP', 'Lena P.', 'Keys', '$180', false]]
           .map(([ini, n, r, fee, paid], i) => `<li${i === 1 ? ' class="is-you"' : ''}>${i === 1 ? mark(2, 'r') : ''}${avatar(ini as string)}<span><b data-i18n-skip>${n}</b><small>${r}</small></span><b class="hs-fee">${fee}</b><span class="hs-m${paid ? ' hs-dim' : ' hs-pay__go'}">${paid ? 'Received' : 'To pay'}</span></li>`).join('') +
@@ -185,7 +187,7 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   'stage-plot-rider': {
     from: 'gig-workspace-admin',
-    alt: 'Rider & stage on a phone: the stage plot with drums, bass, guitar, keys and vocals, the input list filled in desk order, and Sent to the venue Nov 17',
+    alt: `Rider & stage on a phone: the stage plot with drums, bass, guitar, keys and vocals, the input list filled in desk order, and Sent to the venue ${monthDay(DEMO.riderSent)}`,
     screen:
       head('Hudson Valley Wedding', 'Rider &amp; stage') +
       `<div class="hs-plot">${mark(1)}<span class="hs-m hs-plot__k">Stage plot</span>` +
@@ -194,7 +196,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       `<div class="hs-card hs-inputs">${mark(2)}<p class="hs-m hs-dim">Input list · 9</p>` +
         [['1', 'Kick', 'Beta 52'], ['2', 'Snare', 'SM57'], ['3', 'OH L', 'C414'], ['4', 'OH R', 'C414']].map(([n, s, m]) => `<p class="hs-in"><span class="hs-m">${n}</span><span>${s}</span><span class="hs-m hs-dim" data-i18n-skip>${m}</span></p>`).join('') +
       `</div>` +
-      `<div class="hs-sent">${mark(3)}<span class="hs-tag">Sent to the venue Nov 17</span><span class="hs-btn">${ico('globe')}Share link with the venue</span></div>`,
+      `<div class="hs-sent">${mark(3)}<span class="hs-tag">Sent to the venue ${monthDay(DEMO.riderSent)}</span><span class="hs-btn">${ico('globe')}Share link with the venue</span></div>`,
     notes: notes(
       ['Draw the stage', 'Drag the band on stage with a finger: drums, bass, keys, vocals.'],
       ['The input list fills in', 'Each player brings their channels, in desk order.'],
@@ -206,7 +208,7 @@ export const HERO_UI: Record<string, HeroUi> = {
     alt: 'Find a sub on a phone: replacing Lena P. on keys for Hudson Valley Wedding, Ivo M. on BandWith with Ask in the app, and Luca T. by WhatsApp, SMS or email',
     screen:
       `<div class="hs-head">${mark(3)}<p class="hs-m hs-dim">Replacing Lena P. · Keys</p><p class="hs-t">Find a sub</p></div>` +
-      `<p class="hs-sub hs-lead">Send a request for Hudson Valley Wedding · Sat, Nov 21. The sub answers in one tap, no app needed.</p>` +
+      `<p class="hs-sub hs-lead">Send a request for Hudson Valley Wedding · ${WHEN}. The sub answers in one tap, no app needed.</p>` +
       `<div class="hs-card hs-dep">${mark(1)}<p class="hs-dep__n"><b class="hs-m" data-i18n-skip>Ivo M.</b><span class="hs-tag">On BandWith</span></p><p class="hs-sub">Keys · usual fee $180</p>` +
         `<span class="hs-btn hs-btn--lime">${ico('bell')}Ask in the app</span></div>` +
       `<div class="hs-card hs-dep">${mark(2)}<p class="hs-dep__n"><b class="hs-m" data-i18n-skip>Luca T.</b></p><p class="hs-sub">Bass · usual fee $180</p>` +
@@ -236,15 +238,16 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   devices: {
     from: 'calendar-month',
-    alt: 'The calendar on a phone: November 2026 with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the buttons One week and Who’s free, and the tab bar',
+    alt: `The calendar on a phone: ${MONTH} with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the buttons One week and Who’s free, and the tab bar`,
     screen:
       `<div class="hs-head hs-head--row">${mark(1)}<div><p class="hs-m hs-dim"><i class="hs-led hs-led--red"></i>Velvet Static · Schedule</p><p class="hs-t">Calendar</p></div></div>` +
-      `<p class="hs-h hs-h--sm">November 2026</p>` +
+      `<p class="hs-h hs-h--sm" data-month>${MONTH}</p>` +
       `<div class="hs-month">${mark(2)}${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<span class="hs-m hs-dim">${d}</span>`).join('')}` +
         Array.from({ length: 21 }, (_, i) => {
-          const n = i + 9;
-          const kind = n === 15 ? ' is-gig' : n === 17 ? ' is-reh' : n === 21 ? ' is-gig' : '';
-          return `<i class="hs-m${kind}">${n}</i>`;
+          // Three weeks, Monday first, with the gig in the middle one.
+          const day = DEMO.on(i - 12);
+          const kind = day === DEMO.gig || day === DEMO.roof ? ' is-gig' : day === DEMO.rehearsal ? ' is-reh' : '';
+          return `<i class="hs-m${kind}">${dayOfMonth(day)}</i>`;
         }).join('') +
       `</div>` +
       `<p class="hs-filters"><span>${ico('chevron-up')}One week</span><span>${ico('users')}Who’s free</span></p>` +

@@ -16,12 +16,15 @@
  *   {x}   any text, translated on its own if it is a key ("Ask {x}")
  *   {t}   a clock time, written the US way in English and on the 24-hour clock here ("6:42 PM" → "18:42")
  *   {d}   a day as the app writes it, formatted for the language ("Tue, Dec 8" → "mar 8 dic", i18n/dates.ts)
+ *   {dl}  a day in full ("Saturday, December 5" → "sabato 5 dicembre")
+ *   {md}  a day without its weekday ("Dec 5" → "5 dic")
+ *   {mo}  a month as a heading ("December" → "Dicembre")
  * A bare amount ("$2,400", "$2,400.00", "$900–$1,200") needs no key, nor does a bare time or time range ("3:00 PM", "7:00–10:00 PM")
- * or a bare day ("Tue, Dec 8").
+ * or a bare day ("Tue, Dec 8", "Saturday, December 5", "Dec 5", "December").
  */
 import type { Lang } from './langs';
 import { INTL_LOCALE } from './langs';
-import { EN_DAY_SRC, isLocalDay, localDay } from './dates';
+import { EN_DAY_SRC, isLocalDay, localDay, localDaySrc, type DaySlot } from './dates';
 
 export type Dict = Record<string, string>;
 
@@ -56,7 +59,8 @@ const plainOf = (h: string) =>
 const HAS_LETTER = /\p{L}/u;
 
 const ESC_RE = /[.*+?^${}()|[\]\\]/g;
-const SLOT_RE = /\{(n|num|usd|x|t|d)\}/;
+const SLOT_RE = /\{(n|num|usd|x|t|dl|d|md|mo)\}/;
+const isDay = (slot: string): slot is DaySlot => slot === 'd' || slot === 'dl' || slot === 'md' || slot === 'mo';
 
 /**
  * English copy writes clock times the US way ("3:00 PM", "7:00–10:00 PM", "8:30 PM–12:30 AM"); Italian and
@@ -79,21 +83,21 @@ function compilePatterns(dict: Dict): Pattern[] {
   for (const [k, v] of Object.entries(dict)) {
     if (!SLOT_RE.test(k)) continue;
     const slots: string[] = [];
-    const src = k.split(/(\{(?:n|num|usd|x|t|d)\})/).map((part) => {
-      const m = /^\{(n|num|usd|x|t|d)\}$/.exec(part);
+    const src = k.split(/(\{(?:n|num|usd|x|t|dl|d|md|mo)\})/).map((part) => {
+      const m = /^\{(n|num|usd|x|t|dl|d|md|mo)\}$/.exec(part);
       if (!m) return part.replace(ESC_RE, '\\$&');
       slots.push(m[1]);
       if (m[1] === 'n') return '(\\d+)';
       if (m[1] === 'num') return '(\\d[\\d,]*(?:\\.\\d+)?)';
       if (m[1] === 'usd') return '\\$(\\d[\\d,]*(?:\\.\\d+)?)';
       if (m[1] === 't') return '(\\d{1,2}:\\d{2} ?[AP]M)';
-      if (m[1] === 'd') return `(${EN_DAY_SRC})`;
+      if (isDay(m[1])) return `(${EN_DAY_SRC[m[1]]})`;
       return '(.+?)';
     }).join('');
     out.push({ key: k, re: new RegExp(`^${src}$`, 'u'), slots, out: v });
   }
   // The most specific first: the one with the most text of its own ("1 of 5 voted" before "{n} of 5 voted").
-  const own = (p: Pattern) => p.key.replace(/\{(?:n|num|usd|x|t|d)\}/g, '').length;
+  const own = (p: Pattern) => p.key.replace(/\{(?:n|num|usd|x|t|dl|d|md|mo)\}/g, '').length;
   return out.sort((a, b) => own(b) - own(a) || b.re.source.length - a.re.source.length);
 }
 
@@ -135,14 +139,14 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
       if (!m) continue;
       hits.add(p.key);
       let i = 0;
-      return p.out.replace(/\{(n|num|usd|x|t|d)\}/g, (_, slot: string) => {
+      return p.out.replace(/\{(n|num|usd|x|t|dl|d|md|mo)\}/g, (_, slot: string) => {
         const val = m[1 + p.slots.indexOf(slot, i)] ?? '';
         i = p.slots.indexOf(slot, i) + 1;
         if (slot === 'usd') return usd(val);
         if (slot === 'num') return numFmt.format(parseNum(val));
         if (slot === 'x') return text(val) ?? val;
         if (slot === 't') return time24(val) ?? val;
-        if (slot === 'd') return localDay(val, lang) ?? val;
+        if (isDay(slot)) return localDay(val, lang) ?? val;
         return val;
       });
     }
@@ -182,8 +186,8 @@ export function makeTranslator(lang: Lang, dict: Dict, same: Iterable<string> = 
   // Both as HTML and as plain text: the observer meets either.
   const numShapes = patterns.filter((p) => p.slots.length && !p.slots.every((x) => x === 'x'))
     .flatMap((p) => [p.out, plainOf(p.out)])
-    // A number's place holds a number: "{n} set" is not the shape of "Valerie is back in the set".
-    .map((out) => new RegExp(`^${out.split(/(\{(?:n|num|usd|x|t|d)\})/).map((part, i) => (i % 2 ? (part === '{n}' ? '\\s*\\d+\\s*' : part === '{num}' ? '\\s*\\d[\\d.,]*\\s*' : '.+?') : norm(part).replace(ESC_RE, '\\$&'))).join('')}$`, 'u'));
+    // A number's place holds a number, and a day's a day: "{n} set" is not the shape of "Valerie is back in the set".
+    .map((out) => new RegExp(`^${out.split(/(\{(?:n|num|usd|x|t|dl|d|md|mo)\})/).map((part, i) => (i % 2 ? (part === '{n}' ? '\\s*\\d+\\s*' : part === '{num}' ? '\\s*\\d[\\d.,]*\\s*' : isDay(part.slice(1, -1)) ? `\\s*${localDaySrc(part.slice(1, -1) as DaySlot, lang)}\\s*` : '.+?') : norm(part).replace(ESC_RE, '\\$&'))).join('')}$`, 'u'));
   const produced = (s: string) => numShapes.some((re) => re.test(s)) || outShapes.some((re) => {
     const m = re.exec(s);
     return !!m && m.slice(1).every((x) => values.has(norm(x)) || fixed(x));
@@ -303,6 +307,8 @@ export function translateTree(root: Node, t: Translator, skip?: string) {
       // With scripts on, a <noscript> holds its markup as one text node, already translated by the build: nothing to read.
       if (node.tagName === 'NOSCRIPT' && node.firstChild && !node.firstElementChild) return;
       translateAttrs(node, t);
+      // A month as a heading: "May" on its own is also the short one of a date tile, with its own entry.
+      if (node.hasAttribute('data-month')) { node.textContent = localDay((node.textContent ?? '').trim(), t.lang) ?? node.textContent; return; }
     }
     if (isEl(node) && node.tagName.toUpperCase() === 'TITLE') {
       const v = node.textContent ?? '';

@@ -149,7 +149,7 @@ export interface IdentityHubProps {
   /** The musician's own songs, across bands (My songs); left out, its row isn't there. */
   onOpenMySongs?: () => void;
   mySongsLine?: string;
-  /** The band's name tapped: the sheet with every band, New band and Join with a code. */
+  /** The band's name tapped: the sheet with every band, New band and Join a band. */
   onSwitchBand?: () => void;
   /** How the riders of the next gigs stand ("1 to send"). */
   ridersLine?: string | null;
@@ -902,7 +902,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
             open: isAdmin ? () => { setQuery(''); setIsEditingBandDetails(true); } : noop,
             locked: isAdmin ? undefined : askAdmin,
           },
-          ...(onSwitchBand ? [{ id: 'switch', words: w.switchBand, title: t('Switch band'), inside: [t('New band'), t('Join with a code')], open: onSwitchBand }] : []),
+          ...(onSwitchBand ? [{ id: 'switch', words: w.switchBand, title: t('Switch band'), inside: [t('New band'), t('Join a band')], open: onSwitchBand }] : []),
         ]),
     { id: 'profile', words: w.profile, title: t('Your profile'), inside: [t('Your name'), t('Photo'), t('Instrument'), t('Phone')], open: () => onEditProfile?.() },
     ...(!isSolo && onOpenMyMoney ? [{ id: 'money', words: w.money, title: t('My money'), open: onOpenMyMoney }] : []),

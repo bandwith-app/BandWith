@@ -9,16 +9,20 @@
  * https://bandwith.fun, the origin Typekit serves the display font to):
  *   pnpm build:site && node site/tools/og-cards.mjs
  * With names, only those pages (all languages): … og-cards.mjs compare guides-split-band-pay
- * The cards are committed; site/test/seo.test.ts fails when one is missing.
+ * The cards are committed, with the words each one shows (og-cards.json): site/test/seo.test.ts fails when
+ * a card is missing, or when its page now says something else.
  */
 import { chromium } from '@playwright/test';
-import { readFileSync, readdirSync, statSync, mkdirSync } from 'fs';
+import { JSDOM } from 'jsdom';
+import { existsSync, readFileSync, readdirSync, statSync, mkdirSync, writeFileSync } from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { cardWords } from './card-words.mjs';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = path.join(SITE, 'dist');
 const OUT = path.join(SITE, 'public/og');
+const WORDS = path.join(SITE, 'tools/og-cards.json');
 const ORIGIN = 'https://bandwith.fun';
 const TYPES = { '.webp': 'image/webp', '.woff2': 'font/woff2', '.png': 'image/png', '.svg': 'image/svg+xml', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.vtt': 'text/vtt' };
 
@@ -32,7 +36,22 @@ const CARD_CSS = `.nav nav,.nav .btn,#burger,.lsg,.cns,.sb,.iab,.gaddr button{di
   // the makers' first screen is short, with the tool right under it: on their cards, the headline and the pads alone
   `[data-tool] .hero.fh{min-height:100vh!important}`;
 
+/** The picture once nothing moves any more: twice the same in a row, and with the pads on the right where the page has them (a black half is a small file). */
+async function settled(page, pads) {
+  let last = null;
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(700);
+    const shot = await page.screenshot({ type: 'png' });
+    const same = last && shot.equals(last);
+    last = shot;
+    if (same && (!pads || (await page.screenshot({ type: 'png', clip: { x: 640, y: 90, width: 560, height: 540 } })).length > 25_000)) return true;
+  }
+  return false;
+}
+
 const only = process.argv.slice(2);
+const words = existsSync(WORDS) ? JSON.parse(readFileSync(WORDS, 'utf8')) : {};
+const failed = [];
 const pages = walk(DIST).filter((f) => !f.includes(`${path.sep}404`));
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -66,10 +85,15 @@ for (const file of pages) {
   await page.goto(`${ORIGIN}${lang === 'en' ? '' : `/${lang}`}/${base}`, { waitUntil: 'load' });
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: CARD_CSS });
-  await page.waitForTimeout(4000); // software WebGL draws the pads
+  await page.waitForTimeout(2500); // software WebGL draws the pads
+  const pads = await page.evaluate(() => !!document.querySelector('.hero #gl, .hero ~ canvas, canvas#gl'));
+  if (!(await settled(page, pads))) { failed.push(`${key}-${lang}`); await page.close(); continue; }
   const out = path.join(OUT, `${key}-${lang}.jpg`);
   await page.screenshot({ path: out, type: 'jpeg', quality: 84 });
+  words[`${key}-${lang}`] = cardWords(new JSDOM(readFileSync(file, 'utf8')).window.document);
   console.log(path.relative(SITE, out));
   await page.close();
 }
 await browser.close();
+writeFileSync(WORDS, `${JSON.stringify(Object.fromEntries(Object.entries(words).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);
+if (failed.length) { console.error(`NOT TAKEN, the pads never came to rest: ${failed.join(', ')}`); process.exit(1); }

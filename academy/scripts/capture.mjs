@@ -293,7 +293,7 @@ const follow = (stage) => ['seed:v2', 'seed:live', 'member', ...stage.map((s) =>
   `until:/^\\s*Em/.test(document.querySelector('[data-cell][data-follow-now]')?.innerText || '')`, 'wait:300', 'now'];
 // With no signal, in Stage mode: a note of mine on Paper Boats and a note for the band, both waiting on the phone.
 const offlineNotes = (openStage) => ['seed:v2', 'seed:live', 'member', 'push:event|Rooftop Session', 'offline', ...openStage, TOP_CLICK('Options'), 'wait:800',
-  'click:Add note', 'wait:800', 'click:Got it', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Capo 2 on the last chorus', 'click:Save note', 'wait:1500',
+  'click:Add note', 'wait:800', 'click:Continue', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Capo 2 on the last chorus', 'click:Save note', 'wait:1500',
   TOP_CLICK('Options'), 'wait:800', 'click:Add note', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Count in 4 before the bridge', 'click:Suggest to the band', 'wait:1000', 'click:Send suggestion', 'wait:2500'];
 // Harbor Lights' editor, Tempo & track: 6/8, a 2-bar count-in, the band in one beat early.
 const SONG_FORM = [...SONG_EDITOR('Harbor Lights', 'Details'), ...TEMPO,
@@ -403,10 +403,10 @@ const RECIPES = {
     "js:(() => { const i = document.querySelector('[role=dialog] input'), set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; set.call(i, 'mar'), i.dispatchEvent(new Event('input', { bubbles: true })), i.focus() })()", 'wait:1200'],
   // ── Live release: voice parts, the count-in, Follow the tempo, offline, date on hold ──
   // A member who sings the backing vocals, My part on (the default; the first-time hint closed).
-  'voice-parts-stage': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE, 'click:Got it'],
-  'voice-parts-stage@wide': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE_WIDE, 'click:Got it'],
-  'who-sings-what': ['seed:v2', 'seed:live', 'seed:voices', ...STAGE, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
-  'who-sings-what@wide': ['seed:v2', 'seed:live', 'seed:voices', ...STAGE_WIDE, 'click:Got it', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
+  'voice-parts-stage': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE, 'click:Close'],
+  'voice-parts-stage@wide': ['seed:v2', 'seed:live', 'seed:voices', 'member', ...STAGE_WIDE, 'click:Close'],
+  'who-sings-what': ['seed:v2', 'seed:live', 'seed:voices', ...STAGE, 'click:Close', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
+  'who-sings-what@wide': ['seed:v2', 'seed:live', 'seed:voices', ...STAGE_WIDE, 'click:Close', 'click:Who sings what', 'wait:1000', 'click:This gig only', 'wait:800'],
   // The editor's words with a backing line selected: Voice, with Backing pressed.
   'voice-picker': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Lyrics & chords'), 'wait:300', SELECT_WORDS('(ooh, down the river)'), 'wait:1000'],
   'voice-picker@wide': ['seed:voices', ...SONG_EDITOR('Paper Boats', 'Lyrics & chords'), 'wait:300', SELECT_WORDS('(ooh, down the river)'), 'wait:1000', LIST_TOP],
@@ -475,8 +475,8 @@ const RECIPES = {
   'people-gear@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500'],
   'people-gear@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500'],
   // The quote's own page: what the client asked and what happened. Its card is in Your turn (Home, under it, names the quote too).
-  'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-turn]|Year-end gala', 'wait:1800'],
-  'quote-share': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-drafts]|40th birthday party', 'wait:1800', 'click:More', 'wait:800', 'click:Share quote', 'wait:2500', 'scroll:Client language'],
+  'quote-client-confirmation': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-turn]|Spring gala', 'wait:1800'],
+  'quote-share': ['click:Active quotes', 'wait:1200', 'clickin:[data-testid=quotes-drafts]|40th birthday party', 'wait:1800', `js:([...document.querySelectorAll('button')].filter((b) => b.innerText.trim().toLowerCase() === 'send' && b.getBoundingClientRect().width > 0).pop().click(), true)`, 'wait:4000'],
   // Rachel Kim, a Saturday of next month (no day is held until one is picked): the one page, with its total.
   'quote-wizard-review': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New quote', `until:!!document.querySelector('input[placeholder="Client full name"]')`, 'wait:800', 'fill:input[placeholder="Client full name"]|Rachel Kim', ...PICK_SATURDAY, 'wait:800', SCROLL_TOP],
   // Tablet and web keep the composer, with everything beside its preview.

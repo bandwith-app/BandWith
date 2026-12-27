@@ -84,7 +84,7 @@ test('@smoke event chats: rehearsal blue, past desaturated, today as it is', asy
       db.chat_participants.push({ id: `e2e00000-0000-4000-8000-00000000d${n}00`.slice(0, 36), chat_id: chatId, user_id: me, muted: false, joined_at: new Date().toISOString() });
     };
     add(1, SEED.rehearsalTomorrow);
-    add(2, 'Summer Fest Opening');
+    add(2, 'Uptown Fest Opening');
   });
   await app.page.reload();
   await openChatTab(app);
@@ -100,7 +100,7 @@ test('@smoke event chats: rehearsal blue, past desaturated, today as it is', asy
   }, v);
   await expect.poll(() => bg(SEED.rehearsalTomorrow)).toBe(await root('--accent-rehearsal'));
   expect(await bg(SEED.gigToday)).toBe(await root('--accent-gig'));
-  const past = await bg('Summer Fest Opening');
+  const past = await bg('Uptown Fest Opening');
   expect(past).not.toBe(await root('--accent-gig'));
   expect(past).not.toBe(await root('--accent-past'));
   // Five chats: in Duo Laptop pose the list reaches the fold (no row may lie across it).

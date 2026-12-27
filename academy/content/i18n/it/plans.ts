@@ -126,7 +126,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "roles",
         rows: [
           { role: "admin", text: "Il foglio ha **Vedi il tuo piano** e **Non ora**, e **Prova Pro** quando la band può provare Pro." },
-          { role: "member", text: "Il foglio indica l’admin, per esempio “Del piano si occupa Alex Kim, l’admin.”, con un pulsante per scrivergli, e **OK**." },
+          { role: "member", text: "Il foglio indica l’admin, per esempio “Del piano si occupa Alex Kim, l’admin.”, con un pulsante per scrivergli, e **Chiudi**." },
         ],
       },
       { type: "note", tone: "tip", text: "Il foglio non si apre mai sopra Live o la regia. Un conteggio che si rinnova ogni mese riparte il primo giorno del mese della band." },

@@ -11,10 +11,10 @@ import { openMoneyPage } from '../support/money';
  *      of them back.
  * #176 A member who taps "Received" by mistake undoes it from the toast
  *      ("Marked as received · Undo"); the payout reads sent again.
- * Seed: Summer Fest Opening, played and paid by the client, still owes its
+ * Seed: Uptown Fest Opening, played and paid by the client, still owes its
  * five musicians (Leo $300, four at $250).
  */
-const FEST = 'Summer Fest Opening';
+const FEST = 'Uptown Fest Opening';
 
 type Row = Record<string, unknown>;
 const festId = async (app: App) => String((await app.readDb()).events.find((e) => e.title === FEST)?.id);
@@ -113,7 +113,7 @@ test.describe('176: "Received" can be undone', () => {
   test.use({ role: 'member' });
 
   test('@smoke Marked as received · Undo puts the payout back to sent', async ({ app }) => {
-    // The admin sent Leo's Summer Fest share by cash yesterday; not confirmed yet.
+    // The admin sent Leo's Uptown Fest share by cash yesterday; not confirmed yet.
     let myId = '';
     await app.editDb((db, { me }) => {
       myId = me;

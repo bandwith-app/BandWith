@@ -4,7 +4,7 @@ import { render, cleanup, screen, act, fireEvent, within } from '@testing-librar
 /**
  * A quote accepted (246) on Home's Your turn: admins "Accepted, no gig
  * yet" (opens the quote), members "Date confirmed" with day, time and
- * place only, and "Got it".
+ * place only, and "Close".
  */
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -38,7 +38,7 @@ const accepted: TurnItem = {
 };
 
 describe('Home: a quote accepted', () => {
-  it('member: Date confirmed, the day, time and place, and Got it', () => {
+  it('member: Date confirmed, the day, time and place, and Close', () => {
     const h = handlers();
     render(<YourTurnList items={[confirmed]} isAdmin={false} handlers={h} />);
     const list = screen.getByTestId('your-turn');
@@ -46,7 +46,7 @@ describe('Home: a quote accepted', () => {
     expect(list.textContent).toContain('8 PM–11 PM');
     expect(list.textContent).toContain('Brooklyn Bowl, Brooklyn');
     expect(list.textContent).not.toMatch(/\$|Riverside|Holiday/);
-    fireEvent.click(screen.getByRole('button', { name: /^Got it: .*, Date confirmed$/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Close: .*, Date confirmed$/ }));
     expect(h.onAckDate).toHaveBeenCalledWith('q1');
   });
 
@@ -79,6 +79,6 @@ describe('Home: a quote accepted', () => {
     const text = screen.getByTestId('your-turn').textContent;
     expect(text).toContain('Accettato, il gig non c’è ancora');
     expect(text).toContain('Data confermata');
-    expect(text).toContain('Ho capito');
+    expect(text).toContain('Chiudi');
   });
 });

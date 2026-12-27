@@ -639,16 +639,16 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
    a scroller and an action bar squeezed its scroller to a sliver behind the
    bar (Create contract, gig wizard). There the whole layer scrolls as one,
    so keyboardInsets.ts can bring the field being typed in onto that strip. */
-:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-fold-form.flex-col:has(> .flex-1.overflow-y-auto) {
+:root[data-bw-posture="tabletop"][data-keyboard-covers] .bw-fold-form.flex-col:has(> .flex-1.overflow-y-auto) {
   overflow-y: auto !important;
   overscroll-behavior: contain;
 }
 /* The condition on the part itself: after ":has(...)" a "> *" makes every change in the page a new look at all of it. */
-:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-fold-form.flex-col > :has(~ .flex-1.overflow-y-auto),
-:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-fold-form.flex-col > .flex-1.overflow-y-auto ~ * {
+:root[data-bw-posture="tabletop"][data-keyboard-covers] .bw-fold-form.flex-col > :has(~ .flex-1.overflow-y-auto),
+:root[data-bw-posture="tabletop"][data-keyboard-covers] .bw-fold-form.flex-col > .flex-1.overflow-y-auto ~ * {
   flex-shrink: 0 !important;
 }
-:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-fold-form.flex-col > .flex-1.overflow-y-auto {
+:root[data-bw-posture="tabletop"][data-keyboard-covers] .bw-fold-form.flex-col > .flex-1.overflow-y-auto {
   flex: none !important;
   overflow: visible !important;
 }
@@ -901,10 +901,10 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 .bw-suggestion:has(> .bw-answer-bar) {
   scroll-padding-bottom: calc(max(var(--content-bottom-clearance, 0px), var(--bw-mini-player-clear, 0px)) + 124px);
 }
-:root[data-keyboard="open"] .bw-answer-bar {
+:root[data-keyboard-covers] .bw-answer-bar {
   position: static;
 }
-:root[data-keyboard="open"] .bw-suggestion:has(> .bw-answer-bar) {
+:root[data-keyboard-covers] .bw-suggestion:has(> .bw-answer-bar) {
   scroll-padding-bottom: 0;
 }
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-suggestion:has(> .bw-answer-bar) {
@@ -1161,10 +1161,10 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
    from --bw-deck-actions-h (useDeckActionsHeight: taller with a notice above
    the buttons, block 7); 80px when nothing measured it. Not with the keyboard
    up: then the bar is at the end of the form (below). */
-:root:not([data-keyboard="open"]) .bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
+:root:not([data-keyboard-covers]) .bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
   scroll-padding-bottom: calc(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)) + var(--bw-deck-actions-h, 80px));
 }
-:root[data-bw-mini-player]:not([data-keyboard="open"]) .bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
+:root[data-bw-mini-player]:not([data-keyboard-covers]) .bw-fold-split--deck-actions:not(.bw-fold-split--stage) > .bw-fold-deck {
   scroll-padding-bottom: calc(max(var(--content-bottom-clearance, calc(var(--safe-bottom, 0px) + 100px)), var(--bw-mini-player-clear, 0px)) + var(--bw-deck-actions-h, 80px));
 }
 .bw-fold-deck .bw-deck-actions {
@@ -1176,7 +1176,7 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 /* Keyboard up: the actions go back to the end of the form, so a field lifted
    above the keys (an Android foldable in tabletop keeps a strip of the Deck)
    is never under them; the strip under the bar goes to the form. */
-:root[data-keyboard="open"] .bw-fold-deck .bw-deck-actions {
+:root[data-keyboard-covers] .bw-fold-deck .bw-deck-actions {
   position: static;
   padding-bottom: 12px;
 }
@@ -1348,8 +1348,11 @@ html.is-native:not(.is-android) :is(.bw-pane-detail.fixed.inset-0, .bw-sheet.fix
 }
 
 /* Keyboard up: the floating tab bar would sit right above it, over the search
-   results or the field being typed in (worst on a phone in landscape). */
-html[data-keyboard="open"] .bw-nav-bar {
+   results or the field being typed in (worst on a phone in landscape).
+   What stands at the foot goes with the keys (`data-keyboard-covers`,
+   keyboardInsets.ts), not at their first event, half a second earlier: the
+   page under it grew, and a field near its end dropped and then rose. */
+html[data-keyboard-covers] .bw-nav-bar {
   display: none !important;
 }
 /* Phones: the tab bar floats over the page, so what is brought into view
@@ -1360,12 +1363,12 @@ html[data-keyboard="open"] .bw-nav-bar {
    (tablet.css) and the Duo has its own clearances (rail, Deck bar above).
    Not while typing: the bar is away and the keyboard's own focus scroll
    places the field. */
-:root:not([data-bw-wide]):not([data-bw-rail-host]):not([data-keyboard="open"]) :is(.bw-pane-main, .bw-pane-hub) {
+:root:not([data-bw-wide]):not([data-bw-rail-host]):not([data-keyboard-covers]) :is(.bw-pane-main, .bw-pane-hub) {
   scroll-padding-bottom: var(--content-bottom-clearance);
 }
 /* The poll builder's Back / Publish bar likewise sat over the venue
    suggestions of its Location field; it comes back with the keyboard down. */
-html[data-keyboard="open"] .bw-poll-cta {
+html[data-keyboard-covers] .bw-poll-cta {
   display: none !important;
 }
 

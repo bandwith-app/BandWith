@@ -145,7 +145,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
               className="w-full h-[52px] px-3 rounded-full border-[1.5px] border-foreground flex items-center justify-center gap-2 text-foreground bw-button-md active:scale-[0.98] transition-transform"
             >
               <Link className="w-[18px] h-[18px]" />
-              {t('Join with a code')}
+              {t('Join a band')}
             </button>
           </div>
         )}

@@ -1,5 +1,6 @@
 import { gsap } from 'gsap';
 import { clock12 } from '../../core/time';
+import { dayLabel, DEMO, monthDay } from '../../content/demoDates';
 
 /**
  * "Be the client": the client's quote page (left, static markup in
@@ -20,15 +21,16 @@ export type QState = {
 
 const CLIENT = 'Emma Parker';
 const TITLE = 'Hudson Valley Wedding';
-const REF = 'Q-2026-0014';
+const REF = DEMO.quoteRef;
+const SENT = monthDay(DEMO.quoteSent);
 const TOTAL = '$2,400.00';
 
-const stamp = (m: number) => `Oct 12, ${clock12(18 * 60 + 40 + m)}`;
+const stamp = (m: number) => `${SENT}, ${clock12(18 * 60 + 40 + m)}`;
 const tick = (s: QState) => ({ ...s, minute: s.minute + 1 });
 
 export const initialQuote = (): QState => ({
   status: 'sent', viewed: false, messages: [], name: '', reason: '', answeredAt: '', gig: false, minute: 0,
-  history: [{ kind: 'sent', text: 'Sent via WhatsApp', at: 'Oct 12, 6:32 PM' }],
+  history: [{ kind: 'sent', text: 'Sent via WhatsApp', at: `${SENT}, 6:32 PM` }],
 });
 
 export function viewQuote(s: QState): QState {
@@ -67,7 +69,7 @@ function phoneHtml(s: QState) {
   let answer = '';
   if (s.status === 'accepted' && s.gig) {
     answer = `<div class="qdp__gig" data-qd-gig><p class="qdp__k"><span class="qdp__dot"></span>Gig · Confirmed</p><p class="qdp__gt">${TITLE}</p>` +
-      `<p class="qdp__gm">Sat, Nov 21, 2026 · 8:30 PM · Glenwood Manor, Rhinebeck, NY</p><p class="qdp__gs">On the lineup’s calendars, each musician with their own fee.</p></div>`;
+      `<p class="qdp__gm">${dayLabel(DEMO.gig)} · 8:30 PM · Glenwood Manor, Rhinebeck, NY</p><p class="qdp__gs">On the lineup’s calendars, each musician with their own fee.</p></div>`;
   } else if (s.status === 'accepted') {
     answer = `<div class="qdp__acc"><p>Accepted by ${esc(s.name)} on ${s.answeredAt} · version 1</p><p class="qdp__dim">A recorded acceptance, not a signature: formal signing stays in Contracts.</p>` +
       `<button type="button" class="qdp__b qdp__b--lime" data-qd-act="gig" data-k="gig">Create gig</button></div>`;
@@ -79,7 +81,7 @@ function phoneHtml(s: QState) {
     : '';
   const hist = s.history.map((h) => `<li><span>${esc(h.text)}</span><time>${h.at}</time></li>`).join('');
   return `<div class="qdp__screen" data-qd-screen>` +
-    `<div class="qdp__top" data-s="${s.status}"><p class="qdp__k">Quote · ${REF}</p><p class="qdp__t">${TITLE}</p><p class="qdp__gm">Sat, Nov 21 · Glenwood Manor · ${TOTAL}</p>` +
+    `<div class="qdp__top" data-s="${s.status}"><p class="qdp__k">Quote · ${REF}</p><p class="qdp__t">${TITLE}</p><p class="qdp__gm">${dayLabel(DEMO.gig)} · Glenwood Manor · ${TOTAL}</p>` +
     `<span class="qdp__tag" data-s="${s.status}">${statusLabel(s)}</span></div>` +
     (s.gig ? '' : `<p class="qdp__where"><span class="qdp__dot"></span>${whereItStands(s)}</p>`) +
     answer + convo +
@@ -163,7 +165,7 @@ export function initQuotesDemo(root: HTMLElement | null, reduce: boolean) {
     if (decline) { decline.hidden = s.status === 'declined'; if (s.status === 'declined') decline.open = false; }
     if (statusBox) {
       statusBox.innerHTML = acc
-        ? `<section class="qc qc--ink" role="status"><h3 class="qc__h2">Accepted. Thank you!</h3><p class="qc__p">${esc(s.name)} accepted this quote on Oct 12, 2026 at ${s.answeredAt.split(', ')[1]} (version 1). Velvet Static will be in touch about the next steps.</p><p class="qc__mute">This is a record of your acceptance, not a signature. Any contract is signed separately.</p></section>`
+        ? `<section class="qc qc--ink" role="status"><h3 class="qc__h2">Accepted. Thank you!</h3><p class="qc__p">${esc(s.name)} accepted this quote on ${SENT} at ${s.answeredAt.split(', ')[1]} (version 1). Velvet Static will be in touch about the next steps.</p><p class="qc__mute">This is a record of your acceptance, not a signature. Any contract is signed separately.</p></section>`
         : s.status === 'declined'
           ? `<section class="qc" role="status"><h3 class="qc__h2">You declined this quote.</h3>${s.reason ? `<p class="qc__mute">“${esc(s.reason)}”</p>` : ''}<p class="qc__p">Velvet Static has been told. Changed your mind? You can still accept it or write to them.</p></section>`
           : '';

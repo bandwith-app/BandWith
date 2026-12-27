@@ -25,7 +25,7 @@ test('Contracts: send screen, signed copy, gig moved', async ({ app }) => {
   await openHubPage(app, 'Contracts & docs');
 
   // #167: Send opens on the ways to send it.
-  await doc(app, 'Year-end gala agreement').click();
+  await doc(app, 'Spring gala agreement').click();
   await app.settle();
   await app.page.getByRole('button', { name: app.t('Resend'), exact: true }).last().click();
   await app.settle();
@@ -99,9 +99,9 @@ test.describe('Contracts at 320 px in German', () => {
 test.describe('The client\'s contract page', () => {
   test('shows the contract and offers the PDF', async ({ app }) => {
     await app.page.goto('/contract.html?t=demo');
-    await expect(app.page.getByRole('heading', { level: 1, name: 'Year-end gala agreement' })).toBeVisible();
+    await expect(app.page.getByRole('heading', { level: 1, name: 'Spring gala agreement' })).toBeVisible();
     await expect(app.page.getByText('Northwind Conferences')).toBeVisible();
-    await expect(app.page.getByTestId('terms')).toContainText('A $1,080 deposit confirms the date');
+    await expect(app.page.getByTestId('terms')).toContainText('A $1,410 deposit confirms the date');
     await expect(app.page.getByTestId('download')).toBeEnabled();
     await app.check('contract page: the contract and its PDF');
   });
