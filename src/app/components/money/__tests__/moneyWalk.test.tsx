@@ -616,11 +616,17 @@ describe('what waits for a signal', () => {
   it('it is counted, and goes when the app comes back to the front', async () => {
     await offWithNoSignal();
     expect(owedCount()).toBe(1);
+    // A client's page read before is closed: it asks for nothing.
+    expect(await clientReads()).toBe(800);
+    const asked = vi.fn(async () => new Response('{}'));
+    vi.stubGlobal('fetch', asked);
     await act(async () => {
       document.dispatchEvent(new Event('visibilitychange'));
       for (let i = 0; i < 20; i++) await Promise.resolve();
     });
     await waitFor(() => expect(owedCount()).toBe(0));
+    expect(asked).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
     await says(500);
   });
 
