@@ -60,7 +60,7 @@ const OTHER: Record<string, string> = {
 };
 
 /** A page's title, its line in the results of a search and a big heading keep the word people type: "bolos". */
-const SEARCHED = /\| BandWith$|^BandWith – |^The BandWith App: |^Free app for gigging bands|^Every gig starts with one date\.$|^One gig, start to finish\.$|^Get the gig,<br>get paid\.$|^Find a gig$|^I play .* and I’m looking for/;
+const SEARCHED = /\| BandWith$|^BandWith – |^The BandWith App: |^The free band manager app for|^Every gig starts with one date\.$|^One gig, start to finish\.$|^Get the gig,<br>get paid\.$|^Find a gig$|^I play .* and I’m looking for/;
 
 /** The words the app left behind (oneWord.test.ts), and the site's own. */
 const LEFT_BEHIND: Record<L, { word: RegExp; fine?: RegExp }> = {

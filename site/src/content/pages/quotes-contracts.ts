@@ -3,8 +3,8 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'quotes-contracts',
   title: 'Quotes & contracts',
-  seoTitle: 'Gig Quotes & Contracts for Bands | BandWith',
-  description: 'Price a show on one page and send it by WhatsApp, text or email. The client accepts on a personal page, with no account, and the quote becomes the gig.',
+  seoTitle: 'Band Quotes, Contracts & Invoices for Gigs | BandWith',
+  description: 'Quotes, contracts and invoices for bands. Price a show on one page and send a link: the client accepts with no account, and the quote becomes the gig.',
   ogTitle: 'Quotes & contracts · Quotes the client confirms with a tap.',
   hero: {
     heading: { lines: ['Send the quote.', 'Get a yes.'], em: 'yes.' },

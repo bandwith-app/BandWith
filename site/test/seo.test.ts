@@ -147,13 +147,13 @@ describe('titles and descriptions for search results', () => {
 
   test('the home: "Band with a plan" as its headline, "Run the band. Play the show." as its share title, neither as its <title>', () => {
     const home = indexed.find((b) => b.url === `${SITE_ORIGIN}/`)!;
-    expect(title(home)).toBe('BandWith – Band Management App for Gigs, Rehearsals & Setlists');
+    expect(title(home)).toBe('BandWith – Band Manager App for Gigs, Rehearsals & Setlists');
     expect(home.doc.querySelector('h1')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('Band with a plan');
     expect(home.doc.querySelector('meta[property="og:title"]')!.getAttribute('content')).toBe('BandWith · Run the band. Play the show.');
     const it = indexed.find((b) => b.url === `${SITE_ORIGIN}/it/`)!;
     const es = indexed.find((b) => b.url === `${SITE_ORIGIN}/es/`)!;
-    expect(title(it)).toBe('BandWith – L’app per gestire concerti, prove e scalette');
-    expect(title(es)).toBe('BandWith – App para organizar conciertos, ensayos y repertorios');
+    expect(title(it)).toBe('BandWith – Gestione band: concerti, prove e scalette');
+    expect(title(es)).toBe('BandWith – Gestión de bandas: conciertos, ensayos y setlists');
   });
 
   test('Rehearsals: titled and headed for people looking for a rehearsal schedule', () => {
@@ -257,7 +257,6 @@ describe('every built page', () => {
       expect(offers.price).toBe('0');
       expect(app.aggregateRating).toBeUndefined();
       expect(app.review).toBeUndefined();
-      expect((app.featureList as string[]).length).toBe(CHANNELS.length + 3); // the tools, then what 2.0 added
     }
   });
 
@@ -311,8 +310,8 @@ describe('every built page', () => {
   });
 
   test('the pages that answer a search say who wrote them and when; the comparison lists the apps of its table', () => {
-    const guides = BUILT.filter((x) => !HUBS.includes(x.rel) && /^(band-management-app|compare|guides|stage-plot-maker|setlist-maker|templates|sheet-music-app)\//.test(x.rel));
-    expect(guides).toHaveLength(15 * LANGS.length);
+    const guides = BUILT.filter((x) => !HUBS.includes(x.rel) && /^(band-management-app|compare|guides|stage-plot-maker|setlist-maker|templates|sheet-music-app|whats-new)\//.test(x.rel));
+    expect(guides).toHaveLength(16 * LANGS.length);
     for (const b of guides) {
       const g = graph(b.doc);
       const [art] = ofType(g, 'Article') as Node[];

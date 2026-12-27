@@ -107,7 +107,7 @@ test.describe('home hero: one main door, the one that fits the device', () => {
       await ready(page);
       const hero = page.locator('.hero');
       await expect(hero.locator('h1')).toHaveText(/^Band with\s+a plan$/);
-      await expect(hero.locator('#say b')).toHaveText('The free app for gigging bands.');
+      await expect(hero.locator('#say b')).toHaveText('The free band manager app.');
       // One main button: the store on Android, the web sign-up elsewhere, from the hero.
       const main = hero.locator('.cta .btn.big:visible');
       await expect(main).toHaveCount(1);

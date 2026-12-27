@@ -51,8 +51,8 @@ const price = `<div class="gp">
   'BandWith is on Google Play for Android and in the App Store for Apple phones and tablets. The same account also works in any web browser.', 'p')}<a class="btn k" href="/get/"><span>Get the app</span><i data-i="up"></i></a></div>`;
 
 const QA: [string, string][] = [
+  ['What’s the best app to manage a band?', 'The one that fixes your worst week. If that’s dates, clients and pay, a band management app such as BandWith keeps gigs, rehearsals, setlists, quotes and fees in one place, and is free to start. If it’s MIDI and lights, look at BandHelper. If it’s only setlists, a songbook app is enough.'],
   ['Is there a free band management app?', 'Yes. BandWith’s Free plan costs nothing, has every tool and doesn’t expire. The limit is one new client event a month. BandRoadie, BandMGT, Bandloop and BandCalendar have free plans too, each with its own limits: they’re side by side in <a href="/compare/">our comparison</a>.'],
-  ['What’s the best app to manage a band?', 'The one that fixes your worst week. If that’s dates, clients and pay, look at a band management app like BandWith. If it’s MIDI and lights, look at BandHelper. If it’s only setlists, a songbook app is enough.'],
   ['Does everyone in the band need an account?', 'Members do, so each one sees their own gigs and their own fee. Subs and clients don’t: they answer from a link in the browser.'],
   ['Can I run more than one band?', 'Yes. One account holds all your bands, and each keeps its own songs, people and money. On the Free plan you can be the admin of two.'],
   ['Does it work where there’s no signal?', 'In the phone apps, say yes once and the setlists of your next 7 days download by themselves, lyrics included. In the browser, a gig you’ve already opened stays readable offline.'],
@@ -64,7 +64,7 @@ export const bandManagementApp = () => hero({
   to: ['#jobs', 'What it does'],
 }) +
   sheet('b', 'what', 'What is a band management app?', '',
-    `<div class="gtx"><p class="big">It’s one shared place for everything a band has to agree on: when you play, what you play, who’s on stage and who gets paid.</p><p>Most bands start with a group chat, a spreadsheet and a folder of PDFs. That works until a date changes and only half the band sees the message. A band management app keeps one version of the plan, and everyone looks at the same one.</p></div>`) +
+    `<div class="gtx"><p class="big">It’s one shared place for everything a band has to agree on: when you play, what you play, who’s on stage and who gets paid.</p><p>Most bands start with a group chat, a spreadsheet and a folder of PDFs. That works until a date changes and only half the band sees the message. A band management app keeps one version of the plan, and everyone looks at the same one.</p><p><a class="allq" href="/whats-new/">What’s new in BandWith 2.0<i data-i="right"></i></a></p></div>`) +
   sheet('c', 'jobs', 'Six jobs, one app', 'These are real screens from BandWith.', jobs) +
   sheet('l', 'week', 'One week, five players', 'Velvet Static is a made-up New York band. You’ll know the week.', week) +
   sheet('k', 'not', 'What BandWith doesn’t do', 'Better to know now than after the first gig.', not) +

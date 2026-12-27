@@ -36,6 +36,7 @@ const STEPS: [string, string][] = [
 ];
 
 const QA: [string, string][] = [
+  ['What is a good OnSong alternative for a whole band?', 'BandWith, if the band’s trouble is more than the charts. It keeps lyrics, chords and setlists, puts the same song on everyone’s screen, and adds the calendar, subs, quotes and pay, on Android and Apple phones and tablets and in the browser. For MIDI, multitracks or lyrics on a big screen, OnSong is the better choice.'],
   ['Which one costs less?', `For one person who needs a paid plan, OnSong costs less: Essentials is $3.99 a month, and our Pro is ${F.pro.month}. For a band of five, OnSong’s group plan is $25 a month, and our Pro is the same ${F.pro.month} for everyone. Five separate Essentials subscriptions would be $19.95 a month, or $149.95 a year: less than the group plan, but without its shared storage or the same song on every screen.`],
   ['Is there a free alternative to OnSong?', 'BandWith’s Free plan doesn’t expire and has no limit on songs. It isn’t a copy of OnSong, though: there’s no MIDI, no lyrics on a big screen and no multitracks.'],
   ['Can BandWith open my OnSong files?', 'It reads ChordPro, MusicXML and text files, one song at a time. An OnSong library or backup file can’t be opened as it is: export the songs first.'],

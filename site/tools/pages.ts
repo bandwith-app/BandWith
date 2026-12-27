@@ -45,6 +45,7 @@ export const PAGES: Record<string, string> = {
   compareOnsong: 'compare/onsong/index.html',
   bringYourBand: 'bring-your-band/index.html',
   sheetMusicApp: 'sheet-music-app/index.html',
+  whatsNew: 'whats-new/index.html',
   transposeASong: 'guides/transpose-a-song/index.html',
 };
 

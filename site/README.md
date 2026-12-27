@@ -194,8 +194,8 @@ Everything comes from `tools/seo.ts` at build time, so it can't drift from the p
 
 `scripts/deploy-site.sh` builds a clean checkout and deploys `site/dist` to
 the Vercel project `bandwith-site`: a preview by default, `--prod` for
-https://bandwith.fun (manual release only). Before `V2_PUBLISHED`
-(`tools/seo.ts`) it refuses both, so the 2.0 pages can't go online ahead of
+https://bandwith.fun (manual release only). Before `V2.day` (`src/content/release.ts`)
+it refuses both, so the 2.0 pages can't go online ahead of
 the app; `--before-v2` goes past that on purpose.
 
 ## Beta capacity and forms

@@ -207,7 +207,7 @@ describe('finding 10: what the site says about the Apple app follows the ios sto
     for (const rel of ['index.html', 'get/index.html', 'features/devices/index.html']) {
       const html = built(rel);
       const graph = JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)![1])['@graph'] as { '@type': string | string[]; operatingSystem?: string }[];
-      const app = graph.find((n) => n['@type'] === 'SoftwareApplication')!;
+      const app = graph.find((n) => [n['@type']].flat().includes('SoftwareApplication'))!;
       expect(app.operatingSystem, rel).toBe(operatingSystems(STORE_SWITCHES_GUESS.ios));
       expect(/iOS|iPadOS/.test(app.operatingSystem!), rel).toBe(STORE_SWITCHES_GUESS.ios);
     }

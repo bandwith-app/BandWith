@@ -20,12 +20,15 @@ import { DEFINITION } from '../src/content/answers';
 import { APP_STORE_URL } from '../../src/lib/storeBanner';
 import { operatingSystems } from '../src/content/store';
 import { PLAY_URL, APP_URL, ACADEMY_HOME } from '../src/content/site';
+import { V2, STORE_NAME, V2_FEATURES, dayIn, v2News } from '../src/content/release';
 import { FIGURES } from '../src/content/pricing';
 import { APPS } from '../src/content/guides/compareData';
 
 /** Indexed pages (English source files); each one also exists under /it/ and /es/. */
 export const INDEXED: string[] = Object.values(PAGES);
 export const NOT_FOUND = '404.html';
+/** "What's new in BandWith 2.0": the release's own page. */
+export const WHATS_NEW = 'whats-new/index.html';
 /** The public page of a gig shared from the app, served for every /g/<code>: one file, never indexed, no language copies. */
 export const GIG_PAGE = 'g/index.html';
 /** The site's sitemap, one file at two addresses. Search Console kept saying "Couldn't fetch" for the
@@ -54,10 +57,10 @@ export const GUIDES_PUBLISHED = '2026-12-23';
 /** The ones that came after the first five. */
 /** The day the pages of this round go online: change it here. */
 export const ROUND_PUBLISHED = '2026-12-24';
-/** The day 2.0 and its site go online: write the real one that evening if it isn't this. */
-export const V2_PUBLISHED = '2027-01-01';
+/** The day 2.0 and its site go online: one place for the whole site (content/release.ts). */
+export const V2_PUBLISHED = V2.day;
 export const PUBLISHED: Record<string, string> = {
-  'free-tools/index.html': V2_PUBLISHED, 'guides/index.html': V2_PUBLISHED, 'sheet-music-app/index.html': V2_PUBLISHED, 'guides/transpose-a-song/index.html': V2_PUBLISHED,
+  [WHATS_NEW]: V2_PUBLISHED, 'free-tools/index.html': V2_PUBLISHED, 'guides/index.html': V2_PUBLISHED, 'sheet-music-app/index.html': V2_PUBLISHED, 'guides/transpose-a-song/index.html': V2_PUBLISHED,
   'stage-plot-maker/index.html': '2026-12-24',
   ...Object.fromEntries(['setlist-maker', 'templates', 'templates/tech-rider', 'templates/band-contract', 'templates/band-invoice', 'guides/how-to-start-a-band', 'compare/onsong', 'bring-your-band'].map((p) => [`${p}/index.html`, ROUND_PUBLISHED])),
 };
@@ -89,6 +92,7 @@ const pathOf = (rel: string) => '/' + rel.replace(/index\.html$/, '');
 const urlOf = (rel: string, lang: Lang) => SITE_ORIGIN + pathIn(pathOf(rel), lang);
 const ORG = `${SITE_ORIGIN}/#organization`;
 const WEBSITE = `${SITE_ORIGIN}/#website`;
+export const PAGE_LD_APP = `${SITE_ORIGIN}/#app`;
 const APP = `${SITE_ORIGIN}/#app`;
 /** The languages of the app and the Academy (the site: en, it, es). */
 const APP_LANGS = ['en', 'it', 'es', 'fr', 'de', 'pt'];
@@ -161,7 +165,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
   };
   const free = { '@type': 'Offer', ...(enRel === 'pricing/index.html' ? { name: 'Free' } : {}), price: '0', priceCurrency: 'USD', availability: OFFER_AVAILABILITY, url: SITE_ORIGIN + pathIn('/get/', lang) };
   const app = {
-    '@type': 'SoftwareApplication', '@id': APP, name: 'BandWith', url: home,
+    '@type': ['SoftwareApplication', 'MobileApplication'], '@id': APP, name: 'BandWith', alternateName: tr(STORE_NAME), url: home,
     description: tr(DEFINITION),
     applicationCategory: 'BusinessApplication',
     // The Apple systems only while the App Store has the app: the same switch the page reads (content/store.ts).
@@ -170,8 +174,11 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     inLanguage: APP_LANGS,
     isAccessibleForFree: true,
     offers: enRel === 'pricing/index.html' ? [free, ...paidOffers(url)] : free,
+    // The version in both stores, the day it came out, and the page that says what it brought.
+    softwareVersion: V2.version, datePublished: V2.day, releaseNotes: urlOf(WHATS_NEW, lang),
+    installUrl: [APP_STORE_URL, PLAY_URL],
     downloadUrl: [APP_STORE_URL, PLAY_URL, APP_URL],
-    featureList: [...CHANNELS.map((c) => c.name), 'Sheet music from PDFs and photos', 'Private notes and drawings on a song', 'Setlists that open with no signal'].map(tr),
+    featureList: V2_FEATURES.map(tr),
     sameAs: APP_SAME_AS,
     // The pictures the home shows (public/shots/app: English and Italian).
     screenshot: ['home', 'gig', 'live'].map((name) => `${SITE_ORIGIN}/shots/app/${name}.${lang === 'it' ? 'it' : 'en'}.webp`),
@@ -284,7 +291,7 @@ const PAGE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entrie
   'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist',
   'templates/index.html': 'Free templates', 'free-tools/index.html': 'Free tools', 'guides/index.html': 'Guides',
   'guides/how-to-start-a-band/index.html': 'How to start a band', 'sheet-music-app/index.html': 'Sheet music app', 'guides/transpose-a-song/index.html': 'How to transpose a song',
-  'compare/onsong/index.html': 'An alternative to OnSong', 'bring-your-band/index.html': 'Bring your band',
+  'compare/onsong/index.html': 'An alternative to OnSong', 'bring-your-band/index.html': 'Bring your band', 'whats-new/index.html': 'What’s new in 2.0',
  };
 
 /** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
@@ -315,7 +322,7 @@ const GUIDE_FILES: Record<string, string[]> = {
   'templates/index.html': ['templates'], 'templates/tech-rider/index.html': ['techRider', 'templateParts'], 'templates/band-contract/index.html': ['bandContract', 'templateParts'], 'templates/band-invoice/index.html': ['bandInvoice', 'templateParts'],
   'guides/how-to-start-a-band/index.html': ['startABand', 'startABandList'], 'compare/onsong/index.html': ['compareOnsong'],
   'bring-your-band/index.html': ['bringYourBand', 'templateParts'],
-  'sheet-music-app/index.html': ['sheetMusicApp'], 'guides/transpose-a-song/index.html': ['transposeASong'],
+  'whats-new/index.html': ['whatsNew'], 'sheet-music-app/index.html': ['sheetMusicApp'], 'guides/transpose-a-song/index.html': ['transposeASong'],
 };
 
 /** The two lists behind "Free tools" and "Guides" in the menu (content/guides/hubs.ts): a CollectionPage, not an article. */
@@ -378,6 +385,22 @@ function pageName(rel: string, title: string) {
 /** Where to get the app, near the top of llms.txt and llms-full.txt: the two stores and the web app (as APP_SAME_AS in the JSON-LD). */
 const GET_THE_APP = `Get BandWith: [App Store](${APP_STORE_URL}) for Apple phones and tablets, [Google Play](${PLAY_URL}) for Android phones and tablets, or the web app at ${APP_URL} in any browser. One account for all three.`;
 
+/** What a reader of llms.txt asks next: the version and its day, what changed, what it costs, which languages. */
+const THE_FACTS = [
+  '## Facts',
+  '',
+  `- Name in the stores: ${STORE_NAME}`,
+  `- Version: ${V2.version}, out on ${dayIn(V2.day, 'en')}, the same number on phones, tablets and the web`,
+  `- Runs on: Apple phones and tablets, Android phones and tablets, any web browser`,
+  `- Price: the Free plan costs $0, has every tool and doesn’t expire. From ${dayIn(PLANS_START, 'en')} its limits are 1 new client event a month, 1 admin and 1 GB of storage per band; Pro and Bandleader are optional. One admin pays for the band: members and subs never pay. Amounts: ${SITE_ORIGIN}/pricing/`,
+  '- Languages of the app and of the guide: English, Italian, Spanish, French, German, Portuguese. This site: English, Italian, Spanish',
+  '',
+  `## What’s new in BandWith 2.0`,
+  '',
+  ...v2News().map((x) => `- ${x}`),
+  `- The whole list: ${SITE_ORIGIN}/whats-new/`,
+];
+
 /** llms.txt (llmstxt.org): what BandWith is and where each topic lives, in Markdown. */
 /** Previews of what is not in the app yet: last, under their own heading. */
 export const NOT_BUILT: string[] = ['community/index.html', 'agencies/index.html'];
@@ -394,6 +417,8 @@ export function llmsTxt(): string {
     `> ${DEFINITION}`,
     '',
     GET_THE_APP,
+    '',
+    ...THE_FACTS,
     '',
     'BandWith is free to start: the Free plan stays free, and Pro and Bandleader are paid plans for bands that work with clients (' + SITE_ORIGIN + '/pricing/). Roles decide what each person sees: admins run the deal (client, quote, contract, every fee), members see their gigs and their own fee, subs see only the requests sent to them. The server enforces it.',
     '',
@@ -496,6 +521,8 @@ export function llmsFullTxt(pages: { rel: string; html: string }[]): string {
     `> ${DEFINITION}`,
     '',
     GET_THE_APP,
+    '',
+    ...THE_FACTS,
     '',
     `Every page of ${SITE_ORIGIN}, in English, as plain text. The same pages exist in Italian (${SITE_ORIGIN}/it/) and Spanish (${SITE_ORIGIN}/es/).`,
   ];

@@ -3,12 +3,12 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'stage',
   title: 'Live',
-  seoTitle: 'Live Setlist, Lyrics & Chords on Stage | BandWith',
-  description: 'Live puts one song on every phone. The leader taps Play, the band is counted in and every screen follows, with the setlist ready for no signal.',
+  seoTitle: 'Lyrics & Chords App for Bands on Stage | BandWith',
+  description: 'Lyrics and chords on every phone in the band. The leader taps Play, everyone is counted in and every screen follows, with or without signal.',
   ogTitle: 'Live · One song. Every phone.',
   hero: {
-    heading: { lines: ['One song.', 'Every phone.'], em: 'phone.' },
-    lead: 'On gig day the whole band opens the same black, glanceable screen, straight on the song: lyrics, chords, the chart or the pages of your score. The leader moves to the next song and every phone follows.',
+    heading: { lines: ['Lyrics and chords.', 'Every phone.'], em: 'phone.' },
+    lead: 'Lyrics and chords, live, on every phone in the band. On gig day you all open the same black, glanceable screen, straight on the song. The leader moves to the next one and every phone follows.',
     chips: [
       { icon: 'play', label: 'Lead' },
       { icon: 'refresh', label: 'Follow' },

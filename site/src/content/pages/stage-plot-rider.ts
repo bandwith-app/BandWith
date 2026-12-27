@@ -3,12 +3,12 @@ import type { ChannelPage } from './types';
 export const page: ChannelPage = {
   slug: 'stage-plot-rider',
   title: 'Stage plot & rider',
-  seoTitle: 'Stage Plot & Tech Rider Maker for Bands | BandWith',
-  description: 'Draw the stage plot with a finger and the input list fills itself in. Share the rider with the venue as a link: no account, no client, no fees.',
+  seoTitle: 'Stage Plot App for Bands, with the Tech Rider | BandWith',
+  description: 'A stage plot app for bands: draw with a finger and the input list fills itself in. Share the rider with the venue as a link: no account, no client, no fees.',
   ogTitle: 'Stage plot & rider · The venue knows before you arrive.',
   hero: {
     heading: { lines: ['The venue knows', 'before you arrive.'], em: 'arrive.' },
-    lead: 'Every band gig has a rider and a stage. Draw the plot with a finger, let the input list fill in, say who brings what. Then send it all to the venue as one link.',
+    lead: 'A stage plot app inside your band’s gigs. Draw the plot with a finger, let the input list fill in, say who brings what. Then send the whole rider to the venue as one link.',
     chips: [
       { icon: 'grip', label: 'Stage plot' },
       { icon: 'sliders', label: 'Input list' },

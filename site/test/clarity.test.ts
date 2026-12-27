@@ -26,7 +26,7 @@ describe('the first screens say what BandWith is, for whom, and what it does', (
 
   it('after the hero comes the app itself, then the plain definition', () => {
     expect([...doc.querySelectorAll('main > section')].slice(0, 3).map((s) => s.id)).toEqual(['top', 'peek', 'date']);
-    expect(text(doc.querySelector('#date .lead'))).toMatch(/^BandWith is the app that runs a working band\./);
+    expect(text(doc.querySelector('#date .lead'))).toMatch(/^BandWith is the band manager app for working bands\./);
   });
 
   it('the hero says one thing: "Band with a plan", no other word and no buttons to change it', () => {

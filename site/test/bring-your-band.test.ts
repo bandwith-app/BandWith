@@ -131,7 +131,7 @@ describe('the footer’s two columns of BandWith’s own pages', () => {
     expect(LANGS.map((l) => text(columns(l)[0].querySelector('h2')))).toEqual(['Free tools and guides', 'Strumenti e guide gratis', 'Herramientas y guías gratis']);
     const [free, rest] = columns('en').map((c) => [...c.querySelectorAll('a')].map((a) => a.getAttribute('href')));
     expect(free).toEqual(['/stage-plot-maker/', '/setlist-maker/', '/templates/', '/guides/split-band-pay/', '/guides/how-many-songs-in-a-setlist/', '/guides/how-to-start-a-band/', '/guides/transpose-a-song/', '/sheet-music-app/', '/compare/', '/bring-your-band/']);
-    expect(rest).toEqual(['/app/', '/free-tools/', '/guides/', '/band-management-app/', '/pricing/', '/get/', '/faq/', 'https://app.bandwith.fun/academy/en/']);
+    expect(rest).toEqual(['/app/', '/free-tools/', '/guides/', '/band-management-app/', '/whats-new/', '/pricing/', '/get/', '/faq/', 'https://app.bandwith.fun/academy/en/']);
   });
 });
 

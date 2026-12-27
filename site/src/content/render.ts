@@ -23,6 +23,7 @@ import { compareBandhelper } from './guides/compareBandhelper';
 import { splitBandPay } from './guides/splitBandPay';
 import { songsInASetlist } from './guides/songsInASetlist';
 import { sheetMusicApp } from './guides/sheetMusicApp';
+import { whatsNew } from './guides/whatsNew';
 import { transposeASong } from './guides/transposeASong';
 import { setlistMaker } from './guides/setlistMaker';
 import { stagePlotMaker } from './guides/stagePlotMaker';
@@ -263,6 +264,7 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'split-band-pay': splitBandPay,
   'songs-in-a-setlist': songsInASetlist,
   'sheet-music-app': () => sheetMusicApp(),
+  'whats-new': () => whatsNew(),
   'transpose-a-song': transposeASong,
   'stage-plot-maker': stagePlotMaker,
   'free-tools': freeTools, 'guides-hub': guidesHub, templates, 'tech-rider': techRider, 'band-contract': bandContract, 'band-invoice': bandInvoice, 'start-a-band': startABand, 'compare-onsong': compareOnsong, 'bring-your-band': bringYourBand,

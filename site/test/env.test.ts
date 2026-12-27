@@ -58,11 +58,11 @@ describe('public settings for the site build', () => {
 });
 
 describe('the 2.0 pages wait for 2.0', () => {
-  const guard = (today: string, file = path.join(ROOT, 'site/tools/seo.ts')) => spawnSync('bash', [path.join(ROOT, 'scripts/site-publish-guard.sh'), today, file], { encoding: 'utf8' });
+  const guard = (today: string, file = path.join(ROOT, 'site/src/content/release.ts')) => spawnSync('bash', [path.join(ROOT, 'scripts/site-publish-guard.sh'), today, file], { encoding: 'utf8' });
   it('refuses before the day, says how to go past, and lets it through from that day', () => {
-    const before = guard('2026-12-31');
+    const before = guard('2026-12-27');
     expect(before.status).toBe(1);
-    expect(before.stderr).toMatch(/Not deploying[\s\S]*V2_PUBLISHED[\s\S]*--before-v2/);
+    expect(before.stderr).toMatch(/Not deploying[\s\S]*V2\.day[\s\S]*--before-v2/);
     expect(guard(V2_PUBLISHED).status).toBe(0);
     expect(guard('2099-01-01').status).toBe(0);
   });
