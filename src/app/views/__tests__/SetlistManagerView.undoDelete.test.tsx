@@ -33,7 +33,7 @@ const svc = vi.hoisted(() => ({
 const song = { id: 'song-1', band_id: 'band-1', title: 'Paper Boats', artist: 'The Harbor Lights', duration_seconds: 200, status: 'ready', genre: null };
 vi.mock('@/lib/services/songs', () => ({
   getSongs: vi.fn(async () => ({ data: [song], error: null })),
-  getSetlists: vi.fn(async () => ({ data: [{ id: 'sl-1', band_id: 'band-1', name: 'Wedding main set', song_count: 1 }], error: null })),
+  getSetlists: vi.fn(async () => ({ data: [{ id: 'sl-1', band_id: 'band-1', name: 'Wedding main set', song_count: 1, total_duration_seconds: 200, rows: [{ id: 'ss-1', setlist_id: 'sl-1', song_id: 'song-1', position: 1, set_number: 1 }], lengths: { 'song-1': 200 } }], error: null })),
   getSetlist: vi.fn(async () => ({
     data: { id: 'sl-1', band_id: 'band-1', name: 'Wedding main set', song_count: 1, songs: [{ id: 'ss-1', setlist_id: 'sl-1', song_id: 'song-1', position: 0, set_number: 1 }] },
     error: null,
@@ -118,6 +118,15 @@ describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {
     expect(songRow()).not.toBeNull();
     await act(() => flushDeletes());
     expect(svc.deleteSong).not.toHaveBeenCalled();
+  });
+
+  it('it leaves the setlists’ songs and minutes too, and Undo brings it back there', async () => {
+    await deleteTheSong();
+    await waitFor(() => expect(songRow()).toBeNull());
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
+    expect(await screen.findByText('0 songs')).toBeTruthy();
+    act(() => void undoDelete('song:song-1'));
+    expect(await screen.findByText('1 song · 3 min')).toBeTruthy();
   });
 
   it('closing the screen runs the delete now', async () => {

@@ -55,6 +55,8 @@ export interface Song {
   backing_track?: boolean;
   /** Where each lyric line starts (src/lib/lineTiming.ts; 171). */
   line_timing?: unknown;
+  /** Who sings what, usually (voiceParts.ts; 172). */
+  vocal_parts?: unknown;
   notes?: string;
   
   spotify_id?: string;
@@ -515,7 +517,7 @@ export const getSetlists = async (
     /** Each setlist's songs in order too, without the song data (the copy kept for offline). */
     withRows?: boolean;
   }
-): Promise<{ data: (Setlist & { rows?: SetlistSong[] })[] | null; error: Error | null }> => {
+): Promise<{ data: (Setlist & { rows?: SetlistSong[]; lengths?: Record<string, number> })[] | null; error: Error | null }> => {
   try {
     let query = supabase
       .from('setlists')
@@ -552,13 +554,16 @@ export const getSetlists = async (
       if (!rowsError && read) {
         const rows = withMyKeys(read, asked);
         const totals = new Map<string, { count: number; seconds: number }>();
-        const all = rows as unknown as Array<{ setlist_id: string; song?: { duration_seconds?: number | null } | null }>;
+        const all = rows as unknown as Array<{ setlist_id: string; song_id: string; song?: { duration_seconds?: number | null } | null }>;
+        // A song this account can't read (null) isn't on the setlist's page: it isn't counted either.
+        const known = all.filter((r) => r.song !== null);
+        const lengthsIn = (id: string) => Object.fromEntries(known.filter((r) => r.setlist_id === id).map((r) => [r.song_id, r.song?.duration_seconds || 0]));
         const inOrder = (id: string) =>
           (all as unknown as SetlistSong[])
             .filter((r) => r.setlist_id === id)
             .map(({ song: _song, ...r }) => r)
             .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position);
-        for (const r of all) {
+        for (const r of known) {
           const t = totals.get(r.setlist_id) || { count: 0, seconds: 0 };
           t.count += 1;
           t.seconds += r.song?.duration_seconds || 0;
@@ -567,7 +572,7 @@ export const getSetlists = async (
         return {
           data: (data || []).map((s: Setlist) => {
             const t = totals.get(s.id);
-            return { ...s, song_count: t?.count ?? 0, total_duration_seconds: t?.seconds ?? 0, ...(options?.withRows ? { rows: inOrder(s.id) } : {}) };
+            return { ...s, song_count: t?.count ?? 0, total_duration_seconds: t?.seconds ?? 0, ...(options?.withRows ? { rows: inOrder(s.id), lengths: lengthsIn(s.id) } : {}) };
           }),
           error: null,
         };

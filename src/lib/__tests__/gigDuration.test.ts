@@ -26,9 +26,9 @@ describe('gig performance duration (247)', () => {
   });
 
   it('reads as hours and minutes', () => {
-    expect(durationLabel(210, t)).toBe('3 h 30');
+    expect(durationLabel(210, t)).toBe('3 h 30 min');
     expect(durationLabel(120, t)).toBe('2 h');
     expect(durationLabel(45, t)).toBe('45 min');
-    expect(durationLabel(65, t)).toBe('1 h 05');
+    expect(durationLabel(65, t)).toBe('1 h 5 min');
   });
 });

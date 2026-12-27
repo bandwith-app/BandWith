@@ -122,6 +122,10 @@ export interface WordsBox {
   sectionNames: readonly string[];
   /** Places a chord, from the word at the caret; pressed again, back to writing. */
   toggleChord: () => void;
+  /** The signs' pad, on the word at the caret (or the one picked); pressed again, back to writing. */
+  toggleSigns: () => void;
+  /** Where that sign would go. */
+  signsAt: () => { nth: number; word: number } | null;
   /** The song's chords, one tap from the word at the caret; `on`: the one it has. `put` null: no word there. */
   chords: { list: string[]; on: string | null; put: ((chord: string) => void) | null };
   /** What the picked word, or section, can say to the band; null: a place with no words. */
@@ -365,19 +369,35 @@ export function useWordsBox({
     setHeadAt(null);
     placer.unpick();
   };
-  const toggleChord = () => {
-    if (placing) return stop();
+  /** Where it starts: the word at the caret, or its section's name. A line of chords takes no sign. */
+  type Place = Spot & { kind: 'head' | 'row' | 'word'; n: number; e: number };
+  const startAt = (signs = false): Place | null => {
     const i = lineAt(sel[0]);
-    if (isHead(lines[i])) return pick({ kind: 'head', line: i, word: -1, n: 0 }, 'words');
-    type Place = Spot & { kind: 'row' | 'word'; n: number; e: number };
+    if (isHead(lines[i])) return { kind: 'head', line: i, word: -1, n: 0, e: 0 };
     const all = lines.flatMap((_, k): Place[] => {
       const p = parsed[k];
       if (!p) return [];
-      if (p.row) return [{ kind: 'row', line: k, word: -1, n: 0, e: starts[k] + lines[k].length }];
+      if (p.row) return signs ? [] : [{ kind: 'row', line: k, word: -1, n: 0, e: starts[k] + lines[k].length }];
       return wordAt(k).map((w, n) => ({ kind: 'word' as const, line: k, word: n, n: 0, e: w.e }));
     });
-    const to = all.find((x) => x.line >= i && x.e >= sel[0]) ?? all[all.length - 1];
+    return all.find((x) => x.line >= i && x.e >= sel[0]) ?? all[all.length - 1] ?? null;
+  };
+  const toggleChord = () => {
+    // From the signs of a word to its chords, and back.
+    if (signing && sign) return setSigning(false);
+    if (placing) return stop();
+    const to = startAt();
     if (to) pick(to, 'words');
+  };
+  const signsAt = () => {
+    const to = sign ?? startAt(true);
+    return to && { nth: nth(to.line), word: to.word };
+  };
+  const toggleSigns = () => {
+    if (signing && sign) return stop();
+    const to = sign ? null : startAt(true);
+    if (to) pick(to, 'words');
+    if (to || sign) setSigning(true);
   };
 
   // ── The band's signs ──
@@ -1031,6 +1051,8 @@ export function useWordsBox({
     addSection,
     sectionNames: NAMES,
     toggleChord,
+    toggleSigns,
+    signsAt,
     chords: { list: placer.palette, on: here?.chord ?? null, put: here && putHereChord },
     stop,
     done: () => area.current?.blur(),

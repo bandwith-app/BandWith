@@ -16,7 +16,7 @@ export const StepHead: React.FC<{ says: string; time: string; aside?: string; si
   const [digits, suffix] = timeTileParts(time);
   return (
     <span className="flex flex-col gap-3">
-      {/* "In 1 h 08" goes under when the step's name wouldn't be whole beside it (the phone's text enlarged). */}
+      {/* "In 1 h 8 min" goes under when the step's name wouldn't be whole beside it (the phone's text enlarged). */}
       <span className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <FitText as="span" text={says} sizes={[26, 22, 19, 16]} maxLines={1} className="grow shrink min-w-0 bw-display" style={{ flexBasis: `min(100%, calc(${Math.round(says.length * 10.4)}px * var(--bw-text-scale, 1)))` }} />
         {aside && <span className="shrink-0 bw-label-md whitespace-nowrap">{aside}</span>}

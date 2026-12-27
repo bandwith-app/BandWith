@@ -13,10 +13,14 @@ const PROBE_PX = 20;
 const LARGE = 1.25;
 
 const listeners = new Set<() => void>();
+const heard = (tell: () => void) => (listeners.add(tell), () => void listeners.delete(tell));
+let now = 1;
+/** How much larger than laid out the words are drawn: 1.15 at 115%, before anything is laid out differently too. */
+export const useTextScale = () => React.useSyncExternalStore(heard, () => now, () => 1);
 const isLarge = () => document.body.classList.contains('bw-large-text');
 /** Whether the phone's text is enlarged (130% or more), for a layout that css alone can't change. */
 export const useLargeText = () =>
-  React.useSyncExternalStore((tell) => (listeners.add(tell), () => listeners.delete(tell)), isLarge, () => false);
+  React.useSyncExternalStore(heard, isLarge, () => false);
 
 export function installTextScale(): () => void {
   if (typeof ResizeObserver === 'undefined') return () => {};
@@ -26,18 +30,15 @@ export function installTextScale(): () => void {
   probe.style.cssText = `position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;font-size:${PROBE_PX}px;line-height:1`;
   document.body.append(probe);
   let stopWords: (() => void) | undefined;
-  let was = 1;
   const tell = () => {
     const scale = Math.round((probe.offsetHeight / PROBE_PX) * 100) / 100;
+    if (scale === now) return;
+    now = scale;
     const large = scale >= LARGE;
+    document.body.classList.toggle('bw-large-text', large);
     if (large) document.body.style.setProperty('--bw-text-scale', String(scale));
     else document.body.style.removeProperty('--bw-text-scale');
-    if (isLarge() !== large) {
-      document.body.classList.toggle('bw-large-text', large);
-      listeners.forEach((l) => l());
-    }
-    if (scale === was) return;
-    was = scale;
+    listeners.forEach((l) => l());
     stopWords?.();
     // Titles keep their words whole; at the normal size it doesn't run.
     stopWords = large ? installWholeWords(scale) : undefined;
@@ -46,6 +47,7 @@ export function installTextScale(): () => void {
   return () => {
     stop();
     stopWords?.();
+    now = 1;
     probe.remove();
   };
 }

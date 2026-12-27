@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { installTextScale, longestWord } from '../textScale';
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { installTextScale, longestWord, useTextScale } from '../textScale';
 
 /** The phone's text size, as the measured word tells it. */
 let size = 1;
@@ -40,6 +41,17 @@ describe('the phone’s text size', () => {
     size = 1;
     resized();
     expect(state()).toEqual([false, '']);
+  });
+
+  it('is told as it is, also where the page is left as drawn', () => {
+    size = 1.15;
+    stop = installTextScale();
+    const { result } = renderHook(() => useTextScale());
+    expect(result.current).toBe(1.15);
+    size = 1.5;
+    act(resized);
+    expect(result.current).toBe(1.5);
+    cleanup();
   });
 
   it('the measured word is neither seen nor read, and goes away', () => {

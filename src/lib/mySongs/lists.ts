@@ -1,11 +1,11 @@
 import React from 'react';
-import { readRepertoire } from '../offline/repertoire';
-import { getSetlists, getSongs, type Setlist, type Song } from '../services/songs';
+import { readRepertoire, type KeptSetlist } from '../offline/repertoire';
+import { getSetlists, getSongs, type Song } from '../services/songs';
 
 /** One place's songs and setlists, to list and search beside another's. */
 export interface PlaceLists {
   songs: Song[];
-  setlists: Setlist[];
+  setlists: KeptSetlist[];
   /** When the server gave them (ms); 0: the copy kept on this device. */
   at: number;
 }
@@ -49,7 +49,7 @@ export function usePlaceLists(ids: string[], userId: string | null | undefined, 
           if (had && !again && Date.now() - had.at < LISTS_AGE_MS) return;
           busy.current.add(id);
           try {
-            const asked = Promise.all([getSongs(id, id === full ? undefined : { columns: 'list' }), getSetlists(id)]);
+            const asked = Promise.all([getSongs(id, id === full ? undefined : { columns: 'list' }), getSetlists(id, { withRows: true })]);
             if (!had) {
               const kept = await readRepertoire(userId, id).catch(() => null);
               if (kept) put(id, { songs: kept.songs.filter((s) => s.status !== 'archived'), setlists: kept.setlists, at: 0 });
