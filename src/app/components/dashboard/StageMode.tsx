@@ -73,9 +73,9 @@ import { EarlierNotesSheet } from './FromLastTime';
 import { openCountBySong } from '@/lib/toPractise';
 import { useRegiaMediaKeys } from '@/app/components/event/useRegiaMediaKeys';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaFollowRow, RegiaOptionsEntry, RegiaPinned, RegiaRowWhy, RegiaSheet, rowSays, rowFailure, TrackHint, useSmallCard } from './StageRegia';
+import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaFollowRow, RegiaOptionsEntry, RegiaPinned, RegiaRowPlay, RegiaRowWhy, RegiaSheet, rowSays, rowFailure, TrackHint, useSmallCard } from './StageRegia';
 import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
-import { RegiaStop, RegiaTransport, type RegiaSync } from './StageRegiaTransport';
+import { playForAll, regiaBusy, RegiaStop, RegiaTransport, type RegiaSync } from './StageRegiaTransport';
 import { enterScreen } from '@/lib/appAnalytics';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
 import { packSavedLabel } from '@/app/components/event/OfflineReadyRow';
@@ -1378,7 +1378,6 @@ export const StageMode: React.FC<StageModeProps> = ({
         songs={songs}
         index={Math.max(0, current)}
         sync={regiaSync}
-        countHint={countHint(Math.max(0, current))}
         canPrev={current > 0}
         canNext={current < songs.length - 1}
         onPrev={() => goSong(-1)}
@@ -2177,9 +2176,11 @@ export const StageMode: React.FC<StageModeProps> = ({
                         const struck = isStruck(row.song);
                         return (
                           <span className="flex items-center gap-2">
-                            {!struck && rowFailure(regia!, row.song) && (
+                            {struck ? null : rowFailure(regia!, row.song) ? (
                               <RegiaRowWhy title={row.song.title} onWhy={() => setWhy(rowFailure(regia!, row.song))} accent={accentColor} />
-                            )}
+                            ) : row.song.audio && !regiaBusy(regia!, row.song, i === current, regiaSync) ? (
+                              <RegiaRowPlay title={row.song.title} audio={regia!.audio[row.song.audio]} onPlay={() => playForAll(regia!, regiaSync, i)} accent={accentColor} />
+                            ) : null}
                             {skipButton(row.song, i)}
                           </span>
                         );

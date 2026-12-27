@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, ChevronRight, Loader2, Maximize, Power, RotateCw, Search, Volume2, X } from '@/app/components/icons';
+import { AlertTriangle, ChevronRight, Loader2, Maximize, Play, Power, RotateCw, Search, Volume2, X } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
@@ -10,7 +10,7 @@ import { formatClock, regiaPosition } from '@/lib/stageRegia';
 import { nowMs } from '@/lib/stageClick';
 import { getSongs } from '@/lib/services/songs';
 import { useSystemBack } from '@/lib/backStack';
-import type { PlayFailure, StageRegia } from '@/app/components/event/useStageRegia';
+import type { PlayFailure, SongAudio, StageRegia } from '@/app/components/event/useStageRegia';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -72,8 +72,11 @@ export function useJustBack(regia: Pick<StageRegia, 'silenced' | 'status'>): boo
 /** A button that acts only once held down for HOLD_MS. */
 export const HoldButton: React.FC<{
   label: string;
-  hint: string;
+  hint?: string;
   onHold: () => void;
+  /** Now a tap is enough. */
+  tap?: boolean;
+  'data-count-stop'?: string;
   disabled?: boolean;
   children: React.ReactNode;
   className?: string;
@@ -87,6 +90,8 @@ export const HoldButton: React.FC<{
   children,
   className,
   fillClassName,
+  tap,
+  'data-count-stop': countStop,
 }) => {
   const timer = useRef<number | undefined>(undefined);
   const [holding, setHolding] = useState(false);
@@ -96,7 +101,7 @@ export const HoldButton: React.FC<{
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const start = () => {
-    if (disabled) return;
+    if (disabled || tap) return;
     setHolding(true);
     timer.current = window.setTimeout(() => {
       setHolding(false);
@@ -108,15 +113,20 @@ export const HoldButton: React.FC<{
     <button
       type="button"
       disabled={disabled}
-      aria-label={`${label} · ${hint}`}
+      data-count-stop={countStop}
+      aria-label={hint ? `${label} · ${hint}` : label}
       title={hint}
+      onClick={tap ? () => {
+        haptic.medium();
+        onHold();
+      } : undefined}
       onPointerDown={start}
       onPointerUp={cancel}
       onPointerLeave={cancel}
       onPointerCancel={cancel}
       // Keyboard and screen readers: Enter / Space act at once (no hold possible).
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
+        if (!tap && (e.key === 'Enter' || e.key === ' ')) {
           e.preventDefault();
           onHold();
         }
@@ -805,9 +815,38 @@ const outputKindLabel = (kind: string, t: ReturnType<typeof useT>) =>
   kind === 'usb' ? t('USB') : kind === 'wired' ? t('Cable') : kind === 'hdmi' ? t('HDMI') : kind === 'speaker' ? t('Speaker') : t('Other');
 
 /**
- * Beside a setlist row, only for a song that can't play here: why. The rows had a ▶ each, eleven buttons that started
- * a song for the whole band beside a tap that doesn't (Dec 27): Play is one, at the bottom.
+ * A setlist row's own Play: that song for everyone, now (the row's tap only cues it). Outlined, white: the lime one is
+ * the bar's. Its ring fills while the song downloads.
  */
+export const RegiaRowPlay: React.FC<{ title: string; audio?: SongAudio; onPlay: () => void; accent: string }> = ({ title, audio, onPlay, accent }) => {
+  const t = useT();
+  const coming = audio?.state === 'downloading';
+  const progress = audio?.state === 'downloading' ? audio.progress : null;
+  const waits = audio?.state === 'queued';
+  // Ring: r=20.5 in a 44 box (stroke 2) → circumference ≈ 128.8.
+  const C = 2 * Math.PI * 20.5;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        haptic.medium();
+        onPlay();
+      }}
+      aria-label={t('Play {title}', { title })}
+      className={cn('relative w-12 h-12 shrink-0 flex items-center justify-center rounded-full border text-white', coming ? 'border-white/15' : waits ? 'border-dashed border-white/40' : 'border-white/40')}
+    >
+      {coming && (
+        <svg aria-hidden viewBox="0 0 44 44" className={cn('absolute -inset-px w-[calc(100%+2px)] h-[calc(100%+2px)] -rotate-90', progress == null && 'animate-spin')}>
+          <circle cx="22" cy="22" r="20.5" fill="none" stroke={accent} strokeWidth="2" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={progress == null ? C * 0.75 : C * (1 - Math.max(0.04, progress))} style={{ transition: 'stroke-dashoffset 300ms linear' }} />
+        </svg>
+      )}
+      <Play className="w-6 h-6" aria-hidden />
+    </button>
+  );
+};
+
+/** …and in its place, for a song that can't play here: why. */
 export const RegiaRowWhy: React.FC<{ title: string; onWhy: () => void; accent: string }> = ({ title, onWhy, accent }) => {
   const t = useT();
   return (
@@ -820,7 +859,7 @@ export const RegiaRowWhy: React.FC<{ title: string; onWhy: () => void; accent: s
       }}
       aria-label={t('Why “{title}” can’t be played', { title })}
       aria-haspopup="dialog"
-      className="w-11 h-11 shrink-0 flex items-center justify-center rounded-full border border-white/40 text-white"
+      className="w-12 h-12 shrink-0 flex items-center justify-center rounded-full border border-white/40 text-white"
     >
       <AlertTriangle className="w-5 h-5" style={{ color: accent }} aria-hidden />
     </button>

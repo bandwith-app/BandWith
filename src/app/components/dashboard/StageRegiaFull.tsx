@@ -18,10 +18,13 @@ import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { BwSheet } from '@/app/components/bw/Screen';
-import { outputSays, RegiaMessages, RegiaOptionsEntry, RegiaPlayPrevious, regiaReady, RegiaRowWhy, RegiaSheet, RegiaTryAgain, rowFailure, rowSays, silencedSays, TrackTime, type RegiaSays, useSmallCard } from './StageRegia';
-import { canStop, regiaHere, RegiaStop, RegiaTransport, type RegiaSync } from './StageRegiaTransport';
+import { outputSays, RegiaMessages, RegiaOptionsEntry, RegiaPlayPrevious, regiaReady, RegiaRowPlay, RegiaRowWhy, RegiaSheet, RegiaTryAgain, rowFailure, rowSays, silencedSays, TrackTime, type RegiaSays, useSmallCard } from './StageRegia';
+import { canStop, playForAll, regiaBusy, regiaHere, regiaNow, RegiaStop, RegiaTransport, type RegiaSync } from './StageRegiaTransport';
 import type { TransportState } from '@/lib/liveTransport';
 import { MyNotesBar } from '@/app/components/songs/PersonalLayer';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
+import { songViewLabel } from '@/app/components/ui/SongViews';
+import { useNoStrayTaps } from './useNoStrayTaps';
 import { useTextScale } from '@/lib/textScale';
 import { watchSize } from '@/lib/watchSize';
 import { QuietLiveRow } from './QuietLive';
@@ -29,7 +32,7 @@ import { CountInAhead } from './StageCountIn';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
 import { CloseWhenPicking, StageV2Options, StageV2Strip, StageV2Transport, useSideways, useSongFacts, type OptionsSheetProps, type StripStatus, type V2View } from './StageV2';
-import { SetlistRows, StageV2Rail, StageV2TitleRow, StageV2TopDeck, type ChordSource, type SetlistRowsProps } from './StageV2Wide';
+import { SetlistRows, StageV2Rail, StageV2TitleRow, type ChordSource, type SetlistRowsProps } from './StageV2Wide';
 import type { FollowTempo } from './StageFollow';
 import type { CrewMember } from './StageSetlist';
 import type { StageSong } from './StageMode';
@@ -38,7 +41,9 @@ import type { StageSong } from './StageMode';
  * The stage manager's own screen (owner request, 12-02). Since Dec 27 it is Live itself, with its parts and in its
  * places: the same setlist rows, title, bar and Options, in the same layouts (liveLayout). What is its own: a row
  * tap, a swipe on the song, Prev / Next and a pedal only CUE a song on this screen: the band stays where it is, and
- * the audio keeps playing, until Play in sync sends everyone there. Stop is held.
+ * the audio keeps playing, until Play in sync sends everyone there. Choosing and starting songs is the work here: the
+ * setlist stays in sight on every tablet and computer, each row with its own Play (that song for everyone, now), and
+ * so do the views. Stop is held, always in its place.
  *
  * Over the bar: where the recording is, and what there is to say (it comes and goes under the words, which stay still).
  */
@@ -259,7 +264,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     return true;
   });
 
-  // The views are in Options, as in Live; keys 1 to 5 pick them, in this order (a computer, a pedal with keys).
+  // The views are over the words where there is room, in Options on a phone; keys 1 to 5 pick them, in this order (a computer, a pedal with keys).
   const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart, score: shown?.score ?? null, digital: shown?.digital, marks: shown?.bandMarks }), [shown?.lyrics, shown?.chart, shown?.score, shown?.digital, shown?.bandMarks]);
   const views = availableViews(content);
   const tabs: (SongView | 'big')[] = [...SONG_VIEWS, ...(songs.some((s) => s.score || s.digital) ? (['score'] as const) : []), ...(bigAvailable ? (['big'] as const) : [])];
@@ -291,7 +296,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   });
 
   const [myKey, setMyKey] = useSongTranspose(shown?.songId);
-  const { facts, shownKey, printedKey } = useSongFacts(shown, shown?.key || null, myKey);
+  const { facts, shownKey, printedKey } = useSongFacts(shown, shown?.key || null, myKey, sync && !away ? countHint?.(shownIndex) : undefined);
+  // The list moves with the band: the second tap of a double one never lands on another song.
+  const noStray = useNoStrayTaps([shown && onAir, regiaNow(regia, sync)].join());
   const sideways = useSideways();
   const small = useSmallCard();
   const scale = useTextScale();
@@ -333,7 +340,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         ? { text: t('Paused'), lit: false }
         : { text: removed ? t('Removed from the setlist') : role ?? t('Stage manager'), lit: false };
   const saidOffline = cued ? null : offline;
-  const columns = lyricColumns(layout, w, twoPane ? w / 2 : layout === 'rail' ? w * 0.7 - 32 : w);
+  const columns = twoPane ? lyricColumns(layout, w, w / 2) : layout === 'rail' || layout === 'topDeck' ? lyricColumns('rail', w, w * (layout === 'rail' ? 0.7 : 0.62) - 32) : 1;
   const next = cued ? shownIndex : regia.nextIndex ?? undefined;
   const cueTo = (i: number) => {
     setCue(i === onAir ? null : i);
@@ -341,13 +348,30 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   };
 
   // ── pieces ────────────────────────────────────
-  const rows: Pick<SetlistRowsProps, 'label' | 'says' | 'length' | 'beside' | 'last'> = {
+  const rows: Pick<SetlistRowsProps, 'label' | 'says' | 'length' | 'beside' | 'last' | 'guard'> = {
+    guard: noStray,
     label: (song) => t('Cue {title}', { title: song.title }),
-    says: (song, i) => [cued && i === shownIndex ? t('Cued') : null, rowSays(regia, song as StageSong, t)].filter(Boolean).join(' · ') || null,
+    says: (song, i) => [cued && i === shownIndex ? t('Cued') : !cued && i === next && i !== onAir ? t('Up next') : null, rowSays(regia, song as StageSong, t)].filter(Boolean).join(' · ') || null,
     length: (song) => (song as StageSong).duration ?? null,
-    beside: (song) => {
-      const why = rowFailure(regia, song as StageSong);
-      return why && <RegiaRowWhy title={song.title} onWhy={() => setSheet(why)} accent={accent} />;
+    beside: (row, i) => {
+      const song = row as StageSong;
+      const struck = !!song.id && !!skipped?.has(song.id);
+      const why = struck ? null : rowFailure(regia, song);
+      if (why) return <RegiaRowWhy title={song.title} onWhy={() => setSheet(why)} accent={accent} />;
+      // Its place stays when there is nothing to start: Play moves no row.
+      if (struck || !song.audio || regiaBusy(regia, song, i === onAir, sync)) return <span aria-hidden className="w-12 shrink-0" />;
+      return (
+        <RegiaRowPlay
+          title={song.title}
+          audio={regia.audio[song.audio]}
+          onPlay={() => {
+            setCue(null);
+            setListOpen(false);
+            playForAll(regia, sync, i);
+          }}
+          accent={accent}
+        />
+      );
     },
     last: canAddSongs && (
       <button
@@ -421,7 +445,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   // (On their own, what the band plays isn't known here: the bar's button takes them back.)
   const cueLine = cued && !cueShort ? (
     <div role="status" data-regia-cue className="w-full shrink-0 flex flex-col gap-1 [overflow-wrap:anywhere]">
-      <p className={cn(layout === 'topDeck' ? 'bw-h1 text-balance' : small ? 'bw-h3' : 'bw-h2', 'text-white')}>{bandIs}</p>
+      <p className={cn(small ? 'bw-h3' : 'bw-h2', 'text-white')}>{bandIs}</p>
       {!away && (
         <p className={cn(small ? 'bw-body-sm' : 'bw-body-lg', 'text-white/80')}>
           {plays ? t('Play in sync sends everyone here. Hold Stop to end {title}.', { title: onAirSong?.title ?? '' }) : t('Play in sync sends everyone here.')}
@@ -470,8 +494,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const dock = (withOptions: boolean) => (
     <div className="flex flex-col gap-2 min-h-0 pt-1">
       {!tight && noticeLine}
-      {/* Beside the buttons it is about; the words above never move for it. (A tablet upright has the head's place for it.) */}
-      {layout !== 'topDeck' && cueLine}
+      {/* Beside the buttons it is about; the words above never move for it. */}
+      {cueLine}
       {/* (A cued song's is only 0:00: at large text its room goes to the words.) */}
       {!(cueShort && cued) && <TrackTime positionMs={at.loaded ? regia.positionMs : 0} durationMs={at.loaded ? regia.durationMs : null} length={shown.duration} accent={accent} />}
       {away ? (
@@ -500,7 +524,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           index={shownIndex}
           cued={cued}
           sync={sync}
-          countHint={countHint?.(shownIndex)}
           canPrev={reach(-1)}
           canNext={reach(1)}
           onPrev={() => step(-1)}
@@ -546,6 +569,19 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     <StageV2Rail songs={songs} index={onAir} next={next} skipped={skipped} place={place} says={readyLine} rows={rows} follow={follow} me={me} crew={crew} onSelect={cueTo} accent={accent} chordSource={chordSource} className="flex-1" />,
   );
 
+  const viewTabs = (
+    <div className="dark shrink-0 @container">
+      <SegmentedTabs
+        variant="chips"
+        className="mx-0 px-0 flex-wrap @max-[560px]:[&>button]:px-3"
+        label={t('Song view')}
+        value={(picked ?? '') as SongView | 'big'}
+        onChange={pick}
+        tabs={tabs.map((v) => ({ value: v, label: v === 'big' ? t('Big chords') : songViewLabel(v, t), disabled: !tabOn(v) }))}
+      />
+    </div>
+  );
+
   const over = (
     <>
       <StageV2Options
@@ -581,6 +617,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         view={(picked ?? view) as V2View}
         onView={(v) => pick(v)}
         bigChords={bigAvailable}
+        viewsOut={layout !== 'strip'}
         transpose={shown.chart || /\[[A-G][^\]\s]{0,15}\]/.test(content.lyrics || '') ? { semitones: myKey, set: setMyKey, label: shownKey ? accidentals(shownKey) : null, by: shownKey && printedKey ? setShift(shownKey, printedKey) : myKey } : null}
         follow={follow}
         exitLabel={t('Back to Live')}
@@ -636,6 +673,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           display={
             <div className="bw-fold-pad flex flex-col gap-2 h-full px-4 pt-3 pb-3 text-white">
               {titleRow}
+              {viewTabs}
               {body(laptopContentRef)}
             </div>
           }
@@ -668,49 +706,24 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           </div>
           <section aria-label={t('Song')} className={cn('bw-regia-song absolute inset-y-0 right-0 gap-3', pane)} style={{ left: 'var(--bw-pane-trailing-x)' }}>
             {titleRow}
+            {viewTabs}
             {body(contentRef)}
             {dock(true)}
           </section>
         </>
-      ) : layout === 'rail' ? (
+      ) : layout === 'rail' || layout === 'topDeck' ? (
+        // Upright too the setlist stays beside the words, wide enough for a name on two lines.
         <>
-          <div className="flex flex-col min-h-0 shrink-0 pl-4 pt-3 pb-3" style={{ width: 'max(280px, 30%)' }}>
+          <div className={cn('flex flex-col min-h-0 shrink-0 pt-3 pb-3', layout === 'rail' ? 'pl-4' : 'pl-3')} style={{ width: layout === 'rail' ? 'max(340px, 32%)' : '38%' }}>
             {rail}
           </div>
-          <section aria-label={t('Song')} className={cn('flex-1 gap-3 pl-8', pane)}>
+          <section aria-label={t('Song')} className={cn('flex-1 gap-3', pane, layout === 'rail' && 'pl-8')}>
             {titleRow}
+            {viewTabs}
             {body(contentRef)}
             {dock(true)}
           </section>
         </>
-      ) : layout === 'topDeck' ? (
-        <section aria-label={t('Song')} className={cn('flex-1 gap-3', pane, 'pt-0')}>
-          {inBandKey(
-            <StageV2TopDeck
-              songs={songs}
-              index={onAir}
-              shown={shownIndex}
-              skipped={skipped}
-              place={[place, ready].filter(Boolean).join(' · ')}
-              leader
-              follow={follow}
-              me={me}
-              crew={crew}
-              onSelect={cueTo}
-              accent={accent}
-              chordSource={chordSource}
-              offline={saidOffline}
-              facts={facts}
-              status={state}
-              says={cueLine}
-              onSetlist={() => setListOpen(true)}
-              aside={<BackToLive onPress={leave} />}
-              className="bw-regia-head pt-3"
-            />,
-          )}
-          {body(contentRef)}
-          {dock(true)}
-        </section>
       ) : sideways ? (
         // A phone on its side: as in Live, the song's name and the bar on the left, the words on the right.
         <section aria-label={t('Song')} className="flex-1 min-w-0 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-6 px-4 pt-3 pb-3">

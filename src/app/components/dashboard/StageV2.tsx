@@ -148,13 +148,14 @@ export interface V2Facts {
 }
 
 /** What Live says of a song beside its name, on every screen of the stage. `mine`: how far I moved it. */
-export function useSongFacts(song: { ownKey?: string; key?: string; bpm?: number; score?: Parameters<typeof usePagesShown>[0] } | undefined, keyHere: string | null, mine: number) {
+/** `count`: "Count-in · 100 BPM", in the tempo's place (the stage manager, whose Play has one line). */
+export function useSongFacts(song: { ownKey?: string; key?: string; bpm?: number; score?: Parameters<typeof usePagesShown>[0] } | undefined, keyHere: string | null, mine: number, count?: string) {
   const t = useT();
   const spoken = useSetKeySpoken();
   const pagesShown = usePagesShown(song?.score);
   const shownKey = keyHere ? transposeKey(keyHere, mine) : null;
   const setKey = song?.ownKey && song.key ? spoken(song.ownKey, song.key) : null;
-  const bpm = song?.bpm ? t('{bpm} BPM', { bpm: song.bpm }) : null;
+  const bpm = count ?? (song?.bpm ? t('{bpm} BPM', { bpm: song.bpm }) : null);
   // An uploaded page can't follow another key: which one it is printed in, right after the one being played.
   const printedKey = song?.ownKey ?? keyHere;
   const pages = pagesShown && printedKey && shownKey && setShift(shownKey, printedKey) ? t('Pages in {key}', { key: drawnKey(printedKey) }) : null;
@@ -396,7 +397,7 @@ export const StageV2Transport: React.FC<{
   playHint?: string;
   /** The stage manager's Play: "Play in sync", and all it says out loud. */
   play?: { label: string; spoken: string };
-  /** Beside the main button, inside its place: the stage manager's Stop, to hold. */
+  /** Beside the main button, inside its place: the stage manager's Stop, to hold. The main button is then as wide as its words, in the middle of what is left: whatever it says, what is around it stays where it is. */
   beside?: React.ReactNode;
   /** In the place of the song before (the stage manager without sound: Pause stays in reach). */
   prevAs?: React.ReactNode;
@@ -421,7 +422,9 @@ export const StageV2Transport: React.FC<{
           // Under 300 px (the closed Duo on its side) Prev / Next are 48 px (still over the 44 px
           // touch target) so the state's words fit: "AGUARDANDO" needed 74 px of 59 (Codex on #585).
           // With Options in the bar, from 380 px (the book pose: "FORTSETZEN" at 200% text).
-          onOptions
+          beside
+            ? cn('grid-cols-[auto_minmax(0,1fr)_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem]', onOptions && 'grid-cols-[auto_minmax(0,1fr)_auto_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]')
+            : onOptions
             ? 'grid-cols-[1fr_minmax(0,2fr)_1fr_auto] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem_auto] @max-[380px]:grid-cols-[3rem_minmax(0,1fr)_3rem_auto]'
             : 'grid-cols-[1fr_minmax(0,2fr)_1fr] @max-[560px]:grid-cols-[3.5rem_minmax(0,1fr)_3.5rem] @max-[300px]:grid-cols-[3rem_minmax(0,1fr)_3rem]',
         )}
@@ -467,7 +470,16 @@ export const StageV2Transport: React.FC<{
 
 /** The main button, and what stands beside it in the same place: the bar's columns stay where they are. Where its longest word doesn't fit beside it ("SYNCHRON" on a small phone at 200% text), that goes over it. */
 const MainCell: React.FC<{ beside?: React.ReactNode; children: React.ReactNode }> = ({ beside, children }) =>
-  beside ? <div className="min-w-0 flex flex-wrap-reverse items-stretch gap-2 [&>*:first-child]:flex-[999_1_0%] [&>*:first-child]:min-w-min [&>*:first-child]:max-w-full">{children}{beside}</div> : <>{children}</>;
+  beside ? (
+    <div className="min-w-0 flex flex-wrap-reverse items-stretch gap-2">
+      <div data-main-room className="flex-[999_1_0%] min-w-min max-w-full flex flex-wrap items-stretch justify-center gap-2 [&>div]:flex-1 [&>*]:max-w-full [&>button]:grow @min-[560px]:[&>button]:grow-0 @min-[560px]:[&>button]:min-w-56 @min-[560px]:[&>button]:px-8">
+        {children}
+      </div>
+      {beside}
+    </div>
+  ) : (
+    <>{children}</>
+  );
 
 /** The switch look on Following / Follow (a picture: the button itself is the switch). */
 export const Toggle: React.FC<{ on: boolean; accent: string; className?: string }> = ({ on, accent, className }) => (
@@ -543,6 +555,13 @@ const StateButton: React.FC<{
         <span role="status" data-state="inSync" className={cn(base, 'text-white')}>
           <Check className="w-6 h-6 shrink-0" aria-hidden />
           {words(t('In sync'), undefined, undefined, true)}
+        </span>
+      );
+    case 'going':
+      // The stage manager at a gig: Stop is the button, in its own place; here only what is true.
+      return (
+        <span role="status" data-state="going" className={cn(base, 'text-white')}>
+          {words(state.counting ? t('Count-in') : t('Playing'), undefined, undefined, true)}
         </span>
       );
     case 'play':
@@ -683,6 +702,8 @@ export interface OptionsSheetProps {
   notes?: React.ReactNode;
   /** The stage manager's row, off or on: always the first thing, for the one who needs it (Dec 27; it was the last of a long list). */
   regia?: React.ReactNode;
+  /** The views are in sight on the screen itself (the stage manager's, on a tablet and a computer). */
+  viewsOut?: boolean;
   /** The leader's Hold / Tap tempo while the song runs. */
   leaderTools?: React.ReactNode;
   song: SongContent;
@@ -768,7 +789,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
     >
       <div data-v2-options-sheet className="flex flex-col gap-1 text-white">
         {regiaBlock}
-        {views.length > 1 && (
+        {views.length > 1 && !p.viewsOut && (
           <div role="radiogroup" aria-label={t('Song view')} data-v2-views className="flex flex-wrap gap-1 p-1 rounded-[20px] bg-white/5">
             {views.map((v) => (
               <button
