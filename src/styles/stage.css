@@ -344,6 +344,13 @@
   /* No bar (--offline-h is 0): the first min() term is 0, the top stays. */
   --bw-stage-display-top: calc(var(--bw-wedge-top) + min(var(--offline-h, 0px) * 9999, max(0px, var(--bw-bar-bottom) - var(--bw-wedge-top))));
 }
+/* The stage manager's sheets fill the screen: their Close stays beside the clock block, not under it. */
+:root[data-bw-status-block]:not([data-bw-rail-edge="left"]) .bw-stage-sheet-head {
+  padding-inline-end: max(0px, calc(var(--bw-display-head-x, 0px) - 12px));
+}
+:root[data-bw-status-block][data-bw-rail-edge="left"] .bw-stage-sheet-head {
+  padding-inline-start: max(0px, calc(var(--bw-display-head-x, 0px) - 12px));
+}
 :root[data-bw-status-block] .bw-fold-split--stage .bw-fold-display {
   padding-top: var(--bw-stage-display-top);
 }

@@ -995,11 +995,12 @@ export const RegiaSheet: React.FC<{ says?: RegiaSays[]; failed?: { title: string
   const t = useT();
   useSystemBack(true, onClose);
   const title = failed.length === 0 ? t('Stage manager') : failed.length === 1 ? t('1 song can’t be downloaded') : t('{n} songs can’t be downloaded', { n: failed.length });
-  // Like the extra-song sheet: it covers Stage (its own pane on the Duo and iPad), not the whole app.
-  return (
+  // On <body>, like the extra-song sheet: left inside Stage mode (z 120) it was under what lies over it, the Duo's
+  // two halves as a laptop (z 125) and the stage manager's full screen there (z 127).
+  return createPortal(
     <div className="fixed inset-0 z-[130] flex flex-col bg-black text-white" role="dialog" aria-modal="true" aria-label={title} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4 gap-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="bw-stage-sheet-head flex items-center justify-between gap-3">
           <h2 className="bw-h2 normal-case text-white">{title}</h2>
           <button type="button" onClick={onClose} aria-label={t('Close')} className="w-11 h-11 flex items-center justify-center rounded-full border border-white shrink-0">
             <X className="w-5 h-5" />
@@ -1032,7 +1033,8 @@ export const RegiaSheet: React.FC<{ says?: RegiaSays[]; failed?: { title: string
         </button>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 
@@ -1071,7 +1073,7 @@ export const RegiaExtraSheet: React.FC<ExtraProps> = ({ open, bandId, inSetlist,
   return createPortal(
     <div className="fixed inset-0 z-[130] flex flex-col bg-black text-white [--bw-pill-ink:#fff]" role="dialog" aria-modal="true" aria-label={t('Play a song not in the setlist')} style={{ paddingTop: 'calc(var(--safe-top) + 12px)', paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
       <div className="flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4 gap-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="bw-stage-sheet-head flex items-center justify-between gap-3">
           <h2 className="bw-h2 normal-case text-white">{t('Play a song not in the setlist')}</h2>
           <button type="button" onClick={onClose} aria-label={t('Close')} className="w-11 h-11 flex items-center justify-center rounded-full border border-white shrink-0">
             <X className="w-5 h-5" />
