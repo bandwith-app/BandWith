@@ -9664,6 +9664,7 @@ const dict: Dictionary = {
   "Every gig or rehearsal that uses this setlist gets this key.": "Todo concierto o ensayo que usa esta setlist tendrá esta tonalidad.",
   "{count} song without a duration: the total is not exact.": "{count} canción sin duración: el total no es exacto.",
   "{count} songs without a duration: the total is not exact.": "{count} canciones sin duración: el total no es exacto.",
+  "Play|setlist": "Tocar",
 };
 
 export default dict;

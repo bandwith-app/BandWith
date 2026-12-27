@@ -178,3 +178,15 @@ export async function showGigSetlist(app: App): Promise<Locator> {
   await app.settle();
   return sheet;
 }
+
+/**
+ * The gig's Edit page from its setlist, for a list that can't be edited in place (a song missing from it): the
+ * overview's EDIT on a phone; on a wide screen the Setlist tab, then Edit on the title's line (2.0), which keeps
+ * the name "EDIT: SETLIST". The road a person takes.
+ */
+export async function openEditPageFromSetlist(app: App): Promise<void> {
+  const tab = eventDetail(app).getByRole('tab', { name: new RegExp(`^${app.t('Setlist')}$`, 'i') });
+  await expect(eventDetail(app).getByRole('tablist').or(sectionEdit(app, 'SETLIST')).first()).toBeVisible();
+  if (await tab.count()) await tab.click();
+  await sectionEdit(app, 'SETLIST').click();
+}
