@@ -68,5 +68,8 @@ export const paneMotion = (beside: boolean) =>
     ? { initial: false as const, animate: { x: 0 }, exit: { opacity: 0 }, transition: { duration: 0 } }
     : { initial: { x: '100%' }, animate: { x: 0 }, exit: { x: '100%' }, transition: { type: 'tween' as const, duration: 0.3, ease: 'easeOut' as const } };
 
-/** On the detail of a list on two columns: it is beside it, so opening it leaves the focus on the row (pageLayers.ts). */
-export const besideList = (beside: boolean) => (beside ? { 'data-bw-beside': '' } : {});
+/**
+ * On the detail of a list on two columns: it is beside it, so opening it leaves the focus on the row (pageLayers.ts).
+ * `resting`: shown by itself, so under whatever was opened there, before it or after (tablet.css, raiseLayer.ts).
+ */
+export const besideList = (beside: boolean, resting = false) => (beside ? { 'data-bw-beside': resting ? 'resting' : '' } : {});

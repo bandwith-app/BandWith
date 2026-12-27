@@ -138,3 +138,10 @@ it('every list’s filters use it, and the gigs of a contract', () => {
   for (const s of Object.values(views)) expect(s).not.toMatch(/overflow-x-auto[^"]*-mx-4/);
   for (const s of Object.values(css)) for (const [, body] of s.matchAll(/\.bw-(?:chip|filter)-row[^{}]*\{([^}]*)\}/g)) expect(body).not.toMatch(/wrap/);
 });
+
+it('with a finger there is no More, not even one out of sight', () => {
+  mouse(false);
+  const { container } = render(<Gear />);
+  expect(chips()).toHaveLength(LABELS.length);
+  expect(container.querySelector('[data-more-filters]')).toBeNull();
+});

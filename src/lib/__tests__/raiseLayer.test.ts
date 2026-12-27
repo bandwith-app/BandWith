@@ -43,6 +43,18 @@ describe('a page lifted over a pane that then goes', () => {
     expect(z(page.el)).toBe(80);
   });
 
+  // Run 52115187769: a suggestion opened from its notice was under the song Repertoire shows by itself.
+  it('one shown by itself beside its list is not lifted over what somebody opened', () => {
+    const suggestion = pane(74);
+    const song = pane(72);
+    song.el.setAttribute('data-bw-beside', 'resting');
+    raiseAboveOpenPanes(song.probe);
+    expect(z(song.el)).toBeLessThan(z(suggestion.el));
+    song.el.setAttribute('data-bw-beside', '');
+    raiseAboveOpenPanes(song.probe);
+    expect(z(song.el)).toBeGreaterThan(z(suggestion.el));
+  });
+
   it('stays over the one still there', async () => {
     const [form, chat] = [pane(100), pane(90)];
     const page = pane(80);

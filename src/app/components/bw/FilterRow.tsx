@@ -80,7 +80,7 @@ export function FilterRow<K extends string>({
 
   React.useLayoutEffect(() => {
     const [el, last] = [row.current, more.current];
-    if (!el || !last) return;
+    if (!el) return;
     const slots = () => Array.from(el.children).filter((x): x is HTMLElement => x instanceof HTMLElement && x !== last);
     if (!fits) {
       setShown(null);
@@ -93,6 +93,7 @@ export function FilterRow<K extends string>({
         else if (r.right > box.right - 16) el.scrollLeft += r.right - box.right + 16;
       });
     }
+    if (!last) return;
     const check = () => {
       // All of them at their own width, only while they are measured.
       const kids = [...slots(), last];
@@ -143,23 +144,25 @@ export function FilterRow<K extends string>({
           </Selector>
         </span>
       ))}
-      <span ref={more} data-more-filters style={{ display: rest.length ? undefined : 'none' }}>
-        <button
-          type="button"
-          aria-haspopup="menu"
-          aria-expanded={menu}
-          aria-controls={menu ? menuId : undefined}
-          aria-label={`${t('More', { context: 'filters' })}: ${label}`}
-          onClick={() => setOpen(true)}
-          className={cn(
-            "relative rounded-full inline-flex items-center gap-1 bw-label-sm whitespace-nowrap border border-foreground/25 text-foreground cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform after:absolute after:inset-x-0 after:content-['']",
-            size === 'sm' ? 'min-h-7 px-3 after:-inset-y-[9px]' : 'min-h-9 px-3.5 after:-inset-y-[5px]',
-          )}
-        >
-          {t('More', { context: 'filters' })}
-          <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden />
-        </button>
-      </span>
+      {fits && (
+        <span ref={more} data-more-filters style={{ display: rest.length ? undefined : 'none' }}>
+          <button
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={menu}
+            aria-controls={menu ? menuId : undefined}
+            aria-label={`${t('More', { context: 'filters' })}: ${label}`}
+            onClick={() => setOpen(true)}
+            className={cn(
+              "relative rounded-full inline-flex items-center gap-1 bw-label-sm whitespace-nowrap border border-foreground/25 text-foreground cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform after:absolute after:inset-x-0 after:content-['']",
+              size === 'sm' ? 'min-h-7 px-3 after:-inset-y-[9px]' : 'min-h-9 px-3.5 after:-inset-y-[5px]',
+            )}
+          >
+            {t('More', { context: 'filters' })}
+            <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden />
+          </button>
+        </span>
+      )}
       {menu && (
         <AnchoredMenu id={menuId} label={label} anchor={moreButton()} onClose={close} className="min-w-[200px] max-w-[calc(100vw-32px)] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border">
           <MenuChoices onTab={close}>

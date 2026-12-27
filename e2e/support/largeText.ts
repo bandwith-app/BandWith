@@ -68,6 +68,8 @@ export function cutText(root: Locator): Promise<string[]> {
       const el = n.parentElement;
       if (!text || !el || el.closest('.sr-only, [hidden], option')) continue;
       const style = getComputedStyle(el);
+      // Read out only, from a class of its state ("group-data-[tight]/tabs:sr-only", the count of a tab with no room).
+      if (style.position === 'absolute' && style.overflow === 'hidden' && el.offsetWidth <= 1 && el.offsetHeight <= 1) continue;
       if (style.visibility === 'hidden' || style.display === 'none') continue;
       const range = document.createRange();
       range.selectNodeContents(n);

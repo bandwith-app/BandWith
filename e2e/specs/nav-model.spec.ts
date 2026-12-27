@@ -4,6 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import path from 'node:path';
 import { escapeRe, eventDetail, isWide, leaveForm, openCreate, SEED, systemBack, quoteMore } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
+import { itemForm } from '../support/gear';
 import { serveTrack } from '../support/practice';
 import { openSongMenus, playersOnScreen, playOnPage, transport } from '../support/songs';
 
@@ -486,7 +487,7 @@ test.describe('navigation model', () => {
     await openHubPage(app, 'Gear');
     await app.page.getByRole('button', { name: /XR18 mixer/ }).filter({ visible: true }).first().click();
     // A pane beside the list, a sheet on a phone.
-    const item = app.page.getByRole('dialog', { name: /XR18 mixer/ }).filter({ visible: true });
+    const item = itemForm(app, 'XR18 mixer');
     await expect(item).toBeVisible();
     await push(app.page, { screen: 'event', eventId: await eventId(app, 'Rooftop Session') });
     await app.settle();
