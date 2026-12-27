@@ -3324,13 +3324,21 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     });
     return counts;
   }, [convertedChats]);
+  // Whose admin I am decides which notices show: not before the bands are here.
+  const bandsHere = !bandsLoading && !(bandsError && !realBands?.length);
   useAppIconNumber({
     userId: user?.id,
     bell: notifications,
     unreadMessages: chatUnreadCounts.all,
+    shown: {
+      bell: inboxNotifications ?? [],
+      bellAt: bandsHere ? notificationsReadAt() : 0,
+      chats: convertedChats.map((c) => ({ id: c.uuid ?? '', unread: c.unread })),
+      chatsAt: chatsReadAt(),
+    },
+    known: bandsHere && (notificationsReadAt() > 0 || notificationsSavedAt !== null) && (chatsReadAt() > 0 || !!realChats?.length),
     lists: [realNotifications, realChats, realBands, bandsLoading],
-    // Whose admin I am decides which notices show: not before the bands are here.
-    readAt: () => (bandsLoading || (bandsError && !realBands?.length) ? 0 : Math.min(notificationsReadAt(), chatsReadAt())),
+    askAgain: () => { void refetchNotifications?.(true); void refetchChats?.(); },
   });
 
   // ═══ GROUPED EVENTS (client-side, derived from visuallyFilteredEvents) ═══

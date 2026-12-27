@@ -14,6 +14,10 @@ type Callback = () => void;
 const callbacks = new Set<Callback>();
 let bound = false;
 let lastFired = 0;
+const startedAt = Date.now();
+
+/** When the app was opened: started, or last back in front. What a return asks for is asked after this. */
+export const openedAt = (): number => lastFired || startedAt;
 
 function fire() {
   const now = Date.now();
