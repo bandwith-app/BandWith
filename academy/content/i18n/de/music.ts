@@ -586,7 +586,7 @@ const music: AreaText = {
           type: "steps",
           title: "Zeichen für die Band",
           items: [
-            "Tippe in **Text & Akkorde** auf ein Wort oder den Namen eines Teils, dann auf **Zeichen**.",
+            "Tippe in **Text & Akkorde** auf ein Wort oder den Namen eines Teils, dann auf **Zeichen**, neben **Akkord**.",
             "Wähle auf einem Wort **Stopp**, **Halten**, **Steigern** oder **Leise**; auf einem Teil **Ohne Drums**, **Nur Bass**, **Steigern** oder **Leise**. Oder schreib eigene Worte, zum Beispiel „nur Schlagzeug“.",
             "Ein Song mit Chart hat seine Zeichen auf den Takten: Tippe auf einen Takt, dann auf **Zeichen**. Kommt ein Teil wieder, wähle, ob das Zeichen jedes Mal gilt oder nur beim 1., beim 2. Mal und so weiter.",
             "Die Band liest sie über dem Text, im Chart und auf den Akkordfeldern, nicht auf Noten. Jeder kann sie in **Meine Ansicht** mit **Zeichen der Band** ausschalten.",
@@ -667,7 +667,7 @@ const music: AreaText = {
           title: "Wo du sie siehst",
           items: [
             "Auf der Seite des Songs, in Live und auf dem Bodenmonitor eines Geräts mit zwei Bildschirmen.",
-            "Eine Legende oben im Song nennt die Stimmen, die er nutzt, und wer jede singt, zum Beispiel „Chor · Sam, Alex“. Sie erscheint nur, wenn der Song Stimmen hat.",
+            "Die Stimmen des Songs stehen da, mit den Namen, wer sie singt, zum Beispiel „Chor · Sam, Alex“: auf der Seite des Songs unter der letzten Zeile, in Live oben. Sie erscheinen nur, wenn der Song Stimmen hat.",
             "Auch ohne Empfang: Die Stimmen kommen mit der Setlist auf dein Handy ([[live-mode-offline]]).",
             "Eine Probennotiz zu einer Zeile nennt die Stimme, zum Beispiel „Chor · Zeile 3“.",
           ],
@@ -735,11 +735,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne die Seite des Songs oder Live. Hat noch niemand eine Stimme, steht **Wer singt was** unter der letzten Zeile des Textes.",
-            "Tippe in der Legende oben im Songtext auf **Wer singt was**. Jede Person, die singt, hat eine Zeile in ihrer Farbe, zum Beispiel „Lena P. · Lead“ oder „Sam O. · Chor“.",
+            "Öffne die Seite des Songs und tippe auf **Wer singt was**, unter der letzten Zeile des Textes. In Live steht es oben, sobald im Song Stimmen markiert oder verteilt sind.",
+            "Jede Person, die singt, hat eine Zeile in ihrer Farbe, zum Beispiel „Lena P. · Lead“ oder „Sam O. · Chor“.",
             "Um jemanden hinzuzufügen, tippe auf **Stimme hinzufügen**, tippe auf ein Mitglied, schreibe die Stimme in **Ihre Stimme**, zum Beispiel „Harmonie darüber“, und tippe auf **Hinzufügen**. Ein Song kann so viele Stimmen haben, wie er braucht.",
             "Tippe auf einen Namen, dann darunter auf die Stimmen, die die Person singt, und auf die Textzeilen, die sie singt: Jede angetippte Zeile bekommt ihre Farbe. Tippe noch einmal auf eine Zeile, um sie wieder wegzunehmen.",
-            "Wähle bei einem Gig **Jeder Gig**, um es im Song zu speichern, oder **Nur dieser Gig** für diese Setlist, zum Beispiel wenn eine Vertretung singt.",
+            "In einem Song, den du aus der Setlist eines Gigs geöffnet hast, oder in Live ist **Nur dieser Gig** schon gewählt: **Speichern** ändert nur diesen Gig, zum Beispiel wenn eine Vertretung singt. Wähle **Jeder Gig**, um zu ändern, wer den Song sonst singt.",
             "Tippe auf **Speichern**.",
           ],
         },
@@ -750,6 +750,7 @@ const music: AreaText = {
             "Eine Zeile, die du niemandem gibst, gehört denen, die ihre Stimme singen. Zeilen, die alle singen, zeigen Alle.",
             "Um jemanden zu entfernen, tippe auf das Kreuz neben dem Namen.",
             "Um bei einem Gig zu den Stimmen des Songs zurückzukehren, öffne **Nur dieser Gig** und tippe auf **Stimmen des Songs verwenden**.",
+            "Hat ein Song für diesen Gig eigene Sänger, steht das über dem Text, wenn du ihn aus der Setlist des Gigs öffnest: **Sänger bei diesem Gig**.",
             "Im Songtext zeigt jede Zeile den Namen der Person, die sie singt, in ihrer Farbe, und jede Person kann nur ihre eigenen Zeilen hell lassen ([[highlight-my-part]]).",
           ],
         },
@@ -757,7 +758,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Legt fest, wer was singt, für den Song oder für einen Gig." },
-            { role: "member", text: "Sieht die Namen in der Legende und neben jeder Zeile. Kann sie nicht ändern." },
+            { role: "member", text: "Sieht die Namen auf der Seite des Songs und neben jeder Zeile. Kann sie nicht ändern." },
           ],
         },
         { type: "shot", id: "who-sings-what", caption: "Wer singt was bei einem Gig: Jeder Gig oder Nur dieser Gig, jede Person in ihrer Farbe, und Stimme hinzufügen." },
@@ -776,7 +777,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Öffne einen Song mit Stimmen, auf seiner Seite oder in Live.",
-            "**Meine Stimme** in der Legende ist an: Deine Zeilen bleiben hell, die anderen werden etwas abgeblendet.",
+            "**Meine Stimme**, über dem Text, ist an: Deine Zeilen bleiben hell, die anderen werden etwas abgeblendet.",
             "Beim ersten Mal sagt ein Hinweis „Zeilen, die du nicht singst, sind abgedunkelt. Tippe auf Alle, um alle zu sehen.“ Tippe auf **Verstanden**.",
             "Um alle Zeilen gleich zu sehen, tippe auf **Alle**. Tippe auf **Meine Stimme**, um die anderen wieder abzublenden.",
           ],
@@ -1106,7 +1107,7 @@ const music: AreaText = {
     {
       id: "score-pages",
       title: "Die Seiten von Noten, und Seiten, die dem Song folgen",
-      summary: "Füge ein PDF oder Fotos hinzu, ordne die Seiten und zeig einmal, wo jeder Teil beginnt: Die Seiten bewegen sich mit dem Song.",
+      summary: "Füge ein PDF oder Fotos hinzu und ordne die Seiten. Hat der Song auch seinen Text oder sein Chart in BandWith, können sich die Seiten mit ihm bewegen.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["PDF", "Noten", "Seiten", "Fotos", "Reihenfolge der Seiten", "der Musik folgen", "umblättern", "drehen"],
@@ -1127,6 +1128,7 @@ const music: AreaText = {
           type: "steps",
           title: "Dem Song folgen lassen",
           items: [
+            "Der Song braucht seinen Text oder sein Chart in BandWith, mit seinen Abschnitten: Sie bewegen die Seiten. Mit nur einem PDF oder Fotos gibt es **Der Musik folgen** nicht: Die Seiten bleiben stehen, und du scrollst sie selbst. Mit **Text und Akkorde hinzufügen**, unter den Seiten, fügst du sie hinzu.",
             "Tippe unter den Seiten auf **Der Musik folgen**: **Wo jeder Teil beginnt** öffnet sich.",
             "Tippe auf der Seite dorthin, wo der genannte Teil beginnt. Danach wird nach dem nächsten gefragt.",
             "Ein Teil, der wiederkommt, wird an derselben Stelle gelesen. Tippe nur auf die Seite, wenn er noch einmal geschrieben ist.",
@@ -1140,7 +1142,7 @@ const music: AreaText = {
             "Tippst du auf der Songseite auf **Abspielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
             "Mit zwei Fingern vergrößerst du die Seiten.",
             "„Diese Seiten bewegen sich beim Abspielen nicht.“ heißt: Niemand hat gezeigt, wo die Teile beginnen. Admins haben daneben **Zeigen, wo jeder Teil beginnt**.",
-            "Die Teile sind die Abschnitte des Charts oder des Textes. Ohne Abschnitte gibt es **Der Musik folgen** nicht.",
+            "Seiten, die stehen bleiben, scrollst du mit dem Finger. Auch ein Pedal oder eine Tastatur (← →, Bild auf, Bild ab) blättert sie um; nach der letzten geht Live zum nächsten Song.",
             "Bei einem PDF öffnet **PDF öffnen** die Datei außerhalb der Seite.",
           ],
         },
@@ -2448,7 +2450,7 @@ const music: AreaText = {
     },
     {
       q: "Warum sind manche Zeilen im Songtext abgeblendet?",
-      a: "„Meine Stimme“ ist an: Die Zeilen, die du nicht singst, sind etwas abgeblendet. Tippe oben im Song auf „Alle“, um alle zu sehen.",
+      a: "„Meine Stimme“ ist an: Die Zeilen, die du nicht singst, sind etwas abgeblendet. Tippe über dem Text auf „Alle“, um alle zu sehen.",
     },
     {
       q: "Kann ich das Taktlicht hören?",
@@ -2499,7 +2501,7 @@ const music: AreaText = {
     { term: "Bodenmonitor", definition: "Live auf einem Dual-Screen-Gerät, wie ein Laptop gefaltet: der Song auf der aufrechten Hälfte; Akkorde, Teile und Tasten auf der flachen Hälfte.", see: "stage-mode-on-devices" },
     { term: "Offline-Setlist", definition: "Die Kopie der Setlist eines Gigs oder einer Probe, die für Orte ohne Empfang auf deinem Handy bleibt: Songtexte, Akkorde, Gesangsstimmen und deine eigenen Notizen.", see: "live-mode-offline" },
     { term: "Gesangsstimme", definition: "Wer eine Zeile oder ein paar Wörter singt: Hauptstimme, Zweite Stimme, Chor, Alle oder Gesprochen, jede mit eigenem Aussehen.", see: "voice-parts" },
-    { term: "Meine Stimme", definition: "Die Wahl in der Legende eines Songs, die die Zeilen, die du singst, hell hält und die anderen etwas abblendet. Alle zeigt jede Zeile gleich. Wird auf jedem Gerät gemerkt.", see: "highlight-my-part" },
+    { term: "Meine Stimme", definition: "Die Wahl über dem Text eines Songs, die die Zeilen, die du singst, hell hält und die anderen etwas abblendet. Alle zeigt jede Zeile gleich. Wird auf jedem Gerät gemerkt.", see: "highlight-my-part" },
     { term: "Einzählen", definition: "Der Countdown auf jedem Handy, im Tempo und in der Taktart des Songs, der mit LOS endet, wo die Band einsetzt.", see: "count-in" },
     { term: "Mitlaufende Markierung", definition: "In Live leuchten der Akkord für jetzt und die Zeile, die gerade gesungen wird, im Takt mit dem Leader. Am Anfang an; jedes Gerät kann sie in den Optionen ausblenden.", see: "follow-the-tempo" },
   ],

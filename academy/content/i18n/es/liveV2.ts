@@ -287,7 +287,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Toca **Siguiente** o **Anterior** abajo.",
           "Desliza la canción de lado: hacia la izquierda para la canción siguiente, hacia la derecha para la anterior.",
-          "Pisa un pedal pasapáginas o pulsa una tecla: → y Av Pág van a la canción siguiente, ← y Re Pág a la anterior, en todas las vistas.",
+          "Pisa un pedal pasapáginas o pulsa una tecla: → y Av Pág van a la canción siguiente, ← y Re Pág a la anterior, en todas las vistas. En una partitura con las páginas quietas, primero pasan sus páginas.",
           "Toca la franja y elige una canción de la setlist.",
         ],
       },
@@ -304,7 +304,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Un deslizamiento solo cuenta si es claramente lateral y no empieza en el borde de la pantalla, así que desplazar la letra no cambia de canción. En un cuadro de acordes que se desplaza de lado, el deslizamiento cambia de canción solo cuando el cuadro ha llegado al final.",
+        text: "Un deslizamiento solo cuenta si es claramente lateral y no empieza en el borde de la pantalla, así que desplazar la letra no cambia de canción. En un cuadro más ancho que la pantalla, o en páginas ampliadas, el dedo hacia un lado las mueve y la canción se queda.",
       },
     ],
   },

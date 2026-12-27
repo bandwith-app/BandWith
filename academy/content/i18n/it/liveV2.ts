@@ -287,7 +287,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Tocca **Avanti** o **Indietro** in basso.",
           "Scorri il brano di lato: verso sinistra per il brano successivo, verso destra per il precedente.",
-          "Premi un pedale voltapagine o un tasto: → e Pag giù vanno al brano successivo, ← e Pag su al precedente, in ogni vista.",
+          "Premi un pedale voltapagine o un tasto: → e Pag giù vanno al brano successivo, ← e Pag su al precedente, in ogni vista. Su uno spartito con le pagine ferme voltano prima le sue pagine.",
           "Tocca la striscia e scegli un brano dalla scaletta.",
         ],
       },
@@ -304,7 +304,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Uno scorrimento conta solo se è chiaramente laterale e non parte dal bordo dello schermo, così scorrere il testo non cambia brano. In una griglia accordi che scorre di lato, lo scorrimento cambia brano solo quando la griglia è arrivata alla fine.",
+        text: "Uno scorrimento conta solo se è chiaramente laterale e non parte dal bordo dello schermo, così scorrere il testo non cambia brano. Su una griglia più larga dello schermo, o su pagine ingrandite, il dito di lato sposta quelle e il brano resta.",
       },
     ],
   },

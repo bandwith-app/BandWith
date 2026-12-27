@@ -50,7 +50,7 @@ export const scoresArticles: Article[] = [
         "Under **Files**, **Parts** changes who plays what.",
         "**Replace the file** puts in a corrected version. People keep the part that is still in it.",
         "**Remove the score** takes it away from the whole band. The song stays.",
-        "Only a PDF? Add it with **Add a file**. It isn’t split into parts, but its pages can follow the song: see [[score-pages]].",
+        "Only a PDF? Add it with **Add a file**. It isn’t split into parts, but its pages can follow the song when it has its words or chart too: see [[score-pages]].",
         "A file can be up to 20 MB. Adding one needs a connection.",
       ] },
     ],

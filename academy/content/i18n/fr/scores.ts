@@ -44,7 +44,7 @@ export const scoresTexts: AreaText['articles'] = [
         "Sous **Fichiers**, **Parties** change qui joue quoi.",
         "**Remplacer le fichier** met une version corrigée. Chacun garde la partie qui s’y trouve encore.",
         "**Retirer la partition** la retire à tout le groupe. Le morceau reste.",
-        "Seulement un PDF ? Ajoute-le avec **Ajouter un fichier**. Il n’est pas découpé en parties, mais ses pages peuvent suivre le morceau : voir [[score-pages]].",
+        "Seulement un PDF ? Ajoute-le avec **Ajouter un fichier**. Il n’est pas découpé en parties, mais ses pages peuvent suivre le morceau s’il a aussi ses paroles ou sa grille : voir [[score-pages]].",
         "Un fichier peut faire jusqu’à 20 Mo. Pour l’ajouter, il faut une connexion.",
       ] },
     ],
