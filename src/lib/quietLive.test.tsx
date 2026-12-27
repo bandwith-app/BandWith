@@ -47,8 +47,9 @@ import { QuietLiveRow, QuietLiveSetting } from '@/app/components/dashboard/Quiet
 import { useBeOnStage } from './onStage';
 import { holdSound, quietNow } from './liveMode';
 import { useShowsStageSong } from './stageSong';
-import { __resetQuietLive, startQuietLive } from './quietLive';
+import { __resetQuietLive, quietUsed, startQuietLive } from './quietLive';
 import type { AudioOutput } from './audioOutput';
+import { setLocalePref } from './i18n';
 
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
 const native = (s: Partial<State>) => Object.assign(h.native, { supported: true, granted: true, ruleOff: false, active: false, own: false }, s);
@@ -236,11 +237,11 @@ describe('Quiet Live, the device', () => {
   });
 
   it.each([
-    [15, 'iphone', ['Calls From. Choose No One', 'Add Schedule or Automation', 'In Settings, Phone, Incoming Calls'], ['Allowed People Only', 'Customize Focus', 'Apps, Phone']],
-    [17, 'iphone', ['Customize Focus', 'Allowed People Only', 'tap Add Schedule, then App', 'In Settings, Phone, Incoming Calls'], ['or Automation', 'Apps, Phone']],
+    [15, 'iphone', ['keep Time Sensitive off', 'Calls From. Choose No One', 'Add Schedule or Automation', 'In Settings, Phone, Incoming Calls'], ['Allowed People Only', 'Customize Focus', 'Apps, Phone']],
+    [17, 'iphone', ['add none, and keep Time Sensitive Notifications off', 'Customize Focus', 'Allowed People Only', 'tap Add Schedule, then App', 'In Settings, Phone, Incoming Calls'], ['or Automation', 'Apps, Phone']],
     [18, 'iphone', ['Customize Focus', 'Allowed People Only', 'In Settings, Apps, Phone, Incoming Calls'], ['or Automation']],
     [16, 'ipad', ['In Settings, FaceTime (or Phone), Incoming Calls'], ['Apps, FaceTime']],
-    [27, 'ipad', ['In Settings, Apps, FaceTime (or Phone), Incoming Calls'], ['iPhone’s calls']],
+    [27, 'ipad', ['keep Time Sensitive Notifications off', 'In Settings, Apps, FaceTime (or Phone), Incoming Calls'], ['iPhone’s calls']],
   ] as const)('iOS %i, %s: four steps with the names that version has', async (ios, device, has, not) => {
     h.platform = 'ios';
     h.ios = ios;
@@ -254,6 +255,32 @@ describe('Quiet Live, the device', () => {
     for (const w of has) expect(sheet.textContent).toContain(w);
     for (const w of not) expect(sheet.textContent).not.toContain(w);
     delete (window as unknown as { __bwQuiet?: unknown }).__bwQuiet;
+  });
+
+  // Apple's own words (its string files, iOS 26.5 and 27.0): in Italian and Portuguese iOS 27 renamed some.
+  it.each([
+    ['it', 26, 'Notifiche urgenti', 'tempestive'],
+    ['it', 27, 'Notifiche tempestive', 'urgenti'],
+    ['pt', 26, 'Permitir Ligações de|Permitir Ligações Repetidas|Adicionar Agendamento|Ligações Recebidas', 'Chamadas'],
+    ['pt', 27, 'Permitir Chamadas de|Permitir Chamadas Repetidas|Adicionar Horário|Chamadas Recebidas', 'Ligações|Agendamento'],
+    ['es', 26, 'Toca +, luego Personalizar.|Notificaciones importantes', 'luego Personalizado'],
+    ['de', 27, 'Dringliche Mitteilungen', 'Dringlich aus'],
+    ['fr', 27, 'Notifications urgentes', 'Urgent désactivé'],
+  ] as const)('%s, iOS %i: the names the settings have there', async (lang, ios, has, not) => {
+    h.platform = 'ios';
+    h.ios = ios;
+    await act(async () => setLocalePref(lang));
+    try {
+      end = startQuietLive();
+      await settle();
+      render(<QuietLiveSetting />);
+      fireEvent.click(screen.getAllByRole('button')[0]);
+      const steps = document.querySelector('[role="dialog"] ol')!.textContent!;
+      for (const w of has.split('|')) expect(steps).toContain(w);
+      for (const w of not.split('|')) expect(steps).not.toContain(w);
+    } finally {
+      await act(async () => setLocalePref('en'));
+    }
   });
 
   it('our own notifications wait only while Live is on the screen: it doesn’t promise more', () => {
@@ -313,6 +340,19 @@ describe('Quiet Live, the device', () => {
       rerender(live('3'));
       await pass(10);
       expect(on()).toEqual(['stop', 'start', 'stop', 'start']);
+    });
+
+    it('the leader plays the song that was already open: that counts too, on a phone nobody touches', async () => {
+      end = startQuietLive();
+      render(<Live />);
+      await pass(3.1 * HOUR);
+      expect(quietNow()).toBe('normal');
+      act(() => quietUsed());
+      await pass(10);
+      expect(quietNow()).toBe('silent');
+      expect(on()).toEqual(['stop', 'start', 'stop', 'start']);
+      await pass(2.9 * HOUR);
+      expect(quietNow()).toBe('silent');
     });
 
     it('Live closed while it rests, and opened again: quiet from the start', async () => {

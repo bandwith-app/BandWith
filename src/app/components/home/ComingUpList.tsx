@@ -49,7 +49,7 @@ export const ComingUpList: React.FC<{
 }> = ({ items, className, bandNames, 'data-testid': testId = 'coming-up' }) => {
   const t = useT();
   return (
-    <ul className={cn('rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border', className)} data-testid={testId}>
+    <ul className={cn('@container rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border', className)} data-testid={testId}>
       {items.map((it) => {
         const d = it.date ? parseLocalDate(it.date) : null;
         const ok = !!d && !isNaN(d.getTime());
@@ -58,7 +58,7 @@ export const ComingUpList: React.FC<{
             <button
               type="button"
               onClick={it.onOpen}
-              className="w-full min-h-[72px] flex items-center gap-4 px-4 py-3 text-left transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
+              className="w-full min-h-[72px] flex items-center gap-4 @max-[300px]:gap-2.5 px-4 py-3 text-left transition-transform active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-foreground"
             >
               <span data-part="date" className="w-10 shrink-0 flex flex-col items-center leading-none">
                 <span className="bw-label-xs text-muted-foreground">{ok ? dateName(d!, { weekday: 'short' }) : t('TBD')}</span>

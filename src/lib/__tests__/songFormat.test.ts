@@ -3,6 +3,7 @@ import {
   applyKeyFix,
   attachChords,
   availableViews,
+  hasSomethingToRead,
   canonicalSectionName,
   checkChartKey,
   checkKey,
@@ -172,6 +173,9 @@ describe('views', () => {
   });
   it('falls back to what the song has', () => {
     expect(availableViews({ lyrics: 'Just words' })).toEqual(['lyrics']);
+    // One answer for Live, the gig's page and Home: something to read is a view to open.
+    for (const song of [{ lyrics: 'Just words' }, { chart: CHART }, { score: 'sb://song-files/b1/chart/1.pdf' }, { lyrics: ' ' }, {}])
+      expect(hasSomethingToRead(song)).toBe(availableViews(song).length > 0);
     expect(resolveView('structure', { lyrics: 'Just words' })).toBe('lyrics');
     expect(availableViews({ lyrics: '[C]words', chart: CHART })).toEqual(['lyrics', 'chords', 'structure']);
     expect(resolveView('lyrics', { chart: CHART })).toBe('chords');

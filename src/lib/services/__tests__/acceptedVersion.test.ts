@@ -143,29 +143,47 @@ describe('the question to the client', () => {
 
 describe('a quote saved over the client’s yes: can they be asked?', () => {
   it('a place or a price they accepted changes: yes', async () => {
-    expect(await canAskClient({ ...was, venueName: 'Harbor Hall' })).toBe('ask');
-    expect(await canAskClient({ ...was, total: 2600, subtotal: 2600, baseFee: 2600 })).toBe('ask');
+    expect(await canAskClient({ ...was, venueName: 'Harbor Hall' }, was)).toBe('ask');
+    expect(await canAskClient({ ...was, total: 2600, subtotal: 2600, baseFee: 2600 }, was)).toBe('ask');
+  });
+  it.each([
+    ['the band’s own notes', { internalNotes: 'Bring the spare amp.' }],
+    ['indoor or outdoor', { indoorOutdoor: 'outdoor' }],
+    ['a corrected phone', { clientPhone: '212 555 0142' }],
+    ['a corrected email', { clientEmail: 'nora.patel@example.com' }],
+  ])('only %s, no term of the agreement: nothing to ask', async (_what, change) => {
+    expect(await canAskClient({ ...was, ...change } as never, was)).toBe('same');
   });
   it.each([
     ['the client’s name', { clientName: 'Nora Patel-Shah' }],
-    ['a phone', { clientPhone: '212 555 0142' }],
     ['the guests', { guestCount: 90 }],
-    ['the musicians’ fees', { musicianFeesTyped: true, musicians: [] }],
-  ])('only %s: nothing to ask', async (_what, change) => {
-    expect(await canAskClient({ ...was, ...change } as never)).toBe('same');
+    ['the address', { venueAddress: '9 Mill Rd' }],
+    ['the sets taken off', { numberOfSets: 0 }],
+    ['the tax reversed at the same total', { reverseCharge: true }],
+    ['a player for another', { musicians: [{ id: 'm', name: 'Ann Lee', instrument: 'Bass', fee: 0 }] }],
+  ])('%s: the question can’t name it, so it is said', async (_what, change) => {
+    expect(await canAskClient({ ...was, ...change } as never, was)).toBe('unlisted');
+  });
+  it('an option they picked, and then the cancellation, the payment, a hotel or the sets change: never saved in silence', async () => {
+    const options = [{ id: 'o1', name: 'Trio', lineupLabel: 'Trio', grossFee: 2400, discountPercent: 0, vatRate: 0, totalWithVat: 2400, musiciansCount: 3, setsCount: 3, setDuration: 45 }];
+    const picked = { ...was, includeProposalSummary: true, quoteOptions: options, acceptedOptionId: 'o1' };
+    h.links[0].accepted_snapshot = { ...version('en', picked).snapshot, chosenOption: 'o1' } as never;
+    for (const change of [{ cancellationPolicy: 'strict' }, { paymentMethods: ['cash'] }, { accommodationMode: 'client_provided', accommodationRooms: 2 }, { quoteOptions: [{ ...options[0], setsCount: 1 }] }]) {
+      expect(await canAskClient({ ...picked, ...change } as never, picked), JSON.stringify(change)).not.toBe('same');
+    }
   });
   it('a yes recorded by the band, no page at all, a page turned off: no way to ask', async () => {
     const moved = { ...was, venueName: 'Harbor Hall' };
     h.links[0].revoked_at = '2026-12-01T10:00:00Z';
-    expect(await canAskClient(moved)).toBe('linkOff');
+    expect(await canAskClient(moved, was)).toBe('linkOff');
     h.links[0].revoked_at = null;
     h.yeses = [{ quote_id: 'q1', actor_id: 'u1' }];
-    expect(await canAskClient(moved)).toBe('byBand');
+    expect(await canAskClient(moved, was)).toBe('byBand');
     h.links = [];
-    expect(await canAskClient(moved)).toBe('byBand');
+    expect(await canAskClient(moved, was)).toBe('byBand');
   });
   it('not read: an error, never "nothing to ask"', async () => {
     h.fail = new Error('offline');
-    await expect(canAskClient(was)).rejects.toThrow();
+    await expect(canAskClient({ ...was, venueName: 'Harbor Hall' }, was)).rejects.toThrow();
   });
 });

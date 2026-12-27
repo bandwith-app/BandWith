@@ -160,7 +160,8 @@ import { RehearsalSubsSection } from '@/app/components/rehearsal/RehearsalSubsSe
 import { bandTaskPeople, mergeTaskPeople } from '@/app/components/tasks/people';
 import { isGigOver, isLiveDay, wallClockIn } from '@/lib/gigTiming';
 import { liveKind } from '@/lib/liveMode';
-import { computeReadiness, hasLyricsOrChart, notNeededOf, riderReadinessInput } from '@/lib/readiness';
+import { hasSomethingToRead } from '@/lib/songFormat';
+import { computeReadiness, notNeededOf, riderReadinessInput } from '@/lib/readiness';
 import { eventContractState } from '@/lib/services/contracts';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
@@ -2552,7 +2553,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     venueSet: venueName !== 'TBD',
     lineup: resolvedMembers,
     setlistSongs: setlistSongs.length,
-    lyricsCovered: setlistSongs.filter((s) => hasLyricsOrChart(s.lyrics, s.chart, scores.get(s.songId ?? ''))).length,
+    lyricsCovered: scoredSongs.filter(hasSomethingToRead).length,
     // Not read (no signal): the check stays out rather than say "No rider yet".
     rider: showRiderStage && riderStage.riderRead ? riderReadinessInput(riderStage.rider, !!riderStage.changedAfterAgreed) : undefined,
     contract: isAdmin && hasRiderStage ? gigContract : undefined,
@@ -2601,9 +2602,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const shownSongs = canEditSetlist ? setlistDraft.sets.reduce((n, s) => n + s.songs.length, 0) : numSongs;
   // What the overview and the read-only sheet show: the edits waiting for Save, else the saved setlist.
   // (No hook here: EventDetail returns early above.)
-  const songReads = new Map(setlistSongs.map((s) => [
+  const songReads = new Map(scoredSongs.map((s) => [
     s.songId,
-    s.lyrics?.trim() ? 'lyrics' as const : hasLyricsOrChart(null, s.chart, scores.get(s.songId ?? '')) ? 'chart' as const : undefined,
+    s.lyrics?.trim() ? 'lyrics' as const : hasSomethingToRead(s) ? 'chart' as const : undefined,
   ]));
   const previewSongs: PreviewSong[] = (canEditSetlist
     ? setlistDraft.sets
@@ -5413,6 +5414,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 }
               : null
           }
+          counts={countStyle}
           style={stageLive.isLeader && stageLive.canEdit && event.band_id ? { value: countStyle, set: setCountStyle, failed: countStyleFailed } : null}
         />
       )}

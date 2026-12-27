@@ -16,7 +16,8 @@ export function useBackInFront(again: () => void, everyMs: number, enabled = tru
   useEffect(() => {
     if (!enabled) return;
     const back = () => {
-      if (document.hidden || Date.now() - at.current < everyMs) return;
+      // A clock set back by hand counts as time gone by, never as "just read".
+      if (document.hidden || Math.abs(Date.now() - at.current) < everyMs) return;
       at.current = Date.now();
       run.current();
     };

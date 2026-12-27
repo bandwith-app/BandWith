@@ -39,6 +39,8 @@ export interface ReadinessSong {
   lineTiming?: unknown;
   /** The sections the cut track plays (songs.track_arrangement, raw; for `audio` only). */
   trackArrangement?: unknown;
+  /** Its PDF or photos (songs.chart_url): Live shows the pages. */
+  pages?: string | null;
 }
 
 export type ReadinessKey = 'tempo' | 'bar1' | 'chords' | 'lines' | 'length';
@@ -54,6 +56,7 @@ export type ReadinessDetail =
   | 'rows'
   | 'none'
   | 'nothing'
+  | 'pages'
   | 'synced'
   | 'estimated'
   | 'stale'
@@ -132,6 +135,8 @@ export function liveReadiness(song: ReadinessSong): Readiness {
 
   if (chart) checks.push({ key: 'chords', status: 'ok', detail: 'chart' });
   else if (score) checks.push({ key: 'chords', status: 'ok', detail: 'score' });
+  // Its chords are on the pages of the PDF or the photos.
+  else if (song.pages && (!words || lyricChords(song.lyrics) === 'none')) checks.push({ key: 'chords', status: 'ok', detail: 'pages' });
   // Nothing written (hub, #448): Live still plays the track, the click and the bars; not a blocker.
   else if (!words) checks.push({ key: 'chords', status: 'info', detail: 'nothing' });
   else {
@@ -175,6 +180,7 @@ export interface SongRowLike {
   tempo_map?: unknown;
   line_timing?: unknown;
   track_arrangement?: unknown;
+  chart_url?: string | null;
 }
 
 export const readinessOfSong = (s: SongRowLike) =>
@@ -189,6 +195,7 @@ export const readinessOfSong = (s: SongRowLike) =>
     firstDownbeatMs: bar1For(s.tempo_map, s.first_downbeat_ms ?? null, s.audio_url),
     lineTiming: s.line_timing,
     trackArrangement: s.track_arrangement,
+    pages: s.chart_url,
   });
 
 /** A setlist song as live mode loads it (livePack.LiveSong): its length is "m:ss". */
@@ -208,6 +215,7 @@ export interface LiveSongLike {
   firstDownbeatMs?: number | null;
   lineTiming?: unknown;
   trackArrangement?: unknown;
+  score?: string | null;
 }
 
 const seconds = (d: string | undefined) => {
@@ -227,6 +235,7 @@ export const readinessOfLiveSong = (s: LiveSongLike) =>
     firstDownbeatMs: s.firstDownbeatMs,
     lineTiming: s.lineTiming,
     trackArrangement: s.trackArrangement,
+    pages: s.score,
   });
 
 /** A setlist: the songs with something to fix, in setlist order. */

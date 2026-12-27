@@ -350,7 +350,7 @@ export interface QuoteCreationWizardProps {
       base?: Partial<Quote>;
       /** "Ask the client about the change": once saved, the quote opens, its question ready to send. */
       ask?: boolean;
-      /** The client said yes while this was open and nothing they accepted changed: the day they did, said once saved. */
+      /** The client said yes while this was open and only what they never see changed: the day they did, said once saved. */
       acceptedOn?: string;
     },
     // Resolves false when nothing was saved (the wizard stays open as typed); 'moved' when the quote is
@@ -2622,9 +2622,9 @@ const QuoteWizardForm: React.FC<
       const { quote, parts, answered } = editOnTop(now, typed, savedQuote, editCopyRef.current, seen);
       if (answered) {
         // Offered only when there is something to ask and a page to ask it on.
-        const ask = answered === 'ACCEPTED' ? await canAskClient(quote).catch(() => undefined) : null;
+        const ask = answered === 'ACCEPTED' ? await canAskClient(quote, now).catch(() => undefined) : null;
         if (ask === undefined) break;
-        // Nothing they accepted changed: there is nothing to choose, it is saved as it would have been.
+        // Only what the client never sees changed: there is nothing to choose, it is saved as it would have been.
         acceptedOn = ask === 'same' ? now.respondedAt : undefined;
         if (ask !== 'same' && !(await new Promise<boolean>((choose) => setAnsweredSince({ now, as: answered, ask, choose })))) return false;
         asks = ask === 'ask';
@@ -4739,6 +4739,8 @@ const QuoteWizardForm: React.FC<
           <p data-testid="quote-nothing-to-ask">
             {answeredSince.ask === 'linkOff'
               ? t('The client’s link is turned off, so you can’t ask them there. If the change matters to them, tell them yourself.')
+              : answeredSince.ask === 'unlisted'
+              ? t('The client’s page can’t show this change, so you can’t ask them there. If the change matters to them, tell them yourself.')
               : t('The client didn’t accept on their page, so you can’t ask them there. If the change matters to them, tell them yourself.')}
           </p>
         )}

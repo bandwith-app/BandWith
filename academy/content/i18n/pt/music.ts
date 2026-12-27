@@ -1144,7 +1144,7 @@ const music: AreaText = {
             "Quando você toca em **Reproduzir** na página da música, a parte tocada acende e a página vai até ela.",
             "Com dois dedos você aumenta as páginas.",
             "“Estas páginas ficam paradas enquanto toca.” quer dizer que ninguém mostrou onde as partes começam: os admins têm ao lado **Mostrar onde cada parte começa**.",
-            "As páginas que ficam paradas rolam com o dedo. Um pedal ou um teclado (← →, Page Up, Page Down) também vira as páginas; depois da última, o Live vai para a próxima música.",
+            "As páginas que ficam paradas rolam com o dedo. Um pedal ou um teclado (setas, Page Up, Page Down) também vira as páginas; depois da última, o Live vai para a próxima música.",
             "Em um PDF, **Abrir PDF** abre o arquivo fora da página.",
           ],
         },

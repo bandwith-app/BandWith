@@ -315,7 +315,9 @@ export async function setSaidPaid(eventId: string, amount: number): Promise<Mark
 export async function noteStillToCollect(eventId: string, price: number): Promise<void> {
   const { data } = await getEventPrivate([eventId]);
   const row = data[0]?.private;
-  if (row) await write(eventId, { internal_notes: withSaidAt(row.internal_notes, price) });
+  if (!row || (await write(eventId, { internal_notes: withSaidAt(row.internal_notes, price) })).error) return;
+  // The screens that have this gig open read the notes again: a save of theirs starts from these.
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(GIG_PAID_CHANGED));
 }
 
 /** How much of the client's money the band kept after a cancelled gig; null: not answered again. */

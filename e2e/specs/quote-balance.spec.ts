@@ -1,13 +1,13 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED, checkWholeScreen, quoteStep, sheetTitled } from '../support/flows';
+import { openEvent, eventDetail, SEED, checkWholeScreen, quoteStep, sheetTitled, usd } from '../support/flows';
 
 /**
  * The final balance (saldo) of an accepted quote (migration 168).
  *
  * "Hudson Valley Wedding" is the gig of the accepted quote Q-2026-0014; the gig
  * records a $960 deposit as received, and its fee is $3,200. In the demo the quote
- * is $3,200 too; here it is made $3,600 (band and sound, no VAT), for the warning. The band has US bank details and a Stripe
- * payment link. So the balance is $2,640, with a warning that the gig fee differs.
+ * is $3,200 too; in "Final balance as admin" it is made $3,600 (band and sound, no VAT), for the warning. The band
+ * has US bank details and a Stripe payment link. So the balance is $2,640, with a warning that the gig fee differs.
  */
 
 const QUOTE_ID = '10000386-0000-4000-8000-000000000902';
@@ -76,15 +76,33 @@ test.describe('Final balance as admin', () => {
     await expect(sheet.getByText('2,000').first()).toBeVisible();
   });
 
-  test('"Mark as paid" marks the gig paid, and Undo brings it back', async ({ app }) => {
+  test('a balance asked over the gig fee: "Not settled" until the admin says how much came in, then its receipt', async ({ app }) => {
     await openBalance(app);
     const sheet = balanceSheet(app);
+    await sheet.getByRole('button', { name: app.t('Send by email') }).click();
+    await expect(sheet.getByRole('button', { name: app.t('Send a reminder') })).toBeVisible();
     await sheet.getByRole('button', { name: app.t('Mark as paid') }).click();
+    // The client was asked for $3,600 in all, the gig's fee says $3,200: the money is in, how much is asked.
+    const gap = sheet.getByTestId('balance-gap');
+    await expect(gap).toContainText(app.t('Not settled'));
+    await expect(gap).toContainText(app.t('{paid} was marked as paid, the price is now {price}.', { paid: usd(3600), price: usd(3200) }));
+    await expect(sheet.getByRole('button', { name: app.t('Undo') })).toBeVisible();
+    expect(await gig(app)).toMatchObject({ payment_status: 'paid', paid_amount: 3600 });
+    await checkWholeScreen(app, 'balance paid, not settled');
+
+    await sheet.getByRole('button', { name: app.t('Say how much was paid') }).click();
+    const ask = sheetTitled(app, app.t('How much did the client pay?'));
+    await ask.getByRole('radio', { name: app.t('What was marked as paid') }).click();
+    await checkWholeScreen(app, 'how much did the client pay');
+    await ask.getByRole('button', { name: app.t('Save'), exact: true }).click();
+    await expect(gap).toHaveCount(0);
     await expect(sheet.getByText(app.t('Balance received')).first()).toBeVisible();
-    expect((await gig(app)).payment_status).toBe('paid');
-    await sheet.getByRole('button', { name: app.t('Undo') }).click();
-    await expect(sheet.getByRole('button', { name: app.t('Mark as paid') })).toBeVisible();
-    expect((await gig(app)).payment_status).toBe('partial');
+    expect(await gig(app)).toMatchObject({ payment_status: 'paid', fee: 3200, paid_amount: 3600, kept_amount: 3600 });
+    // Where the browser can share files, the PDF would open the system's share sheet.
+    await app.page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true }));
+    const receipt = app.page.waitForEvent('download');
+    await sheet.getByRole('button', { name: app.t('Receipt PDF') }).click();
+    expect((await receipt).suggestedFilename()).toMatch(/\.pdf$/);
   });
 
   test('a deposit not recorded yet: asked for the whole total, until it is marked received', async ({ app }) => {
@@ -138,23 +156,6 @@ test.describe('Final balance as admin', () => {
     expect(await gig(app)).toMatchObject({ status: 'cancelled', deposit_paid: false, payment_status: 'pending' });
   });
 
-  test('money given back after a paid gig was cancelled comes off, from the quote', async ({ app }) => {
-    await openBalance(app);
-    await balanceSheet(app).getByRole('button', { name: app.t('Mark as paid') }).click();
-    await expect(balanceSheet(app).getByText(app.t('Balance received')).first()).toBeVisible();
-    await app.editDb((db) => {
-      db.events.find((x) => x.title === SEED.wedding)!.status = 'cancelled';
-    });
-    await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), QUOTE_ID);
-    await quoteStep(app, 'Balance').getByRole('button', { name: app.t('Open'), exact: true }).click();
-    const sheet = balanceSheet(app);
-    await expect(sheet.getByText(app.t('Balance received')).first()).toBeVisible();
-    await checkWholeScreen(app, 'balance of a paid gig cancelled later');
-    await sheet.getByRole('button', { name: app.t('Undo') }).click();
-    await expect(sheet.getByText(app.t('The gig is canceled: there is no balance to ask. The deposit still counts as received: if you gave it back, tap Change.'))).toBeVisible();
-    expect(await gig(app)).toMatchObject({ status: 'cancelled', payment_status: 'partial', deposit_paid: true });
-  });
-
   test('no bank details or Stripe link: only cash, with a way to set them up', async ({ app }) => {
     await app.editDb((db) => {
       const b = db.bands[0];
@@ -172,6 +173,37 @@ test.describe('Final balance as admin', () => {
     });
     await openEvent(app, SEED.wedding);
     await expect(eventDetail(app).getByRole('button', { name: app.t('FINAL BALANCE') })).toHaveCount(0);
+  });
+});
+
+// The gig's fee and the quote agree, as in the demo ($3,200): nothing to ask once it is paid.
+test.describe('A balance marked as paid', () => {
+  test('"Mark as paid" marks the gig paid, and Undo brings it back', async ({ app }) => {
+    await openBalance(app);
+    const sheet = balanceSheet(app);
+    await sheet.getByRole('button', { name: app.t('Mark as paid') }).click();
+    await expect(sheet.getByText(app.t('Balance received')).first()).toBeVisible();
+    expect((await gig(app)).payment_status).toBe('paid');
+    await sheet.getByRole('button', { name: app.t('Undo') }).click();
+    await expect(sheet.getByRole('button', { name: app.t('Mark as paid') })).toBeVisible();
+    expect((await gig(app)).payment_status).toBe('partial');
+  });
+
+  test('money given back after a paid gig was cancelled comes off, from the quote', async ({ app }) => {
+    await openBalance(app);
+    await balanceSheet(app).getByRole('button', { name: app.t('Mark as paid') }).click();
+    await expect(balanceSheet(app).getByText(app.t('Balance received')).first()).toBeVisible();
+    await app.editDb((db) => {
+      db.events.find((x) => x.title === SEED.wedding)!.status = 'cancelled';
+    });
+    await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), QUOTE_ID);
+    await quoteStep(app, 'Balance').getByRole('button', { name: app.t('Open'), exact: true }).click();
+    const sheet = balanceSheet(app);
+    await expect(sheet.getByText(app.t('Balance received')).first()).toBeVisible();
+    await checkWholeScreen(app, 'balance of a paid gig cancelled later');
+    await sheet.getByRole('button', { name: app.t('Undo') }).click();
+    await expect(sheet.getByText(app.t('The gig is canceled: there is no balance to ask. The deposit still counts as received: if you gave it back, tap Change.'))).toBeVisible();
+    expect(await gig(app)).toMatchObject({ status: 'cancelled', payment_status: 'partial', deposit_paid: true });
   });
 });
 

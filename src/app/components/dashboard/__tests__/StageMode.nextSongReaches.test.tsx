@@ -138,7 +138,9 @@ const open = (kind: Kind, full = true) => {
 };
 const layer = () => within(screen.getByRole('dialog', { name: 'Stage manager' }));
 const cue = (title: string) => fireEvent.click(layer().getByRole('button', { name: `Cue ${title}` }));
+/** A tap comes after the button it is meant for has shown (STRAY_MS). */
 const press = (name: RegExp) => {
+  wait(500);
   fireEvent.click(layer().getByRole('button', { name }));
 };
 /** Counted in and playing (two bars at 120 are 4 s). */
@@ -190,7 +192,7 @@ describe.each<Kind>(['gig', 'rehearsal'])('Play on another song reaches the band
     const member = open(kind);
     playFirst();
     if (kind === 'gig') press(/^Stop$/);
-    else fireEvent.click(layer().getByRole('button', { name: /^Pause/ }));
+    else press(/^Pause/);
     wait(2_000);
     expect(member.current.playhead.state?.on).toBe(false);
     if (kind === 'rehearsal') expect(member.current.playhead.state?.paused).toBe(true);
