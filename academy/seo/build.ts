@@ -22,6 +22,7 @@ import { SOURCE } from '../content/source';
 import { SHOT_SIZES } from '../content/shotFiles';
 import { localize } from '../content/localize';
 import { LANGS, type Lang } from '../src/langs';
+import { GUIDE_VERSION } from '../src/uiText';
 import itTexts from '../content/i18n/it';
 import esTexts from '../content/i18n/es';
 import frTexts from '../content/i18n/fr';
@@ -255,6 +256,9 @@ const LOGO =
 const SEARCH =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4-4"/></svg>';
 
+/** Which app the guide shows: under the title of the home and of every article (the native apps don't ship these pages). */
+const guideFor = (c: { lang: Lang }) => `<p class="guideFor">${esc(t(c, GUIDE_VERSION))}</p>`;
+
 /** The interactive guide's search, as a button at the foot of the page's head (the first article head, page head or hero). */
 export function withSearch(main: string, button: string): string {
   for (const [open, close] of [
@@ -445,7 +449,7 @@ function articlePage(c: LangContent, id: string, base: Omit<Shell, 'title' | 'de
       : { '@type': 'TechArticle', ...common };
   const areaPath = pathOf(c.lang, `area/${m.area.id}`);
   const html = `<div class="articleLayout">
-<header class="article__head">${crumbsHtml(c, [{ name: m.area.title, path: areaPath }])}<p class="eyebrow">${esc(t(c, a.kind === 'task' ? 'How to' : 'Guide'))}</p><h1>${esc(a.title)}</h1><p class="lede">${inline(a.summary, ctx)}</p>
+<header class="article__head">${crumbsHtml(c, [{ name: m.area.title, path: areaPath }])}<p class="eyebrow">${esc(t(c, a.kind === 'task' ? 'How to' : 'Guide'))}</p><h1>${esc(a.title)}</h1><p class="lede">${inline(a.summary, ctx)}</p>${guideFor(c)}
 <div class="article__roles"><span class="mini">${esc(t(c, 'For'))}</span>${(['admin', 'member', 'deputy'] as const).map((r) => chip(c, r, a.roles.includes(r))).join('')}</div></header>
 <aside class="toc"><a class="toc__area" href="${areaPath}">← ${esc(m.area.title)}</a><ul>${siblings
     .map((x) => `<li><a href="${pathOf(c.lang, `a/${x.id}`)}"${x.id === id ? ' class="on" aria-current="page"' : ''}>${esc(x.title)}</a></li>`)
@@ -642,7 +646,7 @@ function indexPage(c: LangContent, base: Omit<Shell, 'title' | 'description' | '
       breadcrumb(url, [{ name: 'Academy', path: pathOf(c.lang, '') }]),
     ],
     hash: '#/',
-    main: `<section class="hero"><p class="eyebrow">BandWith Academy</p><h1>${esc(h1)}</h1><p class="lede">${esc(lede)}</p></section>
+    main: `<section class="hero"><p class="eyebrow">BandWith Academy</p><h1>${esc(h1)}</h1><p class="lede">${esc(lede)}</p>${guideFor(c)}</section>
 <section class="block feature">${feature
       .map(
         (a, i) =>

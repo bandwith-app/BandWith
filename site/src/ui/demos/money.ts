@@ -78,7 +78,7 @@ export function seesList(s: MoneyState) {
     { yes: false, what: 'Other people’s fees', v: 'Not on her phone' },
     { yes: false, what: 'Band fund and deposit', v: 'Not on her phone' },
     { yes: false, what: 'Whether the client has paid', v: 'Not on her phone' },
-    { yes: false, what: 'Paying anyone', v: 'Admins only' },
+    { yes: false, what: 'Marking pay as sent', v: 'Admins only' },
   ];
 }
 
@@ -231,7 +231,7 @@ export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
   client?.addEventListener('click', () => {
     s = setClientPaid(s, !s.clientPaid);
     render();
-    say(s.clientPaid ? 'The client paid in full · <b>now pay the band</b>' : 'The client still owes · <b>the band waits</b>');
+    say(s.clientPaid ? 'The client paid in full · <b>now mark what you send each player</b>' : 'The client still owes · <b>the band waits</b>');
   });
 
   root.querySelector<HTMLButtonElement>('[data-md-reset]')?.addEventListener('click', () => {

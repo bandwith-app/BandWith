@@ -25,7 +25,10 @@ html:has(body.ac){background:#050505}
  .ac .sn__menu{position:absolute;top:68px;left:0;right:0;margin:0;display:grid;background:#111;border-radius:34px;padding:12px 22px 18px;clip-path:inset(0 0 100% 0 round 34px);visibility:hidden;transition:clip-path .55s var(--e),visibility 0s .55s}
  .ac .sn.open .sn__menu{clip-path:inset(0 0 0 0 round 34px);visibility:visible;transition:clip-path .55s var(--e)}
  .ac .sn__menu a{font-size:clamp(28px,8vw,38px);font-weight:700;letter-spacing:-.045em;padding:11px 0;border-radius:0}.ac .sn__menu a:hover,.ac .sn__menu a[aria-current]{background:none;color:var(--lime)}}
-@media(max-width:380px){.ac .sn__btn{display:none}}
+/* Where the button doesn't fit, the menu button stays at the end of the bar ("Commencer gratuitement" pushed it off a phone's screen). */
+@media(max-width:380px){.ac .sn__btn{display:none}.ac .sn__burger{margin-left:auto}}
+@media(max-width:430px){html[lang=de] .ac .sn__btn{display:none}html[lang=de] .ac .sn__burger{margin-left:auto}}
+@media(max-width:500px){html[lang=fr] .ac .sn__btn{display:none}html[lang=fr] .ac .sn__burger{margin-left:auto}}
 /* the foot: ink, with the six languages */
 .ac .foot{display:flex;flex-wrap:wrap;gap:14px 32px;max-width:none;margin:0;background:var(--ink);color:#a9a7a4;padding:44px var(--g) calc(48px + var(--safe-bottom,0px));font-size:15px;border:0}
 .ac .foot>span:first-child{color:#fff;font-weight:700;letter-spacing:-.02em}.ac .foot a{color:#fff}.ac .foot b{color:var(--lime);font-weight:500}
@@ -38,6 +41,7 @@ html:has(body.ac){background:#050505}
 .ac .hero h1,.ac .article__head h1,.ac .pageHead h1{font-size:clamp(44px,min(7.400vw,13vh),126px);line-height:.88;letter-spacing:-.055em;font-weight:700;text-transform:uppercase;max-width:12em;text-wrap:balance}
 .ac .article__head h1{font-size:clamp(40px,min(5.800vw,12vh),100px)}
 .ac .lede{font-size:clamp(19px,1.700vw,26px);line-height:1.3;letter-spacing:-.02em;color:#cfcdca;max-width:34ch;margin-top:clamp(18px,2vw,30px)}
+.ac .guideFor{color:#a9a7a4;max-width:none;margin-top:14px}
 .ac .eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:16px;font-weight:500;color:var(--lime);margin-bottom:16px}.ac .eyebrow::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--lime)}
 .ac .wrap{max-width:none;padding:0 var(--g)}
 .ac .crumbs{position:absolute;z-index:2;top:clamp(96px,9vw,118px);left:var(--g);font-size:15px;color:#a9a7a4}.ac .crumbs a{color:#fff;text-decoration:none}.ac .crumbs a:hover{color:var(--lime)}

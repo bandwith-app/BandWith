@@ -9,6 +9,7 @@ import { search, terms, type Hit } from './search';
 import { LANG, LANGS, pickLang, type Lang } from './lang';
 import { IN_IOS_APP } from './host';
 import { searchSuggestions, u } from './ui';
+import { GUIDE_VERSION } from './uiText';
 import {
   ArrowLeft,
   ArrowRight,
@@ -211,6 +212,9 @@ function ArticleRow({ a, showArea = false }: { a: Indexed; showArea?: boolean })
 
 /* ── Pages ── */
 
+/** Which app the guide shows. Not inside the app: there the guide comes with it. */
+const GuideVersion = () => (EMBEDDED ? null : <p className="guideFor">{u(GUIDE_VERSION)}</p>);
+
 function HomePage() {
   const first = BY_ID.get('first-gig-in-10-minutes');
   const devices = BY_ID.get('device-differences');
@@ -225,6 +229,7 @@ function HomePage() {
             ? u('{n} guides for admins, members and deputies, on phone, iPad, dual-screen and the web.', { n: ARTICLES.length })
             : u('{n} guides for admins, members and deputies, on phone, iPad, dual-screen, Android and the web.', { n: ARTICLES.length })}
         </p>
+        <GuideVersion />
         <button className="heroSearch" onClick={() => window.dispatchEvent(new Event('academy:search'))}>
           <Search size={20} />
           <span>{u('Search the Academy')}</span>
@@ -463,6 +468,7 @@ function ArticlePage({ id }: { id: string }) {
           <p className="lede">
             <Inline text={a.summary} />
           </p>
+          <GuideVersion />
           <div className="article__roles">
             <span className="mini">{u('For')}</span>
             {(['admin', 'member', 'deputy'] as Role[]).map((r) => (

@@ -80,6 +80,8 @@ h2{font-size:clamp(44px,min(8.200vw,13.500vh),142px)}h3{font-weight:700;letter-s
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 html.still .date{height:auto}html.still .date .st{height:auto;min-height:70vh}
 @media(max-width:420px){.logo{font-size:clamp(14px,4.400vw,17px);gap:clamp(5px,2vw,8px)}.logo svg{width:clamp(19px,6vw,23px);height:clamp(19px,6vw,23px)}.nav>.btn{padding-inline:clamp(9px,4.400vw,20px);font-size:clamp(11.500px,3.700vw,15px)}}@media(max-width:350px){.nav{padding-left:11px;gap:6px}.nav>.btn{padding-inline:11px}}
+/* "Empieza gratis" is the widest of the three: a thinner pill and, on the narrowest phones, a smaller menu button keep it off the name. */
+@media(max-width:420px){html[lang=es] .nav>.btn{padding-inline:11px}}@media(max-width:350px){.burger{width:44px;height:44px}html[lang=es] .nav>.btn{padding-inline:9px}}
 @media(min-width:861px) and (max-width:1180px){.when li{font-size:13px}.src button{font-size:20px;padding-left:20px}.src small{font-size:14px}}
 @media(max-height:520px) and (orientation:landscape){
 .hero{min-height:0;height:var(--vh);padding-top:82px;padding-bottom:14px}.hero h1{font-size:min(8.500vw,15vh)}.say{max-width:52vw}.say p{min-height:0;font-size:15px;margin-top:8px}.btn.big{width:auto;min-height:46px;font-size:15px}.hero .cta{margin-top:8px}.hero .cta{max-width:50vw}.plans{grid-template-columns:repeat(3,minmax(0,1fr))}.plan{min-height:280px;padding:20px}

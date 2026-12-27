@@ -165,7 +165,7 @@ describe('"What is BandWith?" comes right after the prices', () => {
 });
 
 describe('trust line on the Get page', () => {
-  const LINE = 'Free to start, no card. Updated every week, and your data stays yours: export a copy or delete your account anytime.';
+  const LINE = 'Free to start, no card. Updated often, and your data stays yours: export a copy or delete your account anytime.';
 
   it('is written once, with the doors', () => {
     const doc = page('get/index.html');
