@@ -1,4 +1,5 @@
 import React from 'react';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw';
 import { BookOpen, CheckCircle2, Send, StickyNote } from '@/app/components/icons';
@@ -291,7 +292,17 @@ export const SuggestSongChangeSheet: React.FC = () => {
     sentTimer.current = setTimeout(() => closeSuggestChange(), anyQueued ? 2600 : 1600);
   };
 
-  const sendLabel = count > 1 ? t('Send {count} changes', { count }) : t('Send suggestion');
+  const sendButton = (
+    <BottomAction
+      words={t('Send')}
+      about={count > 1 ? t('{count} changes', { count }) : t('To the band’s admins')}
+      spoken={count > 1 ? t('Send {count} changes', { count }) : t('Send suggestion')}
+      icon={<Send className="w-[18px] h-[18px]" />}
+      onClick={send}
+      disabled={!canSend}
+      loading={busy}
+    />
+  );
   const tabLabel = (label: string, m: Mode) => (filled[m] ? `${label} · 1` : m !== 'note' && old[m] ? `${label} · ${t('Draft')}` : label);
 
   const status =
@@ -320,9 +331,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
             {sent === 'queued' ? t('Saved on this device. It goes to the admin when you’re back online.') : t('Sent to the admin')}
           </p>
         ) : (
-          <PillButton icon={<Send className="w-4 h-4" />} onClick={send} disabled={!canSend} loading={busy}>
-            {sendLabel}
-          </PillButton>
+          sendButton
         )
       }
     >
@@ -431,9 +440,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
         portal
         footer={
           <div className="flex flex-col gap-2">
-            <PillButton icon={<Send className="w-4 h-4" />} onClick={send} disabled={!canSend} loading={busy}>
-              {sendLabel}
-            </PillButton>
+            {sendButton}
             <PillButton
               variant="outline"
               disabled={busy}

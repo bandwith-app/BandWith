@@ -1076,8 +1076,8 @@ export const SuggestionDetail: React.FC<{
               </>
             ) : editing && !work ? (
               <>
-                <PillButton size="md" icon={<Check className="w-4 h-4" />} onClick={() => void run('edit')} loading={busy === 'edit'} disabled={!!busy} className="!flex-[2_1_13rem]">
-                  {t('Accept with these changes')}
+                <PillButton spoken={t('Accept with these changes')} size="md" icon={<Check className="w-4 h-4" />} onClick={() => void run('edit')} loading={busy === 'edit'} disabled={!!busy} className="!flex-[2_1_13rem]">
+                  {t('Accept')}
                 </PillButton>
                 <PillButton size="md" variant="outline" onClick={stopEditing} disabled={!!busy}>
                   {t('Cancel')}

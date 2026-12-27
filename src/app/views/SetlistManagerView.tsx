@@ -1,6 +1,7 @@
 import { LearningCard, SetlistDisplay, songRow, SongWords } from '@/app/components/strong/SongRows';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { Toggle } from '@/app/components/bw/Toggle';
+import { ActionAbout } from '@/app/components/bw/BottomAction';
 import { canDraw, songShape } from '@/lib/songShape';
 import { useBandMarks } from '@/lib/useBandMarks';
 import { usesSeen } from '@/lib/services/deleteUses';
@@ -2116,7 +2117,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const openIn = (what: PlaceTarget, bandId: string) => guardEditor(() => places?.go(mine && places.band ? 'band' : 'all', { bandId, open: what }));
   // Said wherever there is more than one place it could go to.
   const addHere = () => (all ? setWhereOpen(viewMode === 'songs' ? 'song' : 'setlist') : viewMode === 'songs' ? setShowAddSong(true) : setShowAddSetlist(true));
-  const addLabel =
+  const addWords = viewMode !== 'songs' ? t('New setlist') : isAdmin || all || mine ? t('Add song') : t('Suggest');
+  /** Which band's: said over the button, where a person has more than one. */
+  const addTo = severalBands && !all && !mine && selectedBand ? (viewMode === 'songs' ? t('To {name}', { name: selectedBand.name }) : t('For {band}', { band: selectedBand.name })) : null;
+  const addSpoken =
     viewMode === 'songs'
       ? mine
         ? t('Add to My songs')
@@ -2126,6 +2130,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       : severalBands && !all && !mine && selectedBand
         ? t('New setlist for {band}', { band: selectedBand.name })
         : t('New setlist');
+  const addButton = (
+    <div className="flex flex-col gap-2">
+      {addTo && <ActionAbout>{addTo}</ActionAbout>}
+      <PillButton spoken={addSpoken === addWords ? undefined : addSpoken} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className={ADD_WRAPS} onClick={addHere}>
+        {addWords}
+        {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
+      </PillButton>
+    </div>
+  );
   const notReady = (status: string | null | undefined) => (status === 'suggested' ? t('Suggested') : status === 'learning' ? t('Learning') : null);
   const otherPlace = mine ? (places?.band?.name ?? t('All my bands')) : t('My songs');
   const elsewhereList = elsewhere.length > 0 && (
@@ -3353,12 +3366,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           }}
           extra={extra}
           listLabel={viewMode === 'songs' ? t('Songs · A–Z') : t('Setlists')}
-          primary={repCta ? (
-    <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className={ADD_WRAPS} onClick={addHere}>
-      {addLabel}
-      {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
-    </PillButton>
-          ) : undefined}
+          primary={repCta ? addButton : undefined}
           // Landscape: the suggestions (opened from a notice or the rail's row)
           // are the detail too, so the filter rail folds: list | detail, never
           // three columns (12-20 case 2). Elsewhere they cover the hub on their
@@ -3416,10 +3424,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       {repCta && (
         <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
-            <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className={ADD_WRAPS} onClick={addHere}>
-              {addLabel}
-              {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
-            </PillButton>
+            {addButton}
           </div>
         </div>
       )}
