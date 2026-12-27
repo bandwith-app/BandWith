@@ -2,6 +2,8 @@
    Its menus lie over the words: they come from their own edge and leave the
    page where it was. */
 .bw-song-reading {
+  /* Over the title: the status bar, or 12 px where there is none (the Duo open, a phone on its side, a computer). */
+  --song-top: max(var(--safe-top, 0px), 12px);
   /* What the bottom edge takes: the home indicator, the app's bar, the mini player. */
   --song-clear: max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-mini-player-clear, 0px));
 }
