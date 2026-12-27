@@ -7,7 +7,7 @@ import { setlistPreview } from '@/lib/setlistPreview';
 /**
  * The setlist in the event overview (owner + partner 12-11): read-only, a
  * few songs, never the editor. EDIT in the section title opens the editor,
- * "+ N more songs" the whole setlist. With sets, each set by name with its
+ * "+ N more songs" (or "See songs", when all are here) the whole setlist. With sets, each set by name with its
  * count and its first songs.
  */
 export interface PreviewSong {
@@ -81,23 +81,18 @@ export const SetlistPreviewCard: React.FC<{
           </div>
         );
       })}
-      {(preview.hidden > 0 || totalLabel) && (
-        <span className="flex items-center justify-between gap-3 w-full pt-1">
-          {preview.hidden > 0 ? (
-            <button
-              type="button"
-              onClick={onMore}
-              className="-my-2 min-h-11 inline-flex items-center gap-1.5 bw-button-sm text-foreground cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
-            >
-              {moreLabel}
-              <ArrowUpRight className="w-4 h-4 text-muted-foreground" aria-hidden />
-            </button>
-          ) : (
-            <span />
-          )}
-          {totalLabel && <span className="bw-label-xs text-muted-foreground shrink-0">{totalLabel}</span>}
-        </span>
-      )}
+      {/* Always a way in: with every song in sight it still opens Play setlist and the PDF. */}
+      <span className="flex items-center justify-between gap-3 w-full pt-1">
+        <button
+          type="button"
+          onClick={onMore}
+          className="-my-2 min-h-11 inline-flex items-center gap-1.5 bw-button-sm text-foreground cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
+        >
+          {preview.hidden > 0 ? moreLabel : t('See songs')}
+          <ArrowUpRight className="w-4 h-4 text-muted-foreground" aria-hidden />
+        </button>
+        {totalLabel && <span className="bw-label-xs text-muted-foreground shrink-0">{totalLabel}</span>}
+      </span>
       {headerLast && header}
     </div>
   );

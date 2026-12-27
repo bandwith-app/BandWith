@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { setLocalePref as setLocale } from '@/lib/i18n';
 import { PaidBadge, SectionTitle, StatusWord } from '../parts';
 import { FeePayoutsContent } from '../FeePayoutsContent';
@@ -94,5 +94,13 @@ describe('the calm sections of the gig and rehearsal pages', () => {
     // The setlist itself, as in Setlists: title, artist, then the key at the end of the row, and the length.
     const { container } = render(<Read songs={songs} />);
     expect(container.querySelector('li')!.textContent).toMatch(/Avenue C.*June Calloway.*B♭.*\+2/);
+  });
+
+  // With every song in sight there was no way in: a member had no Play setlist and no PDF.
+  it.each([[1, 'See songs'], [5, 'See songs'], [6, '+ 1 more song'], [9, '+ 4 more songs']])('a gig with %i songs always opens its whole setlist', (count, name) => {
+    let opened = 0;
+    render(<SetlistPreviewCard songs={Array.from({ length: count }, (_, i) => ({ title: `Song ${i + 1}` }))} onMore={() => { opened += 1; }} />);
+    fireEvent.click(screen.getByRole('button', { name }));
+    expect(opened).toBe(1);
   });
 });
