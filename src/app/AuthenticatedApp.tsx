@@ -735,7 +735,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   } | null>(null);
 
   // Rehearsal Polls & Proposals
-  const { polls: rehearsalPolls, error: pollsError, refetch: refetchRehearsalPolls } = useRehearsalPolls(realBand?.id || null, user?.id || null, isAdminOfBand(realBand?.id));
+  const { polls: rehearsalPolls, waiting: pollsWaiting, error: pollsError, refetch: refetchRehearsalPolls } = useRehearsalPolls(realBand?.id || null, user?.id || null, isAdminOfBand(realBand?.id));
   const [showProposeRehearsalModal, setShowProposeRehearsalModal] = useState(false);
   const [showNoBandRehearsalModal, setShowNoBandRehearsalModal] = useState(false);
   // What the account with no band asked for (the dialog's sentence).
@@ -7097,6 +7097,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     mine: datesUnknown || lineupsUnknown,
     quotes: !!realBand?.id && !realQuotes && !dashboardData?.quoteStats && !computedDashboardData.quoteStats.totalQuotes,
     turn: listUnread || (!!pollsError && !rehearsalPolls.length) || (isAdmin && !!quotesError && !realQuotes && !dashboardData?.recentQuotes?.length),
+    turnWaiting: pollsWaiting || (isAdmin && quotesLoading && !realQuotes && !dashboardData?.recentQuotes?.length),
   };
   const retryUnread = () => {
     void refetchEvents();
