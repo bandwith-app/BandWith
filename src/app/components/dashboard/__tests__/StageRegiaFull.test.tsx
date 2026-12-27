@@ -147,7 +147,33 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(r.stop).not.toHaveBeenCalled();
     expect(l.select).not.toHaveBeenCalled();
     expect(l.go).not.toHaveBeenCalled();
-    expect(within(layer()).getByText(/The band still sees Harbor Lights/)).toBeTruthy();
+    expect(within(layer()).getByText('The band is playing Harbor Lights')).toBeTruthy();
+  });
+
+  // Seen Dec 27 on an upright iPad: a thin gray line in a big gap, and a Stop with no word of what it stops.
+  it.each([[1180, 820], [820, 1180], [393, 852]])('%i × %i, a song cued while another plays: which one plays, and which one Stop ends; the words don’t move for it', (w, h) => {
+    const was = [window.innerWidth, window.innerHeight];
+    Object.assign(window, { innerWidth: w, innerHeight: h });
+    try {
+      render(stage(regia({ status: 'playing', loadedId: 'r1' })));
+      fireEvent.click(within(layer()).getByRole('button', { name: 'Next song' }));
+      const said = layer().querySelector<HTMLElement>('[data-regia-cue]')!;
+      expect(said).toHaveTextContent('The band is playing Harbor LightsPlay in sync sends everyone here. Hold Stop to end Harbor Lights.');
+      expect(within(layer()).getByRole('button', { name: 'Stop · Hold to stop' })).toBeTruthy();
+      const words = layer().querySelector('[data-regia-song]')!;
+      // In the head's own place on a tablet upright (the chords keep it), under the words everywhere else.
+      if (w === 820) expect(said.closest('[data-v2-top-deck] .absolute')).toBeTruthy();
+      else expect(words.compareDocumentPosition(said) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    } finally {
+      Object.assign(window, { innerWidth: was[0], innerHeight: was[1] });
+    }
+  });
+
+  it.each(['ready', 'ended', 'paused', 'error'] as const)('nothing plays (%s), a song cued: no Stop, and it says what the band sees', (status) => {
+    render(stage(regia({ status, loadedId: 'r1', nextIndex: null })));
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Coney Island Nights' }));
+    expect(within(layer()).queryByRole('button', { name: /^Stop/ })).toBeNull();
+    expect(layer().querySelector('[data-regia-cue]')).toHaveTextContent('The band still sees Harbor LightsPlay in sync sends everyone here.');
   });
 
   it('Play in sync sends the band to the cued song', () => {

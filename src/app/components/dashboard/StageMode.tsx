@@ -57,7 +57,7 @@ import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickCont
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, placeText, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
 import { CountInAhead, CountInButton, CountInSheet, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
 import { StageOptionsSheet } from './StageOptions';
-import { countInAgain } from './countInRoom';
+import { countInAgain, CountInRoomArea } from './countInRoom';
 import { useKeepAwake } from '@/lib/posture';
 import type { StageSaveState } from '@/app/components/event/useStageLive';
 import type { StageBleStatus } from '@/app/components/event/useStageBle';
@@ -1259,7 +1259,13 @@ export const StageMode: React.FC<StageModeProps> = ({
     // "Open the words" here opens this song's words, whichever one is playing.
     const songBody = <ScoreWordsContext.Provider value={live ? () => wordsOnce.open(key) : null}>{body}</ScoreWordsContext.Provider>;
     // Not the band's (cued on this screen alone): its chords in the key it is played in here too.
-    if (i !== Math.max(0, current) || song !== lyricsSong) return <InItsKey song={song}>{songBody}</InItsKey>;
+    // With the count's room above it as every song has: cueing, or sending it, moves no word.
+    if (i !== Math.max(0, current) || song !== lyricsSong)
+      return (
+        <CountInRoomArea songId={song.id} running={false} light={false} accent={accentColor}>
+          <InItsKey song={song}>{songBody}</InItsKey>
+        </CountInRoomArea>
+      );
     return (
       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
         <VoiceAssignmentScope

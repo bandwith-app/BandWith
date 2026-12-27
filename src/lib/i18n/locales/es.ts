@@ -5545,7 +5545,10 @@ const dict: Dictionary = {
   "Cued · not sent": "Preparado · sin enviar",
   "Cued": "Preparado",
   "Cue {title}": "Preparar {title}",
-  "The band still sees {title}. Play in sync sends everyone here.": "La banda sigue viendo {title}. Reproducir en sincronía lleva a todos aquí.",
+  "The band still sees {title}": "La banda sigue viendo {title}",
+  "The band is playing {title}": "La banda está tocando {title}",
+  "Play in sync sends everyone here.": "Reproducir en sincronía lleva a todos aquí.",
+  "Play in sync sends everyone here. Hold Stop to end {title}.": "Reproducir en sincronía lleva a todos aquí. Mantén pulsado Detener para parar {title}.",
   // Member page
   "Bio": "Biografía",
   // Final balance of an accepted quote (168)

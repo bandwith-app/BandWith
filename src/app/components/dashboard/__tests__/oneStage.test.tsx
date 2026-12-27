@@ -94,7 +94,7 @@ describe('Live and the stage manager’s screen are one stage', () => {
     const head = document.querySelector<HTMLElement>('[data-regia-title]')!;
     expect(head.className).toContain('@container');
     const back = within(head).getByRole('button', { name: 'Back to Live' });
-    expect(within(back).getByText('Back to Live').className).toContain('@max-[680px]:hidden');
+    expect(within(back).getByText('Back to Live').className).toContain('@max-[600px]:hidden');
     expect(back.className).toMatch(/min-w-11.*min-h-11/);
   });
 

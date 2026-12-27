@@ -50,13 +50,13 @@ export function regiaHere(regia: StageRegia, song: { id?: string } | undefined, 
   };
 }
 
-/** Something sounds or is held: there is a Stop. */
-const canStop = (regia: StageRegia, sync?: RegiaSync) => ['playing', 'paused', 'ended'].includes(regia.status) || !!sync?.songId;
+/** Something plays: there is a Stop. (Paused, only beside its own song; ended, nothing is left to stop.) */
+export const canStop = (regia: StageRegia, sync: RegiaSync | undefined, cued: boolean) => regia.status === 'playing' || (regia.status === 'paused' && !cued) || !!sync?.songId;
 
 /** Beside the main button, never on it: held, so no song is cut off by a stray tap. */
-export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync }> = ({ regia, sync }) => {
+export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync; cued?: boolean }> = ({ regia, sync, cued = false }) => {
   const t = useT();
-  if (!canStop(regia, sync)) return null;
+  if (!canStop(regia, sync, cued)) return null;
   return (
     <HoldButton
       label={t('Stop')}
@@ -66,10 +66,11 @@ export const RegiaStop: React.FC<{ regia: StageRegia; sync?: RegiaSync }> = ({ r
         if (sync?.songId) sync.stop();
         void regia.stop();
       }}
-      className={cn(BAR_SIDE, 'shrink-0 @max-[820px]:w-16 @max-[560px]:w-14 @max-[300px]:w-12')}
+      className={cn(BAR_SIDE, 'shrink-0 @max-[560px]:w-14 @max-[300px]:w-12')}
     >
       <Square className="w-5 h-5 shrink-0" />
-      <span className="@max-[820px]:sr-only [.bw-large-text_&]:sr-only" style={MONO}>{t('Hold to stop')}</span>
+      <span className="@max-[820px]:hidden [.bw-large-text_&]:hidden" style={MONO}>{t('Hold to stop')}</span>
+      <span className="hidden @max-[820px]:inline @max-[560px]:hidden [.bw-large-text_&]:hidden" style={MONO}>{t('Stop')}</span>
     </HoldButton>
   );
 };
@@ -146,9 +147,9 @@ export const RegiaTransport: React.FC<{
           spoken: cued || on !== index ? `${t('Play in sync')} · ${t('Everyone jumps to {n} · {title}', { n: pad2(on + 1), title: songs[on].title })}` : fileAlone ? t('Play', { context: 'live' }) : t('Play in sync'),
         }}
         // With Stop beside it there is room for one line, whole.
-        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : fileAlone || canStop(regia, sync) ? undefined : sync && countHint ? countHint : song.audio ? undefined : t('No audio')}
+        playHint={on !== index ? t('Next: {title}', { title: songs[on].title }) : fileAlone || canStop(regia, sync, cued) ? undefined : sync && countHint ? countHint : song.audio ? undefined : t('No audio')}
         hint={song.audio && at.loaded && regia.status === 'playing' ? t('Track + band') : undefined}
-        beside={stops ? undefined : <RegiaStop regia={regia} sync={sync} />}
+        beside={stops ? undefined : <RegiaStop regia={regia} sync={sync} cued={cued} />}
         prevAs={
           lost && (!at.synced || sync?.pause) ? (
             // The band still plays: Pause stays in reach, in the place of the song before.

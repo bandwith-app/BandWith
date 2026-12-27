@@ -19,7 +19,7 @@ import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { outputSays, RegiaMessages, RegiaOptionsEntry, RegiaPlayPrevious, regiaReady, RegiaRowWhy, RegiaSheet, RegiaTryAgain, rowFailure, rowSays, silencedSays, TrackTime, type RegiaSays, useSmallCard } from './StageRegia';
-import { regiaHere, RegiaTransport, type RegiaSync } from './StageRegiaTransport';
+import { canStop, regiaHere, RegiaTransport, type RegiaSync } from './StageRegiaTransport';
 import { watchSize } from '@/lib/watchSize';
 import { QuietLiveRow } from './QuietLive';
 import { CountInAhead } from './StageCountIn';
@@ -371,10 +371,17 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     />
   );
 
+  // A song cued while the band is elsewhere: what is true now, then what the two buttons do. The first thing to read.
+  const plays = canStop(regia, sync, true);
   const cueLine = cued ? (
-    <p role="status" className="w-full shrink-0 bw-body-md text-white/80 [overflow-wrap:anywhere]">
-      {t('The band still sees {title}. Play in sync sends everyone here.', { title: onAirSong?.title ?? '' })}
-    </p>
+    <div role="status" data-regia-cue className="w-full shrink-0 flex flex-col gap-1 [overflow-wrap:anywhere]">
+      <p className={cn(layout === 'topDeck' ? 'bw-h1 text-balance' : small ? 'bw-h3' : 'bw-h2', 'text-white')}>
+        {plays ? t('The band is playing {title}', { title: onAirSong?.title ?? '' }) : t('The band still sees {title}', { title: onAirSong?.title ?? '' })}
+      </p>
+      <p className={cn(small ? 'bw-body-sm' : 'bw-body-lg', 'text-white/80')}>
+        {plays ? t('Play in sync sends everyone here. Hold Stop to end {title}.', { title: onAirSong?.title ?? '' }) : t('Play in sync sends everyone here.')}
+      </p>
+    </div>
   ) : null;
 
   // Under the words, over the controls: it comes and goes, and the words being read stay where they are.
@@ -402,6 +409,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const dock = (withOptions: boolean) => (
     <div className="flex flex-col gap-2 shrink-0 pt-1">
       {noticeLine}
+      {/* Beside the buttons it is about; the words above never move for it. (A tablet upright has the head's place for it.) */}
+      {layout !== 'topDeck' && cueLine}
       <TrackTime positionMs={at.loaded ? regia.positionMs : 0} durationMs={at.loaded ? regia.durationMs : null} length={shown.duration} accent={accent} />
       <RegiaTransport
         regia={regia}
@@ -532,7 +541,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           display={
             <div className="bw-fold-pad flex flex-col gap-2 h-full px-4 pt-3 pb-3 text-white">
               {titleRow}
-              {cueLine}
               {body(laptopContentRef)}
             </div>
           }
@@ -565,7 +573,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           </div>
           <section aria-label={t('Song')} className={cn('bw-regia-song absolute inset-y-0 right-0 gap-3', pane)} style={{ left: 'var(--bw-pane-trailing-x)' }}>
             {titleRow}
-            {cueLine}
             {body(contentRef)}
             {dock(true)}
           </section>
@@ -577,7 +584,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           </div>
           <section aria-label={t('Song')} className={cn('flex-1 gap-3 pl-8', pane)}>
             {titleRow}
-            {cueLine}
             {body(contentRef)}
             {dock(true)}
           </section>
@@ -615,7 +621,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         <section aria-label={t('Song')} className="flex-1 min-w-0 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-6 px-4 pt-3 pb-3">
           <div className="flex flex-col min-h-0 min-w-0 gap-2 overflow-y-auto overscroll-contain">
             {strip}
-            {cueLine}
             <div className="mt-auto">{dock(false)}</div>
           </div>
           <div className="flex flex-col min-h-0 min-w-0">{body(contentRef)}</div>
@@ -623,7 +628,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       ) : (
         <section aria-label={t('Song')} className={cn('flex-1 gap-2', pane)}>
           {strip}
-          {cueLine}
           {body(contentRef)}
           {dock(false)}
         </section>
@@ -638,9 +642,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 const BackToLive: React.FC<{ onPress: () => void }> = ({ onPress }) => {
   const t = useT();
   return (
-    <button type="button" onClick={onPress} aria-label={t('Back to Live')} className="shrink-0 min-w-11 min-h-11 flex items-center justify-center gap-2 px-4 @max-[680px]:px-0 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap" style={MONO}>
+    <button type="button" onClick={onPress} aria-label={t('Back to Live')} className="shrink-0 min-w-11 min-h-11 flex items-center justify-center gap-2 px-4 @max-[600px]:px-0 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap" style={MONO}>
       <ArrowLeft className="w-5 h-5 shrink-0" aria-hidden />
-      <span className="@max-[680px]:hidden">{t('Back to Live')}</span>
+      <span className="@max-[600px]:hidden">{t('Back to Live')}</span>
     </button>
   );
 };

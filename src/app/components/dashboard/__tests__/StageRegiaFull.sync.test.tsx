@@ -168,6 +168,16 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     expect(document.querySelector('[data-countin-ahead]')).toBeNull();
   });
 
+  // Seen Dec 27: the words jumped 58 px on a computer when a song was cued, and back when it was sent.
+  it('a song cued here has the same room over its words as the band\'s', () => {
+    stage(regia(), live(null).controls);
+    const words = () => layer().querySelector('[data-regia-song]')!;
+    expect(words().querySelector('[data-count-room]')).toBeTruthy();
+    fireEvent.click(within(layer()).getByRole('button', { name: 'Next song' }));
+    expect(layer().querySelector('[data-regia-cue]')).toBeTruthy();
+    expect(words().querySelector('[data-count-room]')).toBeTruthy();
+  });
+
   // The count-in strip has no Stop of its own while this one is on screen (StageCountIn).
   it('in the count-in its Stop is the count\'s, as Live\'s; not while it says "Loading…" and does nothing', () => {
     const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;
