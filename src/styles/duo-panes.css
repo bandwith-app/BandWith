@@ -157,8 +157,10 @@
    Sheets and pickers open on the trailing page next to their form; when the
    form itself is on the trailing page, it moves to the leading page while the
    picker is open (Figma "Open · New gig / 2 Date & venue | Picker / Date",
-   "Picker / Time", "Songs library | Song picker"). */
-[data-bw-two-pane]:not([data-bw-wide]) body:has(.bw-picker[data-state="open"]) .bw-pane-detail {
+   "Picker / Time", "Songs library | Song picker"). A page with nothing in it
+   (`data-bw-pane-empty`) stays: moved, it would cover the list the picker was
+   opened from. */
+[data-bw-two-pane]:not([data-bw-wide]) body:has(.bw-picker[data-state="open"]) .bw-pane-detail:not([data-bw-pane-empty]) {
   left: 0 !important;
   right: auto !important;
   width: var(--bw-pane-leading-w) !important;
@@ -166,7 +168,7 @@
 }
 /* The leading page starts under the rail when the system column is on the
    left (Duo open, turned the other way): keep the moved page clear of it. */
-[data-bw-two-pane][data-bw-rail-edge="left"]:not([data-bw-wide]) body:has(.bw-picker[data-state="open"]) .bw-pane-detail {
+[data-bw-two-pane][data-bw-rail-edge="left"]:not([data-bw-wide]) body:has(.bw-picker[data-state="open"]) .bw-pane-detail:not([data-bw-pane-empty]) {
   padding-left: var(--bw-rail-w) !important;
 }
 

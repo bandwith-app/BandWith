@@ -1387,7 +1387,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
       {!detailNotif && !behind && !wide && (
         // The open Duo, nothing picked yet: what is picked opens here, the real page. On a tablet or a computer the
         // list is one page until then (tablet.css): opening one by itself would mark it read.
-        <div key="notifications-none" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col bg-background text-foreground">
+        <div key="notifications-none" data-bw-pane-empty="" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col bg-background text-foreground">
           <EmptyPane>{t('Tap a notification to open it here.')}</EmptyPane>
         </div>
       )}
