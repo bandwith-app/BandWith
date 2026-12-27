@@ -7,7 +7,7 @@ import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { setlistLine } from '@/lib/setlistAware';
 import { DotLine, KeyTag, drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { transportState } from '@/lib/liveTransport';
-import { usePedals, useSwipeNav } from './useSwipeNav';
+import { usePedals, usePedalsRest, useSwipeNav } from './useSwipeNav';
 import { startUndo, undoLive, type Step, type SwipeUndo } from '@/lib/swipeNav';
 import { stepOver } from '@/lib/stageLive';
 import { AnimatePresence, motion, useIsPresent } from 'motion/react';
@@ -1027,6 +1027,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   /** A finger never moves the whole band in the middle of a song (owner, 12-26): Prev, Next, a pedal and the setlist do. */
   const songPlays = countUi.counting || trackOn || ((playheadHere || clickRunning) && !songEnded && !follow.paused);
   useSwipeNav(lyricsRef, !!live?.v2 && showLyrics && !regiaFull, (d) => (live?.isLeader && songPlays ? undefined : stepSong(d, true)));
+  // From Get ready to the first bar nothing moves, on this screen and on the ones over it.
+  usePedalsRest(countUi.counting);
   // Song only has its own pedals.
   // Live v2 (S3): the leader's pedal while the band plays the song steps its sections.
   usePedals(!!live?.v2 && !songOnly && !regiaFull, (d) => {
