@@ -93,7 +93,7 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
     expect(stage).toMatch(/after 8 seconds the screen goes back to the band by itself/);
     expect(stage).toMatch(/In Options, for rehearsals/);
     expect(stage).toMatch(/Prev, Play or Following, Next/);
-    for (const l of ['Open Live', 'Moving highlight', 'Up next', 'Back now']) expect(inApp(l), l).toBe(true);
+    for (const l of ['Live', 'The band follows your screen', 'Moving highlight', 'Up next', 'Back now']) expect(inApp(l), l).toBe(true);
     // The Academy articles of the new Live are the ones linked.
     expect(PAGES.stage.learn.map((l) => l.id)).toEqual(expect.arrayContaining(['live-v2-screen', 'live-v2-lead-a-song', 'live-v2-follow-the-leader', 'live-v2-options']));
     expect(PAGES.stage.learn.map((l) => l.id)).not.toContain('follow-the-tempo');
@@ -117,7 +117,7 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
 
 describe('findings 2, 3, 4: Home says Your turn, payouts go Mark as sent, Sent, Received, and deputies are not paid in BandWith', () => {
   it('the money demo writes the app’s labels', () => {
-    const LABELS = ['Payouts due', 'Still to collect', 'Ask for the balance', 'The client', 'Not paid yet', 'The client hasn’t paid yet. Mark the payment, then pay the band.',
+    const LABELS = ['Payouts due', 'Still to collect', 'Request balance', 'The client', 'Not paid yet', 'The client hasn’t paid yet. Mark the payment, then pay the band.',
       'Mark as sent', 'Received', 'Not received yet', 'Tap when the money has arrived.', 'Nothing needs you right now', 'Confirm', 'Money', 'Your fee', 'Band fee'];
     expect(LABELS.filter((l) => !inApp(l))).toEqual([]);
     for (const l of LABELS) expect(moneyDemo.replace(/&amp;/g, '&'), l).toContain(l);
@@ -128,7 +128,7 @@ describe('findings 2, 3, 4: Home says Your turn, payouts go Mark as sent, Sent, 
 
   for (const lang of ['it', 'es'] as const) {
     it(`${lang}: the payout labels read as in the app`, () => {
-      for (const l of ['Payouts due', 'Still to collect', 'Ask for the balance', 'The client hasn’t paid yet. Mark the payment, then pay the band.', 'Mark as sent', 'Received', 'Not received yet', 'Tap when the money has arrived.', 'Nothing needs you right now', 'Confirm']) {
+      for (const l of ['Payouts due', 'Still to collect', 'Request balance', 'The client hasn’t paid yet. Mark the payment, then pay the band.', 'Mark as sent', 'Received', 'Not received yet', 'Tap when the money has arrived.', 'Nothing needs you right now', 'Confirm']) {
         expect(DICT[lang][l], l).toBe(APP[lang][l]);
       }
       expect(DICT[lang]['The client · Not paid yet']).toBe(`${APP[lang]['The client']} · ${APP[lang]['Not paid yet']}`);
@@ -320,7 +320,7 @@ describe('findings 11 to 19 and 21 to 30: the small claims', () => {
     expect(JSON.stringify(PAGES['rehearsals-polls'])).toMatch(/Pick a day, up to the first date, and a time/);
   });
 
-  it('the small labels: Live in the /app/ description, Open Live, Line-up, Thank you!, AUDIENCE, CREATE RIDER, party bands', () => {
+  it('the small labels: Live in the /app/ description, Live on the gig, Line-up, Thank you!, AUDIENCE, CREATE RIDER, party bands', () => {
     expect(read('app/index.html')).not.toMatch(/Stage and rider/);
     expect(read('app/index.html')).toMatch(/songs, Live and rider\./);
     expect(stage).not.toMatch(/tap Play, or Go live/);
@@ -372,5 +372,27 @@ describe('what a screen does with no internet, and what it never does (12-26)', 
     expect(demo).toContain('Vote on “Extra rehearsal next week”');
     expect(demo).toContain('New availability poll. Tap to select your available dates!');
     expect(demo).not.toMatch(/no push|Vote on [Rr]ehearsal [Tt]imes/);
+  });
+});
+
+describe('the short main buttons (12-27): the site names each button as the app writes it', () => {
+  it('the new words are on the pages, in the three languages, and the old ones are gone', () => {
+    const said: [page: string, key: string, words: string[]][] = [
+      ['stage', 'tap Live, under The band follows your screen', ['Live', 'The band follows your screen']],
+      ['quotes-contracts', 'On the accepted quote, tap Create gig', ['Create gig']],
+      ['quotes-contracts', 'Tap Send, under The update, to tell them', ['Send']],
+      ['quotes-contracts', 'Mark received, under Deposit, then Mark as paid', ['Mark received', 'Mark as paid']],
+      ['songs', 'drag them into order and tap Save.', ['Save']],
+    ];
+    for (const [page, sentence, words] of said) {
+      const key = Object.keys(DICT.it).find((k) => k.includes(sentence))!;
+      expect(JSON.stringify(PAGES[page]), sentence).toContain(sentence);
+      for (const w of words) {
+        expect(inApp(w), w).toBe(true);
+        for (const lang of ['it', 'es'] as const) expect(DICT[lang][key], `${lang}: ${w}`).toContain(APP[lang][w] ?? w);
+      }
+    }
+    const OLD = /Open Live|Create gig from quote|Confirm & open gig|Mark deposit received|Ask for the balance|Send the update|Send to client|Save setlist|Save changes|Remind client|Download statement|Share statement/;
+    for (const p of ['index.html', 'faq/index.html', ...Object.keys(PAGES).map((s) => `features/${s}/index.html`)]) expect(built(p), p).not.toMatch(OLD);
   });
 });
