@@ -154,14 +154,14 @@ function QuietSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
       onClose={onClose}
       title={t('Silence calls during Live')}
       footer={
-        <PillButton
+        <PillButton spoken={t('Done, it’s set')}
           onClick={() => {
             haptic.confirm();
             quietFocusSet(true);
             onClose();
           }}
         >
-          {t('Done, it’s set')}
+          {t('Done')}
         </PillButton>
       }
     >
