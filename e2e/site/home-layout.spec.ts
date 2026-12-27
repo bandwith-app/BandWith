@@ -173,7 +173,7 @@ test.describe('home: tap a pad, see what it does', () => {
     await expect(page.locator('#ka')).toHaveAttribute('href', '/features/money/');
     await expect(page.locator('#ka')).toContainText('All about money');
     await expect(kv.locator('.dev.dmob')).toHaveCount(1);
-    await expect(shot).toHaveAttribute('src', '/shots/pads/money-overview@phone.webp');
+    await expect(shot).toHaveAttribute('src', '/shots/pads/analytics@phone.webp');
     await expect(shot).toHaveAttribute('alt', 'Fees & payouts in the app');
     await loaded();
 

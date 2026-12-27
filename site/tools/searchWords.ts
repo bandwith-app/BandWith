@@ -21,5 +21,6 @@ export const SEARCH_WORDS: Record<string, Record<Lang, string>> = {
   'stage-plot-maker/index.html': { en: 'stage plot maker', it: 'stage plot online', es: 'stage plot online' },
   'compare/bandhelper/index.html': { en: 'bandhelper alternative', it: 'alternativa bandhelper', es: 'alternativa bandhelper' },
   'compare/onsong/index.html': { en: 'onsong alternative', it: 'alternativa onsong', es: 'alternativa onsong' },
+  'get/index.html': { en: 'iphone ipad android', it: 'iphone ipad android', es: 'iphone ipad android' },
   'compare/index.html': { en: 'best band management apps', it: 'migliori app per band', es: 'mejores apps para grupos' },
 };

@@ -145,7 +145,7 @@ const business: AreaText = {
             "Você pode mudar a resposta até o show ser confirmado. O cartão também fica nesse dia no seu calendário.",
           ],
         },
-        { type: "shot", id: "quote-hold-card", caption: "O cartão de data reservada na Início de um membro, já respondido: o dia, a hora, o local e as duas respostas." },
+        { type: "shot", id: "quote-hold-card", caption: "Um possível show na Início de um membro: o dia, a hora, o local e as duas respostas." },
         {
           type: "steps",
           title: "Ver quem está livre (admins)",
@@ -1095,7 +1095,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone"], text: "No celular, as primeiras listas e o ano ficam abertos; o resto fica fechado em **Mais ferramentas**, uma linha para cada parte: toque em uma linha para abrir." },
+            { devices: ["phone"], text: "No celular, as primeiras listas ficam abertas; o ano e o que está em **Mais ferramentas** ficam fechados, uma linha para cada parte: toque em uma linha para abrir." },
             { devices: ["tablet"], text: "Em um tablet a página tem duas colunas: o que espera por você e o ano à esquerda, o resto à direita." },
             { devices: ["duoBook", "duoLand"], text: "Com um celular de tela dupla aberto, as partes a partir de **Entradas e saídas** passam para a segunda tela, chamada **De onde vem**." },
             { devices: ["duoLaptop"], text: "Na posição de laptop, os números do ano ficam na metade de cima." },
@@ -1171,7 +1171,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "O resumo do dinheiro é só para admins. Para um membro, o app nem pede esses números, e o servidor recusa quem não é admin da banda." },
-        { type: "shot", id: "money-overview", caption: "As duas primeiras listas de Dinheiro: os clientes que devem a você, os atrasados primeiro, e os músicos a quem você deve." },
+        { type: "shot", id: "money-overview", caption: "O ano em Dinheiro: fechado, recebido, a receber, músicos, despesas e lucro previsto." },
       ],
     },
     {
@@ -1189,7 +1189,7 @@ const business: AreaText = {
           title: "Baixar os arquivos",
           items: [
             "Na tela Início, em **Ferramentas da banda**, toque em **Estatísticas**.",
-            "No cartão **Exportações e fim de ano**, toque em **Abrir exportações**.",
+            "No celular, toque em **Exportações e fim de ano** em **Mais ferramentas**. Em uma tela maior, toque em **Abrir exportações** no cartão.",
             "No alto da folha, escolha este ano ou o ano passado.",
             "Em **CSV por data de pagamento**, toque em **Receita**, **Despesas** ou **Pagamentos**.",
             "Para os totais por músico, toque em **Baixar**, abaixo de **Totais de fim de ano (CSV)**, embaixo.",

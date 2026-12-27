@@ -8,10 +8,10 @@ export const page: ChannelPage = {
   ogTitle: 'Every device · Same band. Any screen.',
   hero: {
     heading: { lines: ['Same band.', 'Any screen.'], em: 'screen.' },
-    lead: 'BandWith is the same app everywhere, with the same data and the same rules. What changes is the layout: one screen on a phone, two panes on a tablet, two pages on an open dual-screen phone.',
+    lead: 'BandWith is the same app everywhere, with the same data and the same rules. What changes is the layout: one screen on a phone, two panes on a tablet held sideways, two pages on an open dual-screen phone.',
     chips: [
       { icon: 'smartphone', label: 'Phone apps' },
-      { icon: 'monitor', label: 'Tablet, two panes' },
+      { icon: 'monitor', label: 'Tablet sideways, two panes' },
       { icon: 'book-open', label: 'Dual-screen' },
       { icon: 'globe', label: 'Any browser' },
     ],
@@ -39,7 +39,7 @@ export const page: ChannelPage = {
       { what: 'Keeps the setlists of the next 7 days for no signal', admin: 'In the apps', member: 'In the apps', deputy: false },
       { what: 'Push notifications', admin: 'In the apps', member: 'In the apps', deputy: 'In the apps' },
       { what: 'Face ID or fingerprint sign-in, app lock', admin: 'In the apps', member: 'In the apps', deputy: 'In the apps' },
-      { what: 'Two panes on a tablet and on an open dual-screen phone', admin: true, member: true, deputy: true },
+      { what: 'Two panes on a tablet held sideways and on an open dual-screen phone', admin: true, member: true, deputy: true },
       { what: 'Bluetooth sync in Live', admin: 'In the apps', member: 'In the apps', deputy: { dash: 'No Live' } },
     ],
   },
@@ -63,7 +63,7 @@ export const page: ChannelPage = {
         title: 'One-screen composers',
         tag: 'Tablet',
         body: 'A new gig, rehearsal or quote is one screen, and the live preview stays in sight beside it. For a gig, a date is enough: Create gig is under the preview.',
-        ui: { shot: 'ipad-gig-composer', device: 'tablet', region: [0.03, 0.6, 0, 0.5], alt: 'A new gig on a tablet: the event, the date and time, the venue and the lineup on one screen' },
+        ui: { shot: 'ipad-gig-composer', device: 'tablet', region: [0.03, 0.6, 0, 0.5], alt: 'A new gig on a tablet: the day, the times, the place and the name on one page' },
       },
     ],
     groups: [
@@ -85,7 +85,7 @@ export const page: ChannelPage = {
   },
   learn: [
     { id: 'device-differences', title: 'On every device', line: 'Layout and features, device by device.' },
-    { id: 'ipad-layout', title: 'On a tablet', line: 'Two panes, centered sheets, one-screen composers.' },
+    { id: 'ipad-layout', title: 'On a tablet', line: 'Two panes when held sideways, centered sheets, one-screen composers.' },
     { id: 'duo-laptop-pose', title: 'Laptop pose', line: 'Read on the top half, touch on the bottom.' },
     { id: 'using-the-web-app', title: 'In a web browser', line: 'What works on the web, and what needs the app.' },
     { id: 'android-app', title: 'On Android', line: 'Install from Google Play, Back and exit.' },

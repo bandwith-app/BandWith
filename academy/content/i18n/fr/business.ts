@@ -145,7 +145,7 @@ const business: AreaText = {
             "Tu peux changer ta réponse tant que le concert n’est pas confirmé. La carte est aussi sur ce jour dans ton calendrier.",
           ],
         },
-        { type: "shot", id: "quote-hold-card", caption: "La carte de date en option sur l’accueil d’un membre, avec sa réponse : le jour, l’heure, le lieu et les deux réponses." },
+        { type: "shot", id: "quote-hold-card", caption: "Un concert possible sur l’accueil d’un membre : le jour, l’heure, le lieu et les deux réponses." },
         {
           type: "steps",
           title: "Voir qui est libre (admins)",
@@ -1095,7 +1095,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone"], text: "Sur un téléphone, les premières listes et l’année sont ouvertes ; le reste est replié sous **Plus d’outils**, une ligne chacun : touche une ligne pour l’ouvrir." },
+            { devices: ["phone"], text: "Sur un téléphone, les premières listes sont ouvertes ; l’année et ce qui se trouve sous **Plus d’outils** sont repliés, une ligne chacun : touche une ligne pour l’ouvrir." },
             { devices: ["tablet"], text: "Sur une tablette, la page a deux colonnes : ce qui t’attend et l’année à gauche, le reste à droite." },
             { devices: ["duoBook", "duoLand"], text: "Avec un téléphone à double écran ouvert, les parties à partir de **Entrées et sorties** passent sur le second écran, intitulé **D’où ça vient**." },
             { devices: ["duoLaptop"], text: "En posture ordinateur portable, les chiffres de l’année sont sur la moitié supérieure." },
@@ -1171,7 +1171,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "La vue d’ensemble de l’argent est réservée aux admins. Pour un membre, l’app ne demande même pas ces chiffres, et le serveur refuse quiconque n’est pas admin du groupe." },
-        { type: "shot", id: "money-overview", caption: "Les deux premières listes d’Argent : les clients qui te doivent, les retardataires d’abord, et les musiciens à payer." },
+        { type: "shot", id: "money-overview", caption: "L’année dans Argent : confirmé, encaissé, à encaisser, musiciens, dépenses et bénéfice prévu." },
       ],
     },
     {
@@ -1189,7 +1189,7 @@ const business: AreaText = {
           title: "Télécharger les fichiers",
           items: [
             "Sur l’accueil, sous **Outils du groupe**, touche **Statistiques**.",
-            "Sur la carte **Exports et fin d’année**, touche **Ouvrir les exports**.",
+            "Sur un téléphone, touche **Exports et fin d’année** sous **Plus d’outils**. Sur un écran plus grand, touche **Ouvrir les exports** sur sa carte.",
             "En haut du panneau, choisis cette année ou l’année dernière.",
             "Sous **CSV par date de paiement**, touche **Recette**, **Dépenses** ou **Paiements**.",
             "Pour les totaux par musicien, touche **Télécharger**, sous **Totaux de fin d’année (CSV)**, en bas.",

@@ -144,7 +144,7 @@ const business: AreaText = {
             "Puedes cambiar tu respuesta hasta que se confirme el concierto. La tarjeta también está en ese día de tu calendario.",
           ],
         },
-        { type: "shot", id: "quote-hold-card", caption: "La tarjeta de fecha en reserva en el Inicio de un miembro, ya respondida: el día, la hora, el lugar y las dos respuestas." },
+        { type: "shot", id: "quote-hold-card", caption: "Un posible concierto en el Inicio de un miembro: el día, la hora, el lugar y las dos respuestas." },
         {
           type: "steps",
           title: "Mira quién está libre (admins)",
@@ -1088,7 +1088,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone"], text: "En el teléfono, las primeras listas y el año están abiertos; el resto está cerrado en **Más herramientas**, una línea por cada parte: toca una línea para abrirla." },
+            { devices: ["phone"], text: "En el teléfono, las primeras listas están abiertas; el año y lo que está en **Más herramientas** están cerrados, una línea por cada parte: toca una línea para abrirla." },
             { devices: ["tablet"], text: "En una tableta la página tiene dos columnas: lo que depende de ti y el año a la izquierda, el resto a la derecha." },
             { devices: ["duoBook", "duoLand"], text: "Con un teléfono de doble pantalla abierto, las partes desde **Entradas y salidas** hacia abajo pasan a la segunda pantalla, titulada **De dónde viene**." },
             { devices: ["duoLaptop"], text: "En posición portátil, los números del año están en la mitad superior." },
@@ -1164,7 +1164,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "El resumen de dinero es solo para admins. Para un miembro la app ni siquiera pide estos números, y el servidor rechaza a quien no sea admin de la banda." },
-        { type: "shot", id: "money-overview", caption: "Las dos primeras listas de Dinero: los clientes que te deben, primero los que van con retraso, y los músicos a los que debes." },
+        { type: "shot", id: "money-overview", caption: "El año en Dinero: contratado, cobrado, por cobrar, músicos, gastos y beneficio previsto." },
       ],
     },
     {
@@ -1182,7 +1182,7 @@ const business: AreaText = {
           title: "Descarga los archivos",
           items: [
             "En Inicio, en **Herramientas de la banda**, toca **Estadísticas**.",
-            "En la tarjeta **Exportaciones y cierre de año**, toca **Abrir exportaciones**.",
+            "En el teléfono, toca **Exportaciones y cierre de año** en **Más herramientas**. En una pantalla más grande, toca **Abrir exportaciones** en su tarjeta.",
             "Arriba en la hoja, elige este año o el pasado.",
             "En **CSV por fecha de pago**, toca **Ingreso**, **Gastos** o **Pagos**.",
             "Para los totales por músico, toca **Descargar**, debajo de **Totales de fin de año (CSV)**, abajo.",

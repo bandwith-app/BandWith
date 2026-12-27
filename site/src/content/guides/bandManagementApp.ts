@@ -9,15 +9,15 @@ const JOBS: Job[] = [
   ['Keep one calendar', 'Gigs, rehearsals and quotes sit on the same calendar. Each player marks the days they can’t make, so you know who’s free before you answer a client. It also feeds Apple, Google or Outlook calendars.',
     'calendar-gigs', 'calendar-month', [0.125, 0.698], 'A band’s week in BandWith, with the dates coming up: a gig, a rehearsal and a personal day in different colors'],
   ['Get everyone in the room', 'Send a poll with a few dates. See who can make each one and lock in the best. The rehearsal lands on everyone’s calendar, with the songs to practice and the room’s cost split between you.',
-    'rehearsals-polls', 'shot-poll-card', [0.14, 0.7], 'A rehearsal poll in BandWith: three dates, who can make each one, and a button to lock one in'],
+    'rehearsals-polls', 'shot-poll-card', [0.14, 0.72], 'A rehearsal poll in BandWith: three dates, who can make each one, and a button to lock one in'],
   ['Play from the same songs', 'Lyrics, chords, keys and tempos live in one repertoire. Drag songs into sets and see how long each set runs. On stage, Live keeps every phone on the song you’re playing.',
-    'songs', 'music-setlist-editor', [0.235, 0.73], 'A setlist in BandWith: the second set, with six songs and its length in minutes'],
+    'songs', 'music-setlist-editor', [0.155, 0.755], 'A setlist in BandWith: the second set, with six songs and its length in minutes'],
   ['Cover a missing player', 'Someone can’t make it? Ask a sub from your own list. They answer from a link, with no app to install. The street address shows up only after they say yes.',
-    'people', 'people-find-deputy', [0.12, 0.62], 'Find a sub in BandWith: the fee offered and the first players to ask'],
+    'people', 'people-find-deputy', [0.32, 0.88], 'Find a sub in BandWith: the fee offered and the first players to ask'],
   ['Pay everyone what you agreed', 'Write down what each player gets. Mark a member’s pay as sent, and they confirm it arrived. Members see their own fee and nobody else’s.',
-    'money', 'payouts-fee-sheet', [0.226, 0.86], 'A gig’s payouts in BandWith: each player, their fee, and who has been paid'],
+    'money', 'payouts-fee-sheet', [0.226, 0.8], 'A gig’s payouts in BandWith: each player, their fee, and who has been paid'],
   ['Look professional to the client', 'Send the quote as a link. The client reads it, asks a question, says yes or no, with no account to create. The contract, the balance and the receipt start from the same quote.',
-    'quotes-contracts', 'quote-client-confirmation', [0, 0.59], 'A quote in BandWith: sent, viewed, in discussion, with the client’s question and the band’s reply'],
+    'quotes-contracts', 'quote-client-confirmation', [0, 0.72], 'A quote in BandWith: under discussion, with the client’s question and when they opened it'],
 ];
 const jobs = `<ol class="gj">${JOBS.map(([t, x, slug, shot, part, alt]) =>
   `<li><div class="gj-t"><h3>${t}</h3><p>${x}</p><a class="allq" href="/features/${slug}/">${esc(bySlug(slug)!.name)}<i data-i="right"></i></a></div>${screen(shot, part, alt)}</li>`).join('')}</ol>`;

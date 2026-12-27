@@ -29,5 +29,5 @@ export const markup = () =>
   `<div class="md__phone"><div class="mdp" data-md-phone></div></div>` +
   `</div>` +
   `<ol class="md__log mono" data-md-log aria-live="polite" aria-label="What happened"></ol>` +
-  `<noscript><p class="md__nojs">The demo needs JavaScript. Here is Home as an admin sees it, with Payouts due under Your turn:</p><img src="/shots/basics-home-admin@phone.webp" alt="Home for an admin: Your turn, with Payouts due and Mark as sent" width="390" height="844" /></noscript>` +
+  `<noscript><p class="md__nojs">The demo needs JavaScript. Here is Money as an admin sees it: who owes the band, and who the band still pays:</p><img src="/shots/analytics@phone.webp" alt="Money for an admin: the clients who owe the band, then Payouts due with Mark as sent" width="390" height="844" /></noscript>` +
   `</div>`;

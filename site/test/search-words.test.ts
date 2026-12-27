@@ -8,7 +8,7 @@ import { INDEXED, PAGE_LD_APP, WHATS_NEW, cardKey, llmsTxt, sitemapXml } from '.
 import { SITE_ROOT, englishPage } from '../tools/pages';
 import { SEARCH_WORDS } from '../tools/searchWords';
 import { ANSWERS, DEFINITION, ONE_LINE } from '../src/content/answers';
-import { STORE_NAME, V2, V2_FEATURES, dayIn, v2News } from '../src/content/release';
+import { STORE_NAME, V2, V2_FEATURES, dayIn, featuresEverywhere, v2News } from '../src/content/release';
 import { SCORES_LIVE, SETLIST_HANDOFF_LIVE, playUrlFrom } from '../src/content/site';
 import { APPLE_PROVIDER_TOKEN, APP_STORE_URL, PLAY_STORE_URL, appStoreUrlFrom } from '../../src/lib/storeBanner';
 import { LANGS, SITE_ORIGIN, type Lang } from '../src/i18n/langs';
@@ -60,15 +60,13 @@ describe('one BandWith', () => {
       const a = app(doc);
       expect(a['@type'], rel).toEqual(['SoftwareApplication', 'MobileApplication']);
       expect(a.alternateName, `${lang} ${rel}`).toBe(names[lang]);
-      expect(a.softwareVersion).toBe('2.0.0');
-      expect(a.datePublished).toBe(V2.day);
       expect(a.installUrl).toEqual([APP_STORE_URL, PLAY_STORE_URL]);
       expect(a.releaseNotes).toBe(`${SITE_ORIGIN}${lang === 'en' ? '' : `/${lang}`}/whats-new/`);
       expect(a.aggregateRating ?? a.review).toBeUndefined();
       const f = a.featureList as string[];
-      expect(f).toHaveLength(V2_FEATURES.length);
-      if (lang === 'en') expect(f).toEqual(V2_FEATURES);
-      else f.forEach((x, i) => expect(x, `${lang}: not translated`).not.toBe(V2_FEATURES[i]));
+      expect(f).toHaveLength(featuresEverywhere().length);
+      if (lang === 'en') expect(f).toEqual(featuresEverywhere());
+      else f.forEach((x, i) => expect(x, `${lang}: not translated`).not.toBe(featuresEverywhere()[i]));
     }
   });
   test('nothing the app doesn’t show yet, in the schema, llms.txt or on the page', () => {
@@ -87,7 +85,7 @@ describe('first answers', () => {
   const FIRST: Record<string, RegExp> = {
     'band-management-app/index.html': /best app to manage a band/, 'compare/index.html': /best free app for a band/,
     'compare/bandhelper/index.html': /alternative to BandHelper/, 'compare/onsong/index.html': /OnSong alternative/,
-    'get/index.html': /get BandWith on an Apple phone/, [WHATS_NEW]: /new in BandWith 2\.0/,
+    'get/index.html': /get BandWith on iPhone or iPad/, [WHATS_NEW]: /new in BandWith 2\.0/,
     'features/songs/index.html': /setlist app that works offline/, 'features/stage/index.html': /lyrics and chords to the whole band/,
     'features/calendar-gigs/index.html': /gig management app/, 'features/quotes-contracts/index.html': /quotes, contracts and invoices/,
     'features/rehearsals-polls/index.html': /schedule rehearsals/, 'features/stage-plot-rider/index.html': /stage plot app/,

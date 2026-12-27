@@ -21,7 +21,8 @@ const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace
 describe('the first screens say what BandWith is, for whom, and what it does', () => {
   it('the hero names the tools and who uses them', () => {
     const say = text(doc.querySelector('#say'));
-    for (const w of ['gigs', 'quotes', 'rehearsals', 'setlist', 'pay', 'bandleader', 'musician']) expect(say, w).toContain(w);
+    expect(say, 'BandWith moves no money').not.toMatch(/\bpay the\b/);
+    for (const w of ['gigs', 'quotes', 'rehearsals', 'setlist', 'owed', 'bandleader', 'musician']) expect(say, w).toContain(w);
   });
 
   it('after the hero comes the app itself, then the plain definition', () => {

@@ -35,7 +35,7 @@ export const PADS: [string, string, string][] = [
  * (site/tools/home-shots.sh).
  */
 export const PAD_SHOT: Record<string, string> = {
-  'calendar-gigs': 'calendar-month', 'quotes-contracts': 'quote-client-confirmation', money: 'money-overview', 'rehearsals-polls': 'shot-poll-card',
+  'calendar-gigs': 'calendar-month', 'quotes-contracts': 'quote-client-confirmation', money: 'analytics', 'rehearsals-polls': 'shot-poll-card',
   people: 'people-band-members', chat: 'shot-event-chat', songs: 'music-setlist-editor', stage: 'live-v2-screen', 'stage-plot-rider': 'band-rider',
   privacy: 'my-money', devices: 'basics-home-admin',
 };

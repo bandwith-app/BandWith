@@ -2,7 +2,8 @@
 /**
  * From the free tools to the app (ui/maker/invite.ts): the card that comes once you have your file or your copy, the
  * strip over a sheet that came from somebody else's link, what each promises, what sends them away and for how long,
- * and the two events, which hold no word anybody typed.
+ * and the two events, which hold no word anybody typed. The setlist stays behind here (SETLIST_HANDOFF_LIVE off):
+ * with it on, as it is since 2.0, tool-handoff.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAGES, englishPage } from '../tools/pages';
@@ -12,7 +13,7 @@ import { es as ES } from '../src/i18n/dict/es';
 import { SAME } from '../src/i18n/same';
 import { makeTranslator } from '../src/i18n/translate';
 import { LIMITS } from '../src/content/limits';
-import { SETLIST_HANDOFF_LIVE, SIGNUP_SPOTS, signupUrl, type Tool } from '../src/content/site';
+import { SIGNUP_SPOTS, signupUrl, type Tool } from '../src/content/site';
 import { showConsent } from '../src/ui/consent';
 import { ASKS, HANDOFF, door, quietKey } from '../src/ui/maker/invite';
 import { initPaper } from '../src/ui/paper';
@@ -25,6 +26,7 @@ import * as L from '../src/ui/setlistMaker/model';
 import { makerHtml as listHtml } from '../src/ui/setlistMaker/view';
 
 vi.mock('../src/ui/maker/files', async (real) => ({ ...(await real<object>()), pdfOf: () => Promise.resolve(new Blob(['x'])), give: () => {} }));
+vi.mock('../src/content/site', async (real) => ({ ...(await real<object>()), SETLIST_HANDOFF_LIVE: false }));
 vi.mock('../src/ui/maker/paint', () => ({ paint: () => ({}), blobOf: () => Promise.resolve(new Blob(['x'])) }));
 
 type Win = { __bwSetlist?: string; __bwPlot?: string; gtag?: unknown };
@@ -563,8 +565,8 @@ describe('what it says is true', () => {
       expect(all.map((s) => t.text(s)).join(' ')).not.toMatch(/—|migliore|mejor/);
     });
   }
-  it('taking the list along is off, and no page promises it', () => {
-    expect(SETLIST_HANDOFF_LIVE).toBe(false);
+  it('taking the list along is on; were it off, no page would promise it', async () => {
+    expect((await vi.importActual<typeof import('../src/content/site')>('../src/content/site')).SETLIST_HANDOFF_LIVE).toBe(true);
     for (const lang of ['en', 'it', 'es'] as const) for (const rel of Object.values(PAGES).filter((f) => lang === 'en' || /setlist|songs|^index/.test(f))) {
       const html = lang === 'en' ? englishPage(rel) : finalizePage(englishPage(rel), rel, lang);
       expect(html, `${lang} ${rel}`).not.toMatch(/Bring this setlist|Bring it to BandWith|Porta con te questa|Portala in BandWith|Llévate este|Llévalo a BandWith/);

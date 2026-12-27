@@ -63,6 +63,7 @@ dist-android/
 # End-to-end suite (Playwright): demo build, results, report
 e2e/.app/
 e2e/.site/
+site/.retake/
 e2e/.prod/
 e2e/.results*/
 e2e/.report/

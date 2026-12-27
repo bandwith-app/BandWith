@@ -2,10 +2,10 @@
 <html lang="en">
   <head>
     <!--#head-->
-    <title>Get BandWith Free: App Store, Google Play or Web</title>
-    <meta name="description" content="Get BandWith free: in the App Store, on Google Play, or in any browser. One account on every phone, tablet and computer, and the whole band can join." />
+    <title>BandWith for iPhone, iPad, Android and Web: Get It Free</title>
+    <meta name="description" content="Get BandWith free: on iPhone and iPad from the App Store, on Android from Google Play, or in any browser. One account for you and the whole band." />
     <meta property="og:title" content="Get BandWith" />
-    <meta property="og:description" content="Get BandWith free: in the App Store, on Google Play, or in any browser. One account on every phone, tablet and computer, and the whole band can join." />
+    <meta property="og:description" content="Get BandWith free: on iPhone and iPad from the App Store, on Android from Google Play, or in any browser. One account for you and the whole band." />
   </head>
   <body data-page="get">
     <!--#sprite-->
@@ -18,13 +18,13 @@
           <p class="label"><span class="led"></span>Free · Phone · Tablet · Computer</p>
           <h1 class="h1 gethead__title" id="get-h" data-split>Get in.</h1>
           <div class="gethead__grid">
-            <p class="lead">Pick the door that fits your phone. The whole band can join through different doors: you all land in the same app.</p>
+            <p class="lead">BandWith is free on iPhone, iPad, Android phones and tablets, and in any browser. Pick your door: the whole band lands in the same app.</p>
           </div>
           <!-- The device choice, always on screen: the guess (the inline script after the doors) can be wrong.
                Plain links to each door; with the page script a pick also puts that door first (pages/get.ts). -->
           <nav class="gpick" aria-label="Choose your device" data-door-pick>
             <span class="mono gpick__k">Your device</span>
-            <a class="gpick__o" href="#ios" data-pick="ios">Apple</a>
+            <a class="gpick__o" href="#ios" data-pick="ios">iPhone &amp; iPad</a>
             <a class="gpick__o" href="#android" data-pick="android">Android</a>
             <a class="gpick__o" href="#web" data-pick="web">Computer</a>
           </nav>
@@ -55,6 +55,7 @@
             <p class="gdoor__line" data-door-for="phone" hidden>Or start right here in the browser, nothing to install. Add the phone app later for automatic downloads and Bluetooth.</p>
             <ul class="gdoor__facts">
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Gigs, rehearsals, setlists and Live, online</li>
+              <li data-v2="no-both"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>BandWith 2.0 is already here</li>
               <li data-door-for="other"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg>No Bluetooth, no automatic download</li>
               <li data-door-for="phone" hidden><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>The same account when you add the phone app</li>
             </ul>
@@ -70,9 +71,11 @@
               <p class="mono gdoor__no" data-door-no>Door 02</p>
             </header>
             <h2 class="gdoor__name" id="android-h">Android</h2>
-            <p class="gdoor__line">Install BandWith from Google Play, then sign up in the app.</p>
+            <p class="gdoor__line">On an Android phone or tablet, install BandWith from Google Play, then sign up in the app.</p>
             <ul class="gdoor__facts">
-              <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Every feature, Live offline and Bluetooth sync</li>
+              <li data-v2="android"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Every feature, Live offline and Bluetooth sync</li>
+              <li data-v2="no-android"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Live offline and Bluetooth sync</li>
+              <li data-v2="no-android"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>BandWith 2.0 arrives as an update</li>
               <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Google Play keeps it up to date</li>
             </ul>
             <div class="gdoor__act">
@@ -86,7 +89,7 @@
               <span class="door__ico"><svg class="ico" aria-hidden="true"><use href="#i-smartphone"/></svg></span>
               <p class="mono gdoor__no" data-door-no>Door 03</p>
             </header>
-            <h2 class="gdoor__name" id="ios-h">Apple</h2>
+            <h2 class="gdoor__name" id="ios-h">iPhone &amp; iPad</h2>
             <!-- "soon" was the door before the App Store had the app: the build leaves it out (content/store.ts). -->
             <div data-ios="soon">
               <p class="gdoor__line">BandWith is on its way to the App Store. Until it arrives, start in Safari: the app picks up the same account later.</p>
@@ -99,9 +102,11 @@
               </div>
             </div>
             <div data-ios="live" hidden>
-              <p class="gdoor__line">Install BandWith from the App Store, then sign up in the app.</p>
+              <p class="gdoor__line">On iPhone or iPad, install BandWith from the App Store, then sign up in the app.</p>
               <ul class="gdoor__facts">
-                <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Every feature, Live offline and Bluetooth sync</li>
+                <li data-v2="ios"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Every feature, Live offline and Bluetooth sync</li>
+              <li data-v2="no-ios"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Live offline and Bluetooth sync</li>
+              <li data-v2="no-ios"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>BandWith 2.0 arrives as an update</li>
                 <li><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>The App Store keeps it up to date</li>
               </ul>
               <div class="gdoor__act">
@@ -137,7 +142,8 @@
             <h2 class="h2" id="faq-h" data-split>Before you<br />sign up.</h2>
           </div>
           <div class="faq__list">
-            <details><summary>How do I get BandWith on an Apple phone or tablet?</summary><p>Open the App Store, search for BandWith, or tap the Apple button at the top of this page, then install it and sign up. It’s free. On Android, get it on Google Play the same way. On a computer, BandWith opens in the browser. It’s one account, so your bands and gigs are the same everywhere.</p></details>
+            <details><summary>How do I get BandWith on iPhone or iPad?</summary><p>Open the App Store and search for “BandWith: Band Manager”, or tap Download on the App Store at the top of this page. Install it, open it and sign up with your email, Google or Apple. It’s free to download. The same account works on iPhone, on iPad and in any browser, with the same bands and gigs.</p></details>
+            <details><summary>How do I get BandWith on an Android phone or tablet?</summary><p>Open Google Play and search for “BandWith: Band Manager”, or tap Get it on Google Play at the top of this page. Install it, open it and sign up with your email, Google or Apple. It’s free to download. The same account works on every Android phone and tablet and in any browser, with the same bands and gigs.</p></details>
             <details><summary>Is it free?</summary><p>Yes. The Free plan is free for good, with every tool for music, the stage, your people and your money. Pro and Bandleader are for bands that work with clients every month: see <a href="/pricing/">Pricing</a>.</p></details>
             <details><summary>My band is already on BandWith. How do I join?</summary><p>Ask your admin for the invite, then sign up with the email it was sent to. You’ll see your band’s invite: tap Join.</p></details>
                         <details><summary>How do updates arrive?</summary><p>Through your app store, like any other app. The web app is always the latest version.</p></details>

@@ -25,7 +25,8 @@ const GROOVE = [[1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 1
 export async function heroPads(sets) {
   const cv = $('#gl'), hero = $('.hero'); if (!cv || !hero) return null; await fonts(); fitHead(); if (!cv.clientWidth) return null; let stage; try { stage = await createStage(cv, { faces, reduced: still, tr: faceTr }); } catch (e) { cv.remove(); return null; }
   let k = 0, vis = true; const h1 = $('h1', hero), nav = $('.nav');
-  const size = () => { const w = hero.clientWidth, h = hero.clientHeight; stage.resize(w, h); const top = nav.offsetTop + nav.offsetHeight, g = nav.offsetLeft, say = $('.say', hero);
+  const size = () => { const w = hero.clientWidth, h = hero.clientHeight; stage.resize(w, h); const top = nav.offsetTop - parseFloat(getComputedStyle(nav).marginTop) + nav.offsetHeight, g = nav.offsetLeft, say = $('.say', hero);
+    // measured from the hero's own top: a bar above the page has already pushed the whole hero down
     stage.box = w < h * .95 ? [g + 2, top + 12, w - g - 2, h1.offsetTop - (hero.dataset.gap || 14)] : (() => { let x = 0; $$('.l>b', h1).forEach(b => { const r = document.createRange(); r.selectNodeContents(b); x = Math.max(x, r.getBoundingClientRect().right - hero.getBoundingClientRect().left); }); const s = say ? say.offsetLeft + say.offsetWidth : 0; let t = 0; $$('p,.btn', say || h1).forEach(e => { const r = document.createRange(); r.selectNodeContents(e); t = Math.max(t, (e.matches('.btn') ? e : r).getBoundingClientRect().right - hero.getBoundingClientRect().left); });
       return [padsLeft(w, x, t, h < 520 || 'clear' in hero.dataset ? s : 0), top + 18, w - g * .8, h - 34]; })(); };
   size(); sets[0].forEach((d, i) => stage.print(i, d)); document.fonts.addEventListener?.('loadingdone', () => { sets[k].forEach((d, i) => stage.print(i, d)); size(); }); stage.groove = GROOVE;

@@ -39,7 +39,7 @@ describe('home hero', () => {
   it('says what it is, for whom, and that it is free', () => {
     expect(text(hero.querySelector('#say b'))).toBe('The free band manager app.');
     expect(text(hero.querySelector('#say'))).toBe(
-      'The free band manager app. Book gigs, send quotes, plan rehearsals, share the setlist and pay the players, in one place for the bandleader and every musician.',
+      'The free band manager app. Book gigs, send quotes, plan rehearsals, share the setlist and see what each player is owed, in one place for the bandleader and every musician.',
     );
   });
 

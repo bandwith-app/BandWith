@@ -58,13 +58,13 @@ export const page: ChannelPage = {
         title: 'Members see their own',
         tag: 'A member’s Home',
         body: 'Your turn on Home says You’re owed and the amount, with Open. Never the band fee, never anyone else’s.',
-        ui: { shot: 'quote-hold-card', region: [0.5, 0.82], alt: 'My money for a member: gigs played this year, what is paid, what is due and what is coming up' },
+        ui: { shot: 'quote-hold-card', region: [0.5, 0.82], alt: 'My money for a member: what the band owes them, with Remind the admins, and the fees of the gigs coming up' },
       },
       {
         title: 'The band fund',
         tag: 'Musicians plus band',
         body: 'The band fee is the musicians’ fees plus any extra band fee. What isn’t paid out stays with the band.',
-        ui: { shot: 'gig-wizard-step1', region: [0.566, 0.886], alt: 'The money of a gig: the band fee of $3,200, the payouts due and the musicians with their fees' },
+        ui: { shot: 'gig-wizard-step1', region: [0.566, 0.886], alt: 'The money of a gig: the band fee of $3,200, what the client has paid and the musicians with their fees' },
       },
     ],
     groups: [
