@@ -683,14 +683,14 @@ const gigs: AreaText = {
             "Les premiers morceaux avec leur numéro, leur titre, l’artiste, la tonalité et la durée. Avec des sets, chaque set affiche son nom, son nombre de morceaux et ses premiers morceaux.",
             "**DÉROULÉ · ÉNERGIE** : une colonne de points par morceau, aussi haute que le morceau est long, de **OUVERTURE → RAPPEL** (2 à 24 morceaux).",
             "**{duration} AU TOTAL** pour tout le set.",
-            "**+ … autres morceaux** sous l’aperçu ouvre toute la setlist en lecture seule.",
+            "**+ … autres morceaux** sous l’aperçu ouvre toute la setlist pour la lire, avec **Jouer la setlist**. **Options** (•••) contient **Exporter la setlist en PDF** et, pour les admins, **Nouvelle répétition** avec les mêmes morceaux.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter des morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé ; une setlist sans morceaux le dit). Sur une tablette, l’onglet **SETLIST** est l’éditeur lui-même. Si la setlist est enregistrée mais que le concert ne l’affiche pas encore, l’éditeur indique « Enregistrée, mais pas encore liée au concert » avec **Réessayer**, qui lie cette même setlist." },
-            { role: "member", text: "Voit l’aperçu et toute la setlist, en lecture seule. Sans setlist : **L’admin du groupe n’a pas encore ajouté de setlist.**" },
+            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter des morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé ; une setlist sans morceaux le dit). Sur une tablette, l’onglet **SETLIST** s’ouvre en lecture : **Modifier** à côté du titre ouvre l’éditeur, **OK** revient en arrière. Si la setlist est enregistrée mais que le concert ne l’affiche pas encore, l’éditeur indique « Enregistrée, mais pas encore liée au concert » avec **Réessayer**, qui lie cette même setlist." },
+            { role: "member", text: "Voit l’aperçu et toute la setlist, avec **Jouer la setlist** et **Exporter la setlist en PDF**. Ne peut pas la modifier. Sans setlist : **L’admin du groupe n’a pas encore ajouté de setlist.**" },
           ],
         },
         { type: "note", tone: "tip", text: "Dans une salle sans réseau, le Live a toujours les morceaux. Les apps téléphone et tablette gardent les morceaux et setlists de ton groupe, donc même pour un concert jamais ouvert ; sur le web, pour ce que tu as ouvert en ligne. Sans réseau, les changements de setlist faits depuis cette page attendent sur l’appareil et partent plus tard." },

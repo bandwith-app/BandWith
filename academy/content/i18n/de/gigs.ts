@@ -683,14 +683,14 @@ const gigs: AreaText = {
             "Die ersten Songs mit Nummer, Titel, Interpret, Tonart und Länge. Bei Sets zeigt jedes Set seinen Namen, seine Anzahl und seine ersten Songs.",
             "**SET-VERLAUF · ENERGIE**: eine Punktsäule pro Song, so hoch wie der Song lang ist, von **OPENER → ZUGABE** (2 bis 24 Songs).",
             "**{duration} GESAMT** für das ganze Set.",
-            "**+ … weitere Songs** unter der Vorschau öffnet die ganze Setlist nur zum Lesen.",
+            "**+ … weitere Songs** unter der Vorschau öffnet die ganze Setlist zum Lesen, mit **Setlist spielen**. **Optionen** (•••) hat **Setlist als PDF exportieren** und, für Admins, **Neue Probe** mit denselben Songs.",
           ],
         },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig; eine ohne Songs sagt das). Auf einem Tablet ist der Tab **SETLIST** selbst der Editor. Ist die Setlist gespeichert, aber der Gig zeigt sie noch nicht, sagt der Editor „Gespeichert, aber noch nicht mit dem Gig verknüpft“ mit **Erneut versuchen**, das dieselbe Setlist verknüpft." },
-            { role: "member", text: "Sieht die Vorschau und die ganze Setlist, nur zum Lesen. Ohne Setlist: **Der Band-Admin hat noch keine Setlist angehängt.**" },
+            { role: "admin", text: "Bearbeitet die Setlist mit **ÄNDERN**: umsortieren, **Songs hinzufügen** zu einem Set, **Neues Set** oder **Mit einer gespeicherten Setlist starten** (auch bei einem vergangenen Gig; eine ohne Songs sagt das). Auf einem Tablet öffnet sich der Tab **SETLIST** zum Lesen: **Ändern** neben dem Titel öffnet den Editor, **Fertig** führt zurück. Ist die Setlist gespeichert, aber der Gig zeigt sie noch nicht, sagt der Editor „Gespeichert, aber noch nicht mit dem Gig verknüpft“ mit **Erneut versuchen**, das dieselbe Setlist verknüpft." },
+            { role: "member", text: "Sieht die Vorschau und die ganze Setlist, mit **Setlist spielen** und **Setlist als PDF exportieren**. Kann sie nicht ändern. Ohne Setlist: **Der Band-Admin hat noch keine Setlist angehängt.**" },
           ],
         },
         { type: "note", tone: "tip", text: "In einer Location ohne Empfang hat Live die Songs trotzdem. Die Apps für Handy und Tablet behalten die Songs und Setlists deiner Band, also auch für einen Gig, den du nie geöffnet hast; im Web gilt das für das, was du online geöffnet hast. Ohne Empfang warten Setlist-Änderungen von dieser Seite auf dem Gerät und werden später gesendet." },

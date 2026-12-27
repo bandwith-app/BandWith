@@ -1383,7 +1383,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, open the setlist. Each song's key is at the end of its row.",
+            "Open the setlist, in the Repertoire or from its gig. Each song's key is at the end of its row.",
             "Tap the key. **Key in this setlist** opens: − and + move it a semitone at a time.",
             "Tap **Done**. The new key is saved for the whole band, in this setlist only.",
           ],
@@ -1459,7 +1459,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "The gig gets its own setlist, named after the gig. When you edit a gig, the setlist it has is updated and the lineup gets one push with what changed.",
+          text: "The gig gets its own setlist, named after the gig. When you edit a gig, the setlist it has is updated and the lineup gets one push with what changed. **Remove setlist**, under **Edit**, takes it off the gig; it stays in **Setlists**, with its songs. It needs a connection.",
         },
         {
           type: "note",
@@ -1495,7 +1495,7 @@ const music: AreaModule = {
             "Nothing is written until you tap **Save**. Then the gig's lineup (everyone not declined) gets one push, for example “Setlist updated · Rooftop Session” and “Leo M.: 1 song moved, 1 added.”",
             "A gig with no setlist yet gets one when you save, named after the gig.",
             "Leaving the gig with changes not saved asks “Save the setlist changes?”.",
-            "**+ … more songs** under the preview opens the whole setlist read-only; **Edit setlist** at the bottom of the sheet switches to editing.",
+            "**+ … more songs** under the preview opens the whole setlist to read, like in **Setlists**, with **Play setlist** and **Edit** at the bottom. **Options** (•••) at the top has **New rehearsal**, with the same songs, and **Export setlist as PDF**.",
             "The overview never edits the setlist itself: no grips and no X there. A quote's page has no setlist section; a rehearsal’s songs open with **EDIT** next to their title, like **SONGS FOR TOMORROW**.",
           ],
         },
@@ -1503,12 +1503,12 @@ const music: AreaModule = {
           type: "roles",
           rows: [
             { role: "admin", text: "Edits the setlist of band gigs with **EDIT** next to **SETLIST**." },
-            { role: "member", text: "Sees the first songs in the overview and the whole setlist with **+ … more songs**, read-only. With no setlist, the sheet says “The band admin has not attached a setlist yet.”" },
+            { role: "member", text: "Sees the first songs in the overview and the whole setlist with **+ … more songs**. There they have **Play setlist** and, under **Options**, **Export setlist as PDF**, but no Edit. With no setlist, the sheet says “The band admin has not attached a setlist yet.”" },
           ],
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet", "web"], text: "On a wide screen the gig page has its own **SETLIST** tab next to **OVERVIEW**, **RIDER & STAGE** and **MONEY**. For an admin that tab is the editor itself: drag, remove and add songs right there, then **Save**." }],
+          rows: [{ devices: ["tablet", "web"], text: "On a wide screen the gig page has its own **SETLIST** tab next to **OVERVIEW**, **RIDER & STAGE** and **MONEY**. It opens to read, with **Play setlist** and, for admins, **Edit** next to the title. **Edit** opens the editor right there: drag, remove and add songs, then **Save**. With nothing changed, **Done** goes back." }],
         },
       ],
     },
@@ -1524,13 +1524,13 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap **Setlists** and open a setlist.",
+            "In the Repertoire, tap **Setlists** and open a setlist. Or open it from a gig: **+ … more songs** under its preview or, on a wide screen, the **SETLIST** tab.",
             "Tap **Options** (•••) at the top right, then **Export setlist as PDF**.",
             "On a phone, pick where to send it in the share sheet. On the web, the PDF downloads.",
           ],
         },
-        { type: "p", text: "The PDF has the band name, the setlist name and each song with artist, key, BPM, duration and set." },
-        { type: "p", text: "**Export setlist as PDF** is grayed out while the setlist is empty." },
+        { type: "p", text: "The PDF has the band name, the setlist name and each song with artist, key, BPM, duration and set. From a gig, the gig and its date are under the setlist's name." },
+        { type: "p", text: "In the Repertoire, **Export setlist as PDF** is grayed out while the setlist is empty." },
       ],
     },
     {

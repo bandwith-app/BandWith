@@ -1380,7 +1380,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No repertório, abra a setlist. O tom de cada música fica no fim da linha dela.",
+            "Abra a setlist, no repertório ou pelo show dela. O tom de cada música fica no fim da linha dela.",
             "Toque no tom. Abre **Tom nesta setlist**: − e + o mudam de semitom em semitom.",
             "Toque em **Pronto**. O novo tom fica salvo para a banda toda, só nesta setlist.",
           ],
@@ -1456,7 +1456,7 @@ const music: AreaText = {
         },
         {
           type: "p",
-          text: "O show ganha uma setlist própria, com o nome do show. Quando você edita um show, a setlist dele é atualizada e a formação recebe um único push com o que mudou.",
+          text: "O show ganha uma setlist própria, com o nome do show. Quando você edita um show, a setlist dele é atualizada e a formação recebe um único push com o que mudou. **Tirar setlist**, em **Editar**, tira a setlist do show; ela continua em **Setlists**, com as músicas. Precisa de conexão.",
         },
         {
           type: "note",
@@ -1492,7 +1492,7 @@ const music: AreaText = {
             "Nada é gravado até você tocar em **Salvar**. Aí a formação do show (todos que não recusaram) recebe um único push, por exemplo “Setlist atualizada · Rooftop Session” e “Leo M.: 1 música movida, 1 adicionada.”",
             "Um show ainda sem setlist ganha uma quando você salva, com o nome do show.",
             "Sair do show com alterações não salvas pergunta “Salvar as alterações da setlist?”.",
-            "**+ … músicas a mais** embaixo da prévia abre a setlist inteira só para leitura; **Editar setlist** no fim do painel passa para a edição.",
+            "**+ … músicas a mais** embaixo da prévia abre a setlist inteira para ler, como em **Setlists**, com **Tocar a setlist** e **Editar** embaixo. **Opções** (•••), no alto, tem **Novo ensaio**, com as mesmas músicas, e **Exportar setlist em PDF**.",
             "A visão geral nunca edita a setlist: ali não há alças nem X. A página de um orçamento não tem seção de setlist; as músicas de um ensaio abrem com **EDITAR** ao lado do título delas, como **MÚSICAS DE AMANHÃ**.",
           ],
         },
@@ -1500,12 +1500,12 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Edita a setlist dos shows da banda com **EDITAR** ao lado de **SETLIST**." },
-            { role: "member", text: "Vê as primeiras músicas na visão geral e a setlist inteira com **+ … músicas a mais**, só para leitura. Sem setlist, a janela diz “O admin da banda ainda não anexou uma setlist.”" },
+            { role: "member", text: "Vê as primeiras músicas na visão geral e a setlist inteira com **+ … músicas a mais**. Ali tem **Tocar a setlist** e, em **Opções**, **Exportar setlist em PDF**, mas não Editar. Sem setlist, a janela diz “O admin da banda ainda não anexou uma setlist.”" },
           ],
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet", "web"], text: "Em uma tela larga, a página do show tem uma aba **SETLIST** própria ao lado de **VISÃO GERAL**, **RIDER E PALCO** e **DINHEIRO**. Para um admin, essa aba é o próprio editor: arraste, remova e adicione músicas ali mesmo e depois toque em **Salvar**." }],
+          rows: [{ devices: ["tablet", "web"], text: "Em uma tela larga, a página do show tem uma aba **SETLIST** própria ao lado de **VISÃO GERAL**, **RIDER E PALCO** e **DINHEIRO**. Ela abre para ler, com **Tocar a setlist** e, para admins, **Editar** ao lado do título. **Editar** abre o editor ali mesmo: arraste, remova e adicione músicas e depois toque em **Salvar**. Se nada mudou, **Pronto** volta." }],
         },
       ],
     },
@@ -1521,13 +1521,13 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque em **Setlists** e abra uma setlist.",
+            "No Repertório, toque em **Setlists** e abra uma setlist. Ou abra pelo show: **+ … músicas a mais** embaixo da prévia ou, em uma tela larga, a aba **SETLIST**.",
             "Toque em **Opções** (•••) no canto superior direito e depois em **Exportar setlist em PDF**.",
             "No celular, escolha para onde enviá-lo na janela de compartilhamento. Na web, o PDF é baixado.",
           ],
         },
-        { type: "p", text: "O PDF traz o nome da banda, o nome da setlist e cada música com artista, tom, BPM, duração e set." },
-        { type: "p", text: "**Exportar setlist em PDF** fica cinza enquanto a setlist estiver vazia." },
+        { type: "p", text: "O PDF traz o nome da banda, o nome da setlist e cada música com artista, tom, BPM, duração e set. Pelo show, o show e a data dele ficam embaixo do nome da setlist." },
+        { type: "p", text: "No Repertório, **Exportar setlist em PDF** fica cinza enquanto a setlist estiver vazia." },
       ],
     },
     {

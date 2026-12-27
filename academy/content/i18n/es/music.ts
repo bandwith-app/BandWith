@@ -1339,7 +1339,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el repertorio, abre la setlist. La tonalidad de cada canción está al final de su fila.",
+            "Abre la setlist, en el repertorio o desde su concierto. La tonalidad de cada canción está al final de su fila.",
             "Toca la tonalidad. Se abre **Tono en esta setlist**: − y + la mueven de semitono en semitono.",
             "Toca **Listo**. La nueva tonalidad queda guardada para toda la banda, solo en esta setlist.",
           ],
@@ -1413,7 +1413,7 @@ const music: AreaText = {
             "Guarda el concierto.",
           ],
         },
-        { type: "p", text: "El concierto recibe su propia setlist, con el nombre del concierto. Cuando editas un concierto, su setlist se actualiza y la formación recibe una sola push con lo que ha cambiado." },
+        { type: "p", text: "El concierto recibe su propia setlist, con el nombre del concierto. Cuando editas un concierto, su setlist se actualiza y la formación recibe una sola push con lo que ha cambiado. **Quitar setlist**, en **Editar**, la quita del concierto; sigue en **Setlists**, con sus canciones. Hace falta conexión." },
         { type: "note", tone: "tip", text: "Si el concierto no tiene setlist, su resumen dice **SIN SETLIST**; los admins pueden añadir canciones ahí mismo (consulta [[edit-a-gig-setlist]])." },
       ],
     },
@@ -1444,7 +1444,7 @@ const music: AreaText = {
             "No se guarda nada hasta que tocas **Guardar**. Entonces la formación del concierto (todos los que no han rechazado) recibe una sola push, por ejemplo «Setlist actualizada · Rooftop Session» y «Leo M.: 1 canción movida, 1 añadida.»",
             "Un concierto que aún no tiene setlist recibe una al guardar, con el nombre del concierto.",
             "Si sales del concierto con cambios sin guardar, se te pregunta «¿Guardar los cambios de la setlist?».",
-            "**+ … canciones más** debajo de la vista previa abre la setlist completa en modo solo lectura; **Editar setlist** al final de la hoja pasa a la edición.",
+            "**+ … canciones más** debajo de la vista previa abre la setlist completa para leerla, como en **Setlists**, con **Tocar la setlist** y **Editar** abajo. **Opciones** (•••), arriba, tiene **Nuevo ensayo**, con las mismas canciones, y **Exportar setlist en PDF**.",
             "El resumen nunca edita la setlist: ahí no hay asas ni X. La página de un presupuesto no tiene sección de setlist; las canciones de un ensayo se abren con **EDITAR** junto a su título, como **CANCIONES DE MAÑANA**.",
           ],
         },
@@ -1452,12 +1452,12 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Edita la setlist de los conciertos de la banda con **EDITAR** junto a **SETLIST**." },
-            { role: "member", text: "Ve las primeras canciones en el resumen y la setlist completa con **+ … canciones más**, en modo solo lectura. Sin setlist, la hoja dice «El admin de la banda aún no ha añadido una setlist.»" },
+            { role: "member", text: "Ve las primeras canciones en el resumen y la setlist completa con **+ … canciones más**. Ahí tiene **Tocar la setlist** y, en **Opciones**, **Exportar setlist en PDF**, pero no Editar. Sin setlist, la hoja dice «El admin de la banda aún no ha añadido una setlist.»" },
           ],
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet", "web"], text: "En una pantalla ancha, la página del concierto tiene su propia pestaña **SETLIST** junto a **RESUMEN**, **RIDER Y ESCENARIO** y **DINERO**. Para un admin esa pestaña es el propio editor: arrastra, quita y añade canciones ahí mismo, y luego **Guardar**." }],
+          rows: [{ devices: ["tablet", "web"], text: "En una pantalla ancha, la página del concierto tiene su propia pestaña **SETLIST** junto a **RESUMEN**, **RIDER Y ESCENARIO** y **DINERO**. Se abre para leer, con **Tocar la setlist** y, para los admins, **Editar** junto al título. **Editar** abre el editor ahí mismo: arrastra, quita y añade canciones, y luego **Guardar**. Si no has cambiado nada, **Listo** vuelve atrás." }],
         },
       ],
     },
@@ -1473,13 +1473,13 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, toca **Setlists** y abre una setlist.",
+            "En el Repertorio, toca **Setlists** y abre una setlist. O ábrela desde un concierto: **+ … canciones más** debajo de la vista previa o, en una pantalla ancha, la pestaña **SETLIST**.",
             "Toca **Opciones** (•••) arriba a la derecha y luego **Exportar setlist en PDF**.",
             "En un móvil, elige adónde enviarlo en el menú de compartir. En la web, el PDF se descarga.",
           ],
         },
-        { type: "p", text: "El PDF incluye el nombre de la banda, el nombre de la setlist y cada canción con su artista, tono, BPM, duración y set." },
-        { type: "p", text: "**Exportar setlist en PDF** aparece en gris mientras la setlist está vacía." },
+        { type: "p", text: "El PDF incluye el nombre de la banda, el nombre de la setlist y cada canción con su artista, tono, BPM, duración y set. Desde un concierto, bajo el nombre de la setlist están el concierto y su fecha." },
+        { type: "p", text: "En el Repertorio, **Exportar setlist en PDF** aparece en gris mientras la setlist está vacía." },
       ],
     },
     {
