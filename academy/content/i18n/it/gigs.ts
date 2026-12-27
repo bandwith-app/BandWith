@@ -1730,7 +1730,7 @@ const gigs: AreaText = {
             "Le bozze dei gig restano sul dispositivo e funzionano offline.",
             "In un locale senza segnale Live ha i brani: nelle app per telefono e tablet anche per un gig che non hai mai aperto. Formazione, rider, stage plot e cose da fare già aperti si possono rileggere.",
             "Anche le modifiche alla scaletta fatte dalla pagina del gig, quelle allo stage plot, una nuova spesa, **Annulla il gig** e l’eliminazione di un gig aspettano sul dispositivo e partono una volta sola quando torna il segnale.",
-            "Se intanto qualcun altro ha cambiato compensi, scaletta, palco o lo stesso campo del gig, o ha modificato un gig che hai eliminato o annullato offline, la tua modifica non viene salvata sopra la sua. La trovi in **Impostazioni e account** › **Offline e live** e decidi lì.",
+            "Se intanto qualcun altro ha cambiato compensi, scaletta, palco o lo stesso campo del gig, o ha modificato un gig che hai eliminato o annullato offline, la tua modifica non viene salvata sopra la sua. La trovi in **Band** › **Impostazioni** › **Offline e live** e decidi lì.",
           ],
         },
       ],

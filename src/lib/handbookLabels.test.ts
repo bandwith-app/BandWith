@@ -68,8 +68,6 @@ const EXAMPLES = new Set<string>([
   // Built from pieces, or written by the server, by an invitation page or by the site.
   "The client said yes: Confirm as gig to put it on everyone's calendar.",
   "isn't valid any more", 'Rehearsal updated', 'Bring it to BandWith', 'Portala in BandWith', 'Paga con carta', '•••', 'così',
-  // 12-26: the way to every setting starts from Band now. Its new words wait for a decision (feat/band-paths-2-0-b).
-  'Settings & account', 'Settings & account › Privacy & account › App lock',
 ]);
 
 const labels = (html: string) =>

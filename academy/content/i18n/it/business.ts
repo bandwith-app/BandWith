@@ -978,7 +978,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Una nuova band parte con la valuta scelta quando è stata creata. Ogni importo nell’app segue la valuta della band. Ogni preventivo mantiene la valuta con cui è stato creato." },
-        { type: "note", tone: "tip", text: "Chilometri o miglia è un’impostazione personale, non della band: Impostazioni > **Distanza**. Cambia solo come distanze e tariffe vengono mostrate sul tuo dispositivo; preventivi e prezzi salvati restano uguali." },
+        { type: "note", tone: "tip", text: "Chilometri o miglia è un’impostazione personale, non della band: **Band › Impostazioni › Unità di misura**. Cambia solo come distanze e tariffe vengono mostrate sul tuo dispositivo; preventivi e prezzi salvati restano uguali." },
       ],
     },
     {

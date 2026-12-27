@@ -1722,7 +1722,7 @@ const music: AreaText = {
             "Die Seite des Songs zeigt **Aus den Proben** über dem Song, unter der Notiz der Band. Eine **Tempo**- oder **Tonart**-Notiz mit dem Wert (zum Beispiel „Tempo: 96“ oder „Tonart: Bb“) bekommt einen Button: Admins **Im Song setzen: …** (dann steht dort **Gespeichert: …** und der Song zeigt den neuen Wert sofort), Mitglieder **Der Band vorschlagen**.",
             "Die Seite der nächsten Probe zeigt **VOM LETZTEN MAL**: offene Notizen aus früheren Proben zu ihren Songs. Admins tippen **OK**, wenn die Band es kann. In Live öffnet ein Abzeichen an jedem Song seine Notizen vom letzten Mal.",
             "Wenn ein Admin eine Probe anlegt, bietet **Aus offenen Probennotizen** die Songs mit offenen Notizen an: ein Tipp pro Song fügt ihn hinzu. Eine neue Probenumfrage wählt sie schon vor; entferne die, die du nicht brauchst.",
-            "Wenn eine Probe endet, bekommt jeder mit Songs zum Üben eine einzige Push-Mitteilung mit ihnen („Zum Üben: …“), in seiner Sprache; wer sie beendet hat, sieht stattdessen die Zusammenfassung. **Push-Mitteilungen** in den Einstellungen schaltet das aus.",
+            "Wenn eine Probe endet, bekommt jeder mit Songs zum Üben eine einzige Push-Mitteilung mit ihnen („Zum Üben: …“), in seiner Sprache; wer sie beendet hat, sieht stattdessen die Zusammenfassung. **Push-Mitteilungen** unter **Band** › **Mitteilungen** schaltet das aus.",
           ],
         },
         {
@@ -2266,7 +2266,7 @@ const music: AreaText = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Deine Offline-Wahl in den Einstellungen ändern",
+      title: "Deine Offline-Wahl ändern",
       summary: "Schalte automatische Downloads ein oder aus, warte auf WLAN, sieh den belegten Speicher und lösche, was gespeichert ist.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2276,7 +2276,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne das Menü, tippe auf **Einstellungen & Konto** und dann auf **Offline & live**.",
+            "Öffne **Band**, tippe auf **Einstellungen** und dann auf **Offline & live**.",
             "Schalte **Automatischer Download** ein, um jede Setlist deiner nächsten 7 Tage mit ihren Dateien von selbst zu bekommen. Schalte es aus, um bei jedem Gig gefragt zu werden.",
             "Schalte **Nur über WLAN** ein, wenn alles, was von selbst lädt, auf WLAN warten soll: Setlists samt Dateien, Aufnahmen, Songs sowie die Dateien und Aufnahmen, die beim Öffnen eines Gigs geladen werden. Mobile Daten, ein persönlicher Hotspot und ein WLAN, das das Gerät als getaktet markiert, zählen nicht als WLAN. Öffnest du einen Gig über mobile Daten, werden Text, Akkorde und Notizen trotzdem gespeichert (wenige KB). Was du selbst anforderst, kommt immer. Im Browser wird keine Datei im Voraus geladen; kann er nicht erkennen, ob du im WLAN bist, fragt **Fehlendes laden** vorher.",
             "Um Platz zu schaffen, tippe auf **Alle löschen** und zur Bestätigung noch einmal auf **Alle löschen**. Die Setlists kommen zurück, wenn du den Gig mit Empfang öffnest. **Aufnahmen** zeigt das auf diesem Gerät gespeicherte Audio der Songs; **Aufnahmen löschen** entfernt es nur von hier.",
@@ -2292,7 +2292,7 @@ const music: AreaText = {
             "Admins können einen Song oder eine Setlist ohne Empfang ändern: Die Änderung bleibt auf dem Gerät und geht an die Band, sobald der Empfang zurück ist.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Einstellungen › Offline & live: Automatischer Download, Nur über WLAN und Belegter Speicher." },
+        { type: "shot", id: "settings-offline-live", caption: "Band › Einstellungen › Offline & live: Automatischer Download, Nur über WLAN und Belegter Speicher." },
       ],
     },
     {
@@ -2373,7 +2373,7 @@ const music: AreaText = {
             "Sobald der Empfang zurück ist, wenn du die App wieder öffnest und alle 30 Sekunden, solange etwas wartet.",
             "Schließen der App behält, was wartet. Es geht raus, wenn du die App das nächste Mal mit Empfang öffnest.",
             "Meldest du dich ab, während noch etwas wartet, fragt die App vorher: **Jetzt senden** sendet es. Siehe [[sign-out]].",
-            "Eine Probennotiz, die der Server ablehnt, wird nicht weggeworfen. Live meldet **Eine Notiz wurde nicht gespeichert**, und der Text der Notiz steht in den Notizen der Probe und unter Einstellungen › Offline & live, mit **Kopieren** und **Entfernen**.",
+            "Eine Probennotiz, die der Server ablehnt, wird nicht weggeworfen. Live meldet **Eine Notiz wurde nicht gespeichert**, und der Text der Notiz steht in den Notizen der Probe und unter Band › Einstellungen › Offline & live, mit **Kopieren** und **Entfernen**.",
           ],
         },
         { type: "note", tone: "tip", text: "Mitglieder in der Nähe sehen die neue Reihenfolge des Leaders sofort per Bluetooth, noch bevor sie gespeichert ist." },
@@ -2440,7 +2440,7 @@ const music: AreaText = {
     },
     {
       q: "Lädt mein Handy die Setlists, ohne zu fragen?",
-      a: "Nein. Beim ersten Mal fragt ein Fenster. Wähle „Laden und automatisch lassen“, und die nächsten Setlists kommen von selbst. Du kannst das jederzeit unter Einstellungen › Offline & live ändern.",
+      a: "Nein. Beim ersten Mal fragt ein Fenster. Wähle „Laden und automatisch lassen“, und die nächsten Setlists kommen von selbst. Du kannst das jederzeit unter Band › Einstellungen › Offline & live ändern.",
     },
     {
       q: "Enthalten die Setlists auf meinem Handy Gagen oder Verträge?",

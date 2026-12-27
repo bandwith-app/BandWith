@@ -199,7 +199,7 @@ const basics: AreaModule = {
           type: "steps",
           title: "Turn app lock on or off",
           items: [
-            "Open the menu (the last tab), then tap **Settings & account**.",
+            "Open **Band** (the last tab), then tap **App settings**.",
             "Tap **Privacy & account**.",
             "Switch **App lock** on or off. Turning it off asks for the same Face ID / fingerprint check first.",
           ],
@@ -258,7 +258,7 @@ const basics: AreaModule = {
       keywords: ["tour", "walkthrough", "introduction", "guided tour", "welcome", "show the tour again", "first steps"],
       related: ["whats-new", "create-your-band", "first-gig-in-10-minutes", "roles-overview", "deputy-in-the-app"],
       body: [
-        { type: "p", text: "The first time you open BandWith, a small card points at one control at a time, with a ring around it: the tabs, **+**, Settings. Everything around it keeps working, and tapping the ringed control counts as **Next**. Move with **Next** and **Back**." },
+        { type: "p", text: "The first time you open BandWith, a small card points at one control at a time, with a ring around it: the tabs, **+**, Band. Everything around it keeps working, and tapping the ringed control counts as **Next**. Move with **Next** and **Back**." },
         {
           type: "roles",
           rows: [
@@ -269,7 +269,7 @@ const basics: AreaModule = {
         },
         { type: "p", text: "With no band (solo schedule) the tour shows your Home, your dates, how to join or start a band, and ends with **Add your first gig**." },
         { type: "p", text: "**Later** or the X put the tour away: it comes back at the same step the next time you open the app, until you have seen it to the end. After three skips it stays away until you ask for it. While a sheet or another screen is open, the tour waits and comes back when it closes. Each step has **Learn more in the Academy**, which opens the matching guide." },
-        { type: "note", tone: "tip", text: "To see it again: Settings, **Help & support**, **Show the tour again**. With no band, a sub gets the sub tour, over **Sub gigs**." },
+        { type: "note", tone: "tip", text: "To see it again: **Help & support**, **Show the tour again**. With no band, a sub gets the sub tour, over **Sub gigs**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "On an open dual-screen phone the card stays on the page of the control it points at. In Laptop pose it sits on the lower half, never across the fold." }] },
       ],
     },
@@ -321,7 +321,7 @@ const basics: AreaModule = {
           rows: [
             ["Home", "Your personal gigs, no band quick actions", "Band cards, Your turn, quick actions"],
             ["Create menu", "**Add personal gig**", "Admin: **New gig**, **New rehearsal**, **New quote**, **Add personal gig**. Member: **Add personal gig**, **Propose rehearsal**"],
-            ["Menu", "**My calendar** with the tag **Solo schedule**", "Your band, its members and assets"],
+            ["Last tab", "**My calendar** with the tag **Solo schedule**", "Your band, its members and assets"],
             ["Chat tab", "Only while you still have a chat (there is no band to chat with)", "Band and private chats"],
           ],
         },
@@ -426,14 +426,14 @@ const basics: AreaModule = {
             "In **Your bands**, tap the band. The active one is marked **Active**; each row shows your role and the number of members.",
           ],
         },
-        { type: "p", text: "You can also switch in the menu (the last tab): under **Your bands**, tap **Switch** on a band. Got an invite code from another band? In **Switch band**, tap **Join with a code**, paste the code or the invite link and tap **Join**." },
+        { type: "p", text: "On the **Band** page (the last tab), **Switch band** under the band's name does the same. Got an invite code from another band? In **Switch band**, tap **Join with a code**, paste the code or the invite link and tap **Join**." },
         {
           type: "steps",
           title: "Create another band",
           items: [
-            "Open **Switch band** and tap **New band**, or in the menu tap **New band** (\"Playing in another act?\").",
+            "Open **Switch band** and tap **New band**, or on the **Band** page tap **New band** (“Playing in another act?”).",
             "Type the **Band name** and pick what you play in it: what your profile says is already picked.",
-            "**Photo and currency** opens the band’s photo and its currency, already picked from where your device is. The city and the bio are on the band’s page, in the menu.",
+            "**Photo and currency** opens the band’s photo and its currency, already picked from where your device is. The city and the bio are in **Band** › **Band details**.",
             "Tap **Create the band**. You are the admin of the new band, it starts on **Free**, and the app switches to it.",
             "If your account already runs as many Free bands as the plan allows, **No room for another Free band** opens instead of the form.",
           ],
@@ -477,7 +477,7 @@ const basics: AreaModule = {
     {
       id: "app-navigation",
       title: "Find your way around",
-      summary: "The tab bar, the Create button, the header and the menu.",
+      summary: "The tab bar, the Create button, the header and the Band page.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["tabs", "tab bar", "navigation", "menu", "create button", "header"],
@@ -492,7 +492,7 @@ const basics: AreaModule = {
             ["**Calendar**", "Every gig, rehearsal, quote and personal gig, with search and filters."],
             ["**+** (**Create**)", "Opens the **Create** menu."],
             ["**Chat**", "Band chat, event chats and private messages. A badge counts unread messages."],
-            ["**Settings** (the menu icon)", "Opens the menu: your profile, your bands, band assets, app settings and sign out ([[account-menu]])."],
+            ["**Band** (the last tab)", "Opens the band's page: its people and tools, then your own things, app settings and sign out ([[account-menu]])."],
           ],
         },
         {
@@ -502,7 +502,7 @@ const basics: AreaModule = {
             { role: "member", text: "**Create** offers **Add personal gig** and **Propose rehearsal** (suggest a date or topic to the band admin)." },
           ],
         },
-        { type: "p", text: "The header at the top of Home shows your role, the band name and, for everyone in a band, **Switch band**. On the right are the bell (**Notifications**, with the unread count) and your photo or initials, which also opens the menu. The Calendar header has **Search events**; the Chat header has **New chat**." },
+        { type: "p", text: "The header at the top of Home shows your role, the band name and, for everyone in a band, **Switch band**. On the right are the bell (**Notifications**, with the unread count) and your photo or initials, which also opens the **Band** page. The Calendar header has **Search events**; the Chat header has **New chat**." },
         { type: "p", text: "The tab bar shrinks while you scroll down and comes back when you scroll up. It hides while the keyboard is open." },
         {
           type: "devices",
@@ -599,36 +599,34 @@ const basics: AreaModule = {
     },
     {
       id: "account-menu",
-      title: "The menu: profile, bands and app settings",
-      summary: "Everything in the menu that opens from the last tab or your photo.",
+      title: "The Band page: the band, you and the app",
+      summary: "Everything on the page that opens from the last tab or your photo.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["menu", "identity", "account hub", "who you are", "more", "settings tab"],
       related: ["edit-your-profile", "several-bands", "band-logo-and-details", "settings-overview", "sign-out"],
       body: [
-        { type: "shot", id: "basics-menu", caption: "The menu (You & your band): your profile, your band’s plan and the current band." },
-        { type: "p", text: "Tap the last tab (**Settings**) or your photo at the top right. The menu is titled **Who you are**. From top to bottom:" },
+        { type: "shot", id: "basics-menu", caption: "The **Band** page: the band's people and tools first, then your own things and the app." },
+        { type: "p", text: "Tap the last tab (**Band**) or your photo at the top right. From top to bottom:" },
         {
           type: "list",
           items: [
-            "Your profile card: name, email and instrument. **Edit** opens [[edit-your-profile]]. With no name yet, **Add your name** reminds you that your band sees your email until you add one.",
-            "**Your band’s plan**: a card with the band's name and the plan it is on, for admins and for a member whose own plan pays for the band. Tap it to open **Plan** in Settings. Other members see the plan as one line under **App settings**. Only when you are in a band.",
-            "**Sub gigs**: only if bands ask you to play as a sub ([[deputy-gigs]]).",
-            "The current band: name, number of musicians and your role (**Band admin** or **Band member**). Admins see **Edit** and **Band settings**. **Members** opens the lineup.",
-            "**Your bands**, with **Switch** on each other band, and **New band**.",
-            "**Band tools**: **Repertoire**, **Gear**, **Contracts & docs** (admins only) and **To-dos**, each with a count and a status line such as **3 learning** or **All in order**.",
-            "**Pricing, fees & services** (admins only): logo, bank account, musician fees and quote services.",
-            "**App settings**: one **Notifications** row that says how they are set, for example **Push and email on** (on the web, **Email on**: push works in the phone app). Tap it to change them in Settings. The theme is in Settings, under **Appearance**.",
-            "**Settings & account**: every setting ([[settings-overview]]).",
-            "**Help & support**, **Export my data** and **Sign out**.",
+            "Your role and the band's name, with **Switch band** (see [[several-bands]]).",
+            "**Find a tool or a setting**: type what you need and open it from there. Where there is little room the field just says **Search**.",
+            "**The band**: **Members**, **Repertoire**, **Gear**, **To-dos**, **Riders & stage** and **Band files**, each with a line that says how things are, such as **All in order**. Admins also see **Contracts & docs**, **Prices & quotes** and **Band details**. **New band** starts another one.",
+            "**Only you**: your profile, **My songs**, **My money**, **Sub gigs** (only if bands ask you to play as a sub), **Notifications**, **Calendar sync** and **Privacy & account**.",
+            "**Your band’s plan**: a card for admins, and for a member whose own plan pays for the band. Tap it to open **Plan**. Other members see the plan as the last line of **Only you**.",
+            "**The app**: **App settings** (theme, language, units, offline: see [[settings-overview]]), **Help & support** and **Export my data**.",
+            "**Sign out**, with your email and the version of the app under it.",
           ],
         },
+        { type: "p", text: "With no name yet, **Add your name** comes first: your band sees your email until you add one. With no band yet the tab is called **Settings**: it offers **Create a band** and **Join a band**, and the rest is the same." },
         { type: "p", text: "To leave, tap another tab or go Back." },
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "The profile card stays on the upper half; the rest scrolls on the lower half." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "The menu takes the whole window until you open something; then the menu becomes the list column and the page you opened sits beside it." },
+            { devices: ["duoLaptop"], text: "The band's name and the search stay on the upper half; the rest scrolls on the lower half." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "The page takes the whole window until you open something; then it becomes the list column and what you opened sits beside it." },
           ],
         },
       ],
@@ -648,8 +646,8 @@ const basics: AreaModule = {
           items: [
             "A date or time picker: only the picker closes, the sheet you opened it from stays.",
             "An open sheet or dialog (Terms, an invite, **Enable Face ID?**, a delete confirmation).",
-            "A section inside a screen (a Settings section goes back to the list of sections).",
-            "A full-screen page or panel (the menu, the inbox, an event).",
+            "A section inside a screen (a section of App settings goes back to the list of sections).",
+            "A full-screen page or panel (the Band page, the inbox, an event).",
             "Another tab goes back to Home.",
             "On Home with nothing open: Android asks **Tap again to exit**; a second Back closes the app.",
           ],
@@ -776,7 +774,7 @@ const basics: AreaModule = {
             "For admins: a new expense on a gig, canceling or deleting a gig (with **Undo**), and changes to the stage plot and inputs.",
           ] },
         { type: "p", text: "The strip counts what is waiting, for example **You’re offline · 2 changes waiting for signal**: tap it to see the list. When the connection comes back it is all sent, and the strip says **Back online · sending 2 changes**, then **Back online · up to date**. If something doesn’t go, it says **Not sent yet: 1 change**: tap **Send now** to try again at once, or the words to see the list. If you were online all along, that strip comes after half a minute." },
-        { type: "p", text: "Nothing is dropped without telling you. If the server refuses a change, or someone else changed the same thing meanwhile, you see **Not saved** and you decide: for example **Delete anyway** for a gig, a song, a setlist or a to-do somebody else changed, **Use mine** or **Keep theirs** for an expense two admins corrected, **Try again** for what didn’t go through. You also find these in **Settings & account** › **Offline & live**." },
+        { type: "p", text: "Nothing is dropped without telling you. If the server refuses a change, or someone else changed the same thing meanwhile, you see **Not saved** and you decide: for example **Delete anyway** for a gig, a song, a setlist or a to-do somebody else changed, **Use mine** or **Keep theirs** for an expense two admins corrected, **Try again** for what didn’t go through. You also find these in **Band** › **App settings** › **Offline & live**." },
         { type: "list", title: "Needs a connection", items: [
             "Saving a quote (offline it stays on your device as a draft), and sending quotes, contracts and balance requests.",
             "Payments: marking a payout paid or received. Changing or removing an expense already saved, and adding one to a gig you made offline.",
@@ -802,7 +800,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the menu (the last tab, or your photo at the top right of Home).",
+            "Open **Band** (the last tab, or your photo at the top right of Home).",
             "On your profile card, tap **Edit**. **Edit profile** opens.",
             "Tap **Upload photo** to change your picture (JPG or PNG, up to 8 MB).",
             "Change your **Full name**, **Phone number**, **Instruments / roles** and **Bio & background**.",
@@ -816,13 +814,13 @@ const basics: AreaModule = {
     {
       id: "settings-overview",
       title: "All settings",
-      summary: "Every section of Settings and whether it applies to your account or only this device.",
+      summary: "Every setting and whether it applies to your account or only this device.",
       roles: ["admin", "member", "deputy"],
       kind: "reference",
       keywords: ["settings", "preferences", "options", "app settings"],
       related: ["calendar-sync", "offline-and-live-settings", "notification-settings", "appearance-and-units", "change-language", "privacy-and-account-settings", "help-and-about", "duo-laptop-pose"],
       body: [
-        { type: "p", text: "Open the menu (the last tab), then tap **Settings & account**. **App settings** lists the sections in groups: **Your account**, **This device** and **Your band** (the plan)." },
+        { type: "p", text: "Open **Band** (the last tab), then tap **App settings**. **App settings** lists the sections in groups: **Your account**, **This device** and **Your band** (the plan)." },
         {
           type: "table",
           head: ["Section", "What's in it", "Applies to"],
@@ -840,7 +838,7 @@ const basics: AreaModule = {
             ["**About**", "The app version", "-"],
           ],
         },
-        { type: "shot", id: "basics-settings-privacy", caption: "Settings › Privacy & account." },
+        { type: "shot", id: "basics-settings-privacy", caption: "Band › Privacy & account." },
         {
           type: "devices",
           rows: [
@@ -862,7 +860,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the menu, tap **Settings & account**, then **Notifications**.",
+            "Open **Band**, then tap **Notifications**.",
             "In the phone app, switch **Push notifications** (gig invites, polls, chat messages) on or off. On the web there is no push: the page says **Push works in the phone app.**",
             "Switch **Email notifications** (invites and new members by email) on or off.",
             "Switch **Product news** (what's new in BandWith, a few times a year) on or off. It is off while email notifications are off. In Europe it starts off: turn it on if you want it.",
@@ -888,7 +886,7 @@ const basics: AreaModule = {
           type: "steps",
           title: "Apple Calendar (iPhone, iPad, Mac)",
           items: [
-            "Open the menu, tap **Settings & account**, then **Calendar sync**.",
+            "Open **Band**, then tap **Calendar sync**.",
             "Tap **Apple Calendar**.",
             "Confirm the subscription in the Calendar app.",
           ],
@@ -938,7 +936,7 @@ const basics: AreaModule = {
           type: "steps",
           title: "Theme",
           items: [
-            "Open the menu, tap **Settings & account**, then **Appearance**.",
+            "Open **Band**, tap **App settings**, then **Appearance**.",
             "Tap **Light**, **Dark** or **System** (follows the phone). The line above says **Current: dark mode** or **Current: light mode**.",
           ],
         },
@@ -946,7 +944,7 @@ const basics: AreaModule = {
           type: "steps",
           title: "Distance",
           items: [
-            "In **Settings & account**, tap **Units**.",
+            "Open **Band**, tap **App settings**, then **Units**.",
             "Tap **Kilometres** or **Miles**.",
           ],
         },
@@ -965,7 +963,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the menu, tap **Settings & account**, then **Language**.",
+            "Open **Band**, tap **App settings**, then **Language**.",
             "Tap **Automatic** to use the phone's language (the hint says which one), or tap a language. Each name is written in its own language.",
           ],
         },
@@ -982,7 +980,7 @@ const basics: AreaModule = {
       keywords: ["privacy", "busy", "personal gigs", "hide details", "terms", "privacy policy", "analytics", "usage statistics", "tracking"],
       related: ["app-lock", "export-your-data", "delete-your-account", "personal-gigs", "who-sees-what"],
       body: [
-        { type: "p", text: "Open the menu, tap **Settings & account**, then **Privacy & account**." },
+        { type: "p", text: "Open **Band**, then tap **Privacy & account**." },
         {
           type: "list",
           items: [
@@ -1010,7 +1008,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the menu, tap **Settings & account**, then **Privacy & account**. (The menu also has **Export my data** near the bottom.)",
+            "Open **Band**, then tap **Privacy & account**. (The page also has **Export my data** near the bottom.)",
             "Tap **Export my data**. It says **Preparing your file…** for a moment.",
             "Save or share the file from the share sheet (on the web it downloads).",
           ],
@@ -1042,7 +1040,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the menu, tap **Settings & account**, then **Privacy & account**.",
+            "Open **Band**, then tap **Privacy & account**.",
             "In the red **Delete account** card, tap **Delete account**.",
             "On **Delete account?**, type `DELETE` in **Type DELETE to confirm**.",
             "Tap **Delete**. The app signs you out.",
@@ -1064,7 +1062,7 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the menu (the last tab).",
+            "Open **Band** (the last tab).",
             "Scroll to the bottom and tap **Sign out**.",
           ],
         },
@@ -1082,10 +1080,10 @@ const basics: AreaModule = {
       keywords: ["help", "support", "version", "about", "terms", "privacy policy", "faq"],
       related: ["settings-overview", "privacy-and-account-settings"],
       body: [
-        { type: "p", text: "**Help & support** (in the menu, and in **Settings & account**) has **BandWith Academy** (these guides, in your language), **Show the tour again** and **Contact & FAQ**: the help page with signing in, joining a band, using BandWith offline, your data and how to write to us. It ships with the app, so it opens offline too." },
+        { type: "p", text: "**Help & support** (in **Band**) has **BandWith Academy** (these guides, in your language), **Show the tour again** and **Contact & FAQ**: the help page with signing in, joining a band, using BandWith offline, your data and how to write to us. It ships with the app, so it opens offline too." },
         { type: "p", text: "The **?** at the top of Home, Chat and Calendar opens the guide for that screen." },
         { type: "p", text: "**Terms of Service** and **Privacy Policy** are in **Privacy & account**, and linked from the sign-up form." },
-        { type: "p", text: "**About** shows the BandWith logo and the version (**Version** followed by the number). The menu shows it at the very bottom too. Give this number when you report a problem." },
+        { type: "p", text: "**About** shows the BandWith logo and the version (**Version** followed by the number). The Band page shows it at the very bottom too. Give this number when you report a problem." },
       ],
     },
 
@@ -1186,7 +1184,7 @@ const basics: AreaModule = {
             ["Tablet (and desktop browsers)", "Wide layout: list column (320–420 px) with the detail beside it in landscape, or in portrait from 960 px wide", "Docked nav with labels (a rail on the left in landscape, a tab bar at the bottom in portrait), centered sheets, Create as a popover, one-screen composers for new gigs, rehearsals and quotes."],
             ["Dual-screen, closed (outer display)", "One page, the side rail in the system column", "Back, Search and your profile live in the rail."],
             ["Dual-screen, Book", "Two pages: lists on the left, details on the right", "New gigs, rehearsals and quotes show a live preview on the left page."],
-            ["Dual-screen, Laptop pose", "Upper half (Display) to read, lower half (Deck) to touch", "Special layouts: Band desk, Planner, Find a date, Floor wedge, Quote desk. Can be switched off in **Settings › iPhone Duo**."],
+            ["Dual-screen, Laptop pose", "Upper half (Display) to read, lower half (Deck) to touch", "Special layouts: Band desk, Planner, Find a date, Floor wedge, Quote desk. Can be switched off in **Band › App settings › iPhone Duo**."],
             ["Dual-screen, fully open in landscape", "Two even pages from 860 px wide", "Like Book, with the rail beside them."],
             ["Android", "Same as the phone or tablet", "System Back and back gesture, **Tap again to exit**, contacts import. Installed from Google Play."],
             ["Web (app.bandwith.fun)", "Phone layout in a narrow window, wide layout from 744 px", "No push, no Face ID / fingerprint, no app lock, no Bluetooth Live sync. Escape and browser Back close layers."],
@@ -1241,7 +1239,7 @@ const basics: AreaModule = {
             "In landscape (or in portrait on large tablets from 960 px), lists sit in a column on the left (320–420 px) and the item you open fills the rest. Your selection stays highlighted in the list.",
             "The tabs are docked, with icons and labels: a rail down the left edge in landscape, a tab bar across the bottom in portrait. Nothing rests under them.",
             "Sheets open as centered cards without a grabber. **Create** opens as a popover above its button in portrait, beside the rail in landscape.",
-            "The menu, the inbox and other hubs take the whole window until you open something; then they step back to the list column.",
+            "The Band page, the inbox and other hubs take the whole window until you open something; then they step back to the list column.",
             "**Members**, **Contracts & docs** and **Gear** share one layout. In landscape: a rail on the left with the title, the search, the tabs with their counts and one main button at its foot, then the list, then the item you open. In portrait: the tabs run across the top, the list is full width and the item you open slides over from the right, with the list dimmed behind it. In landscape, the left rail folds away while an item is open.",
             "New gig, new rehearsal and new quote open as one screen: the same rows as on a phone, in columns, with a live preview beside them. Saving works exactly as on a phone.",
             "Event chats in landscape show three columns: the chat list, the thread and the event's details.",
@@ -1266,7 +1264,7 @@ const basics: AreaModule = {
           items: [
             "The tabs: **Home**, **Calendar**, **Create** and **Chat**. They hide while a full-screen page is open.",
             "Back, then the current screen's own actions (closing a new gig, **New chat**, Live), then Search.",
-            "Your profile, which opens the menu over any screen (**Open profile**).",
+            "Your profile, which opens the Band page over any screen (**Open profile**).",
           ],
         },
         { type: "p", text: "Search opens a field beside the rail. When the keyboard is up, the field sits just above it." },
@@ -1287,7 +1285,7 @@ const basics: AreaModule = {
           type: "list",
           title: "Examples",
           items: [
-            "Settings: sections on the left, the open section on the right.",
+            "App settings: sections on the left, the open section on the right.",
             "Notifications: the activity list on the left, the selected item on the right.",
             "Switch band: the sheet opens on the right page beside Home.",
             "A new gig shows the gig as it will be saved on the left page while you type; a new quote shows the quote as the client will read it.",
@@ -1333,7 +1331,7 @@ const basics: AreaModule = {
           type: "steps",
           title: "Switch Laptop pose off",
           items: [
-            "Open the menu, tap **Settings & account**, then **iPhone Duo**.",
+            "Open **Band**, tap **App settings**, then **iPhone Duo**.",
             "Switch **Laptop pose** off. The half-folded phone then keeps the normal layout.",
           ],
         },
@@ -1407,7 +1405,7 @@ const basics: AreaModule = {
     { q: "I forgot my password. What do I do?", a: "On the sign-in screen, tap **Forgot password?** and follow the link we email you. The link works for one hour. See [[forgot-password]]." },
     { q: "I signed up but can't sign in.", a: "A new account may need its address confirmed first. On **Check your email**, type the 6-digit code from the email; or open the link in that email on the device where you created the account, then sign in. See [[confirm-your-email]]." },
     { q: "Face ID (or fingerprint) stopped working.", a: "Sign in with your password once to turn quick sign-in back on. This happens after a password change or when the saved sign-in expires. See [[quick-sign-in]]." },
-    { q: "Why does the app ask for Face ID every time it starts?", a: "That is app lock. In the phone and tablet apps it asks when the app starts after being closed. Turn it off in **Settings & account › Privacy & account › App lock**. See [[app-lock]]." },
+    { q: "Why does the app ask for Face ID every time it starts?", a: "That is app lock. In the phone and tablet apps it asks when the app starts after being closed. Turn it off in **Band › Privacy & account › App lock**. See [[app-lock]]." },
     { q: "How do I join my band?", a: "Open the invite link from the email your band admin sent, or tap **Join my band (invite or email)** on the welcome screen and paste it. See [[join-with-an-invite]]." },
     { q: "I don't have an invite code.", a: "Tap **Join my band (invite or email)**, then **No code? Find my invite by email**. Then create your account or sign in with the address the invite was sent to: the invite appears there. See [[find-my-invite-by-email]]." },
     { q: "My invite is not found, or it has expired.", a: "Check your spam folder and the address you typed. If it still isn't there, ask your band admin to send it again." },
@@ -1429,7 +1427,7 @@ const basics: AreaModule = {
     { term: "Your turn", definition: "The list at the top of Home with what waits on you: answers, payouts, polls, to-dos and songs to practice.", see: "home-screen" },
     { term: "Inbox", definition: "The list of your notifications, opened from the bell.", see: "notifications-inbox" },
     { term: "Urgent pop-up", definition: "The lime card at the top of the screen for gig invitations and rehearsal polls. It shows even when push is off.", see: "push-notifications" },
-    { term: "Menu", definition: "The page that opens from the last tab or your photo, titled Who you are: profile, bands, assets and settings.", see: "account-menu" },
+    { term: "Menu", definition: "The page that opens from the last tab or your photo: the band's people and tools, then your own things and the app.", see: "account-menu" },
     { term: "Home base city", definition: "The city the band travels from. Travel fees in quotes are worked out from it.", see: "band-logo-and-details" },
     { term: "Wide layout", definition: "The tablet layout used on windows 744 px wide and up: list and detail side by side.", see: "ipad-layout" },
     { term: "Side rail", definition: "On a dual-screen phone, the column beside the screen that holds the tabs, Back, Search and your profile.", see: "duo-closed" },
@@ -1439,14 +1437,14 @@ const basics: AreaModule = {
   ],
 
   shots: [
-    { id: "basics-welcome", how: "Open the demo. If you are signed in, open the menu (last tab) and tap **Sign out** at the bottom. The welcome screen appears.", role: "admin", viewport: "phone" },
+    { id: "basics-welcome", how: "Open the demo. If you are signed in, open Band (last tab) and tap **Sign out** at the bottom. The welcome screen appears.", role: "admin", viewport: "phone" },
     { id: "basics-home-admin", how: "Open the demo and sign in with any email and password (or tap **Enter demo**). Stay on the **Home** tab, scrolled to the top.", role: "admin", viewport: "phone" },
-    { id: "basics-menu", how: "Open the demo, signed in as Leo M. Tap the last tab (**Settings**, menu icon). The menu **Who you are** opens; stay at the top.", role: "admin", viewport: "phone" },
+    { id: "basics-menu", how: "Open the demo, signed in as Leo M. Tap the last tab (**Band**). The band's page opens; stay at the top.", role: "admin", viewport: "phone" },
     // Paid plans (docs switch plans, ./plans.ts): seed:plans turns the plans on in the capture only.
     { id: "plans-screen", how: "Open the demo, signed in as Leo M., with the plans on. Tap the last tab, then the **Your band’s plan** card.", role: "admin", viewport: "phone" },
     { id: "plans-limit", how: "Open the demo with the plans on; a send over this month's client event opens the limit sheet (the capture opens it with bw:plan-limit).", role: "admin", viewport: "phone" },
     { id: "plans-bandleader", how: "As plans-screen, with a second band Leo M. runs; scroll to **Bandleader**.", role: "admin", viewport: "phone" },
-    { id: "basics-settings-privacy", how: "Open the demo, signed in as Leo M. Tap the last tab, scroll down and tap **Settings & account**, then **Privacy & account**.", role: "admin", viewport: "phone" },
+    { id: "basics-settings-privacy", how: "Open the demo, signed in as Leo M. Tap the last tab, scroll down and tap **Privacy & account**.", role: "admin", viewport: "phone" },
     { id: "basics-tablet-home", how: "Open the demo at tablet size, signed in as Leo M. Tap **Calendar** in the nav, then tap the Rooftop Session gig so the list and the detail show side by side.", role: "admin", viewport: "tablet" },
   ],
 };

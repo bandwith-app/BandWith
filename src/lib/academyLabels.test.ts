@@ -118,8 +118,6 @@ const ELSEWHERE: Record<string, string[]> = {
   // First words of "Still a draft: only you can see it. Members aren't notified…"
   'gig-drafts': ['Still a draft: only you can see it.'],
 };
-/** The menu's row, until the guide of the new menu goes in with the band's page: then this line goes too. */
-const WAITING = 'Settings & account';
 
 const ACADEMY: Record<string, AreaText[]> = { it: it_, es, fr, de, pt };
 type Lang = 'it' | 'es' | 'fr' | 'de' | 'pt';
@@ -277,7 +275,7 @@ function translates(lang: string, label: string, text: string): boolean {
   return BUILT_IN_CODE.has(label) && label === text;
 }
 /** Labels a guide may have without a text in the app: written down above, one by one. */
-const byHand = (id: string, label: string): boolean => label === WAITING || !!ELSEWHERE[id]?.includes(label);
+const byHand = (id: string, label: string): boolean => !!ELSEWHERE[id]?.includes(label);
 
 const english = new Map(SOURCE.flatMap((m) => m.articles.map((a) => [a.id, a] as const)));
 
@@ -287,7 +285,6 @@ describe('Academy labels are the app’s labels', () => {
     expect(Object.keys(FILLED).filter((l) => !said.has(l))).toEqual([]);
     const here = (id: string, l: string) => english.has(id) && labelsOf(english.get(id)!).includes(l);
     expect(Object.entries(ELSEWHERE).flatMap(([id, ls]) => ls.filter((l) => !here(id, l)).map((l) => `${id}: ${l}`))).toEqual([]);
-    expect(said.has(WAITING)).toBe(true);
   });
 
   it('English: every label of every guide is a text the app shows', () => {

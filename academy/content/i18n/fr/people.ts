@@ -242,7 +242,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Quand tu pars, les autres reçoivent « {name} a quitté {band} ». L’app te fait passer sur ton autre groupe, ou sur ton propre accueil si tu n’en as pas. Une ligne y dit ce qui est resté : tes morceaux sont toujours à toi ; les morceaux, concerts, enregistrements et partitions du groupe n’y sont plus. Tu ne peux revenir qu’avec une nouvelle invitation. Tes places sur les concerts à venir passent en refusées, et les admins sont prévenus des concerts où il manque quelqu’un." },
-        { type: "note", tone: "warning", text: "Supprimer ton compte (Réglages, **Supprimer le compte**) te retire aussi de tous tes groupes. Si tu es le seul admin d’un groupe, confie-le d’abord : l’app te le propose." },
+        { type: "note", tone: "warning", text: "Supprimer ton compte (**Groupe › Confidentialité et compte › Supprimer le compte**) te retire aussi de tous tes groupes. Si tu es le seul admin d’un groupe, confie-le d’abord : l’app te le propose." },
       ],
     },
     {

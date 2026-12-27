@@ -54,7 +54,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Unter Android tippst du einmal auf **Erlauben** neben **Anrufe und Mitteilungen während Live stummschalten** und schaltest den Zugriff für BandWith ein. Von da an geht Nicht stören mit Live an und danach wieder aus: Anrufe und andere Apps bleiben stumm. Auf einem älteren Handy kann ein Anruf trotzdem auf dem Bildschirm erscheinen, und wenn dein eigenes Nicht stören schon an ist, entscheidet es, wer klingeln darf. Wecker klingeln trotzdem.",
           "Auf iPhone und iPad kann eine App Nicht stören nicht einschalten. Tippe auf **So geht’s** neben **Anrufe während Live stummschalten**: Mit diesen Schritten geht es von selbst an, sobald BandWith offen ist. Schalte auf einem iPad auch die Anrufe aus, die von deinem iPhone kommen.",
           "Auf einem Computer schaltest du Nicht stören selbst ein: Eine Webseite kann andere Programme nicht stummschalten.",
-          "Die Zeile erscheint vor dem ersten Song, nie über einem, der schon läuft. Hast du sie geschlossen, findest du sie unter **Einstellungen** › **Mitteilungen**.",
+          "Die Zeile erscheint vor dem ersten Song, nie über einem, der schon läuft. Hast du sie geschlossen, findest du sie unter **Band** › **Mitteilungen**.",
         ],
       },
       {

@@ -1730,7 +1730,7 @@ const gigs: AreaText = {
             "Les brouillons de concerts restent sur l’appareil et fonctionnent hors ligne.",
             "Dans une salle sans réseau, le Live a les morceaux : dans les apps téléphone et tablette, même pour un concert jamais ouvert. La formation, la fiche technique, le plan de scène et les tâches déjà ouverts se relisent.",
             "Les changements de setlist faits sur la page du concert, ceux du plan de scène, une nouvelle dépense, **Annuler le concert** et la suppression d’un concert attendent aussi sur l’appareil et partent une seule fois au retour du réseau.",
-            "Si entre-temps quelqu’un a changé les cachets, la setlist, la scène ou le même champ du concert, ou modifié un concert que tu as supprimé ou annulé hors ligne, ton changement n’est pas enregistré par-dessus le sien. Tu le retrouves dans **Réglages et compte** › **Hors ligne et live** et tu décides là.",
+            "Si entre-temps quelqu’un a changé les cachets, la setlist, la scène ou le même champ du concert, ou modifié un concert que tu as supprimé ou annulé hors ligne, ton changement n’est pas enregistré par-dessus le sien. Tu le retrouves dans **Groupe** › **Réglages** › **Hors ligne et live** et tu décides là.",
           ],
         },
       ],

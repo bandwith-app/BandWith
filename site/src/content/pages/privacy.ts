@@ -58,7 +58,7 @@ export const page: ChannelPage = {
         title: 'Offline copies stay yours',
         tag: 'On this device only',
         body: 'What you open or download is kept on this device, so it is there with no signal. Sign out and BandWith takes the copies off.',
-        ui: { shot: 'settings-offline-live', region: [0.07, 0.44], alt: 'Settings, Offline & live: your next 7 days, two events ready with no signal and one still to download' },
+        ui: { shot: 'settings-offline-live', region: [0.07, 0.44], alt: 'Offline & live: your next 7 days, two events ready with no signal and one still to download' },
       },
       {
         title: 'Export, or delete',

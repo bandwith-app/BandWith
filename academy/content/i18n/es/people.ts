@@ -241,7 +241,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Cuando sales, los demás reciben «… ha dejado …». La app te lleva a tu otra banda, o a tu propio Inicio si no tienes ninguna. Una línea dice ahí lo que quedó: tus canciones siguen siendo tuyas; las canciones, los conciertos, las grabaciones y las partituras de la banda ya no están. Solo puedes volver a unirte con una nueva invitación. Tus puestos en los conciertos que quedan pasan a rechazados, y los admins reciben la lista de los que necesitan a alguien." },
-        { type: "note", tone: "warning", text: "Eliminar tu cuenta (Ajustes, **Eliminar cuenta**) también te saca de todas las bandas. Si eres el único admin de una banda, pásala antes a otra persona: la app te lo ofrece." },
+        { type: "note", tone: "warning", text: "Eliminar tu cuenta (**Banda › Privacidad y cuenta › Eliminar cuenta**) también te saca de todas las bandas. Si eres el único admin de una banda, pásala antes a otra persona: la app te lo ofrece." },
       ],
     },
     {

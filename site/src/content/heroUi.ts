@@ -248,7 +248,7 @@ export const HERO_UI: Record<string, HeroUi> = {
         }).join('') +
       `</div>` +
       `<p class="hs-filters"><span>${ico('chevron-up')}One week</span><span>${ico('users')}Who’s free</span></p>` +
-      `<p class="hs-tabbar">${mark(3)}<span>${HOME}Home</span><span class="is-on">${ico('calendar')}Calendar</span><span>${ico('message-circle')}Chat</span><span>${ico('sliders')}Settings</span></p>`,
+      `<p class="hs-tabbar">${mark(3)}<span>${HOME}Home</span><span class="is-on">${ico('calendar')}Calendar</span><span>${ico('message-circle')}Chat</span><span>${ico('sliders')}Band</span></p>`,
     notes: notes(
       ['One account, any screen', 'Phone, tablet or browser: the same bands, gigs and rules.'],
       ['The layout fits the screen', 'One screen on a phone, two panes on a tablet or an open dual-screen phone.'],
