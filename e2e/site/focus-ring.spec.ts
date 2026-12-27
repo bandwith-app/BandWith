@@ -1,6 +1,6 @@
 /**
  * 12-11 review: the keyboard focus ring could not be seen where it mattered. Lime on the lime plan card
- * ("Available in January"), lime on the light cards of Get and Pricing, a pale blue on the light and lime
+ * ("From January 1, 2027"), lime on the light cards of Get and Pricing, a pale blue on the light and lime
  * sections of the home, lime under every demo's "Start over" and on the client's white quote page.
  *
  * Every control a keyboard reaches shows a ring with at least 3:1 against the surface it is drawn on

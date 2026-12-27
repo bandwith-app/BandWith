@@ -439,7 +439,7 @@ describe('llms.txt', () => {
   });
   test('a numbered step keeps its words whole', () => {
     const rel = 'pricing/index.html';
-    expect(llmsFullTxt([{ rel, html: finalizePage(englishPage(rel), rel, 'en') }])).toContain('- **At the launch**: 3 months of Pro, free, until March 31, 2027.');
+    expect(llmsFullTxt([{ rel, html: finalizePage(englishPage(rel), rel, 'en') }])).toContain('- **From January 1, 2027**: 3 months of Pro, free, until March 31, 2027.');
   }, 60_000);
   test('no plan prices or payment providers', () => {
     expect(txt + llmsFullTxt([])).not.toMatch(/Paddle|Stripe|Maestro|€\s?\d/);

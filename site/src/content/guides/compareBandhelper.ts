@@ -37,7 +37,7 @@ const STEPS: [string, string][] = [
 
 const QA: [string, string][] = [
   ['Is there a free alternative to BandHelper?', 'Yes. BandWith has a Free plan that doesn’t expire. BandRoadie, BandMGT and Bandloop have one too. They’re all in <a href="/compare/">our comparison of ten band apps</a>.'],
-  ['Is BandHelper cheaper than BandWith?', `On paid plans, yes. For a band of five, BandHelper Pro is $8 a month and BandWith Pro will be ${F.pro.month}. BandWith’s Free plan is $0, and many bands won’t need more.`],
+  ['Is BandHelper cheaper than BandWith?', `On paid plans, yes. For a band of five, BandHelper Pro is $8 a month and BandWith Pro is ${F.pro.month}. BandWith’s Free plan is $0, and many bands won’t need more.`],
   ['Can I use both?', 'Yes, and it can make sense: BandHelper to run the stage, BandWith for dates, clients and pay. You’d keep the songs in one of the two, so nobody reads an old version.'],
 ];
 
