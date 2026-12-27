@@ -527,7 +527,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Toca el botón cuando empieza cada línea. Una fila de acordes sin nada cantado después, como una intro o un solo, se marca cuando empiezan sus acordes; una fila con líneas cantadas después empieza con ellas.",
           "¿Tocaste antes de tiempo? **Deshacer** quita el último toque. ¿Te perdiste? **Atrás 5 s** lleva la pista atrás y quita las líneas marcadas después de ese punto. **Empezar de nuevo** las quita todas.",
           "Cuando todas las líneas estén marcadas, toca **Listo** y luego **Guardar** arriba en la canción.",
-          "¿Necesitas una pausa? Ciérralo (X, Atrás o un toque fuera): pregunta, por ejemplo, “¿Guardar 12 líneas?”. **Guardar y terminar luego** deja tus taps en este dispositivo, y al abrir **Tiempos de la letra** otra vez sigues en la línea siguiente. **Seguir** se queda, **Descartar** los quita.",
+          "¿Necesitas una pausa? Ciérralo (X, Atrás o un toque fuera): pregunta, por ejemplo, “¿Guardar 12 líneas?”. **Guardar**, debajo de **La terminas luego**, deja tus taps en este dispositivo, y al abrir **Tiempos de la letra** otra vez sigues en la línea siguiente. **Seguir** se queda, **Descartar** los quita.",
         ],
       },
       { type: "shot", id: "live-v2-sync-lines", caption: "Tiempos de la letra mientras suena la pista: tres líneas marcadas, la siguiente en el botón grande." },

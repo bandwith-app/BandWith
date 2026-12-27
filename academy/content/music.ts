@@ -68,7 +68,7 @@ const music: AreaModule = {
           type: "roles",
           rows: [
             { role: "admin", text: "Sees **Add song** at the bottom of the Songs list and **New setlist** at the bottom of the Setlists list. **Options** (•••) at the top has **Import song list**. Can edit, change the status of and delete every song." },
-            { role: "member", text: "Reads every song and setlist. The button at the bottom of the Songs list is **Suggest a song**; there is no button on the Setlists list." },
+            { role: "member", text: "Reads every song and setlist. The button at the bottom of the Songs list is **Suggest**; there is no button on the Setlists list." },
             { role: "deputy", text: "A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play and, once booked, their rehearsals (see [[deputy-gigs]])." },
           ],
         },
@@ -301,7 +301,7 @@ const music: AreaModule = {
           title: "Open it and fill it",
           items: [
             "In the Repertoire, tap **My songs** beside the band's name at the top. It is also under **Only you** on the **Band** page.",
-            "Tap **Add song** (**Add to My songs** once the list has songs) to write a new one: see [[add-a-song]].",
+            "Tap **Add song** to write a new one: see [[add-a-song]].",
             "To take songs from a band, tap **Bring from a band** (later it is in **Options**). Pick the band, tick the songs or choose a whole setlist, then bring them in. A song you already have says so and stays as yours.",
             "From a band's song, tap **Options**, then **Make my version**.",
           ],
@@ -829,7 +829,7 @@ const music: AreaModule = {
             "In **Lyrics & chords**, tap **Import**. In **Details** the button is **Import chords**, and in **Chart**, with no chart yet, **Import a chart**.",
             "**Choose a file**: MusicXML, ChordPro, text, a PDF or a photo. Or paste chords over the words, or an iReal Pro link, and tap **Read**.",
             "**What’s inside** lists what was found, each with its switch: the lyrics and chords, the chart, the score, the recording. Each one says if it replaces what the song has or keeps it.",
-            "Tap **Add to the song**, then **Save**.",
+            "Tap **Add**, then **Save**.",
           ],
         },
         {
@@ -867,7 +867,7 @@ const music: AreaModule = {
           items: [
             "In the song's editor, open **Import chords** in **Details**, then **Look for it in the iReal Pro forum**.",
             "Check the title and tap **Search the iReal Pro forum**. The forum opens on that search: tap a song, and its chords come straight back.",
-            "Check **What’s inside**, tap **Add to the song**, then **Save**.",
+            "Check **What’s inside**, tap **Add**, then **Save**.",
           ],
         },
         {
@@ -911,7 +911,7 @@ const music: AreaModule = {
         {
           type: "list",
           items: [
-            "For a new song, add the song first. Then, in its editor, tap **Import chords** in **Details**: the file is there, with its name and **Opened with BandWith**. Tap it, check **What’s inside**, tap **Add to the song**, then **Save**.",
+            "For a new song, add the song first. Then, in its editor, tap **Import chords** in **Details**: the file is there, with its name and **Opened with BandWith**. Tap it, check **What’s inside**, tap **Add**, then **Save**.",
             "Tap **Discard the file** if you don't want it.",
             "A score with lyrics but no chord symbols gives no chart; to use its lyrics, import the file in **Lyrics & chords** (see [[import-chords-and-lyrics]]).",
             "If your songs can't load, the sheet says “Couldn’t load your songs” with **Try again**. It never tells you the repertoire is empty when it just couldn't read it.",
@@ -1168,9 +1168,9 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, on **Songs**, tap **Suggest a song**.",
+            "In the Repertoire, on **Songs**, tap **Suggest**.",
             "Type the **Song title \\*** (the only required field) and the **Original artist**. To let the band hear it, paste one link in **Link (YouTube, Spotify or a recording)**.",
-            "Tap **Suggest a song**. The sheet closes and the song's page opens.",
+            "Tap **Suggest**. The sheet closes and the song's page opens.",
           ],
         },
         {
@@ -1200,13 +1200,11 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song, open the menu, then **Options** and **Suggest a change**.",
-            "Choose **Lyrics or chords**, **Key, tempo or length** or **Note for the band**. You can fill in more than one: each tab you filled shows a count on its button, like **Note for the band · 1**.",
-            "For a new key, tempo or length, set **Key**, **BPM** or **Duration**: the line under them says what changes, for example “BPM: 96 to 104”. The admin sees the new values and taps **Apply in Song info** to set them.",
-            "For lyrics or chords, change the text in **Lyrics with chords**. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example “Chords changed on 2 lines”.",
-            "Add a **Message for the admin (optional)** if it helps.",
-            "For a note, type it in **Note for the whole band**.",
-            "Tap **Send suggestion**. With more than one tab filled, the button reads **Send 2 changes** and sends them together; each arrives as its own suggestion. The sheet says **Sent to the admin** and closes.",
+            "In the Repertoire, tap the song, open the menu, then **Options** and **Suggest a change**. The song opens in the editor as it is now, with **Your suggestion** under its title.",
+            "In **Lyrics & chords**, tap a word, then **Chord**, and pick the chord. The words and the sections change there too, as in [[chord-editor]].",
+            "In **Chart**, change the bars. A suggestion can change the band’s chart, not take it away.",
+            "In **Details**, set a new **Key**, **BPM** or **Length**. There is also a **Note for the whole band** and, if it helps, a **Message for the admin (optional)**.",
+            "Tap **Send to the admin** (**Send** on a phone). The app says “Sent. The band’s song changes when an admin accepts it.”",
           ],
         },
         {
@@ -1216,7 +1214,11 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "Closing the sheet with something written asks **Send your suggestion?**: **Send 2 changes** (or **Send suggestion**), **Keep as a draft** or **Discard**. A draft stays on this device and is back the next time you suggest a change to that song. If the song changed since, the sheet says so and shows the draft, with **Use my draft** or **Delete the draft**.",
+          text: "Who sings each line is only shown here: “To change who sings a line, write it in the message for the admin.” Recordings, score pages and colors can’t go in a suggestion either.",
+        },
+        {
+          type: "p",
+          text: "Leave without sending and the app keeps a draft on this device: “Draft kept. Not sent yet.” It is back the next time you suggest a change to that song, with **Discard** to throw it away. If the band changed the song since, the app says so: sent like this, your version takes the place of the new one.",
         },
         {
           type: "p",
@@ -1224,7 +1226,7 @@ const music: AreaModule = {
         },
         {
           type: "p",
-          text: "The admins get a push named after the kind: “Lyrics correction · …”, “Chords correction · …” or “Note for the band · …”.",
+          text: "The words and the chart arrive as one suggestion; a new key, tempo and length as another; the note as its own. The admins get a push named after the kind: “Lyrics correction · …”, “Chords correction · …” or “Note for the band · …”.",
         },
       ],
     },
@@ -1277,7 +1279,7 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, on **Songs**, tap **Suggestions from members** (it shows “… to review”). You can also tap the push you received.",
             "On **Waiting**, tap a suggestion. It says who suggested it and when, with their message.",
-            "Look at **Changes** (lines added and removed), **Before** and **After**. For a new song, a list shows what it has, to check before you decide: **Lyrics**, **Chord chart** and **Chart** each open with **Open**, and **Recording** plays with **Play 2:58** (its length).",
+            "Look at **Changes**: the song as it reads, with what is new marked and what goes struck through, and the bars that change on the chart. **Before** and **After** show each version whole. For a new song, a list shows what it has, to check before you decide: **Lyrics**, **Chord chart** and **Chart** each open with **Open**, and **Recording** plays with **Play 2:58** (its length).",
             "Optionally write a **Reason (optional, … will see it)**.",
             "Tap **Accept**, **Accept with changes** or **Reject**. The app says what happened (“Accepted. The whole band has it now.”) and takes you back where you were.",
           ],
@@ -1287,7 +1289,7 @@ const music: AreaModule = {
           head: ["Button", "What happens"],
           rows: [
             ["**Accept**", "The change is applied to the band song. A new song moves to Learning."],
-            ["**Accept with changes**", "You edit the text first, then tap **Accept with these changes**; going **Back** with edits asks **Keep your edits?**, with **Keep** and **Discard**. For a new song, the **Song info** sheet opens: change what you need and tap **Save**, and the song is accepted as you edited it."],
+            ["**Accept with changes**", "The suggestion opens in the song’s editor: correct the words, the chords or the chart, then tap **Accept with these changes** (**Accept** on a phone); going **Back** with edits asks **Keep your edits?**, with **Keep** and **Discard**. A note opens as text. For a new song, the **Song info** sheet opens: change what you need and tap **Save**, and the song is accepted as you edited it."],
             ["**Reject**", "Nothing changes. A suggested new song is deleted, with its files."],
           ],
         },
@@ -1295,8 +1297,8 @@ const music: AreaModule = {
           type: "list",
           items: [
             "The member gets a push with the outcome and your reason.",
-            "If the song changed after the suggestion, the screen warns that you are comparing with its current version. If someone saved the song after you opened the suggestion, accepting a change to the lyrics or chords accepts nothing: **The song changed meanwhile** shows both versions. Tap **Keep the song as it is now** (the suggestion stays waiting) or **Use the suggestion** (**Use your version** when you were accepting with changes).",
-            "A note for the band is added to the song's notes. A new key, tempo or length shows its values, with **Apply in Song info** and **Reject**: **Apply in Song info** opens **Song info** with the new values, and saving there accepts it. It is not added to the notes.",
+            "If the song changed after the suggestion, the screen warns that you are comparing with its current version. If someone saved the song after you opened the suggestion, accepting a change to the lyrics or chords accepts nothing: **The song changed meanwhile** shows both versions. Tap **Keep it** (the suggestion stays waiting) or **Use the suggestion** (**Use your version** when you were accepting with changes).",
+            "A note for the band is added to the song's notes. A new key, tempo or length shows its values, and **Accept** sets them on the song. For a new tempo on a song with a tempo map or a recording, the button is **Apply in Song info** and the line above it says why: it opens **Song info** with the new values, to check them, and saving there accepts it.",
             "A suggestion that includes a chord chart also replaces the song's chart.",
             "Reviewed suggestions stay on **Reviewed**. A long list shows the newest first: tap **Load older suggestions** at the bottom for the rest.",
             "While the list loads, it says so. If it can't load, it says “Couldn’t load the suggestions” with **Try again**, never that there is nothing to review.",
@@ -1326,11 +1328,11 @@ const music: AreaModule = {
             "In the Repertoire, tap **Setlists**, then **New setlist**. With no setlists yet you can also tap **Create first setlist**.",
             "Type a **Setlist name \\***, for example Jazz night 1st set, and tap **Create setlist**.",
             "The new setlist opens, with the song picker on top.",
-            "Search, or tap a genre chip to filter, tick the songs, then tap **Add … songs**. To add more later, open the setlist, tap **Edit**, then **Add songs**.",
+            "Search, or tap a genre chip to filter, tick the songs, then tap **Add**. To add more later, open the setlist, tap **Edit**, then **Add songs**.",
             "For a second set, tap **New set**: Set 2 is made and **Add songs** opens for it. Each set then has its own **Add songs to Set …** under its songs.",
             "To move a song, long-press it and drag it within its set. To move it to another set, tap :move: on its row and pick the set. Tap X on a row to remove it.",
             "Change the **Setlist name** at the top if you want.",
-            "Tap **Save setlist**: it is off until something changes. The setlist then opens on its own page, with **Play**.",
+            "Tap **Save**: it is off until something changes. The setlist then opens on its own page, with **Play**.",
           ],
         },
         {
@@ -1449,7 +1451,7 @@ const music: AreaModule = {
             "Create a gig (see [[create-a-gig]]). For a gig you already have, open it and use its **SETLIST** section instead, which works the same way.",
             "In a new gig, tap **Setlist** under **Add only if you need it**.",
             "To start from a saved setlist, tap **Start from a saved setlist** and pick one. Once there are songs, the same button reads **Replace with a saved setlist**.",
-            "To add songs, tap **Add songs**, tick them, then tap **Add … songs**. A song that isn't in the library yet: type its title and tap **Add “…” as a new song**.",
+            "To add songs, tap **Add songs**, tick them, then tap **Add**. A song that isn't in the library yet: type its title and tap **Add “…” as a new song**.",
             "For another set, tap **New set**: **Add songs** opens for it. Each set has its own **Add songs to Set …**; its ••• button moves or removes it.",
             "Save the gig.",
           ],
@@ -1481,7 +1483,7 @@ const music: AreaModule = {
             "Tap **EDIT** next to **SETLIST**. The setlist opens in a sheet.",
             "To move a song within its set, long-press it and drag it. With a keyboard, focus its grip and use the up and down arrows. To move it to another set, tap :move: on its row and pick the set.",
             "To remove a song, tap its X (**Remove song**).",
-            "To add songs, tap **Add songs** under the set (**Add songs to Set …** when there are several). Tick the songs, then tap **Add … songs**. Songs already in that set show **In set**; songs in another set show **In Set …** and move here when ticked.",
+            "To add songs, tap **Add songs** under the set (**Add songs to Set …** when there are several). Tick the songs, then tap **Add**. Songs already in that set show **In set**; songs in another set show **In Set …** and move here when ticked.",
             "For another set, tap **New set** under the last one. A set's ••• button has **Move set up**, **Move set down** and **Remove set**.",
             "Tap **Save** in the **Unsaved changes** bar, or **Cancel** to drop the changes.",
           ],
@@ -1637,7 +1639,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Open Live",
           items: [
-            "Open an upcoming band gig and tap **Live** at the top right. On the gig day it is the big button at the bottom, **Open Live**.",
+            "Open an upcoming band gig and tap **Live** at the top right. On the gig day it is the big button at the bottom, **Live**.",
             "Or, on Home on the day of the gig, tap **Live** on the **Next up** card.",
             "An upcoming band rehearsal opens in Live the same way.",
             "To leave, tap X (**Exit Live**) at the top right, or **Exit Live** in **Options**.",
@@ -2104,7 +2106,7 @@ const music: AreaModule = {
             "**Play in sync** works like **Play** in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says **Stop** and stops the song for the whole band; in a rehearsal it says **Pause**, then **Resume** and **From the top**, as in Live. A song with no BPM can't be counted in: its audio plays on its own.",
             "A song with no audio, or one that can't play here, says so on the player, and **Play** becomes **Play next** with the next song that can play. The band plays the song live meanwhile.",
             "To play a song that isn't in the setlist, tap + (**Play a song not in the setlist**) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.",
-            "To hand over, the other admin taps **Stage manager: play audio here** on their device, then **Take over**: your audio stops. **Turn off** ends it on your device. While a song plays, **Turn off** must be held (**Hold to turn off**), like **Stop**. Leaving Live while the audio plays (**Exit Live**, Back, or another tab) asks **Stop the band’s audio?** first: **Stay in Live** keeps it playing, **Stop and exit** stops it.",
+            "To hand over, the other admin taps **Stage manager: play audio here** on their device, then **Take over**: your audio stops. **Turn off** ends it on your device. While a song plays, **Turn off** must be held (**Hold to turn off**), like **Stop**. Leaving Live while the audio plays (**Exit Live**, Back, or another tab) asks **Stop the band’s audio?** first: **Stay** keeps it playing, **Stop and exit** stops it.",
           ],
         },
         { type: "shot", id: "stage-manager", caption: "The stage manager's full screen: the setlist on the left, Paper Boats cued on the right, and Play in sync." },
@@ -2236,7 +2238,7 @@ const music: AreaModule = {
           items: [
             "About a week before the gig, you get a push, for example “Saturday's setlist, ready without signal · Download lyrics, chords and structures for The Loft, Brooklyn (11 songs). Tap to see what's included.”",
             "Tap it. The gig opens with a sheet: **Have the setlist with you, even without signal.** It says what is kept, where, and about how much space it takes.",
-            "Tap **Download and keep it automatic**. This setlist and the next ones come down by themselves, with no more questions.",
+            "Tap **Download**, under **From now on it downloads by itself**. This setlist and the next ones come down by themselves, with no more questions.",
             "Or tap **Only this gig** (at a rehearsal, **Only this rehearsal**) to keep just this one.",
             "Or tap **Not now**. You are asked once more, the day before.",
           ],
@@ -2254,7 +2256,7 @@ const music: AreaModule = {
           type: "list",
           title: "On stage with no signal",
           items: [
-            "Open the gig or rehearsal as usual and tap **Open Live**, or **Live** on Home on the day. It opens from the copy on your device.",
+            "Open the gig or rehearsal as usual and tap **Live** on its page, or on Home on the day. It opens from the copy on your device.",
             "A tag at the top says **Offline · content from …**, with the time the copy was saved.",
             "In the phone and tablet apps, a gig you never opened works too: Live builds it from the band’s songs kept on your device, with lyrics and chords. Your own notes and files aren’t in that copy.",
             "The leader's song changes still reach you over Bluetooth: see [[stage-bluetooth-sync]].",
@@ -2286,7 +2288,7 @@ const music: AreaModule = {
           type: "devices",
           rows: [{ devices: ["web"], text: "On the web the app also opens without signal, on a computer where you have already used it. Nothing is downloaded by itself, but a gig you opened while online is kept, and Live opens from that copy. A score over 5 MB waits until you tap **Download for offline** on the gig’s page. Your files, Bluetooth sync and the automatic download are only in the phone and tablet apps: use those on stage." }],
         },
-        { type: "shot", id: "live-pack-consent", caption: "The question the first time: Download and keep it automatic, Only this gig or Not now." },
+        { type: "shot", id: "live-pack-consent", caption: "The question the first time: Download, Only this gig or Not now." },
         { type: "shot", id: "live-offline-ready", caption: "Under the setlist: Offline ready, and for admins how many members are ready." },
       ],
     },
@@ -2306,7 +2308,7 @@ const music: AreaModule = {
             "Turn **Automatic download** on to get every setlist of your next 7 days, with its files, by itself. Turn it off to be asked for each gig.",
             "Turn **Wi-Fi only** on if what comes down by itself should wait for Wi-Fi: setlists with their files, recordings, songs, and the files and recordings that opening a gig brings down. Mobile data, a personal hotspot and a Wi-Fi the device marks as metered don’t count as Wi-Fi. Opening a gig on mobile data still saves its words, chords and notes (a few KB). What you ask for by hand always comes. In a browser no files are downloaded ahead of time; when it can’t tell you are on Wi-Fi, **Download what’s missing** asks first.",
             "To free the space, tap **Delete all**, then **Delete all** again to confirm. The setlists come back when you open the gig with signal. **Recordings** shows the songs' audio saved on this device; **Delete recordings** takes it off this device only.",
-            "**Your next 7 days** lists the gigs and rehearsals coming up, each with what is on this device: for example **Ready with no signal**, **Songs not downloaded yet** or **No setlist yet**. Tap **Download what’s missing** to get the rest: the approximate size is under the button. With **Wi-Fi only** on and no sure Wi-Fi, it asks first: **Download now** or **Wait for Wi-Fi**.",
+            "**Your next 7 days** lists the gigs and rehearsals coming up, each with what is on this device: for example **Ready with no signal**, **Songs not downloaded yet** or **No setlist yet**. Tap **Download what’s missing** to get the rest: the approximate size is under the button. With **Wi-Fi only** on and no sure Wi-Fi, it asks first: **Download now** or **Wait**.",
           ],
         },
         {
@@ -2375,7 +2377,7 @@ const music: AreaModule = {
             "A **Note for the band** and suggested changes to a song.",
             "Rehearsal notes and marks.",
             "The leader's new setlist order in Live.",
-            "New songs and setlists made in Repertoire, and setlist edits: each shows **Waiting to send** in the list until it reaches the band. Files need a connection: **Add without the file** adds the song now and the file later. Without signal the app can’t check whether a song is already in your library, and it says so.",
+            "New songs and setlists made in Repertoire, and setlist edits: each shows **Waiting to send** in the list until it reaches the band. Files need a connection: **Add song**, under **Without the file**, adds the song now and the file later. Without signal the app can’t check whether a song is already in your library, and it says so.",
             "Changes to a song (its editor, its chords) and setlist changes made from a gig’s page.",
             "Votes on rehearsal dates, a new gig expense, canceling or deleting a gig, and changes to the stage plot and inputs: see [[offline-mode]].",
           ],
@@ -2428,7 +2430,7 @@ const music: AreaModule = {
             { devices: ["phone", "phoneLand", "duoClosed"], text: "One column: the strip at the top, the song, and **Prev**, the middle button and **Next** at the bottom. On a narrow screen **Prev** and **Next** are arrows only. Tap the strip for the setlist and the run of show." },
             { devices: ["tablet", "web", "duoBook"], text: "On a wide screen in landscape and on a dual-screen device open like a book, Live takes the whole screen. A column beside the song holds the venue, **Setlist** with every song (the current one highlighted), the chord to play now and the next one in big type, where the band is and a map of the song's sections. Tap a song in the column to go to it. **Options** moves to the end of the bottom row." },
             { devices: ["tablet"], text: "Held upright, a deck above the song holds one dot per song of the setlist, the chord now and the next one in big type, where the band is, the sections by name and the next song's start cue. The lyrics run in two columns when the screen is wide enough." },
-            { devices: ["duoClosed"], text: "**Open Live** is in the rail; on gig day it is the rail's main action. Live itself hides the rail." },
+            { devices: ["duoClosed"], text: "**Open Live** is in the rail; on the gig day it is **Live**, the big button at the bottom. Live itself hides the rail." },
             { devices: ["duoLaptop"], text: "Floor wedge: stand the device on the stage floor like a monitor. The song is on the upright half. The flat half holds the chord now and the next one, where the band is, the map of the sections, the next song's start cue and the buttons. Arrow keys and Page Up/Down also step, so Bluetooth page-turner pedals work." },
             { devices: ["web"], text: "Live sync over the internet and the beat light work. No Bluetooth sync, and nothing is downloaded by itself: a gig you opened while online still opens in Live from its copy. A score over 5 MB waits until you tap **Download for offline** on the gig’s page. **Full screen** also hides the browser's own bars where the browser allows it." },
           ],
@@ -2473,7 +2475,7 @@ const music: AreaModule = {
     },
     {
       q: "Does my phone download the setlists without asking?",
-      a: "No. The first time, a sheet asks. Choose Download and keep it automatic and the next setlists come down by themselves. You can change it anytime in Band › App settings › Offline & live.",
+      a: "No. The first time, a sheet asks. Choose Download and the next setlists come down by themselves. You can change it anytime in Band › App settings › Offline & live.",
     },
     {
       q: "Do the setlists on my phone include fees or contracts?",
@@ -2570,7 +2572,7 @@ const music: AreaModule = {
     },
     {
       id: "music-rehearsal-live",
-      how: "Give Weekly rehearsal its songs (Paper Boats, Harbor Lights, Superstition, I Wish), open it from the Calendar, tap Open Live: Live opens on the first song. Pick Lyrics & chords in Options.",
+      how: "Give Weekly rehearsal its songs (Paper Boats, Harbor Lights, Superstition, I Wish), open it from the Calendar, tap Live: it opens on the first song. Pick Lyrics & chords in Options.",
       role: "admin",
       viewport: "phone",
     },
@@ -2656,7 +2658,7 @@ const music: AreaModule = {
     },
     {
       id: "stage-offline-banner",
-      how: "As a member, open Rooftop Session with signal, turn the network off, tap Open Live, then Options › Add note: one on the whole song (Paper Boats) and a second one sent with Suggest to the band, so the line at the top says 2 changes waiting for signal and the tag Offline · content from ….",
+      how: "As a member, open Rooftop Session with signal, turn the network off, tap Live, then Options › Add note: one on the whole song (Paper Boats) and a second one sent with Suggest to the band, so the line at the top says 2 changes waiting for signal and the tag Offline · content from ….",
       role: "member",
       viewport: "phone",
     },

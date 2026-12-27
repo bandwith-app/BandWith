@@ -250,7 +250,7 @@ const together: AreaText = {
           type: "list",
           items: [
             "**Você vem?** na barra de baixo, até você responder; depois **Sua resposta**, com **Trocar** ([[answer-a-rehearsal-invite]]).",
-            "**Live**, no alto à direita: as músicas com letra, acordes e luz do tempo, com o admin conduzindo ([[stage-mode]]). No dia do ensaio, **Abrir o Live** é o botão grande de baixo; sem músicas ainda, o admin vê ali **Escolher músicas**.",
+            "**Live**, no alto à direita: as músicas com letra, acordes e luz do tempo, com o admin conduzindo ([[stage-mode]]). No dia do ensaio, **Live** é o botão grande de baixo; sem músicas ainda, o admin vê ali **Escolher músicas**.",
             "O dia, os horários e a duração, juntos. Os admins tocam para mudar. O lugar fica sob o título, com **MAPA**.",
             "**Cabine**, sob as músicas (admins): um membro pode tocar o áudio e mover a tela de todos só neste ensaio ([[stage-manager]]).",
             "**Quem vai**, **Notas** e **Tarefas**: a um toque, quem vem e o que respondeu, as notas das músicas e o que preparar.",
@@ -327,7 +327,7 @@ const together: AreaText = {
             "Digite um **Tema**, por exemplo “Treinar as transições da nova setlist”. Ele é obrigatório.",
             "Se quiser, toque nos **Dias preferidos (opcional)** que são bons para você.",
             "Se quiser, adicione **Notas ou músicas (opcional)**.",
-            "Toque em **Enviar ao admin**.",
+            "Toque em **Enviar**, abaixo de **Para os admins da banda**.",
           ],
         },
         {
@@ -343,7 +343,7 @@ const together: AreaText = {
           type: "list",
           title: "Casos especiais",
           items: [
-            "Ainda sem banda: você vê **Banda necessária**, com **Criar uma banda**.",
+            "Ainda sem banda: você vê **Banda necessária**, com **Criar banda**.",
             "Se um admin recusar a sua proposta, você recebe “Proposta de ensaio recusada” (notificação e push), com o motivo se ele informou um, e ela sai da sua lista.",
             "Mudou de ideia? Toque em **Retirar** na sua proposta e depois em **Retirar** de novo em “Retirar sua proposta?”. Os admins deixam de vê-la.",
           ],
