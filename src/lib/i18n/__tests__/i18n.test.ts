@@ -129,3 +129,13 @@ describe('placeholders before a full stop (case 312)', () => {
     expect(t('Wait…{x}...', { x: 'a.' })).toBe('Wait…a....');
   });
 });
+
+describe('a context is never typed inside the text', () => {
+  // t('Play|setlist') shows "Play|setlist" to who reads English: the context goes in `{ context }`.
+  it("no t('word|context') in the app", () => {
+    const typed = Object.entries(SOURCES)
+      .filter(([file]) => !file.includes('/locales/'))
+      .flatMap(([file, text]) => [CALL, ...aliasCalls(text)].flatMap((re) => [...text.matchAll(re)].map((m) => m[1] ?? m[2] ?? '').filter((k) => /\w\|\w/.test(k)).map((k) => `${file}: ${k}`)));
+    expect(typed).toEqual([]);
+  });
+});

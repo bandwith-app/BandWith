@@ -187,8 +187,8 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
               {head ? t('Play setlist') : (
                 // One row at the foot: where it is narrow (a small phone, larger text), the short word.
                 <>
-                  <span className="@max-[22.5rem]:hidden">{t('Play setlist')}</span>
-                  <span className="hidden @max-[22.5rem]:inline" aria-hidden>{t('Play|setlist')}</span>
+                  <span className="@max-[21.8rem]:hidden">{t('Play setlist')}</span>
+                  <span className="hidden @max-[21.8rem]:inline" aria-hidden>{t('Play', { context: 'setlist' })}</span>
                 </>
               )}
             </PillButton>
