@@ -23,4 +23,11 @@ describe('syncAppBadge', () => {
     expect(icon).toEqual([3, 0]);
     expect(off.removeAllDeliveredNotifications).toHaveBeenCalledTimes(2);
   });
+
+  it('putIconNumber: the number alone, the notices are the shade\'s business', async () => {
+    const { putIconNumber } = await import('../appBadge');
+    putIconNumber(0);
+    expect(icon).toEqual([0]);
+    expect(off.removeAllDeliveredNotifications).not.toHaveBeenCalled();
+  });
 });

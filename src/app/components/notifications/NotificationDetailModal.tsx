@@ -50,7 +50,8 @@ import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { haptic } from '@/lib/haptics';
 import { inviteWhen, isResidencyInvite, movedSinceNotice, type InviteWhen } from '@/lib/inviteWhen';
-import { isNew } from '@/lib/inboxClear';
+import { asksAnswer, isNew } from '@/lib/inboxClear';
+import { useSeenRows } from '@/app/hooks/useSeenRows';
 import { useSystemBack } from '@/lib/backStack';
 import { dateName, t, useT, intlLocale, getLocale } from '@/lib/i18n';
 import { localizePushLabel, pushLanguage } from '@/lib/pushLabels';
@@ -108,6 +109,8 @@ interface NotificationDetailModalProps {
   notifications?: NotificationData[];
   /** Opened; `answered`: its question needs nothing more. */
   onMarkAsRead?: (id?: string, answered?: boolean) => void;
+  /** Rows that were on screen, told once one leaves the list. */
+  onSeen?: (ids: string[]) => void;
   /** The ids the inbox shows that can be read without an answer. */
   onMarkAllAsRead?: (ids: string[]) => void;
   onDelete?: (id?: string) => void;
@@ -325,6 +328,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   notification,
   notifications = [],
   onMarkAsRead,
+  onSeen,
   onMarkAllAsRead,
   onDelete,
   onAction,
@@ -486,6 +490,14 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const clearable = rows.filter((r) => !needsAnswer(r.row) && !waitingOf(r.row)).flatMap((r) => r.ids);
   const markable = rows.filter((r) => rowIsNew(r) && !needsAnswer(r.row)).flatMap((r) => r.ids);
 
+  // Any copy still new: the bell counts it, also under a row with no mark of its own.
+  const newIds = new Set(allNotifications.filter(isNew).map((n) => n.id));
+  useSeenRows(
+    isOpen && (split || (isListView && !behind)),
+    displayedRows.filter((r) => r.ids.some((id) => newIds.has(id))).map((r) => ({ id: r.row.id, ids: r.ids })),
+    onSeen,
+  );
+
   // Determine which notification to show in detail view
   const detailNotif = viewed
     ? viewed
@@ -566,8 +578,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     if (!isOpen) markedReadRef.current.clear();
   }, [isOpen]);
   useEffect(() => {
-    // An invite too: out of the number, still under "Needs your answer" (the app tells opened from answered).
-    if (isOpen && detailNotif && isNew(detailNotif) && onMarkAsRead && !markedReadRef.current.has(detailNotif.id)) {
+    // Looked at in the list is not opened yet. An invite too: out of the number, still under "Needs your answer" (the app tells opened from answered).
+    if (isOpen && detailNotif && (isNew(detailNotif) || (!detailNotif.read && !asksAnswer(detailNotif))) && onMarkAsRead && !markedReadRef.current.has(detailNotif.id)) {
       markedReadRef.current.add(detailNotif.id);
       onMarkAsRead(detailNotif.id);
     }
@@ -773,7 +785,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     // What still asks is answered, not thrown away.
     const removable = onDelete && !(asks(state) && !waiting);
     return (
-      <li key={notif.id}>
+      <li key={notif.id} data-notice={notif.id}>
         {removable ? (
           <SwipeRow
             deleteLabel={t('Delete notification: {title}', { title })}

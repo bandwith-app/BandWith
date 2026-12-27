@@ -59,6 +59,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         bridge?.registerPluginInstance(FileOpenerPlugin())
         bridge?.registerPluginInstance(StoreManagePlugin())
         bridge?.registerPluginInstance(MailPlugin())
+        bridge?.registerPluginInstance(NoticesPlugin())
         // Capacitor installs its own user content controller while building
         // the web view, so ours is added here, once that is done.
         guard let controller = webView?.configuration.userContentController else { return }
@@ -415,5 +416,42 @@ public class MailPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             UIApplication.shared.open(url, options: [:]) { call.resolve(["opened": $0]) }
         }
+    }
+}
+
+/// The notifications of this app still in Notification Center, one by one, so those about something
+/// already read leave it (src/lib/services/shadeNotices.ts). The push plugin's own calls answer only
+/// after Apple has answered the registration: never with no signal.
+///
+/// JS:
+/// - `list()` → `{ notifications: [{ id, data }] }`, `data` the ids the push carried.
+/// - `remove({ ids })`.
+/// Kept in this file (already in the Xcode target) like FileOpenerPlugin.
+@objc(NoticesPlugin)
+public class NoticesPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "NoticesPlugin"
+    public let jsName = "BwNotices"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "list", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "remove", returnType: CAPPluginReturnPromise),
+    ]
+    private static let ids = ["notification_id", "chat_id", "chatId"]
+
+    @objc func list(_ call: CAPPluginCall) {
+        UNUserNotificationCenter.current().getDeliveredNotifications { delivered in
+            let out: [[String: Any]] = delivered.map { shown in
+                let about = shown.request.content.userInfo
+                var data: [String: Any] = [:]
+                for key in Self.ids { if let value = about[key] as? String { data[key] = value } }
+                return ["id": shown.request.identifier, "data": data]
+            }
+            call.resolve(["notifications": out])
+        }
+    }
+
+    @objc func remove(_ call: CAPPluginCall) {
+        let ids = call.getArray("ids", String.self) ?? []
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: ids)
+        call.resolve()
     }
 }

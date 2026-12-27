@@ -67,6 +67,17 @@ describe.each(['ios', 'android'])('Quiet Live: BandWith’s own notifications (%
     expect(takeArrived()).toEqual({ count: 2, chats: false });
   });
 
+  it('the banner the app posts itself is known by what it tells about, so it leaves the phone once that is read', async () => {
+    const inFront = vi.fn();
+    window.addEventListener('bw:push-in-front', inFront);
+    localStorage.removeItem('bw.postedNotices');
+    await push({ type: 'event_update', notification_id: 'n9' });
+    window.removeEventListener('bw:push-in-front', inFront);
+    const id = (h.scheduled[0].notifications[0] as { id?: number }).id;
+    expect(JSON.parse(localStorage.getItem('bw.postedNotices')!)[String(id)]).toMatchObject({ notice: 'n9' });
+    expect(inFront).toHaveBeenCalledTimes(1);
+  });
+
   it('the chat open: no banner while somebody reads it; left alone for 2 minutes, a banner as for any chat', async () => {
     vi.useFakeTimers();
     noteTouch();

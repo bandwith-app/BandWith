@@ -10,6 +10,11 @@
  * the Unread filter, the app icon); only the answer takes it off "Needs your
  * answer". Both columns were there already, and app versions from before look
  * at `read` alone: for them such a row is unread, as it always was.
+ *
+ * Looked at in the list (Dec 27): `read_at` alone, whatever the row is. `read`
+ * does more than take the mark off: while it is false the server joins the next
+ * news to the row, replaces it or takes it back, and an accepted quote has its
+ * card. None of that may change because someone glanced at a list.
  */
 export interface InboxRow {
   id: string;
@@ -31,12 +36,23 @@ export function needsYourAnswer(n: InboxRow): boolean {
 /** Never opened: what the bell, the Unread filter and the app icon count. */
 export const isNew = (n: Pick<InboxRow, 'read' | 'read_at'>): boolean => !n.read && !n.read_at;
 
-/** What happened to a row on this phone: its page or sheet was opened, or it was dealt with (answered, "Mark all read"). */
-export type Seen = 'opened' | 'done';
+/** What happened to a row on this phone: seen in the list, its page or sheet opened, or dealt with (answered, "Mark all read"). */
+export type Seen = 'looked' | 'opened' | 'done';
+
+const RANK: Record<Seen, number> = { looked: 0, opened: 1, done: 2 };
+/** Already as much as that: an answer is never taken back by a later look. */
+export const atLeast = (had: Seen, how: Seen): boolean => RANK[had] >= RANK[how];
+
+/**
+ * What a glance at the list says of a row. New songs are the one notice the server
+ * updates in place while it is unread (337): the next songs would come into a row
+ * already looked at, with no number. Read, they get a row of their own.
+ */
+export const lookedAs = (n: Pick<InboxRow, 'type' | 'data'>): Seen => (n.type === 'song_added' && n.data?.kind === 'summary' ? 'opened' : 'looked');
 
 /** The row after that. The same object when nothing changes. */
 export function seenAs<T extends InboxRow>(n: T, how: Seen, at: string): T {
-  const read = n.read || how === 'done' || !asksAnswer(n);
+  const read = !!n.read || how === 'done' || (how === 'opened' && !asksAnswer(n));
   if (read === !!n.read && (read || n.read_at)) return n;
   return { ...n, read, read_at: n.read_at ?? at };
 }

@@ -14,6 +14,7 @@ import { localizePushLabel, pushLanguage } from '@/lib/pushLabels';
 import { LIVE_PACK_REFRESH_EVENT } from '@/lib/livePack';
 import { isFlagOn } from '@/lib/appFlags';
 import { quietNow } from '@/lib/liveMode';
+import { notePosted } from './shadeNotices';
 import { noteArrived } from '@/lib/quietLive';
 import {
   beginPushSave,
@@ -921,6 +922,9 @@ const checkExistingSubscription = async (userId: string): Promise<boolean> => {
   }
 };
 
+/** A push came with the app in front (useAppIconNumber). */
+export const PUSH_IN_FRONT_EVENT = 'bw:push-in-front';
+
 // Setup native listeners for receiving notifications
 export const setupNativePushListeners = (
   onNotification: (n: PushNotificationData) => void,
@@ -964,6 +968,8 @@ export const setupNativePushListeners = (
     }
     // Kill switch live_pack off (docs/flags.md): no "Download for offline" prompt.
     if (notification.data?.type === 'live_pack_ready' && !isFlagOn('live_pack')) return;
+    // iPhone puts the push's own number on the icon also with the app in front.
+    window.dispatchEvent(new CustomEvent(PUSH_IN_FRONT_EVENT));
 
     // The chat somebody is reading now; left open with nobody there, it is told as any other (chatRead.ts).
     const notificationChatId = notification.data?.chatId || notification.data?.chat_id;
@@ -996,6 +1002,7 @@ export const setupNativePushListeners = (
     try {
       // Use a smaller ID that fits in Java int (max ~2 billion)
       const notificationId = Math.floor(Math.random() * 2147483647);
+      notePosted(notificationId, notification.data);
       
       // Someone reads or practises a song: it shows, without a sound (Android: the channel decides that).
       const muted = quiet === 'muted';

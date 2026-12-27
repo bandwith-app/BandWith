@@ -112,12 +112,20 @@ describe('bell: unread items it would not show', () => {
     expect(unreadInboxIds(data || [])).toEqual([]);
   });
 
-  // UX audit B-16: opening the bell marks nothing read; items are read
-  // when their detail opens or they are answered.
-  it('opening the bell marks nothing read', () => {
+  // Looked at (Dec 27) a row keeps `read` false: it must not hold a place among the older ones for good.
+  it('older rows already looked at are not asked for, but for what still waits', async () => {
+    h.pages.push(Array.from({ length: 20 }, (_, i) => row(i, true)), []);
+    await getNotifications({ limit: 20, excludeChat: true, withOlderUnread: 100 });
+    expect(h.chains[1]).toContainEqual(['or', 'read_at.is.null,type.in.(event_invite,rehearsal_poll,rehearsal_proposal,quote_accepted),data->>requires_rsvp.eq.true']);
+  });
+
+  // Dec 27 (it was "opening the bell marks nothing read", UX audit B-16): the rows that were on screen are
+  // no longer new, once one leaves the list; opening it writes nothing by itself.
+  it('opening the bell writes nothing; leaving it, what was looked at', () => {
     const open = appSource.slice(appSource.indexOf('const openInbox = '), appSource.indexOf('// Computed values'));
     expect(open).toContain("nav.openHub('inbox'");
-    expect(open).not.toMatch(/markIdsAsRead|markAllNotificationsAsRead|markAsRead/);
+    expect(open).not.toMatch(/markIdsAsRead|markAllNotificationsAsRead|markAsRead|markRows/);
     expect(appSource).toMatch(/withOlderUnread: 100/);
+    expect(appSource).toMatch(/onSeen=\{markRowsLooked\}/);
   });
 });
