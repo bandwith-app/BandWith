@@ -3,7 +3,7 @@ import { isCancelledStatus } from '@/lib/eventStatus';
 import { AlertTriangle, Check, Edit3, Info, RotateCcw } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
-import { useT, intlLocale, localDecimal } from '@/lib/i18n';
+import { dateName, useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';
 import { calculateDepositAmount, formatQuoteMoney, quoteDepositPercent, roundCents, totalsForQuote } from '@/lib/services/quoteMath';
 import type { Quote } from '@/app/data/quotes';
@@ -278,7 +278,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
                 <span className="bw-label-md">
                   {receivedAt
                     ? t('Received · {date}', {
-                        date: new Date(receivedAt).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }),
+                        date: dateName(new Date(receivedAt), { month: 'short', day: 'numeric' }),
                       })
                     : t('Received')}
                 </span>

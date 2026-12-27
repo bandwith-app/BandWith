@@ -12,14 +12,14 @@ const people: AreaText = {
     // ── Members ──────────────────────────────────────────────────────────
     {
       id: "band-members",
-      title: "L’écran Membres du groupe",
+      title: "L’écran Membres",
       summary: "Toutes les personnes du groupe, leur rôle et leur instrument, avec le bouton d’invitation et la liste des remplaçants pour les admins.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["membres", "line-up", "effectif", "liste du groupe", "personnes"],
       related: ["invite-members", "member-detail", "member-roles", "deputies", "who-sees-what"],
       body: [
-        { type: "p", text: "**Membres du groupe** liste toutes les personnes du groupe sélectionné. Le nom du groupe s’affiche au-dessus du titre." },
+        { type: "p", text: "**Membres** liste toutes les personnes du groupe sélectionné. Le nom du groupe s’affiche au-dessus du titre." },
         {
           type: "steps",
           title: "L’ouvrir",
@@ -34,8 +34,7 @@ const people: AreaText = {
           items: [
             "Une ligne sous le titre avec la taille du groupe, par exemple « 5 membres · 1 admin ». Un téléphone à double écran plié comme un ordinateur portable affiche à la place trois compteurs : **Total**, **Admins** et **Membres**.",
             "Une ligne par personne : photo ou initiales, nom (le nom de scène s’il y en a un), instrument et rôle (**Admin** ou **Membre**).",
-            "Touche une ligne pour ouvrir la page de la personne. Voir [[member-detail]].",
-            "Touche une ligne pour ouvrir la page de la personne : **Message**, son e-mail et, sur la tienne, **Quitter le groupe**. Les admins ont aussi **⋯** (**Actions pour …**) sur chaque ligne, qui ouvre **Options** : **E-mail** ; sur leur propre ligne **Quitter le groupe** ; sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**.",
+            "Touche une ligne pour ouvrir la page de la personne : **Message**, son e-mail et, sur la tienne, **Quitter le groupe**. Les admins ont aussi **⋯** (**Actions pour {name}**) sur chaque ligne, qui ouvre **Options** : **E-mail** ; sur leur propre ligne **Quitter le groupe** ; sur la ligne des autres, **Nommer admin** ou **Rendre membre** et **Retirer du groupe**. Voir [[member-detail]].",
             "Les admins voient aussi le bouton **Inviter un membre** en bas et, sous la liste, la section **Remplaçants**. Voir [[deputies]].",
           ],
         },
@@ -46,14 +45,14 @@ const people: AreaText = {
             { role: "member", text: "Voit tout le monde et leurs coordonnées, et peut leur écrire un e-mail. Pas de bouton d’invitation, pas de changement de rôle, pas de liste de remplaçants." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Membres du groupe vu par un admin : la taille du groupe, la formation et le bouton Inviter un membre." },
+        { type: "shot", id: "people-band-members", caption: "Membres vu par un admin : la taille du groupe, la formation et le bouton Inviter un membre." },
         {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Les trois compteurs sont sur la moitié haute ; la liste des personnes est sur la moitié basse." },
             { devices: ["tablet"], text: "En paysage, une colonne à gauche contient le titre, la recherche (**Nom, instrument…**), les onglets **Tout le monde**, **Groupe**, **Remplaçants** et **Admins** avec leur compteur (**Tout le monde** et **Remplaçants** pour les admins seulement) et **Inviter un membre** en bas. La liste est à côté et la page d’une personne s’ouvre à côté de la liste. En portrait, les onglets sont en haut et la page de la personne glisse sur la liste depuis la droite. La ligne de la personne ouverte est surlignée, avec une coche." },
             { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche, **Inviter un membre** à côté et les mêmes onglets. La page d’une personne s’ouvre sur la page de droite." },
-            { devices: ["android"], text: "Le geste Retour ferme d’abord la page d’une personne, puis Membres du groupe." },
+            { devices: ["android"], text: "Le geste Retour ferme d’abord la page d’une personne, puis Membres." },
           ],
         },
         { type: "note", tone: "tip", text: "Un groupe vide affiche **Pas encore de membres** et, pour les admins, **Inviter un premier membre**." },
@@ -72,11 +71,11 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Membres du groupe**, touche **Inviter un membre** en bas.",
+            "Sur **Membres**, touche **Inviter un membre** en bas.",
             "Choisis d’abord son accès sous **Accès** : **Membre** (« Voit les concerts, les répétitions et les morceaux, et seulement son propre cachet ») ou **Admin** (« Modifie tout, voit les clients et l’argent »). Membre est choisi par défaut.",
             "Saisis au moins 3 caractères d’un nom ou d’une adresse e-mail dans le champ de recherche.",
             "Si la personne utilise déjà BandWith, elle apparaît sous **Trouvés sur BandWith**. S’il y a plusieurs noms, touche le sien, puis **Inviter {name}** en bas.",
-            "Si personne n’est trouvé, saisis son adresse e-mail complète : le bouton du bas devient **Inviter …**. Tant qu’il ne sait pas qui inviter, il reste pâle et dit ce qui manque.",
+            "Si personne n’est trouvé, saisis son adresse e-mail complète : le bouton du bas devient **Inviter {email}**. Tant qu’il ne sait pas qui inviter, il reste pâle et dit ce qui manque.",
             "Pour une personne nouvelle sur BandWith, la feuille affiche ensuite le **Code d’invitation**. Touche **Partager** pour envoyer le lien et le code avec n’importe quelle app, ou **Copier le code**.",
           ],
         },
@@ -95,7 +94,7 @@ const people: AreaText = {
           type: "list",
           title: "Voir qui n’a pas encore rejoint",
           items: [
-            "Les admins voient les invitations ouvertes dans **Membres du groupe**, sous **Invités** : le nom de la personne avec un e-mail en partie masqué quand elle utilise déjà BandWith (l’e-mail complet pour quelqu’un de nouveau), le rôle et **En attente**, **Expirée** ou **Refusée**. Une invitation dont l’e-mail n’est jamais parti indique **E-mail non envoyé**.",
+            "Les admins voient les invitations ouvertes dans **Membres**, sous **Invités** : le nom de la personne avec un e-mail en partie masqué quand elle utilise déjà BandWith (l’e-mail complet pour quelqu’un de nouveau), le rôle et **En attente**, **Expirée** ou **Refusée**. Une invitation dont l’e-mail n’est jamais parti indique **E-mail non envoyé**.",
             "Touche ⋯ à côté d’une invitation, puis **Renvoyer** : l’invitation dure 7 jours de plus et repart. Pour une invitation expirée ou refusée, le bouton est **Inviter à nouveau**. Si l’e-mail ne peut pas partir, une carte indique « E-mail non envoyé à {name} » avec **Partager le lien** et **Réessayer**.",
             "**Copier le lien** copie le lien d’invitation pour que tu l’envoies toi-même à quelqu’un de nouveau sur BandWith.",
             "**Annuler l’invitation**, puis **Oui, l’annuler** : le lien et le code ne marchent plus.",
@@ -103,7 +102,7 @@ const people: AreaText = {
         },
         { type: "note", tone: "privacy", text: "Les résultats de recherche masquent en partie les e-mails (par exemple gi•••@…), sauf si tu saisis l’adresse exacte. Les personnes déjà dans le groupe n’apparaissent pas." },
         { type: "shot", id: "people-invite", caption: "La feuille Inviter un membre avec la recherche, les résultats et le choix du rôle." },
-        { type: "note", tone: "tip", text: "L’invitation est liée à l’adresse e-mail. Quelqu’un qui l’ouvre connecté avec une autre adresse peut seulement demander à rejoindre : chaque admin du groupe reçoit une carte **Demande pour rejoindre** avec cette adresse et touche **Accepter** ou **Refuser**. Si elle est refusée, l’invitation reste ouverte pour l’adresse invitée. Tant que personne n’a répondu, la demande attend dans **Membres du groupe** sous **Demandent à rejoindre**." },
+        { type: "note", tone: "tip", text: "L’invitation est liée à l’adresse e-mail. Quelqu’un qui l’ouvre connecté avec une autre adresse peut seulement demander à rejoindre : chaque admin du groupe reçoit une carte **Demande pour rejoindre** avec cette adresse et touche **Accepter** ou **Refuser**. Si elle est refusée, l’invitation reste ouverte pour l’adresse invitée. Tant que personne n’a répondu, la demande attend dans **Membres** sous **Demandent à rejoindre**." },
       ],
     },
     {
@@ -133,7 +132,7 @@ const people: AreaText = {
             "Crée ton compte ou connecte-toi avec l’adresse e-mail à laquelle l’invitation a été envoyée. Tu es dans le groupe dès que le compte est prêt.",
           ],
         },
-        { type: "p", text: "Inscrit sans le lien ? Quand l’app te demande ce qui t’amène, touche **Rejoindre mon groupe** : colle le code sous **Code ou lien d’invitation**, ou touche **Demander au leader** pour lui envoyer un message tout prêt. Une invitation envoyée à ton e-mail y apparaît toute seule ; **Vérifier à nouveau** la recherche." },
+        { type: "p", text: "Inscrit sans le lien ? Sur **Comment commencer ?**, touche **J’ai une invitation** : colle le code sous **Code ou lien d’invitation**, ou touche **Demander au leader** pour lui envoyer un message tout prêt. Une invitation envoyée à ton e-mail y apparaît toute seule ; **Vérifier à nouveau** la recherche." },
         {
           type: "list",
           title: "Si ça ne marche pas",
@@ -170,7 +169,7 @@ const people: AreaText = {
     {
       id: "make-admin",
       title: "Nommer quelqu’un admin, ou rendre un admin membre",
-      summary: "Change le rôle d’une personne depuis la liste Membres du groupe ou depuis sa page.",
+      summary: "Change le rôle d’une personne depuis la liste Membres ou depuis sa page.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nommer admin", "retirer admin", "rétrograder", "promouvoir", "changer de rôle"],
@@ -179,7 +178,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Membres du groupe**, touche **⋯** sur la ligne de la personne. Ou touche la ligne pour ouvrir sa page.",
+            "Sur **Membres**, touche **⋯** sur la ligne de la personne. Ou touche la ligne pour ouvrir sa page.",
             "Touche **Nommer admin** pour lui donner les droits d’admin, ou **Rendre membre** pour les lui retirer.",
           ],
         },
@@ -201,7 +200,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Membres du groupe**, touche **⋯** sur la ligne de la personne et touche **Retirer du groupe**. Ou ouvre sa page et touche **Retirer du groupe** en bas.",
+            "Sur **Membres**, touche **⋯** sur la ligne de la personne et touche **Retirer du groupe**. Ou ouvre sa page et touche **Retirer du groupe** en bas.",
             "Lis la feuille **Retirer du groupe ?** : elle liste les concerts à venir qui la perdent. Touche **Retirer**, ou **Annuler** pour la garder. Ensuite, chacun de ces concerts a **Remplacer**, et les autres admins reçoivent une notification avec la liste.",
           ],
         },
@@ -237,7 +236,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre **Membres du groupe** pour ce groupe.",
+            "Ouvre **Membres** pour ce groupe.",
             "Touche ta propre ligne, puis **Quitter le groupe** en bas. (Un admin peut aussi utiliser **⋯** sur la ligne.)",
             "La feuille demande « Quitter {band} ? » : tu perds l’accès aux événements, aux discussions et au répertoire du groupe. Touche **Quitter le groupe** pour confirmer, ou **Annuler**.",
           ],
@@ -255,13 +254,13 @@ const people: AreaText = {
       keywords: ["profil du membre", "stats du membre", "payé cette année", "contact", "téléphone", "e-mail"],
       related: ["band-members", "my-money", "who-sees-what", "make-admin"],
       body: [
-        { type: "p", text: "Touche une personne sur **Membres du groupe** pour ouvrir sa page." },
+        { type: "p", text: "Touche une personne sur **Membres** pour ouvrir sa page." },
         {
           type: "list",
           items: [
             "En haut : photo, nom, instrument et rôle.",
-            "**Concerts cette année** : les concerts joués plus ceux à venir, avec une jauge à points. **Payé · …** : ce qui lui a été payé, et combien reste dû. Sur ta propre page, **Mon argent**, juste en dessous, ouvre tes concerts, tes cachets et ton relevé ([[my-money]]).",
-            "**À venir pour …** : ses prochains événements dans ce groupe, chacun avec sa réponse (confirmé, en attente, refusé).",
+            "**Concerts cette année** : les concerts joués plus ceux à venir, avec une jauge à points. **Reçu · {year}** : ce qui lui a été payé, et combien reste dû. Sur ta propre page, **Mon argent**, juste en dessous, ouvre tes concerts, tes cachets et ton relevé ([[my-money]]).",
+            "**À venir pour {name}** : ses prochains événements dans ce groupe, chacun avec sa réponse (confirmé, en attente, refusé).",
             "**Contacts** : e-mail et téléphone, chacun avec un bouton de copie. Touches-en un pour écrire ou appeler.",
             "**Message**, en bas, ouvre une discussion directe. Pour les admins, sur les pages des autres : **Dans le groupe** contient l’instrument et le cachet habituel, **Accès** contient **Nommer admin** ou **Rendre membre**, et **Plus** contient **Retirer du groupe**.",
           ],
@@ -298,14 +297,14 @@ const people: AreaText = {
           type: "steps",
           title: "Admins : changer l’instrument ou le cachet habituel d’un membre",
           items: [
-            "Sur **Membres du groupe**, touche la ligne de la personne.",
+            "Sur **Membres**, touche la ligne de la personne.",
             "Sous **Dans le groupe**, saisis l’**Instrument dans ce groupe** (vide : l’instrument de son profil s’affiche) et le **Cachet habituel** (facultatif, un nombre comme 150).",
             "Touche **Enregistrer**. Le cachet habituel s’applique aux nouveaux concerts.",
           ],
         },
         { type: "p", text: "Un membre qui ouvre sa propre ligne voit « Ton cachet habituel dans ce groupe : {fee} » s’il en a un." },
         { type: "p", text: "Ton instrument principal se trouve dans ton profil : dans la page **Groupe**, touche ton nom sous **Toi seulement**, puis choisis-le sous **Instruments / rôles**. La page l’affiche à côté de ton nom." },
-        { type: "p", text: "L’instrument à côté de chaque nom sur **Membres du groupe** est celui enregistré pour cette personne dans ce groupe. La carte **Qui remplace qui** des remplaçants regroupe le groupe selon ces instruments. Une petite icône montre chaque instrument (guitare, basse, batterie, chant, claviers, sax, trompette, violon, violoncelle, percussions et une note pour tout le reste) sur les lignes des membres, la page de chaque membre, les listes de remplaçants et **Trouver un remplaçant**." },
+        { type: "p", text: "L’instrument à côté de chaque nom sur **Membres** est celui enregistré pour cette personne dans ce groupe. La carte **Qui remplace qui** des remplaçants regroupe le groupe selon ces instruments. Une petite icône montre chaque instrument (guitare, basse, batterie, chant, claviers, sax, trompette, violon, violoncelle, percussions et une note pour tout le reste) sur les lignes des membres, la page de chaque membre, les listes de remplaçants et **Trouver un remplaçant**." },
         { type: "note", tone: "privacy", text: "Les cachets habituels suivent la règle de l’argent : les admins voient ceux de tout le monde, un membre ne voit que le sien." },
       ],
     },
@@ -349,7 +348,7 @@ const people: AreaText = {
           type: "list",
           title: "Comment ça marche",
           items: [
-            "Un admin ajoute des remplaçants sur **Membres du groupe**, sous **Remplaçants** ([[add-a-deputy]]).",
+            "Un admin ajoute des remplaçants sur **Membres**, sous **Remplaçants** ([[add-a-deputy]]).",
             "Quand un membre refuse un concert, l’admin touche **Trouver un remplaçant** dans la formation du concert et envoie une demande par WhatsApp, SMS ou e-mail ([[ask-a-deputy]]).",
             "Le message contient un lien privé vers une page de réponse. Le remplaçant y répond d’un toucher, sans compte ([[deputy-reply-page]]).",
             "Les admins reçoivent une notification avec la réponse.",
@@ -380,7 +379,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Membres du groupe**, fais défiler jusqu’à **Remplaçants**.",
+            "Sur **Membres**, fais défiler jusqu’à **Remplaçants**.",
             "Touche **Ajouter un remplaçant** (le + à côté du titre). Dans **Qui remplace qui**, le + à côté d’un instrument marqué « Aucun remplaçant » ouvre le formulaire avec cet instrument déjà rempli.",
             "Remplis **Nom** (obligatoire), **Instrument**, **Téléphone (WhatsApp)**, **E-mail**, **Cachet habituel** et **Notes** (par exemple « Lit les grilles, a son matériel »).",
             "Touche **Ajouter un remplaçant**.",
@@ -578,7 +577,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur **Membres du groupe**, sous **Remplaçants**, touche le remplaçant qui porte l’étiquette **Sur BandWith**.",
+            "Sur **Membres**, sous **Remplaçants**, touche le remplaçant qui porte l’étiquette **Sur BandWith**.",
             "Dans le cadre **Sur BandWith**, touche **Dissocier le compte**.",
             "Lis « Dissocier le compte BandWith ? » et touche **Dissocier**.",
           ],
@@ -692,8 +691,8 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "L’écran s’appelle **Matériel & kits**. **Éléments** et **Kits** sont des onglets avec leur compteur. En paysage, une colonne à gauche les contient avec la recherche, les puces de catégorie, les compteurs par état et un seul bouton en bas : **Ajouter du matériel** (**Ajouter mon matériel** pour les membres), ou **Nouveau kit** dans **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre à côté de la liste ; en portrait, il glisse sur la liste depuis la droite." },
-            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et le bouton principal à côté, puis les onglets **Éléments** et **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre sur la page de droite." },
+            { devices: ["tablet"], text: "**Prochain concert**, **Articles** et **Kits** sont des onglets. En paysage, une colonne à gauche les contient avec la recherche, les puces de catégorie, les compteurs par état et un seul bouton en bas : **Ajouter du matériel** (**Ajouter mon matériel** pour les membres), ou **Nouveau kit** dans **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre à côté de la liste ; en portrait, il glisse sur la liste depuis la droite." },
+            { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et le bouton principal à côté, puis les onglets **Prochain concert**, **Articles** et **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre sur la page de droite." },
           ],
         },
       ],
@@ -724,7 +723,7 @@ const people: AreaText = {
           type: "steps",
           title: "Modifier ou supprimer",
           items: [
-            "Touche l’élément (**Modifier …**), change-le et touche **Enregistrer les modifications**.",
+            "Touche l’élément (**Modifier {name}**), change-le et touche **Enregistrer les modifications**.",
             "Pour supprimer, touche **Supprimer l’élément** dans la feuille, ou **…** sur la ligne de l’élément, puis **Supprimer l’élément**.",
           ],
         },
@@ -795,7 +794,7 @@ const people: AreaText = {
           type: "list",
           title: "La page du kit",
           items: [
-            "Compteurs : **Éléments**, **Étuis** et **Prêt**.",
+            "Compteurs : **Articles**, **Étuis** et **Prêt**.",
             "**Prochain concert avec ce kit**, et un avertissement quand des éléments sont en réparation ou manquants.",
             "La liste des éléments avec leur statut.",
             "**Utiliser pour un concert** ([[kit-for-a-gig]]).",
@@ -823,10 +822,10 @@ const people: AreaText = {
           type: "steps",
           title: "Depuis le concert",
           items: [
-            "Ouvre le concert. Dans la section **KIT MATÉRIEL**, touche **CHOISIR UN KIT** (ou **CHANGER** s’il y en a déjà un).",
+            "Ouvre le concert et touche la case **Kit matériel**. S’il y a déjà un kit, la case affiche **Tu apportes** ou **Le groupe apporte** : ouvre-la et touche **Changer le kit**.",
             "Dans **Kit pour ce concert**, touche **Ajouter le kit** à côté de chaque kit nécessaire. Touche **Kit ajouté** pour en retirer un.",
             "Touche **OK**.",
-            "Pas encore de kit dans le groupe ? Le **KIT MATÉRIEL** du concert affiche **Pas encore de kit** : touche **Créer un kit de matériel**, écris ou coche ce que vous emportez et touche **Créer le kit**. Le nouveau kit va sur ce concert.",
+            "Pas encore de kit dans le groupe ? La case en ouvre un nouveau : écris ou coche ce que vous emportez et touche **Créer le kit**. Il va sur ce concert.",
           ],
         },
         {
@@ -842,7 +841,7 @@ const people: AreaText = {
           type: "steps",
           title: "Charger le camion",
           items: [
-            "Ouvre le concert et va à **KIT MATÉRIEL**. Ce qui est en réparation ou manquant vient en premier.",
+            "Ouvre le concert et touche son matériel : **Tu apportes**, **Le groupe apporte** ou **Kit matériel**. Ce qui est en réparation ou manquant vient en premier.",
             "Touche un élément quand il est chargé : il affiche **Chargé**, qui l’a chargé et quand. Touche-le encore pour retirer la coche.",
             "Un élément en réparation peut partir aussi : il affiche alors **Chargé quand même**.",
             "Le compte en haut dit où tu en es, jusqu’à « Les 13 chargés ».",
@@ -853,11 +852,11 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Choisit et change les kits des concerts du groupe à venir, et coche ce qui est chargé." },
-            { role: "member", text: "Voit le kit du concert, sans le bouton CHOISIR UN KIT, et coche ce qui est chargé pour les concerts où il joue." },
+            { role: "member", text: "Voit le kit du concert, quand il y en a un, et coche ce qui est chargé pour les concerts où il joue." },
           ],
         },
-        { type: "note", tone: "tip", text: "Les kits sont pour les concerts du groupe : les répétitions, les devis et les concerts perso n’ont pas de section KIT MATÉRIEL. Utiliser un kit ne change pas le statut des éléments." },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "La section KIT MATÉRIEL se trouve dans l’onglet fiche technique du concert, ou dans APERÇU quand la fiche technique n’est pas nécessaire et que son onglet n’est pas là." }] },
+        { type: "note", tone: "tip", text: "Les kits sont pour les concerts du groupe : les répétitions, les devis et les concerts perso n’ont pas de kit matériel. Utiliser un kit ne change pas le statut des éléments." },
+        { type: "devices", rows: [{ devices: ["tablet", "web"], text: "Sur une tablette ou un ordinateur, le kit est une section de la page du concert : dans l’onglet fiche technique, ou dans **APERÇU** quand la fiche technique n’est pas nécessaire et que son onglet n’est pas là. **Choisir un kit** ajoute le premier, **MODIFIER** à côté du titre le change." }] },
       ],
     },
 
@@ -878,7 +877,7 @@ const people: AreaText = {
           rows: [
             ["Détails du concert (date, horaires, salle, adresse, tenue, notes, fiche technique et plan de scène)", "Tout, plus le client, le prix du concert, l’acompte, le statut de paiement, les notes internes et le contrat", "La logistique des concerts qu’il joue et n’a pas refusés. Jamais le client, le prix, l’acompte, les notes internes ni le contrat"],
             ["Formation du concert et réponses", "Tout le monde, avec les cachets et les paiements", "Qui joue et leurs réponses, sans les cachets"],
-            ["Son propre cachet", "Oui", "Oui : son cachet par concert, payé ou non, son cachet habituel, et son propre **Payé · …**"],
+            ["Son propre cachet", "Oui", "Oui : son cachet par concert, payé ou non, son cachet habituel, et son propre **Reçu · {year}**"],
             ["Les cachets des autres", "Oui, pour chaque membre et remplaçant", "Non"],
             ["Devis et totaux des devis", "Oui : créer, envoyer et tout voir", "Non. Un devis leur demande seulement de garder la date libre, en affichant le jour, l’heure et le lieu"],
             ["Finances, paiements et statistiques du groupe", "Oui", "Non. Seulement ses propres revenus"],
@@ -913,17 +912,17 @@ const people: AreaText = {
 
   faq: [
     { q: "Les membres voient-ils combien les autres sont payés ?", a: "Non. Un membre ne voit que son propre cachet sur chaque concert et ses propres totaux annuels. Les admins voient ceux de tout le monde." },
-    { q: "Comment quitter un groupe ?", a: "Sur **Membres du groupe**, touche ta propre ligne, puis **Quitter le groupe** en bas et confirme. Un admin peut partir tant que le groupe a un autre admin. Voir [[leave-a-band]].", roles: ["admin", "member"] },
+    { q: "Comment quitter un groupe ?", a: "Sur **Membres**, touche ta propre ligne, puis **Quitter le groupe** en bas et confirme. Un admin peut partir tant que le groupe a un autre admin. Voir [[leave-a-band]].", roles: ["admin", "member"] },
     { q: "Pourquoi je ne peux pas retirer le dernier admin ?", a: "Chaque groupe a besoin d’au moins un admin. Nomme d’abord quelqu’un d’autre admin, puis change ou retire le premier.", roles: ["admin"] },
     { q: "Combien de temps une invitation est-elle valable ?", a: "7 jours. Au 7e jour, elle se renouvelle une fois toute seule pour 7 jours de plus, avec un rappel à l’adresse invitée. Inviter de nouveau la même adresse la renouvelle aussi.", roles: ["admin"] },
     { q: "La personne que j’ai invitée dit que l’invitation ne marche pas.", a: "Elle doit se connecter avec exactement l’adresse e-mail que tu as invitée. Si l’invitation a expiré, invite-la de nouveau.", roles: ["admin"] },
     { q: "Un remplaçant a-t-il besoin de l’app ?", a: "Non. Le lien de la demande ouvre une page web où il répond d’un toucher. Avec l’app, il reçoit des notifications et voit toutes ses demandes dans Remplacements. Sans l’app, BandWith lui envoie un email quand la date, les horaires ou la salle changent ou que le concert est annulé, et la veille s’il a dit oui." },
     { q: "Un remplaçant peut-il voir le prix du concert ou le client ?", a: "Non. Un remplaçant ne voit que la logistique, son rôle et le cachet qu’on lui propose. L’adresse apparaît après son oui." },
-    { q: "La mauvaise personne a ouvert un lien de remplaçant. Que faire ?", a: "Ouvre le remplaçant sur Membres du groupe, touche Dissocier le compte et confirme (pour un remplaçant sans compte, Révoquer les liens envoyés). Tous les anciens liens cessent de fonctionner ; envoie la prochaine demande par message.", roles: ["admin"] },
+    { q: "La mauvaise personne a ouvert un lien de remplaçant. Que faire ?", a: "Ouvre le remplaçant sur Membres, touche Dissocier le compte et confirme (pour un remplaçant sans compte, Révoquer les liens envoyés). Tous les anciens liens cessent de fonctionner ; envoie la prochaine demande par message.", roles: ["admin"] },
     { q: "Les membres peuvent-ils ajouter du matériel ?", a: "Oui, leur propre matériel perso avec Ajouter mon matériel. Ils ne peuvent modifier ou supprimer que celui-là. Le matériel du groupe est géré par les admins.", roles: ["member"] },
     { q: "Les membres voient-ils les remplaçants ?", a: "Non. La liste des remplaçants et les demandes sont réservées aux admins." },
     { q: "Où changer le logo du groupe ?", a: "Dans la page Groupe, touche Infos du groupe, puis Logo du groupe. Il apparaît aussi sur tes PDF de devis.", roles: ["admin"] },
-    { q: "Où régler le cachet habituel d’un membre ?", a: "Sur **Membres du groupe**, touche la personne, puis **Dans le groupe** : **Cachet habituel** et **Enregistrer**. Il s’applique aux nouveaux concerts.", roles: ["admin"] },
+    { q: "Où régler le cachet habituel d’un membre ?", a: "Sur **Membres**, touche la personne, puis **Dans le groupe** : **Cachet habituel** et **Enregistrer**. Il s’applique aux nouveaux concerts.", roles: ["admin"] },
     { q: "Qui voit les fichiers du groupe ?", a: "Chaque membre du groupe peut les ouvrir ; seuls les admins les ajoutent, renomment ou suppriment. Les remplaçants et les autres groupes ne voient rien. Voir [[band-files]].", roles: ["admin", "member"] },
   ],
 

@@ -28,21 +28,26 @@ export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, w
   const from = words?.from, most = words?.max, still = rest && h.done && found.current === what;
   const top = () => most ?? ((body.current?.clientWidth ?? 0) > 700 ? FIT.wide : FIT.max);
   const live = React.useRef(rest); live.current = rest;
+  const done = React.useRef(h.done); done.current = h.done;
   React.useLayoutEffect(() => {
     const B = body.current; if (!on || !B) return;
-    const see = () => { if (!live.current) setRoom(`${B.clientWidth}x${B.clientHeight}`); };
+    // While it plays nothing moves, but a size not found yet, or being looked for again, is still looked for.
+    const see = () => { if (!live.current || found.current !== what || !done.current) setRoom(`${B.clientWidth}x${B.clientHeight}`); };
     return watchSize(B, see);
   }, [on, what, rest]);
   React.useLayoutEffect(() => {
     const B = body.current, el = B?.querySelector<HTMLElement>('[data-fit]'); if (!on || !B || !el || still) return;
     if (h.key !== key) { setH(start(key, 0, top(), from)); return; }
     if (h.done) { tall.current = el.offsetHeight / seenAt(el); found.current = what; return; }
+    // Opening to the whole window (Play from beside the list), the page has no height for a moment: nothing is judged on that.
+    const box = getComputedStyle(B);
+    if (B.clientHeight <= (parseFloat(box.paddingTop) || 0) + (parseFloat(box.paddingBottom) || 0)) return;
     const lines = words ? [...el.querySelectorAll<HTMLElement>('[data-line]')] : [];
     // What comes after the words (who sings what) may be further down.
     const last = (lines[lines.length - 1] ?? el).getBoundingClientRect();
     const large = seenAt(el);
     const end = last.bottom - (large > 1 ? last.height * (1 - 1 / large) : 0) - B.getBoundingClientRect().top + B.scrollTop;
-    const pad = clear ? parseFloat(getComputedStyle(B).paddingBottom) || 0 : 0, whole = end + Math.max(12, pad) <= B.clientHeight;
+    const pad = clear ? parseFloat(box.paddingBottom) || 0 : 0, whole = end + Math.max(12, pad) <= B.clientHeight;
     setH(step(h, whole, words ? rows(lines, h.size) : [...el.querySelectorAll<HTMLElement>('[data-cell]')].filter((c) => c.scrollWidth > c.clientWidth + 1).length));
   }, [on, key, h, rest]);
   // A phrase is engraved a moment later and takes its room then.

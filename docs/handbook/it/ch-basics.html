@@ -279,20 +279,20 @@
       <tr><td><b class="ui">Band tools</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear</b>, <b class="ui">To-dos</b>, <b class="ui">Contracts &amp; docs</b>, <b class="ui">Analytics</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear</b>, <b class="ui">To-dos</b></td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Your turn</b> ha una riga per ogni cosa in attesa. Un tocco in qualsiasi punto di una riga fa ciò che dice il suo pulsante:</p>
+  <p><b class="ui">Your turn</b> ha una riga per ogni cosa in attesa. Quando una riga chiede una risposta, si dà lì; su ogni altra riga un tocco fa ciò che dice il suo pulsante:</p>
   <table class="grid">
-    <thead><tr><th>Riga</th><th>Chi la vede</th><th>Il suo pulsante</th></tr></thead>
+    <thead><tr><th>Riga</th><th>Chi la vede</th><th>Cosa si tocca</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Accepted, no gig yet</b>, <b class="ui">Accepted, gig not confirmed</b></td><td>Admin, quando un cliente accetta un preventivo, finché il gig non è confermato</td><td><b class="ui">Create gig</b> o <b class="ui">Confirm gig</b> apre il preventivo</td></tr>
       <tr><td><b class="ui">Date confirmed</b></td><td>Membri fuori formazione, quando il gig di un preventivo è confermato: la band, il giorno, l'orario e il luogo</td><td><b class="ui">Got it</b> toglie la riga, su tutti i dispositivi</td></tr>
-      <tr><td><b class="ui">Are you in?</b></td><td>Chi è in formazione e non ha ancora risposto</td><td><b class="ui">Answer</b> apre il gig o la prova</td></tr>
-      <tr><td><b class="ui">Possible gig</b></td><td>I musicisti a cui è stato chiesto di tenere libera una data e che non hanno risposto</td><td><b class="ui">Answer</b> apre la scheda con <b class="ui">I'm free</b> e <b class="ui">I can't</b></td></tr>
+      <tr><td><b class="ui">Are you in?</b></td><td>Chi è in formazione e non ha ancora risposto</td><td><b class="ui">I'm in</b> o <b class="ui">I can't</b>. Un tocco sulle parole apre solo i dettagli. Le serate fisse hanno <b class="ui">Answer</b>, che apre prima le date</td></tr>
+      <tr><td><b class="ui">Possible gig</b></td><td>I musicisti a cui è stato chiesto di tenere libera una data e che non hanno risposto</td><td><b class="ui">I'm free</b> o <b class="ui">I can't</b></td></tr>
       <tr><td><b class="ui">Payouts due</b></td><td>Gli admin, quando il cliente ha pagato tutto</td><td><b class="ui">Mark as sent</b> apre compensi e pagamenti del gig</td></tr>
       <tr><td><b class="ui">Still to collect</b></td><td>Gli admin, quando un cliente non ha pagato un gig già suonato. Conta i giorni di ritardo solo dopo una scadenza inviata</td><td><b class="ui">Ask for the balance</b> o <b class="ui">Remind</b> (<a data-ref="money-overview">panoramica dei soldi: confermato, incassato e utile previsto</a>)</td></tr>
       <tr><td><b class="ui">1 payout not received yet</b></td><td>Admin, quando un musicista non ha ancora confermato un pagamento</td><td><b class="ui">Open</b> apre compensi e pagamenti del gig</td></tr>
       <tr><td><b class="ui">You're owed {amount}</b></td><td>Membri</td><td><b class="ui">Open</b> mostra il proprio pagamento</td></tr>
       <tr><td><b class="ui">{amount} sent to you</b></td><td>Membri pagati da un admin</td><td><b class="ui">Confirm</b> apre il proprio pagamento, dove toccare <b class="ui">Received</b></td></tr>
-      <tr><td><b class="ui">Pick a rehearsal date</b></td><td>Chi è invitato a un sondaggio e non ha ancora votato</td><td><b class="ui">Vote</b> apre il sondaggio</td></tr>
+      <tr><td><b class="ui">Pick a rehearsal date</b></td><td>Chi è invitato a un sondaggio e non ha ancora votato</td><td>Tutte le date possibili, poi <b class="ui">Done</b>. Oppure <b class="ui">None of these dates</b></td></tr>
       <tr><td><b class="ui">Lock in a rehearsal date</b></td><td>Admin, quando i voti sono arrivati e non resta nulla da votare per loro</td><td><b class="ui">Lock in</b> apre il sondaggio</td></tr>
       <tr><td><b class="ui">Rehearsal proposal</b></td><td>Admin</td><td><b class="ui">Build poll</b> apre la creazione del sondaggio</td></tr>
       <tr><td><b class="ui">{count} to-dos</b></td><td>Chi ha ricevuto cose da fare su un gig o una prova: una riga per evento, con la cosa da fare stessa quando è una sola, e la scadenza</td><td><b class="ui">Open</b> apre l'evento sulla cosa da fare</td></tr>
@@ -334,7 +334,7 @@
     <li><b class="ui">Find a tool or a setting</b>: si scrive quello che serve e si apre da lì. Dove c’è poco spazio il campo dice solo <b class="ui">Search</b>.</li>
     <li><b class="ui">The band</b>: <b class="ui">Members</b>, <b class="ui">Repertoire</b>, <b class="ui">Gear</b>, <b class="ui">To-dos</b>, <b class="ui">Riders &amp; stage</b> e <b class="ui">Band files</b>, ognuno con una riga che dice com’è la situazione, per esempio <b class="ui">All in order</b>. Gli admin vedono anche <b class="ui">Contracts &amp; docs</b>, <b class="ui">Prices &amp; quotes</b> e <b class="ui">Band details</b>. <b class="ui">New band</b> ne crea un’altra.</li>
     <li><b class="ui">Only you</b>: il profilo, <b class="ui">My songs</b>, <b class="ui">My money</b>, <b class="ui">Sub gigs</b> (solo per chi suona come sostituto in altre band), <b class="ui">Notifications</b>, <b class="ui">Calendar sync</b> e <b class="ui">Privacy &amp; account</b>.</li>
-    <li><b class="ui">Your band’s plan</b>: una scheda per gli admin e per il membro che paga la band con il proprio piano. Toccandola si apre <b class="ui">Plan</b>. Gli altri membri vedono il piano in una riga.</li>
+    <li><b class="ui">Your band’s plan</b>: una scheda per gli admin e per il membro che paga la band con il proprio piano. Toccandola si apre <b class="ui">Plan</b>. Gli altri membri vedono il piano nell'ultima riga di <b class="ui">Only you</b>.</li>
     <li><b class="ui">The app</b>: <b class="ui">App settings</b> (tema, lingua, unità, offline: vedi <a data-ref="settings-overview">tutte le impostazioni</a>), <b class="ui">Help &amp; support</b> e <b class="ui">Export my data</b>.</li>
     <li><b class="ui">Sign out</b>, con sotto l’email e la versione dell’app.</li>
   </ul>

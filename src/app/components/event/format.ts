@@ -4,7 +4,7 @@
  */
 import { parseLocalDate } from '@/lib/dates';
 
-import { intlLocale, getLocale, t } from '@/lib/i18n';
+import { dateName, intlLocale, getLocale, t } from '@/lib/i18n';
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** "19:30:00" / "7:30" → "19:30" (24h). Empty string when there is no time. */
@@ -56,7 +56,7 @@ const validDate = (dateStr?: string | null): Date | null => {
 export const formatDayShort = (dateStr?: string | null): string => {
   const d = validDate(dateStr);
   if (!d) return '';
-  return d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+  return dateName(d, { weekday: 'short', month: 'short', day: 'numeric' });
 };
 
 /** "2026-12-19" → "SATURDAY". */
@@ -78,7 +78,7 @@ export const formatStampShort = (iso?: string | null): string => {
   if (!iso) return '';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  return dateName(d, { month: 'short', day: 'numeric' });
 };
 
 /** "€1,250" / "1250" / 1250 → 1250 (0 when not a number). */

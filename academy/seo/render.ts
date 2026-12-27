@@ -4,6 +4,7 @@
  * applies. Plain strings, no React, no browser globals: it runs at build time.
  */
 import type { Block, Device, Role, ShotDevice } from '../content/types';
+import { slotWord } from '../content/slots';
 import { SHOT_FILES, SHOT_SIZES } from '../content/shotFiles';
 import type { Lang } from '../src/langs';
 import { translate } from '../src/uiText';
@@ -29,8 +30,8 @@ export const t = (ctx: { lang: Lang }, s: string, vars?: Record<string, string |
 const TOKEN = new RegExp(`(\\*\\*(?:\\\\\\*|[^*])+\\*\\*|\\[\\[[^\\]]+\\]\\]|\`[^\`]+\`|${ICON_TOKEN_SRC})`, 'g');
 const unescape = (s: string) => s.replace(/\\\*/g, '*');
 
-const placeholders = (text: string) =>
-  esc(text).replace(/\{([a-zA-Z]+)\}/g, (_, p: string) => `<span class="ph">${p}</span>`);
+const placeholders = (text: string, lang: Lang) =>
+  esc(text).replace(/\{([a-zA-Z]+)\}/g, (_, p: string) => `<span class="ph">${slotWord(p, lang)}</span>`);
 
 /** **label**, [[id|text]], `code` and :icon: → HTML. */
 export function inline(text: string, ctx: Ctx): string {
@@ -38,7 +39,7 @@ export function inline(text: string, ctx: Ctx): string {
     .split(TOKEN)
     .map((part) => {
       if (!part) return '';
-      if (part.startsWith('**') && part.endsWith('**')) return `<strong class="ui">${placeholders(unescape(part.slice(2, -2)))}</strong>`;
+      if (part.startsWith('**') && part.endsWith('**')) return `<strong class="ui">${placeholders(unescape(part.slice(2, -2)), ctx.lang)}</strong>`;
       if (part.startsWith('[[') && part.endsWith(']]')) {
         const [rawId, label] = part.slice(2, -2).split('|');
         const id = rawId.trim();
@@ -48,7 +49,7 @@ export function inline(text: string, ctx: Ctx): string {
       }
       if (part.startsWith('`') && part.endsWith('`')) return `<code>${esc(part.slice(1, -1))}</code>`;
       if (isIconToken(part)) return inlineIconSvg(part, (s) => t(ctx, s));
-      return placeholders(part);
+      return placeholders(part, ctx.lang);
     })
     .join('');
 }
@@ -60,7 +61,7 @@ export const plain = (text: string, titles: Map<string, string>, lang: Lang = 'e
     .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
     .replace(/\[\[([^\]]+)\]\]/g, (_, id: string) => titles.get(id.trim()) ?? id)
     .replace(/`([^`]+)`/g, '$1')
-    .replace(/\{([a-zA-Z]+)\}/g, '$1');
+    .replace(/\{([a-zA-Z]+)\}/g, (_, p: string) => slotWord(p, lang));
 
 /** Cut at a word boundary, for meta descriptions. */
 export function clip(s: string, max = 160): string {

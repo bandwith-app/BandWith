@@ -117,7 +117,7 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           ["Événements clients ce mois-ci", "**Pas de place pour un nouvel événement client ce mois-ci**. Le devis ou le contrat reste en brouillon. Les révisions, les renvois et les documents suivants du même concert ne comptent jamais une deuxième fois."],
           ["Stockage", "**Le stockage du groupe est plein**. Les fichiers déjà là restent lisibles, écoutables et téléchargeables ; un nouvel envoi attend qu’il y ait de la place."],
-          ["Admins", "**Plus de place pour un autre admin**. Dans **Membres du groupe**, **Nommer admin** est grisé, avec le nombre d’admins que la formule permet."],
+          ["Admins", "**Plus de place pour un autre admin**. Dans **Membres**, **Nommer admin** est grisé, avec le nombre d’admins que la formule permet."],
           ["Groupes Free que tu gères", "Un groupe Free par compte. Pour gérer un autre groupe, passe l’un des tiens en Pro, ou laisse quelqu’un d’autre le créer et t’inviter."],
           ["Historique des graphiques", "Les **Statistiques** montrent les derniers jours compris dans la formule, avec une ligne qui le dit. Les exports et la vue d’ensemble de l’argent ne sont jamais coupés."],
         ],
@@ -183,7 +183,6 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           { devices: ["web"], text: "Le paiement se fait sur une page de paiement sécurisée dans le navigateur. Les reçus arrivent par e-mail." },
           { devices: ["phone", "tablet"], text: "Le paiement passe par ton compte App Store ou Google Play. Sous les boutons : quand la formule se renouvelle, **Conditions d’utilisation**, **Politique de confidentialité** et **Restaurer les achats** (pour une formule achetée sur un autre appareil avec le même compte du store)." },
-          { devices: ["android"], text: "L’app installée depuis bandwith.fun n’a pas de store : **Voir les formules sur le web** ouvre les formules dans le navigateur." },
         ],
       },
       {

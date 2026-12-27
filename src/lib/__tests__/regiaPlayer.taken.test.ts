@@ -7,6 +7,8 @@ class FakeAudio extends EventTarget {
   paused = true;
   ended = false;
   currentTime = 0;
+  seeking = false;
+  readyState = 4;
   duration = 180;
   volume = 1;
   preload = '';
@@ -62,6 +64,31 @@ describe('the stage manager’s player: who paused it', () => {
     FakeAudio.last.pause();
     await tick();
     expect(player.snapshot().taken).toBe(true);
+  });
+
+  it('taken, then paused here: the stage manager’s pause', async () => {
+    const player = await playing();
+    FakeAudio.last.pause();
+    await tick();
+    player.pause();
+    await tick();
+    expect(player.snapshot()).toMatchObject({ status: 'paused' });
+    expect(player.snapshot().taken).toBeUndefined();
+  });
+
+  it('nothing to play yet, or moving to a place: waiting, and it says so as it changes', async () => {
+    const player = await playing();
+    const heard: unknown[] = [];
+    player.subscribe(() => heard.push(player.snapshot().waiting));
+    FakeAudio.last.readyState = 2;
+    FakeAudio.last.dispatchEvent(new Event('waiting'));
+    FakeAudio.last.readyState = 4;
+    FakeAudio.last.dispatchEvent(new Event('playing'));
+    FakeAudio.last.seeking = true;
+    FakeAudio.last.dispatchEvent(new Event('seeking'));
+    FakeAudio.last.seeking = false;
+    FakeAudio.last.dispatchEvent(new Event('seeked'));
+    expect(heard).toEqual([true, undefined, true, undefined]);
   });
 
   it('stopped, or at the end of the file: not taken', async () => {

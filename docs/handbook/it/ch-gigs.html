@@ -53,7 +53,7 @@
   <h3 id="art-search-events" data-roles="admin,member">Cercare un evento</h3>
   <ol class="steps">
     <li>In <b class="ui">Calendar</b>, toccare <b class="ui">Search events</b> (lente in alto a destra) e digitare: la ricerca copre <b class="ui">title, venue, city, client</b> e note.</li>
-    <li>Restringere con <b class="ui">ALL</b>, <b class="ui">GIGS</b>, <b class="ui">REHEARSALS</b>, <b class="ui">QUOTES</b> (solo admin) e <b class="ui">PAST</b>; toccare un risultato per aprirlo.</li>
+    <li>Restringere con <b class="ui">ALL</b>, <b class="ui">GIGS</b>, <b class="ui">REHEARSALS</b>, <b class="ui">Possible gigs</b> (solo admin) e <b class="ui">PAST</b>; toccare un risultato per aprirlo.</li>
     <li><b class="ui">Close search</b> (in alto a sinistra) o Esc chiude e azzera la ricerca.</li>
   </ol>
   <p>Prima gli eventi futuri dal più vicino, poi i passati dal più recente. Senza risultati: <b class="ui">No matching events</b>.</p>
@@ -161,10 +161,10 @@
 
   <h3 id="art-gig-times-and-venue" data-roles="admin,member">Orari, locale e logistica</h3>
   <ul>
-    <li><b class="ui">Start time</b> ed <b class="ui">End time</b> delimitano lo spettacolo; una fine precedente all'inizio significa che si supera la mezzanotte (21:00–02:00 è un solo gig che finisce la mattina dopo).</li>
+    <li><b class="ui">Starts</b> ed <b class="ui">Ends</b> delimitano lo spettacolo; una fine precedente all'inizio significa che si supera la mezzanotte (21:00–02:00 è un solo gig che finisce la mattina dopo).</li>
     <li>Un gig resta in arrivo fino a fine giornata o, oltre la mezzanotte, fino alla fine reale dello spettacolo: nella Home, nell'elenco del Calendar e nella sua pagina. L'archivio degli eventi passati segue la data.</li>
     <li><b class="ui">Load-in (optional)</b> e <b class="ui">Soundcheck (optional)</b> sono convocazioni: appaiono come <b class="ui">Load-in</b> e <b class="ui">Soundcheck</b> nel gig, nella scheda Home del membro e in Live. Nulla viene inventato: un orario non impostato è <b class="ui">TBD</b>.</li>
-    <li><b class="ui">Venue / location</b>: si sceglie un suggerimento, con un solo tocco anche a tastiera aperta. Un luogo con nome compila locale e via; un indirizzo semplice diventa il locale. Si compilano anche città, regione, CAP e paese.</li>
+    <li><b class="ui">Place</b> su un gig nuovo, <b class="ui">Venue / location</b> su uno già creato: si sceglie un suggerimento, con un solo tocco anche a tastiera aperta. Un luogo con nome compila locale e via; un indirizzo semplice diventa il locale. Si compilano anche città, regione, CAP e paese.</li>
     <li>La ricerca trova i locali per nome (un club, un hotel, un ristorante) oltre agli indirizzi, tramite Google Maps: scegliendone uno si compilano l'indirizzo e la posizione sulla mappa. I luoghi vicini all'ultimo locale scelto vengono per primi. Quando Google non è raggiungibile, la ricerca usa OpenStreetMap, che trova soprattutto indirizzi. L'intestazione dell'elenco dice chi ha risposto: <b class="ui">Google Maps</b> o <b class="ui">OpenStreetMap</b>.</li>
     <li>Nel gig il nome del locale (o <b class="ui">MAP</b>) apre l'app mappe; <b class="ui">Notes</b> offre <b class="ui">Copy</b> per l'indirizzo completo e <b class="ui">Maps</b>.</li>
     <li>Locale vuoto o <b class="ui">TBD</b> se non è noto: la scheda avvisa <b class="ui">Missing venue</b>.</li>
@@ -313,7 +313,7 @@
     <li>Prima del gig, gli admin: <b class="ui">See what's open</b> elenca cosa manca ancora, ogni cosa con la sua strada (<a data-ref="show-readiness">preparazione dello spettacolo</a>). Se non manca niente, il pulsante non c’è.</li>
     <li>Prima del gig, i membri: le cose da fare assegnate a loro, oppure <b class="ui">Go over the songs</b>.</li>
     <li>Il giorno stesso: <b class="ui">Open Live</b>. La pagina comincia con il prossimo orario, <b class="ui">Directions</b> e, in una riga, cosa manca ancora.</li>
-    <li>Dopo, per gli admin: <b class="ui">Mark as sent</b> finché ci sono musicisti da pagare (<a data-ref="fee-and-payouts-on-a-gig">compenso e pagamenti dei musicisti</a>).</li>
+    <li>Dopo, per gli admin: <b class="ui">Mark as sent</b> finché ci sono musicisti da pagare, quando il cliente ha pagato. Prima il pulsante dice <b class="ui">Money</b>, con <b class="ui">The client</b> · <b class="ui">Not paid yet</b> (<a data-ref="fee-and-payouts-on-a-gig">compenso e pagamenti dei musicisti</a>).</li>
   </ul>
   <p class="steps-title">Più in basso</p>
   <ul>
@@ -579,7 +579,7 @@
   <h3 id="art-fee-and-payouts-on-a-gig" data-roles="admin,member">Compenso e pagamenti dei musicisti</h3>
   <ol class="steps">
     <li>L'admin tocca <b class="ui">MONEY</b> sulla scheda del compenso (su iPad, scheda <b class="ui">MONEY</b>).</li>
-    <li>Il pannello <b class="ui">Admin only</b> mostra <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> con l'importo ancora dovuto e <b class="ui">MUSICIANS · {sent} SENT · {paid} RECEIVED OF {total}</b>. Subito sotto il compenso, <b class="ui">The client</b> dice <b class="ui">Paid</b> o <b class="ui">Not paid yet</b>: un gig nato da un preventivo accettato apre <b class="ui">FINAL BALANCE</b> (<a data-ref="final-balance">chiedere al cliente il saldo finale</a>), uno senza preventivo ha <b class="ui">Mark as paid</b> (<b class="ui">Undo</b> annulla).</li>
+    <li>Il pannello <b class="ui">Admin only</b> mostra <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> con l'importo ancora da pagare e <b class="ui">MUSICIANS · {sent} SENT · {paid} RECEIVED OF {total}</b>. Subito sotto il compenso, <b class="ui">The client</b> dice <b class="ui">Paid</b> o <b class="ui">Not paid yet</b>: un gig nato da un preventivo accettato apre <b class="ui">FINAL BALANCE</b> (<a data-ref="final-balance">chiedere al cliente il saldo finale</a>), uno senza preventivo ha <b class="ui">Mark as paid</b> (<b class="ui">Undo</b> annulla).</li>
     <li>I musicisti si pagano dopo il cliente: prima del gig il pannello dice <b class="ui">SHARES LOCKED</b> finché il cliente non ha pagato tutto, dopo “The client hasn’t paid yet. Mark the payment, then pay the band.” Poi <b class="ui">Mark as sent</b> accanto a un musicista chiede come e quando (<a data-ref="how-a-musician-was-paid">registrare come e quando è stato pagato un musicista</a>); <b class="ui">Mark all as sent</b>, sotto la lista, lo fa per tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati.</li>
     <li>Toccare la matita (<b class="ui">Edit fee</b>) per cambiare i compensi, <b class="ui">Fee to be discussed (TBD)</b> o il compenso extra della band. Un gig ancora senza compenso dice <b class="ui">No fee set</b>, con il pulsante <b class="ui">Set the fee</b>: fino ad allora il fondo band non viene calcolato.</li>
     <li><b class="ui">Add expense</b> registra un costo del gig, come i chilometri o un noleggio, che esce dalla cassa della band (<a data-ref="gig-expenses-and-mileage">spese e chilometri</a>).</li>

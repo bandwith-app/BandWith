@@ -57,8 +57,8 @@ describe('Open chart with no signal', () => {
   it('no copy on this device: says offline, not "Try again"', async () => {
     chart.result = 'offline-missing';
     await openChart();
-    expect(await screen.findByText(/You’re offline and this chart isn’t on this device/)).toBeTruthy();
-    expect(screen.queryByText('Could not open the chart. Try again.')).toBeNull();
+    expect(await screen.findByText(/You’re offline and this score isn’t on this device/)).toBeTruthy();
+    expect(screen.queryByText('Could not open the score. Try again.')).toBeNull();
     expect(chart.calls[0]).toEqual(['me', expect.objectContaining({ id: 'song-a' })]);
   });
 

@@ -1184,6 +1184,8 @@ export interface RegiaPlayerSnapshot {
   durationMs: number | null;
   /** Paused, and nobody here asked for it: a call, an alarm, the cable pulled out. */
   taken?: boolean;
+  /** It plays, with no sound to give yet: a weak signal, or on its way to another place in the file. */
+  waiting?: boolean;
 }
 
 /** What useStageRegia needs from a player (a fake one in tests). */
@@ -1237,6 +1239,7 @@ export function createRegiaPlayer(): RegiaPlayer {
   });
   audio.addEventListener('ended', () => setStatus('ended'));
   audio.addEventListener('timeupdate', emit);
+  for (const e of ['waiting', 'seeking', 'seeked', 'canplay']) audio.addEventListener(e, emit);
   audio.addEventListener('durationchange', emit);
   audio.addEventListener('error', () => {
     if (status !== 'idle') setStatus('error');
@@ -1321,6 +1324,10 @@ export function createRegiaPlayer(): RegiaPlayer {
     },
     pause() {
       halt();
+      if (!taken) return;
+      // Already silent, and now somebody wants it so.
+      taken = false;
+      emit();
     },
     seek(ms: number) {
       if (disposed || !Number.isFinite(ms)) return;
@@ -1355,6 +1362,7 @@ export function createRegiaPlayer(): RegiaPlayer {
         positionMs: Math.round((audio.currentTime || 0) * 1000),
         durationMs: Number.isFinite(d) && d > 0 ? Math.round(d * 1000) : null,
         ...(taken ? { taken } : {}),
+        ...(status === 'playing' && (audio.seeking || audio.readyState < 3) ? { waiting: true } : {}),
       };
     },
     subscribe(fn) {

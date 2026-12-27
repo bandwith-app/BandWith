@@ -289,9 +289,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           quote.clientEmail
             ? t('Sent to {email} on {date}', {
                 email: quote.clientEmail,
-                date: sentAt.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }),
+                date: dateName(sentAt, { month: 'short', day: 'numeric' }),
               })
-            : t('Sent on {date}', { date: sentAt.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) })
+            : t('Sent on {date}', { date: dateName(sentAt, { month: 'short', day: 'numeric' }) })
         }${quote.viewedAt ? ` · ${t('opened')}` : ''}`
       : quote.status === 'DRAFT'
         ? t('Draft · not sent yet')

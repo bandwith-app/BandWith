@@ -105,7 +105,7 @@ const gigs: AreaText = {
           items: [
             "En **Calendario**, toca **Buscar eventos** (la lupa arriba a la derecha de la cabecera).",
             "Escribe en el campo. Busca por título, sala, ciudad, cliente y notas.",
-            "Afina los resultados con las pestañas: **TODO**, **CONCIERTOS**, **ENSAYOS**, **PRESUPUESTOS** (solo admins) y **PASADOS**.",
+            "Afina los resultados con las pestañas: **TODO**, **CONCIERTOS**, **ENSAYOS**, **Posibles conciertos** (solo admins) y **PASADOS**.",
             "Toca un resultado para abrirlo.",
             "Toca **Cerrar búsqueda** (arriba a la izquierda) o pulsa Escape para volver. Al cerrar se borra la búsqueda.",
           ],
@@ -308,16 +308,16 @@ const gigs: AreaText = {
           type: "list",
           title: "Horarios",
           items: [
-            "**Inicio** y **Fin** enmarcan el show. Una hora de fin anterior a la de inicio significa que el show pasa de medianoche: de 21:00 a 02:00 es un solo concierto que termina a la mañana siguiente.",
+            "**Empieza** y **Termina** enmarcan el show. Una hora de fin anterior a la de inicio significa que el show pasa de medianoche: de 21:00 a 02:00 es un solo concierto que termina a la mañana siguiente.",
             "Un concierto sigue entre los próximos hasta que acaba su día o, si pasa de medianoche, hasta que el show termina de verdad: en Inicio, en la lista del Calendario y en su propia página. El archivo de eventos pasados se guía por la fecha.",
-            "**Montaje (opcional)** y **Prueba (opcional)** son horas de llegada. Aparecen en el concierto como **Montaje** y **Prueba de sonido**, en la tarjeta de Inicio del miembro y en el Live. No se inventa nada: una hora que nadie ha puesto dice **A def.**.",
+            "**Montaje (opcional)** y **Prueba (opcional)** son horas de llegada. Aparecen en el concierto como **Montaje** y **Prueba**, y como **Prueba de sonido** en la tarjeta de Inicio del miembro y en el Live. No se inventa nada: una hora que nadie ha puesto dice **A def.**.",
           ],
         },
         {
           type: "list",
           title: "Lugar",
           items: [
-            "Escribe en **Sala / lugar** y elige una sugerencia: basta con un toque, incluso con el teclado abierto. Un sitio con nombre rellena la sala y su calle; una dirección sin más se convierte en la propia sala. También se rellenan la ciudad, la región, el código postal y el país.",
+            "En un concierto nuevo escribe en **Lugar**, en uno ya creado en **Sala / lugar**, y elige una sugerencia: basta con un toque, incluso con el teclado abierto. Un sitio con nombre rellena la sala y su calle; una dirección sin más se convierte en la propia sala. También se rellenan la ciudad, la región, el código postal y el país.",
             "En el concierto, el nombre de la sala es un enlace: tócalo (o **MAPA**) para abrirlo en tu app de mapas. **Notas** tiene **Copiar** para la dirección completa y **Mapas**.",
             "Deja la sala vacía o elige **A def.** cuando aún no la sepas: la tarjeta avisará entonces **Falta la sala**.",
           ],
@@ -501,7 +501,7 @@ const gigs: AreaText = {
         },
         { type: "note", tone: "warning", text: "Eliminar un concierto no se puede deshacer. Para anular un concierto y conservar su dinero y sus notas, usa **Cancelar concierto**." },
         { type: "note", tone: "tip", text: "Si el concierto vuelve a estar en negociación, usa **Volver a presupuesto** en **Opciones**: sale de los calendarios de los músicos pero conserva sus respuestas. Consulta [[create-a-quote]]." },
-        { type: "p", text: "Sin señal, **Cancelar concierto** y eliminar un concierto siguen funcionando: la app lo muestra al momento, con **Deshacer**, y lo envía cuando vuelves a tener conexión. Un concierto cancelado dice **Cancelado en este dispositivo. La formación se entera cuando vuelvas a tener conexión.** Si alguien cambió el concierto mientras tanto (por ejemplo, lo movió), no se hace: decides tú. Eliminar una fecha que todavía es un presupuesto, o una sola fecha de un ensayo que se repite, necesita conexión." },
+        { type: "p", text: "Sin señal, **Cancelar concierto** y eliminar un concierto siguen funcionando: la app lo muestra al momento, con **Deshacer**, y lo envía cuando vuelves a tener conexión. Un concierto cancelado dice **Cancelado en este dispositivo. Se avisa a la formación cuando vuelvas a tener conexión.** Si alguien cambió el concierto mientras tanto (por ejemplo, lo movió), no se hace: decides tú. Eliminar una fecha que todavía es un presupuesto, o una sola fecha de un ensayo que se repite, necesita conexión." },
       ],
     },
     {
@@ -572,7 +572,7 @@ const gigs: AreaText = {
           items: [
             "Cuántos días faltan, el título, y **Estás dentro** si dijiste que sí.",
             "El lugar y su dirección: tócalos (o toca **MAPA**) para saber cómo llegar. El tiempo aparece cuando el concierto está cerca.",
-            "Los horarios juntos: **Montaje**, **Prueba de sonido**, **Show** y **Fin**. Los admins los tocan para cambiarlos.",
+            "Los horarios juntos: **Montaje**, **Prueba**, **Show** y **Fin**. Los admins los tocan para cambiarlos.",
             "Cada parte a un toque: **Setlist**, **Kit de equipo** (para un miembro, **Tú llevas**), **Formación**, **Rider y escenario** y **Dinero** (para un miembro, **Tu caché**).",
             "Arriba a la derecha, **Live** abre el concierto en Live ([[stage-mode]]) y **Opciones** (…) tiene lo demás. Al desplazarte, Atrás se queda arriba, con **RESUMEN**, **SETLIST**, **RIDER Y ESCENARIO** y **DINERO** (admins) para saltar a una parte.",
           ],
@@ -585,7 +585,7 @@ const gigs: AreaText = {
             "Antes del concierto, los admins: **Ver qué falta** enumera lo que falta, cada cosa con su camino ([[show-readiness]]). Si no falta nada, no hay botón.",
             "Antes del concierto, los miembros: las tareas que te dieron, o **Repasa las canciones**.",
             "El día del concierto: **Abrir Live**. La página empieza con la próxima hora, **Cómo llegar** y, en una línea, lo que falta.",
-            "Después, para los admins: **Marcar como enviado** mientras quede algún músico por pagar ([[fee-and-payouts-on-a-gig]]).",
+            "Después, para los admins: **Marcar como enviado** mientras quede algún músico por pagar, cuando el cliente ha pagado. Antes, el botón dice **Dinero**, con **El cliente** · **Aún sin pagar** ([[fee-and-payouts-on-a-gig]]).",
           ],
         },
         {
@@ -1194,7 +1194,7 @@ const gigs: AreaText = {
           title: "Paga a los músicos (admins)",
           items: [
             "Abre el concierto y toca **DINERO** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
-            "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe que aún se debe, y **PAGOS · {sent} ENVIADOS · {paid} DE {total} RECIBIDOS**: «enviados» esperan el **Recibido** del músico, «recibidos» ya lo tienen.",
+            "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS POR HACER · {count}** con el importe que aún hay que pagar, y **PAGOS · {sent} ENVIADOS · {paid} DE {total} RECIBIDOS**: «enviados» esperan el **Recibido** del músico, «recibidos» ya lo tienen.",
             "Justo debajo del caché, **El cliente** dice **Pagado** o **Aún sin pagar**. Cuando llega el dinero, abre **SALDO FINAL** si el concierto viene de un presupuesto aceptado ([[final-balance]]), o toca **Marcar como pagado** si no tiene presupuesto (**Deshacer** lo deshace).",
             "A los músicos se les paga después del cliente. Antes del concierto, el panel dice **PARTES BLOQUEADAS** hasta que el cliente lo haya pagado todo. Después dice «El cliente aún no ha pagado. Marca el pago y luego paga a la banda.»",
             "Toca **Marcar como enviado** junto a un músico al que aún se debe: el botón aparece cuando el cliente ha pagado. El panel pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
@@ -1224,11 +1224,11 @@ const gigs: AreaText = {
         },
         {
           type: "list",
-          title: "Pagos pendientes en Inicio",
+          title: "Pagos por hacer en Inicio",
           items: [
             "Después de un concierto de la banda que ya se ha celebrado, se debe a cada músico confirmado con un caché mayor que cero que no esté marcado como pagado. A los pendientes y a los que rechazaron no se les debe nada.",
             "Los shows que acaban después de medianoche cuentan cuando terminan de verdad.",
-            "Los admins ven **Pagos pendientes** en Te toca, en Inicio, con **Marcar como enviado**: un toque en la línea abre el concierto en este panel. Mientras el cliente no haya pagado, la línea es **Por cobrar**, con **Pedir el saldo** o **Recordar**. Un pago que un músico aún no ha confirmado aparece como **1 pago aún no recibido**.",
+            "Los admins ven **Pagos por hacer** en Te toca, en Inicio, con **Marcar como enviado**: un toque en la línea abre el concierto en este panel. Mientras el cliente no haya pagado, la línea es **Por cobrar**, con **Pedir el saldo** o **Recordar**. Un pago que un músico aún no ha confirmado aparece como **1 pago aún no recibido**.",
             "Los miembros ven **Te deben {amount}** con **Abrir**. Cuando un admin ha pagado, la línea dice **Te han enviado {amount}** con **Confirmar**.",
           ],
         },
@@ -1487,7 +1487,7 @@ const gigs: AreaText = {
             "**Cancelar solicitud** retira una petición (con un sustituto que dijo que sí o que confirmará después, BandWith pregunta antes). Si cambias la fecha, los horarios o el lugar, BandWith escribe por email a los sustitutos sin cuenta y te lo dice. Para quien no recibe el email, prepara un mensaje para que lo envíes tú (**Avisar a …**). Al guardar te dice a cuántas personas se avisó en la app. Antes de eliminar un concierto con sustitutos confirmados sin cuenta ni email, BandWith te pide que les avises.",
           ],
         },
-        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda, cuando están confirmados. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda, en Sustitutos.** Consulta [[deputies]]." },
+        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda, cuando están confirmados. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros, en Sustitutos.** Consulta [[deputies]]." },
       ],
     },
     {
@@ -1630,10 +1630,10 @@ const gigs: AreaText = {
     {
       id: "gig-on-home",
       title: "Los conciertos en Inicio",
-      summary: "El próximo concierto, la preparación, Live, los pagos pendientes y los borradores en la pantalla de Inicio.",
+      summary: "El próximo concierto, la preparación, Live, los pagos por hacer y los borradores en la pantalla de Inicio.",
       roles: ["admin", "member"],
       kind: "reference",
-      keywords: ["inicio", "próximo concierto", "go live", "pagos pendientes", "borradores", "panel"],
+      keywords: ["inicio", "próximo concierto", "go live", "pagos por hacer", "borradores", "panel"],
       related: ["show-readiness", "fee-and-payouts-on-a-gig", "gig-drafts", "stage-mode"],
       body: [
         {
@@ -1641,7 +1641,7 @@ const gigs: AreaText = {
           items: [
             "**Siguiente** muestra tu próximo concierto o ensayo: cuándo, dónde, la carga y la prueba, y cuántos van. Los admins también ven cuánto está listo y qué falta. Un concierto que pasa de medianoche se queda aquí hasta que termina.",
             "El día del concierto el botón grande es **Live**, que abre el concierto directamente en Live, con **Cómo llegar** al lado. Los demás días, **Abrir** abre el concierto, igual que tocar la tarjeta.",
-            "**Te toca** muestra **Pagos pendientes** a los admins o **Te deben {amount}** a los miembros. Consulta [[fee-and-payouts-on-a-gig]].",
+            "**Te toca** muestra **Pagos por hacer** a los admins o **Te deben {amount}** a los miembros. Consulta [[fee-and-payouts-on-a-gig]].",
             "**Borradores** (admins): tus conciertos, ensayos y presupuestos sin terminar. Los conciertos y ensayos solo los ves tú; un presupuesto, también los otros admins de la banda.",
           ],
         },
@@ -1718,7 +1718,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Sin conexión",
           items: [
-            "Crear o editar un concierto o ensayo sin conexión lo guarda en el dispositivo con **Guardado sin conexión · Se sincronizará al conectarte**. Su tarjeta muestra **Sync** hasta que llega al servidor, junto con su setlist, tareas, formación y rider.",
+            "Crear o editar un concierto o ensayo sin conexión lo guarda en el dispositivo con **Guardado sin conexión · Se sincronizará al conectarte**. Su tarjeta muestra **Sinc.** hasta que llega al servidor, junto con su setlist, tareas, formación y rider.",
             "Los borradores de conciertos se quedan en el dispositivo y funcionan sin conexión.",
             "En una sala sin señal el Live tiene las canciones: en las apps de móvil y tablet, incluso de un concierto que nunca abriste. La formación, el rider, el plano de escenario y las tareas ya abiertos se pueden volver a leer.",
             "Los cambios de setlist hechos en la página del concierto, los del plano de escenario, un gasto nuevo, **Cancelar concierto** y eliminar un concierto también esperan en el dispositivo y se envían una sola vez cuando vuelve la señal.",

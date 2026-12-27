@@ -735,7 +735,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   } | null>(null);
 
   // Rehearsal Polls & Proposals
-  const { polls: rehearsalPolls, error: pollsError, refetch: refetchRehearsalPolls } = useRehearsalPolls(realBand?.id || null, user?.id || null, isAdminOfBand(realBand?.id));
+  const { polls: rehearsalPolls, waiting: pollsWaiting, error: pollsError, refetch: refetchRehearsalPolls } = useRehearsalPolls(realBand?.id || null, user?.id || null, isAdminOfBand(realBand?.id));
   const [showProposeRehearsalModal, setShowProposeRehearsalModal] = useState(false);
   const [showNoBandRehearsalModal, setShowNoBandRehearsalModal] = useState(false);
   // What the account with no band asked for (the dialog's sentence).
@@ -1960,7 +1960,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     const dayOf = (d?: string | null) => {
       const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
       return m
-        ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+        ? dateName(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), { weekday: 'short', day: 'numeric', month: 'short' })
         : null;
     };
     if (!row) {
@@ -7067,7 +7067,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       quoteStats: isAdmin ? homeQuoteStats({
         currency: homeCurrency,
         quotes: realQuotes,
-        quotesLoading,
         stats: dashboardData?.quoteStats,
         quoteEvents: upcomingQuoteEvents,
       }) : {
@@ -7080,7 +7079,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       memberStats: computedMemberStats || (dashboardData?.memberStats || null),
       upcomingEvents: (masterEventsList && masterEventsList.length > 0) ? uniqueLiveUpcomingEvents : fallbackUpcomingEvents,
       // Until the quotes are read the first time, whether one was declined isn't known.
-      possibleEvents: quotesLoading && !realQuotes?.length ? [] : possibleGigs(upcomingQuoteEvents, realQuotes ?? [], todayStr),
+      possibleEvents: quotesLoading && !realQuotes ? [] : possibleGigs(upcomingQuoteEvents, realQuotes ?? [], todayStr),
       recentQuotes: isAdmin ? homeQuotes(realQuotes, dashboardData?.recentQuotes) : [],
     };
   }, [dashboardData, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, computedMemberStats, bandMoney, homeCurrency, isAdmin, user?.id, eventMembersMap, realQuotes, quotesLoading]);
@@ -7098,6 +7097,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     mine: datesUnknown || lineupsUnknown,
     quotes: !!realBand?.id && !realQuotes && !dashboardData?.quoteStats && !computedDashboardData.quoteStats.totalQuotes,
     turn: listUnread || (!!pollsError && !rehearsalPolls.length) || (isAdmin && !!quotesError && !realQuotes && !dashboardData?.recentQuotes?.length),
+    turnWaiting: pollsWaiting || (isAdmin && quotesLoading && !realQuotes && !dashboardData?.recentQuotes?.length),
   };
   const retryUnread = () => {
     void refetchEvents();

@@ -219,7 +219,7 @@ export const outputSays = (warning: NonNullable<StageRegia['outputWarning']>, t:
 export const silencedSays = (t: ReturnType<typeof useT>): RegiaSays => ({
   alert: true,
   short: t('No sound here. The song goes on.'),
-  full: t('This device went silent: a call, another app or the cable. The song goes on for the band.'),
+  full: t('No sound here: maybe a call, the cable or a weak signal. The song goes on for the band.'),
 });
 
 /** A phone, or the Duo closed, held either way. */
@@ -715,14 +715,14 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
               } else void regia.toggle();
             }}
             aria-busy={loading || undefined}
-            className={cn('flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 rounded-[20px] bw-button-sm', cantPlay && !ended ? 'bg-white/10 text-white' : 'text-black')}
+            className={cn('flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-2 rounded-[20px] bw-button-sm', cantPlay && !ended ? 'bg-white/10 text-white' : 'text-black')}
             // The song shown has no track to play here: the band's Count in is the one in lime.
             style={cantPlay && !ended ? undefined : { backgroundColor: accent }}
           >
             {loading ? (
               <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden />
             ) : regia.silenced ? (
-              <Play className="w-6 h-6 shrink-0" />
+              <Play className="w-6 h-6 shrink-0 @max-[340px]:hidden" />
             ) : (band ? !band.paused : playing) ? (
               <Pause className="w-6 h-6 shrink-0" />
             ) : (
@@ -755,7 +755,21 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             <Square className="w-5 h-5 shrink-0" />
             <span className="@max-[340px]:sr-only">{t('Stop')}</span>
           </HoldButton>
-          {canAddSongs && (
+          {/* The band still plays: Pause stays in reach, in the place of the song to add. */}
+          {regia.silenced && !loading ? (
+            <button
+              type="button"
+              onClick={() => {
+                haptic.medium();
+                if (band && !band.paused) band.press();
+                else regia.pause();
+              }}
+              aria-label={t('Pause')}
+              className="w-14 h-14 flex items-center justify-center rounded-[20px] bg-white/10 text-white shrink-0"
+            >
+              <Pause className="w-6 h-6" aria-hidden />
+            </button>
+          ) : canAddSongs && (
             <button
               type="button"
               onClick={() => {

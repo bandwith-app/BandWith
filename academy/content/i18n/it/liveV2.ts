@@ -434,7 +434,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Cambi di tempo",
         items: [
           "Sotto **Cambi di tempo** ogni riga dice da quando e a che velocità. **Ascolta il cambio** fa sentire il primo con il click.",
-          "La matita corregge una riga, il cestino la toglie, **Aggiungi un cambio** ne aggiunge una.",
+          "La matita corregge una riga, il cestino la toglie, **Aggiungi un cambio** ne aggiunge una. L’app segue il brano, ma può non sentire un rallentamento fatto solo negli ultimi movimenti: aggiungi quel cambio a mano.",
           "La registrazione è fatta con il click? **Traccia del click** legge il click da solo e **File MIDI** un file MIDI standard con il tempo: sono tutti e due esatti. Esportali dallo stesso inizio della registrazione.",
         ],
       },

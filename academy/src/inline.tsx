@@ -1,6 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
 import { BY_ID } from '../content';
 import { ICON_TOKEN_SRC, inlineIconSvg, isIconToken, plainIcons } from './inlineIcons';
+import { slotWord } from '../content/slots';
+import { LANG } from './lang';
 import { u } from './ui';
 
 /** Links that point to an article that doesn't exist (shown on #/dev). */
@@ -55,7 +57,7 @@ function placeholders(text: string): ReactNode {
   return text.split(/\{([a-zA-Z]+)\}/g).map((p, i) =>
     i % 2 ? (
       <span key={i} className="ph">
-        {p}
+        {slotWord(p, LANG)}
       </span>
     ) : (
       <Fragment key={i}>{p}</Fragment>
@@ -70,7 +72,7 @@ export const plain = (text: string) =>
     .replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g, '$2')
     .replace(/\[\[([^\]]+)\]\]/g, (_, id: string) => BY_ID.get(id.trim())?.title ?? id)
     .replace(/`([^`]+)`/g, '$1')
-    .replace(/\{([a-zA-Z]+)\}/g, '$1');
+    .replace(/\{([a-zA-Z]+)\}/g, (_, p: string) => slotWord(p, LANG));
 
 export function highlight(text: string, terms: string[]): ReactNode {
   if (!terms.length) return text;

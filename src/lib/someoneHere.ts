@@ -12,6 +12,10 @@ let watching = false;
 /** Where the mouse was: a browser says "moved" under a still mouse too, when the page moves. */
 let mouse = '';
 const listeners = new Set<() => void>();
+/** How many focus() calls of the app's own are running now. */
+let byApp = 0;
+/** During a `focusin`: it is the app that moves the focus, not a person. */
+export const focusByApp = (): boolean => byApp > 0;
 
 export const noteTouch = (): void => {
   last = Date.now();
@@ -38,7 +42,6 @@ export function watchTouches(): void {
     if (e.isTrusted) noteTouch();
   }, { capture: true, passive: true });
   // The browser says the same of a focus moved by the page and by a person: the page's own go through here.
-  let byApp = 0;
   const focus = HTMLElement.prototype.focus;
   HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
     byApp++;

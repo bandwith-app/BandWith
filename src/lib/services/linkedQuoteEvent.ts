@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { updateEvent } from '@/lib/services/events';
+import { tellPriceSaved } from '@/lib/paidAmount';
 
 /**
  * A hold, as bw_event_is_quote (111) counts one for a quote's event: any
@@ -42,7 +43,11 @@ export async function updateLinkedQuoteEvent(
     .or(HOLD)
     .select('id');
   if (holdErr) return { error: holdErr as Error, moved: false, heldBack: false };
-  if (Array.isArray(held) && held.length > 0) return { error: null, moved: true, heldBack: false };
+  if (Array.isArray(held) && held.length > 0) {
+    // A deposit can be in before the gig is confirmed (updateEvent below says it by itself).
+    if (fields.fee !== undefined) tellPriceSaved(eventId);
+    return { error: null, moved: true, heldBack: false };
+  }
 
   // Confirmed meanwhile: the rest follows the quote, the day and times stay.
   const { data: gig, error } = await updateEvent(eventId, fields as never);

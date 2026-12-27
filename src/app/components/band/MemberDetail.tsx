@@ -23,7 +23,7 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { MyMoneySheet } from '@/app/components/money/MyMoneySheet';
 import { toLocalDateString } from '@/lib/dates';
 import { personFirstName, personName } from '@/lib/personName';
-import { useT, intlLocale } from '@/lib/i18n';
+import { dateName, useT, intlLocale } from '@/lib/i18n';
 import type { BandMember } from '@/lib/services/bands';
 import { clockLabel } from '@/lib/clock';
 import { instrumentText } from '@/lib/instruments';
@@ -213,7 +213,7 @@ export const MemberDetail: React.FC<{
   const sent = stats?.sent ?? 0;
   const owed = stats ? stillOwed(stats) : 0;
   const dayLabel = (day: string) =>
-    new Date(`${day}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
+    dateName(new Date(`${day}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short' });
   const kindVar = (type: string, status: string) =>
     type === 'rehearsal' ? 'rehearsal' : type === 'personal' ? 'personal' : status === 'tentative' || status === 'pending' || status === 'quote' ? 'quote' : 'gig';
 
@@ -295,8 +295,8 @@ export const MemberDetail: React.FC<{
                 className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-4 py-3 min-w-0"
                 aria-label={[
                   sent > 0
-                    ? t('Received {year}: {amount}, {sent} not received yet, {owed} owed', { year, amount: money(paid, 'auto'), sent: money(sent, 'auto'), owed: money(owed, 'auto') })
-                    : t('Received {year}: {amount}, {owed} owed', { year, amount: money(paid, 'auto'), owed: money(owed, 'auto') }),
+                    ? t('Received {year}: {amount}, {sent} not received yet, {owed} owed', { year, amount: money(paid, 'auto'), sent: money(sent, 'auto'), owed: money(owed, 'auto'), ...(!isSelf && { context: 'toPay' }) })
+                    : t('Received {year}: {amount}, {owed} owed', { year, amount: money(paid, 'auto'), owed: money(owed, 'auto'), ...(!isSelf && { context: 'toPay' }) }),
                   closed > 0 ? t('{amount} closed by the admin', { amount: money(closed, 'auto') }) : null,
                 ].filter(Boolean).join(', ')}
               >
@@ -307,7 +307,8 @@ export const MemberDetail: React.FC<{
                 {(sent > 0 || owed > 0 || closed > 0) && (
                   <span className="flex flex-col gap-1 bw-label-sm sm:text-right">
                     {sent > 0 && <span data-testid="paid-tile-sent">{t('{amount} not received yet', { amount: money(sent, 'auto') })}</span>}
-                    {owed > 0 && <span>{t('{amount} owed', { amount: money(owed, 'auto') })}</span>}
+                    {/* An admin reads what the band still pays them; they read what still comes in. */}
+                    {owed > 0 && <span>{t('{amount} owed', { amount: money(owed, 'auto'), ...(!isSelf && { context: 'toPay' }) })}</span>}
                     {closed > 0 && <span data-testid="paid-tile-closed" className="text-muted-foreground">{t('{amount} closed by the admin', { amount: money(closed, 'auto') })}</span>}
                   </span>
                 )}

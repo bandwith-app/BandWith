@@ -338,7 +338,8 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         meta: [
           gigMoney(c.due, c.currency ?? undefined),
           c.client ? c.title : '',
-          item.more === 0 ? '' : item.more === 1 ? t('1 more client hasn’t paid') : t('{count} more clients haven’t paid', { count: item.more }),
+          item.others.length === 0 ? '' : item.others.length === 1 ? t('1 more client hasn’t paid') : t('{count} more clients haven’t paid', { count: item.others.length }),
+          !item.unsettled ? '' : item.unsettled === 1 ? t('1 more not settled') : t('{count} more not settled', { count: item.unsettled }),
         ].filter(Boolean).join(' · '),
         tone: c.state === 'late' ? 'danger' : 'muted',
         action: askWord(c, t),
@@ -544,9 +545,9 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   const lead = strong ? leadOf(item) : null;
   const large = !!strong && !calm && first && (!!lead || !!amountOf(item));
   // The payout's button has three words: beside the amount, under the name; under the amount too where that has no room (German at 360).
-  // So do a quote's longer ones ("Send with a new date"), or the state and the name go in pieces.
-  const longStep = item.kind === 'quote' && ['update', 'renew', 'match', 'balance'].includes(item.turn.step ?? '');
-  const under = strong && !large && ((item.kind === 'payout' && isAdmin) || longStep);
+  // So do a quote's longer ones ("Send with a new date") and the clients' ("Ask for the balance"), or the state and the name go in pieces.
+  const longStep = item.kind === 'owing' || (item.kind === 'payout' && isAdmin) || (item.kind === 'quote' && ['update', 'renew', 'match', 'balance'].includes(item.turn.step ?? ''));
+  const under = strong && !large && longStep;
   const meta = withoutDay(row.meta, lead);
   const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={strong ? { ...row, meta: under ? '' : meta } : row} lead={lead} />;
   if (row.ask || row.body) {
@@ -582,8 +583,8 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   return (
     <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-2' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind} data-state={item.kind === 'quote' ? item.turn.state : undefined} {...(lit === undefined ? {} : spot('todo', undefined, lit))}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
-      {/* The payout's button has three words: on a phone it goes under the amount, not beside a name cut in two. */}
-      <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', item.kind === 'payout' && isAdmin && !strong ? 'basis-[17rem]' : large || under ? 'basis-full' : 'basis-[min-content]')}>
+      {/* A button of three words goes under where it has no room, not beside a name cut in two. */}
+      <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', longStep && !strong ? 'basis-[17rem]' : large || under ? 'basis-full' : 'basis-[min-content]')}>
         {head}
       </span>
       {under && <MetaLine text={meta} className="flex-[1_1_calc(7rem*var(--bw-text-scale,1))] min-w-0 ml-14 bw-label-sm text-muted-foreground" />}
@@ -622,12 +623,14 @@ export const YourTurnList: React.FC<{
   className?: string;
   /** Something that could wait on me could not be read: never "all caught up". */
   unread?: boolean;
+  /** Still being read the first time: nothing is said yet. */
+  waiting?: boolean;
   onRetry?: () => void;
   /** One column: the first one large, the others led by their day. */
   strong?: boolean;
   /** Something else is the page's large thing (the day of a gig): none here. */
   calm?: boolean;
-}> = ({ items, isAdmin, handlers, limit, className, unread, onRetry, strong, calm }) => {
+}> = ({ items, isAdmin, handlers, limit, className, unread, waiting, onRetry, strong, calm }) => {
   const t = useT();
   const [all, setAll] = React.useState(false);
   const headingId = React.useId();
@@ -655,6 +658,7 @@ export const YourTurnList: React.FC<{
       </section>
     );
   }
+  if (!items.length && waiting) return null;
   if (!items.length) {
     return (
       <section className={cn('flex flex-col gap-1', className)} aria-labelledby={headingId} data-testid="your-turn">

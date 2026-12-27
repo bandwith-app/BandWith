@@ -114,7 +114,7 @@ export const HERO_UI: Record<string, HeroUi> = {
       head('Hudson Valley Wedding', 'Money', 'Sat, Nov 21 · Payouts due $1,020') +
       `<ul class="hs-pay">${mark(1)}` +
         [['LM', 'Leo M.', 'Bass', '$480', true], ['SA', 'Sara', 'Vocals', '$400', true], ['NI', 'Nico', 'Drums', '$420', false], ['TO', 'Tom', 'Guitar', '$420', false], ['LP', 'Lena P.', 'Keys', '$180', false]]
-          .map(([ini, n, r, fee, paid], i) => `<li${i === 1 ? ' class="is-you"' : ''}>${i === 1 ? mark(2, 'r') : ''}${avatar(ini as string)}<span><b data-i18n-skip>${n}</b><small>${r}</small></span><b class="hs-fee">${fee}</b><span class="hs-m${paid ? ' hs-dim' : ' hs-pay__go'}">${paid ? 'Received' : 'Owed'}</span></li>`).join('') +
+          .map(([ini, n, r, fee, paid], i) => `<li${i === 1 ? ' class="is-you"' : ''}>${i === 1 ? mark(2, 'r') : ''}${avatar(ini as string)}<span><b data-i18n-skip>${n}</b><small>${r}</small></span><b class="hs-fee">${fee}</b><span class="hs-m${paid ? ' hs-dim' : ' hs-pay__go'}">${paid ? 'Received' : 'To pay'}</span></li>`).join('') +
       `</ul>` +
       `<div class="hs-one">${mark(3)}<span class="hs-btn hs-btn--lime hs-btn--wide">Mark as sent</span></div>`,
     notes: notes(

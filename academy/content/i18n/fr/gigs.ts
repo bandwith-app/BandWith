@@ -106,7 +106,7 @@ const gigs: AreaText = {
           items: [
             "Sur **Calendrier**, touche **Rechercher des événements** (la loupe en haut à droite de l’en-tête).",
             "Tape dans le champ. La recherche porte sur le titre, la salle, la ville, le client et les notes.",
-            "Affine les résultats avec les onglets : **TOUT**, **CONCERTS**, **RÉPÉTITIONS**, **DEVIS** (admins uniquement) et **PASSÉS**.",
+            "Affine les résultats avec les onglets : **TOUT**, **CONCERTS**, **RÉPÉTITIONS**, **Concerts possibles** (admins uniquement) et **PASSÉS**.",
             "Touche un résultat pour l’ouvrir.",
             "Touche **Fermer la recherche** (en haut à gauche) ou appuie sur Échap pour revenir. La fermeture efface la recherche.",
           ],
@@ -320,7 +320,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Salle",
           items: [
-            "Tape dans **Salle / lieu** et choisis une suggestion : un seul toucher suffit, même avec le clavier ouvert. Un lieu nommé remplit la salle et sa rue ; une simple adresse devient la salle elle-même. La ville, la région, le code postal et le pays sont remplis aussi.",
+            "Pour un nouveau concert, tape dans **Lieu**, pour un concert déjà créé, dans **Salle / lieu**, et choisis une suggestion : un seul toucher suffit, même avec le clavier ouvert. Un lieu nommé remplit la salle et sa rue ; une simple adresse devient la salle elle-même. La ville, la région, le code postal et le pays sont remplis aussi.",
             "Sur le concert, le nom de la salle est un lien : touche-le (ou **CARTE**) pour l’ouvrir dans ton app de cartes. **Notes** a **Copier** pour l’adresse complète et **Plans**.",
             "Laisse la salle vide ou choisis **À déf.** quand tu ne la connais pas encore : la carte signale alors **Salle manquante**.",
           ],
@@ -504,7 +504,7 @@ const gigs: AreaText = {
         },
         { type: "note", tone: "warning", text: "La suppression d’un concert est irréversible. Pour annuler un concert en gardant son argent et ses notes, utilise **Annuler le concert**." },
         { type: "note", tone: "tip", text: "Si le concert repart plutôt en négociation, utilise **Repasser en devis** dans **Options** : il quitte le calendrier des musiciens mais garde leurs réponses. Voir [[create-a-quote]]." },
-        { type: "p", text: "Sans réseau, **Annuler le concert** et la suppression d’un concert marchent quand même : l’app le montre tout de suite, avec **Annuler**, et l’envoie quand tu es de nouveau en ligne. Un concert annulé indique **Annulé sur cet appareil. La formation est prévenue dès que le réseau revient.** Si quelqu’un a changé le concert entre-temps (en le déplaçant, par exemple), ce n’est pas fait : c’est toi qui décides. Supprimer une date encore au stade du devis, ou une seule date d’une répétition qui se répète, demande une connexion." },
+        { type: "p", text: "Sans réseau, **Annuler le concert** et la suppression d’un concert marchent quand même : l’app le montre tout de suite, avec **Annuler**, et l’envoie quand tu es de nouveau en ligne. Un concert annulé indique **Annulé sur cet appareil. La formation est prévenue à ton retour en ligne.** Si quelqu’un a changé le concert entre-temps (en le déplaçant, par exemple), ce n’est pas fait : c’est toi qui décides. Supprimer une date encore au stade du devis, ou une seule date d’une répétition qui se répète, demande une connexion." },
       ],
     },
     {
@@ -590,7 +590,7 @@ const gigs: AreaText = {
             "Avant le concert, les admins : **Voir ce qui manque** liste ce qui manque encore, chaque chose avec son chemin ([[show-readiness]]). S’il ne manque rien, il n’y a pas de bouton.",
             "Avant le concert, les membres : les tâches qu’on t’a confiées, ou **Revoir les morceaux**.",
             "Le jour même : **Ouvrir Live**. La page commence par le prochain horaire, **Itinéraire** et, sur une ligne, ce qui manque encore.",
-            "Après, pour les admins : **Marquer comme envoyé** tant qu’il reste des musiciens à payer ([[fee-and-payouts-on-a-gig]]).",
+            "Après, pour les admins : **Marquer comme envoyé** tant qu’il reste des musiciens à payer, une fois que le client a payé. Avant, le bouton dit **Argent**, avec **Le client** · **Pas encore payé** ([[fee-and-payouts-on-a-gig]]).",
           ],
         },
         {
@@ -1199,7 +1199,7 @@ const gigs: AreaText = {
           title: "Payer les musiciens (admins)",
           items: [
             "Ouvre le concert et touche **ARGENT** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
-            "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore dû, et **CACHETS · {sent} ENVOYÉS · {paid} SUR {total} REÇUS** : « envoyés » attendent le **Reçu** du musicien, « reçus » l’ont déjà.",
+            "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore à verser, et **CACHETS · {sent} ENVOYÉS · {paid} SUR {total} REÇUS** : « envoyés » attendent le **Reçu** du musicien, « reçus » l’ont déjà.",
             "Juste sous le cachet, **Le client** indique **Payé** ou **Pas encore payé**. Quand l’argent arrive, ouvre **SOLDE FINAL** si le concert vient d’un devis accepté ([[final-balance]]), ou touche **Marquer comme payé** s’il n’a pas de devis (**Annuler** revient en arrière).",
             "Les musiciens sont payés après le client. Avant le concert, le panneau indique **PARTS BLOQUÉES** tant que le client n’a pas tout payé. Après, il dit « Le client n’a pas encore payé. Note le paiement, puis paie le groupe. »",
             "Touche **Marquer comme envoyé** à côté d’un musicien encore à payer : le bouton apparaît une fois que le client a payé. Le panneau demande comment et quand ([[how-a-musician-was-paid]]).",
@@ -1223,7 +1223,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Ce que montre la carte du cachet",
           items: [
-            "Admins : le **Cachet du groupe**, **Paiements des musiciens ({count})**, les dépenses, la **Caisse du groupe** (ce qui reste au groupe, après les paiements et les dépenses) et l’**Acompte** avec sa part et **payé**. Étiquettes : **ACOMPTE DÛ** et **À discuter** (cachet à définir).",
+            "Admins : le **Cachet du groupe**, **Paiements des musiciens ({count})**, les dépenses, la **Caisse du groupe** (ce qui reste au groupe, après les paiements et les dépenses) et l’**Acompte** avec sa part et **payé**. Étiquettes : **ACOMPTE ATTENDU** et **À discuter** (cachet à définir).",
             "Membres : **Ton cachet**, et **DÉTAILS**, qui ouvre **Ton cachet** avec ton paiement : **APRÈS LE CONCERT** avant le concert, **DÛ** après. Une fois qu’un admin t’a payé, il montre comment et quand, avec un bouton **Reçu** : touche-le quand l’argent est arrivé.",
           ],
         },
@@ -1495,7 +1495,7 @@ const gigs: AreaText = {
             "**Annuler la demande** retire une demande (pour un remplaçant qui a dit oui ou confirmera plus tard, BandWith demande d’abord). Si tu changes la date, les horaires ou le lieu, BandWith écrit par e-mail aux remplaçants sans compte et te le dit. Pour ceux que l’e-mail n’atteint pas, il prépare un message à envoyer toi-même (**Prévenir …**). L’enregistrement indique combien de personnes ont été prévenues dans l’app. Avant de supprimer un concert avec des remplaçants réservés sans compte ni e-mail, BandWith te demande de les prévenir.",
           ],
         },
-        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir, une fois confirmés. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres du groupe, sous Remplaçants.** Voir [[deputies]]." },
+        { type: "p", text: "**Trouver un remplaçant** n’est proposé que sur les concerts du groupe à venir, une fois confirmés. S’il n’y a pas encore de remplaçants, la feuille indique **Pas encore de remplaçants. Ajoute-les dans Membres, sous Remplaçants.** Voir [[deputies]]." },
       ],
     },
     {
@@ -1726,7 +1726,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Hors ligne",
           items: [
-            "Créer ou modifier un concert ou une répétition hors ligne l’enregistre sur l’appareil avec **Enregistré hors ligne · Synchro dès la connexion**. Sa carte affiche **Sync** jusqu’à ce qu’il arrive au serveur, avec sa setlist, ses tâches, sa formation et sa fiche technique.",
+            "Créer ou modifier un concert ou une répétition hors ligne l’enregistre sur l’appareil avec **Enregistré hors ligne · Synchro dès la connexion**. Sa carte affiche **Synchro** jusqu’à ce qu’il arrive au serveur, avec sa setlist, ses tâches, sa formation et sa fiche technique.",
             "Les brouillons de concerts restent sur l’appareil et fonctionnent hors ligne.",
             "Dans une salle sans réseau, le Live a les morceaux : dans les apps téléphone et tablette, même pour un concert jamais ouvert. La formation, la fiche technique, le plan de scène et les tâches déjà ouverts se relisent.",
             "Les changements de setlist faits sur la page du concert, ceux du plan de scène, une nouvelle dépense, **Annuler le concert** et la suppression d’un concert attendent aussi sur l’appareil et partent une seule fois au retour du réseau.",

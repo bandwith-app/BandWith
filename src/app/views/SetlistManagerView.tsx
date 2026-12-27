@@ -144,6 +144,7 @@ import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { addSongsToSet, moveSet, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
 import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { keepRepertoire, keptSetlist, readRepertoire, rowsInOrder, savedOrder, type KeptSetlist } from '@/lib/offline/repertoire';
+import { setlistSeconds } from '@/lib/setlistSeconds';
 import { beforeCutoff, createSetlistOrQueue, keptOnPhoneText, saveSetlistOrQueue, saveSongEditOrQueue, SEND_CUTOFF_MS, songsWithEdits, usePendingRepertoire, waitingSongEdit } from '@/lib/offline/repertoireQueue';
 import { asEdited, draftOf } from '@/lib/songDraft';
 import { enqueueMutation, getPendingMutations, removeQueuedMutations, type OfflineMutation } from '@/lib/offline/syncQueue';
@@ -886,7 +887,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const handleOpenChart = async (song: Song) => {
     const r = await openBandChart(user?.id, song);
     if (r === 'offline-missing') setNotice({ text: t(CHART_OFFLINE_MISSING), error: true });
-    else if (r === 'failed') setNotice({ text: t('Could not open the chart. Try again.'), error: true });
+    else if (r === 'failed') setNotice({ text: t('Could not open the score. Try again.'), error: true });
   };
 
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -1521,12 +1522,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const sets = compactSets(editorSets);
     // Saved: on to what was tapped (from the question, or while it was being saved).
     const opening = openingRef.current;
-    const closeAndGo = () => {
+    const closeAndGo = (waiting = false) => {
       // Another setlist was opened meanwhile (nothing was changed here): it stays.
       if (openingRef.current !== opening) return;
       const go = leaveActionRef.current;
+      const id = editingSetlistId;
       closeSetlistEditor();
-      go?.();
+      if (go) go();
+      // Saved: the setlist itself, as the band sees it, with Play and its keys; not the list it was opened from.
+      else if (!waiting) void openSetlistEditor(id, { name });
     };
 
     try {
@@ -1553,7 +1557,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       if (res.queued) {
         if (res.timedOut) showAppToast(t('No answer from the server. Saved on this device, it will be sent when the signal is back.'), 'info');
         setEditorConflict(null);
-        closeAndGo();
+        // Its row in the list says that it waits to be sent.
+        closeAndGo(true);
         return true;
       }
       const { error: songsError, conflict } = res;
@@ -1581,6 +1586,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               ...sl,
               name,
               song_count: editorItems.length,
+              total_duration_seconds: editorItems.reduce((sum, it) => sum + (songsById.get(it.songId)?.duration_seconds || 0), 0),
               // The order kept for offline: as saved, or read again next time.
               ...savedOrder(sl as KeptSetlist, savedRows, askedAt),
             }
@@ -1597,7 +1603,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     } finally {
       setSetlistEditorSaving(false);
     }
-  }, [editingSetlistId, editorLoadedId, editingSetlistName, editorItems, editorSets, setlistEditorSaving, editorLoadFailed, setlists, songsById, user?.id, t, closeRemovedToast]);
+  }, [editingSetlistId, editorLoadedId, editingSetlistName, editorItems, editorSets, setlistEditorSaving, editorLoadFailed, setlists, songsById, user?.id, t, closeRemovedToast, openSetlistEditor]);
   const handleSaveSetlist = useCallback(() => saveSetlist(), [saveSetlist]);
 
   /**
@@ -2386,7 +2392,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                       )}
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
                         <span className={LIST_TITLE}>{setlist.name}</span>
-                        <span className={cn('bw-label-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}{setlist.total_duration_seconds ? ` · ${formatHoursMinutes(setlist.total_duration_seconds)}` : ''}</span>
+                        <span className={cn('bw-label-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}{setlistSeconds(setlist, songsById) ? ` · ${formatHoursMinutes(setlistSeconds(setlist, songsById))}` : ''}</span>
                         <RowState state={rowState(setlist.id)} />
                       </span>
                       {hubShell && setlist.id === editingSetlistId
@@ -3219,6 +3225,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     <PillButton
                       onClick={handleSaveSetlist}
                       loading={setlistEditorSaving}
+                      idle={!editorDirty}
                       disabled={!editingSetlistName.trim() || editorLoadFailed || setlistEditorSaving || editorLoadedId !== editingSetlistId}
                       icon={<Save className="w-[18px] h-[18px]" />}
                     >

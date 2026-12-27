@@ -24,6 +24,7 @@ vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({ BalanceRequestSh
 
 import { HomeView } from '@/app/views/HomeView';
 import { yourTurn, TURN_ORDER, type TurnItem } from '@/lib/yourTurn';
+import { YourTurnList } from '../YourTurnList';
 import type { OwingClient } from '@/lib/moneyOverview';
 import { setActiveCurrency } from '@/lib/currency';
 
@@ -73,7 +74,7 @@ describe('a client late to pay: which rows', () => {
 
   it('is one row, for the latest, with how many more', () => {
     const items = yourTurn({ ...base, owing: [alex, nora, soon] });
-    expect(items).toMatchObject([{ kind: 'owing', client: { client: 'Alex Rivera' }, more: 1 }]);
+    expect(items).toMatchObject([{ kind: 'owing', client: { client: 'Alex Rivera' }, others: [{ client: 'Nora Blake' }] }]);
   });
 
   it('is not there for who is only due soon, nor for a member', () => {
@@ -82,7 +83,7 @@ describe('a client late to pay: which rows', () => {
   });
 
   it('a gig played with no due date sent counts too, in the order of the money page', () => {
-    expect(yourTurn({ ...base, owing: [marco, alex] })).toMatchObject([{ client: { client: 'Marco Bell' }, more: 1 }]);
+    expect(yourTurn({ ...base, owing: [marco, alex] })).toMatchObject([{ client: { client: 'Marco Bell' }, others: [{ client: 'Alex Rivera' }] }]);
   });
 
   it('its payouts that wait for that money are not a second row; with the money unread they are', () => {
@@ -90,7 +91,8 @@ describe('a client late to pay: which rows', () => {
     const kinds = (owing?: OwingClient[]) => yourTurn({ ...base, payouts, owing }).map((i) => i.kind);
     expect(kinds([marco])).toEqual(['owing']);
     expect(kinds(undefined)).toEqual(['payout']);
-    expect(kinds([alex])).toEqual(['payout', 'owing']);
+    // She is late: before the pay.
+    expect(kinds([alex])).toEqual(['owing', 'payout']);
   });
 
   it('comes after what has a date and before the suggestions', () => {
@@ -125,6 +127,15 @@ describe('a client late to pay: the row on Home', () => {
     expect(text).toMatch(/\$600/);
     expect(text).not.toMatch(/late/);
     expect(screen.getByRole('button', { name: 'Ask for the balance: Marco Bell, Still to collect' })).toBeTruthy();
+  });
+
+  it('below others, its button of three words goes under the name, which was cut in two beside it', () => {
+    const items: TurnItem[] = [{ kind: 'suggestions', id: 's', count: 1, sortKey: '9999' }, { kind: 'owing', id: 'owing-client', client: marco, others: [alex], sortKey: '2026-11-20' }];
+    for (const strong of [true, false]) {
+      render(<YourTurnList items={items} isAdmin handlers={{} as never} strong={strong} />);
+      expect(row()!.firstElementChild!.className).toMatch(strong ? /basis-full/ : /basis-\[17rem\]/);
+      cleanup();
+    }
   });
 
   it('a member has no row and the money is not even asked for', () => {

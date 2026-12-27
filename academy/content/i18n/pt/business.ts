@@ -113,7 +113,7 @@ const business: AreaText = {
           title: "Proposta e condições",
           items: [
             "Em **Mais ferramentas**, abra **Condições e opções** (**Validade** também fica aqui).",
-            "Ative **Comparação de opções** para oferecer até quatro formações ou pacotes lado a lado. O app preenche as opções A, B e C a partir dos seus pacotes; cada cartão mostra o preço final e quanto custa a mais ou a menos que A. Mude o nome, **Músicos**, **Desconto**, **Cachê bruto** e **Formação / instrumentos** de cada uma, toque no cartão tracejado **Adicionar opção** para criar outra, ou remova uma. Abaixo dos cartões, **O que o cliente vê** mostra a tabela comparativa da página de resumo do PDF. Na página do cliente as opções são cartões: o cliente escolhe uma e aceita no mesmo passo. O orçamento passa a ser essa opção (totais, formação, IVA), o cliente recebe por e-mail o orçamento final e você uma notificação. A página de resumo do PDF lembra o cliente de escolher na página do orçamento. O **Cachê bruto** de uma opção não pode ficar abaixo dos extras do orçamento (deslocamento, produção e itens adicionados), que toda opção inclui: o cartão indica **Pelo menos** esse valor, e o orçamento não é salvo até você aumentá-lo. As opções que o app cria acompanham o orçamento: se você muda a formação ou o preço, elas são recalculadas. Se você digita só o nome de uma opção ou as palavras da formação, o preço dela continua acompanhando o orçamento; uma opção em que você muda o **Cachê bruto**, os **Músicos** ou o **Desconto** fica como você digitou e mostra **Digitado por você**.",
+            "Ative **Comparação de opções** para oferecer até quatro formações ou pacotes lado a lado. O app preenche as opções A, B e C a partir dos seus pacotes; cada cartão mostra o preço final e quanto custa a mais ou a menos que A. Mude o nome, **Músicos**, **Desconto**, **Cachê bruto** e **Formação / instrumentos** de cada uma, toque no cartão tracejado **Adicionar opção …** para criar outra, ou remova uma. Abaixo dos cartões, **O que o cliente vê** mostra a tabela comparativa da página de resumo do PDF. Na página do cliente as opções são cartões: o cliente escolhe uma e aceita no mesmo passo. O orçamento passa a ser essa opção (totais, formação, IVA), o cliente recebe por e-mail o orçamento final e você uma notificação. A página de resumo do PDF lembra o cliente de escolher na página do orçamento. O **Cachê bruto** de uma opção não pode ficar abaixo dos extras do orçamento (deslocamento, produção e itens adicionados), que toda opção inclui: o cartão indica **Pelo menos** esse valor, e o orçamento não é salvo até você aumentá-lo. As opções que o app cria acompanham o orçamento: se você muda a formação ou o preço, elas são recalculadas. Se você digita só o nome de uma opção ou as palavras da formação, o preço dela continua acompanhando o orçamento; uma opção em que você muda o **Cachê bruto**, os **Músicos** ou o **Desconto** fica como você digitou e mostra **Digitado por você**.",
             "Digite um **Subtítulo do orçamento (opcional)**, que aparece abaixo do título no PDF.",
             "Marque as **Formas de pagamento** que você aceita: **Transferência**, **Cartão**, **Dinheiro** ou **PayPal**.",
             "Escolha a **Política de cancelamento**: **Flexível**, **Moderada** ou **Rígida**.",
@@ -140,8 +140,8 @@ const business: AreaText = {
           type: "steps",
           title: "Responder a uma data reservada (membros)",
           items: [
-            "Abra a Início. Na lista do alto (Sua vez), **Possível show** mostra o dia, a hora e o local: toque na linha (ou em **Responder**) para abrir o cartão **Possível show – deixe a data livre**. Você também recebe uma notificação e um push; tocar neles abre o mesmo cartão.",
-            "Toque em **Estou livre** ou **Não posso**.",
+            "Abra a Início. Na lista do alto (Sua vez), **Possível show** mostra o dia, a hora e o local. Toque ali mesmo em **Estou livre** ou **Não posso**: **Desfazer** volta atrás por 10 segundos.",
+            "Um toque nas palavras abre o cartão **Possível show – deixe a data livre**, com as mesmas duas respostas. A notificação e o push também o abrem.",
             "Você pode mudar a resposta até o show ser confirmado. O cartão também fica nesse dia no seu calendário.",
           ],
         },
@@ -297,7 +297,7 @@ const business: AreaText = {
             "Escolha o **Idioma do cliente**.",
             "Escolha como o link pessoal vai sair: **E-mail** (o botão principal, com o PDF), **WhatsApp**, **SMS** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
             "Ou, em **Só o PDF**, toque em **Compartilhar o PDF** (o painel de compartilhamento do sistema) para enviar o arquivo você mesmo, ou em **Abrir PDF** para ver, salvar ou imprimir.",
-            "Para conferir o PDF, role até **Pré-visualização do PDF**, abaixo das formas de envio. Passe as páginas com os botões de página ou as setas; toque em :refresh: (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
+            "Para conferir o PDF, role até **Ver a prévia do PDF**, abaixo das formas de envio. Passe as páginas com os botões de página ou as setas; toque em :refresh: (**Gerar de novo a prévia do PDF**) depois de uma mudança.",
             "Toque em **Pronto**.",
           ],
         },
@@ -381,6 +381,7 @@ const business: AreaText = {
             ["Data de validade vencida", "“Este orçamento expirou em {date}.” Aceitar e recusar somem; ele pode escrever para você."],
             ["Link substituído ou desativado", "“Este link não funciona.” e uma dica para pedir um novo à banda."],
             ["A data do orçamento foi dada a outro show", "“Esta data não está mais disponível.” Aceitar e recusar somem."],
+            ["A data ou a hora do show mudou e o orçamento ainda não a tem", "“Este orçamento não pode ser aceito agora.” Nada é registrado, e a banda é avisada de que o cliente quer aceitar."],
           ],
         },
         { type: "note", tone: "privacy", text: "A página mostra só o resumo que você publicou, o nome da banda e a conversa. Nunca os músicos, os cachês deles nem as suas notas internas." },
@@ -421,6 +422,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Os admins recebem um push e uma notificação no app quando o cliente abre o orçamento pela primeira vez, aceita, recusa ou escreve. Um aceite também ganha um cartão próprio na próxima vez que um admin abre o app, com o valor e **Abrir o orçamento** ([[notifications-inbox]])." },
+        { type: "p", text: "Uma notificação diz que o cliente quer aceitar? Ele tentou, mas a data ou a hora do show não é mais a do orçamento. Ela abre o orçamento: toque em **Usar a data do show** (ou **Usar o horário do show**), depois em **Enviar a atualização**, e ele pode aceitar." },
         { type: "note", tone: "warning", text: "**Novo link** e **Desativar link** pedem confirmação antes, porque o link atual do cliente para de funcionar na hora." },
         { type: "p", text: "Um orçamento que nunca foi enviado mostra **Enviar ao cliente** aqui. O mesmo vale para um orçamento enviado que você passa a outro cliente (email ou telefone trocado ou removido, ou um novo nome com um novo contato): o link antigo deixa de funcionar e, quando você envia, o novo cliente vê só a própria conversa. Um orçamento aceito fica com o seu cliente, porque a aceitação, o sinal e o saldo são dele: você ainda pode corrigir os dados (um erro de digitação no nome, o telefone escrito com o código do país, um erro no email até pedir o saldo), mas para enviá-lo a outra pessoa use **Opções** › **Fazer uma cópia**." },
         { type: "p", text: "Se o cliente aceitou uma versão anterior, o orçamento diz o que não é igual, por exemplo “Aceito: $6,000. Seu orçamento diz $6,200.” **Manter o que o cliente aceitou** volta o orçamento para essa versão. **Perguntar ao cliente sobre a mudança** abre uma resposta com a pergunta já escrita: leia e envie. O show também diz isso (**O cliente aceitou uma versão anterior**, com **Abrir o orçamento**), e a notificação cita as partes que não são iguais. O PDF e o contrato trazem o que o cliente aceitou." },
@@ -442,7 +444,7 @@ const business: AreaText = {
             "Em **O cliente respondeu por telefone ou pessoalmente?**, toque em **Aceito** ou **Recusado**.",
           ],
         },
-        { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário. Cada passo diz o seu resultado: “Orçamento aceito. O show está confirmado.” só quando está; se o show não pôde ser confirmado (a data foi cancelada nesse meio-tempo, por exemplo), o orçamento mostra **Show: Ainda não confirmado** com **Tentar de novo**. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, porque foi você; os outros admins recebem **Orçamento aceito** e, quando o show está confirmado, a formação dele recebe **Show confirmado** e os outros membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente): um aviso por pessoa. Tocou no errado? A mensagem tem **Desfazer**, e o orçamento também, por 10 minutos, até você sair de Orçamentos. Um orçamento respondido não se edita: “Para mudar, desfaça ou faça uma cópia.” **Fazer uma cópia** abre um orçamento novo com os mesmos dados." },
+        { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário. Cada passo diz o seu resultado: “Orçamento aceito. O show está confirmado.” só quando está; se o show não pôde ser confirmado (a data foi cancelada nesse meio-tempo, por exemplo), o orçamento mostra o show como **Ainda não confirmado**, com **Tentar de novo**. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, porque foi você; os outros admins recebem **Orçamento aceito** e, quando o show está confirmado, a formação dele recebe **Show confirmado** e os outros membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente): um aviso por pessoa. Tocou no errado? A mensagem tem **Desfazer**, e o orçamento também, por 10 minutos, até você sair de Orçamentos. Um orçamento respondido não se edita: “Para mudar, desfaça ou faça uma cópia.” **Fazer uma cópia** abre um orçamento novo com os mesmos dados." },
         { type: "p", text: "Esses botões aparecem nos orçamentos **Enviado**, **Visualizado** ou **Em conversa**. Num **Rascunho** que você enviou fora do app, toque primeiro em **Opções** e depois em **Marcar como enviado**: só muda o status, não envia nada, e **Desfazer** na mensagem que aparece o devolve a rascunho." },
       ],
     },
@@ -500,7 +502,7 @@ const business: AreaText = {
           "Escolha as formas de pagamento: **Transferência**, **Cartão · link do Stripe** e **Dinheiro**, com uma nota opcional.",
           "Toque em **Enviar por e-mail**, ou envie pelo **WhatsApp** ou com **Copiar link**. **Prévia** abre a página do cliente.",
         ] },
-        { type: "p", text: "O cliente recebe a mesma página do orçamento, no idioma do orçamento, com o saldo no topo: o valor e a data limite, seus dados bancários com botões para copiar e a referência, um botão **Pagar com cartão** para o seu link do Stripe e a nota sobre dinheiro. O orçamento continua embaixo, com o que já foi recebido." },
+        { type: "p", text: "O cliente recebe a mesma página do orçamento, no idioma do orçamento, com o saldo no topo: o valor e a data limite, seus dados bancários com botões para copiar e a referência, um botão **Pagar {amount} com cartão** para o seu link do Stripe e a nota sobre dinheiro. O orçamento continua embaixo, com o que já foi recebido." },
         { type: "list", title: "O que a folha confere antes", items: [
           "Sinal não registrado: o total inteiro é pedido até você tocar em **Marcar sinal recebido** e escolher como chegou (transferência, dinheiro, outro).",
           "Sem dados bancários nem link do Stripe: só dinheiro é oferecido, e **Configurar pagamentos** abre **Preços e orçamentos**, onde você os adiciona.",
@@ -511,6 +513,7 @@ const business: AreaText = {
         ] },
         { type: "p", text: "O primeiro envio dá ao saldo um número da série da sua banda, e depois de pago o mesmo documento é o recibo: veja [[invoice-and-receipt]]." },
         { type: "p", text: "Quando o dinheiro chegar, toque em **Marcar como pago**: o show fica marcado como pago (pagamentos aos músicos, prontidão do show e estatísticas acompanham) e a página do cliente agradece. **Desfazer** abre de novo." },
+        { type: "p", text: "O cliente pagou menos, ou o preço mudou depois que você marcou o show como pago? O painel diz **Ainda a receber** com a diferença, e **Marcar o resto como pago** a encerra quando ela chegar. Quando o app não tem como saber a diferença, ele diz **A esclarecer**: toque em **Diga quanto foi pago**. Se você aumenta o preço de um show já pago, o app pergunta na hora se o resto ainda está a receber: **Sim, ainda a receber** ou **Não, está tudo pago**." },
         { type: "note", tone: "tip", text: "Adicione o seu **Link de pagamento Stripe** na página **Banda**: **Preços e orçamentos** e depois **Marca e pagamento**. O BandWith nunca recebe pagamentos: o dinheiro vai direto do cliente para a banda." },
         { type: "roles", rows: [
           { role: "admin", text: "Envia o saldo e marca como pago." },
@@ -885,7 +888,7 @@ const business: AreaText = {
             ["**Tocado {year}** (membros)", "Os seus cachês dos shows da banda tocados este ano, pagos ou não. Toque para abrir **Meu dinheiro**."],
           ],
         },
-        { type: "p", text: "**Fluxo de caixa** diz o que aconteceu com o dinheiro este ano: **Entradas {year}**, **Saídas {year}** e o que **Sobra**. Embaixo, **Atividade recente** lista as entradas e despesas digitadas à mão. Para abrir, toque em **Fechado {year}** na tela Início e depois em **Abrir Fluxo de caixa**. Toque em **+** (**Adicionar transação**) para adicionar um lançamento; veja [[add-a-transaction]]." },
+        { type: "p", text: "**Fluxo de caixa** diz o que aconteceu com o dinheiro este ano: **Entradas {year}**, **Saídas {year}** e o que **Sobra**. Embaixo, **Atividade recente** lista as entradas e despesas digitadas à mão. Para abrir, toque em **Fechado {year}** na tela Início e depois em **Abrir Fluxo de caixa**; em um celular, abra **Mais ferramentas** e toque em **Fluxo de caixa**. Toque em **+** (**Adicionar transação**) para adicionar um lançamento; veja [[add-a-transaction]]." },
         { type: "list", title: "O que Entradas e Saídas contam", items: [
           "O que está nos shows já entra: os pagamentos dos clientes e o que você enviou aos músicos. Você não digita de novo.",
           "Vale o dia em que o dinheiro se moveu, não a data do show.",
@@ -910,7 +913,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Na tela Início, toque em **Fechado {year}** e depois em **Abrir Fluxo de caixa**.",
+            "Na tela Início, toque em **Fechado {year}** e depois em **Abrir Fluxo de caixa**. Em um celular, toque em **Fluxo de caixa** em **Mais ferramentas**.",
             "Toque em **+** (**Adicionar transação**) no canto superior direito.",
             "Escolha **Receita** ou **Despesa**.",
             "Digite uma **Descrição** (por exemplo “Jazz Night @ Blue Note”), o **Valor** e a **Data**.",
@@ -924,7 +927,7 @@ const business: AreaText = {
     },
     {
       id: "payouts-due",
-      title: "Pagamentos pendentes e como marcar músicos como pagos",
+      title: "Pagamentos a fazer e como marcar músicos como pagos",
       summary: "Veja a quem a banda ainda deve depois de um show e marque como pago.",
       roles: ["admin", "member", "deputy"],
       kind: "task",
@@ -936,13 +939,13 @@ const business: AreaText = {
           type: "steps",
           title: "Pagar um músico ou todos (admins)",
           items: [
-            "Na tela Início, em Sua vez, toque em **Pagamentos pendentes** (ou no botão **Marcar como enviado**). Você também pode abrir o show e tocar em **DINHEIRO**.",
-            "O painel **Dinheiro** mostra o **Cachê da banda**, se **O cliente** pagou, **PAGAMENTOS PENDENTES · {count}** com o valor e cada músico com o cachê. Se o cliente ainda não pagou, resolva isso primeiro, com **SALDO FINAL** ou **Marcar como pago**: até lá, os músicos não têm botão.",
+            "Na tela Início, em Sua vez, toque em **Pagamentos a fazer** (ou no botão **Marcar como enviado**). Você também pode abrir o show e tocar em **DINHEIRO**.",
+            "O painel **Dinheiro** mostra o **Cachê da banda**, se **O cliente** pagou, **PAGAMENTOS A FAZER · {count}** com o valor e cada músico com o cachê. Se o cliente ainda não pagou, resolva isso primeiro, com **SALDO FINAL** ou **Marcar como pago**: até lá, os músicos não têm botão.",
             "Toque em **Marcar como enviado** ao lado de um músico: um painel pergunta como e quando ([[how-a-musician-was-paid]]). A linha passa a mostrar “Enviado” com a forma e o dia, e **Ainda não recebido**. Ela vira “Recebido” quando o músico toca em **Recebido**. Depois de 30 dias sem resposta, você mesmo pode encerrar com **Fechar**.",
             "Ou toque em **Marcar todos como enviados**, abaixo da lista. Isso registra o pagamento dos músicos que têm algo a receber: os que confirmaram, têm um cachê acima de zero e ainda não foram pagos. Quem não confirmou fica como está.",
           ],
         },
-        { type: "shot", id: "payouts-fee-sheet", caption: "O painel Dinheiro: o cachê da banda, se o cliente pagou, os pagamentos pendentes e um botão para cada músico que ainda tem a receber." },
+        { type: "shot", id: "payouts-fee-sheet", caption: "O painel Dinheiro: o cachê da banda, se o cliente pagou, os pagamentos a fazer e um botão para cada músico que ainda falta pagar." },
         { type: "p", text: "**Dinheiro** tem a mesma lista, em **Você deve aos músicos**, com **Marcar como enviado** para cada show: mostra quem recebe quanto, pergunta como e quando, e **Confirmar e avisar** registra. A mensagem seguinte tem **Desfazer**. Um músico já pago sai da lista na hora; no Início, **1 pagamento ainda não recebido** fica em Sua vez até ele confirmar. Veja [[analytics]]." },
         {
           type: "roles",
@@ -1021,8 +1024,8 @@ const business: AreaText = {
           type: "steps",
           title: "Abrir",
           items: [
-            "Na tela Início, toque em **Em breve** ou **Tocado {year}**.",
-            "Ou, na página **Banda**, toque em **Meu dinheiro** em **Só você**.",
+            "Na tela Início, os membros tocam em **Em breve** ou **Tocado {year}**.",
+            "Ou, na página **Banda**, toque em **Meu dinheiro** em **Só você**: é o caminho também para os admins.",
             "Ou, em **Sua vez**, toque em **Abrir** em **Você tem {amount} a receber**: Meu dinheiro abre nesse show.",
           ],
         },
@@ -1030,11 +1033,11 @@ const business: AreaText = {
           type: "list",
           title: "O que você vê",
           items: [
-            "**SHOWS TOCADOS · {year}**: o total dos seus cachês dos shows já tocados naquele ano.",
-            "**RECEBIDO**, **A RECEBER** e **EM BREVE**: o que você recebeu, o que a banda ainda deve a você e os shows que ainda vêm. **AINDA NÃO RECEBIDO** também aparece enquanto um pagamento espera a sua confirmação.",
+            "**Devem a você**, primeiro: o que a banda ainda deve a você. Se você toca em várias, **Todas as bandas**, no alto, soma tudo e diz quanto cada uma deve.",
             "Cada show com a data e o seu cachê. Um pagamento que o admin registrou diz quem enviou, como e quando, por exemplo Enviado por Mike · Zelle · 14 de nov., com a nota que o admin escreveu e um botão **Recebido**: toque nele quando o dinheiro chegar, e a linha muda para Recebido. Não chegou nada? Toque em **Não recebi**: os admins da banda recebem uma notificação. Tocou em **Recebido** sem querer? A mensagem que aparece tem **Desfazer**.",
+            "Abaixo do ano: **De shows tocados**, o total dos seus cachês dos shows já tocados; **Recebido**; **Enviado, ainda não recebido**, enquanto um pagamento espera a sua confirmação; e **Em breve**, os shows que ainda vêm.",
+            "Abaixo dos números, **Ano** tem uma etiqueta para cada ano: este, o passado e os outros em que você tocou. Ao lado está **Outro período**, para outras datas: em **Todas as bandas** ele não aparece, escolha antes uma banda.",
             "**Como eu recebo**: o método e o identificador que os admins veem quando pagam você. Toque em **Adicionar** (ou **Trocar**) para definir.",
-            "As duas etiquetas no topo alternam entre este ano e o ano passado.",
           ],
         },
         {
@@ -1042,7 +1045,7 @@ const business: AreaText = {
           title: "Baixar o seu extrato",
           items: [
             "Toque em **Baixar extrato** (**Compartilhar extrato** nos apps para celular e tablet) para o ano que está na tela.",
-            "Para outras datas, toque em **Outro período**, escolha **Personalizado**, defina **De** e **Até** e toque em **Baixar PDF**.",
+            "Para outras datas, toque em **Outro período**, ao lado dos anos, escolha **Personalizado**, defina **De** e **Até** e toque em **Baixar PDF** (**Compartilhar PDF** nos apps de celular e tablet).",
             "Salve ou envie o PDF como de costume.",
           ],
         },
@@ -1118,7 +1121,7 @@ const business: AreaText = {
             ["**A receber**", "Fechado menos recebido."],
             ["**Músicos**", "Os cachês de todos os músicos desses shows que não recusaram."],
             ["**Despesas**", "As despesas dos shows mais as outras despesas da banda. A linha abaixo dos blocos separa as duas."],
-            ["**Lucro previsto**", "Confirmado menos músicos menos despesas: o que fica para a banda quando todos pagaram e receberam. Um show ainda sem cachê aparece à parte, em uma linha abaixo dos números: os custos contam, o cachê não."],
+            ["**Lucro previsto**", "Fechado, mais o que a banda manteve de shows cancelados ou recebeu acima do preço, menos músicos, menos despesas: o que fica para a banda quando todos pagaram e receberam. Um show ainda sem cachê aparece à parte, em uma linha abaixo dos números: os custos contam, o cachê não."],
           ],
         },
         {
@@ -1127,7 +1130,7 @@ const business: AreaText = {
           items: [
             "**Entradas e saídas** é um gráfico dos últimos seis meses: pagamentos dos clientes e outras receitas entrando, músicos e despesas saindo.",
             "Cada valor fica no dia em que foi registrado, não na data do show. Um show de dezembro pago em janeiro conta em janeiro.",
-            "O sinal que você manteve de um show cancelado depois continua contando, no dia em que entrou. Se você o devolveu, abra o orçamento, toque em **Trocar** ao lado de **Sinal** e depois em **Marcar como não recebido**: ele deixa de contar.",
+            "O cliente tinha pago alguma coisa de um show cancelado depois? O show pergunta **Quanto vocês mantiveram?** Toque em **Diga quanto** e escolha **Tudo**, **Metade**, **Um quarto**, **Nada** ou **Outro valor**. **Trocar** corrige depois. Até você responder, conta tudo.",
             "Abaixo do gráfico: **Entradas** e **Saídas** do ano e o que **Sobra**. São os mesmos números do Fluxo de caixa ([[money-on-home]]).",
             "Os pagamentos registrados antes de o app guardar o dia do pagamento ficam na data do show, e o cartão avisa.",
             "Toque num mês para abri-lo no calendário.",
@@ -1245,13 +1248,13 @@ const business: AreaText = {
     {
       id: "member-stats",
       title: "Estatísticas por membro",
-      summary: "O ano de cada músico: shows tocados e a seguir, ensaios, recusas, respostas pendentes, cachês ganhos e ainda a receber.",
+      summary: "O ano de cada músico: shows tocados e a seguir, ensaios, recusas, respostas pendentes, cachês ganhos e ainda a pagar.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["estatísticas por membro", "presença", "shows tocados", "ganho", "a receber", "antigo membro"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "O cartão **Membros**, no fim das estatísticas, lista cada músico com uma linha como “{count} tocados · {count} a seguir · {count} ensaios”, mais as recusas e “por responder” quando houver, os cachês do ano, e quanto ele recebeu, quanto foi enviado e quanto a banda ainda deve a ele." },
+        { type: "p", text: "O cartão **Músicos**, no fim das estatísticas, lista cada músico com uma linha como “{count} tocados · {count} a seguir · {count} ensaios”, mais as recusas e “por responder” quando houver, os cachês do ano, e quanto ele recebeu, quanto foi enviado e quanto a banda ainda deve a ele." },
         {
           type: "list",
           title: "Como conta",
@@ -1260,7 +1263,7 @@ const business: AreaText = {
             "A seguir: os mesmos, ainda por acontecer.",
             "Ensaios: ensaios passados que ele confirmou, não cancelados.",
             "Recusados: todos os eventos a que ele disse não. Por responder: próximos eventos que ele ainda não respondeu.",
-            "Ainda a receber: os cachês do ano menos o que foi enviado ou recebido.",
+            "Ainda a pagar: os cachês do ano menos o que foi enviado ou recebido.",
           ],
         },
         { type: "p", text: "Você aparece primeiro, depois os membros ativos por número de shows. Quem saiu da banda aparece por último com **Antigo membro**." },
@@ -1320,7 +1323,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Em **Tarefas**, toque em **Nova lista de tarefas** embaixo.",
+            "Em **Listas de tarefas**, toque em **Nova lista de tarefas** embaixo.",
             "Digite o **Nome da lista** (por exemplo “Preparação do festival”).",
             "Em **Tarefas**, escreva em **Adicionar uma tarefa** (por exemplo “Carregar os in-ears”) e aperte Enter ou toque em **+**. Se você colar várias linhas, cada linha vira uma tarefa.",
             "Abaixo da que você acabou de adicionar, escolha **Quem** faz a cada vez e **Quando**: **2 semanas antes**, **1 semana antes**, **3 dias antes**, **Na véspera**, **No próprio dia** ou **No dia seguinte**. Os dois podem ficar vazios. O campo já está pronto para a próxima.",
@@ -1420,7 +1423,7 @@ const business: AreaText = {
     { q: "Mudei um orçamento depois de enviar. O cliente vê a mudança?", a: "Sim, a página dele mostra a nova versão com “Atualizado em”. Ao salvar, Enviar a atualização abre: toque no botão do email para avisá-lo.", roles: ["admin"] },
     { q: "Posso enviar o orçamento em italiano com o app em português?", a: "Sim. Escolha IT em Idioma do cliente na tela de compartilhamento. A escolha fica lembrada para esse cliente neste dispositivo.", roles: ["admin"] },
     { q: "Por que o total do ano na tela Início é diferente do dinheiro que entrou?", a: "Esse total soma os cachês dos shows confirmados deste ano, pagos ou não. O dinheiro que entrou, no fluxo de dinheiro e nas estatísticas, é o que já chegou este ano.", roles: ["admin"] },
-    { q: "Como eu pago um substituto ou um membro?", a: "Pague um membro fora do app, depois toque em Pagar no painel Dinheiro do show (ou em Marcar todos como enviados) e diga como e quando: o membro confirma com Recebido. Os substitutos não são marcados como pagos no BandWith: os totais de fim de ano mostram o cachê combinado com eles.", roles: ["admin"] },
+    { q: "Como eu pago um substituto ou um membro?", a: "Pague um membro fora do app, depois toque em Marcar como enviado ao lado do nome no painel Dinheiro do show (ou em Marcar todos como enviados) e diga como e quando: o membro confirma com Recebido. Os substitutos não são marcados como pagos no BandWith: os totais de fim de ano mostram o cachê combinado com eles.", roles: ["admin"] },
     { q: "O pedido de saldo numerado é uma fatura fiscal?", a: "Não. É um pedido de pagamento numerado para o seu cliente e para os seus registros, e um recibo depois de pago. Onde a lei pede uma nota ou fatura fiscal, emita como você faz hoje.", roles: ["admin"] },
     { q: "O BandWith envia um 1099 ou guarda formulários W-9?", a: "Não. Ele guarda um sim ou um não para “W-9 em arquivo” e marca quem está no limite do 1099-NEC ou acima dele, como lembrete para a sua própria contabilidade. Não é orientação fiscal.", roles: ["admin"] },
     { q: "Um membro pode mudar o próprio cachê?", a: "Não. Só os admins mudam cachês e pagamentos.", roles: ["member"] },

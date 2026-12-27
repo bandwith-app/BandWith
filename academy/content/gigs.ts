@@ -115,7 +115,7 @@ const gigs: AreaModule = {
           items: [
             'On **Calendar**, tap **Search events** (the magnifier at the top right of the header).',
             'Type in the field. It searches the title, venue, city, client and notes.',
-            'Narrow the results with the tabs: **ALL**, **GIGS**, **REHEARSALS**, **QUOTES** (admins only) and **PAST**.',
+            'Narrow the results with the tabs: **ALL**, **GIGS**, **REHEARSALS**, **Possible gigs** (admins only) and **PAST**.',
             'Tap a result to open it.',
             'Tap **Close search** (top left) or press Escape to go back. Closing clears the search.',
           ],
@@ -320,7 +320,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'Times',
           items: [
-            '**Start time** and **End time** frame the show. An end time earlier than the start means the show runs past midnight: 9 PM to 2 AM is one gig that ends the next morning.',
+            '**Starts** and **Ends** frame the show. An end time earlier than the start means the show runs past midnight: 9 PM to 2 AM is one gig that ends the next morning.',
             'A gig stays upcoming until its day is over, or, past midnight, until the show really ends: on Home, in the Calendar list and on its own page. The past events archive goes by the date.',
             '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **Load-in** and **Soundcheck**, on the member’s Home card and in Live. Nothing is invented: a time nobody set reads **TBD**.',
           ],
@@ -329,7 +329,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'Venue',
           items: [
-            'Type in **Venue / location** and pick a suggestion: one tap is enough, even with the keyboard up. A named place fills in the venue and its street; a plain address becomes the venue itself. The city, region, postcode and country are filled in too.',
+            'On a new gig type in **Place**, on one already there in **Venue / location**, and pick a suggestion: one tap is enough, even with the keyboard up. A named place fills in the venue and its street; a plain address becomes the venue itself. The city, region, postcode and country are filled in too.',
             'On the gig, the venue name is a link: tap it (or **MAP**) to open it in your maps app. **Notes** has **Copy** for the full address and **Maps**.',
             'Leave the venue empty or pick **TBD** when you don’t know it yet: the card then warns **Missing venue**.',
           ],
@@ -599,7 +599,7 @@ const gigs: AreaModule = {
             'Before the gig, admins: **See what\'s open** lists what is still missing, each with its way there ([[show-readiness]]). When nothing is open there is no button.',
             'Before the gig, members: the to-dos given to you, or **Go over the songs**.',
             'On the day: **Open Live**. The page starts with the time that comes next, **Directions**, and in one row what is still open.',
-            'After it, for admins: **Mark as sent** while musicians are still owed ([[fee-and-payouts-on-a-gig]]).',
+            'After it, for admins: **Mark as sent** while musicians are still owed, once the client has paid. Before that the button says **Money**, with **The client** · **Not paid yet** ([[fee-and-payouts-on-a-gig]]).',
           ],
         },
         {

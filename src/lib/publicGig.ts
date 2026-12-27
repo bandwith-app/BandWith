@@ -9,6 +9,7 @@
 import { supabase } from '@/lib/supabase';
 import { intlLocale, t } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
+import { dayIn } from '@/lib/dayName';
 import type { ShareCardData } from '@/lib/shareCard';
 
 export const PUBLIC_GIG_HOST = 'bandwith.fun';
@@ -109,7 +110,7 @@ export function publicGigFields(source: PublicGigSource, options: PublicGigOptio
   const venue = options.showVenue ? (source.venue ?? '') : '';
   const city = source.city ?? '';
 
-  const date = day.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' });
+  const date = dayIn(locale, day, { weekday: 'short', month: 'short', day: 'numeric' });
   let time = '';
   if (source.start) {
     const [h, m] = source.start.split(':').map(Number);
@@ -117,7 +118,7 @@ export function publicGigFields(source: PublicGigSource, options: PublicGigOptio
     time = at.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
   }
   const when = time ? `${date} · ${time}` : date;
-  const month = day.toLocaleDateString(locale, { month: 'short' }).replace(/\.$/, '').toUpperCase();
+  const month = dayIn(locale, day, { month: 'short' }).toUpperCase();
 
   const card: ShareCardData = {
     band: source.band,

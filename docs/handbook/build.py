@@ -25,6 +25,7 @@ from PIL import Image
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import NameObject, TextStringObject
 
+import slots
 import switches as docs_switches
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -215,7 +216,8 @@ def build(markers, pages):
             f'{marker_html(mk, pages)}</h1></div></section>')
         toc.append(('part', pid, (label + ' · ' if label else '') + ptitle))
         for cid in ids:
-            soup = process(open(os.path.join(HERE, L['code'], cid + '.html'), encoding='utf-8').read(), used, problems)
+            chapter = open(os.path.join(HERE, L['code'], cid + '.html'), encoding='utf-8').read()
+            soup = process(slots.fill(chapter, L['code']), used, problems)
             sec = soup.find('section')
             if L['code'] == 'en':  # Part III follows the English Academy word for word: same article titles
                 for h in sec.find_all('h3', id=re.compile('^art-')):

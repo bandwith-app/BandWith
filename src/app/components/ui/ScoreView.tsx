@@ -72,7 +72,7 @@ function useOpenScore(score: string, songId: string | null | undefined) {
     setProblem(null);
     const r = songId ? await openBandChart(userId, { id: songId, chart_url: score }) : 'failed';
     if (r === 'offline-missing') setProblem(t(CHART_OFFLINE_MISSING));
-    else if (r === 'failed') setProblem(t('Could not open the chart. Try again.'));
+    else if (r === 'failed') setProblem(t('Could not open the score. Try again.'));
   };
   return { open, problem };
 }
@@ -153,7 +153,7 @@ const ScoreFile: React.FC<ScoreViewProps> = ({ score, songId, title, className }
         <div className="flex flex-col items-start gap-3 rounded-[20px] bg-card text-card-foreground p-4">
           <FileText className="w-6 h-6" aria-hidden />
           <p className="bw-body-md">
-            {url && !ownFile ? t('This score is a link to another site.') : url ? t('This device shows PDF scores in its own viewer.') : getIsNetworkOnline() ? t('Could not open the chart. Try again.') : t(CHART_OFFLINE_MISSING)}
+            {url && !ownFile ? t('This score is a link to another site.') : url ? t('This device shows PDF scores in its own viewer.') : getIsNetworkOnline() ? t('Could not open the score. Try again.') : t(CHART_OFFLINE_MISSING)}
           </p>
           <PillButton size="md" variant="outline" fullWidth={false} onClick={() => void open()}>
             {t('Open the score')}

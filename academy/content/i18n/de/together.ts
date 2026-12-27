@@ -257,7 +257,7 @@ const together: AreaText = {
             "Die Songs des Tages. Tippe auf einen, um ihn zu öffnen und zu üben; **ÄNDERN** (Admins) oder **SETLIST** öffnet die ganze Liste.",
             "**NOTIZEN FÜR DIE BAND**: das Ziel oder die Notiz zur Probe, falls es eine gibt (die Notizen pro Song stehen unter **PROBENNOTIZEN**).",
             "**AUFGABEN**: was vorzubereiten ist, wer es macht und wie viele erledigt sind. Tippe auf eine Aufgabe, um sie abzuhaken.",
-            "**STUDIOKOSTEN**: der Raum, die Stunden, die Summe und **Geteilt durch … Zusagen**, mit dem Betrag **PRO PERSON**.",
+            "**STUDIOKOSTEN**: der Raum, die Stunden, die Summe und **Geteilt durch {count} Zusagen**, mit dem Betrag **PRO KOPF**.",
             "Unten: **PROBEN-CHAT** für Admins und für Mitglieder, die zugesagt haben. **Optionen** (…) hat **Zum Kalender hinzufügen**; Admins finden dort auch **Titel, Datum und Zeiten bearbeiten** und **Diese Probe löschen**, Mitglieder **Aus dieser Probe aussteigen**.",
           ],
         },
@@ -406,7 +406,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Ein Bildschirm mit vier Karten: **Session & Besetzung**, **Tage zur Umfrage**, **Ort, Kosten & Songs** und **Umfragesfrist & Notiz**. **Live-Vorschau** zeigt die Tage, wie die Mitglieder abstimmen. **Schon festgelegt** listet, was von der neuen Probe kommt." },
+            { devices: ["tablet"], text: "Ein Bildschirm mit vier Karten: **Session & Besetzung**, **Tage zur Abstimmung**, **Ort, Kosten & Songs** und **Abstimmungsfrist & Notiz**. **Live-Vorschau** zeigt die Tage, wie die Mitglieder abstimmen. **Schon festgelegt** listet, was von der neuen Probe kommt." },
           ],
         },
         { type: "note", tone: "privacy", text: "Die Zahl der Freien kommt aus allen Kalendern, aber nur die Zahl ist zu sehen, nie wer verplant ist oder warum." },
@@ -441,7 +441,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Zur Umfragesfrist endet die Umfrage: Die Umfrage zeigt **Umfrage beendet** und „Die Umfrage ist beendet. Ein Admin legt einen Termin fest.“ Spätere Stimmen lehnt der Server ab. Admins können trotzdem noch einen Termin festlegen.",
+          text: "Zur Abstimmungsfrist endet die Umfrage: Die Umfrage zeigt **Abstimmung beendet** und „Die Umfrage ist beendet. Ein Admin legt einen Termin fest.“ Spätere Stimmen lehnt der Server ab. Admins können trotzdem noch einen Termin festlegen.",
         },
       ],
     },
@@ -482,7 +482,7 @@ const together: AreaText = {
           items: [
             "Wenn sich die Probe wiederholt, wie: zum Beispiel „Wiederholt sich jede Woche bis 16. März“. Deine Stimme gilt nur für den ersten Termin.",
             "Den Ort und deinen Anteil am Raum („Blackbox Studios · je 12 $“) und die Songs der Probe.",
-            "„{answered} von {total} haben geantwortet“ und, falls es eine gibt, die Umfragesfrist.",
+            "„{answered} von {total} haben geantwortet“ und, falls es eine gibt, die Abstimmungsfrist.",
             "Unter **Antworten**, wer für welchen Termin gestimmt hat, sobald jemand abgestimmt hat.",
           ],
         },
@@ -671,8 +671,8 @@ const together: AreaText = {
           items: [
             "Tippe in **Chat** oben auf den Stift-Button (**Neuer Chat**).",
             "Wähle den **Chat-Typ**: **DIREKT**, **BAND** oder **EVENT**. Das Blatt öffnet sich auf **BAND**.",
-            "Such und wähle eine Person (**Admins suchen…** oder **Mitglieder suchen…**), eine Band (**Bands suchen…**) oder ein Event (**Events suchen…**).",
-            "Tippe unten auf den Button: **… schreiben** oder **Chat … öffnen**.",
+            "Such eine Person (**Admins suchen…** oder **Mitglieder suchen…**), eine Band (**Bands suchen…**) oder ein Event (**Events suchen…**).",
+            "Tippe auf die Zeile: Der Chat öffnet sich.",
           ],
         },
         {
@@ -724,7 +724,7 @@ const together: AreaText = {
           title: "Auf eine Nachricht antworten",
           items: [
             "Wisch auf Handy oder Tablet die Nachricht nach rechts oder halte ihre Blase gedrückt und tippe auf **Antworten**. Mit der Maus fährst du darüber und klickst auf **Auf Nachricht antworten**.",
-            "Das Eingabefeld zeigt **Antwort an …**. Schreib und sende. Tippe auf **Antwort abbrechen**, um aufzuhören.",
+            "Das Eingabefeld zeigt **Antwort an {name}**. Schreib und sende. Tippe auf **Antwort abbrechen**, um aufzuhören.",
           ],
         },
         {
@@ -776,7 +776,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Eine Leiste oben zeigt das Event: Titel, **Heute** / **Morgen** oder das Datum, **Load-in …** (oder **Start …**) und den Ort, dazu **Abgesagt** oder **Vergangener Termin**, wenn das zutrifft. Tippe darauf, um das Event zu öffnen.",
+          text: "Eine Leiste oben zeigt das Event: Titel, **Heute** / **Morgen** oder das Datum, **Load-in {time}** (oder **Start {time}**) und den Ort, dazu **Abgesagt** oder **Vergangener Termin**, wenn das zutrifft. Tippe darauf, um das Event zu öffnen.",
         },
         {
           type: "note",
@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Mit zwei Bereichen (Tablet im Querformat oder aufgeklapptes Dual-Screen-Handy) zeigt ein Kontextbereich neben dem Verlauf die Zeiten (**Load-in**, **Soundcheck**, **Show**, **Ende**), den Ort, den Status, **In diesem Chat · Besetzung …/…** und wer online ist, mit **Gig öffnen**.",
+              text: "Mit zwei Bereichen (Tablet im Querformat oder aufgeklapptes Dual-Screen-Handy) zeigt ein Kontextbereich neben dem Verlauf die Zeiten (**Load-in**, **Soundcheck**, **Show**, **Ende**), den Ort, den Status, **In diesem Chat · Besetzung {count}/{total}** und wer online ist, mit **Gig öffnen**.",
             },
           ],
         },
@@ -973,8 +973,8 @@ const together: AreaText = {
       roles: ["admin"],
     },
     {
-      q: "Wird die Umfrage zur Umfragesfrist geschlossen?",
-      a: "Für die Umfrage ja: Nach der Frist zeigt die Umfrage **Umfrage beendet**, und niemand kann mehr abstimmen. Ein Admin legt dann einen Termin fest oder löscht die Umfrage.",
+      q: "Wird die Umfrage zur Abstimmungsfrist geschlossen?",
+      a: "Für die Umfrage ja: Nach der Frist zeigt die Umfrage **Abstimmung beendet**, und niemand kann mehr abstimmen. Ein Admin legt dann einen Termin fest oder löscht die Umfrage.",
     },
     {
       q: "Sehen Mitglieder, was der Proberaum kostet?",

@@ -1,5 +1,5 @@
 import React from 'react';
-import { t, intlLocale } from '@/lib/i18n';
+import { dateName, t } from '@/lib/i18n';
 import { cn } from '@/app/components/ui/utils';
 import { parseLocalDate } from '@/lib/dates';
 import { clockLabel } from '@/lib/clock';
@@ -12,7 +12,7 @@ const validDate = (d: Date) => !Number.isNaN(d.getTime());
 export function dayLabel(date: string | null | undefined, opts: Intl.DateTimeFormatOptions = { weekday: 'short', month: 'short', day: 'numeric' }): string {
   if (!date) return '';
   const d = parseLocalDate(date);
-  return validDate(d) ? d.toLocaleDateString(intlLocale(), opts) : date;
+  return validDate(d) ? dateName(d, opts) : date;
 }
 
 /** Whole days from today to `date` (negative in the past), or null. */

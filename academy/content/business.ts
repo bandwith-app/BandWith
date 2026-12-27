@@ -121,7 +121,7 @@ const business: AreaModule = {
           title: 'Proposal and terms',
           items: [
             'Under **More tools**, open **Terms and options** (the **Validity** is here too).',
-            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page. An option’s **Gross fee** can’t be below the quote’s extras (travel, production and added items), which every option includes: the card says **At least** that amount, and the quote can’t be saved until you raise it. The options the app makes follow the quote: change the lineup or the price and they are priced again. Typing only an option’s name or lineup words keeps its price following the quote; an option whose **Gross fee**, **Musicians** or **Discount** you change yourself stays as you typed it and says **Typed by you**.',
+            'Turn on **Multi-option comparison** to offer up to four lineup sizes or packages side by side. The app fills in options A, B and C from your packages; each card shows the final price and how much more or less it costs than A. Change each option’s name, **Musicians**, **Discount**, **Gross fee** and **Lineup / instrumentation**, tap the dashed **Add option …** card for another, or remove one. Under the cards, **What the client sees** shows the comparison table of the PDF’s summary page. On the client’s page the options are cards: the client picks one and accepts it in the same step. The quote then becomes that option (its totals, lineup and tax), the client gets the final quote by email and you get a notification. The PDF’s summary page tells the client to choose on the quote page. An option’s **Gross fee** can’t be below the quote’s extras (travel, production and added items), which every option includes: the card says **At least** that amount, and the quote can’t be saved until you raise it. The options the app makes follow the quote: change the lineup or the price and they are priced again. Typing only an option’s name or lineup words keeps its price following the quote; an option whose **Gross fee**, **Musicians** or **Discount** you change yourself stays as you typed it and says **Typed by you**.',
             'Type a **Quote subtitle (optional)**, shown under the title on the PDF.',
             'Tick the **Payment methods** you accept: **Bank transfer**, **Credit card**, **Cash** or **PayPal**.',
             'Pick the **Cancellation policy**: **Flexible**, **Moderate** or **Strict**.',
@@ -148,8 +148,8 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Answer a hold (members)',
           items: [
-            'Open Home. In the list at the top (Your turn), **Possible gig** shows the day, the time and the place: tap the line (or **Answer**) to open the card **Possible gig – keep the date free**. You also get a notification and a push; tapping it opens the same card.',
-            'Tap **I\'m free** or **I can\'t**.',
+            'Open Home. In the list at the top (Your turn), **Possible gig** shows the day, the time and the place. Tap **I\'m free** or **I can\'t** right there: **Undo** takes it back for 10 seconds.',
+            'A tap on the words opens the card **Possible gig – keep the date free**, with the same two answers. The notification and the push open it too.',
             'You can change your answer until the gig is confirmed. The card is also on that day in your calendar.',
           ],
         },
@@ -389,6 +389,7 @@ const business: AreaModule = {
             ['Validity date passed', '"This quote expired on {date}." Accept and decline disappear; they can write to you.'],
             ['Link replaced or turned off', '"This link doesn\'t work." and a hint to ask the band for a new one.'],
             ['The quote’s date was given to another gig', '"This date is no longer available." Accept and decline disappear.'],
+            ['The gig’s date or time changed, and the quote doesn’t have it yet', '"This quote can’t be accepted right now." Nothing is recorded, and the band is told that the client wants to accept.'],
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The page shows only the summary you published, the band name and the conversation. Never the musicians, their fees or your internal notes.' },
@@ -429,6 +430,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'Admins get a push and an in-app notification when the client opens the quote the first time, accepts, declines or writes. An acceptance also gets a card of its own the next time an admin opens the app, with the amount and **Open the quote** ([[notifications-inbox]]).' },
+        { type: 'p', text: 'A notification says that the client wants to accept? They tried, but the gig’s date or time is no longer the one on the quote. It opens the quote: tap **Use the gig’s date** (or **Use the gig’s time**), then **Send the update**, and they can accept.' },
         { type: 'note', tone: 'warning', text: '**New link** and **Turn off link** ask first, because the client\'s current link stops working right away.' },
         { type: 'p', text: 'A quote never sent shows **Send to client** here instead. So does a sent quote you give to another client (an email or phone replaced or removed, or a new name with a new contact): the old link stops working, and the new client sees only their own conversation once you send it. An accepted quote keeps its client, because the acceptance, the deposit and the balance are theirs: you can still correct their details (a typo in the name, the phone written with its country code, a typo in the email until you ask for the balance), but to send it to someone else, use **Options** › **Make a copy**.' },
         { type: 'p', text: 'If the client accepted an earlier version, the quote says what is not the same, for example “Accepted: $6,000. Your quote says $6,200.” **Keep what the client accepted** puts the quote back to it. **Ask the client about the change** opens a reply with the question already written: read it, then send it. The gig says it too (**The client accepted an earlier version**, with **Open the quote**), and the notification names the parts that are not the same. The PDF and the contract carry what the client accepted.' },
@@ -450,7 +452,7 @@ const business: AreaModule = {
             'Under **Client answered by phone or in person?**, tap **Accepted** or **Declined**.',
           ],
         },
-        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig. Each step says its result: \"Quote accepted. The gig is confirmed.\" only when it is; if the gig could not be confirmed (its date was canceled meanwhile, for example), the quote shows **Gig: Not confirmed yet** with **Try again**. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and once the gig is confirmed its lineup gets **Gig confirmed** and the other members **Date confirmed** with the day, the time and the place (never the price or the client): one notice each. Tapped the wrong one? The message has **Undo**, and so does the quote for 10 minutes, until you leave Quotes. An answered quote can't be edited: \"To change it, undo or make a copy.\" **Make a copy** opens a new quote with the same details." },
+        { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig. Each step says its result: \"Quote accepted. The gig is confirmed.\" only when it is; if the gig could not be confirmed (its date was canceled meanwhile, for example), the quote shows the gig as **Not confirmed yet**, with **Try again**. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and once the gig is confirmed its lineup gets **Gig confirmed** and the other members **Date confirmed** with the day, the time and the place (never the price or the client): one notice each. Tapped the wrong one? The message has **Undo**, and so does the quote for 10 minutes, until you leave Quotes. An answered quote can't be edited: \"To change it, undo or make a copy.\" **Make a copy** opens a new quote with the same details." },
         { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft** you sent outside the app, tap **Options**, then **Mark as sent** first: it only changes the status, it sends nothing, and **Undo** on the message that follows puts it back to draft.' },
       ],
     },
@@ -508,7 +510,7 @@ const business: AreaModule = {
           'Choose the ways to pay: **Bank transfer**, **Card · Stripe link** and **Cash**, with an optional note.',
           'Tap **Send by email**, or send it on **WhatsApp** or with **Copy link**. **Preview** opens the client page.',
         ] },
-        { type: 'p', text: 'The client gets the same quote page, in the quote\'s language, with the balance on top: the amount and the due date, your bank details with copy buttons and the payment reference, a **Pay by card** button for your Stripe link, and the cash note. The quote stays below it, with what was already received.' },
+        { type: 'p', text: 'The client gets the same quote page, in the quote\'s language, with the balance on top: the amount and the due date, your bank details with copy buttons and the payment reference, a **Pay {amount} by card** button for your Stripe link, and the cash note. The quote stays below it, with what was already received.' },
         { type: 'list', title: 'What the sheet checks first', items: [
           'Deposit not recorded: the whole total is asked until you tap **Mark deposit received** and pick how it arrived (bank transfer, cash, other).',
           'No bank details or Stripe link: only cash is offered, and **Set up payments** opens **Prices & quotes**, where you add them.',
@@ -519,6 +521,7 @@ const business: AreaModule = {
         ] },
         { type: 'p', text: 'The first send gives the balance an invoice number from your band’s own series, and once it is paid the same document is the receipt: see [[invoice-and-receipt]].' },
         { type: 'p', text: 'When the money arrives, tap **Mark as paid**: the gig is marked paid (payouts, show readiness and analytics follow) and the client page says thank you. **Undo** opens it again.' },
+        { type: 'p', text: 'Did the client pay less, or did the price change after you marked the gig paid? The sheet then says **Still to collect** with the difference, and **Mark the rest as paid** closes it when it arrives. When the app can’t know the difference it says **Not settled**: tap **Say how much was paid**. When you raise the price of a paid gig, the app asks at once if the rest is still to collect: **Yes, still to collect** or **No, it’s all paid**.' },
         { type: 'note', tone: 'tip', text: 'Add your **Stripe payment link** on the **Band** page: **Prices & quotes**, then **Branding & payment**. BandWith never takes payments: the money goes straight from the client to the band.' },
         { type: 'roles', rows: [
           { role: 'admin', text: 'Sends the balance and marks it paid.' },
@@ -893,7 +896,7 @@ const business: AreaModule = {
             ['**Played {year}** (members)', 'Your own fees for the band’s gigs played this year, paid or not. Tap it to open **My money**.'],
           ],
         },
-        { type: "p", text: "**Money flow** says what happened to the money this year: **Money in {year}**, **Money out {year}** and what is **Left**. Under them, **Recent activity** lists the income and expenses typed by hand. To open it, tap **Booked {year}** on Home, then **Open Money flow**. Tap **+** (**Add transaction**) to add an entry, see [[add-a-transaction]]." },
+        { type: "p", text: "**Money flow** says what happened to the money this year: **Money in {year}**, **Money out {year}** and what is **Left**. Under them, **Recent activity** lists the income and expenses typed by hand. To open it, tap **Booked {year}** on Home, then **Open Money flow**; on a phone, open **More tools** and tap **Money flow**. Tap **+** (**Add transaction**) to add an entry, see [[add-a-transaction]]." },
         { type: "list", title: "What Money in and Money out count", items: [
           "What is on the gigs is already in: client payments, and what you sent to musicians. You don’t type it again.",
           "Everything goes by the day the money moved, not by the gig’s date.",
@@ -918,7 +921,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On Home, tap **Booked {year}**, then **Open Money flow**.',
+            'On Home, tap **Booked {year}**, then **Open Money flow**. On a phone, tap **Money flow** under **More tools**.',
             'Tap **+** (**Add transaction**) at the top right.',
             'Pick **Income** or **Expense**.',
             'Type a **Description** (for example "Jazz Night @ Blue Note"), the **Amount** and the **Date**.',
@@ -1029,8 +1032,8 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Open it',
           items: [
-            'On Home, tap **Coming up** or **Played {year}**.',
-            'Or, on the **Band** page, tap **My money** under **Only you**.',
+            'On Home, members tap **Coming up** or **Played {year}**.',
+            'Or, on the **Band** page, tap **My money** under **Only you**: that is the way for admins too.',
             "Or, under **Your turn**, tap **Open** on **You're owed {amount}**: My money opens on that gig.",
           ],
         },
@@ -1038,11 +1041,11 @@ const business: AreaModule = {
           type: 'list',
           title: 'What you see',
           items: [
-            '**GIGS PLAYED · {year}**: the total of your fees for the gigs already played that year.',
-            '**RECEIVED**, **OWED** and **COMING UP**: what you received, what the band still owes you and the gigs still to come. **NOT RECEIVED YET** shows too while a payment waits for your confirmation.',
+            '**Owed to you**, first: what the band still owes you. In several bands, **All bands** at the top adds them up and says how much each one owes.',
             'Each gig with its date and your fee. A payment the admin recorded says who sent it, how and when, such as Sent by Mike · Zelle · Nov 14, with the note the admin wrote and a **Received** button: tap it when the money has arrived, and the line turns to Received. Nothing arrived? Tap **I haven’t received this**: the band’s admins get a notification. Tapped **Received** by mistake? The message that follows has **Undo**.',
+            'Under the year: **From gigs played**, the total of your fees for the gigs already played; **Received**; **Sent, not received yet**, while a payment waits for your confirmation; and **Coming up**, the gigs still to come.',
+            'Under the figures, **Year** has a chip for each year: this one, last year and any other you played in. **Another period**, beside them, is for other dates: in **All bands** it is not there, pick one band first.',
             '**How I get paid**: the method and the handle the admins see when they pay you. Tap **Add** (or **Change**) to set it.',
-            'The two chips at the top switch between this year and last year.',
           ],
         },
         {
@@ -1050,7 +1053,7 @@ const business: AreaModule = {
           title: 'Download your statement',
           items: [
             'Tap **Download statement** (**Share statement** in the phone and tablet apps) for the year on screen.',
-            'For other dates, tap **Another period**, pick **Custom**, set **From** and **To**, then tap **Download PDF**.',
+            'For other dates, tap **Another period** beside the years, pick **Custom**, set **From** and **To**, then tap **Download PDF** (**Share PDF** in the phone and tablet apps).',
             'Save or send the PDF the usual way.',
           ],
         },
@@ -1126,7 +1129,7 @@ const business: AreaModule = {
             ['**To collect**', 'Booked minus collected.'],
             ['**Musicians**', 'The fees of every musician on those gigs who has not declined.'],
             ['**Expenses**', 'The gigs’ expenses plus the band’s other expenses. The line under the tiles splits the two.'],
-            ['**Expected profit**', 'Booked minus musicians minus expenses: what stays with the band once everyone has paid and been paid. A gig with no fee yet is told apart, in a line under the numbers: its costs are counted, its fee isn’t.'],
+            ['**Expected profit**', 'Booked, plus what the band kept from canceled gigs or was paid over the price, minus musicians, minus expenses: what stays with the band once everyone has paid and been paid. A gig with no fee yet is told apart, in a line under the numbers: its costs are counted, its fee isn’t.'],
           ],
         },
         {
@@ -1135,7 +1138,7 @@ const business: AreaModule = {
           items: [
             '**Money in and out** is a chart of the last six months: client payments and other income in, musicians and expenses out.',
             'Each amount sits on the day it was recorded, not on the gig’s date. A December gig paid in January counts in January.',
-            'A deposit you kept from a gig canceled later stays in, on the day it came in. If you gave it back, open the quote, tap **Change** next to **Deposit**, then **Mark as not received**: it comes out.',
+            'Had the client paid something for a gig canceled later? The gig asks **How much did you keep?** Tap **Say how much** and pick **All of it**, **Half of it**, **A quarter of it**, **None of it** or **Another amount**. **Change** corrects it later. Until you answer, all of it counts.',
             'Under the chart: the year’s **Money in**, **Money out** and what is **Left**. They are the same numbers as in Money flow ([[money-on-home]]).',
             'Payments recorded before payment days were kept sit on the gig’s date, and the card says so.',
             'Tap a month to open it in the calendar.',
@@ -1259,7 +1262,7 @@ const business: AreaModule = {
       keywords: ['member stats', 'attendance', 'gigs played', 'earned', 'owed', 'former member'],
       related: ['analytics', 'payouts-due', 'my-money'],
       body: [
-        { type: 'p', text: 'The **Members** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their fees for the year, and how much they received, what was sent and what the band still owes them.' },
+        { type: 'p', text: 'The **Musicians** card at the bottom of Analytics lists every musician with a line like "{count} played · {count} coming up · {count} rehearsals", plus declines and "awaiting reply" when there are any, their fees for the year, and how much they received, what was sent and what the band still owes them.' },
         {
           type: 'list',
           title: 'How it counts',
@@ -1428,7 +1431,7 @@ const business: AreaModule = {
     { q: 'I changed a quote after sending it. Does the client see the change?', a: 'Yes, their page shows the new version with "Updated on". After you save, Send the update opens: tap Email the update to let them know.', roles: ['admin'] },
     { q: 'Can I send the quote in Italian while my app is in English?', a: 'Yes. Pick IT under Client language on the share screen. It is remembered for that client on this device.', roles: ['admin'] },
     { q: 'Why does Booked on Home differ from Money in?', a: 'Booked adds up the fees of this year’s confirmed gigs, paid or not. Money in, in Money flow and in Analytics, is what has already arrived this year.', roles: ['admin'] },
-    { q: 'How do I pay a sub or a member?', a: 'Pay a member outside the app, then tap Pay on the gig\'s Money sheet (or Mark all as sent) and say how and when: the member confirms with Received. Subs are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
+    { q: 'How do I pay a sub or a member?', a: 'Pay a member outside the app, then tap Mark as sent next to their name on the gig\'s Money sheet (or Mark all as sent) and say how and when: the member confirms with Received. Subs are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
     { q: 'Is the numbered invoice a tax invoice?', a: 'No. It is a numbered payment request for your client and your records, and a receipt once paid. Where the law asks for a tax invoice, issue it the way you do today.', roles: ['admin'] },
     { q: 'Does BandWith file a 1099 or keep W-9 forms?', a: 'No. It keeps a yes or a no for "W-9 on file" and marks who is at or over the 1099-NEC threshold, as a reminder for your own bookkeeping. It is not tax advice.', roles: ['admin'] },
     { q: 'Can a member change their own fee?', a: 'No. Only admins change fees and payouts.', roles: ['member'] },

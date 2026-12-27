@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { readInChunks } from '@/lib/services/allPages';
 import { personName } from '@/lib/personName';
 import { sessionUserId } from '@/lib/sessionUser';
+import { getEventPrivate } from './eventPrivate';
+import { keepSaid } from './gigPayment';
 
 export interface GigSeries {
   id: string;
@@ -280,9 +282,13 @@ export async function previewEndResidency(seriesId: string, lastNight: string): 
  * changes, the sheet counts again).
  */
 export async function endResidency(seriesId: string, lastNight: string, planKey: string): Promise<Result<{ cancelled: number }>> {
-  const { data, error } = await supabase.rpc('bw_end_gig_series', { p_series_id: seriesId, p_last_night: lastNight, p_plan_key: planKey });
-  if (error) return fail(error);
-  return { data: data as { cancelled: number }, error: null };
+  // The nights it calls off, for what an admin had said came in of a deposit.
+  const { data: after, error: unread } = await supabase.from('events').select('id').eq('series_id', seriesId).gt('event_date', lastNight).neq('status', 'cancelled').limit(1000);
+  if (unread) return fail(unread);
+  const res: { error: unknown; data?: unknown } = await keepSaid((after ?? []).map((n) => String(n.id)), 'calledOff', async () =>
+    supabase.rpc('bw_end_gig_series', { p_series_id: seriesId, p_last_night: lastNight, p_plan_key: planKey }));
+  if (res.error) return fail(res.error as { message: string });
+  return { data: res.data as { cancelled: number }, error: null };
 }
 
 /** More nights with the same pattern, after the last one. `requestId`: the same on a retry, so they are added once. */
@@ -443,11 +449,13 @@ export async function loadResidency(seriesId: string, opts: { admin: boolean; us
 /** Admins: the venue paid these nights (or not). A plain update: no notice goes out. */
 export async function markNightsPaid(eventIds: string[], paid: boolean, today: string): Promise<{ error: Error | null }> {
   if (eventIds.length === 0) return { error: null };
-  const { error } = await supabase
-    .from('events')
-    .update(paid ? { payment_status: 'paid', paid_on: today } : { payment_status: 'pending', paid_on: null })
-    .in('id', eventIds);
-  return { error: error ? new Error(error.message) : null };
+  // What an admin had said of a night's deposit stays said (setGigPaid's rule).
+  const { error } = await keepSaid(eventIds, paid ? 'paid' : 'notPaid', async () =>
+    supabase
+      .from('events')
+      .update(paid ? { payment_status: 'paid', paid_on: today } : { payment_status: 'pending', paid_on: null })
+      .in('id', eventIds));
+  return { error: error ? new Error((error as { message?: string }).message) : null };
 }
 
 /**
@@ -470,10 +478,11 @@ export async function restoreNight(eventId: string): Promise<{ error: Error | nu
 /** Admins: cancel one night (the band is told as for any gig). */
 export async function cancelNight(eventId: string): Promise<{ error: Error | null }> {
   // Read back: a refused write (0 rows) is not "cancelled".
-  const { data, error } = await supabase.from('events').update({ status: 'cancelled' }).eq('id', eventId).select('id');
-  if (error) return { error: error as unknown as Error };
-  if (!data?.length) return { error: new Error('night_not_cancelled') };
-  return { error: null };
+  const { error } = await keepSaid([eventId], 'calledOff', async () => {
+    const { data, error: refused } = await supabase.from('events').update({ status: 'cancelled' }).eq('id', eventId).select('id');
+    return { error: refused ?? (data?.length ? null : new Error('night_not_cancelled')) };
+  });
+  return { error: (error as Error | null) ?? null };
 }
 
 /**

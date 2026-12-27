@@ -2,6 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { landOn } from '../landOn';
 
+/** The browser's own focus, before the app counts its own: what a screen reader moves. */
+const native = HTMLElement.prototype.focus;
+const byHand = (el: HTMLElement) => native.call(el);
+
 let body: HTMLElement;
 let stop = () => {};
 const row = () => body.querySelector<HTMLButtonElement>('[data-row]')!;
@@ -97,7 +101,7 @@ describe('landOn', () => {
       const col = document.createElement('div');
       body.append(col);
       col.append(step);
-      Object.defineProperty(col, 'scrollHeight', { value: 4000 });
+      Object.defineProperty(col, 'scrollHeight', { value: 4000, configurable: true });
       Object.defineProperty(col, 'clientHeight', { value: 500, configurable: true });
       const page = { above: 400 };
       step.getBoundingClientRect = () => ({ top: page.above - col.scrollTop }) as DOMRect;
@@ -108,9 +112,18 @@ describe('landOn', () => {
       stop = landOn(() => body, 'timing');
       await tick(100);
       const other = body.querySelector<HTMLButtonElement>('[data-other]')!;
-      other.focus();
+      byHand(other);
       row().disabled = false;
       await tick(100);
+      expect(document.activeElement).toBe(other);
+    });
+    it('and once it has landed: it is not taken back', async () => {
+      row().disabled = false;
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      const other = body.querySelector<HTMLButtonElement>('[data-other]')!;
+      byHand(other);
+      await tick(500);
       expect(document.activeElement).toBe(other);
     });
     it('focus in the step itself, or as the editor opens, is not going on', async () => {
@@ -158,6 +171,19 @@ describe('landOn', () => {
       await tick(0);
       expect(top()).toBe(0);
     });
+    it('a page that grew above the row, its scroll moved along by the browser (a phone on its side), is not a scroll', async () => {
+      const { col, page, top } = column();
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      expect(top()).toBe(0);
+      col.scrollTop = 563;
+      page.above = 522;
+      Object.defineProperty(col, 'scrollHeight', { value: 4122, configurable: true });
+      row().disabled = false;
+      await tick(100);
+      expect(top()).toBe(0);
+      expect(document.activeElement).toBe(row());
+    });
     it('a page shorter by a hair and then longer, between two looks (a tablet), is not a scroll', async () => {
       const { col, page, top } = column();
       stop = landOn(() => body, 'timing');
@@ -168,6 +194,62 @@ describe('landOn', () => {
       await tick(100);
       expect(top()).toBe(0);
       expect(document.activeElement).toBe(row());
+    });
+  });
+
+  it('the keyboard put away by hand stays away: the field doesn’t take the focus again', async () => {
+    row().outerHTML = '<textarea data-row></textarea>';
+    stop = landOn(() => body, 'timing');
+    await tick(100);
+    expect(document.activeElement).toBe(row());
+    row().blur();
+    await tick(500);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  // From "Ready for Live": its sheet closes, the editor opens, and on a slow device both move the focus late.
+  describe('the app moves the focus itself', () => {
+    const other = () => body.querySelector<HTMLButtonElement>('[data-other]')!;
+    it('while the row is still off: the row gets it all the same', async () => {
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      other().focus();
+      await tick(300);
+      row().disabled = false;
+      await tick(100);
+      expect(document.activeElement).toBe(row());
+    });
+    it('after the row had it: the row has it again', async () => {
+      row().disabled = false;
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      other().focus();
+      await tick(100);
+      expect(document.activeElement).toBe(row());
+    });
+    it('the row read again, off for a moment, loses it: it has it again', async () => {
+      row().disabled = false;
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      row().blur();
+      row().disabled = true;
+      await tick(300);
+      expect(document.activeElement).not.toBe(row());
+      row().disabled = false;
+      await tick(100);
+      expect(document.activeElement).toBe(row());
+    });
+    it('to a window that opened over the editor: it stays there', async () => {
+      row().disabled = false;
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      const over = document.createElement('div');
+      over.innerHTML = '<button>Keep it</button>';
+      document.body.append(over);
+      over.querySelector('button')!.focus();
+      await tick(500);
+      expect(document.activeElement).toBe(over.querySelector('button'));
+      over.remove();
     });
   });
 

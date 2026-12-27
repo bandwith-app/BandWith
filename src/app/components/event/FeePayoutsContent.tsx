@@ -418,7 +418,7 @@ export const FeePayoutsContent: React.FC<{
                   </div>
                   <span className="flex items-center gap-2 shrink-0 ml-auto">
                     {!m.feeNotRead && (noShare ? noFee : <span className="bw-label-md">{formatMoney(m.fee)}</span>)}
-                    {paidSupported && !noShare && !m.feeNotRead && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} />}
+                    {paidSupported && !noShare && !m.feeNotRead && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} toPay />}
                     {ownSent && (
                       // The one thing to do when nobody else waits for money; else "Mark all as sent" is, at the bottom.
                       <PillButton data-spot-focus variant={allIsMain ? 'outline' : 'primary'} size="sm" fullWidth={false} onClick={onConfirmReceived} disabled={old} loading={confirming}>

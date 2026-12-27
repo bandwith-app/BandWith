@@ -3,11 +3,15 @@
  * check, bank transfer), when (today unless changed) and an optional note;
  * the row then reads "Received · Zelle · Nov 28". A member sees only their own.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { PayoutSheet } from '../PayoutSheet';
 import { FeePayoutsContent } from '../FeePayoutsContent';
 import type { ResolvedMember } from '../parts';
+
+// These gigs are of late 2026: read in December, whatever day the tests run (in January a date says its year).
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T17:00:00Z') }); });
+afterAll(() => { vi.useRealTimers(); });
 
 const money = (n: number) => `$${n.toFixed(2)}`;
 const member = (over: Partial<ResolvedMember>): ResolvedMember => ({ userId: 'u1', name: 'Marta C.', initials: 'MC', role: 'Drums', status: 'confirmed', fee: 250, paidAt: null, ...over });

@@ -3,7 +3,7 @@ import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { SelectPill } from '@/app/components/bw/SelectPill';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { t, intlLocale } from '@/lib/i18n';
+import { dateName, t } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { personInitials } from '@/lib/personName';
 import { listGigSubsForRehearsal, listUpcomingGigs, type GigSub, type UpcomingGig } from '@/lib/services/rehearsalSubs';
@@ -30,7 +30,7 @@ export interface RehearsalSubsCardProps {
 
 const dayLabel = (iso: string) => {
   if (!/^\d{4}-\d{2}-\d{2}/.test(iso)) return '';
-  return new Date(`${iso.slice(0, 10)}T00:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+  return dateName(new Date(`${iso.slice(0, 10)}T00:00:00`), { weekday: 'short', month: 'short', day: 'numeric' });
 };
 
 /** The same 4×4 dot tick as the band roster rows. */

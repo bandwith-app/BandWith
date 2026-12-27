@@ -139,7 +139,7 @@ const music: AreaText = {
             ["**Artista**", "**Detalles**", "Se ve debajo del título en todas partes y sirve para detectar duplicados."],
             ["**Tono**", "**Detalles**", "Se elige entre los tonos mayores y menores. Para mover también los acordes, usa **Transponer**: consulta [[transpose-and-tempo]]."],
             ["**BPM**", "**Detalles**", "El tempo. Toca **Tap** al ritmo de la canción para encontrarlo; los dos botones de al lado lo dividen o lo doblan."],
-            ["**Duración**", "**Detalles**", "Minutos y segundos, escritos 3:30 o 330. Se usa para los totales de las setlists."],
+            ["**Duración**", "**Detalles**", "Minutos y segundos, escritos 3:30 o 330. Se usa para los totales de las setlists. Si la dejas vacía, toma la duración de la grabación que añadas."],
             ["La letra", "**Detalles**, **Letra y acordes**", "**Buscar la letra** abre una búsqueda en la web, **Pegar la letra** trae lo que has copiado. Se escribe y se corrige en **Letra y acordes**: consulta [[lyrics-and-chords-format]]."],
             ["Los acordes", "**Detalles**, **Letra y acordes**, **Cuadro**", "**Importar los acordes** lee un archivo o lo que has copiado (consulta [[import-chords-and-lyrics]]). A mano van sobre las palabras o en los compases: consulta [[chord-editor]]."],
             ["**Grabación**", "**Detalles** › **Archivos**", "El archivo que usa **Reproducir**: consulta [[play-a-song-recording]]. En el teléfono, un enlace en vez de un archivo está en **Más herramientas**."],
@@ -168,7 +168,7 @@ const music: AreaText = {
           title: "Abrir el menú",
           items: [
             "Toca la página, o la flecha de abajo a la derecha (**Mostrar el menú**). El menú aparece arriba y abajo, sobre la letra. Toca otra vez la página para ocultarlo.",
-            "Arriba: **Atrás**, **Editar tema** (admins), **Mis ajustes** y **Opciones** (•••).",
+            "Arriba: **Atrás**, **Editar tema** (admins) o **Mi lápiz** (miembros), **Mis ajustes** y **Opciones** (•••).",
             "Abajo: **Tonalidad** (la tuya), **Tamaño** y **Cuenta**, luego **Letra**, **Cuadro** y **Partitura** (solo los que tiene la canción), **Acordes** para mostrar u ocultar los acordes sobre la letra, y **Reproducir**.",
             "Toca **Reproducir**: una cuenta de entrada y la canción sigue su grabación o sus BPM (consulta [[play-a-song-recording]]). Mientras suena, el menú se va; el botón de abajo a la derecha es **Pausa**.",
           ],
@@ -192,7 +192,7 @@ const music: AreaText = {
             ["**Sugerir un cambio**", "Envía a los admins una corrección, una tonalidad, un tempo o una duración nuevos, o una nota: consulta [[suggest-a-change-to-a-song]].", "Miembros"],
             ["**Crear mi versión**", "Tu propia versión, solo la ves tú. Cuando ya está, la fila dice **Abrir mi versión** (consulta [[my-songs]]).", "Todos"],
             ["**Notas**", "La nota de la banda (**Toda la banda**) y la tuya (**Solo tú**), cada una con su botón para escribirla. La nota de la banda solo la cambian los admins.", "Todos"],
-            ["**Archivos**", "La grabación, la partitura, el vídeo de YouTube, Spotify y el enlace de acordes, cada uno con su botón. **Guardar en el dispositivo** guarda la grabación para cuando no haya internet. Los admins también tienen **Añadir un archivo**.", "Todos, cuando hay archivos"],
+            ["**Archivos**", "La grabación, la partitura, el vídeo de YouTube, Spotify y el enlace de acordes, cada uno con su botón. **Guardar en el dispositivo** guarda la grabación para cuando no haya internet. Los admins también tienen **Añadir un archivo**.", "Todos cuando hay archivos, los admins siempre"],
             ["**Más**", "**Tocar desde un punto**, **Lista para Live**, **Abrir en Ultimate Guitar** y, para los admins, **Copiar a mis bandas** y **Eliminar** (puedes deshacer durante 10 segundos). Cuando falta algo para el escenario, **Lista para Live** está entre las primeras filas.", "Todos"],
           ],
         },
@@ -201,7 +201,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone", "duoClosed"], text: "La página llena la pantalla y el menú aparece con un toque." },
-            { devices: ["tablet"], text: "En horizontal la página se abre junto a la lista, el menú está siempre y la fila de la canción lleva una marca. En vertical se desliza sobre la lista desde la derecha." },
+            { devices: ["tablet", "web"], text: "En una pantalla ancha en horizontal, la página se abre junto a la lista, con el menú siempre visible y una marca en la fila de la canción. **Tocar**, o un toque en la canción, le da toda la ventana; **Volver a la lista** trae la lista de vuelta. En vertical se desliza sobre la lista desde la derecha." },
             { devices: ["duoBook", "duoLand"], text: "La página se abre en la mitad derecha, junto a la lista, con el menú siempre visible. **Atrás** es la flecha de la barra lateral." },
           ],
         },
@@ -253,7 +253,7 @@ const music: AreaText = {
           title: "Elimina una canción",
           items: [
             "Toca la canción y luego **Opciones** (•••) y **Eliminar**.",
-            "La canción sale de la lista y abajo aparece **Eliminada “…”** con **Deshacer** y una cuenta atrás de 10 segundos.",
+            "La canción sale de la lista y abajo aparece **Eliminado «…»** con **Deshacer** y una cuenta atrás de 10 segundos.",
             "Toca **Deshacer** para recuperarla. Pasados los 10 segundos, o al salir de la pantalla, se elimina.",
           ],
         },
@@ -419,7 +419,7 @@ const music: AreaText = {
           type: "list",
           title: "My setup",
           items: [
-            "En el menú, toca **Mis ajustes**: cómo lees y escuchas, solo para ti. Tiene **Ajustar a la pantalla**, **Tamaño del texto**, **Mi tonalidad**, **Acordes**, **Acordes de guitarra**, **Marcas de la banda**, **Frases y ritmo**, **Signos de repetición** en un cuadro y **Las canciones se abren en**. Solo ves lo que la canción tiene.",
+            "En el menú, toca **Mis ajustes**: cómo lees y escuchas, solo para ti. Tiene **Ajustar a la pantalla**, **Tamaño del texto**, **Mi tonalidad**, **Acordes**, **Acordes de guitarra**, **Marcas de la banda**, **Frases y ritmo**, **Signos de repetición** en un cuadro y **Las canciones se abren en**. Una partitura en PDF o en fotos tiene **Tamaño de la página** y **Páginas oscuras**, blanco sobre negro para el escenario. Solo ves lo que la canción tiene.",
             "**Las canciones se abren en** parte de lo que tocas: la letra si cantas, el cifrado para batería y percusión, y si no la letra. Si eliges la misma otra vista en varias canciones, la página empieza por ahí y te lo dice, con **Deshacer**.",
             "Debajo, lo que oyes y ves mientras suena: **Resaltado en movimiento**, **Cuenta**, **Sonido de la cuenta** y **Vibración de la cuenta**. Luego tus notas: **Añadir nota** y **Añadir archivo** (consulta [[my-notes-and-files]]).",
           ],
@@ -429,7 +429,8 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "La canción llena la mitad de arriba (el Display) y el menú se queda en la de abajo (el Deck)." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "La página se abre en el segundo panel, junto al repertorio." },
+            { devices: ["tablet", "web"], text: "En una pantalla ancha en horizontal, la página se abre junto al repertorio. **Tocar**, o un toque en la canción, le da toda la ventana; **Volver a la lista** trae la lista de vuelta." },
+            { devices: ["duoBook", "duoLand"], text: "La página se abre en el segundo panel, junto al repertorio." },
           ],
         },
         { type: "shot", id: "music-reader", caption: "La página de una canción con la letra y los acordes encima." },
@@ -574,7 +575,7 @@ const music: AreaText = {
           title: "Señales para la banda",
           items: [
             "En **Letra y acordes**, toca una palabra, o el nombre de una sección, y luego **Señales**.",
-            "Elige **Parar**, **Sostener**, **Crecer** o **Suave**, o escribe tus propias palabras, como «solo batería».",
+            "En una palabra, elige **Parar**, **Sostener**, **Crecer** o **Suave**; en una sección, **Sin batería**, **Solo bajo**, **Crecer** o **Suave**. O escribe tus propias palabras, como «solo batería».",
             "Una canción con cuadro lleva sus señales en los compases: toca un compás y luego **Señales**. Si una parte vuelve, elige si la señal vale siempre o solo la 1.ª, la 2.ª vez, etc.",
             "La banda las lee sobre la letra, en el cuadro y en las casillas de acordes, no en una partitura. Cada uno puede apagarlas en **Mis ajustes**, con **Marcas de la banda**.",
           ],
@@ -583,7 +584,7 @@ const music: AreaText = {
           type: "steps",
           title: "Posiciones de acordes para guitarra",
           items: [
-            "En un teléfono, toca un acorde en **Letra y acordes**, o su compás en **Cuadro**, y luego **Dibujar su posición**. En una pantalla más grande, como una tableta, toca **Posiciones**. Hay una tarjeta por cada acorde de la canción. Las flechas pasan por las posiciones que la app conoce; **Dibujar** crea la tuya.",
+            "Toca **Posiciones**, encima de la letra. En un teléfono también puedes tocar un acorde en **Letra y acordes**, o su compás en **Cuadro**, y luego **Dibujar su posición**. Hay una tarjeta por cada acorde de la canción. Las flechas pasan por las posiciones que la app conoce; **Dibujar** crea la tuya.",
             "Activa **Mostrarlas en la canción** y toda la banda las ve con los acordes. Si está apagado, cualquiera puede tocar un acorde, sobre la letra o en el cuadro, para ver su posición.",
             "**Dibujar** está en cada tarjeta: toca donde van los dedos, y encima de una cuerda para decir si va al aire o no se toca. **Desde el traste** sube por el mástil. **Usar esta** guarda tu posición.",
           ],
@@ -614,7 +615,7 @@ const music: AreaText = {
             "El editor avisa cuando los acordes suenan en otro tono que el de la canción, con un botón para transportarlos, y qué acordes están sobre la letra pero no en el cuadro.",
           ],
         },
-        { type: "p", text: "En una tableta o un ordenador, **Vista previa** muestra cómo se leerá la canción mientras escribes, junto al editor o en su lugar. Toca **Guardar** cuando termines: la banda recibe un aviso push de que los acordes han cambiado. La flecha de arriba deshace el último paso." },
+        { type: "p", text: "**Vista previa** muestra cómo se leerá la canción mientras escribes: en el lugar del editor, o a su lado en una pantalla ancha. Toca **Guardar** cuando termines: la banda recibe un aviso push de que los acordes han cambiado. La flecha de arriba deshace el último paso." },
         {
           type: "roles",
           rows: [
@@ -643,10 +644,10 @@ const music: AreaText = {
           head: ["Parte", "Cómo se ve"],
           rows: [
             ["**Voz principal**", "Texto normal. Las líneas sin parte son de la voz principal."],
-            ["**Segunda voz**", "Una línea de color debajo de las palabras."],
-            ["**Coros**", "En cursiva y más suave, con una barra de color a la izquierda."],
-            ["**Todos**", "En negrita: canta todo el mundo."],
-            ["**Hablado**", "En versalitas, en gris."],
+            ["**Segunda voz**", "Una línea de color continua debajo de las palabras."],
+            ["**Coros**", "Una línea de color discontinua debajo de las palabras."],
+            ["**Todos**", "En negrita, con una línea de color: canta todo el mundo."],
+            ["**Hablado**", "Una línea de color de puntos debajo de las palabras."],
           ],
         },
         {
@@ -670,7 +671,7 @@ const music: AreaText = {
             "Tus notas y las notas de ensayo se quedan en su línea cuando se añaden partes.",
           ],
         },
-        { type: "shot", id: "voice-parts-stage", caption: "Una canción con partes vocales en el Live: la leyenda arriba, las líneas de coros en cursiva con una barra y la segunda voz subrayada." },
+        { type: "shot", id: "voice-parts-stage", caption: "Una canción con partes vocales en el Live: la leyenda arriba, la segunda voz sobre una línea continua y los coros sobre una discontinua." },
       ],
     },
     {
@@ -697,7 +698,7 @@ const music: AreaText = {
           title: "Nombres y colores",
           items: [
             "**Poner nombre a los estilos** da a **Segunda voz**, **Coros**, **Todo** y **Hablado** los nombres que quieras para esta canción, por ejemplo «Theo y Sam». Los ven todos.",
-            "En una tableta o un ordenador también puedes dar color a las palabras que selecciones, a un acorde o a todos, y a cada estilo.",
+            "Da un color a las palabras que selecciones, a un acorde o a todos y, en **Poner nombre a los estilos**, a cada estilo.",
           ],
         },
         {
@@ -887,7 +888,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Para una canción nueva, añade antes la canción: el archivo espera en **Importar acordes y letras** › **De un archivo** › **Archivo recibido**, donde **Usarlo** lo asigna.",
+            "Para una canción nueva, añade antes la canción. Luego, en su editor, toca **Importar los acordes** en **Detalles**: el archivo está ahí, con su nombre y **Abierto con BandWith**. Tócalo, mira **Qué hay dentro**, toca **Añadir a la canción** y luego **Guardar**.",
             "Toca **Descartar el archivo** si no lo quieres.",
             "Una partitura con letra pero sin cifrado no da un cuadro; para usar su letra, importa el archivo en **Letra y acordes** (consulta [[import-chords-and-lyrics]]).",
             "Si tus canciones no se pueden cargar, la hoja dice «No se pudieron cargar tus canciones» con **Reintentar**. Nunca dice que el repertorio está vacío cuando simplemente no pudo leerlo.",
@@ -977,7 +978,7 @@ const music: AreaText = {
             "Abre la canción y toca la página: **Reproducir** está abajo. En el teléfono, el botón redondo de la fila la reproduce desde la lista.",
             "La cuenta de entrada muestra cómo se cuenta y empieza la canción: la línea y el acorde que suenan se iluminan y la página avanza con ellos. **Resaltado en movimiento** en **Mis ajustes** lo desactiva.",
             "Para empezar desde otro punto, mantén pulsada una línea o un compás, o toca **Opciones**, **Más**, **Tocar desde un punto**.",
-            "**Pausa** está abajo a la derecha de la letra; toca la página para **Detener**, que vuelve al principio.",
+            "**Pausa** está abajo a la derecha de la letra. Un toque en la página solo muestra u oculta el menú: ahí está **Detener**, que vuelve al principio.",
           ],
         },
         {
@@ -1091,7 +1092,8 @@ const music: AreaText = {
           items: [
             "En la página de la canción, toca **Editar tema** y luego **Detalles**. En **Archivos**, toca **Partitura** y elige un PDF o fotos, hasta 20 MB cada uno.",
             "**Añadir páginas**, al final de la fila, añade más: hasta 40 por canción.",
-            "Toca una página para **Girar a la derecha**, **Mover antes**, **Mover después** o **Quitar página**.",
+            "Toca una página para **Girar a la derecha**, **Mover antes**, **Mover después** o **Quitar página**. Una foto tiene además **Papel más blanco**, que quita las sombras; **Foto como se tomó** vuelve atrás.",
+            "Para cambiar el orden, mantén pulsada una página y arrástrala a su nuevo sitio.",
             "Toca **Guardar**.",
           ],
         },
@@ -1206,7 +1208,7 @@ const music: AreaText = {
             "En el Repertorio, en **Canciones**, toca **Mis sugerencias**. Su línea indica cuántas esperan al admin.",
             "**Pendientes** muestra las que siguen abiertas; **Revisadas** muestra el resto con su resultado.",
             "Toca una para verla. **Cambios**, **Antes** y **Después** muestran la diferencia; una revisada muestra el motivo del admin si lo ha dado.",
-            "Para retirar una sugerencia pendiente, toca **Retirar la sugerencia** y luego otra vez **Retirar la sugerencia** para confirmar, o **Mantener**.",
+            "Para retirar una sugerencia pendiente, toca **Retirar la sugerencia** y luego otra vez **Retirar la sugerencia** para confirmar, o **Mantener**. Vuelves a donde estabas, y la sugerencia queda en **Revisadas** como **Retirada**.",
           ],
         },
         {
@@ -1238,7 +1240,7 @@ const music: AreaText = {
             "En **Pendientes**, toca una sugerencia. Indica quién la sugirió y cuándo, con su mensaje.",
             "Mira **Cambios** (líneas añadidas y quitadas), **Antes** y **Después**. Para una canción nueva, una lista muestra lo que tiene, para revisarlo antes de decidir: **Letra**, **Cuadro de acordes** y **Partitura** se abren con **Abrir**, y **Grabación** suena con **Reproducir 2:58** (su duración).",
             "Si quieres, escribe un **Motivo (opcional, lo verá …)**.",
-            "Toca **Aceptar**, **Aceptar con cambios** o **Rechazar**.",
+            "Toca **Aceptar**, **Aceptar con cambios** o **Rechazar**. La app dice qué ha pasado («Aceptado. Ahora lo tiene toda la banda.») y te lleva a donde estabas.",
           ],
         },
         {
@@ -1289,7 +1291,7 @@ const music: AreaText = {
             "Para un segundo set, toca **Nuevo set**: se crea el Set 2 y se abre **Añadir canciones** para él. A partir de ahí cada set tiene su propio **Añadir canciones al Set …** debajo de sus canciones.",
             "Para mover una canción, mantenla pulsada y arrástrala dentro de su set. Para pasarla a otro set, toca :move: en su fila y elige el set. Toca la X de una fila para quitarla.",
             "Si quieres, cambia el **Nombre de la setlist** arriba.",
-            "Toca **Guardar setlist**.",
+            "Toca **Guardar setlist**: está apagado hasta que cambia algo. Luego la setlist se abre en su propia página, con **Tocar**.",
           ],
         },
         {
@@ -1401,7 +1403,7 @@ const music: AreaText = {
             "Crea un concierto (consulta [[create-a-gig]]). Para un concierto que ya tienes, ábrelo y usa su sección **SETLIST**, que funciona igual.",
             "En un concierto nuevo, toca **Setlist** en **Añade solo lo que necesites**.",
             "Para partir de una setlist guardada, toca **Empezar con una setlist guardada** y elige una. Cuando ya hay canciones, el mismo botón dice **Reemplazar con una setlist guardada**.",
-            "Para añadir canciones, toca **Añadir canciones**, márcalas y toca **Añadir … canciones**. Si una canción aún no está en la biblioteca, escribe su título y toca **+ Añadir … como canción nueva**.",
+            "Para añadir canciones, toca **Añadir canciones**, márcalas y toca **Añadir … canciones**. Si una canción aún no está en la biblioteca, escribe su título y toca **Añadir “…” como canción nueva**.",
             "Para otro set, toca **Nuevo set**: se abre **Añadir canciones** para él. Cada set tiene su propio **Añadir canciones al Set …**; su botón ••• lo mueve o lo quita.",
             "Guarda el concierto.",
           ],
@@ -1450,7 +1452,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "La página del concierto tiene su propia pestaña **SETLIST** junto a **RESUMEN**, **RIDER Y ESCENARIO** y **DINERO**. Para un admin esa pestaña es el propio editor: arrastra, quita y añade canciones ahí mismo, y luego **Guardar**." }],
+          rows: [{ devices: ["tablet", "web"], text: "En una pantalla ancha, la página del concierto tiene su propia pestaña **SETLIST** junto a **RESUMEN**, **RIDER Y ESCENARIO** y **DINERO**. Para un admin esa pestaña es el propio editor: arrastra, quita y añade canciones ahí mismo, y luego **Guardar**." }],
         },
       ],
     },
@@ -1582,8 +1584,8 @@ const music: AreaText = {
             "Live se abre en la canción actual. Una franja arriba muestra quién guía, el lugar de la canción en la setlist y su título, la tonalidad y los BPM, luego **Siguiente** con el título de la siguiente, o **Última canción**.",
             "La canción ocupa el centro, en la vista que hayas elegido. Sigue a la banda cuando cambia la canción.",
             "Abajo hay tres botones: **Anterior**, **Siguiente** y, entre los dos, uno que cambia según tu rol. El admin que dirige ve **Play**, **Detener** (en un ensayo, **Pausa**), o **Diriges tú** en una canción sin BPM. Un miembro ve **Siguiendo**, **Volver ya** o **Seguir**.",
-            "El botón redondo de la franja es **Opciones**. Ahí está todo lo que no necesitas en cada pulso.",
-            "Deslizar la canción hacia un lado también pasa a la canción siguiente o a la anterior; las flechas y Re Pág/Av Pág también, para los pedales pasapáginas.",
+            "En la franja hay dos botones redondos: **Opciones**, con todo lo que no necesitas en cada pulso, y X (**Salir de Live**).",
+            "Deslizar la canción hacia un lado también pasa a la canción siguiente o a la anterior; las flechas y Re Pág/Av Pág también, para los pedales pasapáginas. Mientras la canción suena o está en pausa, el pedal del líder mueve a toda la banda por secciones.",
           ],
         },
         {
@@ -1595,14 +1597,14 @@ const music: AreaText = {
             "El **Setlist** con números, títulos, tonalidad y duración. La canción actual está resaltada. Las canciones saltadas esta noche aparecen tachadas.",
             "**Anterior** y **Siguiente** están abajo, con el botón **Luz del pulso** entre los dos y, para el admin que dirige, **Play**.",
             "Para volver a la canción, toca la pestaña con el nombre de tu vista de canción (**Letra**, **Letra y acordes** o **Cuadro de acordes**), junto a **Setlist**.",
-            "Donde hay sitio (un móvil en horizontal, una tablet en horizontal, un dispositivo de doble pantalla abierto como un libro), la setlist se queda en una columna junto a la canción. Toca ahí una canción para ir a ella.",
+            "En una pantalla en horizontal de al menos 1000 px de ancho, y en un dispositivo de doble pantalla abierto como un libro, la setlist se queda en una columna junto a la canción. Toca ahí una canción para ir a ella. Un móvil en horizontal solo tiene la franja.",
           ],
         },
         {
           type: "list",
           title: "En Opciones",
           items: [
-            "La vista de la canción: **Letra**, **Letra y acordes**, **Cuadro de acordes** o **Acordes grandes**. Solo aparecen las vistas que tiene la canción. Las tres primeras son las mismas que en su página; **Acordes grandes** muestra solo el acorde de ahora y el siguiente, muy grandes, en una canción con acordes y BPM.",
+            "La vista de la canción: **Letra**, **Letra y acordes**, **Cuadro de acordes**, **Partitura** o **Acordes grandes**. Solo aparecen las vistas que tiene la canción. Su página tiene en cambio **Letra**, **Cuadro** y **Partitura**, más **Acordes** para verlos sobre las palabras. **Acordes grandes** muestra solo el acorde de ahora y el siguiente, muy grandes, en una canción con acordes y BPM.",
             "**Tamaño del texto**: − y + hacen el texto de la canción más pequeño o más grande.",
             "**Mi tonalidad**: − y + mueven los acordes un semitono, solo para ti.",
             "**Resaltado en movimiento**: mientras la banda toca, se iluminan el acorde que toca ahora y la línea que se canta. Viene activado; desactívalo para ocultarlo en este dispositivo (consulta [[follow-the-tempo]]).",
@@ -1633,7 +1635,7 @@ const music: AreaText = {
             "**Pausar temporizador** detiene el reloj (un descanso no cuenta) y **Reanudar temporizador** sigue; la canción tiene su propia **Pausa**. **Terminar** pregunta antes: **Seguir** o **Terminar ahora**.",
             "Al final todos ven el **Resumen del ensayo**: el tiempo ensayado sin descansos y las canciones tocadas (cada canción en pantalla mientras corría el reloj cuenta una vez). El admin aún puede **Reanudar el ensayo**.",
             "La sesión se guarda: cerrar el Live o reiniciar la app la mantiene, y la página del ensayo la muestra en **SESIÓN DE ENSAYO**. Un ensayo recurrente tiene una sesión por fecha.",
-            "Sin internet el reloj del admin sigue y se guarda al volver a estar en línea. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo muestra el reloj y, para el admin, **Pausar temporizador** / **Reanudar temporizador** y **Terminar el ensayo** (pregunta: **¿Terminar el ensayo?**, **Seguir** o **Terminar ahora**). Con la letra en la pantalla, dice la siguiente canción. Terminado el ensayo, **Resumen** vuelve a abrir el resumen, que siempre aparece sobre Live.",
+            "Sin internet el reloj del admin sigue y se guarda al volver a estar en línea. En un móvil de doble pantalla plegado como un portátil, la pantalla del suelo muestra el reloj y, para el admin, **Pausar temporizador** / **Reanudar temporizador** y **Terminar el ensayo** (pregunta: **¿Terminar el ensayo?**, **Seguir** o **Terminar ahora**). Una tarjeta encima de los botones dice la siguiente canción. Terminado el ensayo, **Resumen** vuelve a abrir el resumen, que siempre aparece sobre Live.",
           ],
         },
         {
@@ -1654,7 +1656,7 @@ const music: AreaText = {
           type: "list",
           title: "Para practicar, y el próximo ensayo",
           items: [
-            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar: …**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Pendientes** del escritorio.",
+            "En Inicio, la lista Te toca tiene cada canción con notas abiertas para ti o para la banda (**Para practicar: …**), del ensayo más reciente; su botón abre la página de la canción. **Para practicar** · **Ver todo** debajo de la lista abre la página **Para practicar** (también desde el Repertorio y la página de la canción), donde tocas **Practicado** en una nota para ti. En un móvil de doble pantalla plegado como un portátil, las canciones están en **Te toca**, en el escritorio.",
             "En la página **Para practicar**, toca el ojo tachado de una canción para **Ocultar de Inicio**. La encuentras en **Oculto**; **Mostrar en Inicio** la devuelve. Solo lo ves tú, en todos tus dispositivos, y una nota nueva en la canción la vuelve a mostrar en Inicio.",
             "La página de la canción muestra **De los ensayos** encima de la canción, debajo de la nota de la banda. Una nota de **Tempo** o **Tono** que indica el valor (por ejemplo “Tempo: 96” o “Tono: Bb”) tiene un botón: los admins **Poner en la canción: …** (dice **Guardada: …** y la canción muestra el nuevo valor al momento), los miembros **Sugerir a la banda**.",
             "La página del próximo ensayo muestra **DE LA ÚLTIMA VEZ**: las notas abiertas de ensayos anteriores sobre sus canciones. Los admins tocan **OK** cuando la banda ya lo tiene. En el Live una insignia en cada canción abre sus notas de la última vez.",
@@ -1704,7 +1706,7 @@ const music: AreaText = {
             "En un ensayo el botón pasa a **Pausa**. Para la canción para todos, también el audio de la cabina, y deja encendida la línea: los miembros leen **En pausa**. **Reanudar** le da la cuenta a la banda y sigue desde el principio de ese compás, escrito bajo el botón («Estribillo · Compás 2»); **Desde el principio** vuelve al compás 1. Para reanudar desde otro punto, mantén pulsada esa línea y toca **Sí, desde aquí**. Una sección en **Repetir** sigue repitiéndose después de **Reanudar**. Otra canción, o cerrar Live, olvida la pausa. En un concierto solo hay **Detener**.",
             "Para saltar a cualquier canción, toca la franja de arriba para abrir la setlist y toca la canción (**Ir a …**).",
             "Para cambiar el orden, mantén pulsada una canción de la setlist hasta que se levante, arrástrala a su nuevo sitio y suéltala. Un deslizamiento rápido sigue desplazando la lista, y un toque sigue haciendo actual la canción.",
-            "Para saltar una canción esta noche, toca **Saltar una canción** encima de la setlist y luego **Omitir** junto a la canción. El título queda tachado y **Anterior** / **Siguiente** la pasan de largo. **Recuperar** a su lado la recupera.",
+            "Para saltar una canción esta noche, toca **Saltar una canción** encima de la setlist y luego **Omitir** junto a la canción. El título queda tachado y **Anterior** / **Siguiente** la pasan de largo. **Recuperar** a su lado la recupera. Después de cualquiera de los dos, **Deshacer** sigue en pantalla 8 segundos.",
           ],
         },
         {
@@ -2073,7 +2075,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Si el cable se suelta, el sonido puede pararse o pasar al altavoz del dispositivo. La app muestra un aviso enseguida: vuelve a conectar el cable. Después de una llamada o de un cable suelto la canción sigue para la banda: si la pista no vuelve sola, toca **Volver a tiempo** y suena desde donde va la banda.",
+          text: "Si el cable se suelta, el sonido puede pararse o pasar al altavoz del dispositivo. La app muestra un aviso enseguida: vuelve a conectar el cable. Después de una llamada, de un cable suelto o de una señal débil la canción sigue para la banda: si la pista no vuelve sola, toca **Volver a tiempo** y suena desde donde va la banda.",
         },
         {
           type: "devices",
@@ -2307,7 +2309,7 @@ const music: AreaText = {
           type: "list",
           title: "Qué ves",
           items: [
-            "Una barra arriba cuenta todo lo que espera en este dispositivo, por ejemplo **Sin conexión · 2 cambios esperando señal** (con uno solo, **Sin conexión · 1 cambio esperando señal**). Si no hay nada pendiente, dice cuándo se actualizó la app por última vez, por ejemplo «Sin conexión · actualizado 19:05», o **Sin conexión · ves la copia guardada** cuando no puede saberlo. También aparece encima del Live.",
+            "Una barra arriba cuenta todo lo que espera en este dispositivo, por ejemplo **Sin conexión · 2 cambios esperando señal** (con uno solo, **Sin conexión · 1 cambio esperando señal**). Si no hay nada pendiente, dice cuándo se actualizó la app por última vez, por ejemplo «Sin conexión · actualizado 19:05», o **Sin conexión · ves la copia guardada** cuando no puede saberlo. Durante el Live ni aparece ni desaparece, así nada se mueve mientras tocas: está encima del Live solo si ya estaba al abrirlo. Si se va la señal en pleno concierto, el Live lo dice con su propia etiqueta.",
             "La barra cuenta estos cambios junto con los conciertos y ensayos creados o editados sin señal (consulta [[offline-mode]]). Los mensajes de chat no entran en el número: cada mensaje dice **Esperando conexión** o **No enviado** en su chat.",
             "Una etiqueta cuenta solo la parte de escenario, en vivo y ensayos, por ejemplo **2 cambios esperando señal**: si también espera un cambio en un concierto, el número de la barra es mayor. En el Live la etiqueta está en la setlist (toca la franja), debajo del título; la propia franja dice «Sin conexión · contenido de …» con la hora en que las canciones se guardaron en el dispositivo. En la página del concierto o del ensayo está debajo de la setlist, en la fila de sin conexión.",
             "Cuando el líder arrastra una canción sin señal, el estado dice **Guardado en este dispositivo**, y luego **Guardado** cuando llega a la setlist de la banda.",
@@ -2441,7 +2443,7 @@ const music: AreaText = {
     { term: "LRC", definition: "Un archivo de letra con un tiempo para cada línea. BandWith importa archivos .lrc, para que Live ilumine las líneas sin marcarlas a mano.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "Un formato de archivo para partituras. BandWith lee sus símbolos de acordes y su letra.", see: "import-chords-and-lyrics" },
     { term: "Cifrado de iReal Pro", definition: "Un cifrado compás a compás con forma, tono, estilo y tempo, importado desde un enlace de iReal Pro.", see: "import-from-ireal-pro" },
-    { term: "Vista de la canción", definition: "Cómo se muestra una canción: Letra, Letra y acordes o Cuadro de acordes. Se recuerda en cada dispositivo.", see: "read-a-song" },
+    { term: "Vista de la canción", definition: "Cómo se muestra una canción. En su página: Letra, Cuadro o Partitura, con Acordes activado o no. En Live: Letra, Letra y acordes, Cuadro de acordes, Partitura o Acordes grandes. Se recuerda en cada dispositivo.", see: "read-a-song" },
     { term: "Cuadro de acordes", definition: "Solo los acordes: las secciones de la canción con sus acordes en casillas, o el cifrado de iReal compás a compás.", see: "read-a-song" },
     { term: "Acordes grandes", definition: "Una vista de la canción en el Live: solo el acorde que toca ahora y el siguiente, muy grandes.", see: "stage-mode" },
     { term: "Transponer para la banda", definition: "Cambiar el tono, el cifrado y los acordes de una canción para todos, desde el editor de la canción, en Tono y acordes.", see: "transpose-and-tempo" },

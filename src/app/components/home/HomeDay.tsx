@@ -6,7 +6,7 @@ import { useT, dateName, intlLocale } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import { money } from '@/lib/currency';
 import { personInitials } from '@/lib/personName';
-import { leftOutCount, lineupPlaces, type ReadinessKey } from '@/lib/readiness';
+import { leftOutCount, lineupPlaces, placesIn, type ReadinessKey } from '@/lib/readiness';
 import type { SpotFocus } from '@/lib/spotlight';
 import type { Change, ChangeKind, ChangesAbove } from '@/lib/whatChanged';
 import { FIND_SUB } from '@/app/components/event/EventSpots';
@@ -98,7 +98,7 @@ export const DayLineup: React.FC<{
   const open = lineup.filter((m) => !is(m, 'confirmed')).sort((a, b) => rank(a) - rank(b));
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="day-lineup">
-      <HomeLabel as="h3" meta={lineup.length > 0 && !unread ? t('{done} of {total} in', places) : undefined}>{t('Lineup')}</HomeLabel>
+      <HomeLabel as="h3" meta={lineup.length > 0 && !unread ? placesIn(t, places) : undefined}>{t('Lineup')}</HomeLabel>
       {/* Above the names: they are the last answers known, not today's. */}
       {unread === 'failed' && <LoadFailed compact message={lineup.length > 0 ? t('Couldn’t update. This is a saved copy.') : t('Couldn’t load the lineup')} noSignal={lineup.length > 0 ? t('Couldn’t update. This is a saved copy.') : t('Not loaded')} onRetry={onRetry} />}
       {(lineup.length > 0 || !unread) && <ul className={cn(LIST, '@container')}>

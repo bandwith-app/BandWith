@@ -13,6 +13,7 @@
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteDepositPercent } from '@/lib/services/quoteMath';
 import { parseLocalDate, toLocalDateString, todayLocal } from '@/lib/dates';
+import { hasPlayed } from '@/lib/gigTiming';
 import { paidGap, paidGigOf, type PaidGap } from '@/lib/paidAmount';
 import type { Quote } from '@/app/data/quotes';
 
@@ -64,6 +65,9 @@ export interface QuoteSignals {
   toldAt: string | null;
   gig: 'none' | 'pending' | 'confirmed' | 'cancelled' | 'unknown';
   gigDate: string | null;
+  /** Its times: a show still on after midnight is not "played". */
+  gigStart?: string | null;
+  gigEnd?: string | null;
   depositReceived: boolean | null;
   balanceAsked: boolean;
   paid: boolean | null;
@@ -93,7 +97,7 @@ const TOLD = new Set(['sent', 'resent', 'reminded', 'band_reply']);
 export function signalsOf(
   link: QuoteLinkLike | null,
   activity: readonly QuoteLineLike[],
-  gig: { status?: string | null; event_date?: string | null } | null,
+  gig: { status?: string | null; event_date?: string | null; start_time?: string | null; time?: string | null; end_time?: string | null } | null,
   money: { deposit_paid?: unknown; payment_status?: unknown; paid_amount?: unknown; deposit_received?: unknown } | null,
 ): QuoteSignals {
   let question: string | null = null;
@@ -141,6 +145,7 @@ export function signalsOf(
     toldAt,
     gig: !gig ? 'none' : status === 'cancelled' || status === 'canceled' ? 'cancelled' : status === 'confirmed' || status === 'completed' ? 'confirmed' : 'pending',
     gigDate: gig?.event_date ?? null,
+    ...(gig?.end_time ? { gigStart: gig.start_time || gig.time || null, gigEnd: gig.end_time } : {}),
     depositReceived: money ? money.deposit_paid === true : null,
     balanceAsked: !!link?.balance_sent_at,
     paid: link?.balance_paid_at ? true : money ? String(money.payment_status || '') === 'paid' : null,
@@ -170,10 +175,14 @@ const dayOf = (at: unknown): string | null => {
   return d && !isNaN(d.getTime()) ? toLocalDateString(d) : null;
 };
 
-export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, today: string = todayLocal()): QuoteTurn {
+/** `now`: the clock, for a show still on after midnight. Asked about a given `today` alone, a gig of the day before has been played. */
+export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, onDay?: string, now: Date | undefined = onDay ? undefined : new Date()): QuoteTurn {
+  const today = onDay ?? todayLocal();
   const status = shownQuoteStatus(String(q.status || 'DRAFT').toUpperCase(), q.validUntil, today);
   const day = ymd(signals?.gigDate) ?? ymd(q.eventDate);
   const past = !!day && day < today;
+  const times = signals?.gigDate ? { start: signals.gigStart, end: signals.gigEnd } : { start: q.eventTimeStart, end: q.eventTimeEnd };
+  const played = past && (!now || hasPlayed({ date: day, ...times }, now));
   switch (status) {
     case 'DRAFT':
       return { group: 'drafts', state: signals?.newClient ? 'new_client' : 'draft', step: past ? 'renew' : 'send' };
@@ -185,16 +194,16 @@ export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, today: st
       if (!signals || signals.gig === 'unknown') return { group: 'booked', state: 'accepted', step: null };
       if (signals.gig === 'cancelled') return { group: 'closed', state: 'gig_cancelled', step: null };
       // The same words as the gig, Money and Home.
-      if (signals.paid && signals.gap?.owed) return { group: past ? 'turn' : 'booked', state: 'rest_due', step: past ? 'balance' : null };
+      if (signals.paid && signals.gap?.owed) return { group: played ? 'turn' : 'booked', state: 'rest_due', step: played ? 'balance' : null };
       if (signals.paid && signals.gap?.unsettled) return { group: 'turn', state: 'not_settled', step: 'balance' };
-      if (signals.paid) return { group: past ? 'closed' : 'booked', state: 'paid', step: null };
+      if (signals.paid) return { group: played ? 'closed' : 'booked', state: 'paid', step: null };
       const asked = q.depositRequired !== false && quoteDepositPercent(q as Quote) > 0;
       // The gig first: without it the musicians know nothing and the deposit has nowhere to go.
       if (signals.gig === 'none') return { group: 'turn', state: 'no_gig', step: 'gig' };
       if (signals.gig === 'pending') return { group: 'turn', state: 'gig_waiting', step: 'gig' };
       // A deposit over the price of now: said before any balance is asked.
       if (signals.gap?.unsettled) return { group: 'turn', state: 'not_settled', step: 'balance' };
-      if (past) {
+      if (played) {
         return signals.balanceAsked
           ? { group: 'waiting', state: 'balance_asked', step: 'balance' }
           : { group: 'turn', state: 'balance_due', step: 'balance' };
@@ -317,7 +326,7 @@ export function quoteStepLabel(turn: QuoteTurn, t: T): string | null {
 export function groupQuotes<Q extends QuoteLike & { id: string }>(
   quotes: readonly Q[],
   signals?: Record<string, QuoteSignals> | null,
-  today: string = todayLocal(),
+  today?: string,
 ): { group: QuoteGroup; rows: { quote: Q; turn: QuoteTurn }[] }[] {
   const rows = quotes.map((quote) => ({ quote, turn: quoteTurn(quote, signals?.[quote.id] ?? null, today) }));
   const far = '9999-12-31';

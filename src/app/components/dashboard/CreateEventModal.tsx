@@ -80,7 +80,7 @@ import { haptic } from '@/lib/haptics';
 import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
 import { LiveGigPreview } from '@/app/components/duo/previews/LiveGigPreview';
-import { useT, intlLocale, getLocale } from '@/lib/i18n';
+import { dateName, useT, intlLocale, getLocale } from '@/lib/i18n';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
 import { DayConflictHint, InlineMonthCalendar } from '@/app/components/ui/DatePicker';
@@ -2059,7 +2059,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     const kindLabel = modalCategory === 'quote' ? t('Quote') : t('Gig');
     const d = details.date ? new Date(details.date + 'T00:00:00') : null;
     if (!d || isNaN(d.getTime())) return kindLabel;
-    return `${kindLabel} · ${d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })}`;
+    return `${kindLabel} · ${dateName(d, { weekday: 'short', day: 'numeric', month: 'short' })}`;
   })();
 
   const renderTimeFields = () => (

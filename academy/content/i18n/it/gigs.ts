@@ -106,7 +106,7 @@ const gigs: AreaText = {
           items: [
             "In **Calendario**, tocca **Cerca eventi** (la lente in alto a destra nell’intestazione).",
             "Scrivi nel campo. Cerca in titolo, locale, città, cliente e note.",
-            "Restringi i risultati con le schede: **TUTTO**, **GIG**, **PROVE**, **PREVENTIVI** (solo admin) e **PASSATI**.",
+            "Restringi i risultati con le schede: **TUTTO**, **GIG**, **PROVE**, **Possibili gig** (solo admin) e **PASSATI**.",
             "Tocca un risultato per aprirlo.",
             "Tocca **Chiudi ricerca** (in alto a sinistra) o premi Esc per tornare indietro. Chiudendo, la ricerca si azzera.",
           ],
@@ -311,7 +311,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Orari",
           items: [
-            "**Inizio** e **Fine** delimitano lo show. Un orario di fine prima dell’inizio significa che lo show va oltre la mezzanotte: dalle 21:00 alle 02:00 è un unico gig che finisce la mattina dopo.",
+            "**Inizia** e **Termina** delimitano lo show. Un orario di fine prima dell’inizio significa che lo show va oltre la mezzanotte: dalle 21:00 alle 02:00 è un unico gig che finisce la mattina dopo.",
             "Un gig resta in arrivo finché il suo giorno non è finito o, dopo mezzanotte, finché lo show non finisce davvero: nella Home, nell’elenco del Calendario e nella sua pagina. L’archivio degli eventi passati va per data.",
             "**Carico (facolt.)** e **Soundcheck (facolt.)** sono orari di ritrovo. Compaiono sul gig come **Carico** e **Soundcheck**, sulla scheda Home del membro e in Live. Niente viene inventato: un orario che nessuno ha impostato dice **Da def.**.",
           ],
@@ -320,7 +320,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Locale",
           items: [
-            "Scrivi in **Locale / luogo** e scegli un suggerimento: basta un tocco, anche con la tastiera aperta. Un luogo con un nome compila il locale e la via; un indirizzo semplice diventa il locale stesso. Vengono compilati anche città, regione, CAP e paese.",
+            "Su un gig nuovo scrivi in **Luogo**, su un gig già creato in **Locale / luogo**, e scegli un suggerimento: basta un tocco, anche con la tastiera aperta. Un luogo con un nome compila il locale e la via; un indirizzo semplice diventa il locale stesso. Vengono compilati anche città, regione, CAP e paese.",
             "Sul gig, il nome del locale è un link: toccalo (o tocca **MAPPA**) per aprirlo nella tua app di mappe. **Note** ha **Copia** per l’indirizzo completo e **Mappe**.",
             "Lascia il locale vuoto o scegli **Da def.** quando non lo sai ancora: la scheda avvisa allora **Manca il locale**.",
           ],
@@ -590,7 +590,7 @@ const gigs: AreaText = {
             "Prima del gig, gli admin: **Vedi cosa manca** elenca cosa manca ancora, ogni cosa con la sua strada ([[show-readiness]]). Se non manca niente, il pulsante non c’è.",
             "Prima del gig, i membri: le cose da fare assegnate a te, oppure **Ripassa i brani**.",
             "Il giorno stesso: **Apri Live**. La pagina comincia con il prossimo orario, **Indicazioni** e, in una riga, cosa manca ancora.",
-            "Dopo, per gli admin: **Segna come inviato** finché ci sono musicisti da pagare ([[fee-and-payouts-on-a-gig]]).",
+            "Dopo, per gli admin: **Segna come inviato** finché ci sono musicisti da pagare, quando il cliente ha pagato. Prima, il pulsante dice **Soldi**, con **Il cliente** · **Non ancora pagato** ([[fee-and-payouts-on-a-gig]]).",
           ],
         },
         {
@@ -1199,7 +1199,7 @@ const gigs: AreaText = {
           title: "Pagare i musicisti (admin)",
           items: [
             "Apri il gig e tocca **SOLDI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
-            "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **COMPENSI · {sent} INVIATI · {paid} SU {total} RICEVUTI**: “inviati” aspettano il **Ricevuto** del musicista, “ricevuti” l’hanno già.",
+            "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora da pagare e **COMPENSI · {sent} INVIATI · {paid} SU {total} RICEVUTI**: “inviati” aspettano il **Ricevuto** del musicista, “ricevuti” l’hanno già.",
             "Subito sotto il compenso, **Il cliente** dice **Pagato** o **Non ancora pagato**. Quando arrivano i soldi, apri **SALDO FINALE** se il gig nasce da un preventivo accettato ([[final-balance]]), oppure tocca **Segna come pagato** se non ha un preventivo (**Annulla** annulla).",
             "I musicisti si pagano dopo il cliente. Prima del gig il pannello dice **QUOTE BLOCCATE** finché il cliente non ha pagato tutto. Dopo dice “Il cliente non ha ancora pagato. Segna il pagamento, poi paga la band.”",
             "Tocca **Segna come inviato** accanto a un musicista ancora da pagare: il pulsante compare quando il cliente ha pagato. Il pannello chiede come e quando ([[how-a-musician-was-paid]]).",
@@ -1223,7 +1223,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Cosa mostra la scheda del compenso",
           items: [
-            "Admin: il **Compenso band**, **Pagamenti musicisti ({count})**, le spese, la **Cassa della band** (quello che resta alla band, dopo i pagamenti e le spese) e l’**Acconto** con la sua quota e **pagato**. Etichette: **ACCONTO DOVUTO** e **Da discutere** (compenso da definire).",
+            "Admin: il **Compenso band**, **Pagamenti musicisti ({count})**, le spese, la **Cassa della band** (quello che resta alla band, dopo i pagamenti e le spese) e l’**Acconto** con la sua quota e **pagato**. Etichette: **MANCA L’ACCONTO** e **Da discutere** (compenso da definire).",
             "Membri: **Il tuo compenso** e **DETTAGLI**, che apre **Il tuo compenso** con il tuo pagamento: **DOPO IL GIG** prima del gig, **DA RICEVERE** dopo. Quando un admin ti ha pagato, mostra come e quando, con un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati.",
           ],
         },
@@ -1726,7 +1726,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Offline",
           items: [
-            "Creare o modificare un gig o una prova offline lo salva sul dispositivo con **Salvato offline · Si sincronizza appena connesso**. La sua scheda mostra **Sync** finché non arriva al server, con scaletta, cose da fare, formazione e rider.",
+            "Creare o modificare un gig o una prova offline lo salva sul dispositivo con **Salvato offline · Si sincronizza appena connesso**. La sua scheda mostra **Sincr.** finché non arriva al server, con scaletta, cose da fare, formazione e rider.",
             "Le bozze dei gig restano sul dispositivo e funzionano offline.",
             "In un locale senza segnale Live ha i brani: nelle app per telefono e tablet anche per un gig che non hai mai aperto. Formazione, rider, stage plot e cose da fare già aperti si possono rileggere.",
             "Anche le modifiche alla scaletta fatte dalla pagina del gig, quelle allo stage plot, una nuova spesa, **Annulla il gig** e l’eliminazione di un gig aspettano sul dispositivo e partono una volta sola quando torna il segnale.",

@@ -5,9 +5,11 @@ import { forgetSaved, markSaved, noteSeen, seenIds, unsavedSeen, withSeen } from
 import { inviteKey, inviteRowId } from '@/lib/inviteIds';
 import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
+import { eventNoticeDay } from '@/lib/eventNoticeDay';
+import { bandToday } from '@/lib/residency';
 import { isDeviceAccount } from '@/lib/deviceAccount';
 import { getActiveSymbol } from '@/lib/currency';
-import { LANGUAGES, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
+import { LANGUAGES, dateName, loadLocale, translate, type Locale } from '@/lib/i18n';
 
 // Types
 export type NotificationType =
@@ -717,7 +719,7 @@ export const notifyEventCreated = async (
     user_id: userId,
     type: (eventType === 'rehearsal' ? 'rehearsal_reminder' : 'event_invite') as NotificationType,
     title: eventType === 'rehearsal' ? 'New Rehearsal' : 'New Gig',
-    body: `${eventTitle} on ${parseLocalDate(eventDate).toLocaleDateString('en-US')}`,
+    body: `${eventTitle} on ${noticeDay(eventDate)}`,
     band_id: bandId,
     data: { event_id: eventId, event_title: eventTitle, event_date: eventDate },
   }));
@@ -831,12 +833,28 @@ const EVENT_TYPE_CONFIG: Record<string, EventTypeConfig> = {
   other: { label: 'Event', requiresRsvp: true },
 };
 
+/**
+ * The day an invite or "taken off the lineup" names: only rehearsals repeat, and one that does is told
+ * by its next night, whatever date the page or the queue had. Not readable: the date given.
+ */
+const dayToTell = async <D extends string | null | undefined>(bandId: string, eventId: string, eventType: string, given: D): Promise<D | string> => {
+  if (eventType !== 'rehearsal') return given;
+  try {
+    const { data: event } = await supabase.from('events').select('event_date, is_recurring, recurrence_rule').eq('id', eventId).maybeSingle();
+    if (!event?.is_recurring) return given;
+    const { data: band } = await supabase.from('bands').select('time_zone').eq('id', bandId).maybeSingle();
+    return eventNoticeDay(event, bandToday((band as { time_zone?: string | null } | null)?.time_zone)) ?? given;
+  } catch {
+    return given;
+  }
+};
+
 // Unified notification for all event types
 export const notifyEventMembersCreated = async (
   bandId: string,
   eventId: string,
   eventTitle: string,
-  eventDate: string,
+  givenDate: string,
   /** No start time yet: null, and the text gives the day only (urgent 12-20 #73). */
   eventTime: string | null,
   eventType: string,
@@ -873,6 +891,7 @@ export const notifyEventMembersCreated = async (
     }
     
     if (userIds.length === 0) return { error: null };
+    const eventDate = await dayToTell(bandId, eventId, eventType, givenDate);
     
     // Get event type config
     const config = EVENT_TYPE_CONFIG[eventType] || EVENT_TYPE_CONFIG.other;
@@ -972,7 +991,7 @@ export const notifyEventMembersRemoved = async (
   bandId: string,
   eventId: string,
   eventTitle: string,
-  eventDate: string | null | undefined,
+  givenDate: string | null | undefined,
   eventType: string,
   actorId: string,
   actorName: string,
@@ -983,6 +1002,7 @@ export const notifyEventMembersRemoved = async (
   try {
     const userIds = [...new Set(removedUserIds)].filter((id) => id && id !== actorId);
     if (userIds.length === 0) return { error: null };
+    const eventDate = await dayToTell(bandId, eventId, eventType, givenDate);
     const { data: profiles } = await supabase.from('profiles').select('id, preferred_language').in('id', userIds);
     const langOf = new Map<string, Locale>(
       ((profiles || []) as { id: string; preferred_language?: string | null }[]).map((p) => [p.id, asLocale(p.preferred_language)]),
@@ -994,7 +1014,7 @@ export const notifyEventMembersRemoved = async (
     const rows = userIds.map((userId) => {
       const lang = langOf.get(userId) ?? 'en';
       const when = day && !isNaN(day.getTime())
-        ? day.toLocaleDateString(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' })
+        ? dateName(day, { weekday: 'short', day: 'numeric', month: 'short' }, lang)
         : '';
       // t('Lineup changed: {title}')
       // t('{name} took you off the lineup of “{title}” ({when}). You no longer need to keep the date free.')

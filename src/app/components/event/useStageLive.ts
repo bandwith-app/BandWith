@@ -464,8 +464,9 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   const inSetlist = useMemo(() => {
     const list = applyOrder(songs, order);
     const back = placedRef.current;
-    // In its old place, and in its old set too.
-    return back && back.ids === order ? list.map((s) => (s.id && back.sets.has(s.id) && s.setNumber !== back.sets.get(s.id) ? { ...s, setNumber: back.sets.get(s.id) } : s)) : list;
+    // In its old place, and in its old set too; also once another song is moved by hand, until that is saved.
+    const holds = !!back && !!order && (back.ids === order || stillOn(back.on, songs.map((s) => s.id ?? '')));
+    return holds ? list.map((s) => (s.id && back.sets.has(s.id) && s.setNumber !== back.sets.get(s.id) ? { ...s, setNumber: back.sets.get(s.id) } : s)) : list;
   }, [songs, order]);
   /**
    * The song on screen is removed from the setlist by someone: it stays, in its old place, on every
@@ -822,6 +823,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     const removedIds = new Set(seenRef.current.rows.map((s) => s.id).filter((id) => !saved.includes(id ?? '')));
     if (sameOrder(saved, order.filter((id) => !removedIds.has(id)))) {
       if (placedRef.current?.ids === order) dropPlace();
+      if (!pendingOrder.current) placedRef.current = null; // moved by hand since, and saved: its place is the saved one
       return setOrder(null);
     }
     // Someone has changed the order since a song put back got its old place here: theirs, for everyone.
@@ -1499,7 +1501,13 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         if (!closing) setSaveState('error');
         return;
       }
-      const moved = reorderRows(list, saved, inOrder);
+      // Moved by hand after a song was put back: the setlist it was moved in has that song in its old place and set.
+      const placed = placedRef.current;
+      const from =
+        !auto && placed && stillOn(placed.on, saved.map((s) => s.id))
+          ? applyOrder(saved, placed.ids).map((s) => (placed.sets.has(s.id) ? { ...s, setNumber: placed.sets.get(s.id) } : s))
+          : saved;
+      const moved = reorderRows(list, from, inOrder);
       // Its old set too, and every other song in its own.
       const rows = auto ? moved.map((r, i) => ({ ...r, set_number: (auto.sets.has(r.id) ? auto.sets.get(r.id) : inOrder[i].setNumber) ?? 1 })) : moved;
       const before = saved.map((s) => ({ id: s.id, songId: s.songId, setNumber: s.setNumber }));
@@ -1511,6 +1519,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       // The app went away and came back meanwhile: it is on this device, and goes from there (sent twice is once).
       if (out.onDevice && !error && owner) dropLiveOrder(owner, out.op);
       if (auto && error) return;
+      if (!auto && !error && placedRef.current === placed) placedRef.current = null;
       if (out.onDevice && error) {
         if (!closing) setSaveState('waiting');
         return;

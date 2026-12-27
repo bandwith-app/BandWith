@@ -72,7 +72,7 @@ import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
-import { useT, intlLocale, localDecimal } from '@/lib/i18n';
+import { dateName, useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { useBeneath, usePageInFront, type PageInFrontRef } from '@/app/nav/useBeneath';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteErrorText } from '@/lib/quoteSaveError';
@@ -185,7 +185,7 @@ export const quoteCardDates = (
   now: Date = new Date(),
 ): string => {
   const day = (d: Date) =>
-    d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+    dateName(d, { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
   const gig = q.eventDate ? parseLocalDate(String(q.eventDate).slice(0, 10)) : null;
   const sent = q.sentAt && q.status !== 'DRAFT' ? new Date(q.sentAt) : null;
   return [
@@ -1226,7 +1226,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
   const dayOf = (ymd?: string | null) => {
     const d = ymd ? parseLocalDate(ymd) : null;
-    return d && !isNaN(d.getTime()) ? d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) : null;
+    return d && !isNaN(d.getTime()) ? dateName(d, { month: 'short', day: 'numeric' }) : null;
   };
   /** One dot column per open quote: height = value, the lime mark = your turn, as in the list. `named`: each with its amount and its day (the Duo as a laptop). */
   const chart = (named: boolean) => (
@@ -1414,7 +1414,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             // Never "No quotes yet" for a list that didn't load (audit of #754, M1).
             <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />
           ) : quotes.length === 0 ? (
-            loading ? null : (
+            loading && !realQuotes ? null : (
               <Card className="items-center text-center py-8 gap-3" data-testid="quotes-empty">
                 <span className="flex flex-col gap-1">
                   <h3 className="bw-h3">{t('No quotes yet')}</h3>

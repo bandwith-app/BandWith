@@ -11,7 +11,7 @@ import { taskPeopleNames, type TaskPerson } from '@/app/components/tasks/people'
 import { dueDateFor } from '@/lib/todos';
 import { parseLocalDate } from '@/lib/dates';
 import { spot } from '@/lib/spotlight';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 
 /**
  * To-dos, written the same way everywhere: on a gig's or rehearsal's page, in the forms that make
@@ -281,7 +281,7 @@ export const TodoEditor = React.forwardRef<TodoEditorHandle, TodoEditorProps>(({
   const inOrder = useMemo(() => [...people.filter((p) => p.id === meId), ...people.filter((p) => p.id !== meId)], [people, meId]);
   const today = getTodayStr();
   const day = eventDate ? String(eventDate).slice(0, 10) : null;
-  const longDay = (iso: string) => parseLocalDate(iso).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
+  const longDay = (iso: string) => dateName(parseLocalDate(iso), { weekday: 'short', day: 'numeric', month: 'short' });
   const offsetLabel = (n: number): string => {
     switch (n) {
       case -14: return t('2 weeks before');

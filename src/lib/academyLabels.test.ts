@@ -11,60 +11,25 @@ import dictEs from './i18n/locales/es';
 import dictFr from './i18n/locales/fr';
 import dictDe from './i18n/locales/de';
 import dictPt from './i18n/locales/pt';
+import { TOUR_STRINGS } from './i18n/locales/tour';
+import { WHATS_NEW_STRINGS } from './i18n/locales/whatsNew';
+import { ACADEMY_STRINGS } from './i18n/locales/academy';
 import { RIDER_STRINGS } from '../rider/strings';
+import { DEPUTY_STRINGS } from '../deputy/strings';
+import { QUOTE_STRINGS } from '../quote/strings';
 
-// The Academy names buttons and labels as **Label**. In these guides every
-// label must be the one the app shows, in that language: the English source
-// of a t('…') in the app, and in a translation the text the app's own locale
-// file gives for it (the English one where the app has no translation).
+// The Academy names buttons and labels as **Label**. Every label of every guide
+// must be the one the app shows, in that language: the English source of a
+// t('…') in the app, and in a translation the text the app's own locale file
+// gives for it (the English one where the app has no translation).
 // Written after the release audit of 11-23: guides published from the plan
 // named controls the app never had ("Starts 2 beats early", "Sync lines").
-
-/** Guides checked label by label. Add a guide here once its labels are verified against the app. */
-const CHECKED = [
-  'stage-click',
-  'song-live-settings',
-  'count-in',
-  'follow-the-tempo',
-  'ask-lineup-availability',
-  'delete-a-rehearsal',
-  'recurring-rehearsals',
-  'lead-stage-mode',
-  'follow-in-stage-mode',
-  'stage-bluetooth-sync',
-  'changes-without-signal',
-  'rider-and-stage',
-  'input-list-for-the-engineer',
-  'stage-units',
-  'fee-and-payouts-on-a-gig',
-  'gig-expenses-and-mileage',
-  'stage-plot-risers-and-power',
-  'tech-pack-and-day-of-show',
-  'venue-rider-page',
-  'how-a-musician-was-paid',
-  'my-money',
-  'band-rider',
-  'monitor-mixes',
-  'venue-answers-the-rider',
-  'invoice-and-receipt',
-  'money-overview',
-  'exports-and-year-end',
-  // Audit of 12-13: the Live guides describe the screen everyone has now.
-  'stage-mode',
-  'stage-mode-on-devices',
-  'live-v2-screen',
-  'live-v2-options',
-  'live-v2-chords-on-the-beat',
-  'live-v2-up-next',
-  'live-v2-sync-lines',
-  'payouts-due',
-  // 250 (12-15): residencies, every label checked against the app.
-  'gig-residency',
-];
+// Until 12-26 it read a list of guides; now it reads them all, and what a label
+// needs beyond that is written down here, label by label.
 
 /**
  * Labels the app builds without a t('…') of their own, or shows untranslated.
- * Each one is checked by hand against the component named beside it.
+ * Each one is checked by hand against the place named beside it.
  */
 const BUILT_IN_CODE = new Set([
   'BPM', // BpmField: the field's label is the same in every language
@@ -73,19 +38,107 @@ const BUILT_IN_CODE = new Set([
   'Venmo',
   'PayPal',
   '48V', // InputListEditor: the switch reads 48V in every language (its aria-label is “48V phantom power”)
+  'Apple', // sign in and sign up: the two brands
+  'Google',
+  'SMS',
+  'Google Play', // the store, and the key as a player reads it (songKey: "D +2")
+  'D +2',
+  '+', // round icon buttons: the plus, the dots, the question mark (Icon)
+  '⋯',
+  '…',
+  '?',
 ]);
 
-const ACADEMY: Record<string, AreaText[]> = { it: it_, es, fr, de, pt };
-const DICTS: Record<string, Record<string, string>> = { it: dictIt, es: dictEs, fr: dictFr, de: dictDe, pt: dictPt };
 /**
- * The venue's page (/rider.html) has its own dictionary (src/rider/strings.ts):
- * its English texts are labels too, and each language's text is what the venue reads.
+ * Labels the guide shows as they look with something in them ("Enable Face ID"),
+ * and the app's text each one is ("Enable {name}"). Also a text named without
+ * the date, the band or the count it ends or starts with ("Open until").
  */
-const RIDER_EN = RIDER_STRINGS.en as Record<string, string>;
-const RIDER_DICTS: Record<string, Record<string, string>> = Object.fromEntries(
-  Object.keys(DICTS).map((lang) => [
+const FILLED: Record<string, string | string[]> = {
+  'Add songs to Set …': 'Add songs to {set}',
+  'In Set …': 'In {set}',
+  'Moves from Set …': 'Moves from {set}',
+  'Set … options': '{set} options',
+  'Enable Face ID': 'Enable {name}',
+  'Enable Face ID?': 'Enable {name}?',
+  'Enable Fingerprint?': 'Enable {name}?',
+  'Switch Face ID': 'Switch {name}',
+  'Use Face ID': 'Use {name}',
+  'Use Face ID for this account?': 'Use {name} for this account?',
+  'Use Fingerprint': 'Use {name}',
+  'Unlock with Face ID': 'Unlock with {name}',
+  'You joined': 'You joined {band}',
+  'This invite is for': 'This invite is for {email}',
+  'This is from': 'This is from {band}',
+  'Switch to': 'Switch to {band}',
+  'Send to {client}': 'Send to {name}',
+  'Invite {email}': 'Invite {name}',
+  'Dec 12 has a gig': '{day} has a gig',
+  'Marta’s': '{name}’s',
+  'Use Marta’s': 'Use {name}’s',
+  "Your answer is saved. Emma wasn't told yet.": "Your answer is saved. {name} wasn't told yet.",
+  'Remind from Jan 8': 'Remind from {date}',
+  'Reminded at 3:10 PM': 'Reminded at {time}',
+  'Offline · updated 7:05 PM': 'Offline · updated {when}',
+  'No internet · updated 7:05 PM': 'No internet · updated {when}',
+  'Saved copy from 7:05 PM': 'Saved copy from {when}',
+  'yesterday 7:05 PM': 'yesterday {time}',
+  'Open until': 'Open until {date}',
+  'Continuing your draft from': 'Continuing your draft from {date}',
+  'You have an unsaved draft from': 'You have an unsaved draft from {date}.',
+  'From band HQ:': 'From band HQ: {place}',
+  'Play 2:58': 'Play {time}',
+  'Play next': 'Play next: {title}',
+  Output: 'Output: {name}',
+  EACH: '{amount} EACH',
+  // Only how these two start: the count, and the amount with the rest of the sentence, come after.
+  'Audio ready': 'Audio ready {ready}/{total}',
+  // The band's country decides (QuoteCreationWizard: tax()): each language names its own.
+  'Sales tax rate': ['Sales tax rate', 'VAT rate'],
+  'Sales tax exempt': ['Sales tax exempt', 'VAT exempt'],
+};
+
+/** Labels, guide by guide, that no dictionary of src/ has. Each one is checked by hand against the place named beside it. */
+const ELSEWHERE: Record<string, string[]> = {
+  // The gig's public page is the site's, in English, Italian and Spanish only (site/src/core/publicGig.ts).
+  'share-a-gig': ['Add to calendar', 'Google Calendar', 'Open in Maps', 'This gig is not public.', 'bandwith.fun/g/'],
+  // Notifications the server writes (bw_trg_event_changed), put in each language by src/lib/i18n/builtins.ts.
+  'edit-a-gig': ['Gig updated'],
+  'delete-a-gig': ['Gig cancelled'],
+  // The free setlist maker of the site (site/src).
+  'build-a-setlist': ['Bring it to BandWith'],
+  // The plan's name, the same in every language; "Free" in the dictionaries is a price and a day.
+  'several-bands': ['Free'],
+  // An example of a band's own service, with its price (QuoteCreationWizard, GigLineup).
+  'gig-lineup-and-fees': ['+ Sound ($300)'],
+  // What a person types: **bold**.
+  'lyrics-and-chords-format': ['bold'],
+  // First words of "At least {amount}: every option includes the extras on this quote."
+  'quote-billing-and-terms': ['At least'],
+  // First words of "Still a draft: only you can see it. Members aren't notified…"
+  'gig-drafts': ['Still a draft: only you can see it.'],
+};
+
+const ACADEMY: Record<string, AreaText[]> = { it: it_, es, fr, de, pt };
+type Lang = 'it' | 'es' | 'fr' | 'de' | 'pt';
+/** As the app merges them (i18n/index.ts): the guide's links, the tour and What's new keep their texts apart. */
+const DICTS = Object.fromEntries(
+  Object.entries({ it: dictIt, es: dictEs, fr: dictFr, de: dictDe, pt: dictPt } as Record<Lang, Record<string, string>>).map(([l, dict]) => [
+    l,
+    { ...ACADEMY_STRINGS[l as Lang], ...TOUR_STRINGS[l as Lang], ...WHATS_NEW_STRINGS[l as Lang], ...dict },
+  ]),
+) as Record<string, Record<string, string>>;
+/**
+ * The pages people open without the app (/rider.html, /deputy.html, /quote.html)
+ * have their own dictionaries: their English texts are labels too, and each
+ * language's text is what the venue, the sub or the client reads.
+ */
+type PageTexts = Record<string, Record<string, unknown>>;
+const PAGES = [RIDER_STRINGS, DEPUTY_STRINGS, QUOTE_STRINGS] as unknown as PageTexts[];
+const PAGE_TEXTS: Record<string, [english: string, shown: string][]> = Object.fromEntries(
+  ['en', ...Object.keys(DICTS)].map((lang) => [
     lang,
-    Object.fromEntries(Object.entries(RIDER_EN).map(([id, text]) => [text, (RIDER_STRINGS as Record<string, Record<string, string>>)[lang][id]])),
+    PAGES.flatMap((page) => Object.entries(page.en).flatMap(([id, text]) => (typeof text === 'string' ? [[text, String(page[lang][id])] as [string, string]] : []))),
   ]),
 );
 
@@ -148,14 +201,28 @@ const plain = (value: string) => /^(\d+|…)$/.test(value);
 /** "2 changes": a number and its noun, to be found among the app's texts. */
 const counted = (value: string) => /^\d+ \S/.test(value);
 
-/** Dictionary keys without their "|context" (it.ts: "Start|follow"). */
-const KEYS = [...new Set([...Object.keys(dictIt).map((k) => k.replace(/\|[a-z]+$/, '')), ...Object.values(RIDER_EN)])];
+/** The guide writes ’ where some of the app's texts have a straight one: the same label. */
+const same = (s: string) => s.replace(/’/g, "'");
+/** Dictionary keys without their "|context" (it.ts: "Start|follow", "Size|text pill"). */
+const bare = (key: string) => same(key.replace(/\|[a-z ]+$/, ''));
+/** What each text of the app reads in each language, every context together. */
+const SHOWN: Record<string, Map<string, string[]>> = Object.fromEntries(
+  Object.keys(DICTS).map((lang) => {
+    const all = new Map<string, string[]>();
+    for (const [k, v] of [...Object.entries(DICTS[lang]), ...PAGE_TEXTS[lang]]) all.set(bare(k), [...(all.get(bare(k)) ?? []), same(v)]);
+    return [lang, all];
+  }),
+);
+const KEYS = [...SHOWN.it.keys()];
+
+const PATTERN_KEYS = KEYS.filter((k) => k.includes('{'));
 
 /** The English source(s) of a label: the key itself, or a key with placeholders it fills. */
 function sourcesOf(label: string): { key: string; vars: Record<string, string> }[] {
-  if (KEYS.includes(label)) return [{ key: label, vars: {} }];
-  return KEYS.filter((k) => k.includes('{')).flatMap((key) => {
-    const vars = fill(key, label);
+  const text = same(label);
+  if (SHOWN.it.has(text)) return [{ key: text, vars: {} }];
+  return PATTERN_KEYS.flatMap((key) => {
+    const vars = fill(key, text);
     return vars ? [{ key, vars }] : [];
   });
 }
@@ -164,8 +231,7 @@ function sourcesOf(label: string): { key: string; vars: Record<string, string> }
 function shownIn(lang: string, label: string): string[] {
   const out = new Set<string>();
   for (const { key, vars } of sourcesOf(label)) {
-    for (const [k, v] of [...Object.entries(DICTS[lang]), ...Object.entries(RIDER_DICTS[lang])]) {
-      if (k !== key && !k.startsWith(`${key}|`)) continue;
+    for (const v of SHOWN[lang].get(key) ?? []) {
       // A counted phrase inside is shown in its own translation ("2 modifiche").
       let shown = [v];
       for (const [name, value] of Object.entries(vars)) {
@@ -176,48 +242,80 @@ function shownIn(lang: string, label: string): string[] {
     }
   }
   // No translation in the app: it shows the English one.
-  return out.size ? [...out] : [label];
+  return out.size ? [...out] : [same(label)];
 }
+
+/** Two of the app's texts shown together: "Possible gig · Quote not sent yet", "SETLIST / MONEY". */
+const JOINT = / (?:·|\/|›) /;
+/** A label of FILLED is its app text with anything in the placeholders, or without the one at its end or start. */
+function isFilled(text: string, label: string): boolean {
+  const whole = escape(text).replace(/\\\{\w+\\\}/g, '.+?');
+  const cut = escape(text.replace(/^\{\w+\}\s*/, '').replace(/(?:[\s·:/]*\{\w+\})+\.?$/, ''));
+  return new RegExp(`^(?:${whole}|${cut}\\s*:?)$`).test(same(label));
+}
+/** The app's texts a FILLED label is. */
+const filledFrom = (label: string): string[] => (label in FILLED ? [FILLED[label]].flat().map(same) : []);
+/** The planner's buttons: a plus and the word, "+ Gig". */
+const PLUS = /^\+ (?=\S)/;
+/** Is this English label a text the app shows? */
+const known = (label: string): boolean =>
+  !!sourcesOf(label).length ||
+  filledFrom(label).some((key) => SHOWN.it.has(key) && isFilled(key, label)) ||
+  (PLUS.test(label) && known(label.replace(PLUS, ''))) ||
+  (JOINT.test(label) && label.split(JOINT).every((p) => plain(p) || known(p)));
+/** Is this the app's text for that English label, in that language? */
+function translates(lang: string, label: string, text: string): boolean {
+  if (sourcesOf(label).length && shownIn(lang, label).includes(same(text))) return true;
+  if (filledFrom(label).some((key) => (SHOWN[lang].get(key) ?? [key]).some((s) => isFilled(s, text)))) return true;
+  if (PLUS.test(label) && PLUS.test(text)) return translates(lang, label.replace(PLUS, ''), text.replace(PLUS, ''));
+  if (JOINT.test(label)) {
+    const [ps, ts] = [label.split(JOINT), text.split(JOINT)];
+    return ps.length === ts.length && ps.every((p, i) => (plain(p) ? p === ts[i] : translates(lang, p, ts[i])));
+  }
+  return BUILT_IN_CODE.has(label) && label === text;
+}
+/** Labels a guide may have without a text in the app: written down above, one by one. */
+const byHand = (id: string, label: string): boolean => !!ELSEWHERE[id]?.includes(label);
 
 const english = new Map(SOURCE.flatMap((m) => m.articles.map((a) => [a.id, a] as const)));
 
 describe('Academy labels are the app’s labels', () => {
-  it('checks guides that exist', () => {
-    expect(CHECKED.filter((id) => !english.has(id))).toEqual([]);
+  it('nothing is kept here that no guide says any more', () => {
+    const said = new Set([...english.values()].flatMap(labelsOf));
+    expect(Object.keys(FILLED).filter((l) => !said.has(l))).toEqual([]);
+    const here = (id: string, l: string) => english.has(id) && labelsOf(english.get(id)!).includes(l);
+    expect(Object.entries(ELSEWHERE).flatMap(([id, ls]) => ls.filter((l) => !here(id, l)).map((l) => `${id}: ${l}`))).toEqual([]);
   });
 
-  it('English: every label of the checked guides is a text the app shows', () => {
+  it('English: every label of every guide is a text the app shows', () => {
     const unknown: string[] = [];
-    for (const id of CHECKED) {
-      for (const label of labelsOf(english.get(id)!)) {
-        if (BUILT_IN_CODE.has(label)) {
-          if (!APP_CODE.includes(label)) unknown.push(`${id}: “${label}” is not in the app code`);
-          continue;
-        }
-        if (!sourcesOf(label).length) unknown.push(`${id}: “${label}”`);
+    for (const [id, guide] of english) {
+      for (const label of labelsOf(guide)) {
+        if (BUILT_IN_CODE.has(label) ? !APP_CODE.includes(label) : !byHand(id, label) && !known(label)) unknown.push(`${id}: “${label}”`);
       }
     }
     expect(unknown).toEqual([]);
-  });
+  }, 60_000);
 
-  it.each(Object.keys(ACADEMY))('%s: every label of the checked guides is the app’s translation', (lang) => {
+  it.each(Object.keys(ACADEMY))('%s: every label of every guide is the app’s translation', (lang) => {
     const translated = new Map(ACADEMY[lang].flatMap((m) => m.articles.map((a) => [a.id, a] as const)));
     const wrong: string[] = [];
-    for (const id of CHECKED) {
-      const en = labelsOf(english.get(id)!);
-      const tr = labelsOf(translated.get(id)!);
+    for (const [id, guide] of english) {
       // Each English label's translation must be there, as often as the label is.
-      const left = [...tr];
-      for (const label of en) {
-        const shown = shownIn(lang, label);
-        const at = left.findIndex((l) => shown.includes(l));
-        if (at < 0) wrong.push(`${id}: “${label}” should read “${shown.join('” or “')}”`);
-        else left.splice(at, 1);
+      const left = labelsOf(translated.get(id)!);
+      let elsewhere = 0;
+      for (const label of labelsOf(guide)) {
+        const at = left.findIndex((l) => translates(lang, label, l));
+        if (at >= 0) left.splice(at, 1);
+        else if (byHand(id, label)) elsewhere += 1;
+        else wrong.push(`${id}: “${label}” should read “${filledFrom(label).concat(label).flatMap((l) => shownIn(lang, l)).join('” or “')}”`);
       }
-      for (const extra of left) wrong.push(`${id}: “${extra}” is not the app’s text for any label of the English guide`);
+      // What is left can only be a label said once more, or those of places without a dictionary, one each.
+      const extra = left.filter((l) => !labelsOf(guide).some((label) => translates(lang, label, l)));
+      if (extra.length > elsewhere) wrong.push(`${id}: “${extra.join('”, “')}”: not the app’s text for any label of the English guide`);
     }
     expect(wrong).toEqual([]);
-  });
+  }, 60_000);
 });
 
 // The handbook names labels in English in both editions, as <b class="ui">…</b>.
@@ -284,7 +382,7 @@ describe('Handbook labels are the app’s labels', () => {
       // A section with no label at all is one this check can't read.
       if (!labels.length) unknown.push(`${id}: no label found`);
       for (const label of labels) {
-        if (BUILT_IN_CODE.has(label) ? !APP_CODE.includes(label) : !sourcesOf(label).length) unknown.push(`${id}: “${label}”`);
+        if (BUILT_IN_CODE.has(label) ? !APP_CODE.includes(label) : !known(label)) unknown.push(`${id}: “${label}”`);
       }
     }
     expect(unknown).toEqual([]);

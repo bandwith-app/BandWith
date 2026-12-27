@@ -279,20 +279,20 @@
       <tr><td><b class="ui">Band tools</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear</b>, <b class="ui">To-dos</b>, <b class="ui">Contracts &amp; docs</b>, <b class="ui">Analytics</b></td><td><b class="ui">Repertoire</b>, <b class="ui">Members</b>, <b class="ui">Gear</b>, <b class="ui">To-dos</b></td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Your turn</b> has one line for each thing that waits on you. A tap anywhere on a line does what its button says:</p>
+  <p><b class="ui">Your turn</b> has one line for each thing that waits on you. When a line asks for your answer, you give it right there; on any other line a tap does what its button says:</p>
   <table class="grid">
-    <thead><tr><th>Line</th><th>Who sees it</th><th>Its button</th></tr></thead>
+    <thead><tr><th>Line</th><th>Who sees it</th><th>What you tap</th></tr></thead>
     <tbody>
       <tr><td><b class="ui">Accepted, no gig yet</b>, <b class="ui">Accepted, gig not confirmed</b></td><td>Admins, when a client accepts a quote, until its gig is confirmed</td><td><b class="ui">Create gig</b> or <b class="ui">Confirm gig</b> opens the quote</td></tr>
       <tr><td><b class="ui">Date confirmed</b></td><td>Members not on its lineup, when a quote's gig is confirmed: the band, the day, the time and the place</td><td><b class="ui">Got it</b> takes the line away, on all your devices</td></tr>
-      <tr><td><b class="ui">Are you in?</b></td><td>Everyone on the line-up who hasn't answered yet</td><td><b class="ui">Answer</b> opens the gig or rehearsal</td></tr>
-      <tr><td><b class="ui">Possible gig</b></td><td>Musicians asked to keep a date free who haven't answered</td><td><b class="ui">Answer</b> opens the card with <b class="ui">I'm free</b> and <b class="ui">I can't</b></td></tr>
+      <tr><td><b class="ui">Are you in?</b></td><td>Everyone on the line-up who hasn't answered yet</td><td><b class="ui">I'm in</b> or <b class="ui">I can't</b>. A tap on the words only opens the details. A residency has <b class="ui">Answer</b>, which opens its nights first</td></tr>
+      <tr><td><b class="ui">Possible gig</b></td><td>Musicians asked to keep a date free who haven't answered</td><td><b class="ui">I'm free</b> or <b class="ui">I can't</b></td></tr>
       <tr><td><b class="ui">Payouts due</b></td><td>Admins, once the client has paid in full</td><td><b class="ui">Mark as sent</b> opens the gig's fee and payouts</td></tr>
       <tr><td><b class="ui">Still to collect</b></td><td>Admins, when a client hasn’t paid for a gig already played. It counts the days late only after a due date you sent</td><td><b class="ui">Ask for the balance</b> or <b class="ui">Remind</b> (<a data-ref="money-overview">money overview: booked, collected and expected profit</a>)</td></tr>
       <tr><td><b class="ui">1 payout not received yet</b></td><td>Admins, when a musician hasn't confirmed a payment yet</td><td><b class="ui">Open</b> opens the gig's fee and payouts</td></tr>
       <tr><td><b class="ui">You're owed {amount}</b></td><td>Members</td><td><b class="ui">Open</b> shows your own payout</td></tr>
       <tr><td><b class="ui">{amount} sent to you</b></td><td>Members an admin has paid</td><td><b class="ui">Confirm</b> opens your payout, where you tap <b class="ui">Received</b></td></tr>
-      <tr><td><b class="ui">Pick a rehearsal date</b></td><td>Everyone invited to a poll who hasn't voted yet</td><td><b class="ui">Vote</b> opens the poll</td></tr>
+      <tr><td><b class="ui">Pick a rehearsal date</b></td><td>Everyone invited to a poll who hasn't voted yet</td><td>Every date that works, then <b class="ui">Done</b>. Or <b class="ui">None of these dates</b></td></tr>
       <tr><td><b class="ui">Lock in a rehearsal date</b></td><td>Admins, once votes are in and nothing is left for them to vote</td><td><b class="ui">Lock in</b> opens the poll</td></tr>
       <tr><td><b class="ui">Rehearsal proposal</b></td><td>Admins</td><td><b class="ui">Build poll</b> opens the poll builder</td></tr>
       <tr><td><b class="ui">{count} to-dos</b></td><td>Whoever was given to-dos on a gig or rehearsal: one line per event, with the to-do itself when there is only one, and when it is due</td><td><b class="ui">Open</b> opens the event at the to-do</td></tr>
@@ -334,7 +334,7 @@
     <li><b class="ui">Find a tool or a setting</b>: type what you need and open it from there. Where there is little room the field just says <b class="ui">Search</b>.</li>
     <li><b class="ui">The band</b>: <b class="ui">Members</b>, <b class="ui">Repertoire</b>, <b class="ui">Gear</b>, <b class="ui">To-dos</b>, <b class="ui">Riders &amp; stage</b> and <b class="ui">Band files</b>, each with a line that says how things are, such as <b class="ui">All in order</b>. Admins also see <b class="ui">Contracts &amp; docs</b>, <b class="ui">Prices &amp; quotes</b> and <b class="ui">Band details</b>. <b class="ui">New band</b> starts another one.</li>
     <li><b class="ui">Only you</b>: your profile, <b class="ui">My songs</b>, <b class="ui">My money</b>, <b class="ui">Sub gigs</b> (only if bands ask you to play as a sub), <b class="ui">Notifications</b>, <b class="ui">Calendar sync</b> and <b class="ui">Privacy &amp; account</b>.</li>
-    <li><b class="ui">Your band’s plan</b>: a card for admins, and for a member whose own plan pays for the band. Tap it to open <b class="ui">Plan</b>. Other members see the plan as one line.</li>
+    <li><b class="ui">Your band’s plan</b>: a card for admins, and for a member whose own plan pays for the band. Tap it to open <b class="ui">Plan</b>. Other members see the plan as the last line of <b class="ui">Only you</b>.</li>
     <li><b class="ui">The app</b>: <b class="ui">App settings</b> (theme, language, units, offline: see <a data-ref="settings-overview">all settings</a>), <b class="ui">Help &amp; support</b> and <b class="ui">Export my data</b>.</li>
     <li><b class="ui">Sign out</b>, with your email and the version of the app under it.</li>
   </ul>

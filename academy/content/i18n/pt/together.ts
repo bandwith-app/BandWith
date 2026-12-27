@@ -671,8 +671,8 @@ const together: AreaText = {
           items: [
             "Em **Chat**, toque no botão de lápis (**Nova conversa**) no alto.",
             "Escolha o **Tipo de conversa**: **DIRETOS**, **BANDA** ou **EVENTO**. A folha abre em **BANDA**.",
-            "Busque e selecione uma pessoa (**Buscar admins…** ou **Buscar membros…**), uma banda (**Buscar bandas…**) ou um evento (**Buscar eventos…**).",
-            "Toque no botão embaixo: **Enviar mensagem a …** ou **Abrir conversa …**.",
+            "Busque uma pessoa (**Buscar admins…** ou **Buscar membros…**), uma banda (**Buscar bandas…**) ou um evento (**Buscar eventos…**).",
+            "Toque na linha: a conversa se abre.",
           ],
         },
         {
@@ -724,7 +724,7 @@ const together: AreaText = {
           title: "Responder a uma mensagem",
           items: [
             "No celular ou tablet, deslize a mensagem para a direita, ou mantenha o balão pressionado e toque em **Responder**. Com mouse, passe o cursor sobre ela e clique em **Responder à mensagem**.",
-            "O campo de texto mostra **Respondendo a …**. Digite e envie. Toque em **Cancelar resposta** para desistir.",
+            "O campo de texto mostra **Respondendo a {name}**. Digite e envie. Toque em **Cancelar resposta** para desistir.",
           ],
         },
         {
@@ -776,7 +776,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Uma faixa no alto mostra o evento: título, **Hoje** / **Amanhã** ou a data, **Montagem …** (ou **Início …**) e o lugar, mais **Cancelado** ou **Evento passado** quando for o caso. Toque nela para abrir o evento.",
+          text: "Uma faixa no alto mostra o evento: título, **Hoje** / **Amanhã** ou a data, **Montagem {time}** (ou **Início {time}**) e o lugar, mais **Cancelado** ou **Evento passado** quando for o caso. Toque nela para abrir o evento.",
         },
         {
           type: "note",
@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Com dois painéis (um tablet na horizontal ou um celular de duas telas aberto), um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação …/…** e quem está online, com **Abrir o show**.",
+              text: "Com dois painéis (um tablet na horizontal ou um celular de duas telas aberto), um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação {count}/{total}** e quem está online, com **Abrir o show**.",
             },
           ],
         },

@@ -73,6 +73,24 @@ function isPageTitle(line: string, title: string, artist: string): boolean {
   return words.every((w) => PAGE_WORD.test(w) || /^(by|di|de|von)$/.test(w)) && (hadArtist || words.some((w) => PAGE_WORD.test(w)));
 }
 
+/** "[Verse 1]", "# Chorus", "Bridge:": where the words begin. */
+const isSection = (line: string): boolean => /^#{1,6}\s+\S/.test(line) || !!parseSectionName(line.replace(/^\[(.*)\]$/, '$1').replace(/:$/, '')).kind;
+
+/**
+ * The title alone above the first section's name, or with the artist's under it: a sheet of chords starts like
+ * that, and nobody sings before "[Verse 1]". `next`: the lines with words after it.
+ */
+function isTitleOverSections(line: string, next: string[], title: string, artist: string): boolean {
+  // "Intro" in a song called Intro.
+  if (isSection(line)) return false;
+  const t = fold(title);
+  const a = fold(artist);
+  if (!t || (fold(line) !== t && !(a && fold(line).replace(/^by /, '') === a))) return false;
+  if (!next.length) return false;
+  if (isSection(next[0])) return true;
+  return fold(line) === t && !!a && fold(next[0]).replace(/^by /, '') === a && !!next[1] && isSection(next[1]);
+}
+
 const STANZA_MIN = 8;
 /** More than any song: a whole site copied by mistake is not read to its end. */
 const MAX_PASTE = 200_000;
@@ -140,7 +158,7 @@ export function cleanPastedLyrics(raw: string, song: { title?: string | null; ar
       if (!full.length) return;
       const at = from === 'start' ? full[0] : full[full.length - 1];
       const s = lines[at].trim();
-      if ((EDGE.test(s) && isButton(s)) || (from === 'start' && isPageTitle(s, song.title ?? '', song.artist ?? ''))) {
+      if ((EDGE.test(s) && isButton(s)) || (from === 'start' && (isPageTitle(s, song.title ?? '', song.artist ?? '') || isTitleOverSections(s, full.slice(1, 3).map((i) => lines[i].trim()), song.title ?? '', song.artist ?? '')))) {
         removed.push(s);
         lines.splice(at, 1);
         continue;

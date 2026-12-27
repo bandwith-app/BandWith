@@ -117,7 +117,7 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           ["Eventos com clientes este mês", "**Sem espaço para um novo evento com cliente este mês**. O orçamento ou o contrato fica como rascunho. Revisões, reenvios e os documentos seguintes do mesmo show nunca contam de novo."],
           ["Armazenamento", "**O armazenamento da banda está cheio**. Os arquivos que já estão lá continuam disponíveis para ler, tocar e baixar; um novo envio espera por espaço."],
-          ["Admins", "**Sem espaço para outro admin**. Em **Membros da banda**, **Tornar admin** fica apagado, com o número de admins para os quais o plano tem espaço."],
+          ["Admins", "**Sem espaço para outro admin**. Em **Membros**, **Tornar admin** fica apagado, com o número de admins para os quais o plano tem espaço."],
           ["Bandas Free que você administra", "Uma banda Free por conta. Para administrar outra banda, passe uma das suas para o Pro, ou deixe que outra pessoa a crie e convide você."],
           ["Histórico dos gráficos", "**Estatísticas** mostra os últimos dias que o plano inclui, com uma linha que diz isso. As exportações e o resumo do dinheiro nunca são cortados."],
         ],
@@ -183,7 +183,6 @@ export const plansTexts: AreaText['articles'] = [
         rows: [
           { devices: ["web"], text: "O pagamento é um checkout seguro no navegador. Os recibos chegam por e-mail." },
           { devices: ["phone", "tablet"], text: "O pagamento passa pela sua conta da App Store ou do Google Play. Abaixo dos botões: quando o plano se renova, **Termos de Serviço**, **Política de Privacidade** e **Restaurar compras** (para um plano comprado em outro aparelho com a mesma conta da loja)." },
-          { devices: ["android"], text: "O app instalado a partir de bandwith.fun não tem loja: **Ver os planos na web** abre os planos no navegador." },
         ],
       },
       {

@@ -8,6 +8,9 @@
  */
 
 import { coverOf, placeTaken, type CoverableMember } from './covers';
+import { getLocale, type TranslateVars } from './i18n';
+
+type Translate = (source: string, vars?: TranslateVars) => string;
 
 export type ReadinessKey = 'time' | 'venue' | 'setlist' | 'lyrics' | 'rider' | 'contract' | 'lineup' | 'tasks' | 'deposit';
 
@@ -120,6 +123,10 @@ const NEXT_ORDER: ReadinessKey[] = ['time', 'venue', 'lineup', 'setlist', 'contr
 export function lineupPlaces(lineup: ReadinessInput['lineup']): { done: number; total: number } {
   return { done: lineup.filter(placeTaken).length, total: lineup.length };
 }
+
+/** "3 of 5 in". One place taken is a singular in some languages (French counts none as one too). */
+export const placesIn = (t: Translate, { done, total }: { done: number; total: number }): string =>
+  t('{done} of {total} in', { done, total, ...((done === 1 || (done === 0 && getLocale() === 'fr')) && { context: 'one' }) });
 
 export function computeReadiness(input: ReadinessInput): Readiness {
   const places = lineupPlaces(input.lineup);

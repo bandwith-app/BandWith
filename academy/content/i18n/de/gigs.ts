@@ -106,7 +106,7 @@ const gigs: AreaText = {
           items: [
             "Tippe im **Kalender** auf **Termine suchen** (die Lupe oben rechts in der Kopfzeile).",
             "Tippe in das Feld. Gesucht wird in Titel, Location, Stadt, Kunde und Notizen.",
-            "Grenze die Ergebnisse mit den Tabs ein: **ALLE**, **GIGS**, **PROBEN**, **ANGEBOTE** (nur Admins) und **VERGANGEN**.",
+            "Grenze die Ergebnisse mit den Tabs ein: **ALLE**, **GIGS**, **PROBEN**, **Mögliche Gigs** (nur Admins) und **VERGANGEN**.",
             "Tippe auf ein Ergebnis, um es zu öffnen.",
             "Tippe auf **Suche schließen** (oben links) oder drück Escape, um zurückzugehen. Beim Schließen wird die Suche geleert.",
           ],
@@ -311,7 +311,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Zeiten",
           items: [
-            "**Beginn** und **Ende** rahmen die Show ein. Liegt das Ende vor dem Beginn, geht die Show über Mitternacht: 21:00 bis 02:00 ist ein Gig, der am nächsten Morgen endet.",
+            "**Beginnt** und **Endet** rahmen die Show ein. Liegt das Ende vor dem Beginn, geht die Show über Mitternacht: 21:00 bis 02:00 ist ein Gig, der am nächsten Morgen endet.",
             "Ein Gig bleibt anstehend, bis sein Tag vorbei ist, oder bei Shows über Mitternacht, bis die Show wirklich endet: auf Start, in der Liste im Kalender und auf seiner eigenen Seite. Das Archiv vergangener Termine richtet sich nach dem Datum.",
             "**Load-in (optional)** und **Soundcheck (optional)** sind Treffzeiten. Sie erscheinen im Gig als **Load-in** und **Soundcheck**, auf der Startkarte der Mitglieder und in Live. Nichts wird erfunden: Eine Zeit, die niemand festgelegt hat, zeigt **Offen**.",
           ],
@@ -320,7 +320,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Location",
           items: [
-            "Tippe in **Location / Ort** und wähle einen Vorschlag: Ein Tipp genügt, auch bei offener Tastatur. Ein benannter Ort füllt Location und Straße aus; eine reine Adresse wird selbst zur Location. Stadt, Region, Postleitzahl und Land werden ebenfalls eingetragen.",
+            "Tippe bei einem neuen Gig in **Ort**, bei einem angelegten in **Location / Ort**, und wähle einen Vorschlag: Ein Tipp genügt, auch bei offener Tastatur. Ein benannter Ort füllt Location und Straße aus; eine reine Adresse wird selbst zur Location. Stadt, Region, Postleitzahl und Land werden ebenfalls eingetragen.",
             "Im Gig ist der Name der Location ein Link: Tippe darauf (oder auf **KARTE**), um ihn in deiner Karten-App zu öffnen. **Notizen** hat **Kopieren** für die vollständige Adresse und **Karten**.",
             "Lass die Location leer oder wähle **Offen**, wenn du sie noch nicht kennst: Die Karte warnt dann mit **Location fehlt**.",
           ],
@@ -590,7 +590,7 @@ const gigs: AreaText = {
             "Vor dem Gig, Admins: **Offene Punkte ansehen** listet, was noch fehlt, jeweils mit dem Weg dorthin ([[show-readiness]]). Fehlt nichts, gibt es keinen Button.",
             "Vor dem Gig, Mitglieder: die Aufgaben, die du bekommen hast, oder **Songs durchgehen**.",
             "Am Tag selbst: **Live öffnen**. Die Seite beginnt mit der nächsten Zeit, **Route** und, in einer Zeile, was noch offen ist.",
-            "Danach, für Admins: **Als gesendet markieren**, solange Musiker noch Geld bekommen ([[fee-and-payouts-on-a-gig]]).",
+            "Danach, für Admins: **Als gesendet markieren**, solange Musiker noch Geld bekommen und sobald der Kunde bezahlt hat. Vorher steht auf dem Button **Geld**, mit **Der Kunde** · **Noch nicht bezahlt** ([[fee-and-payouts-on-a-gig]]).",
           ],
         },
         {
@@ -1221,7 +1221,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Was die Gagenkarte zeigt",
           items: [
-            "Admins: die **Band-Gage**, **Auszahlungen an Musiker ({count})**, die Ausgaben, die **Bandkasse** (was bei der Band bleibt, nach Auszahlungen und Ausgaben) und die **Anzahlung** mit ihrem Anteil und **bezahlt**. Tags: **ANZAHLUNG FÄLLIG** und **Noch offen** (Gage noch offen).",
+            "Admins: die **Band-Gage**, **Auszahlungen an Musiker ({count})**, die Ausgaben, die **Bandkasse** (was bei der Band bleibt, nach Auszahlungen und Ausgaben) und die **Anzahlung** mit ihrem Anteil und **bezahlt**. Tags: **ANZAHLUNG FEHLT** und **Noch offen** (Gage noch offen).",
             "Mitglieder: **Deine Gage** und **DETAILS**, das **Deine Gage** mit deiner Auszahlung öffnet: **NACH DEM GIG** vor dem Gig, **OFFEN** danach. Sobald ein Admin dich bezahlt hat, steht dort wie und wann, mit einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist.",
           ],
         },
@@ -1490,7 +1490,7 @@ const gigs: AreaText = {
             "**Anfrage absagen** zieht eine Anfrage zurück (bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst). Änderst du Datum, Zeiten oder Ort, schreibt BandWith den Vertretungen ohne Konto per E-Mail und sagt es dir. Für alle, die die E-Mail nicht erreicht, bereitet BandWith eine Nachricht vor, die du selbst schickst (**… Bescheid geben**). Beim Speichern siehst du, wie viele Leute in der App informiert wurden. Bevor du einen Gig mit gebuchten Vertretungen ohne Konto und ohne E-Mail löschst, bittet dich BandWith, sie zuerst zu informieren.",
           ],
         },
-        { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs, sobald sie bestätigt sind. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Bandmitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },
+        { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs, sobald sie bestätigt sind. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Mitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },
       ],
     },
     {

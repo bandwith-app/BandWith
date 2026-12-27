@@ -63,7 +63,7 @@
   <p class="steps-title">Proposta e condizioni</p>
   <ol class="steps">
     <li>In <b class="ui">More tools</b>, aprire <b class="ui">Terms and options</b> (qui c’è anche <b class="ui">Validity</b>).</li>
-    <li>Attivare <b class="ui">Multi-option comparison</b> per offrire fino a quattro formazioni o pacchetti a confronto. L'app compila le opzioni A, B e C dai pacchetti; ogni scheda mostra il prezzo finale e quanto costa in più o in meno rispetto ad A. Per ogni opzione si cambiano nome, <b class="ui">Musicians</b>, <b class="ui">Discount</b>, <b class="ui">Gross fee</b> e <b class="ui">Lineup / instrumentation</b>, si aggiunge un'altra opzione con la scheda tratteggiata <b class="ui">Add option</b> o se ne rimuove una. Sotto le schede, <b class="ui">What the client sees</b> mostra la tabella di confronto della pagina di sintesi del PDF. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa allora quell'opzione (totali, formazione e imposte), il cliente riceve il preventivo finale per email e arriva una notifica. La pagina di sintesi del PDF invita il cliente a scegliere sulla pagina del preventivo. Il <b class="ui">Gross fee</b> di un'opzione non può essere inferiore agli extra del preventivo (viaggio, produzione e voci aggiunte), compresi in ogni opzione: la scheda dice <b class="ui">At least</b> quell'importo, e il preventivo non si salva finché non lo si alza. Le opzioni create dall'app seguono il preventivo: cambiando formazione o prezzo vengono ricalcolate. Se di un'opzione si scrivono solo il nome o il testo della formazione, il prezzo continua a seguire il preventivo; un'opzione di cui si cambiano <b class="ui">Gross fee</b>, <b class="ui">Musicians</b> o <b class="ui">Discount</b> resta come è stata scritta e dice <b class="ui">Typed by you</b>.</li>
+    <li>Attivare <b class="ui">Multi-option comparison</b> per offrire fino a quattro formazioni o pacchetti a confronto. L'app compila le opzioni A, B e C dai pacchetti; ogni scheda mostra il prezzo finale e quanto costa in più o in meno rispetto ad A. Per ogni opzione si cambiano nome, <b class="ui">Musicians</b>, <b class="ui">Discount</b>, <b class="ui">Gross fee</b> e <b class="ui">Lineup / instrumentation</b>, si aggiunge un'altra opzione con la scheda tratteggiata <b class="ui">Add option …</b> o se ne rimuove una. Sotto le schede, <b class="ui">What the client sees</b> mostra la tabella di confronto della pagina di sintesi del PDF. Sulla pagina del cliente le opzioni sono schede: il cliente ne sceglie una e la accetta nello stesso passaggio. Il preventivo diventa allora quell'opzione (totali, formazione e imposte), il cliente riceve il preventivo finale per email e arriva una notifica. La pagina di sintesi del PDF invita il cliente a scegliere sulla pagina del preventivo. Il <b class="ui">Gross fee</b> di un'opzione non può essere inferiore agli extra del preventivo (viaggio, produzione e voci aggiunte), compresi in ogni opzione: la scheda dice <b class="ui">At least</b> quell'importo, e il preventivo non si salva finché non lo si alza. Le opzioni create dall'app seguono il preventivo: cambiando formazione o prezzo vengono ricalcolate. Se di un'opzione si scrivono solo il nome o il testo della formazione, il prezzo continua a seguire il preventivo; un'opzione di cui si cambiano <b class="ui">Gross fee</b>, <b class="ui">Musicians</b> o <b class="ui">Discount</b> resta come è stata scritta e dice <b class="ui">Typed by you</b>.</li>
     <li>Inserire un <b class="ui">Quote subtitle (optional)</b>, mostrato sotto il titolo nel PDF.</li>
     <li>Spuntare i <b class="ui">Payment methods</b> accettati: <b class="ui">Bank transfer</b>, <b class="ui">Credit card</b>, <b class="ui">Cash</b> o <b class="ui">PayPal</b>.</li>
     <li>Scegliere la <b class="ui">Cancellation policy</b>: <b class="ui">Flexible</b>, <b class="ui">Moderate</b> o <b class="ui">Strict</b>.</li>
@@ -78,8 +78,8 @@
   <p>Un nuovo preventivo parte senza data. Finché non se ne sceglie una, a nessuno viene chiesto di tenere libero un giorno: <b class="ui">The band is told only when you pick a date.</b></p>
   <p class="steps-title">Rispondere a una data in sospeso (membri)</p>
   <ol class="steps">
-    <li>Nella Home, nella lista in cima (Your turn), <b class="ui">Possible gig</b> mostra il giorno, l'orario e il luogo: toccare la riga (o <b class="ui">Answer</b>) per aprire la scheda <b class="ui">Possible gig – keep the date free</b>. Arrivano anche una notifica e una push; toccandole si apre la stessa scheda.</li>
-    <li>Toccare <b class="ui">I'm free</b> o <b class="ui">I can't</b>.</li>
+    <li>Nella Home, nella lista in cima (Your turn), <b class="ui">Possible gig</b> mostra il giorno, l'orario e il luogo. <b class="ui">I'm free</b> o <b class="ui">I can't</b> risponde lì, e <b class="ui">Undo</b> torna indietro entro 10 secondi.</li>
+    <li>Un tocco sulle parole apre la scheda <b class="ui">Possible gig – keep the date free</b>, con le stesse due risposte. La aprono anche la notifica e la push.</li>
     <li>La risposta si può cambiare finché il gig non è confermato. La scheda è anche in quel giorno nel calendario.</li>
   </ol>
   <p class="steps-title">Vedere chi è libero (admin)</p>
@@ -214,6 +214,7 @@
       <tr><td>Accettato</td><td><b class="ui">Accepted. Thank you!</b> con chi e quando. Accetta e rifiuta scompaiono; può ancora scrivere.</td></tr>
       <tr><td>Rifiutato</td><td><b class="ui">You declined this quote.</b> Può ancora accettarlo o scrivere.</td></tr>
       <tr><td>Data di validità superata</td><td><b class="ui">This quote expired on {date}.</b> Accetta e rifiuta scompaiono; può scrivere.</td></tr>
+      <tr><td>La data o l'ora del gig è cambiata e il preventivo non ce l'ha ancora</td><td><b class="ui">This quote can’t be accepted right now.</b> Nulla viene registrato, e la band è avvisata che il cliente vuole accettare.</td></tr>
       <tr><td>Link sostituito o disattivato</td><td><b class="ui">This link doesn't work.</b> con l'invito a chiederne uno nuovo alla band.</td></tr>
     </tbody>
   </table>
@@ -240,6 +241,7 @@
     <li><b class="ui">What happened</b>: ogni invio, promemoria, visualizzazione, aggiornamento, risposta e modifica del link, con l’orario.</li>
   </ul>
   <p>Gli admin ricevono una notifica push e in app quando il cliente apre il preventivo per la prima volta, accetta, rifiuta o scrive. Un'accettazione ha anche una scheda tutta sua alla successiva apertura dell'app da parte di un admin, con l'importo e <b class="ui">Open the quote</b> (vedi <a data-ref="notifications-inbox">L'inbox delle notifiche</a>).</p>
+  <p>Se una notifica dice che il cliente vuole accettare, ci ha provato, ma la data o l'ora del gig non è più quella del preventivo. Apre il preventivo: toccare <b class="ui">Use the gig’s date</b> (o <b class="ui">Use the gig’s time</b>), poi <b class="ui">Send the update</b>, e il cliente può accettare.</p>
   <aside class="note warning"><b class="ui">New link</b> e <b class="ui">Turn off link</b> chiedono conferma, perché il link attuale del cliente smette subito di funzionare.</aside>
   <p>Su un preventivo mai inviato, al posto di questa sezione compare <b class="ui">Send to client</b>.</p>
   <p>Se il cliente ha accettato una versione precedente, il preventivo dice che cosa non è uguale (per esempio “Accepted: $6,000. Your quote says $6,200.”). <b class="ui">Keep what the client accepted</b> riporta il preventivo a quella versione. <b class="ui">Ask the client about the change</b> apre una risposta con la domanda già scritta: leggerla, poi inviarla. Lo dice anche il gig (<b class="ui">The client accepted an earlier version</b>, con <b class="ui">Open the quote</b>), e la notifica nomina le parti che non sono uguali. Il PDF e il contratto riportano quello che il cliente ha accettato.</p>
@@ -249,7 +251,7 @@
     <li>Aprire il preventivo dalla schermata Quotes.</li>
     <li>In <b class="ui">Client answered by phone or in person?</b> toccare <b class="ui">Accepted</b> o <b class="ui">Declined</b>.</li>
   </ol>
-  <p><b class="ui">Accepted</b> conferma anche l'evento in calendario del preventivo come gig. Ogni passaggio dice il suo esito: <b class="ui">Quote accepted. The gig is confirmed.</b> solo quando lo è; se il gig non si è potuto confermare (per esempio la data è stata annullata nel frattempo), il preventivo mostra <b class="ui">Gig: Not confirmed yet</b> con <b class="ui">Try again</b>. La pagina del cliente mostra quindi il preventivo come accettato e non offre più accetta e rifiuta. A chi registra la risposta non arriva alcuna notifica; gli altri admin ricevono <b class="ui">Quote accepted</b> e, quando il gig è confermato, la sua formazione riceve <b class="ui">Gig confirmed</b> e gli altri membri <b class="ui">Date confirmed</b>, con giorno, orario e luogo (mai il prezzo o il cliente): un solo avviso ciascuno.</p>
+  <p><b class="ui">Accepted</b> conferma anche l'evento in calendario del preventivo come gig. Ogni passaggio dice il suo esito: <b class="ui">Quote accepted. The gig is confirmed.</b> solo quando lo è; se il gig non si è potuto confermare (per esempio la data è stata annullata nel frattempo), il preventivo mostra il gig come <b class="ui">Not confirmed yet</b>, con <b class="ui">Try again</b>. La pagina del cliente mostra quindi il preventivo come accettato e non offre più accetta e rifiuta. A chi registra la risposta non arriva alcuna notifica; gli altri admin ricevono <b class="ui">Quote accepted</b> e, quando il gig è confermato, la sua formazione riceve <b class="ui">Gig confirmed</b> e gli altri membri <b class="ui">Date confirmed</b>, con giorno, orario e luogo (mai il prezzo o il cliente): un solo avviso ciascuno.</p>
   <p>Toccato quello sbagliato? Il messaggio ha <b class="ui">Undo</b>, e anche il preventivo per 10 minuti. Un preventivo con risposta non si modifica (<b class="ui">To change it, undo or make a copy.</b>): <b class="ui">Make a copy</b> apre un nuovo preventivo con gli stessi dati.</p>
   <p>Questi pulsanti compaiono sui preventivi <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Su una <b class="ui">Draft</b> inviata fuori dall’app, toccare prima <b class="ui">Options</b>, poi <b class="ui">Mark as sent</b>: cambia solo lo stato e non invia nulla; <b class="ui">Undo</b> nel messaggio che segue la riporta a bozza.</p>
 
@@ -297,6 +299,7 @@
   </ul>
   <p>Il primo invio dà al saldo un numero della serie della band, e una volta pagato lo stesso documento è la ricevuta (<a data-ref="invoice-and-receipt">richiesta di saldo numerata e ricevuta</a>).</p>
   <p><b class="ui">Mark as paid</b> segna il gig come pagato (stato del pagamento <i>paid</i>, acconto contato come ricevuto), così compensi, prontezza dello show e statistiche coincidono. <b class="ui">Undo</b> lo riporta a parziale o in attesa. La cronologia del preventivo registra ogni richiesta, promemoria, aggiornamento e pagamento.</p>
+  <p>Se il cliente ha pagato meno, o il prezzo è cambiato dopo che il gig è stato segnato come pagato, il foglio dice <b class="ui">Still to collect</b> con la differenza, e <b class="ui">Mark the rest as paid</b> la chiude quando arriva. Quando l'app non può sapere la differenza dice <b class="ui">Not settled</b>: toccare <b class="ui">Say how much was paid</b>. Se il prezzo di un gig già pagato sale, l'app chiede subito se il resto è ancora da incassare: <b class="ui">Yes, still to collect</b> o <b class="ui">No, it’s all paid</b>.</p>
   <aside class="note tip">Il link Stripe si imposta nella pagina <b class="ui">Band</b>, in <b class="ui">Prices &amp; quotes</b>, <b class="ui">Branding &amp; payment</b>, campo <b class="ui">Stripe payment link</b>. È un semplice link creato nell'account Stripe della band: nessun dato della carta passa da BandWith.</aside>
   <div class="roles">
     <div data-role="admin">Invia il saldo e lo segna come pagato.</div>
@@ -498,7 +501,7 @@
       <tr><td><b class="ui">Played {year}</b> (membri)</td><td>I propri compensi per i gig della band suonati quest’anno, pagati o no. Toccandola si apre <b class="ui">My money</b>.</td></tr>
     </tbody>
   </table>
-  <p><b class="ui">Money flow</b> dice cosa è successo ai soldi nell'anno: <b class="ui">Money in {year}</b> (entrate), <b class="ui">Money out {year}</b> (uscite) e <b class="ui">Left</b>, cioè quanto è rimasto. Sotto, <b class="ui">Recent activity</b> elenca le entrate e le spese scritte a mano. Per aprirlo, su Home toccare <b class="ui">Booked {year}</b>, poi <b class="ui">Open Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) aggiunge una voce (vedi <a data-ref="add-a-transaction">Registrare entrate e uscite</a>).</p>
+  <p><b class="ui">Money flow</b> dice cosa è successo ai soldi nell'anno: <b class="ui">Money in {year}</b> (entrate), <b class="ui">Money out {year}</b> (uscite) e <b class="ui">Left</b>, cioè quanto è rimasto. Sotto, <b class="ui">Recent activity</b> elenca le entrate e le spese scritte a mano. Per aprirlo, su Home toccare <b class="ui">Booked {year}</b>, poi <b class="ui">Open Money flow</b>; su un telefono, aprire <b class="ui">More tools</b> e toccare <b class="ui">Money flow</b>. <b class="ui">+</b> (<b class="ui">Add transaction</b>) aggiunge una voce (vedi <a data-ref="add-a-transaction">Registrare entrate e uscite</a>).</p>
   <ul>
     <li>Quello che è sui gig c'è già: i pagamenti dei clienti e quanto è stato inviato ai musicisti. Conta il giorno in cui i soldi si sono mossi, non la data del gig.</li>
     <li>I soldi inviati a un musicista che non ha ancora confermato sono in <b class="ui">Money out</b>, e una riga dice quanti sono. Se il pagamento viene annullato, escono subito dal conto.</li>
@@ -510,7 +513,7 @@
 
   <h3 id="art-add-a-transaction" data-roles="admin">Registrare un'entrata o una spesa</h3>
   <ol class="steps">
-    <li>Su Home toccare <b class="ui">Booked {year}</b>, poi <b class="ui">Open Money flow</b>.</li>
+    <li>Su Home toccare <b class="ui">Booked {year}</b>, poi <b class="ui">Open Money flow</b>. Su un telefono, toccare <b class="ui">Money flow</b> in <b class="ui">More tools</b>.</li>
     <li>Toccare <b class="ui">+</b> (<b class="ui">Add transaction</b>) in alto a destra.</li>
     <li>Scegliere <b class="ui">Income</b> o <b class="ui">Expense</b>.</li>
     <li>Inserire <b class="ui">Description</b> (ad esempio <b class="ui">Jazz Night @ Blue Note</b>), <b class="ui">Amount</b> e <b class="ui">Date</b>.</li>
@@ -569,15 +572,17 @@
   <h3 id="art-my-money" data-roles="member,admin">I miei compensi: i propri gig, i compensi e l'estratto</h3>
   <p><b class="ui">My money</b> è il conto di ogni membro con la band: ogni gig con il proprio compenso, e se è stato pagato. Ce l'ha ogni membro, admin compresi.</p>
   <ol class="steps">
-    <li>Su Home, toccare <b class="ui">Coming up</b> o <b class="ui">Played {year}</b>.</li>
-    <li>Oppure, nella pagina <b class="ui">Band</b>, toccare <b class="ui">My money</b> sotto <b class="ui">Only you</b>.</li>
+    <li>Su Home, i membri toccano <b class="ui">Coming up</b> o <b class="ui">Played {year}</b>.</li>
+    <li>Oppure, nella pagina <b class="ui">Band</b>, toccare <b class="ui">My money</b> sotto <b class="ui">Only you</b>: è la strada anche per gli admin.</li>
     <li>Oppure, in <b class="ui">Your turn</b>, toccare <b class="ui">Open</b> su <b class="ui">You're owed {amount}</b>: My money si apre su quel gig.</li>
   </ol>
   <ul>
-    <li><b class="ui">GIGS PLAYED · {year}</b> è il totale dei propri compensi per i gig già suonati in quell'anno; <b class="ui">RECEIVED</b>, <b class="ui">OWED</b> e <b class="ui">COMING UP</b> sono quanto si è ricevuto, quanto la band deve ancora e i gig che devono ancora arrivare. <b class="ui">NOT RECEIVED YET</b> compare anche finché un pagamento attende la conferma.</li>
-    <li>Ogni gig mostra la data e il proprio compenso. Un pagamento registrato dall'admin dice chi l'ha inviato, come e quando, per esempio Sent by Mike · Zelle · Nov 14, con la nota scritta dall'admin e un pulsante <b class="ui">Received</b>: toccarlo quando i soldi sono arrivati, e la riga passa a Paid. Non è arrivato nulla? Toccare <b class="ui">I haven’t received this</b>: gli admin della band ricevono una notifica. Un gig ancora <b class="ui">Owed</b> ha <b class="ui">Remind the admins</b>, che manda loro la stessa notifica. <b class="ui">Received</b> toccato per errore? Il messaggio che segue ha <b class="ui">Undo</b>.</li>
-    <li><b class="ui">How I get paid</b>: il metodo e il recapito che gli admin vedono quando pagano. Toccare <b class="ui">Add</b> (o <b class="ui">Change</b>) per impostarlo. Le due etichette in alto passano da quest'anno all'anno scorso.</li>
-    <li>Toccare <b class="ui">Download statement</b> (<b class="ui">Share statement</b> nelle app per telefono e tablet) per l'anno sullo schermo. Per altre date, toccare <b class="ui">Another period</b>, scegliere <b class="ui">Custom</b>, impostare <b class="ui">From</b> e <b class="ui">To</b>, poi toccare <b class="ui">Download PDF</b>.</li>
+    <li><b class="ui">Owed to you</b>, per primo: quanto la band deve ancora. In più band, <b class="ui">All bands</b> in alto le somma e dice quanto deve ognuna.</li>
+    <li>Ogni gig mostra la data e il proprio compenso. Un pagamento registrato dall'admin dice chi l'ha inviato, come e quando, per esempio Sent by Mike · Zelle · Nov 14, con la nota scritta dall'admin e un pulsante <b class="ui">Received</b>: toccarlo quando i soldi sono arrivati, e la riga passa a Received. Non è arrivato nulla? Toccare <b class="ui">I haven’t received this</b>: gli admin della band ricevono una notifica. Un gig ancora <b class="ui">Owed</b> ha <b class="ui">Remind the admins</b>, che manda loro la stessa notifica. <b class="ui">Received</b> toccato per errore? Il messaggio che segue ha <b class="ui">Undo</b>.</li>
+    <li>Sotto l'anno: <b class="ui">From gigs played</b>, il totale dei propri compensi per i gig già suonati; <b class="ui">Received</b>; <b class="ui">Sent, not received yet</b>, finché un pagamento attende la conferma; e <b class="ui">Coming up</b>, i gig che devono ancora arrivare.</li>
+    <li>Sotto le cifre, <b class="ui">Year</b> ha un'etichetta per ogni anno: questo, l'anno scorso e gli altri in cui si è suonato. Accanto, <b class="ui">Another period</b> serve per altre date: con <b class="ui">All bands</b> non c'è, si sceglie prima una band.</li>
+    <li><b class="ui">How I get paid</b>: il metodo e il recapito che gli admin vedono quando pagano. Toccare <b class="ui">Add</b> (o <b class="ui">Change</b>) per impostarlo.</li>
+    <li>Toccare <b class="ui">Download statement</b> (<b class="ui">Share statement</b> nelle app per telefono e tablet) per l'anno sullo schermo. Per altre date, toccare <b class="ui">Another period</b> accanto agli anni, scegliere <b class="ui">Custom</b>, impostare <b class="ui">From</b> e <b class="ui">To</b>, poi toccare <b class="ui">Download PDF</b> (<b class="ui">Share PDF</b> nelle app per telefono e tablet).</li>
     <li>Received conta solo quello che il musicista ha confermato. Se un admin ha chiuso un pagamento senza conferma, lo dice una riga a parte, per esempio $350 closed by the admin: qui, nell'estratto e nei totali dell'anno.</li>
     <li>L'estratto elenca i pagamenti che la band ha registrato in BandWith; non è un documento fiscale.</li>
   </ul>
@@ -622,13 +627,13 @@
       <tr><td><b class="ui">To collect</b></td><td>Confermato meno incassato.</td></tr>
       <tr><td><b class="ui">Musicians</b></td><td>I compensi di ogni musicista di quei gig che non ha rifiutato.</td></tr>
       <tr><td><b class="ui">Expenses</b></td><td>Le spese dei gig più le altre spese della band; la riga sotto i riquadri separa le due.</td></tr>
-      <tr><td><b class="ui">Expected profit</b></td><td>Confermati meno musicisti meno spese: ciò che resta alla band quando tutti hanno pagato e sono stati pagati. Un gig ancora senza compenso è detto a parte, in una riga sotto i numeri: le sue spese contano, il compenso no.</td></tr>
+      <tr><td><b class="ui">Expected profit</b></td><td>Confermati, più quanto la band ha tenuto dai gig annullati o ha ricevuto oltre il prezzo, meno musicisti, meno spese: ciò che resta alla band quando tutti hanno pagato e sono stati pagati. Un gig ancora senza compenso è detto a parte, in una riga sotto i numeri: le sue spese contano, il compenso no.</td></tr>
     </tbody>
   </table>
   <ul>
     <li><b class="ui">Money in and out</b> è un grafico degli ultimi sei mesi per data di pagamento: in entrata i pagamenti dei clienti e gli altri incassi, in uscita musicisti e spese, con <b class="ui">Money in</b>, <b class="ui">Money out</b> e <b class="ui">Left</b> dell'anno sotto, gli stessi numeri di Money flow. Ogni importo sta nel giorno in cui è stato registrato, non nella data del gig: un gig di dicembre pagato a gennaio conta a gennaio.</li>
     <li>I pagamenti registrati prima che si tenesse il giorno di pagamento stanno nella data del gig, e la scheda lo dice. Un tocco su un mese lo apre nel calendario.</li>
-    <li>Una caparra trattenuta da un gig annullato in seguito resta tra le entrate, nel giorno in cui è arrivata. Se è stata restituita, aprire il preventivo, toccare <b class="ui">Change</b> accanto a <b class="ui">Deposit</b>, poi <b class="ui">Mark as not received</b>: viene tolta.</li>
+    <li>Se il cliente aveva pagato qualcosa per un gig poi annullato, il gig chiede <b class="ui">How much did you keep?</b> Toccare <b class="ui">Say how much</b> e scegliere <b class="ui">All of it</b>, <b class="ui">Half of it</b>, <b class="ui">A quarter of it</b>, <b class="ui">None of it</b> o <b class="ui">Another amount</b>. <b class="ui">Change</b> lo corregge dopo. Finché un admin non risponde, conta tutto.</li>
     <li>I riquadri contano i gig con data nell'anno, pagati o no; il grafico e i suoi totali vanno per il giorno in cui i soldi si sono mossi, quindi <b class="ui">Expected profit</b> e <b class="ui">Left</b> possono essere diversi.</li>
     <li><b class="ui">Profit per gig</b> è il compenso di ogni gig meno i suoi musicisti meno le sue spese: lo stesso numero della cassa della band nella scheda del compenso del gig. Un gig senza compenso dice <b class="ui">No fee set</b>, mai una perdita. <b class="ui">Musicians</b> elenca i gig di ogni musicista, il totale, quanto ha ricevuto, quanto è inviato ma non ancora ricevuto e quanto resta da pagare.</li>
     <li><b class="ui">Clients owe you</b> è la prima lista della pagina. Un cliente è in ritardo, con i giorni, solo dopo una scadenza che gli è stata inviata; senza scadenza, un gig già suonato dice <b class="ui">Still to collect</b>, uno futuro <b class="ui">Coming up</b>. Un tocco sulla riga apre il gig. Su un gig nato da un preventivo accettato, <b class="ui">Ask for the balance</b> (o <b class="ui">Remind</b> se già chiesto) apre il foglio del saldo finale; su un gig senza preventivo, <b class="ui">Remind</b> apre un messaggio da mandare per email, WhatsApp o come si preferisce, e <b class="ui">Mark as paid</b> lo chiude. Niente parte mai da solo.</li>
@@ -670,14 +675,14 @@
   <figure class="shot" data-shot="exports-year-end" data-device="phone"><figcaption>Exports &amp; year-end: i tre file CSV, i totali dell'anno per musicista e W-9 on file.</figcaption></figure>
 
   <h3 id="art-member-stats" data-roles="admin,member">Statistiche dei membri</h3>
-  <p>La scheda <b class="ui">Members</b> in fondo ad Analytics elenca ogni musicista con una riga come “{count} played · {count} coming up · {count} rehearsals”, più rifiuti e “awaiting reply” quando presenti, i compensi dell’anno, e quanto ha ricevuto, quanto gli è stato inviato e quanto la band gli deve ancora.</p>
+  <p>La scheda <b class="ui">Musicians</b> in fondo ad Analytics elenca ogni musicista con una riga come “{count} played · {count} coming up · {count} rehearsals”, più rifiuti e “awaiting reply” quando presenti, i compensi dell’anno, e quanto ha ricevuto, quanto gli è stato inviato e quanto la band gli deve ancora.</p>
   <p class="steps-title">Come si conta</p>
   <ul>
     <li>Suonati: gig della band dell'anno, confermati o completati, confermati dal musicista e già passati; il loro compenso conta come guadagnato.</li>
     <li>In arrivo: gli stessi, ancora da svolgersi.</li>
     <li>Prove: prove passate che il musicista ha confermato, non annullate.</li>
     <li>Rifiuti: tutti gli eventi a cui ha detto no. In attesa di risposta: eventi futuri a cui non ha risposto.</li>
-    <li>Ancora da ricevere: i compensi dell’anno meno quanto è stato inviato o ricevuto.</li>
+    <li>Ancora da pagare: i compensi dell’anno meno quanto è stato inviato o ricevuto.</li>
   </ul>
   <p>L'utente corrente compare per primo, poi i membri attivi per numero di gig. Chi ha lasciato la band è in fondo con <b class="ui">Former member</b>. Un tocco sulla propria riga, o su <b class="ui">My money</b> al suo interno, apre i propri gig, i compensi e l'estratto (<a data-ref="my-money">I miei compensi</a>).</p>
   <div class="roles">

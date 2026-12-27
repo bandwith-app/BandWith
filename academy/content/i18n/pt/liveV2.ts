@@ -434,7 +434,7 @@ export const liveV2Texts: AreaText['articles'] = [
         title: "Mudanças de andamento",
         items: [
           "Em **Mudanças de andamento** cada linha diz a partir de quando e a que velocidade. **Ouvir a mudança** toca a primeira com o clique.",
-          "O lápis corrige uma linha, a lixeira a tira, **Adicionar uma mudança** adiciona uma.",
+          "O lápis corrige uma linha, a lixeira a tira, **Adicionar uma mudança** adiciona uma. O app segue a música, mas pode não ouvir um final que só desacelera nos últimos tempos: adicione essa mudança à mão.",
           "A gravação foi feita com clique? **Faixa de clique** lê o clique sozinho e **Arquivo MIDI** um arquivo MIDI padrão com o andamento: os dois são exatos. Exporte-os desde o mesmo início da gravação.",
         ],
       },

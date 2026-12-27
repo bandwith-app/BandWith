@@ -8,7 +8,7 @@
  * 142 (client part) a gig not confirmed says so, with Try again.
  */
 import React from 'react';
-import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach, beforeAll, afterAll } from 'vitest';
 import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({ state: vi.fn(), gig: vi.fn(), reply: vi.fn(), email: vi.fn() }));
@@ -27,6 +27,10 @@ vi.setConfig({ testTimeout: 60_000 });
 import { QuoteClientLink } from '../QuoteClientLink';
 import { markQuoteConfirmFailed, clearQuoteConfirmFailed, isQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 import { formDraftKey, readFormDraft } from '@/lib/formDraft';
+
+// These gigs are of late 2026: read in December, whatever day the tests run (in January a date says its year).
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T17:00:00Z') }); });
+afterAll(() => { vi.useRealTimers(); });
 
 const QUOTE_ID = '00000000-0000-4000-8000-000000000146';
 const sent = { id: QUOTE_ID, quoteNumber: 'Q-2026-0012', clientName: 'Emma Parker', clientEmail: 'emma@example.com', status: 'SENT', validUntil: '2027-01-15' } as any;

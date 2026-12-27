@@ -3,10 +3,10 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
 import { inLiveMode } from '@/lib/liveMode';
-import { paidGap, PRICE_SAVED, type PaidGap } from '@/lib/paidAmount';
+import { answeredGap, paidGap, PRICE_SAVED, type PaidGap } from '@/lib/paidAmount';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
-import { clientMoneyOf } from '@/lib/services/gigPayment';
+import { clientMoneyOf, settleOwed } from '@/lib/services/gigPayment';
 import { AmountChoice, useAmountChoice } from './AmountChoice';
 import { overviewMoney } from './MoneyOverviewCards';
 import { useMarkPaid } from './useMarkPaid';
@@ -16,7 +16,11 @@ const askedKey = (eventId: string) => `bw-paid-price:${eventId}`;
 const amounts = (g: PaidGap) => `${g.paid}/${g.price}`;
 const wasAsked = (eventId: string, g: PaidGap): boolean => {
   try {
-    return localStorage.getItem(askedKey(eventId)) === amounts(g);
+    const last = localStorage.getItem(askedKey(eventId));
+    if (!g.answered) return last === amounts(g);
+    // Answered at this price, or at a lower one: only a price that goes further under it is a new question.
+    const [paid, price] = (last ?? '').split('/').map(Number);
+    return last !== null && paid === g.paid && g.price >= price;
   } catch {
     return false;
   }
@@ -82,10 +86,10 @@ const HowMuchSheet: React.FC<AskProps> = ({ eventId, gap, title, open, onClose, 
   const choice = useAmountChoice({
     options: [
       { label: t('Its price now'), value: gap.price },
-      { label: t('What was marked as paid'), value: gap.paid },
+      { label: gap.answered ? t('The answer you have now') : t('What was marked as paid'), value: gap.paid },
     ],
     // Only a deposit came in: more than that is no answer.
-    ...(gap.onlyDeposit ? { max: gap.paid, tooMuch: t('The client had paid {amount}.', { amount: money(gap.paid) }) } : {}),
+    ...(gap.onlyDeposit ? { max: gap.most ?? gap.paid, tooMuch: t('The client had paid {amount}.', { amount: money(gap.most ?? gap.paid) }) } : {}),
   });
   return (
     <BwSheet
@@ -100,7 +104,11 @@ const HowMuchSheet: React.FC<AskProps> = ({ eventId, gap, title, open, onClose, 
           variant="primary"
           loading={payment.busy === eventId}
           disabled={choice.value == null || !payment.online}
-          onClick={() => void payment.said(eventId, choice.value!).then((ok) => ok && onClose())}
+          onClick={() => void payment.said(eventId, choice.value!).then((ok) => {
+            if (!ok) return;
+            noteAsked(eventId, { ...gap, paid: choice.value! });
+            onClose();
+          })}
         >
           {t('Save')}
         </PillButton>
@@ -108,7 +116,7 @@ const HowMuchSheet: React.FC<AskProps> = ({ eventId, gap, title, open, onClose, 
     >
       <div className="flex flex-col gap-4">
         <p className="bw-body-md text-muted-foreground" data-testid="paid-price">
-          {t('{paid} was marked as paid, the price is now {price}.', { paid: money(gap.paid), price: money(gap.price) })}
+          {t(gap.answered ? 'The client had paid {paid}, the price is now {price}.' : '{paid} was marked as paid, the price is now {price}.', { paid: money(gap.paid), price: money(gap.price) })}
         </p>
         <AmountChoice label={t('How much did the client pay?')} choice={choice} money={money} />
         {!payment.online && <p className="bw-body-sm text-muted-foreground">{t('Needs internet: you’re offline.')}</p>}
@@ -124,6 +132,13 @@ export const PaidPriceHost: React.FC<{ gigOf?: (eventId: string) => { title?: st
   const last = useRef(0);
   const gigs = useRef(gigOf);
   gigs.current = gigOf;
+  // An answer that couldn't be written again (a gig marked paid, called off) goes as soon as it can.
+  useEffect(() => {
+    const settle = () => void settleOwed().catch(() => undefined);
+    settle();
+    window.addEventListener('online', settle);
+    return () => window.removeEventListener('online', settle);
+  }, []);
   useEffect(() => {
     const saved = (e: Event) => {
       const eventId = (e as CustomEvent<{ eventId?: string }>).detail?.eventId;
@@ -133,7 +148,9 @@ export const PaidPriceHost: React.FC<{ gigOf?: (eventId: string) => { title?: st
         const row = data[0]?.private;
         // A member's own save, no signal, or a database before 338: nothing to ask.
         if (!row || row.paid_amount === undefined) return;
-        const gap = paidGap({ ...(await clientMoneyOf(eventId, row)), cancelled: isCancelledStatus(gigs.current?.(eventId)?.status) });
+        const client = { ...(await clientMoneyOf(eventId, row)), cancelled: isCancelledStatus(gigs.current?.(eventId)?.status) };
+        // An answer stays until another one is saved: here it is only asked about.
+        const gap = answeredGap(client) ?? paidGap(client);
         if (turn !== last.current) return;
         // Nothing opens over a gig being played; its page says it.
         if (!gap || !(gap.owed || gap.unsettled) || wasAsked(eventId, gap) || inLiveMode()) return;

@@ -211,6 +211,12 @@ export function useMyTodos(userId: string | null | undefined, bandId: string | n
   return useMemo(() => list?.filter((x) => x.event.bandId === bandId) ?? NONE, [list, bandId]);
 }
 
+/** Neither read nor failed yet: whether they have any isn't known. */
+export function useMyTodosWaiting(userId: string | null | undefined, bandId: string | null | undefined): boolean {
+  const known = useSyncExternalStore(subscribe, () => shown !== null || unread, () => shown !== null || unread);
+  return !!bandId && !!userId && !(owner === userId && known);
+}
+
 /** Their to-dos could not be read, now or ever on this device. */
 export function useMyTodosUnread(userId: string | null | undefined, bandId: string | null | undefined): boolean {
   const failed = useSyncExternalStore(subscribe, () => unread, () => unread);

@@ -40,8 +40,7 @@ const people: AreaModule = {
           items: [
             'A line under the title with the size of the band, such as “5 members · 1 admin”. A dual-screen phone folded like a laptop shows three counters instead: **Total**, **Admins** and **Members**.',
             'One row per person: photo or initials, name (the stage name when one is set), instrument and role (**Admin** or **Member**).',
-            'Tap a row to open that person’s page. See [[member-detail]].',
-            'Tap a row to open that person’s page: **Message**, their email, and **Leave band** on your own. Admins also have **⋯** (**Actions for {name}**) on each row, which opens **Options**: **Email**; on your own row **Leave band**; on other people’s rows, **Make admin** or **Make member** and **Remove from band**.',
+            'Tap a row to open that person’s page: **Message**, their email, and **Leave band** on your own. Admins also have **⋯** (**Actions for {name}**) on each row, which opens **Options**: **Email**; on your own row **Leave band**; on other people’s rows, **Make admin** or **Make member** and **Remove from band**. See [[member-detail]].',
             'Admins also see the **Invite member** button at the bottom and, under the list, the **Subs** section. See [[deputies]].',
           ],
         },
@@ -139,7 +138,7 @@ const people: AreaModule = {
             'Create your account or sign in with the email address the invite was sent to. You are in the band as soon as the account is ready.',
           ],
         },
-        { type: 'p', text: 'Signed up without the link? When the app asks what brings you here, tap **Join my band**: paste the code under **Invite code or link**, or tap **Ask my bandleader** to send them a ready message. An invite sent to your email shows up there by itself; **Check again** looks for it.' },
+        { type: 'p', text: 'Signed up without the link? On **How do you start?**, tap **I have an invite**: paste the code under **Invite code or link**, or tap **Ask my bandleader** to send them a ready message. An invite sent to your email shows up there by itself; **Check again** looks for it.' },
         {
           type: 'list',
           title: 'If it doesn’t work',
@@ -698,8 +697,8 @@ const people: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'The screen is called **Gear & kits**. **Items** and **Kits** are tabs with their counts. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear** (**Add my gear** for members), or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
-            { devices: ['duoBook', 'duoLand'], text: 'The gear list is the left page, with the search and the main button beside it, then the **Items** and **Kits** tabs. A kit, or the form to add or edit an item, opens on the right page.' },
+            { devices: ['tablet'], text: '**Next gig**, **Items** and **Kits** are tabs. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear** (**Add my gear** for members), or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The gear list is the left page, with the search and the main button beside it, then the **Next gig**, **Items** and **Kits** tabs. A kit, or the form to add or edit an item, opens on the right page.' },
           ],
         },
       ],
@@ -829,10 +828,10 @@ const people: AreaModule = {
           type: 'steps',
           title: 'From the gig',
           items: [
-            'Open the gig. In the **GEAR KIT** section, tap **PICK A KIT** (or **CHANGE** if one is set).',
+            'Open the gig and tap the **Gear kit** tile. With a kit on it, the tile says **You bring** or **The band brings**: open it and tap **Change the kit**.',
             'In **Kit for this gig**, tap **Add kit** next to each kit you need. Tap **Kit added** to take one off.',
             'Tap **Done**.',
-            'No kit in the band yet? The gig’s **GEAR KIT** says **No kit yet**: tap **Make a gear kit**, type or tick what you take and tap **Create kit**. The new kit goes on this gig.',
+            'No kit in the band yet? The tile opens a new one: type or tick what you take and tap **Create kit**. It goes on this gig.',
           ],
         },
         {
@@ -848,7 +847,7 @@ const people: AreaModule = {
           type: 'steps',
           title: 'Pack the van',
           items: [
-            'Open the gig and find **GEAR KIT**. What is in repair or missing comes first.',
+            'Open the gig and tap its gear: **You bring**, **The band brings** or **Gear kit**. What is in repair or missing comes first.',
             'Tap an item when it is loaded: it says **Packed**, who packed it and when. Tap it again to take the tick off.',
             'Something in repair can go too: it then says **Packed anyway**.',
             'The count at the top says how far you are, up to “All 13 packed”.',
@@ -859,11 +858,11 @@ const people: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Picks and changes the kits on upcoming band gigs, and ticks what is packed.' },
-            { role: 'member', text: 'Sees the gig’s kit, without the PICK A KIT button, and ticks what is packed on the gigs they play.' },
+            { role: 'member', text: 'Sees the gig’s kit, once it has one, and ticks what is packed on the gigs they play.' },
           ],
         },
-        { type: 'note', tone: 'tip', text: 'Kits are for band gigs: rehearsals, quotes and personal gigs have no GEAR KIT section. Using a kit doesn’t change the items’ status.' },
-        { type: 'devices', rows: [{ devices: ['tablet'], text: 'The GEAR KIT section is in the gig’s rider tab, or in OVERVIEW when the rider is not needed and its tab isn’t there.' }] },
+        { type: 'note', tone: 'tip', text: 'Kits are for band gigs: rehearsals, quotes and personal gigs have no gear kit. Using a kit doesn’t change the items’ status.' },
+        { type: 'devices', rows: [{ devices: ['tablet', 'web'], text: 'On a tablet or a computer the kit is a section of the gig’s page: in the rider tab, or in **OVERVIEW** when the rider is not needed and its tab isn’t there. **Pick a kit** adds the first one, **EDIT** beside its title changes it.' }] },
       ],
     },
 

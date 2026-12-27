@@ -42,11 +42,11 @@ import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
 import { ackQuoteReminder, confirmedEventIds, shownReminders } from '@/lib/quoteReminders';
 import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
 import { yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
-import { useMyTodos, useMyTodosUnread } from '@/lib/services/myTodos';
+import { useMyTodos, useMyTodosUnread, useMyTodosWaiting } from '@/lib/services/myTodos';
 import { todosChanged } from '@/lib/todos';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
-import { useBackInFront } from '@/app/hooks/useBackInFront';
+import { BACK_MS, useBackInFront } from '@/app/hooks/useBackInFront';
 import type { QuoteTurn } from '@/lib/quoteTurn';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
@@ -133,6 +133,8 @@ export interface HomeUnread {
   quotes?: boolean;
   /** A read behind Your turn failed (dates, line-ups, polls, quotes). */
   turn?: boolean;
+  /** They are being read the first time. */
+  turnWaiting?: boolean;
 }
 
 interface HomeViewProps {
@@ -739,6 +741,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // To-dos given to me: read again whenever Home is.
   const myTodos = useMyTodos(currentUserId, isSolo ? null : contextBand?.id, dashboardData?.upcomingEvents);
   const todosUnread = useMyTodosUnread(currentUserId, isSolo ? null : contextBand?.id);
+  const todosWaiting = useMyTodosWaiting(currentUserId, isSolo ? null : contextBand?.id);
   // 2.0: answered on the row. A poll stays while its dates are tapped, until Done.
   const [voting, setVoting] = useState<ReadonlySet<string>>(() => new Set());
   const given = useGivenAnswers();
@@ -753,8 +756,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [dashboardData?.upcomingEvents, dashboardData?.possibleEvents],
   );
   const { signals: quoteSignals, failed: quotesUnread } = useQuoteSignals(asksOf, turnQuotes, `${_expandedCard ?? ''}:${newsKey ?? ''}:${gigDays}`);
+  // Admins: a client late to pay, asked from its row with Money's own sheet. Read again when a notice comes in ("paid").
+  const { overview: money, status: moneyStatus, reload: reloadMoney } = useMoneyOverview(asksOf);
+  const moneyUnread = moneyStatus === 'error';
   // Anything of these not read: never "all caught up". Try again reads them all (the quotes with the dates).
-  const turnUnread = !!(unread?.turn || (payoutsStatus.failed && !payoutsDueRaw) || holdsUnread || remindersUnread || todosUnread || (quotesUnread && !quoteSignals));
+  const turnUnread = !!(unread?.turn || (payoutsStatus.failed && !payoutsDueRaw) || holdsUnread || remindersUnread || todosUnread || (quotesUnread && !quoteSignals) || moneyUnread);
+  // Being read the first time: "all caught up" is only said once everything is known.
+  const turnWaiting = !!(unread?.turnWaiting || dateHolds === null || quoteReminders === null || !payoutsDueRaw || todosWaiting || (asksOf && turnQuotes.length > 0 && !quoteSignals) || moneyStatus === 'loading');
   const retryTurn = () => {
     onRetryUnread?.();
     window.dispatchEvent(new CustomEvent(PAYOUTS_CHANGED));
@@ -768,8 +776,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [dashboardData?.upcomingEvents, eventMembersMap],
   );
   const covered = useCoveredPlaces(asksOf, shortGigs, `${!!isHidden}:${newsKey ?? ''}`);
-  // Admins: a client late to pay, asked from its row with Money's own sheet. Read again when a notice comes in ("paid").
-  const { overview: money, reload: reloadMoney } = useMoneyOverview(asksOf);
   const owing = money?.owing;
   const lastNews = useRef(newsKey);
   useEffect(() => {
@@ -777,8 +783,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     if (lastNews.current && newsKey !== lastNews.current) reloadMoney();
     lastNews.current = newsKey;
   }, [newsKey, reloadMoney]);
-  // Marked paid, or asked, by another admin meanwhile.
-  useBackInFront(reloadMoney, 60_000, !!asksOf);
+  // Marked paid, or asked, by another admin meanwhile: at the pace of the quotes' own read, the two are one row.
+  useBackInFront(reloadMoney, BACK_MS, !!asksOf);
   const { ask: askClient, layer: askClientLayer } = useAskClient({
     bandId: asksOf ?? '',
     bandName: contextBand?.name || '',
@@ -791,6 +797,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     () =>
       yourTurn({
         today: todayIso,
+        now: new Date(),
         userId: currentUserId,
         untold,
         isAdmin: !!isAdmin && !isSolo,
@@ -932,7 +939,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <>
           {deskLead}
           {more?.lead}
-          <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} unread={turnUnread} onRetry={retryTurn} />
+          <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} unread={turnUnread} waiting={turnWaiting} onRetry={retryTurn} />
           {more?.numbers}
         </>
       }
@@ -1242,7 +1249,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const d = new Date(iso);
       return isNaN(d.getTime())
         ? t('Draft')
-        : t('Draft · saved {date}', { date: d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) });
+        : t('Draft · saved {date}', { date: dateName(d, { day: 'numeric', month: 'short' }) });
     };
     return (
       <motion.div variants={dashboardItemVariants} className="@container flex flex-col gap-4" aria-label={t('Drafts')}>
@@ -1452,7 +1459,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
           {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo)) && (
-            <YourTurnList className={!twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} strong={!twoCol} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
+            <YourTurnList className={!twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} strong={!twoCol} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} waiting={turnWaiting} onRetry={retryTurn} />
           )}
           {subsAsk && getStartedList}
           {practiseAll.length > 0 && contextBand?.id && (

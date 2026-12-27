@@ -412,6 +412,11 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   margin-left: max(0px, calc((100vw - 2rem - 640px) / 2));
   margin-right: 0;
 }
+/* This row carries the page's px-4 itself (New band). */
+:root[data-bw-rail-host][data-bw-status-block]:not([data-bw-status-edge="left"]) header > .mx-auto.max-w-\[608px\] {
+  margin-left: max(0px, calc((100vw - 608px) / 2));
+  margin-right: 0;
+}
 
 /* Event detail in Laptop pose ("same thing, new shape"): the event-colour
    hero fills the Display edge to edge, the rest (RSVP, times, lineup,

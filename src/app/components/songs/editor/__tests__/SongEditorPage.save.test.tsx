@@ -434,6 +434,80 @@ describe('the key it was in, while it is moved', () => {
   });
 });
 
+describe('a recording added', () => {
+  // jsdom has no Blob.arrayBuffer.
+  beforeEach(() => {
+    Object.defineProperty(Blob.prototype, 'arrayBuffer', {
+      configurable: true,
+      value(this: Blob) {
+        return new Promise((yes) => {
+          const read = new FileReader();
+          read.onload = () => yes(read.result);
+          read.readAsArrayBuffer(this);
+        });
+      },
+    });
+  });
+  afterEach(() => void delete (Blob.prototype as { arrayBuffer?: unknown }).arrayBuffer);
+  /** A WAV of this many seconds, 8 bits at 8 kHz. */
+  const wav = (seconds: number) => {
+    const b = new Uint8Array(44 + seconds * 8000), v = new DataView(b.buffer);
+    'RIFF'.split('').forEach((c, i) => v.setUint8(i, c.charCodeAt(0)));
+    'WAVEfmt '.split('').forEach((c, i) => v.setUint8(8 + i, c.charCodeAt(0)));
+    'data'.split('').forEach((c, i) => v.setUint8(36 + i, c.charCodeAt(0)));
+    v.setUint32(4, b.length - 8, true), v.setUint32(16, 16, true), v.setUint16(20, 1, true), v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true), v.setUint32(28, 8000, true), v.setUint16(32, 1, true), v.setUint16(34, 8, true), v.setUint32(40, seconds * 8000, true);
+    return new File([b], 'take.wav', { type: 'audio/wav' });
+  };
+  const add = async (seconds: number) => {
+    fireEvent.click(screen.getByRole('button', { name: /^(Recording|Replace the recording)$/ }));
+    await act(async () => {
+      fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [wav(seconds)] } });
+    });
+    await screen.findByTestId('slot-recording');
+  };
+  const length = () => (screen.getByLabelText('Length') as HTMLInputElement).value;
+  it('a song with no length takes the recording’s, the next one’s too, and gives it back with it', async () => {
+    open({ duration_seconds: null });
+    await add(40);
+    await waitFor(() => expect(length()).toBe('0:40'));
+    await add(65);
+    await waitFor(() => expect(length()).toBe('1:05'));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the recording' }));
+    await waitFor(() => expect(length()).toBe(''));
+  });
+  it('swapped for one whose length can’t be read: not the length of the one before', async () => {
+    open({ duration_seconds: null });
+    await add(40);
+    await waitFor(() => expect(length()).toBe('0:40'));
+    await act(async () => {
+      fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File(['?'], 'broken.wav', { type: 'audio/wav' })] } });
+    });
+    await waitFor(() => expect(length()).toBe(''));
+  });
+  it('a length written by hand stays', async () => {
+    open();
+    await add(40);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+    expect(length()).toBe('3:34');
+    // Also written over the recording's own, whatever the next one is.
+    fireEvent.change(screen.getByLabelText('Length'), { target: { value: '3:00' } });
+    await add(65);
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+    expect(length()).toBe('3:00');
+  });
+  it('a link’s field opened by mistake: the file is still there to add, and takes its place', async () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Recording link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Score link' }));
+    expect(screen.getByRole('textbox', { name: 'Score link' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Score(?! link)/ })).toBeTruthy();
+    await add(5);
+    expect(screen.queryByRole('textbox', { name: 'Recording link' })).toBeNull();
+  });
+});
+
 it('the chart’s card says what it is, not the song’s title again', () => {
   open({ chord_chart: chart });
   tab('Chart');

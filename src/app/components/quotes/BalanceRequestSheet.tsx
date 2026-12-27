@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { acceptedView } from '@/lib/services/acceptedVersion';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
-import { GIG_PAID_CHANGED, keepAnswer } from '@/lib/services/gigPayment';
+import { GIG_PAID_CHANGED, keepSaid } from '@/lib/services/gigPayment';
 import { Capacitor } from '@capacitor/core';
 import { AlertTriangle, Check, Copy, Download, Eye, Info, Mail, MessageCircle, RotateCcw, Wallet } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -57,7 +57,7 @@ import {
 } from '@/lib/services/quoteLinks';
 import { useAlive } from '@/lib/useAlive';
 import { useLoad } from '@/lib/loadState';
-import { paidGigOf } from '@/lib/paidAmount';
+import { depositToCount, inHand, paidGigOf } from '@/lib/paidAmount';
 import { clientPaidOf, isSettled, paidWords } from '@/app/components/money/clientPaid';
 import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
 import { useMarkPaid } from '@/app/components/money/useMarkPaid';
@@ -309,8 +309,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const gigFee = gig?.fee != null && gig.fee > 0 ? gig.fee : null;
   const total = basis === 'gig' && gigFee != null ? gigFee : snapshot.total;
   const asDeposit = gig?.deposit_amount && gig.deposit_amount > 0 ? gig.deposit_amount : snapshot.deposit?.amount ?? 0;
-  // Said to be less than its deposit (338): that is what came in.
-  const deposit = gig?.deposit_paid && gig.kept_amount != null && gig.payment_status !== 'paid' ? Math.min(asDeposit, gig.kept_amount) : asDeposit;
+  const deposit = gig?.deposit_paid ? depositToCount(asDeposit, gig) : asDeposit;
   // 10 #2/#3: the amount as the admin writes it ("1.250,00"); text that is no amount blocks sending.
   const otherField = amountField(other);
   const otherNum = otherField.value ?? 0;
@@ -678,6 +677,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     void openExternal(quoteLinkUrl(link.token, { preview: true, previewKey: key }));
   };
 
+  const clientMoney = gig ? { ...paidGigOf(gig as unknown as Record<string, unknown>, link?.deposit_received_amount), cancelled: String(gig.status || '').toLowerCase() === 'cancelled' } : null;
   // The invoice (or, once paid, the receipt) of the balance the client has, as a PDF.
   const isPaid = !!link?.balance_paid_at || String(gig?.payment_status ?? '').toLowerCase() === 'paid';
   const docKind = isPaid ? 'receipt' : 'invoice';
@@ -695,6 +695,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         eventDate: gigDate,
         venue: [snapshot.venue, snapshot.city].filter(Boolean).join(', ') || null,
         paidOn: link?.balance_paid_at ?? null,
+        gig: docKind === 'receipt' && gig ? { ...inHand(clientMoney!), currency: gig.currency } : null,
         lang,
       });
       await shareFile(blob, invoiceFileName(docKind, sentInvoice, snapshot.title, lang), { title: docKind === 'receipt' ? t('Receipt') : t('Invoice') });
@@ -709,8 +710,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   const setPaid = async (paid: boolean) => {
     if (busy || !link) return;
     setBusy(paid ? 'paid' : 'undo');
-    const res = await markQuoteBalancePaid(quoteId, paid);
-    if (paid && !res.error && gig) await keepAnswer(gig.id, gig as unknown as Record<string, unknown>);
+    // The gig is read again first: another admin may have said what came in since this opened.
+    const res = await keepSaid(gig ? [gig.id] : [], paid ? 'paid' : 'notPaid', () => markQuoteBalancePaid(quoteId, paid));
     setBusy(null);
     if (res.error) {
       say(t('Could not save. Try again.'), 'error');
@@ -731,7 +732,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
   };
 
   // The price changed after it was paid (338): the same words and answers as on the gig.
-  const paid = gig ? clientPaidOf({ ...paidGigOf(gig as unknown as Record<string, unknown>, link?.deposit_received_amount), cancelled: String(gig.status || '').toLowerCase() === 'cancelled' }) : null;
+  const paid = clientMoney && clientPaidOf(clientMoney);
   // A deposit over the price of now is asked about first, before any balance.
   const gap = (plan.mode === 'paid' ? paid?.gap?.owed || paid?.gap?.unsettled : plan.mode !== 'blocked' && paid?.gap?.onlyDeposit) ? paid!.gap! : null;
   const gigMoney = (n: number) => formatQuoteMoney(n, currencySymbol(gig?.currency || currency), intlLocale());
@@ -961,7 +962,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
               ) : (
               <section className="rounded-[20px] bg-card p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="bw-label-sm text-muted-foreground">{t('Balance due')}</span>
+                  <span className="bw-label-sm text-muted-foreground">{t('Balance due', { context: 'toCollect' })}</span>
                   {plan.mode === 'paid' ? <span className="bw-label-sm">{paid ? paidWords(paid, gigMoney, t) : t('Paid')}</span> : link?.balance_sent_at ? <span className="bw-label-sm">{t('Asked')}</span> : null}
                 </div>
                 <span className="text-[40px] leading-none font-bold tracking-[-0.02em] tabular-nums break-all">

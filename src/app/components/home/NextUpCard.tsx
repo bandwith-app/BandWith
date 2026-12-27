@@ -10,7 +10,7 @@ import { money } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
 import { coverOf, type CoveredBy } from '@/lib/covers';
 import { useGigReadiness } from '@/app/hooks/useGigReadiness';
-import { leftOutCount, lineupPlaces } from '@/lib/readiness';
+import { leftOutCount, lineupPlaces, placesIn } from '@/lib/readiness';
 import { lineupNo, readinessItemLabel } from '@/app/components/event/ReadinessSection';
 import { personInitials } from '@/lib/personName';
 import { clockLabel } from './homeFormat';
@@ -247,9 +247,9 @@ export const NextUpCard: React.FC<{
                 // On the day the faces and what is ready share a line.
                 <span className="bw-label-sm">
                   <span aria-hidden>{places.done}/{places.total}</span>
-                  <span className="sr-only">{t('{done} of {total} in', places)}</span>
+                  <span className="sr-only">{placesIn(t, places)}</span>
                 </span>
-              ) : <span className="bw-label-sm">{t('{done} of {total} in', places)}</span>}
+              ) : <span className="bw-label-sm">{placesIn(t, places)}</span>}
             </span>
           )}
           {readiness && (

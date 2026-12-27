@@ -439,7 +439,7 @@ export const liveV2Articles: Article[] = [
         title: "Tempo changes",
         items: [
           "Under **Tempo changes** each line says from when, and how fast. **Hear the change** plays the first one with the click.",
-          "The pencil corrects a line, the bin takes it out, **Add a change** adds one.",
+          "The pencil corrects a line, the bin takes it out, **Add a change** adds one. The app follows the song, but it may not hear one that slows down only in its last few beats: add that change by hand.",
           "Was the recording made with a click? **Click track** reads the click on its own and **MIDI file** a standard MIDI file with the tempo: both are exact. Export them from the same start as the recording.",
         ],
       },
