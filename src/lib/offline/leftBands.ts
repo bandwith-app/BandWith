@@ -193,9 +193,14 @@ async function clearShared(userId: string, goes: ReadonlySet<string>, still: () 
   const ids = new Set<string>();
   for (const k of all.filter((x) => scopeOf(x).some((b) => goes.has(b)))) without(await getOfflineItemStrict<unknown>(k), goes, ids);
   const members = `${prefix}event_members_map`;
-  // A chat's messages don't say whose they are: the list of chats does. Only what it gives to another band stays.
-  const chats = (await getOfflineItemStrict<{ id: string; band_id?: string | null }[]>(`${prefix}chats_list`)) ?? [];
-  const elsewhere = new Set(chats.filter((c) => c.band_id && !goes.has(c.band_id)).map((c) => `${prefix}kept:chat:${c.id}`));
+  // A chat's messages don't say whose they are: the list of chats does. What it gives to another band stays, and
+  // a direct chat of no band that the server, asked now, still gives me.
+  const chats = (await getOfflineItemStrict<{ id: string; type?: string; band_id?: string | null }[]>(`${prefix}chats_list`)) ?? [];
+  const keptChat = (id: string) => `${prefix}kept:chat:${id}`;
+  const direct = chats.filter((c) => c.type === 'direct' && !c.band_id && all.includes(keptChat(c.id))).map((c) => c.id);
+  const mine = direct.length ? await supabase.from('chats').select('id').in('id', direct) : null;
+  if (mine && (mine.error || !Array.isArray(mine.data))) return false;
+  const elsewhere = new Set([...chats.filter((c) => c.band_id && !goes.has(c.band_id)), ...((mine?.data ?? []) as { id: string }[])].map((c) => keptChat(c.id)));
   const shared = SHARED.map((scope) => getCacheKey(userId, scope, ''));
   for (const k of all.filter((x) => x !== members && shared.some((p) => x.startsWith(p) && !NOT_ROWS.test(x.slice(p.length))))) {
     if (elsewhere.has(k)) continue;

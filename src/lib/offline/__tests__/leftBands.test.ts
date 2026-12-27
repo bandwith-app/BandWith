@@ -8,7 +8,9 @@ const h = vi.hoisted(() => ({
   who: '' as string | null,
   members: [] as string[],
   me: true,
-  fails: null as null | 'members' | 'me' | 'space' | 'songs',
+  fails: null as null | 'members' | 'me' | 'space' | 'songs' | 'chats',
+  /** The chats the server gives me. */
+  chats: [] as string[],
   songs: [] as { id: string; band_id: string; audio_url: string }[],
   short: 0,
   coming: false,
@@ -36,6 +38,7 @@ vi.mock('../../supabase', () => {
         h.onPage?.();
         return page;
       }
+      if (table === 'chats') return h.fails === 'chats' ? { data: null, error } : { data: h.chats.filter((id) => places.includes(id)).map((id) => ({ id })), error: null };
       if (table === 'band_members') return h.fails === 'members' ? { data: null, error } : { data: h.members.map((band_id) => ({ band_id })), error: null };
       return h.fails === 'me' ? { data: null, error } : { data: h.me ? { id: 'aaaaaaaa-0000-4000-8000-000000000001' } : null, error: null };
     };
@@ -95,7 +98,7 @@ beforeEach(async () => {
   data.clear();
   localStorage.clear();
   localStorage.setItem('bw-device-account', ME);
-  Object.assign(h, { who: ME, members: [VELVET, OWLS], me: true, fails: null, space: SPACE, asked: 0, stays: null, packs: [], short: 0, coming: false, stopped: [], onRemove: null, onPage: null, cut: new Set(), songs: [has(VELVET, ref(VELVET, 'one')), has(OWLS, ref(OWLS, 'two')), has(SPACE, ref(SPACE, 'mine'))], audio: new Set([ref(VELVET, 'one'), ref(OWLS, 'two'), ref(SPACE, 'mine')]) });
+  Object.assign(h, { who: ME, members: [VELVET, OWLS], me: true, fails: null, chats: [], space: SPACE, asked: 0, stays: null, packs: [], short: 0, coming: false, stopped: [], onRemove: null, onPage: null, cut: new Set(), songs: [has(VELVET, ref(VELVET, 'one')), has(OWLS, ref(OWLS, 'two')), has(SPACE, ref(SPACE, 'mine'))], audio: new Set([ref(VELVET, 'one'), ref(OWLS, 'two'), ref(SPACE, 'mine')]) });
   data.set(key('global', 'cache_roles'), { [VELVET]: 'member', [OWLS]: 'member' });
   data.set(key('global', 'my_space'), SPACE);
   data.set(key(VELVET, 'repertoire'), { songs: [song(VELVET, 'one')], setlists: [], savedAt: 1 });
@@ -336,6 +339,20 @@ describe('a band I am no longer in', () => {
     await read([VELVET, OWLS]);
     expect(await clearLeftBands(ME, [])).toEqual([]);
     expect(chats()).toEqual(['cv', 'co']);
+  });
+  it('a direct chat of no band that is still mine keeps its messages; one the server no longer gives me doesn’t', async () => {
+    const kept = (id: string) => key('global', `kept:chat:${id}`);
+    data.set(key('global', 'chats_list'), [{ id: 'd1', type: 'direct', band_id: null }, { id: 'd2', type: 'direct', band_id: null }, { id: 'ev', type: 'event', band_id: null }]);
+    for (const id of ['d1', 'd2', 'ev']) data.set(kept(id), { v: [{ id: 'm', chat_id: id }], at: 1 });
+    h.chats = ['d1', 'ev'];
+    h.members = [OWLS];
+    // No answer about them: nothing is guessed, and it waits.
+    h.fails = 'chats';
+    expect(await read([OWLS])).toEqual([]);
+    expect(['d1', 'd2', 'ev'].filter((id) => data.has(kept(id)))).toEqual(['d1', 'd2', 'ev']);
+    h.fails = null;
+    expect(await clearLeftBands(ME, [])).toEqual([VELVET]);
+    expect(['d1', 'd2', 'ev'].filter((id) => data.has(kept(id)))).toEqual(['d1']);
   });
   it('a short list alone takes nothing off, pages’ copies included', async () => {
     data.set(key(VELVET, 'kept:members'), { v: [], at: 1 });

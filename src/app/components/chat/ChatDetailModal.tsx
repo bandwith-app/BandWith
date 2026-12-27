@@ -277,6 +277,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const focusPendingRef = useRef<{ id: string; createdAt?: string } | null>(focusMessage ? { id: focusMessage.id, createdAt: focusMessage.createdAt } : null);
   /** That message couldn't be reached (no signal, no answer): it still waits, and the page says so. */
   const [notReached, setNotReached] = useState(false);
+  const notReachedRef = useRef(notReached);
+  notReachedRef.current = notReached;
   const [highlightId, setHighlightId] = useState<string | null>(null);
   /** One more for each jump: the same result tapped again scrolls again (#227). */
   const [jumpCount, setJumpCount] = useState(0);
@@ -950,8 +952,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     // Opened at a search result (#227): that message, not the end.
     if (firstLoad && (focusPendingRef.current || highlightRef.current)) return;
     const mine = last.sender_id === user?.id || last.id.startsWith('temp-');
-    // Writing here now: nobody is taken away to the message looked for before.
-    if (mine && !firstLoad && notReached) {
+    // Writing here now (not on another device): nobody is taken away to the message looked for before.
+    if (last.id.startsWith('temp-') && !firstLoad && notReached) {
       focusPendingRef.current = null;
       setNotReached(false);
     }
@@ -966,7 +968,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const el = scrollRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const seen = new ResizeObserver(() => {
-      if (nearBottomRef.current && !scrollToIdRef.current && !focusPendingRef.current) el.scrollTop = el.scrollHeight - el.clientHeight - gapRef.current;
+      if (nearBottomRef.current && !scrollToIdRef.current && (!focusPendingRef.current || notReachedRef.current)) el.scrollTop = el.scrollHeight - el.clientHeight - gapRef.current;
     });
     seen.observe(el);
     return () => seen.disconnect();
