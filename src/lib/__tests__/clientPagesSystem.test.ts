@@ -2,12 +2,17 @@
  * One system (2.0): the pages a client, a venue or a sub opens from a link look and act like the app. Their style is in
  * each page, so that it draws alone: here its shared part is the same in all five, and nothing small, faint or boxed comes back.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pageListeners } from '@/test/pageListeners';
 
 const only = (all: Record<string, string>) => Object.fromEntries(Object.entries(all).map(([k, v]) => [k.replace(/^.*\//, ''), v]));
 const HTML = only(import.meta.glob<string>(['/quote.html', '/contract.html', '/rider.html', '/deputy.html', '/unsubscribe.html'], { query: '?raw', import: 'default', eager: true }));
-const CODE = only(import.meta.glob<string>(['/src/quote.ts', '/src/contract.ts', '/src/rider.ts', '/src/deputy.ts', '/src/unsubscribe.ts', '/src/styles/page-large-text.css'], { query: '?raw', import: 'default', eager: true }));
+const CODE = only(import.meta.glob<string>(['/src/quote.ts', '/src/contract.ts', '/src/rider.ts', '/src/deputy.ts', '/src/unsubscribe.ts'], { query: '?raw', import: 'default', eager: true }));
+// A stylesheet imported in a test comes back empty: read from the disk.
+const FS = 'node:fs';
+beforeAll(async () => {
+  CODE['page-large-text.css'] = (await import(/* @vite-ignore */ FS)).readFileSync('src/styles/page-large-text.css', 'utf8') as string;
+});
 
 /** Sizes under 12 px that may stay, each with its reason. None. */
 const SMALLER_ON_PURPOSE: { page: string; rule: RegExp; why: string }[] = [];
@@ -28,6 +33,7 @@ describe('the pages opened from a link: their style', () => {
   it('all five are here', () => {
     expect(Object.keys(HTML)).toHaveLength(5);
     expect(Object.keys(CODE)).toHaveLength(6);
+    for (const [page, text] of Object.entries({ ...HTML, ...CODE })) expect(text.length, page).toBeGreaterThan(100);
   });
 
   it('nothing to read is under 12 px, in the page or in its script', () => {

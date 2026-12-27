@@ -2,8 +2,14 @@
    (src/lib/pageLargeText.ts sets the class). Two columns of words have no room: each thing on its own line,
    nothing past the edge, and the page never scrolls sideways. */
 
-[data-whole][data-whole] {
+.bw-large-text [data-whole][data-whole] {
   font-size: var(--bw-whole) !important;
+}
+/* At the normal text too, a title with a word too long for the phone; on paper it has its own size. */
+@media screen {
+  body:not(.bw-large-text) [data-whole][data-whole] {
+    font-size: var(--bw-whole) !important;
+  }
 }
 .bw-large-text .card {
   padding: 24px 18px;
