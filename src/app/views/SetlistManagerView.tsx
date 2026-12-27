@@ -3254,7 +3254,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
-                      <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorRows.length} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} />
+                      <SetlistSummary drawn={editorDrawn} strong={strongSet} rows={editorRows.length} total={editorTotals} said={songPages && !editMode && editorRows.length > 0} canEdit={canEditThis} />
                       {editorItems.length === 0 && (
                         <EmptyState title={t('Setlist is empty')}>{editMode ? t('Tap Add songs to build your set.') : undefined}</EmptyState>
                       )}

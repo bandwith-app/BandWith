@@ -515,6 +515,9 @@ const fullPackDue = (eventId: string) => {
   return true;
 };
 
+/** A sheet is off the screen this long after it is closed. */
+const SHEET_GONE_MS = 400;
+
 export const EventDetail: React.FC<EventDetailProps> = ({
   event: eventProp,
   onClose: onCloseProp,
@@ -780,21 +783,39 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     },
   });
   // The setlist as Setlists shows it. A key changed for this night is shown at once.
+  // Only that row: an edit waiting for Save keeps its order, its removed and added songs.
   const setlistView = useGigSetlist((rowId, key) => {
-    setlistDraft.discard();
-    setSetlistSongs((songs) => songs.map((s) => {
-      if (s.id !== rowId) return s;
+    const rekey = <T extends Record<string, unknown>>(row: T): T => {
+      const s = row as unknown as LiveSong;
+      if (s.id !== rowId) return row;
       const own = s.ownKey ?? s.key ?? (s.chart ? keyLabel(s.chart.key) : undefined);
       const moved = !!own && !!key && setShift(key, own) !== 0;
-      return { ...s, key: moved ? playedKeyOf(key, own!) : s.ownKey ?? s.key, ownKey: moved ? own : undefined };
-    }) as typeof songs);
+      return { ...row, key: moved ? playedKeyOf(key, own!) : s.ownKey ?? s.key, ownKey: moved ? own : undefined };
+    };
+    if (setlistDraft.dirty) setlistDraft.rekey(rekey);
+    else setlistDraft.discard();
+    setSetlistSongs((songs) => songs.map((s) => rekey(s as unknown as Record<string, unknown>) as unknown as typeof s));
   });
+  /** What opens something else from the setlist's sheet: the sheet goes first, or that would be under it. */
+  const sheetGone = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(sheetGone.current), []);
+  const outOfSheet = (run: () => void) => {
+    if (!activeSheet) return run();
+    setActiveSheet(null);
+    window.clearTimeout(sheetGone.current);
+    sheetGone.current = window.setTimeout(run, SHEET_GONE_MS);
+  };
   // "Remove setlist": the setlist stays in Setlists; the gig has none until one is added. Not offered for a
   // rehearsal (its songs are its own), with changes waiting, or with no signal.
   const takeOffSetlist = isAdmin && online && eventType !== 'rehearsal' && !!event.eventId && !!event.setlistId
     ? async () => {
-        const { data, error } = await supabase.from('events').update({ setlist_id: null }).eq('id', event.eventId!).select('id');
-        if (error || !data?.length) return void onToast?.(t('Couldn’t remove the setlist from the gig. Try again.'), 'error');
+        // Only the setlist on screen: another one linked meanwhile stays.
+        const { data, error } = await supabase.from('events').update({ setlist_id: null }).eq('id', event.eventId!).eq('setlist_id', event.setlistId!).select('id');
+        if (error) return void onToast?.(t('Couldn’t remove the setlist from the gig. Try again.'), 'error');
+        if (!data?.length) {
+          onToast?.(t('The gig’s setlist was changed meanwhile. Nothing was removed.'), 'error');
+          return void onEventUpdated?.();
+        }
         setSetlistViewOnly(true);
         setSetlistSongs([]);
         setActiveSheet(null);
@@ -1071,15 +1092,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     return () => window.removeEventListener(LIVE_OUTBOX_EVENT, check);
   }, [event.setlistId, isPersonalGig, currentUserId, isStageOpen]);
 
+  // Taken off the gig while Live is open ("Remove setlist" elsewhere): Live keeps its songs until it is closed.
+  const lastSetlist = useRef(event.setlistId);
+  if (!isStageOpen || event.setlistId) lastSetlist.current = event.setlistId;
+  const shownSetlistId = lastSetlist.current;
   // Fetch setlist songs
   useEffect(() => {
     const waiting = async (songs: LiveSong[]) => {
-      const edited = await waitingGigSetlist(event.eventId, event.setlistId);
-      const shown = edited ? withWaitingSongs(songs, edited) : withWaitingOrder(songs, waitingLiveOrder(currentUserId, event.setlistId));
+      const edited = await waitingGigSetlist(event.eventId, shownSetlistId);
+      const shown = edited ? withWaitingSongs(songs, edited) : withWaitingOrder(songs, waitingLiveOrder(currentUserId, shownSetlistId));
       return withKeptSongs(shown, currentUserId, event.band_id);
     };
     let cancelled = false;
-    if (!event.setlistId || isPersonalGig) {
+    if (!shownSetlistId || isPersonalGig) {
       setSetlistSongs([]);
       setSetlistError(false);
       // Its first setlist, made with no signal: on this device until it is sent.
@@ -1091,7 +1116,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // A live reload keeps the songs on screen while it fetches.
     if (setlistReloadKey === 0) setSetlistLoading(true);
     const fetchSetlist = async () => {
-      const setlistId = event.setlistId!;
+      const setlistId = shownSetlistId!;
       // The live pack kept on the device comes first (Codex review 12-13
       // A12): at a venue the connection often hangs instead of failing, and
       // Stage mode must have the songs (and Bluetooth sync) at once. The
@@ -1176,7 +1201,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     };
     // packRow follows the event; the setlist reloads on its own keys.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event.setlistId, isPersonalGig, t, setlistReloadKey, currentUserId]);
+  }, [shownSetlistId, isPersonalGig, t, setlistReloadKey, currentUserId]);
 
   // Times of this gig on its day; `time` is a 19:00 default when none was set.
   const gigTimes = useMemo(
@@ -1581,7 +1606,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   const stageLive = useStageLive({
     eventId: isPersonalGig ? undefined : event.eventId,
-    setlistId: event.setlistId,
+    setlistId: shownSetlistId,
     songs: stageSongs,
     open: isStageOpen,
     isLeader: canLead,
@@ -1606,7 +1631,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     cue: regiaCue,
     eventId: isPersonalGig ? undefined : event.eventId,
     bandId: isPersonalGig ? undefined : event.band_id,
-    setlistId: event.setlistId,
+    setlistId: shownSetlistId,
     open: isStageOpen,
     isAdmin: canLead,
     myName: regiaName,
@@ -2704,10 +2729,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     isAdmin,
     dirty: setlistDraft.dirty,
     onOpenSong: openSongPage,
-    onNewRehearsal,
+    onNewRehearsal: onNewRehearsal && ((...args: Parameters<NonNullable<typeof onNewRehearsal>>) => outOfSheet(() => onNewRehearsal(...args))),
+    // Somebody else plays in this band (the word for members on an older app).
+    others: (bands.find((b) => b.id === event.band_id)?.members ?? []).filter((m: { is_active?: boolean }) => m.is_active !== false).length > 1,
   });
   /** The buttons of the setlist being read: Play setlist, and Edit for who may. */
-  const setlistActions = (head?: boolean) => gigSetlist.actions({ onEdit: canEditSetlist ? () => setSetlistViewOnly(false) : undefined, head });
+  // A list that can't be edited here (a row with no song) is edited on the Edit page, as before.
+  const editOnPage = !canEditSetlist && isAdmin && onEdit && !setlistError ? () => outOfSheet(onEdit) : undefined;
+  const setlistActions = (head?: boolean) => gigSetlist.actions({
+    onEdit: canEditSetlist ? () => setSetlistViewOnly(false) : editOnPage,
+    // The Edit page: the name the section's EDIT always had.
+    editName: canEditSetlist ? undefined : `${t('EDIT')}: ${t('SETLIST')}`,
+    head,
+  });
   // Not loaded and no copy on the device (233): the cards on this page say
   // what the sheet says, never "no songs" or a count of 0 (233 review, item 6).
   const setlistUnloaded = setlistError && previewSongs.length === 0 && !setlistLoading;
@@ -4836,6 +4870,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 // Not linked yet (250): said once, by the list, with Try again.
                 error={setlistDraft.linkPending ? null : setlistDraft.error}
               />
+            ) : activeSheet === 'setlist' && setlistEditorShown && previewSongs.length > 0 ? (
+              // Back to reading, with nothing changed.
+              gigSetlist.actions({ onDone: () => setSetlistViewOnly(true) })
             ) : activeSheet === 'fee' && isAdmin && paidSupported && activeMembers.length > 0 && !allPaid && !payoutsLocked ? (
               <PillButton
                 // Before the gig nobody is owed: paying ahead stays possible, it is not what to do.

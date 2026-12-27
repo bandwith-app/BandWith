@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { keptSetlist, readRepertoire } from '@/lib/offline/repertoire';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { showAppToast } from '@/lib/appToast';
+import { localToday } from '@/lib/audioPrefetch';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 
@@ -52,6 +53,8 @@ export interface GigSetlistView {
   /** The gig's name and date, under the setlist's name in the PDF. */
   gig: { title: string; date?: string };
   isAdmin?: boolean;
+  /** Somebody else plays in this band. */
+  others?: boolean;
   /** Changes wait for Save: nothing that reads the saved setlist is offered. */
   dirty: boolean;
   /** A song's page, in this setlist; `start`: it plays from there. */
@@ -75,19 +78,23 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
   });
   const { change, sendNow } = useSetKeySaver(onKeyChanged);
   // Said with the key: the setlist's own name, and who else gets the change.
-  const [keyPlace, setKeyPlace] = useState<{ name?: string; others: number }>({ others: 0 });
+  // `others` null: not known yet, or not read.
+  const [keyPlace, setKeyPlace] = useState<{ name?: string; others: number | null }>({ others: null });
   const readKeyPlace = async (setlistId: string, eventId?: string) => {
-    setKeyPlace({ others: 0 });
+    setKeyPlace({ others: null });
     try {
-      const [list, gigs] = await Promise.all([getSetlist(setlistId), supabase.from('events').select('id').eq('setlist_id', setlistId)]);
-      const others = ((gigs.data ?? []) as { id: string }[]).filter((e) => e.id !== eventId).length;
+      const [list, gigs] = await Promise.all([getSetlist(setlistId), supabase.from('events').select('id, event_date, status, is_recurring').eq('setlist_id', setlistId)]);
+      // Only what is still to come and not called off.
+      const today = localToday();
+      const others = gigs.error ? null : ((gigs.data ?? []) as { id: string; event_date?: string | null; status?: string | null; is_recurring?: boolean | null }[])
+        .filter((e) => e.id !== eventId && e.status !== 'cancelled' && (e.is_recurring || !e.event_date || e.event_date >= today)).length;
       setKeyPlace({ name: list.data?.name ?? undefined, others });
     } catch {
       // No signal: a key can't be changed then either (the sheet says so).
     }
   };
 
-  return ({ songs, setlistId, bandId, bandName, userId, eventId, gig, isAdmin, dirty, onOpenSong, onNewRehearsal, layerZ = 120 }: GigSetlistView) => {
+  return ({ songs, setlistId, bandId, bandName, userId, eventId, gig, isAdmin, others, dirty, onOpenSong, onNewRehearsal, layerZ = 120 }: GigSetlistView) => {
     const rows: Row[] = songs.map((s, i) => ({ uid: s.id || `${s.songId}-${i}`, songId: s.songId, title: s.title, artist: s.artist, song: s }));
     const bySet = new Map<number, Row[]>();
     rows.forEach((r) => {
@@ -134,7 +141,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
 
     const body = (
       <section className="flex flex-col gap-3" aria-label={t('Setlist order ({count} songs)', { count: rows.length })}>
-        <SetlistSummary drawn={drawn} strong={canDraw(drawn) && rows.length > 0} rows={rows.length} total={total} />
+        <SetlistSummary drawn={drawn} strong={canDraw(drawn) && rows.length > 0} rows={rows.length} total={total} canEdit={!!isAdmin} />
         {canKey && !keyChanged && <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>}
         <SetlistSongs<Row>
           sets={sets}
@@ -153,18 +160,24 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
      * Play setlist, and Edit apart for who may (Done, back from editing). `head`: on the line of
      * the title (an open page on a wide screen), outlined: there the page's one lime is Live.
      */
-    const actions = ({ onEdit, onDone, head }: { onEdit?: () => void; onDone?: () => void; head?: boolean }) => {
+    const actions = ({ onEdit, editName, onDone, head }: { onEdit?: () => void; editName?: string; onDone?: () => void; head?: boolean }) => {
       const play = !!onOpenSong && !!setlistId && !dirty && !onDone && !!ordered[0]?.songId;
       if (!play && !onEdit && !onDone) return undefined;
       const buttons = (
         <>
           {play && (
-            <PillButton className="flex-1 whitespace-nowrap" size={head ? 'md' : 'lg'} fullWidth={false} variant={head ? 'outline' : 'primary'} icon={<Play className="w-[18px] h-[18px]" />} onClick={() => { haptic.tap(); onOpenSong!(ordered[0].songId!, true); }}>
-              {t('Play setlist')}
+            <PillButton className="flex-1 min-w-0 whitespace-nowrap" size={head ? 'md' : 'lg'} fullWidth={false} variant={head ? 'outline' : 'primary'} spoken={t('Play setlist')} icon={<Play className="w-[18px] h-[18px]" />} onClick={() => { haptic.tap(); onOpenSong!(ordered[0].songId!, true); }}>
+              {head ? t('Play setlist') : (
+                // One row at the foot: where it is narrow (a small phone, larger text), the short word.
+                <>
+                  <span className="@max-[22.5rem]:hidden">{t('Play setlist')}</span>
+                  <span className="hidden @max-[22.5rem]:inline" aria-hidden>{t('Play')}</span>
+                </>
+              )}
             </PillButton>
           )}
           {onEdit && (
-            <PillButton className={play && !head ? undefined : 'flex-1'} size={head ? 'md' : 'lg'} fullWidth={false} variant="outline" icon={<Pencil className="w-[18px] h-[18px]" />} onClick={onEdit}>
+            <PillButton className={play && !head ? 'shrink-0' : 'flex-1'} size={head ? 'md' : 'lg'} fullWidth={false} variant="outline" spoken={editName} icon={<Pencil className="w-[18px] h-[18px]" />} onClick={onEdit}>
               {t('Edit')}
             </PillButton>
           )}
@@ -175,7 +188,7 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
           )}
         </>
       );
-      return head ? buttons : <div className="w-full max-w-[40rem] flex flex-wrap items-center gap-3">{buttons}</div>;
+      return head ? buttons : <div className="@container w-full max-w-[40rem]"><div className="flex items-center gap-3">{buttons}</div></div>;
     };
 
     const overlays = typeof document === 'undefined' ? null : createPortal(
@@ -195,8 +208,9 @@ export function useGigSetlist(onKeyChanged: (rowId: string, key: string | null) 
         <SetKeySheet
           song={keyRow ? { title: keyRow.title, key: ownOf(keyRow), chart_url: keyRow.score as string | undefined, audio_url: keyRow.audio as string | undefined, backing_track: keyRow.backingTrack as boolean | undefined } : null}
           inSet={keyRow ? inSetOf(songs.find((s) => s.id === keyRow.id) ?? keyRow) : null}
-          set={keyPlace.name ?? gig.title}
-          note={keyPlace.others === 0 ? undefined : keyPlace.others === 1 ? t('1 other gig or rehearsal uses this setlist: it gets this key too.') : t('{count} other gigs or rehearsals use this setlist: they get this key too.', { count: keyPlace.others })}
+          others={others}
+          set={keyPlace.name ?? t('this setlist')}
+          note={keyPlace.others === 0 ? undefined : keyPlace.others === null ? t('Every gig or rehearsal that uses this setlist gets this key.') : keyPlace.others === 1 ? t('1 other gig or rehearsal uses this setlist: it gets this key too.') : t('{count} other gigs or rehearsals use this setlist: they get this key too.', { count: keyPlace.others })}
           onChange={(key) => {
             if (!keyRow?.id) return;
             setKeyChanged(true);
