@@ -38,6 +38,7 @@ import { generateClientId } from '@/lib/offline/syncQueue';
 import { EMPTY_GEAR, useAddGear, useGearForKit } from '@/app/components/gear/useAddGear';
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { useKeptPart } from '@/app/components/bw/keptPart';
 import { comingGearGigs, NextGigGear } from '@/app/components/gear/NextGigGear';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
@@ -190,6 +191,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
   const laptop = useLaptopPose();
   /** iPhone Duo as a laptop: where the next gig's name goes, on the Display. */
   const [display, setDisplay] = useState<HTMLElement | null>(null);
+  const nextGig = useKeptPart();
   // Part U · U1.1: the one primary (New kit / Add gear) is pinned at the bottom.
   // Dec 20 feedback 313: no New kit while the gear itself didn't load.
   const gearCta = showKits ? canEdit && !kitsError && !loadError : !loading && !loadError;
@@ -814,31 +816,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         <SavedCopyLine savedAt={savedAt} />
         {showNext ? (
           <>
-            <NextGigGear
-              bandId={bandId}
-              canEdit={canEdit}
-              gigs={gigs ?? []}
-              uses={uses}
-              links={links}
-              onKits={() => void fetchKits()}
-              loading={(kitsLoading && gigs === null) || (loading && items.length === 0)}
-              failed={gigsFailed && !(gigs?.length)}
-              onRetry={() => void fetchKits()}
-              needsLook={items.filter((i) => !isItemReady(i.status))}
-              ownerName={ownerName}
-              onOpenItem={(i) => guard.leave(() => (mayEdit(i) ? openEdit(i) : setViewing(i)))}
-              onOpenGig={onOpenEvent}
-              display={laptop ? display : null}
-              beside={beside}
-              openItemId={openItemId ?? (isNew ? 'new' : null)}
-              onPickGig={(pick) =>
-                guard.leave(() => {
-                  setEditing(null);
-                  setViewing(null);
-                  pick();
-                })
-              }
-            />
+            <div ref={nextGig.slot} className="contents" />
             {/* Here the kit comes first: adding a piece of gear is at the end, and quiet. */}
             {addGear && (
               <PillButton variant="outline" size="md" className={cn(PILL_WRAPS, 'shrink-0')} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
@@ -1142,6 +1120,39 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       />
     </>
   );
+  // The same place in both layouts: a tablet turned or a foldable closed keeps the kit being written, and the gig picked.
+  const overlays = (
+    <React.Fragment key="over">
+      {gearOverlays}
+      {showNext && nextGig.keep(
+        <NextGigGear
+          bandId={bandId}
+          canEdit={canEdit}
+          gigs={gigs ?? []}
+          uses={uses}
+          links={links}
+          onKits={() => void fetchKits()}
+          loading={(kitsLoading && gigs === null) || (loading && items.length === 0)}
+          failed={gigsFailed && !(gigs?.length)}
+          onRetry={() => void fetchKits()}
+          needsLook={items.filter((i) => !isItemReady(i.status))}
+          ownerName={ownerName}
+          onOpenItem={(i) => guard.leave(() => (mayEdit(i) ? openEdit(i) : setViewing(i)))}
+          onOpenGig={onOpenEvent}
+          display={laptop ? display : null}
+          beside={beside}
+          openItemId={openItemId ?? (isNew ? 'new' : null)}
+          onPickGig={(pick) =>
+            guard.leave(() => {
+              setEditing(null);
+              setViewing(null);
+              pick();
+            })
+          }
+        />,
+      )}
+    </React.Fragment>
+  );
   if (hubShell) {
     const statusCounts = items.reduce<Record<string, number>>((acc, i) => ((acc[i.status] = (acc[i.status] || 0) + 1), acc), {});
     return (
@@ -1206,12 +1217,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         </HubLayout>
         {itemDetail}
         {viewDetail}
-        {gearOverlays}
+        {overlays}
       </>
     );
   }
 
   return (
+    <>
     <motion.div
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
@@ -1253,9 +1265,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
       <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta && !showNext ? 0 : 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
         {gearBody}
       </div>
-
-      {gearOverlays}
     </motion.div>
+    {overlays}
+    </>
   );
 };
 

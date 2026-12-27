@@ -65,6 +65,7 @@ import { runGuarded } from '@/lib/unsavedGuard';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { ActionError, AskAdminHere } from '@/app/components/bw/SaveStatus';
+import { useKeptPart } from '@/app/components/bw/keptPart';
 import { DeputiesSection } from '@/app/components/band/DeputiesSection';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
 import { useBandFeatures } from '@/lib/bandFeatures';
@@ -763,6 +764,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
   }, [members, activeTab, memberFind, hubShell]);
 
   const [coverageShown, setCoverageShown] = useState(false);
+  const subs = useKeptPart();
   const showCoverage = beside && activeTab === 'deputies' && coverageShown;
   const asked = askedMember ? members.find((m) => m.user_id === askedMember && (activeTab !== 'admins' || m.role === 'admin')) : undefined;
   const restingId = useRestingId({
@@ -946,14 +948,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             reloadKey={invitesReload}
           />
         )}
-        {isAdmin && !loading && selectedBand?.id && showDeputies && <DeputiesSection
-            bandId={selectedBand.id}
-            bandName={selectedBand.name}
-            members={members.map((m) => ({ name: m.stage_name || personName(m.profile, t('Unknown')), instrument: memberInstrument(m) }))}
-            onCount={countDeputies}
-            coverageBeside={beside && activeTab === 'deputies'}
-            onCoverage={setCoverageShown}
-          />}
+        <div ref={subs.slot} className="contents" />
     </>
   );
   const memberDetail = (
@@ -1419,6 +1414,25 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
     </>
   );
 
+  // The same place in both layouts: a tablet turned or a foldable closed keeps what is being typed (a member's
+  // instrument and fee, a sub).
+  const over = (
+    <React.Fragment key="over">
+      {memberDetail}
+      {memberOverlays}
+      {isAdmin && !loading && selectedBand?.id && showDeputies && subs.keep(
+        <DeputiesSection
+          bandId={selectedBand.id}
+          bandName={selectedBand.name}
+          members={members.map((m) => ({ name: m.stage_name || personName(m.profile, t('Unknown')), instrument: memberInstrument(m) }))}
+          onCount={countDeputies}
+          coverageBeside={beside && activeTab === 'deputies'}
+          onCoverage={setCoverageShown}
+        />,
+      )}
+    </React.Fragment>
+  );
+
   if (hubShell) {
     return (
       <AskAdminHere.Provider value={askAdminHere}>
@@ -1452,8 +1466,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         >
           {memberContent}
         </HubLayout>
-        {memberDetail}
-        {memberOverlays}
+        {over}
       </AskAdminHere.Provider>
     );
   }
@@ -1490,8 +1503,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         {memberContent}
       </div>
 
-      {memberDetail}
-
       {/* Primary CTA (Figma Button, lime) */}
       {isAdmin && !loading && !(loadFailed && members.length === 0) && (
         // z-20: above the rows' "…" buttons (z-10), which showed through on Duo closed.
@@ -1503,9 +1514,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
           </div>
         </div>
       )}
-
-      {memberOverlays}
     </motion.div>
+    {over}
     </AskAdminHere.Provider>
   );
 };

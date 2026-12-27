@@ -68,8 +68,10 @@ export const GearFields: React.FC<{
   const t = useT();
   const id = useId();
   const categories = [...BUILT_IN_CATEGORIES, ...customCategories(items), 'Other'];
-  // "Custom": the category is typed in a field instead of picked.
-  const [custom, setCustom] = useState(false);
+  // "Custom": the category is typed in a field instead of picked. Drawn again (a foldable closed, a tablet turned),
+  // what was typed there is no chip of the list: its field is there again, and doesn't take the keyboard by itself.
+  const [typedBefore] = useState(() => !categories.some((c) => sameCategory(form.category, c)));
+  const [custom, setCustom] = useState(typedBefore);
   return (
     <>
       {canEdit ? (
@@ -128,7 +130,7 @@ export const GearFields: React.FC<{
                   label={t('Category name')}
                   placeholder={t('e.g. Keys, In-ear monitors')}
                   maxLength={CUSTOM_CATEGORY_MAX}
-                  autoFocus
+                  autoFocus={!typedBefore}
                   value={form.category}
                   onChange={(e) => set('category', e.target.value)}
                 />

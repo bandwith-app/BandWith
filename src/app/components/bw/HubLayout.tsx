@@ -121,9 +121,12 @@ function useSearchUnder(on: boolean, rowRef: React.RefObject<HTMLDivElement | nu
 }
 
 /** Up and Down go from row to row (`data-hub-row`) for a keyboard; Enter opens the row, Tab still goes everywhere. */
-function moveInList(e: React.KeyboardEvent<HTMLElement>) {
+export function moveInList(e: React.KeyboardEvent<HTMLElement>) {
   if ((e.key !== 'ArrowDown' && e.key !== 'ArrowUp') || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) return;
-  const rows = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('[data-hub-row]'));
+  // (A part kept across layouts, keptPart.tsx, sends its keys here too: only when it is in the list.)
+  const list = e.currentTarget.closest('.bw-hub-list');
+  if (!list) return;
+  const rows = Array.from(list.querySelectorAll<HTMLElement>('[data-hub-row]'));
   const at = rows.indexOf(e.target as HTMLElement);
   const to = at < 0 ? undefined : rows[at + (e.key === 'ArrowDown' ? 1 : -1)];
   if (!to) return;

@@ -405,3 +405,72 @@ describe('two columns: someone is always there beside the list (owner, Dec 27)',
     expect(await screen.findByRole('region', { name: 'Leo M.' })).toBeTruthy();
   });
 });
+
+/** A foldable closed, a tablet turned, a window made narrow: the page is drawn again in its other layout. */
+describe('the layout changes while something is being written', () => {
+  const page = () => <BandMembersView onClose={() => {}} />;
+  const turn = (view: ReturnType<typeof render>, to: 'rail' | 'top' | 'book' | null) => {
+    shell.now = to;
+    view.rerender(page());
+  };
+  beforeEach(() => subs.list.mockReset().mockResolvedValue({ data: [{ id: 'd1', band_id: 'b1', name: 'Nina P.', instrument: 'Bass', phone: '', email: '' }], error: null }));
+  afterEach(() => {
+    shell.now = null;
+    subs.off = true;
+  });
+
+  it.each([[['rail', 'top', 'rail']], [['book', null, 'book']], [[null, 'book', null]]] as const)('a member’s instrument and fee (%s): the same fields, nothing saved', async ([from, ...to]) => {
+    shell.now = from;
+    const view = render(page());
+    fireEvent.click(await screen.findByRole('button', { name: 'Open Marta Diaz' }));
+    // (On two columns the reader's own page was there first, and goes.)
+    await waitFor(() => expect(screen.getAllByLabelText('Default fee')).toHaveLength(1));
+    const fee = screen.getByLabelText('Default fee') as HTMLInputElement;
+    fireEvent.change(fee, { target: { value: '275' } });
+    fireEvent.change(screen.getByLabelText('Instrument in this band'), { target: { value: 'Upright bass' } });
+    act(() => fee.focus());
+    for (const layout of to) {
+      turn(view, layout);
+      expect(screen.getByLabelText('Default fee')).toBe(fee);
+      expect(fee.value).toBe('275');
+      expect(document.activeElement).toBe(fee);
+      expect((screen.getByLabelText('Instrument in this band') as HTMLInputElement).value).toBe('Upright bass');
+    }
+    expect(updateMemberBandDetails).not.toHaveBeenCalled();
+  });
+
+  it('a new sub: the same form with what is typed, both ways; the list has the subs in each layout', async () => {
+    subs.off = false;
+    shell.now = 'rail';
+    const view = render(page());
+    expect((await screen.findByText('Nina P.')).closest('.bw-hub-list')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Add sub' }));
+    const sheet = await screen.findByRole('dialog', { name: 'New sub' });
+    const name = within(sheet).getByLabelText(/^Name/) as HTMLInputElement;
+    fireEvent.change(name, { target: { value: 'Sam R.' } });
+    fireEvent.change(within(sheet).getByLabelText(/^Phone/), { target: { value: '2015550101' } });
+    act(() => name.focus());
+    for (const layout of [null, 'rail'] as const) {
+      turn(view, layout);
+      expect(within(screen.getByRole('dialog', { name: 'New sub' })).getByLabelText(/^Name/)).toBe(name);
+      expect(name.value).toBe('Sam R.');
+      expect(document.activeElement).toBe(name);
+      expect((within(sheet).getByLabelText(/^Phone/) as HTMLInputElement).value).toBe('2015550101');
+      expect(screen.getByText('Nina P.').closest(layout ? '.bw-hub-list' : '.bw-pane-hub')).toBeTruthy();
+    }
+  });
+
+  it('Up and Down still go from the members to the subs', async () => {
+    subs.off = false;
+    shell.now = 'rail';
+    render(page());
+    await screen.findByText('Nina P.');
+    const marta = screen.getByRole('button', { name: 'Open Marta Diaz' });
+    const nina = screen.getByRole('button', { name: /Nina P\./ });
+    act(() => marta.focus());
+    fireEvent.keyDown(marta, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(nina);
+    fireEvent.keyDown(nina, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(marta);
+  });
+});
