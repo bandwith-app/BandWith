@@ -149,14 +149,17 @@ export async function applyBandRiderToGig(
   band: BandRider,
 ): Promise<{ error: Error | null; newVersion: number | null }> {
   let newVersion: number | null = null;
-  const patch = gig.rider?.sent ? riderNewVersion({ version: gig.rider.version, status: gig.rider.status, sentAt: null }) : null;
-  if (gig.rider && patch) {
-    const { data, error } = await supabase.from('contracts').update(patch).eq('id', gig.rider.id).select('id');
+  // The rider as it is now, and written only over that version: the list may be older than the venue's answer.
+  for (let tries = 0; gig.rider && newVersion === null; tries++) {
+    const { data: now, error: unread } = await supabase.from('contracts').select('id, version, status, sent_at').eq('id', gig.rider.id).maybeSingle();
+    if (unread) return { error: new Error(unread.message), newVersion: null };
+    const doc = now as { version?: number | null; status?: string | null; sent_at?: string | null } | null;
+    const patch = riderNewVersion(doc && { version: doc.version, status: doc.status, sentAt: doc.sent_at });
+    if (!patch) break;
+    const { data, error } = await supabase.from('contracts').update(patch).eq('id', gig.rider.id).eq('version', doc?.version ?? 1).select('id');
     if (error) return { error: new Error(error.message), newVersion: null };
-    if (!data || (Array.isArray(data) && data.length === 0)) {
-      return { error: new Error(t("This change wasn't saved: only band admins can edit the band rider.")), newVersion: null };
-    }
-    newVersion = patch.version;
+    if (data && (!Array.isArray(data) || data.length > 0)) newVersion = patch.version;
+    else if (tries === 2) return { error: new Error(t("This change wasn't saved: only band admins can edit the band rider.")), newVersion: null };
   }
   const { error } = await saveEventStage(gig.eventId, bandId, gigFromBandRider(band.stage, gig.stage));
   return { error, newVersion };

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { dbQuoteToAppQuote, nameOldCustomLines } from '@/lib/services/quotes';
 import type { Quote as AppQuote } from '@/app/data/quotes';
@@ -37,6 +37,7 @@ export function useLinkedQuote(eventId: string | undefined, quoteId: string | un
   const [quote, setQuote] = useState<AppQuote | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asked, setAsked] = useState(0);
 
   useEffect(() => {
     if (!enabled || (!eventId && !quoteId)) return;
@@ -59,9 +60,11 @@ export function useLinkedQuote(eventId: string | undefined, quoteId: string | un
     return () => {
       cancelled = true;
     };
-  }, [eventId, quoteId, enabled]);
+  }, [eventId, quoteId, enabled, asked]);
 
-  return { quote, loading, error };
+  /** Read it again: it was sent from here, or changed elsewhere. */
+  const reload = useCallback(() => setAsked((n) => n + 1), []);
+  return { quote, loading, error, reload };
 }
 
 interface QuoteMath {
