@@ -1,4 +1,5 @@
 import { brokenWords, cutText } from '../support/largeText';
+import { textZoom } from '../support/textZoom';
 import { test, expect, type App } from '../fixtures';
 import { checkWholeScreen, eventDetail, back, openEventHere, SEED, systemBack, openMonth, pickType, wholeTurn } from '../support/flows';
 
@@ -202,3 +203,38 @@ test.describe('Home in German on a narrow phone', () => {
     expect(await cutText(row)).toEqual([]);
   });
 });
+
+// "POSIBLE CONCIERTO" ended at "CONCIER" beside its amount and its Answer, on a tablet and on a phone;
+// a long title and the band's name ended in "…" beside Answer (360 px, the commonest Android).
+const LONG = { title: 'Greenpoint Neighborhood Collective Brunch', other: 'Collective Winter Showcase', band: 'The Hudson Valley Collective', place: 'Harborside Conference Hotel' };
+for (const lang of ['en', 'it', 'es', 'de', 'fr', 'pt'] as const) {
+  for (const large of [false, true]) {
+    test.describe(`Calendar's dates in ${lang}${large ? ', text at 200%' : ''}`, () => {
+      test.use({ lang });
+      test(`@phone-portrait-only names, places and what each date is, whole beside Answer, on every width${large ? ', large' : ''}`, async ({ app }) => {
+        test.skip(test.info().project.name !== 'phone-portrait', 'widths set here');
+        test.setTimeout(120_000);
+        // Before the page is read again: the app then measures the enlarged words, as on the phone.
+        if (large) await textZoom(app.page, 2);
+        await app.editDb((db) => {
+          // A gig of another band and a date not confirmed yet, both still to answer.
+          const now: Record<string, string> = { 'Jazz Brunch': LONG.title, [SEED.tentativeGig]: LONG.other, 'The Late Shift': LONG.band, 'Harbor House Hotel': LONG.place };
+          for (const row of Object.values(db).flat()) for (const [k, v] of Object.entries(row)) if (typeof v === 'string' && now[v]) row[k] = now[v];
+        });
+        if (large) await expect(app.page.locator('body')).toHaveClass(/bw-large-text/);
+        await app.tab('Calendar');
+        const rows = app.page.getByTestId('date-row').filter({ visible: true });
+        await expect(rows.filter({ hasText: LONG.title }).first()).toBeVisible();
+        for (const [width, height] of large ? [[320, 640], [360, 780], [412, 915]] : [[320, 640], [360, 780], [390, 844], [412, 915], [430, 932], [768, 1024], [820, 1180], [1180, 820]]) {
+          await app.page.setViewportSize({ width, height });
+          await app.settle();
+          await expect(app.page.locator('[data-asks]').filter({ visible: true }).first()).toBeVisible();
+          for (const row of await rows.all()) {
+            expect(await cutText(row), `at ${width}`).toEqual([]);
+            for (const name of await row.locator('h3, [data-band-chip]').all()) expect(await brokenWords(name), `at ${width}`).toEqual([]);
+          }
+        }
+      });
+    });
+  }
+}

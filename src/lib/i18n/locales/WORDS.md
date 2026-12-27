@@ -76,6 +76,8 @@ from coming back.
   the notifications deletes them, so it has its own key, `t('Clear', { context: 'notifications' })`. The eraser
   ("Rub out") is a third thing: "Cancella", "Wegradieren", "Borrar", "Effacer", "Apagar". In Portuguese "apagar" also
   deletes (a message, a recording), never empties.
+- "No match for …" answers what somebody typed. A filter alone with nothing behind it is "Nothing in “Accepted”": "Niente in",
+  "Nichts unter", "Nada en", "Rien dans", "Nada em", with the filter's own word.
 - "Close" when nothing else happens. "Continue" when something comes after it. "Done" when it ends a piece of work.
   Never "OK" or "Got it".
 

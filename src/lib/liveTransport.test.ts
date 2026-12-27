@@ -6,15 +6,15 @@ const base: TransportInput = { live: true, isLeader: false, followMode: 'followi
 describe('live v2 transport: the state button (plan part D)', () => {
   it('leader: Play before, Stop while counting or playing, nothing to start without a BPM', () => {
     expect(transportState({ ...base, isLeader: true, canPlay: true })).toEqual({ kind: 'play' });
-    expect(transportState({ ...base, isLeader: true, canPlay: true, counting: true })).toEqual({ kind: 'stop', counting: true });
-    expect(transportState({ ...base, isLeader: true, playing: true })).toEqual({ kind: 'stop', counting: false });
+    expect(transportState({ ...base, isLeader: true, canPlay: true, counting: true })).toEqual({ kind: 'going', counting: true });
+    expect(transportState({ ...base, isLeader: true, playing: true })).toEqual({ kind: 'going', counting: false });
     expect(transportState({ ...base, isLeader: true })).toEqual({ kind: 'leading' });
   });
 
   it('the last song played out: nothing to stop, unless a new count starts', () => {
     const lead = { ...base, isLeader: true, canPlay: true, playing: true };
     expect(transportState({ ...lead, finished: true })).toEqual({ kind: 'leading' });
-    expect(transportState({ ...lead, finished: true, counting: true })).toEqual({ kind: 'stop', counting: true });
+    expect(transportState({ ...lead, finished: true, counting: true })).toEqual({ kind: 'going', counting: true });
   });
 
   it('member: Following, Back now while peeking, Follow when on their own', () => {
@@ -45,9 +45,9 @@ describe('live v2 transport: the state button (plan part D)', () => {
     const lead = { ...base, isLeader: true, canPlay: true, canPause: true };
     expect(transportState({ ...lead, playing: true })).toEqual({ kind: 'pause' });
     expect(transportState({ ...lead, paused: true })).toEqual({ kind: 'paused' });
-    expect(transportState({ ...lead, playing: true, counting: true })).toEqual({ kind: 'stop', counting: true });
-    expect(transportState({ ...lead, playing: true, ended: true })).toEqual({ kind: 'stop', counting: false });
-    expect(transportState({ ...lead, canPause: false, playing: true })).toEqual({ kind: 'stop', counting: false });
+    expect(transportState({ ...lead, playing: true, counting: true })).toEqual({ kind: 'going', counting: true });
+    expect(transportState({ ...lead, playing: true, ended: true })).toEqual({ kind: 'going', counting: false });
+    expect(transportState({ ...lead, canPause: false, playing: true })).toEqual({ kind: 'going', counting: false });
     expect(transportState({ ...lead, isLeader: false, playing: true, paused: true }).kind).toBe('following');
   });
 

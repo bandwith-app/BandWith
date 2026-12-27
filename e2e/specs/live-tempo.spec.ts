@@ -5,7 +5,7 @@ import { escapeRe, liveOptions, openEvent, SEED } from '../support/flows';
 import { settle } from '../support/settle';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
 import { openLiveSteps, saveSongSection } from '../support/songs';
-import { liveTransport, PLAY } from '../support/live';
+import { holdStop, liveTransport, PLAY } from '../support/live';
 
 /**
  * Live mode: Follow the tempo and the count-in (plan live-offline-and-tempo
@@ -210,7 +210,7 @@ test.describe('Count-in on two devices, one clock', () => {
     onItsBeat(member);
 
     // The song started with the count: the leader stops it, on both.
-    await liveTransport(app.page).getByRole('button', { name: app.t('Stop the song for everyone'), exact: true }).click();
+    await holdStop(app);
     // Stop during the count: gone on both.
     await countIn(app);
     await expect(countDialog(page, app)).toBeVisible({ timeout: 5_000 });

@@ -140,6 +140,23 @@ describe('a warning of the stage manager is whole', () => {
     expect(within(card()).getByRole('alert')).toHaveTextContent(SHORT);
   });
 
+  it('full screen, before Play: the song on screen whose link has failed is said first, then the output; nothing once its file is on the device or it plays', () => {
+    localStorage.removeItem('bw-regia-full-v1');
+    screenOf(844, 390);
+    const broken = { audio: { [file(1)]: { state: 'failed', reason: 'link' }, [file(2)]: { state: 'ready' } }, outputWarning: 'speaker' } as Partial<StageRegia>;
+    const said = () => within(within(screen.getByRole('dialog', { name: 'Stage manager' })).getByRole('region', { name: 'Song' })).getByRole('alert');
+    const { rerender } = render(stage(regia(broken)));
+    expect(said()).toHaveTextContent('“Harbor Lights” can’t be played.');
+    rerender(stage(regia({ ...broken, cached: new Set([file(1)]) })));
+    expect(said()).toHaveTextContent(SHORT);
+    rerender(stage(regia({ ...broken, loadedId: 'r1', status: 'playing' })));
+    expect(said()).not.toHaveTextContent('can’t be played');
+    rerender(stage(regia(broken)));
+    fireEvent.click(within(said()).getByRole('button'));
+    const sheet = screen.getAllByRole('dialog', { name: 'Stage manager' }).slice(-1)[0];
+    expect([...sheet.querySelectorAll('li')].map((li) => li.textContent).slice(0, 2)).toEqual([expect.stringMatching(/^“Harbor Lights” can’t be played\./), FULL]);
+  });
+
   it('full screen, a phone in landscape: before Play too', () => {
     localStorage.removeItem('bw-regia-full-v1');
     screenOf(844, 390);

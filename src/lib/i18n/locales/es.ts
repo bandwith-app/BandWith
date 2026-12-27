@@ -7251,6 +7251,7 @@ const dict: Dictionary = {
   "Couldn’t load your kits": "No se pudieron cargar tus kits",
   "Couldn’t load the gear": "No se pudo cargar el equipo",
   "No match for “{query}”": "Ningún resultado para “{query}”",
+  "Nothing in “{name}”": "Nada en “{name}”",
   "Save {name}?": "¿Guardar {name}?",
   "Already in this band": "Ya está en esta banda",
   "Ask the band for a new one.": "Pide a la banda uno nuevo.",

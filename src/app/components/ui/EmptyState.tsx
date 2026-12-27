@@ -70,7 +70,8 @@ export const EmptyState: React.FC<EmptyStateProps> = ({ title, children, actions
  * "No match" is only said of a list that was read: `read` is false while it loads or when it couldn't be read, and then
  * `unread` stands there instead (LoadFailed, SkeletonRows), if the page doesn't say it already.
  * One wording: what was searched, and Clear, which empties the search. With a filter chosen the way out of that is there
- * too, by its own name, so "no match" under a filter is never a dead end.
+ * too, by its own name, so "no match" under a filter is never a dead end. With the filter alone nobody searched: it says
+ * that there is nothing in it.
  *   <NoMatch read={!!songs} when={shown.length === 0} query={query} onClear={() => setQuery('')} />
  *   <NoMatch … filter={kind === 'all' ? null : { name: t('Riders'), onClear: () => setKind('all') }} />
  */
@@ -89,7 +90,7 @@ export const NoMatch: React.FC<{
   const t = useT();
   const place = React.useRef<HTMLDivElement>(null);
   const typed = query.trim();
-  const said = typed || filter?.name;
+  const title = typed ? t('No match for “{query}”', { query: typed }) : filter ? t('Nothing in “{name}”', { name: filter.name }) : null;
   // The button goes with the card: a keyboard or a screen reader stays here, above the list that comes back.
   const then = (clear: () => void) => () => {
     place.current?.focus({ preventScroll: true });
@@ -98,10 +99,10 @@ export const NoMatch: React.FC<{
   return (
     <>
       <div ref={place} role="status" tabIndex={-1} data-no-match="" className="empty:sr-only outline-none">
-        {when && read && said ? (
+        {when && read && title ? (
           <EmptyState
             sheet={sheet}
-            title={t('No match for “{query}”', { query: said })}
+            title={title}
             actions={[...(typed ? [{ label: t('Clear'), onClick: then(onClear) }] : []), ...(filter ? [{ label: t('Clear filter'), onClick: then(filter.onClear) }] : [])]}
           />
         ) : null}

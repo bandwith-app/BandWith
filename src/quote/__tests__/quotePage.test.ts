@@ -240,6 +240,23 @@ describe('quote page: the deposit receipt says what was received (#11)', () => {
     expect(step('balance')).toContain('Payment €4,000');
     expect(totals()).toContain('Deposit asked 12.5%€500');
   });
+
+  // Dec 27: €200 of something else had come in, and the page said "Deposit · Received · Paid".
+  it('the balance asked with no deposit in, only another payment: no step says that the deposit came', async () => {
+    const balance = { v: 1, currency: 'EUR', total: 4000, received: [{ label: 'Already paid', amount: 200 }], other: 200, amount: 3800, amountLabel: '€3,800', dueDate: null, reference: 'Q-2026-0042 · Balance', bank: null, stripeUrl: null, cash: 'Cash', note: null } as NonNullable<QuoteLinkView['balance']>;
+    answers.bw_quote_link_seen = () => accepted({ deposit_paid: false, balance, balance_at: '2026-12-21T15:00:00Z', balance_paid: false });
+    await openPage();
+    expect(step('deposit')).toBe('');
+    expect(app().querySelector('.steps')?.textContent).not.toContain(S.stepReceived);
+    expect(step('balance')).toContain('€3,800');
+    // What did come in is said by its own name.
+    expect(totals()).toContain('Already paid−€200');
+    // The deposit in too: its step is done.
+    answers.bw_quote_link_seen = () => accepted({ deposit_paid: true, deposit_paid_amount: 500, deposit_paid_currency: 'EUR', balance: { ...balance, received: [{ label: 'Deposit received', amount: 500 }, ...balance.received], amount: 3300 }, balance_at: '2026-12-21T15:00:00Z', balance_paid: false });
+    await openPage();
+    expect(step('deposit')).toContain('€500');
+    expect(step('deposit')).toContain(S.stepReceived);
+  });
 });
 
 describe('quote page: the 30 s refresh never takes the client’s place (round 4)', () => {

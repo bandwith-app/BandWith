@@ -1649,7 +1649,7 @@ const music: AreaText = {
           items: [
             "O Live abre na música atual. Uma faixa no alto mostra quem conduz, a posição da música na setlist e o título, o tom e o BPM, depois **Próximo** com o título da próxima, ou **Última música**.",
             "A música ocupa o centro, na visualização que você escolheu. Ela acompanha a banda quando a música muda.",
-            "Três botões ficam embaixo: **Anterior**, **Próximo** e, entre eles, um que muda conforme a sua função. O admin que conduz vê **Play**, **Parar** (no ensaio, **Pausar**), ou **Você conduz** numa música sem BPM. Um membro vê **Seguindo**, **Voltar já** ou **Seguir**.",
+            "Embaixo ficam **Anterior**, **Próximo** e, entre eles, um botão que muda conforme a sua função. O admin que conduz vê **Play** (no ensaio, depois **Pausar**), ou **Você conduz** numa música sem BPM, sempre com **Parar** ao lado. Um membro vê **Seguindo**, **Voltar já** ou **Seguir**.",
             "A faixa tem dois botões redondos: **Opções**, com tudo o que você não precisa a cada tempo, e X (**Sair do Live**).",
             "Deslizar a música para o lado também vai para a próxima música ou para a anterior; as setas e Page Up/Down também, para pedais de virar página. Enquanto a música toca ou está em pausa, o pedal do líder move a banda toda por seção.",
           ],
@@ -1660,9 +1660,9 @@ const music: AreaText = {
           items: [
             "Toque na faixa para abrir a setlist. Ela mostra **Live · …** com a data, o título do show, o local e a cidade.",
             "O roteiro: Montagem, Passagem de som, Show e Fim com os seus horários, no formato do seu idioma (“21:00”). O próximo fica destacado como **A seguir · …**; os que já passaram ficam apagados.",
-            "O **Setlist** com números, títulos, tom e duração. A música atual fica destacada. As músicas puladas hoje aparecem riscadas.",
-            "**Anterior** e **Próximo** ficam embaixo, com o botão **Luz do tempo** entre eles e, para o admin que conduz, **Play**.",
-            "Para voltar à música, toque na aba com o nome da sua visualização (**Letra**, **Letra e acordes** ou **Grade de acordes**), ao lado de **Setlist**.",
+            "O **Setlist**: cada música tem número e título, embaixo o artista e o tom com os semitons, e a duração à direita. A música atual fica destacada, a próxima diz **A seguir**. As músicas puladas hoje aparecem riscadas. Só o dispositivo da cabine tem **Play** em cada linha (veja [[stage-manager]]).",
+            "Os botões de baixo são os da música, no mesmo lugar. **Luz do tempo** e **Contagem** estão em **Opções**.",
+            "Para voltar à música, toque na aba **Música**, ao lado de **Setlist**.",
             "Numa tela deitada com pelo menos 1000 px de largura, e num dispositivo de duas telas aberto como livro, a setlist fica numa coluna ao lado da música. Toque numa música ali para ir até ela. Um celular deitado tem só a faixa.",
           ],
         },
@@ -1675,6 +1675,7 @@ const music: AreaText = {
             "**Meu tom**: − e + mudam os acordes um semitom, só para você.",
             "**Destaque em movimento**: enquanto a banda toca, o acorde a tocar agora e a linha que está sendo cantada ficam acesos. Ele começa ligado; desligue para escondê-lo neste dispositivo (veja [[follow-the-tempo]]).",
             "**Luz do tempo** e **Contagem**, em **Para ensaios** (veja [[stage-click]] e [[count-in]]).",
+            "**Parar a música para todos**, visível enquanto toca uma música ou a contagem, para quem conduz: para com um toque, se segurar **Parar** for difícil.",
             "**Minhas notas** mostra as suas notas privadas sobre a versão da banda.",
             "**Tela cheia** dá ao Live a tela inteira: a barra de status do celular some e, num navegador, as barras do próprio navegador, onde ele permite. A faixa e os botões continuam.",
             "**Sair do Live** fecha o Live.",
@@ -1768,8 +1769,8 @@ const music: AreaText = {
           items: [
             "Abra o Live no show. Ele abre na primeira música, ou naquela em que você estava se fechou o Live esta noite: **Começar do início** leva a banda de volta à primeira. O seu botão do meio, embaixo, diz **Play**.",
             "Toque em **Próximo** ou **Anterior**, ou deslize a música para o lado, para levar a banda à música seguinte ou à anterior. Depois de um deslize, **Banda movida para … · Desfazer** aparece por 3 segundos. Enquanto uma música toca, um deslize não move a banda.",
-            "Toque em **Play** para começar a música: todos os celulares fazem a contagem e depois seguem a música a partir do compasso 1. O botão vira **Parar** (veja [[count-in]] e [[follow-the-tempo]]).",
-            "No ensaio o botão vira **Pausar**. Ele para a música para todos, o áudio da cabine também, e deixa a linha acesa: os membros leem **Em pausa**. **Retomar** faz a contagem para a banda e continua do início desse compasso, escrito embaixo do botão (“Refrão · Compasso 2”); **Do início** recomeça do compasso 1. Para retomar de outro ponto, segure essa linha e toque em **Sim, daqui**. Uma seção em **Repetir** continua se repetindo depois de **Retomar**. Outra música, ou fechar o Live, esquece a pausa. No show só existe **Parar**.",
+            "Toque em **Play** para começar a música: todos os celulares fazem a contagem e depois seguem a música a partir do compasso 1. Para parar para todos, segure **Parar**, ao lado do botão do meio; durante a contagem basta um toque (veja [[count-in]] e [[follow-the-tempo]]).",
+            "No ensaio o botão do meio vira **Pausar** enquanto a música toca. Ele para a música para todos, o áudio da cabine também, e deixa a linha acesa: os membros leem **Em pausa**. **Retomar** faz a contagem para a banda e continua do início desse compasso, escrito embaixo do botão (“Refrão · Compasso 2”); **Do início** recomeça do compasso 1. Para retomar de outro ponto, segure essa linha e toque em **Sim, daqui**. Uma seção em **Repetir** continua se repetindo depois de **Retomar**. Outra música, ou fechar o Live, esquece a pausa. No show só existe **Parar**.",
             "Para pular para qualquer música, toque na faixa no alto para abrir a setlist e toque na música (**Ir para …**).",
             "Para mudar a ordem, segure uma música na setlist até ela levantar, arraste-a para o novo lugar e solte. Um deslize rápido continua rolando a lista, e um toque continua tornando a música atual.",
             "Para pular uma música hoje, toque em **Pular uma música** acima da setlist e depois em **Pular** ao lado da música. O título fica riscado e **Anterior** / **Próximo** passam por cima dela. **Trazer de volta** ao lado a traz de volta. Depois de um ou de outro, **Desfazer** fica na tela por 8 segundos.",
@@ -1851,7 +1852,7 @@ const music: AreaText = {
           items: [
             "No Live, toque em **Opções**. Em **Para ensaios**, toque em **Luz do tempo** (**Iniciar a luz do tempo**).",
             "Um brilho pisca na borda da tela a cada tempo, mais forte no primeiro tempo do compasso.",
-            "Toque em **Luz do tempo** de novo (**Parar a luz do tempo**) para parar. Na setlist (toque na faixa), o mesmo botão fica entre **Anterior** e **Próximo** e mostra o BPM da música.",
+            "Toque em **Luz do tempo** de novo (**Parar a luz do tempo**) para parar. Na setlist (toque na faixa) ela também está em **Opções**, com o BPM da música.",
           ],
         },
         {
@@ -1930,10 +1931,10 @@ const music: AreaText = {
           title: "Conduzir a contagem",
           items: [
             "No Live, vá até a música.",
-            "Toque em **Play**, o botão do meio, embaixo. Abaixo dele você lê o andamento da contagem, por exemplo “Contagem · 100 BPM”.",
+            "Toque em **Play**, o botão do meio, embaixo. Sob o título da música você lê o andamento da contagem, por exemplo “Contagem · 100 BPM”.",
             "Depois de 1,5 segundo, todos os celulares no Live contam no andamento da música, em uma faixa no topo: um número grande a cada tempo e uma linha que se enche compasso a compasso. Embaixo, a música continua legível, com a primeira linha já acesa. Sem letra nem cifra para ler, o número é ainda maior.",
             "A banda entra no **JÁ**. No último tempo, a tela mostra **Primeiro acorde** com o acorde de entrada. A contagem some sozinha e todas as telas seguem a música a partir do compasso 1.",
-            "Para parar antes do fim, toque em **Parar**. Ela para em todos os celulares.",
+            "Para parar antes do fim, toque em **Parar**, ao lado do botão do meio: durante a contagem basta um toque. Ela para em todos os celulares.",
           ],
         },
         {
@@ -1962,7 +1963,7 @@ const music: AreaText = {
           type: "list",
           title: "No seu próprio celular (opcional)",
           items: [
-            "No Live, toque em **Opções** e depois em **Contagem**, em **Para ensaios**, para abrir as opções. Na setlist (toque na faixa), **Contagem** fica na mesma linha de **Setlist**. As opções ficam guardadas neste dispositivo.",
+            "No Live, toque em **Opções** e depois em **Contagem**, em **Para ensaios**, para abrir as opções. Na setlist (toque na faixa), **Contagem** também está em **Opções**. As opções ficam guardadas neste dispositivo.",
             "**Vibrar em cada tempo**: mais forte no primeiro tempo do compasso, para quem não pode olhar para a tela.",
             "**Som nos fones de ouvido**: **Não** ou **Clique**. O clique só toca em fones ou in-ears. Para ouvi-lo em voz alta, ative **Também pelo alto-falante do celular**; num navegador é preciso ligar esse botão para ouvi-lo.",
           ],
@@ -2045,7 +2046,7 @@ const music: AreaText = {
             "Se a banda tocar uma parte mais longa ou mais curta, mantenha pressionado o compasso, a linha ou a seção onde vocês estão e toque em **Sincronizar a banda aqui**: todos pulam para lá, no tempo mais próximo. Um toque simples não move ninguém, então um toque por engano não move a banda.",
             "Para repetir a seção atual (um vamp, um solo), toque em **Opções** e depois em **Repetir**, em **Enquanto a música toca**. Toque em **Soltar** para seguir em frente.",
             "Numa fermata a música espera e a linha diz **Aguardando o líder**: toque em **Continuar**.",
-            "Toque em **Parar** para terminar; no ensaio, **Pausar** para a música e guarda o ponto. Passar para outra música também para, e fechar o Live também.",
+            "Segure **Parar** para terminar: um toque sem querer não corta a música. No ensaio, **Pausar** para a música e guarda o ponto. Passar para outra música também para, e fechar o Live também.",
           ],
         },
         {
@@ -2427,7 +2428,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone", "phoneLand", "duoClosed"], text: "Uma coluna: a faixa no alto, a música, e **Anterior**, o botão do meio e **Próximo** embaixo. Numa tela estreita, **Anterior** e **Próximo** são só setas. Toque na faixa para ver a setlist e o roteiro." },
-            { devices: ["tablet", "web", "duoBook"], text: "Numa tela larga na horizontal e num dispositivo de duas telas aberto como livro, o Live ocupa a tela inteira. Uma coluna ao lado da música traz o local, **Setlist** com todas as músicas (a atual destacada), o acorde a tocar agora e o próximo em tamanho grande, o ponto em que a banda está e um mapa das seções da música. Toque numa música da coluna para ir até ela. **Opções** passa para o fim da fileira de baixo." },
+            { devices: ["tablet", "web", "duoBook"], text: "Numa tela larga na horizontal e num dispositivo de duas telas aberto como livro, o Live ocupa a tela inteira. Uma coluna ao lado da música traz o local, **Setlist** com todas as músicas (a atual destacada, a próxima com **A seguir**), o acorde a tocar agora e o próximo em tamanho grande, o ponto em que a banda está e um mapa das seções da música. Toque numa música da coluna para ir até ela. **Opções** passa para o fim da fileira de baixo." },
             { devices: ["tablet"], text: "Na vertical, um deck acima da música traz um ponto para cada música da setlist, o acorde de agora e o próximo em tamanho grande, o ponto em que a banda está, as seções pelo nome e a entrada da próxima música. A letra fica em duas colunas quando a tela é larga o bastante." },
             { devices: ["duoClosed"], text: "**Abrir o Live** fica na barra lateral; no dia do show, é **Live**, o botão grande embaixo. O próprio Live esconde a barra." },
             { devices: ["duoLaptop"], text: "Retorno de chão: apoie o dispositivo no chão do palco como um monitor. A música fica na metade em pé. A metade deitada traz o acorde de agora e o próximo, o ponto em que a banda está, o mapa das seções, a entrada da próxima música e os botões. As setas e Page Up/Down também avançam, então pedais Bluetooth de virar página funcionam." },

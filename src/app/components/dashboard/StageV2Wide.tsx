@@ -403,20 +403,23 @@ export const SetlistRows: React.FC<SetlistRowsProps> = ({ songs, index, next, cu
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span data-setlist-words className={cn('flex-1 min-w-0 py-1 text-lg leading-tight font-semibold [overflow-wrap:anywhere]', !current && !after && 'text-white', struck && 'line-through text-white/40')}>
-                  <span className="bw-whole-words">{s.title}</span>
-                  {struck && <span className="sr-only"> · {t('struck off')}</span>}
+                  {/* The length on the title's first line, in every row: one column to read down. */}
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0">
+                      <span className="bw-whole-words">{s.title}</span>
+                      {struck && <span className="sr-only"> · {t('struck off')}</span>}
+                    </span>
+                    {long && !struck && <span data-row-length className="bw-num text-[14px] font-medium shrink-0 opacity-70" style={MONO}>{long}</span>}
+                  </span>
                   {length ? (
                     !struck && (
-                      <span className="flex items-baseline gap-3 bw-body-sm font-normal">
+                      <span className="block bw-body-sm text-[16px] leading-[1.3] font-normal">
                         {/* In a narrow list (an iPad upright, a phone) what is said has its own line. */}
-                        <span className="flex-1 min-w-0">
                           {said && <span className="font-semibold @max-[400px]:block">{said}</span>}
                           <span className="opacity-70">
                             {said && (s.artist || s.key) ? <span className="@max-[400px]:hidden"> · </span> : ''}
                             <ArtistKey song={s} />
                           </span>
-                        </span>
-                        {long && <span data-row-length className="bw-label-xs shrink-0 opacity-70" style={MONO}>{long}</span>}
                       </span>
                     )
                   ) : (

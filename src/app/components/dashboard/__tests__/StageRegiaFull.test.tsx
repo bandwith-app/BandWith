@@ -287,7 +287,7 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     render(<StageMode title="Brooklyn Bowl" dateLabel="Sat Dec 5" steps={[]} songs={songs} bandId="b1" live={live({ v2: true, followMode: 'following' })} regia={r} onClose={vi.fn()} />);
     fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Low Tide in Red Hook' }));
     fireEvent.click(within(options()).getByRole('button', { name: /^Play without the count-in/ }));
-    expect(r.play).toHaveBeenCalledWith(1);
+    expect(r.play).toHaveBeenCalledWith(1, true);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull());
   });
 

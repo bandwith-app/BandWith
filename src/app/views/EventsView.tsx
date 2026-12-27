@@ -42,6 +42,9 @@ import { parseLocalDate, showsYear, toLocalDateString } from '@/lib/dates';
 import { BandDot, EventMark, type EventKind } from '@/app/components/bw';
 import type { BandColor } from '@/lib/bandColor';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { MetaLine } from '@/app/components/ui/MetaLine';
+import { BarTitle } from '@/app/components/bw/BarTitle';
+import { WordsBeside } from '@/app/components/bw/WordsBeside';
 import { BandFact, DateRow, Fact } from '@/app/components/calendar/DateRow';
 import { FilterMenu } from '@/app/components/calendar/FilterMenu';
 import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
@@ -1253,7 +1256,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           >
             <span className="saturate-0 opacity-70"><EventMark kind={calendarKind(ev)} size={24} /></span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className={cn(ROW_TITLE, 'line-clamp-2')}>{ev.title}</span>
+              <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')}>{ev.title}</span>
               <span className="bw-body-sm text-muted-foreground">
                 {given[ev.eventId!]?.answer === 'yes' ? t("You're in") : t("You can't make it")}{ev.time ? ` · ${clockRange(ev.time)}` : ''}
               </span>
@@ -1331,7 +1334,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {cadence ? (
               <Fact>
                 <Repeat className="w-2.5 h-2.5 shrink-0" aria-hidden />
-                <span className="truncate">{cadence}</span>
+                <span className="min-w-0">{cadence}</span>
               </Fact>
             ) : event.seriesId ? (
               <Fact data-residency-mark className="pointer-events-auto" title={t('Residency')}>
@@ -1370,7 +1373,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           onClick={(e) => { e.stopPropagation(); setWarningPopoverId(open ? null : event.id); }}
           aria-label={`${t('Missing info')}: ${t('{count} details missing', { count: issues.length })}`}
           aria-expanded={open}
-          className="relative h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1.5 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+          className="relative h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1.5 bw-label-xs whitespace-nowrap cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
         >
           <AlertCircle className="w-3 h-3 shrink-0" aria-hidden />
           {t('Missing info')}{issues.length > 1 ? ` · ${issues.length}` : ''}
@@ -1852,14 +1855,16 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                     {bandMarkOf(ev) && (
                                       <span className="flex items-center gap-1.5 bw-label-xs min-w-0">
                                         <BandDot color={bandMarkOf(ev)!.color} />
-                                        <span className="truncate">{bandMarkOf(ev)!.name}</span>
+                                        <span className="min-w-0 [overflow-wrap:break-word]">{bandMarkOf(ev)!.name}</span>
                                       </span>
                                     )}
-                                    {/* Two lines for a long title in a narrow pane (the closed Duo cut "Hudson Valley Weddi…"). */}
-                                    <span className={cn(ROW_TITLE, 'line-clamp-2')}>{ev.title}</span>
-                                    <span className="bw-body-sm text-muted-foreground truncate">
-                                      {isCancelledGig(ev) ? `${t('CANCELED')} · ` : ''}{ev.time ? clockRange(ev.time, ev.endTime || '') : t('Time TBD')}{ev.location && ev.location !== 'TBD' ? ` · ${ev.location}` : ''}
-                                    </span>
+                                    {/* Whole, on as many lines as it takes (the closed Duo cut "Hudson Valley Weddi…"). */}
+                                    <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')}>{ev.title}</span>
+                                    <MetaLine
+                                      wholeWords
+                                      className="bw-body-sm text-muted-foreground"
+                                      text={[isCancelledGig(ev) ? t('CANCELED') : null, ev.time ? clockRange(ev.time, ev.endTime || '') : t('Time TBD'), ev.location && ev.location !== 'TBD' ? ev.location : null].filter(Boolean).join(' · ')}
+                                    />
                                   </span>
                                   <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
                                 </button>
@@ -2064,7 +2069,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 {/* Top Bar (on iPhone Duo the Back sits in the rail, tabs stay) */}
                 <div className="h-14 shrink-0 px-4 flex items-center gap-3 bw-status-clear">
                   <NavBackButton label={t('Close search')} size="sm" onClick={closeSearch} keepTabs />
-                  <h2 className="bw-h2 truncate">{t('Search events')}</h2>
+                  <BarTitle>{t('Search events')}</BarTitle>
                 </div>
 
                 <div
@@ -2117,6 +2122,17 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub) : null, saidNo ? t("You can't make it") : null].filter(Boolean).join(' · ');
                           const meta = [ev.location?.split(',')[0] || ev.clientName, ev.time ? formatEventTime(ev.time) : null].filter(Boolean).join(' · ');
                           const value = feeTextOf(ev);
+                          // An amount goes under words with no room; the arrow alone stays beside them.
+                          const words = (
+                            <>
+                            <span className="flex items-center gap-1.5 min-w-0 bw-label-xs">
+                              {bandMarkOf(ev) && <BandDot color={bandMarkOf(ev)!.color} />}
+                              <MetaLine wholeWords className="text-muted-foreground" text={bandMarkOf(ev) ? `${bandMarkOf(ev)!.name} · ${over}` : over} />
+                            </span>
+                            <span data-name="" className="bw-h3 [overflow-wrap:break-word]">{ev.title}</span>
+                            {meta && <MetaLine wholeWords className="bw-body-sm text-muted-foreground" text={meta} />}
+                            </>
+                          );
                           return (
                             <li key={String(ev.id || ev.eventId)}>
                               <button
@@ -2128,7 +2144,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                 })}
                                 aria-current={selectedEventId && ev.eventId === selectedEventId ? 'true' : undefined}
                                 className={cn(
-                                  'w-full flex items-center gap-4 p-3 rounded-[24px] bg-card text-left active:scale-[0.99] transition-transform cursor-pointer',
+                                  'w-full flex flex-wrap items-center gap-x-4 gap-y-1 p-3 rounded-[24px] bg-card text-left active:scale-[0.99] transition-transform cursor-pointer',
                                   selectedEventId && ev.eventId === selectedEventId && 'outline outline-2 outline-foreground outline-offset-2',
                                 )}
                               >
@@ -2140,18 +2156,9 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                   <span className="bw-num">{valid ? String(d!.getDate()).padStart(2, '0') : '–'}</span>
                                   <span className="bw-label-xs">{valid ? dateName(d!, { month: 'short' }) : t('TBD')}</span>
                                 </span>
-                                <span className="flex-1 min-w-0 flex flex-col gap-1">
-                                  <span className="flex items-center gap-1.5 min-w-0 bw-label-xs">
-                                    {bandMarkOf(ev) && <BandDot color={bandMarkOf(ev)!.color} />}
-                                    <span className="text-muted-foreground truncate">
-                                      {bandMarkOf(ev) ? `${bandMarkOf(ev)!.name} · ${over}` : over}
-                                    </span>
-                                  </span>
-                                  <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{ev.title}</span>
-                                  {meta && <span className="bw-body-sm text-muted-foreground truncate">{meta}</span>}
-                                </span>
+                                {value ? <WordsBeside as="span" lead={68} className="flex flex-col gap-1">{words}</WordsBeside> : <span className="flex-1 min-w-0 flex flex-col gap-1">{words}</span>}
                                 {value ? (
-                                  <span className={value.quiet ? 'bw-label-sm shrink-0 text-muted-foreground' : 'bw-label-md shrink-0'}>{value.text}</span>
+                                  <span className={value.quiet ? 'bw-label-sm shrink-0 ml-auto text-muted-foreground' : 'bw-label-md shrink-0 ml-auto'}>{value.text}</span>
                                 ) : (
                                   <ChevronRight className="w-[18px] h-[18px] text-muted-foreground shrink-0" aria-hidden />
                                 )}

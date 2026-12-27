@@ -1649,7 +1649,7 @@ const music: AreaText = {
           items: [
             "Live öffnet sich beim aktuellen Song. Ein Streifen oben zeigt, wer führt, den Platz des Songs in der Setlist und seinen Titel, Tonart und BPM, dann **Weiter** mit dem Titel des nächsten Songs oder **Letzter Song**.",
             "Der Song füllt die Mitte, in der Ansicht, die du gewählt hast. Er folgt der Band, wenn der Song wechselt.",
-            "Unten sitzen drei Tasten: **Zurück**, **Weiter** und dazwischen eine, die sich mit deiner Rolle ändert. Der Admin, der leitet, sieht **Play**, **Stopp** (in der Probe **Pause**) oder **Du leitest** bei einem Song ohne BPM. Ein Mitglied sieht **Du folgst**, **Jetzt zurück** oder **Folgen**.",
+            "Unten sitzen **Zurück**, **Weiter** und dazwischen eine Taste, die sich mit deiner Rolle ändert. Der Admin, der leitet, sieht **Play** (in der Probe danach **Pause**) oder **Du leitest** bei einem Song ohne BPM, immer mit **Stopp** daneben. Ein Mitglied sieht **Du folgst**, **Jetzt zurück** oder **Folgen**.",
             "In der Leiste sind zwei runde Tasten: **Optionen**, mit allem, was du nicht bei jedem Schlag brauchst, und X (**Live beenden**).",
             "Auch seitliches Wischen über den Song geht zum nächsten oder vorigen Song; Pfeiltasten und Bild auf/ab ebenso, für Fußpedale zum Umblättern. Während der Song läuft oder pausiert, springt das Pedal des Leaders stattdessen mit der ganzen Band von Teil zu Teil.",
           ],
@@ -1660,9 +1660,9 @@ const music: AreaText = {
           items: [
             "Tippe auf die Leiste, um die Setlist zu öffnen. Sie zeigt **Live · …** mit dem Datum, den Titel des Gigs, Location und Stadt.",
             "Der Ablauf: Load-in, Soundcheck, Show und Ende mit ihren Zeiten, im Format deiner Sprache („21:00“). Der nächste Punkt ist als **Als Nächstes · …** hervorgehoben; vergangene verblassen.",
-            "Die **Setlist** mit Nummern, Titeln, Tonart und Dauer. Der aktuelle Song ist hervorgehoben. Heute ausgelassene Songs sind durchgestrichen.",
-            "**Zurück** und **Weiter** sind unten, dazwischen die Taste **Taktlicht** und, für den Admin, der leitet, **Play**.",
-            "Um zum Song zurückzugehen, tippe auf den Tab, der nach deiner Song-Ansicht benannt ist (**Songtext**, **Text & Akkorde** oder **Akkordchart**), neben **Setlist**.",
+            "Die **Setlist**: Jeder Song hat Nummer und Titel, darunter Artist und Tonart mit den Halbtönen, und rechts die Dauer. Der aktuelle Song ist hervorgehoben, beim nächsten steht **Als Nächstes**. Heute ausgelassene Songs sind durchgestrichen. Nur das Gerät der Regie hat **Play** in jeder Zeile (siehe [[stage-manager]]).",
+            "Die Tasten unten sind dieselben wie beim Song, am selben Platz. **Taktlicht** und **Einzählen** sind in **Optionen**.",
+            "Um zum Song zurückzugehen, tippe auf den Tab **Song** neben **Setlist**.",
             "Auf einem mindestens 1000 px breiten Bildschirm im Querformat und auf einem Dual-Screen-Gerät, aufgeklappt wie ein Buch, bleibt die Setlist stattdessen in einer Spalte neben dem Song. Tippe dort auf einen Song, um zu ihm zu gehen. Ein Handy im Querformat hat nur den Streifen.",
           ],
         },
@@ -1675,6 +1675,7 @@ const music: AreaText = {
             "**Meine Tonart**: − und + verschieben die Akkorde um einen Halbton, nur für dich.",
             "**Mitlaufende Markierung**: Während die Band spielt, leuchten der Akkord für jetzt und die Zeile, die gerade gesungen wird. Am Anfang ist sie an; schalte sie aus, um sie auf diesem Gerät auszublenden (siehe [[follow-the-tempo]]).",
             "**Taktlicht** und **Einzählen**, unter **Für Proben** (siehe [[stage-click]] und [[count-in]]).",
+            "**Song für alle stoppen**, sichtbar, solange ein Song oder das Einzählen läuft, für den, der leitet: stoppt mit einem Tipp, falls dir das Halten von **Stopp** schwerfällt.",
             "**Meine Notizen** zeigt deine privaten Notizen über der Version der Band.",
             "**Vollbild** gibt Live den ganzen Bildschirm: Die Statusleiste des Handys verschwindet und, im Browser, dessen eigene Leisten, wo er es erlaubt. Die Leiste und die Tasten bleiben.",
             "**Live beenden** schließt Live.",
@@ -1768,8 +1769,8 @@ const music: AreaText = {
           items: [
             "Öffne Live beim Gig. Es öffnet sich auf dem ersten Song, oder auf dem Song, bei dem du warst, wenn du Live heute Abend geschlossen hast: **Von vorn beginnen** bringt die Band zum ersten zurück. Deine mittlere Taste unten zeigt **Play**.",
             "Tippe auf **Weiter** oder **Zurück** oder wisch seitlich über den Song, um die Band zum nächsten oder vorigen Song zu bringen. Nach einem Wischen erscheint 3 Sekunden lang **Band zu … bewegt · Rückgängig**. Während ein Song läuft, bewegt ein Wischen die Band nicht.",
-            "Tippe auf **Play**, um den Song zu starten: Jedes Handy zählt ein und folgt dann dem Song ab Takt 1. Die Taste wird zu **Stopp** (siehe [[count-in]] und [[follow-the-tempo]]).",
-            "In der Probe wird die Taste stattdessen zu **Pause**. Sie hält den Song für alle an, auch das Audio der Regie, und lässt die Zeile leuchten: Mitglieder lesen **Pausiert**. **Fortsetzen** zählt die Band ein und macht am Anfang dieses Takts weiter, der unter der Taste steht („Refrain · Takt 2“); **Von vorn** beginnt wieder bei Takt 1. Um an einer anderen Stelle weiterzumachen, halte diese Zeile gedrückt und tippe auf **Ja, von hier**. Ein Teil auf **Wiederholen** wiederholt sich nach **Fortsetzen** weiter. Ein anderer Song oder das Schließen von Live vergisst die Pause. Beim Gig gibt es nur **Stopp**.",
+            "Tippe auf **Play**, um den Song zu starten: Jedes Handy zählt ein und folgt dann dem Song ab Takt 1. Um ihn für alle zu stoppen, hältst du **Stopp** neben der mittleren Taste gedrückt; beim Einzählen genügt ein Tipp (siehe [[count-in]] und [[follow-the-tempo]]).",
+            "In der Probe wird die mittlere Taste zu **Pause**, während der Song läuft. Sie hält den Song für alle an, auch das Audio der Regie, und lässt die Zeile leuchten: Mitglieder lesen **Pausiert**. **Fortsetzen** zählt die Band ein und macht am Anfang dieses Takts weiter, der unter der Taste steht („Refrain · Takt 2“); **Von vorn** beginnt wieder bei Takt 1. Um an einer anderen Stelle weiterzumachen, halte diese Zeile gedrückt und tippe auf **Ja, von hier**. Ein Teil auf **Wiederholen** wiederholt sich nach **Fortsetzen** weiter. Ein anderer Song oder das Schließen von Live vergisst die Pause. Beim Gig gibt es nur **Stopp**.",
             "Um zu einem beliebigen Song zu springen, tippe auf die Leiste oben, um die Setlist zu öffnen, und tippe auf den Song (**Zu … wechseln**).",
             "Um die Reihenfolge zu ändern, halte einen Song in der Setlist, bis er sich anhebt, zieh ihn an seinen neuen Platz und lass los. Ein schnelles Wischen scrollt weiterhin die Liste, und ein Tippen macht den Song weiterhin zum aktuellen.",
             "Um heute einen Song auszulassen, tippe über der Setlist auf **Song auslassen** und dann neben dem Song auf **Überspringen**. Der Titel wird durchgestrichen, und **Zurück** / **Weiter** überspringen ihn. **Zurückholen** daneben holt ihn zurück. Nach beidem bleibt **Rückgängig** 8 Sekunden auf dem Bildschirm.",
@@ -1851,7 +1852,7 @@ const music: AreaText = {
           items: [
             "Tippe in Live auf **Optionen**. Tippe unter **Für Proben** auf **Taktlicht** (**Taktlicht starten**).",
             "Bei jedem Schlag leuchtet der Bildschirmrand auf, beim ersten Schlag des Takts heller.",
-            "Tippe noch einmal auf **Taktlicht** (**Taktlicht stoppen**), um es anzuhalten. In der Setlist (tippe auf die Leiste) sitzt derselbe Button zwischen **Zurück** und **Weiter** und zeigt das BPM des Songs.",
+            "Tippe noch einmal auf **Taktlicht** (**Taktlicht stoppen**), um es anzuhalten. In der Setlist (tippe auf die Leiste) steht es ebenfalls in **Optionen**, mit dem BPM des Songs.",
           ],
         },
         {
@@ -1930,10 +1931,10 @@ const music: AreaText = {
           title: "Das Einzählen leiten",
           items: [
             "Geh in Live zum Song.",
-            "Tippe auf **Play**, die mittlere Taste unten. Darunter liest du das Tempo des Einzählens, zum Beispiel „Einzählen · 100 BPM“.",
+            "Tippe auf **Play**, die mittlere Taste unten. Unter dem Songtitel liest du das Tempo des Einzählens, zum Beispiel „Einzählen · 100 BPM“.",
             "Nach 1,5 Sekunden zählt jedes Handy in Live im Tempo des Songs ein, in einem Streifen oben: eine große Zahl auf jedem Schlag und eine Linie, die sich Takt für Takt füllt. Darunter bleibt der Song lesbar, die erste Zeile leuchtet schon. Gibt es weder Text noch Akkordschema zu lesen, ist die Zahl noch größer.",
             "Die Band setzt bei **LOS** ein. Auf dem letzten Schlag zeigt der Bildschirm **Erster Akkord** mit dem Akkord, mit dem es losgeht. Der Countdown verschwindet von selbst, und jeder Bildschirm folgt dem Song ab Takt 1.",
-            "Um ihn vor dem Ende zu stoppen, tippe auf **Stopp**. Er stoppt auf jedem Handy.",
+            "Um ihn vor dem Ende zu stoppen, tippe auf **Stopp** neben der mittleren Taste: Beim Einzählen genügt ein Tipp. Er stoppt auf jedem Handy.",
           ],
         },
         {
@@ -1962,7 +1963,7 @@ const music: AreaText = {
           type: "list",
           title: "Auf deinem eigenen Handy (optional)",
           items: [
-            "Tippe in Live auf **Optionen** und dann unter **Für Proben** auf **Einzählen**, um die Optionen zu öffnen. In der Setlist (tippe auf die Leiste) steht **Einzählen** in derselben Zeile wie **Setlist**. Die Optionen werden auf diesem Gerät gemerkt.",
+            "Tippe in Live auf **Optionen** und dann unter **Für Proben** auf **Einzählen**, um die Optionen zu öffnen. In der Setlist (tippe auf die Leiste) ist **Einzählen** ebenfalls in **Optionen**. Die Optionen werden auf diesem Gerät gemerkt.",
             "**Bei jedem Schlag vibrieren**: stärker auf dem ersten Schlag des Takts, für alle, die nicht auf den Bildschirm schauen können.",
             "**Ton im Kopfhörer**: **Aus** oder **Klick**. Der Klick kommt nur im Kopfhörer oder In-Ear. Um ihn laut zu hören, schalte **Auch über den Lautsprecher des Telefons** ein; im Browser braucht es diesen Schalter, um ihn zu hören.",
           ],
@@ -2045,7 +2046,7 @@ const music: AreaText = {
             "Spielt die Band einen Teil länger oder kürzer, halte den Takt, die Zeile oder den Teil gedrückt, wo ihr seid, und tippe dann auf **Band hierher synchronisieren**: Alle springen dorthin, auf den nächstgelegenen Schlag. Ein einfaches Tippen bewegt niemanden, eine versehentliche Berührung kann die Band also nicht verschieben.",
             "Um den aktuellen Teil zu wiederholen (ein Vamp, ein Solo), tippe auf **Optionen** und dann unter **Während der Song läuft** auf **Wiederholen**. Tippe auf **Loslassen**, um weiterzugehen.",
             "An einer Fermate wartet der Song, und die Zeile sagt **Warte auf den Leader**: Tippe auf **Weiter**.",
-            "Tippe auf **Stopp**, um es zu beenden; in der Probe hält **Pause** den Song an und merkt sich die Stelle. Ein Wechsel zu einem anderen Song stoppt es auch, ebenso das Schließen Live.",
+            "Halte **Stopp** gedrückt, um den Song zu beenden: Ein versehentlicher Tipp bricht ihn nicht ab. In der Probe hält **Pause** den Song an und merkt sich die Stelle. Ein Wechsel zu einem anderen Song stoppt es auch, ebenso das Schließen Live.",
           ],
         },
         {
@@ -2401,7 +2402,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone", "phoneLand", "duoClosed"], text: "Eine Spalte: die Leiste oben, der Song und unten **Zurück**, die mittlere Taste und **Weiter**. Auf einem schmalen Bildschirm sind **Zurück** und **Weiter** nur Pfeile. Tippe auf die Leiste für die Setlist und den Ablauf." },
-            { devices: ["tablet", "web", "duoBook"], text: "Auf einem breiten Bildschirm im Querformat und auf einem Dual-Screen-Gerät, aufgeklappt wie ein Buch, nimmt Live den ganzen Bildschirm ein. Eine Spalte neben dem Song zeigt den Ort, **Setlist** mit allen Songs (der aktuelle hervorgehoben), den Akkord für jetzt und den nächsten in groß, wo die Band ist und eine Karte der Teile des Songs. Tippe in der Spalte auf einen Song, um dorthin zu gehen. **Optionen** rückt ans Ende der unteren Reihe." },
+            { devices: ["tablet", "web", "duoBook"], text: "Auf einem breiten Bildschirm im Querformat und auf einem Dual-Screen-Gerät, aufgeklappt wie ein Buch, nimmt Live den ganzen Bildschirm ein. Eine Spalte neben dem Song zeigt den Ort, **Setlist** mit allen Songs (der aktuelle hervorgehoben, der nächste mit **Als Nächstes**), den Akkord für jetzt und den nächsten in groß, wo die Band ist und eine Karte der Teile des Songs. Tippe in der Spalte auf einen Song, um dorthin zu gehen. **Optionen** rückt ans Ende der unteren Reihe." },
             { devices: ["tablet"], text: "Im Hochformat zeigt ein Deck über dem Song einen Punkt pro Song der Setlist, den Akkord für jetzt und den nächsten in groß, wo die Band ist, die Teile mit Namen und den Einstieg des nächsten Songs. Der Songtext läuft in zwei Spalten, wenn der Bildschirm breit genug ist." },
             { devices: ["duoClosed"], text: "**Live öffnen** sitzt in der Leiste; am Gig-Tag ist es **Live**, der große Button unten. Live selbst blendet die Leiste aus." },
             { devices: ["duoLaptop"], text: "Bodenmonitor: Stell das Gerät wie einen Monitor auf den Bühnenboden. Der Song steht auf der aufrechten Hälfte. Die flache Hälfte zeigt den Akkord für jetzt und den nächsten, wo die Band ist, die Karte der Teile, den Einstieg des nächsten Songs und die Tasten. Pfeiltasten und Bild auf/ab blättern ebenfalls, sodass Bluetooth-Pageturner-Pedale funktionieren." },

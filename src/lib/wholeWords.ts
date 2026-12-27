@@ -31,7 +31,7 @@ const LABEL_LEAST = 0.9;
 /** Rows around a word that may give it room, from the nearest out. */
 const ROWS = 3;
 
-const WORDS = /\d{1,2}(?::\d\d)?\s[AP]M\b|(?:[^\s\-–—/·]|\u00a0(?!·)){2,}/g;
+const WORDS = /\d{1,2}(?::\d\d)?\s[AP]M\b|(?:[^\s\-–—/·]|[\u00a0\u202f](?!·)){2,}/g;
 
 const LONG = 240;
 /** How wide the widest word drawn on more than one line, or past its own box, is; 0 when every word is whole. */

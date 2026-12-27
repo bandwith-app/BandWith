@@ -183,7 +183,7 @@ export const NextUpCard: React.FC<{
               {band && (
                 <span data-band-chip className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
                   <BandDot color={band.color} />
-                  <span className="min-w-0 line-clamp-2">{band.name}</span>
+                  <span className="min-w-0 [overflow-wrap:break-word]">{band.name}</span>
                 </span>
               )}
             </Facts>
@@ -192,9 +192,9 @@ export const NextUpCard: React.FC<{
             <Tag solid>{typeLabel}</Tag>
             {until ? <Tag>{t('Until {time}', { time: until })}</Tag> : day ? <Tag>{day.when}</Tag> : isToday ? <Tag>{t('Today')}</Tag> : statusLabel && <Tag>{statusLabel}</Tag>}
             {band && (
-              <span data-band-chip className={cn('inline-flex items-center gap-1.5 h-7 px-3 rounded-full bw-label-sm min-w-0 max-w-full', INK_SOFT)}>
+              <span data-band-chip className={cn('inline-flex items-center gap-1.5 min-h-7 px-3 py-1 rounded-[14px] bw-label-sm min-w-0 max-w-full', INK_SOFT)}>
                 <BandDot color={band.color} />
-                <span className="min-w-0 truncate">{band.name}</span>
+                <span className="min-w-0 [overflow-wrap:break-word]">{band.name}</span>
               </span>
             )}
           </div>

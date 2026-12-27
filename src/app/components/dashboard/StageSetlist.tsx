@@ -127,10 +127,10 @@ export const StageUpNext: React.FC<{
   );
 };
 
-/** Under a song's title in Live's lists: the artist, and the key with the artist's last word, so it is never alone on a line. */
+/** Under a song's title in Live's lists: the artist, and the key with the artist's last word, so it is never alone on a line. All of one size, read from a stand: another key than the song's is bold, never larger than the artist. */
 export const ArtistKey: React.FC<{ song: { artist?: string | null; key?: string | null; ownKey?: string | null }; className?: string; style?: React.CSSProperties }> = ({ song: { artist, key, ownKey }, className, style }) =>
   artist || key ? (
-    <span data-artist-key className={cn('min-w-0', className)} style={style}>
+    <span data-artist-key className={cn('min-w-0 [&_[data-moved]]:text-[1em] [&_[data-moved]]:items-baseline [&_[data-moved]]:leading-[inherit] [&_[data-by]]:text-[1em]', className)} style={style}>
       {artist ? <SongPlace name={artist} songKey={key} own={ownKey ?? key} /> : <KeyTag own={ownKey ?? key!} inSet={key} />}
     </span>
   ) : null;

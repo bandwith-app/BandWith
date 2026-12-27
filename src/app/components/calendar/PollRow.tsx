@@ -7,6 +7,7 @@
 import React from 'react';
 import { Poll } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
+import { WordsBeside } from '@/app/components/bw/WordsBeside';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { dateName, useT } from '@/lib/i18n';
@@ -71,29 +72,29 @@ export const PollRow: React.FC<{
   const main = step === 'vote' || step === 'lock' || step === 'build';
 
   return (
-    <li {...card} className="flex items-center gap-3 px-4 py-3 min-h-[72px]" data-testid="poll-row" data-poll-step={step}>
+    <li {...card} className="flex flex-wrap items-center gap-3 px-4 py-3 min-h-[72px]" data-testid="poll-row" data-poll-step={step}>
       {/* On a small phone its room is the title's: the dot and the words say what it is. */}
       <span aria-hidden className="max-[359px]:hidden w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5">
         <Poll />
       </span>
-      <span className="flex-1 min-w-0 flex flex-col gap-1">
+      <WordsBeside as="span" lead={56} className="max-[359px]:[--lead:0px]! flex flex-col gap-1">
         <span className="flex items-center gap-2 bw-label-xs text-muted-foreground">
           <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-accent-rehearsal" />
           <span className="min-w-0" data-part="kind">{kind}</span>
         </span>
-        <span className={cn(ROW_TITLE, 'line-clamp-2 max-[359px]:line-clamp-3')} data-part="title">{title}</span>
+        <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')} data-name="" data-part="title">{title}</span>
         {/* A line each: joined, the first line ended on a loose dot. */}
         {meta.filter(Boolean).map((line, i) => (
-          <span key={i} className="bw-label-sm text-muted-foreground line-clamp-2">{line}</span>
+          <span key={i} className="bw-label-sm text-muted-foreground [overflow-wrap:break-word]">{line}</span>
         ))}
-      </span>
+      </WordsBeside>
       <button
         type="button"
         data-card-primary
         onClick={() => (step === 'build' && onBuild ? onBuild(poll) : onOpen(poll))}
         aria-label={`${action}: ${title}, ${kind}`}
         className={cn(
-          'shrink-0 min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform',
+          'shrink-0 ml-auto min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
           main ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',
         )}

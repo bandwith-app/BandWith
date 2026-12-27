@@ -325,14 +325,14 @@ export function useStageRegia({
   rowRef.current = rowHere;
   leadsRef.current = leads;
   /** What waits for the lead: a song of the live order, or a song added on stage. */
-  const waitingLead = useRef<{ row?: string } | { extra: RegiaExtraSong } | null>(null);
+  const waitingLead = useRef<{ row?: string; now?: boolean } | { extra: RegiaExtraSong } | null>(null);
   /** Live's own Play of a song, on this screen now (counted in, the shared playhead): false when it can't. */
   const startWith = useRef<((i: number) => boolean) | null>(null);
   /** Play asked on standby: the song's index (-1: a song added on stage) until the lead is taken or Cancel. */
   const [leadAsk, setLeadAsk] = useState<number | null>(null);
-  const askLead = useCallback((wait: { index: number } | { extra: RegiaExtraSong }) => {
+  const askLead = useCallback((wait: { index: number; now?: boolean } | { extra: RegiaExtraSong }) => {
     // (By its row: the setlist may move while the question is open.)
-    waitingLead.current = 'index' in wait ? { row: ctx.current.songs[wait.index]?.id } : wait;
+    waitingLead.current = 'index' in wait ? { row: ctx.current.songs[wait.index]?.id, now: wait.now } : wait;
     setLeadAsk('index' in wait ? wait.index : -1);
   }, []);
   const cancelLeadAsk = useCallback(() => {
@@ -1002,13 +1002,13 @@ export function useStageRegia({
     };
   }, [comeback, savedNow, setComeback]);
 
-  /** Play song `i` of the live order: it becomes everyone's current song, and its audio plays here. */
+  /** Play song `i` of the live order: it becomes everyone's current song, and its audio plays here. `now`: asked for without the count-in. */
   const play = useCallback(
-    async (i: number) => {
+    async (i: number, now = false) => {
       const song = ctx.current.songs[i];
       if (!on || !song?.id) return;
       if (!leadsRef.current) {
-        askLead({ index: i });
+        askLead({ index: i, now });
         return;
       }
       cueRef.current = null;
@@ -1375,7 +1375,7 @@ export function useStageRegia({
     if ('extra' in wait) return void playExtra(wait.extra);
     const i = ctx.current.songs.findIndex((s) => !!s.id && s.id === wait.row);
     if (i < 0) setError({ kind: 'changed' });
-    else if (!startWith.current?.(i)) void play(i);
+    else if (wait.now || !startWith.current?.(i)) void play(i, wait.now);
   }, [leads, on, play, playExtra]);
 
   const readiness: RegiaReadiness = useMemo(() => regiaReadiness(songs, cached), [songs, cached]);
