@@ -80,28 +80,29 @@
 </head>
 <body>
 <main>
+  <!-- In English here; src/unsubscribe.ts says it in the reader's language (data-t: src/unsubscribe/strings.ts). -->
   <section class="card ink" id="ask">
-    <div class="kicker">BandWith · Product news</div>
-    <h1>Unsubscribe?</h1>
-    <p>You&rsquo;ll stop getting &ldquo;What&rsquo;s new in BandWith&rdquo; emails. Invites and band emails keep coming.</p>
-    <div class="stack"><button class="btn lime" type="button" id="confirm"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15V10.5A6 6 0 0 1 18 10.5V15M3.5 18.5H20.5M12 21.75h0M3 3L21 21"/></svg>Unsubscribe</button></div>
+    <div class="kicker" data-t="kicker">BandWith · Product news</div>
+    <h1 data-t="ask">Unsubscribe?</h1>
+    <p data-t="askBody">You&rsquo;ll stop getting &ldquo;What&rsquo;s new in BandWith&rdquo; emails. Invites and band emails keep coming.</p>
+    <div class="stack"><button class="btn lime" type="button" id="confirm"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15V10.5A6 6 0 0 1 18 10.5V15M3.5 18.5H20.5M12 21.75h0M3 3L21 21"/></svg><span data-t="unsubscribe">Unsubscribe</span></button></div>
   </section>
 
   <section class="card ink" id="done" hidden>
-    <div class="kicker">Done</div>
-    <h1>You&rsquo;re<br>unsubscribed.</h1>
-    <p>No more product news. Changed your mind? Turn it back on in Settings, under Notifications.</p>
-    <div class="stack"><a class="btn lime" href="/"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5H18.5V16M5.5 18.5L14.5 9.5"/></svg>Open BandWith</a></div>
+    <div class="kicker" data-t="done">Done</div>
+    <h1 data-t="doneTitle">You&rsquo;re unsubscribed.</h1>
+    <p data-t="doneBody">No more product news. Changed your mind? Turn it back on in Settings, under Notifications.</p>
+    <div class="stack"><a class="btn lime" href="/"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5H18.5V16M5.5 18.5L14.5 9.5"/></svg><span data-t="open">Open BandWith</span></a></div>
   </section>
 
   <section class="card ink" id="invalid" hidden>
-    <div class="kicker">Link not valid</div>
-    <h1>This link<br>doesn&rsquo;t work.</h1>
-    <p>Use the Unsubscribe link from your latest email, or turn product news off in Settings, under Notifications.</p>
-    <div class="stack"><a class="btn lime" href="/"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5H18.5V16M5.5 18.5L14.5 9.5"/></svg>Open BandWith</a></div>
+    <div class="kicker" data-t="invalid">Link not valid</div>
+    <h1 data-t="invalidTitle">This link doesn&rsquo;t work.</h1>
+    <p data-t="invalidBody">Use the Unsubscribe link from your latest email, or turn product news off in Settings, under Notifications.</p>
+    <div class="stack"><a class="btn lime" href="/"><svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5H18.5V16M5.5 18.5L14.5 9.5"/></svg><span data-t="open">Open BandWith</span></a></div>
   </section>
 
-  <p class="note" id="error" role="alert" hidden>Something went wrong. Please try again in a moment.</p>
+  <p class="note" id="error" role="alert" data-t="error" hidden>Something went wrong. Please try again in a moment.</p>
 </main>
 <script type="module" src="/src/unsubscribe.ts"></script>
 </body>

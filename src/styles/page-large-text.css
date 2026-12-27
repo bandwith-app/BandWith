@@ -11,13 +11,16 @@
 .bw-large-text #app#app {
   --pad: 18px;
 }
-.bw-large-text #app > *,
+.bw-large-text main > *,
 .bw-large-text .col > *,
 .bw-large-text .side > * {
   min-width: 0;
 }
 .bw-large-text :is(h2, .btn, .go) {
   overflow-wrap: anywhere;
+}
+.bw-large-text p {
+  overflow-wrap: break-word;
 }
 .bw-large-text .stack {
   grid-template-columns: minmax(0, 1fr);
