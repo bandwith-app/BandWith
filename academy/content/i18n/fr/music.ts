@@ -586,7 +586,7 @@ const music: AreaText = {
           type: "steps",
           title: "Indications pour le groupe",
           items: [
-            "Dans **Paroles et accords**, touche un mot, ou le nom d’une section, puis **Indications**.",
+            "Dans **Paroles et accords**, touche un mot, ou le nom d’une section, puis **Indications**, à côté de **Accord**.",
             "Sur un mot, choisis **Stop**, **Tenir**, **Monter** ou **Doux** ; sur une section, **Sans batterie**, **Basse seule**, **Monter** ou **Doux**. Ou écris tes propres mots, comme « batterie seule ».",
             "Un morceau avec une grille a ses indications sur les mesures : touche une mesure, puis **Indications**. Si une partie revient, choisis si l’indication vaut à chaque fois ou seulement la 1re, la 2e fois, etc.",
             "Le groupe les lit au-dessus des paroles, sur la grille et sur les cases d’accords, pas sur une partition. Chacun peut les masquer dans **Mes réglages**, avec **Repères du groupe**.",
@@ -667,7 +667,7 @@ const music: AreaText = {
           title: "Où tu les vois",
           items: [
             "Sur la page du morceau, dans Live et sur le retour de scène d’un appareil à double écran.",
-            "Une légende en haut du morceau nomme les parties qu’il utilise et qui chante chacune, par exemple « Chœurs · Sam, Alex ». Elle n’apparaît que si le morceau a des parties.",
+            "Les parties utilisées par le morceau sont nommées avec qui chante chacune, par exemple « Chœurs · Sam, Alex » : sous la dernière ligne sur la page du morceau, en haut dans Live. Elles n’apparaissent que si le morceau a des parties.",
             "Sans réseau aussi : les parties voyagent avec la setlist sur ton téléphone ([[live-mode-offline]]).",
             "Une note de répétition sur une ligne nomme la partie, par exemple « Chœurs · ligne 3 ».",
           ],
@@ -735,11 +735,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre la page du morceau, ou Live. Si personne n’a encore de voix, **Qui chante quoi** est sous la dernière ligne des paroles.",
-            "Dans la légende en haut des paroles, touche **Qui chante quoi**. Chaque chanteur a une ligne à sa couleur, par exemple « Lena P. · Lead » ou « Sam O. · Chœurs ».",
+            "Ouvre la page du morceau et touche **Qui chante quoi**, sous la dernière ligne des paroles. Dans Live, c’est en haut, une fois que le morceau a des voix marquées ou des chanteurs.",
+            "Chaque chanteur a une ligne à sa couleur, par exemple « Lena P. · Lead » ou « Sam O. · Chœurs ».",
             "Pour ajouter un chanteur, touche **Ajouter une voix**, touche un membre, écris sa partie dans **Sa partie**, par exemple « Harmonie au-dessus », et touche **Ajouter**. Un morceau peut avoir autant de voix qu’il en faut.",
             "Touche un nom, puis touche dessous les parties qu’il chante et les lignes des paroles qu’il chante : chaque ligne touchée prend la couleur de ce chanteur. Touche de nouveau une ligne pour la lui retirer.",
-            "Sur un concert, choisis **Chaque concert** pour l’enregistrer sur le morceau, ou **Ce concert seulement** pour cette setlist, par exemple quand un remplaçant chante.",
+            "Dans un morceau ouvert depuis la setlist d’un concert, ou dans Live, choisis **Chaque concert** pour l’enregistrer sur le morceau, ou **Ce concert seulement** pour cette setlist, par exemple quand un remplaçant chante.",
             "Touche **Enregistrer**.",
           ],
         },
@@ -750,6 +750,7 @@ const music: AreaText = {
             "Une ligne que tu ne donnes à personne va aux chanteurs de sa partie. Les lignes que tout le monde chante affichent Tout le monde.",
             "Pour retirer un chanteur, touche la croix à côté de son nom.",
             "Pour revenir aux parties du morceau sur un concert, ouvre **Ce concert seulement** et touche **Utiliser les parties du morceau**.",
+            "Un morceau qui a ses propres chanteurs pour ce concert le dit au-dessus des paroles, quand tu l’ouvres depuis la setlist du concert : **Chanteurs de ce concert**.",
             "Dans les paroles, chaque ligne affiche le nom de qui la chante, à sa couleur, et chaque chanteur peut garder seules ses lignes bien visibles ([[highlight-my-part]]).",
           ],
         },
@@ -757,7 +758,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Dit qui chante quoi, pour le morceau ou pour un concert." },
-            { role: "member", text: "Voit les noms dans la légende et à côté de chaque ligne. Ne peut pas les changer." },
+            { role: "member", text: "Voit les noms sur la page du morceau et à côté de chaque ligne. Ne peut pas les changer." },
           ],
         },
         { type: "shot", id: "who-sings-what", caption: "Qui chante quoi sur un concert : Chaque concert ou Ce concert seulement, chaque chanteur à sa couleur, et Ajouter une voix." },
@@ -776,7 +777,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Ouvre un morceau avec des voix, sur sa page ou dans Live.",
-            "**Ma partie** est activé dans la légende : tes lignes restent bien visibles et les autres sont un peu atténuées.",
+            "**Ma partie**, au-dessus des paroles, est activé : tes lignes restent bien visibles et les autres sont un peu atténuées.",
             "La première fois, un message indique « Les lignes que tu ne chantes pas sont atténuées. Touche Tout le monde pour toutes les voir. » Touche **Compris**.",
             "Pour voir toutes les lignes de la même façon, touche **Tout le monde**. Touche **Ma partie** pour atténuer de nouveau les autres.",
           ],
@@ -2474,7 +2475,7 @@ const music: AreaText = {
     },
     {
       q: "Pourquoi certaines lignes des paroles sont-elles atténuées ?",
-      a: "Ma partie est activé : les lignes que tu ne chantes pas sont un peu atténuées. Touche Tout le monde en haut du morceau pour toutes les voir.",
+      a: "Ma partie est activé : les lignes que tu ne chantes pas sont un peu atténuées. Touche Tout le monde au-dessus des paroles pour toutes les voir.",
     },
     {
       q: "Est-ce que j’entends la lumière du tempo ?",
@@ -2525,7 +2526,7 @@ const music: AreaText = {
     { term: "Retour de scène", definition: "Le Live sur un appareil à double écran plié comme un ordinateur portable : le morceau sur la moitié verticale ; les accords, les sections et les boutons sur la moitié à plat.", see: "stage-mode-on-devices" },
     { term: "Setlist hors ligne", definition: "La copie de la setlist d’un concert ou d’une répétition gardée sur ton téléphone pour quand il n’y a pas de réseau : paroles, accords, parties vocales et tes propres notes.", see: "live-mode-offline" },
     { term: "Partie vocale", definition: "Qui chante une ligne ou quelques mots : Voix principale, Seconde voix, Chœurs, Tous ou Parlé, chacune avec son propre aspect.", see: "voice-parts" },
-    { term: "Ma partie", definition: "Le choix dans la légende d’un morceau qui garde bien visibles les lignes que tu chantes et atténue un peu les autres. Tout le monde montre toutes les lignes pareil. Gardé sur chaque appareil.", see: "highlight-my-part" },
+    { term: "Ma partie", definition: "Le choix au-dessus des paroles d’un morceau qui garde bien visibles les lignes que tu chantes et atténue un peu les autres. Tout le monde montre toutes les lignes pareil. Gardé sur chaque appareil.", see: "highlight-my-part" },
     { term: "Décompte", definition: "Le compte à rebours sur chaque téléphone, au tempo et dans la mesure du morceau, qui finit par TOP là où le groupe entre.", see: "count-in" },
     { term: "Surlignage mobile", definition: "Dans le Live, l’accord à jouer maintenant et la ligne chantée s’allument, calés sur le leader. Activé au départ ; chaque appareil peut le masquer dans Options.", see: "follow-the-tempo" },
   ],

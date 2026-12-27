@@ -574,7 +574,7 @@ const music: AreaText = {
           type: "steps",
           title: "Señales para la banda",
           items: [
-            "En **Letra y acordes**, toca una palabra, o el nombre de una sección, y luego **Señales**.",
+            "En **Letra y acordes**, toca una palabra, o el nombre de una sección, y luego **Señales**, junto a **Acorde**.",
             "En una palabra, elige **Parar**, **Sostener**, **Crecer** o **Suave**; en una sección, **Sin batería**, **Solo bajo**, **Crecer** o **Suave**. O escribe tus propias palabras, como «solo batería».",
             "Una canción con cuadro lleva sus señales en los compases: toca un compás y luego **Señales**. Si una parte vuelve, elige si la señal vale siempre o solo la 1.ª, la 2.ª vez, etc.",
             "La banda las lee sobre la letra, en el cuadro y en las casillas de acordes, no en una partitura. Cada uno puede apagarlas en **Mis ajustes**, con **Marcas de la banda**.",
@@ -655,7 +655,7 @@ const music: AreaText = {
           title: "Dónde las ves",
           items: [
             "En la página de la canción, en Live y en el atril de suelo de un dispositivo de doble pantalla.",
-            "Una leyenda arriba de la canción nombra las partes que usa y quién canta cada una, por ejemplo «Coros · Sam, Alex». Solo aparece cuando la canción tiene partes.",
+            "Las partes que usa la canción se nombran con quien canta cada una, por ejemplo «Coros · Sam, Alex»: debajo de la última línea en la página de la canción, arriba en Live. Solo aparecen cuando la canción tiene partes.",
             "También sin señal: las partes viajan con la setlist en tu teléfono ([[live-mode-offline]]).",
             "Una nota de ensayo en una línea nombra la parte, por ejemplo «Coros · línea 3».",
           ],
@@ -723,11 +723,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre la página de la canción, o Live. Si nadie tiene todavía una parte, **Quién canta qué** está debajo de la última línea de la letra.",
-            "En la leyenda de arriba de la letra, toca **Quién canta qué**. Cada cantante tiene una fila con su color, por ejemplo «Lena P. · Principal» o «Sam O. · Coros».",
+            "Abre la página de la canción y toca **Quién canta qué**, debajo de la última línea de la letra. En Live está arriba, cuando la canción ya tiene voces marcadas o cantantes.",
+            "Cada cantante tiene una fila con su color, por ejemplo «Lena P. · Principal» o «Sam O. · Coros».",
             "Para añadir un cantante, toca **Añadir una voz**, toca un miembro, escribe su parte en **Su parte**, por ejemplo «Armonía arriba», y toca **Añadir**. Una canción puede tener todas las voces que necesite.",
             "Toca un nombre y luego toca debajo las partes que canta y las líneas de la letra que canta: cada línea que tocas toma el color de ese cantante. Toca otra vez una línea para quitársela.",
-            "En un concierto, elige **Cada concierto** para guardarlo en la canción, o **Solo este concierto** para esta setlist, por ejemplo cuando canta un sustituto.",
+            "En una canción abierta desde la setlist de un concierto, o en Live, elige **Cada concierto** para guardarlo en la canción, o **Solo este concierto** para esta setlist, por ejemplo cuando canta un sustituto.",
             "Toca **Guardar**.",
           ],
         },
@@ -738,6 +738,7 @@ const music: AreaText = {
             "Una línea que no das a nadie va a los cantantes de su parte. Las líneas que cantan todos muestran Todos.",
             "Para quitar un cantante, toca la cruz junto a su nombre.",
             "Para volver a las partes de la propia canción en un concierto, abre **Solo este concierto** y toca **Usar las partes de la canción**.",
+            "Una canción con sus propios cantantes para ese concierto lo dice sobre la letra, cuando la abres desde la setlist del concierto: **Cantantes de este concierto**.",
             "En la letra, cada línea muestra el nombre de quien la canta en su color, y cada cantante puede dejar brillantes solo sus propias líneas ([[highlight-my-part]]).",
           ],
         },
@@ -745,7 +746,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Indica quién canta qué, para la canción o para un concierto." },
-            { role: "member", text: "Ve los nombres en la leyenda y junto a cada línea. No puede cambiarlos." },
+            { role: "member", text: "Ve los nombres en la página de la canción y junto a cada línea. No puede cambiarlos." },
           ],
         },
         { type: "shot", id: "who-sings-what", caption: "Quién canta qué en un concierto: Cada concierto o Solo este concierto, cada cantante con su color, y Añadir una voz." },
@@ -764,7 +765,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abre una canción con partes de voz, en su página o en Live.",
-            "**Mi parte** está activado en la leyenda: tus líneas se quedan brillantes y las demás se atenúan un poco.",
+            "**Mi parte**, sobre la letra, está activado: tus líneas se quedan brillantes y las demás se atenúan un poco.",
             "La primera vez, un aviso dice «Las líneas que no cantas se atenúan. Toca Todos para verlas todas.» Toca **Entendido**.",
             "Para ver todas las líneas igual, toca **Todos**. Toca **Mi parte** para atenuar otra vez las demás.",
           ],
@@ -2406,7 +2407,7 @@ const music: AreaText = {
     },
     {
       q: "¿Por qué algunas líneas de la letra aparecen atenuadas?",
-      a: "Mi parte está activado: las líneas que no cantas se atenúan un poco. Toca Todos arriba de la canción para verlas todas.",
+      a: "Mi parte está activado: las líneas que no cantas se atenúan un poco. Toca Todos sobre la letra para verlas todas.",
     },
     {
       q: "¿Puedo oír la luz del pulso?",
@@ -2457,7 +2458,7 @@ const music: AreaText = {
     { term: "Monitor de suelo", definition: "El Live en un dispositivo de doble pantalla plegado como un portátil: la canción en la mitad vertical; los acordes, las secciones y los botones en la mitad plana.", see: "stage-mode-on-devices" },
     { term: "Setlist sin conexión", definition: "La copia de la setlist de un concierto o un ensayo guardada en tu teléfono para cuando no hay señal: letras, acordes, partes vocales y tus propias notas.", see: "live-mode-offline" },
     { term: "Parte vocal", definition: "Quién canta una línea o unas palabras: Voz principal, Segunda voz, Coros, Todos o Hablado, cada una con su propio aspecto.", see: "voice-parts" },
-    { term: "Mi parte", definition: "La opción de la leyenda de una canción que mantiene brillantes las líneas que cantas y atenúa un poco las demás. Todos muestra todas las líneas igual. Se guarda en cada dispositivo.", see: "highlight-my-part" },
+    { term: "Mi parte", definition: "La opción sobre la letra de una canción que mantiene brillantes las líneas que cantas y atenúa un poco las demás. Todos muestra todas las líneas igual. Se guarda en cada dispositivo.", see: "highlight-my-part" },
     { term: "Cuenta de entrada", definition: "La cuenta atrás en todos los teléfonos, al tempo y en el compás de la canción, que termina con YA donde entra la banda.", see: "count-in" },
     { term: "Resaltado en movimiento", definition: "En el Live, el acorde que toca ahora y la línea que se canta se iluminan a tempo con el líder. Viene activado; cada dispositivo puede ocultarlo en Opciones.", see: "follow-the-tempo" },
   ],

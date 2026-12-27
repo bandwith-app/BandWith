@@ -586,7 +586,7 @@ const music: AreaText = {
           type: "steps",
           title: "Segni per la band",
           items: [
-            "In **Testo e accordi**, tocca una parola, o il nome di una sezione, poi **Segni**.",
+            "In **Testo e accordi**, tocca una parola, o il nome di una sezione, poi **Segni**, accanto ad **Accordo**.",
             "Su una parola scegli **Stop**, **Tieni**, **Cresci** o **Piano**; su una sezione, **Senza batteria**, **Solo basso**, **Cresci** o **Piano**. Oppure scrivi parole tue, come “solo batteria”.",
             "Un brano con la griglia ha i segni sulle battute: tocca una battuta, poi **Segni**. Se una parte torna, scegli se il segno vale sempre o solo la 1ª, la 2ª volta e così via.",
             "La band li legge sopra le parole, sulla griglia e sui riquadri degli accordi, non su uno spartito. Ognuno può spegnerli in **Le mie impostazioni**, con **Segni della band**.",
@@ -667,7 +667,7 @@ const music: AreaText = {
           title: "Dove le vedi",
           items: [
             "Nella pagina del brano, in Live e sul leggio a terra di un dispositivo a doppio schermo.",
-            "Una legenda in cima al brano nomina le parti che usa e chi canta ciascuna, per esempio “Cori · Sam, Alex”. Compare solo se il brano ha delle parti.",
+            "Le parti che il brano usa sono scritte con chi canta ciascuna, per esempio “Cori · Sam, Alex”: sotto l’ultima riga nella pagina del brano, in cima in Live. Compaiono solo se il brano ha delle parti.",
             "Anche senza campo: le parti viaggiano con la scaletta sul tuo telefono ([[live-mode-offline]]).",
             "Una nota della prova su una riga nomina la parte, per esempio “Cori · riga 3”.",
           ],
@@ -735,11 +735,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri la pagina del brano, o Live. Se nessuno ha ancora una parte, **Chi canta cosa** è sotto l’ultima riga del testo.",
-            "Nella legenda in cima al testo, tocca **Chi canta cosa**. Ogni cantante ha una riga con il suo colore, per esempio “Lena P. · Lead” o “Sam O. · Cori”.",
+            "Apri la pagina del brano e tocca **Chi canta cosa**, sotto l’ultima riga del testo. In Live è in cima, quando il brano ha già delle parti vocali o dei cantanti.",
+            "Ogni cantante ha una riga con il suo colore, per esempio “Lena P. · Lead” o “Sam O. · Cori”.",
             "Per aggiungere un cantante, tocca **Aggiungi una voce**, tocca un membro, scrivi la sua parte in **La sua parte**, per esempio “Armonia sopra”, e tocca **Aggiungi**. Un brano può avere tutte le voci che servono.",
             "Tocca un nome, poi tocca sotto il nome le parti che canta e le righe del testo che canta: ogni riga che tocchi prende il colore di quel cantante. Tocca di nuovo una riga per toglierla.",
-            "In un gig, scegli **Ogni gig** per salvarlo sul brano, oppure **Solo questo gig** per questa scaletta, per esempio quando canta un sostituto.",
+            "In un brano aperto dalla scaletta di un gig, o in Live, scegli **Ogni gig** per salvarlo sul brano, oppure **Solo questo gig** per questa scaletta, per esempio quando canta un sostituto.",
             "Tocca **Salva**.",
           ],
         },
@@ -750,6 +750,7 @@ const music: AreaText = {
             "Una riga che non dai a nessuno va ai cantanti della sua parte. Le righe cantate da tutti mostrano Tutti.",
             "Per togliere un cantante, tocca la croce accanto al suo nome.",
             "Per tornare alle parti del brano in un gig, apri **Solo questo gig** e tocca **Usa le parti del brano**.",
+            "Un brano che ha i suoi cantanti per quel gig lo dice sopra il testo, quando lo apri dalla scaletta del gig: **Cantanti di questo gig**.",
             "Nel testo, ogni riga mostra il nome di chi la canta nel suo colore, e ogni cantante può tenere accese solo le proprie righe ([[highlight-my-part]]).",
           ],
         },
@@ -757,7 +758,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Indica chi canta cosa, per il brano o per un solo gig." },
-            { role: "member", text: "Vede i nomi nella legenda e accanto a ogni riga. Non può cambiarli." },
+            { role: "member", text: "Vede i nomi nella pagina del brano e accanto a ogni riga. Non può cambiarli." },
           ],
         },
         { type: "shot", id: "who-sings-what", caption: "Chi canta cosa in un gig: Ogni gig o Solo questo gig, ogni cantante con il suo colore, e Aggiungi una voce." },
@@ -776,7 +777,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Apri un brano con le parti vocali, nella sua pagina o in Live.",
-            "**La mia parte** nella legenda è attivo: le tue righe restano accese e le altre sono un po’ attenuate.",
+            "**La mia parte**, sopra il testo, è attivo: le tue righe restano accese e le altre sono un po’ attenuate.",
             "La prima volta, un suggerimento dice “Le righe che non canti sono attenuate. Tocca Tutti per vederle tutte.” Tocca **Ho capito**.",
             "Per vedere tutte le righe uguali, tocca **Tutti**. Tocca **La mia parte** per attenuare di nuovo le altre.",
           ],
@@ -2478,7 +2479,7 @@ const music: AreaText = {
     },
     {
       q: "Perché alcune righe del testo sono attenuate?",
-      a: "È attivo La mia parte: le righe che non canti sono un po’ attenuate. Tocca Tutti in cima al brano per vederle tutte.",
+      a: "È attivo La mia parte: le righe che non canti sono un po’ attenuate. Tocca Tutti sopra il testo per vederle tutte.",
     },
     {
       q: "Posso sentire la luce del tempo?",
@@ -2529,7 +2530,7 @@ const music: AreaText = {
     { term: "Spia da palco", definition: "Live su un dispositivo a doppio schermo piegato come un laptop: il brano sulla metà verticale; gli accordi, le sezioni e i pulsanti sulla metà piana.", see: "stage-mode-on-devices" },
     { term: "Scaletta offline", definition: "La copia della scaletta di un gig o di una prova salvata sul tuo telefono per quando non c’è campo: testi, accordi, parti vocali e le tue note.", see: "live-mode-offline" },
     { term: "Parte vocale", definition: "Chi canta una riga o alcune parole: Voce principale, Seconda voce, Cori, Tutti o Parlato, ognuna con il suo aspetto.", see: "voice-parts" },
-    { term: "La mia parte", definition: "La scelta nella legenda di un brano che tiene accese le righe che canti e attenua un po’ le altre. Tutti mostra ogni riga uguale. Resta salvata su ogni dispositivo.", see: "highlight-my-part" },
+    { term: "La mia parte", definition: "La scelta sopra il testo di un brano che tiene accese le righe che canti e attenua un po’ le altre. Tutti mostra ogni riga uguale. Resta salvata su ogni dispositivo.", see: "highlight-my-part" },
     { term: "Conteggio", definition: "Il conto alla rovescia su ogni telefono, nel tempo e nel metro del brano, che finisce con VIA dove entra la band.", see: "count-in" },
     { term: "Evidenziazione mobile", definition: "In Live, l’accordo da suonare ora e la riga cantata si accendono a tempo con il leader. All’inizio è attiva; ogni dispositivo può nasconderla in Opzioni.", see: "follow-the-tempo" },
   ],

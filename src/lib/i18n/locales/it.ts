@@ -5590,7 +5590,7 @@ const dict: Dictionary = {
   "Got the money another way?": "Hai ricevuto i soldi in un altro modo?",
   "Card payments": "Pagamenti con carta",
   "Paste a link that starts with https://": "Incolla un link che inizia con https://",
-  "Made in your Stripe account. The final balance shows it to the client as “Pay by card”; the money goes straight to you.": "Si crea nel tuo account Stripe. Il saldo finale lo mostra al cliente come “Paga con carta”; i soldi arrivano direttamente a te.",
+  "Made in your Stripe account. The final balance shows the client a button to pay by card; the money goes straight to you.": "Si crea nel tuo account Stripe. Nel saldo finale il cliente trova un pulsante per pagare con carta; i soldi arrivano direttamente a te.",
   "Balance requested via {channel}": "Saldo richiesto via {channel}",
   "Balance requested": "Saldo richiesto",
   "Balance updated": "Saldo aggiornato",
