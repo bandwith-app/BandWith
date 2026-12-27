@@ -350,8 +350,9 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         className="bw-pane-detail bw-identity-detail bw-fold-form fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
       >
         {/* ═══ HEADER (Figma: Identity / Edit profile — back + H2 title) ═══
-            As Band details: on the Duo as a laptop the photo, the address and the instruments are on the upright half,
-            under the title; the fields and Save on the Deck. Typing, the page scrolls as one. */}
+            As Band details: on the Duo as a laptop the photo, the name as it is typed and the address are on the upright half,
+            under the title; every field and Save on the Deck, the same in each pose: the hinge moved while typing leaves the
+            keyboard up. Typing, the page scrolls as one. */}
         <div className={cn('shrink-0 flex flex-col', laptop && 'max-h-[var(--bw-display-h)]')}>
           <header className="px-4 shrink-0 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
             <div className="max-w-xl mx-auto w-full flex items-center gap-3 min-h-11">
@@ -364,10 +365,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               <div className="pt-6 pb-3 max-w-xl mx-auto w-full flex flex-col gap-6">
                 <div className="flex items-start gap-8">
                   {photo}
-                  <div className="flex-1 min-w-0">{emailRead}</div>
+                  <div className="flex-1 min-w-0 flex flex-col gap-2">
+                    <p className="bw-h1 [overflow-wrap:anywhere]">{fullName.trim() || tr('Your full name')}</p>
+                    {parts.length > 0 && <p className="bw-body-md text-muted-foreground">{parts.map((p) => instrumentLabel[p] ?? p).join(', ')}</p>}
+                  </div>
                 </div>
                 {photoError}
-                {instruments}
+                {emailRead}
               </div>
             </div>
           )}
@@ -402,7 +406,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
               hint={tr('Your bands see your phone and bio.')}
             />
 
-            {!laptop && instruments}
+            {instruments}
 
             {/* Bio */}
             <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-foreground transition-colors">

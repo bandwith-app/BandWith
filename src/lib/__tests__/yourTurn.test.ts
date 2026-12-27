@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { coveredKey, possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
+import { mayStillPlay, coveredKey, possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
 import { groupQuotes, quoteTurn, type QuoteSignals } from '../quoteTurn';
 import type { OwingClient } from '../moneyOverview';
 
@@ -347,6 +347,31 @@ expect(rows().map((i) => i.turn.state)).toEqual(['no_gig', 'gig_waiting', 'quest
         expect(years({ payouts }).map((i) => i.id)).toEqual(['payout-pay1', 'quote-p0', 'quote-p1', 'payout-pay9', 'quote-p2', 'owing-client', 'payout-pay40']);
         const late = [...money, { ...due('someone', ago(50), 80), state: 'late', late: true, daysLate: 20, dueDate: ago(20), since: ago(20), asked: true } as OwingClient];
         expect(years({ payouts, owing: late, events: [gig('today', TODAY)], lineups: { today: [{ name: 'Me', userId: ME, status: 'pending' }] } }).map((i) => i.id).slice(0, 3)).toEqual(['rsvp-today', 'owing-client', 'payout-pay1']);
+      });
+
+      it('no balance of its own: the clients’ row is the first of what is past, not behind newer pay', () => {
+        const payouts = [3, 4, 5, 6, 7].map((n) => ({ eventId: `pay${n}`, title: 'Fall Fest', date: ago(n), total: 100, payouts: [1] }));
+        const got = yourTurn(base({ payouts, owing: [due('old', ago(120), 500)], events: [gig('today', TODAY)], lineups: { today: [{ name: 'Me', userId: ME, status: 'pending' }] }, suggestions: 1 }));
+        expect(got.map((i) => i.id)).toEqual(['rsvp-today', 'owing-client', 'payout-pay3', 'payout-pay4', 'payout-pay5', 'payout-pay6', 'payout-pay7', 'suggestions']);
+      });
+
+      it('a price to settle waits for an answer however old the gig is, with no client owing too', () => {
+        const old = (n: number) => yourTurn(base({ quotes: [quote('n', { status: 'ACCEPTED', eventDate: ago(n) })], quoteSignals: { n: { ...s0, gig: 'confirmed', gigDate: ago(n), ...toSettle } } }));
+        for (const n of [60, 61, 400]) expect(old(n)).toMatchObject([{ kind: 'quote', turn: { state: 'not_settled' } }]);
+      });
+
+      it('last night’s gig with no quote: its money as soon as it ended; until that is known, the pay that waits for it', () => {
+        const owing = [{ ...due('k', ago(1), 500, 'ek'), quoteId: null }];
+        const payouts = [{ eventId: 'ek', title: 'k', date: ago(1), total: 100, payouts: [1], locked: true }];
+        const at = (h: number, lastNight: YourTurnInput['events']) => yourTurn(base({ now: new Date(2026, 10, 28, h), owing, payouts, lastNight })).map((i) => i.kind);
+        expect(at(0, [gig('ek', ago(1), { start_time: '20:00:00', end_time: '23:00:00' })])).toEqual(['owing']);
+        expect(at(9, [gig('ek', ago(1), { start_time: '22:00:00', end_time: '02:00:00' })])).toEqual(['owing']);
+        // Nobody wrote when it ended.
+        expect(at(9, [gig('ek', ago(1))])).toEqual(['payout']);
+        expect(at(12, [gig('ek', ago(1))])).toEqual(['owing']);
+        const input = (h: number) => ({ now: new Date(2026, 10, 28, h), events: [], lastNight: [gig('ek', ago(1))] });
+        expect(mayStillPlay(owing[0], input(9))).toBe(true);
+        expect(mayStillPlay(owing[0], input(12))).toBe(false);
       });
 
       it('still on after midnight: not "played" until it ends, or until noon with no end time', () => {

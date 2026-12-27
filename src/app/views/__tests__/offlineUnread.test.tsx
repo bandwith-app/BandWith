@@ -19,6 +19,9 @@ vi.mock('@/lib/AuthContext', () => {
 const payouts = { due: [] as never[] | null, awaiting: [], failed: false };
 vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsStatus: () => payouts }));
 
+// Who owes the band: read, nobody.
+vi.mock('@/lib/services/moneyOverview', async (orig) => ({ ...(await orig<typeof import('@/lib/services/moneyOverview')>()), getMoneyOverviewRows: async () => ({ data: null, missing: true, error: null }) }));
+
 import { HomeView } from '../HomeView';
 import { PastEventsView } from '../PastEventsView';
 import { YourTurnList } from '@/app/components/home/YourTurnList';
@@ -91,10 +94,11 @@ describe('Home', () => {
     expect(metric(`Booked ${new Date().getFullYear()}`)).toBe('—');
   });
 
-  it('read, and nothing: 0', () => {
+  it('read, and nothing: 0', async () => {
     home();
     expect(metric('Confirmed gigs')).toBe('0');
-    expect(screen.getByText('You’re all caught up')).not.toBeNull();
+    // Once the money is read too.
+    expect(await screen.findByText('You’re all caught up')).not.toBeNull();
   });
 
   it('payouts not read: Your turn says so, and Try again asks again', () => {

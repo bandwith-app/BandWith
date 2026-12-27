@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, act, fireEvent } from '@testing-library/react';
+import { render, cleanup, screen, act, fireEvent, within } from '@testing-library/react';
 
 /**
  * A quote accepted (246) on Home's Your turn: admins "Accepted, no gig
@@ -60,7 +60,7 @@ describe('Home: a quote accepted', () => {
   it('member: band, day, time and place are all read: the line wraps instead of cutting', () => {
     render(<YourTurnList items={[confirmed]} isAdmin={false} handlers={handlers()} />);
     const row = screen.getByRole('listitem');
-    expect(row.textContent).toMatch(/Jan\s4/);
+    expect(within(row).getByRole('img', { name: 'Monday, January 4' })).toBeTruthy();
     expect(row.textContent).toContain('The Hudson Horns · 8 PM–11 PM · Brooklyn Bowl, Brooklyn');
     expect(row.querySelector('.truncate, [class*="line-clamp"]')).toBeNull();
   });

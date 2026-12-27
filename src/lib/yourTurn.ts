@@ -135,6 +135,8 @@ export interface YourTurnInput {
     start_time?: string | null;
     end_time?: string | null;
   }>;
+  /** Last night's, no longer in `events`: when each ended. */
+  lastNight?: YourTurnInput['events'];
   lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
   /** Gigs not confirmed yet, which `events` leaves out: only the person's own answer is taken from them. */
   possible?: YourTurnInput['events'];
@@ -221,6 +223,14 @@ const leftAlone = (at: readonly (string | null | undefined)[], since: string) =>
   const days = at.map(day).filter(Boolean);
   return days.length > 0 && days.every((d) => d < since);
 };
+
+/** To collect, but its show may still be on: its own hours, or noon of the next day when nobody wrote them. */
+export function mayStillPlay(c: OwingClient, input: Pick<YourTurnInput, 'now' | 'quoteSignals' | 'events' | 'lastNight'>): boolean {
+  if (c.state !== 'collect' || !input.now) return false;
+  const s = c.quoteId ? input.quoteSignals?.[c.quoteId] : null;
+  const e = [...input.events, ...(input.lastNight ?? [])].find((x) => (x.eventId || x.id) === c.eventId);
+  return !hasPlayed({ date: c.gigDate, ...(s?.gigEnd && s.gigDate === c.gigDate ? { start: s.gigStart, end: s.gigEnd } : { start: e?.start_time, end: e?.end_time }) }, input.now);
+}
 
 /** 0: today, a day to come, or somebody waiting for an answer. 1: about a day gone by. 2: for when there is time. */
 function stageOf(i: TurnItem, today: string): 0 | 1 | 2 {
@@ -370,15 +380,9 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   }
 
   // Not the ones whose gig or due date is still ahead: nothing to do for them yet.
-  const waited = isAdmin ? (input.owing ?? []).filter((c) => c.state !== 'notYet') : [];
-  const unpaidGigs = new Set(waited.map((c) => c.eventId));
   // Nor the one the band may still be playing, after midnight.
-  const unpaid = waited.filter((c) => {
-    if (c.state !== 'collect' || !input.now) return true;
-    const s = c.quoteId ? input.quoteSignals?.[c.quoteId] : null;
-    const e = input.events.find((x) => (x.eventId || x.id) === c.eventId);
-    return hasPlayed({ date: c.gigDate, ...(s?.gigDate === c.gigDate ? { start: s.gigStart, end: s.gigEnd } : { start: e?.start_time, end: e?.end_time }) }, input.now);
-  });
+  const unpaid = isAdmin ? (input.owing ?? []).filter((c) => c.state !== 'notYet' && !mayStillPlay(c, input)) : [];
+  const unpaidGigs = new Set(unpaid.map((c) => c.eventId));
 
   // Payouts after a show (admin: the musicians; member: their own fee).
   for (const p of input.payouts ?? []) {
@@ -559,11 +563,9 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       if (turn.group !== 'turn' && turn.step !== 'remind') return [];
       const on = day(signals?.gigDate) || day(q.eventDate);
       const nobodys = LEFT_ALONE.has(turn.state) || (turn.step === 'remind' && !day(q.validUntil));
-      if (on ? on < oldest : nobodys && leftAlone([q.updatedAt, q.sentAt, signals?.toldAt], oldest)) {
-        if (turn.state === 'not_settled') unsettled++;
-        return [];
-      }
-      return [{ q, turn, on }];
+      // What isn't settled is a question to the band: it waits however old the gig is.
+      const old = on ? on < oldest && turn.state !== 'not_settled' : nobodys && leftAlone([q.updatedAt, q.sentAt, signals?.toldAt], oldest);
+      return old ? [] : [{ q, turn, on }];
     });
     // What isn't settled first: what is due on it isn't known, so the clients' row can't count it. Then the newest.
     const open = (r: (typeof rows)[number]) => r.turn.state === 'not_settled';
@@ -580,7 +582,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     });
     // The clients' row says how many more there are to settle; with nobody in it, they keep their own.
     const more = balances.slice(BALANCE_ROWS).filter(open);
-    if (unpaid.some((c) => !onQuoteRow.has(c))) unsettled += more.length;
+    if (unpaid.some((c) => !onQuoteRow.has(c))) unsettled = more.length;
     else more.forEach((r) => own.add(r));
     for (const r of rows) {
       const { q, turn, on } = r;
@@ -619,14 +621,14 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     if (x !== y) return x - y;
     return (x === 1 ? newest(b).localeCompare(newest(a)) : 0) || rank(a) - rank(b) || a.sortKey.localeCompare(b.sortKey);
   });
-  // The clients' row, which holds the older money, is never lost below it: after the balances, and first of what is past when somebody is late.
+  // The clients' row, which holds the older money, is never lost below it: after the balances; first of what is past with none, or when somebody is late.
   const at = items.findIndex((i) => i.kind === 'owing');
   if (at < 0) return items;
   const [owing] = items.splice(at, 1);
   const lastBalance = items.reduce((n, i, k) => (i.kind === 'quote' && i.turn.step === 'balance' && stageOf(i, today) === 1 ? k : n), -1);
   const firstPast = items.findIndex((i) => stageOf(i, today) > 0);
   const late = [longest, ...others].some((c) => c.late);
-  items.splice(late ? (firstPast < 0 ? items.length : firstPast) : lastBalance >= 0 ? lastBalance + 1 : at, 0, owing);
+  items.splice(lastBalance >= 0 && !late ? lastBalance + 1 : firstPast < 0 ? items.length : firstPast, 0, owing);
   return items;
 }
 

@@ -11,6 +11,7 @@
  * Admins only: the balance comes from quote_links (RLS, 099).
  */
 import { getLocale, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
+import { dayIn } from '@/lib/dayName';
 import { currencySymbol } from '@/lib/currency';
 import { formatMoneyExact, roundCents } from '@/lib/services/quoteMath';
 import { invoiceNumber, readClientInvoice, type InvoiceKind } from '@/lib/invoice';
@@ -54,7 +55,7 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   const date = (v?: string | null) => {
     if (!v) return '';
     const [y, m, d] = v.slice(0, 10).split('-').map(Number);
-    return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
+    return dayIn(tag, new Date(y, (m || 1) - 1, d || 1), { day: 'numeric', month: 'short', year: 'numeric' });
   };
   const b = input.balance;
   const receipt = input.kind === 'receipt';
@@ -225,7 +226,7 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   }
 
   // Footer.
-  const generated = now.toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
+  const generated = dayIn(tag, now, { day: 'numeric', month: 'short', year: 'numeric' });
   const left = w(input.bandWith === false ? tr('Generated on {date}', { date: generated }) : tr('Generated with BandWith · {date}', { date: generated }));
   ops.push(`BT /F1 8 Tf 0.5 g ${n(MARGIN)} ${n(MARGIN - 20)} Td ${pdfString(left)} Tj ET`);
 

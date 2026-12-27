@@ -1891,7 +1891,7 @@ const QuoteWizardForm: React.FC<
     if (!eventDate) return t('DATE TBD');
     const d = new Date(eventDate + 'T00:00:00');
     if (isNaN(d.getTime())) return eventDate;
-    return d.toLocaleDateString(intlLocale(), {
+    return dateName(d, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -4935,12 +4935,12 @@ const QuoteWizardForm: React.FC<
     const canSend = !!eventDate && !datePassed;
     const productionAmount = effectiveSoundFee + effectiveLightsFee + effectiveBacklineFee;
     const docDate = eventDate
-      ? new Date(eventDate + 'T00:00:00').toLocaleDateString(intlLocale(docLang), {
+      ? dateName(new Date(eventDate + 'T00:00:00'), {
           weekday: 'short',
           day: 'numeric',
           month: 'short',
           year: 'numeric',
-        })
+        }, docLang)
       : tr('Date TBD');
     const validUntilLabel = dateName(new Date(validUntilDate + 'T00:00:00'), { day: 'numeric', month: 'short' }, docLang);
     const depositAmount = depositRequired ? calculateDepositAmount(totals.total, depositPercentage) : 0;

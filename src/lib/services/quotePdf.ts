@@ -17,7 +17,7 @@ import {
 } from '@/lib/services/quoteMath';
 import { ONLINE_DEPOSITS_ENABLED } from './pricing';
 import { safePaymentUrl } from '@/lib/quoteBalance';
-import { intlLocale, loadLocale, translate, type Locale, type TranslateVars } from '@/lib/i18n';
+import { dateName, intlLocale, loadLocale, translate, type Locale, type TranslateVars } from '@/lib/i18n';
 import { buildTaggedPdf, recordCanvasText, type PdfDocInfo, type PdfTextRun } from './pdfDocument';
 import { BW_INK, BW_LIME, brandTheme, withAlpha } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
@@ -188,7 +188,7 @@ const docDay = (v?: string | null): Date | null => {
 };
 /** "Nov 30, 2026" in English (US), "30 nov 2026" in Italian… */
 const docDate = (d: Date, lang: Locale, o: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) =>
-  d.toLocaleDateString(intlLocale(lang), o);
+  dateName(d, o, lang);
 
 /** "(Includes 3 sets…)" → "Includes 3 sets…"; "( Pro Production )" → "Pro Production"; "• PA" → "PA". */
 /**

@@ -181,7 +181,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
       tr.title,
       categoryLabel[fieldsOf(tr).category] ?? categoryLabel[fieldsOf(tr).category.toUpperCase()] ?? fieldsOf(tr).category,
       `${tr.type === 'income' ? '+' : '-'}${exactMoney(Math.abs(Number(tr.amount) || 0), tr.currency)}`,
-      parseLocalDate(tr.date).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', year: 'numeric' }),
+      dateName(parseLocalDate(tr.date), { month: 'short', day: 'numeric', year: 'numeric' }),
     ].join(' · ');
 
   /**

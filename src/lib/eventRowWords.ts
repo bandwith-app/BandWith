@@ -1,7 +1,7 @@
 /** The words for an event's own fields changed on both sides (eventRowChange.ts): what it is, and each version. */
 import { clockRange, clockLabel } from '@/lib/clock';
 import { parseLocalDate } from '@/lib/dates';
-import { intlLocale } from '@/lib/i18n';
+import { dateName } from '@/lib/i18n';
 import { readSeriesEnd } from '@/lib/seriesEnds';
 import { recurrenceOf, type EditableEvent } from '@/lib/eventOverviewEdit';
 import type { EventRow, RowClash } from '@/lib/eventRowChange';
@@ -43,7 +43,7 @@ export const clashLabel = ({ unit, series }: RowClash, t: T): string =>
 
 const day = (v: unknown): string => {
   const d = v ? parseLocalDate(String(v).slice(0, 10)) : null;
-  return d && !isNaN(d.getTime()) ? d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '';
+  return d && !isNaN(d.getTime()) ? dateName(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '';
 };
 
 function repeat(row: EventRow, t: T): string {

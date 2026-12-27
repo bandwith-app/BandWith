@@ -4,7 +4,8 @@
  * the screen so they are tested on their own.
  */
 import type { QuoteDifference } from '@/lib/services/quoteVersion';
-import { t, intlLocale, LANGUAGES } from '@/lib/i18n';
+import { t, dateName, intlLocale, LANGUAGES } from '@/lib/i18n';
+import { dayIn } from '@/lib/dayName';
 import { clockRange } from '@/lib/clock';
 import { parseLocalDate } from '@/lib/dates';
 import { nextNight, type NightRow } from '@/lib/nextNight';
@@ -129,7 +130,7 @@ const CLAUSES_BESIDE_QUOTE = [
 export const fullDate = (value?: string | null): string => {
   if (!value) return '';
   const d = parseLocalDate(value.slice(0, 10));
-  return isNaN(d.getTime()) ? '' : d.toLocaleDateString(intlLocale(), { year: 'numeric', month: 'short', day: 'numeric' });
+  return isNaN(d.getTime()) ? '' : dateName(d, { year: 'numeric', month: 'short', day: 'numeric' });
 };
 
 const cancellationClause = (q: Pick<Quote, 'cancellationPolicy' | 'cancellationTerms'>): { label: string; clause: string } => {
@@ -289,8 +290,11 @@ export const moveDateInTextChecked = (
   for (const opts of forms) {
     for (const { id } of LANGUAGES) {
       const tag = intlLocale(id);
-      const before = spaces(a.toLocaleDateString(tag, opts));
-      if (!pairs.has(before)) pairs.set(before, b.toLocaleDateString(tag, opts));
+      // As Intl has it ("1 sept."), and as the app writes it ("1 sept").
+      for (const write of [(d: Date) => d.toLocaleDateString(tag, opts), (d: Date) => dayIn(tag, d, opts)]) {
+        const before = spaces(write(a));
+        if (!pairs.has(before)) pairs.set(before, write(b));
+      }
     }
   }
   // One pass, longest first, never inside a number: "Nov 2" is not the

@@ -54,7 +54,7 @@ import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { personName, personInitials } from '@/lib/personName';
 import { parseGenres } from '@/lib/songGenres';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
-import { dateName, t, useT, intlLocale, getLocale } from '@/lib/i18n';
+import { dateName, t, useT, getLocale } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { builtinText } from '@/lib/i18n/builtins';
@@ -903,7 +903,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     const parts = dateStr.split('-').map(Number);
     const d = new Date(parts[0], parts[1] - 1, parts[2]);
     // The same long date as the date field ("Wed, Dec 16, 2026"), never 12/16/2026.
-    return d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    return dateName(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   const handleTypeChange = (newType: RehearsalType) => {

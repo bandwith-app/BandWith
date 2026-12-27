@@ -3908,7 +3908,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     eventId: event.eventId!,
     eventTitle: event.title,
     dateLabel: heroDate
-      ? heroDate.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+      ? dateName(heroDate, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
       : t('date to be confirmed'),
     // No start time yet: the request says "Time TBD" (72).
     timeLabel: event.time ? formatEventTime(event.time) : t('Time TBD'),

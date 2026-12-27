@@ -328,7 +328,8 @@
   }
 
   /* ── A title with a word too long for its line (src/lib/wholeWords.ts): smaller, the word whole ── */
-  .bw-large-text [data-whole][data-whole][data-whole] {
+  /* Also with a browser's larger text, which has no .bw-large-text (src/lib/textScale.ts). */
+  [data-whole][data-whole][data-whole][data-whole] {
     font-size: var(--bw-whole) !important;
     transition-property: none;
   }

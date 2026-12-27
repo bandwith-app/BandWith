@@ -77,7 +77,7 @@ const clockOpts = (): Intl.DateTimeFormatOptions =>
   english() ? { hour: 'numeric', minute: '2-digit', hour12: true } : { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 const stampTime = (iso: string) => new Intl.DateTimeFormat(lang, clockOpts()).format(new Date(iso));
 const stamp = (iso: string) =>
-  new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', ...clockOpts() }).format(new Date(iso));
+  dayIn(lang, new Date(iso), { day: 'numeric', month: 'short', ...clockOpts() });
 let currency = 'EUR';
 /** `cur`: another currency than the quote's (183: the deposit in the gig's currency). */
 const money = (n: number, cur = currency) => {
@@ -331,7 +331,7 @@ function topBar(v: QuoteLinkView, label: string) {
 
 /** "Sat, Jun 12, 2027": short enough for the ticket's two columns. */
 const factDate = (v?: string | null) =>
-  v ? new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(ymd(v)) : '';
+  v ? dayIn(lang, ymd(v), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '';
 const pillDate = (v: string) => dayIn(lang, ymd(v), { day: 'numeric', month: 'short' });
 
 /** The event and the total on one ticket; its stub is the price. */

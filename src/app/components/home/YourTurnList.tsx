@@ -439,7 +439,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
 }
 
 /**
- * On one column, what leads the row instead of an icon: the day it is about, as
+ * What leads the row instead of an icon: the day it is about, as
  * in Coming up. An icon only where there is no such fact.
  */
 type Lead = { day: string } | null;
@@ -536,23 +536,23 @@ const RowHead: React.FC<{ row: RowView; lead?: Lead }> = ({ row, lead }) => (
   </>
 );
 
-const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers; strong?: boolean; calm?: boolean; /** The to-do a notification is about: its row is lit. */ lit?: string }> = ({ item, first, isAdmin, handlers, strong, calm, lit }) => {
+const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; handlers: YourTurnHandlers; calm?: boolean; /** The to-do a notification is about: its row is lit. */ lit?: string }> = ({ item, first, isAdmin, handlers, calm, lit }) => {
   const row = useRow(item, isAdmin, handlers);
   const given = useGivenAnswers();
   // A tap anywhere on the row does what its button says (owner, 11 Dec); on a question, it opens the facts.
   const card = useCardOpen(row.onAction);
   // Large only when it has a day or an amount to be large with.
-  const lead = strong ? leadOf(item) : null;
-  const large = !!strong && !calm && first && (!!lead || !!amountOf(item));
+  const lead = leadOf(item);
+  const large = !calm && first && (!!lead || !!amountOf(item));
   // The payout's button has three words: beside the amount, under the name; under the amount too where that has no room (German at 360).
   // So do a quote's longer ones ("Send with a new date") and the clients' ("Ask for the balance"), or the state and the name go in pieces.
   const longStep = item.kind === 'owing' || (item.kind === 'payout' && isAdmin) || (item.kind === 'quote' && ['update', 'renew', 'match', 'balance'].includes(item.turn.step ?? ''));
-  const under = strong && !large && longStep;
+  const under = !large && longStep;
   const meta = withoutDay(row.meta, lead);
-  const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={strong ? { ...row, meta: under ? '' : meta } : row} lead={lead} />;
+  const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={{ ...row, meta: under ? '' : meta }} lead={lead} />;
   if (row.ask || row.body) {
     return (
-      <li {...card} className={cn('flex flex-col @min-[560px]:flex-row @min-[560px]:items-center', large ? 'p-5 gap-4' : strong ? 'px-5 pt-3 gap-3 pb-4' : 'px-4 pt-3 gap-3 pb-4')} data-turn={item.kind} data-state={item.kind === 'quote' ? item.turn.state : undefined}>
+      <li {...card} className={cn('flex flex-col @min-[560px]:flex-row @min-[560px]:items-center', large ? 'p-5 gap-4' : 'px-5 pt-3 gap-3 pb-4')} data-turn={item.kind} data-state={item.kind === 'quote' ? item.turn.state : undefined}>
         <button
           type="button"
           data-card-primary
@@ -565,7 +565,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
         <div className="min-w-0 @min-[560px]:w-[280px] @min-[560px]:shrink-0">
           {row.ask ? (
             <AnswerPair
-              strong={strong}
+              strong
               ask={row.ask.kind}
               subject={row.subject ?? row.title}
               given={given[row.ask.eventId]}
@@ -581,10 +581,10 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
     );
   }
   return (
-    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-2' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind} data-state={item.kind === 'quote' ? item.turn.state : undefined} {...(lit === undefined ? {} : spot('todo', undefined, lit))}>
+    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px] px-5', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-2' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind} data-state={item.kind === 'quote' ? item.turn.state : undefined} {...(lit === undefined ? {} : spot('todo', undefined, lit))}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
       {/* A button of three words goes under where it has no room, not beside a name cut in two. */}
-      <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', longStep && !strong ? 'basis-[17rem]' : large || under ? 'basis-full' : 'basis-[min-content]')}>
+      <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', large || under ? 'basis-full' : 'basis-[min-content]')}>
         {head}
       </span>
       {under && <MetaLine text={meta} className="flex-[1_1_calc(7rem*var(--bw-text-scale,1))] min-w-0 ml-14 bw-label-sm text-muted-foreground" />}
@@ -626,11 +626,9 @@ export const YourTurnList: React.FC<{
   /** Still being read the first time: nothing is said yet. */
   waiting?: boolean;
   onRetry?: () => void;
-  /** One column: the first one large, the others led by their day. */
-  strong?: boolean;
   /** Something else is the page's large thing (the day of a gig): none here. */
   calm?: boolean;
-}> = ({ items, isAdmin, handlers, limit, className, unread, waiting, onRetry, strong, calm }) => {
+}> = ({ items, isAdmin, handlers, limit, className, unread, waiting, onRetry, calm }) => {
   const t = useT();
   const [all, setAll] = React.useState(false);
   const headingId = React.useId();
@@ -673,11 +671,11 @@ export const YourTurnList: React.FC<{
     <section className={cn('flex flex-col gap-3', className)} aria-labelledby={headingId} data-testid="your-turn">
       <HomeLabel id={headingId} turn>
         {/* The bare words are the Academy's label for this list (Home, Band desk, My money). */}
-        {t('Your turn')} · {strong ? <RollNumber value={items.length} /> : items.length}
+        {t('Your turn')} · <RollNumber value={items.length} />
       </HomeLabel>
       <ul className="@container rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
         {shown.map((item, i) => (
-          <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} strong={strong} calm={calm} lit={asked ? askedTodo(item, asked) : undefined} />
+          <TurnRow key={item.id} item={item} first={i === 0} isAdmin={isAdmin} handlers={handlers} calm={calm} lit={asked ? askedTodo(item, asked) : undefined} />
         ))}
       </ul>
       {hidden > 0 && (

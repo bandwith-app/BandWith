@@ -15,7 +15,7 @@ const todo = (id: string, title: string, ids = [id]): TurnItem => ({
   kind: 'todo', id: `todo-${id}`, event: { id: `e-${id}`, title: 'Rooftop Session', date: '2099-01-15', type: 'gig' }, count: ids.length, ids, first: { id, title, due: null }, late: null, sortKey: id,
 });
 const items = [ask(1), ask(2), ask(3), todo('t1', 'Bring the spare snare'), todo('t2', 'Print the horn charts'), todo('t3', 'Pack the lights')];
-const list = (all = items) => <YourTurnList items={all} isAdmin handlers={handlers} limit={3} strong />;
+const list = (all = items) => <YourTurnList items={all} isAdmin handlers={handlers} limit={3} />;
 const lit = () => [...document.querySelectorAll<HTMLElement>('[data-spotlight]')].map((e) => e.textContent);
 const focus = notificationTarget('task_assigned', { task_id: 't1', task_ids: ['t1', 't2'], count: 2 })!.focus!;
 

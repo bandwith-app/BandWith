@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, act } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, act, within } from '@testing-library/react';
 
 const role = vi.hoisted(() => ({ isAdmin: true }));
 const money = vi.hoisted(() => ({ asked: [] as unknown[], owing: [] as unknown[], reload: vi.fn() }));
@@ -131,11 +131,19 @@ describe('a client late to pay: the row on Home', () => {
 
   it('below others, its button of three words goes under the name, which was cut in two beside it', () => {
     const items: TurnItem[] = [{ kind: 'suggestions', id: 's', count: 1, sortKey: '9999' }, { kind: 'owing', id: 'owing-client', client: marco, others: [alex], sortKey: '2026-11-20' }];
-    for (const strong of [true, false]) {
-      render(<YourTurnList items={items} isAdmin handlers={{} as never} strong={strong} />);
-      expect(row()!.firstElementChild!.className).toMatch(strong ? /basis-full/ : /basis-\[17rem\]/);
-      cleanup();
-    }
+    render(<YourTurnList items={items} isAdmin handlers={{} as never} />);
+    expect(row()!.firstElementChild!.className).toMatch(/basis-full/);
+  });
+
+  it('the same rows on a phone, a tablet and a computer: the first large, the others led by their day', () => {
+    const event = (id: string, date: string) => ({ id, title: `Gig ${id}`, date, type: 'gig' as const });
+    const items: TurnItem[] = [1, 2].map((n) => ({ kind: 'lineup', id: `l${n}`, event: event(`${n}`, `2027-01-0${n}`), pending: ['Marcus Vale'], sortKey: `2027-01-0${n}` }));
+    // No word of how wide the page is: there is one list.
+    render(<YourTurnList items={items} isAdmin handlers={{} as never} />);
+    const [first, second] = [...document.querySelectorAll('[data-turn="lineup"]')];
+    expect(within(first as HTMLElement).getByRole('img', { name: 'Friday, January 1' })).toBeTruthy();
+    expect(second.textContent).toMatch(/^Jan0?2/);
+    expect(second.querySelector('.bw-label-sm')!.textContent).not.toContain('Jan');
   });
 
   it('a member has no row and the money is not even asked for', () => {

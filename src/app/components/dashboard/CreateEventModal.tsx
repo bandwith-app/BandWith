@@ -1071,7 +1071,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     if (!details.date) return t('DATE TBD');
     const d = new Date(details.date + 'T00:00:00');
     if (isNaN(d.getTime())) return details.date;
-    return d.toLocaleDateString(intlLocale(), {
+    return dateName(d, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',

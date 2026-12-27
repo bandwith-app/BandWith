@@ -6,6 +6,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { setLocalePref, intlLocale, dateName, localDecimal, clockTime } from '../index';
 import { money, moneyShort } from '../../currency';
 import { formatQuoteMoney } from '../../services/quoteMath';
+import { formatDisplayDate } from '@/app/components/ui/DatePicker';
 import { formatContractDate } from '../../services/contracts';
 
 const MAR_20 = new Date(2027, 2, 20); // a Saturday
@@ -37,6 +38,15 @@ describe('other languages', () => {
     expect(dateName(MAR_20, { weekday: 'short' })).toBe('Sa');
     setLocalePref('it');
     expect(dateName(MAR_20, { month: 'short' })).toBe('mar');
+  });
+
+  it.each(['de', 'es', 'fr', 'it', 'pt'] as const)('a day in a field and in a document ends without a dot: %s', (lang) => {
+    setLocalePref(lang);
+    for (let m = 1; m <= 12; m++) {
+      const day = `${new Date().getFullYear()}-${String(m).padStart(2, '0')}-05`;
+      expect(formatDisplayDate(day, true)).not.toMatch(/\.$/);
+      expect(formatDisplayDate(day, true)).toBe(dateName(new Date(`${day}T12:00:00`), { weekday: 'short', month: 'short', day: 'numeric' }));
+    }
   });
 
   it('use their own separators for amounts', () => {

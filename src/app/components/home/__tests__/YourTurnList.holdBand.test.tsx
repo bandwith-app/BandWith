@@ -58,7 +58,8 @@ describe('to-dos given to me (owner, Dec 22)', () => {
     render(<YourTurnList items={[todo(3)]} isAdmin={false} handlers={h} />);
     const list = within(screen.getByTestId('your-turn'));
     expect(list.getByText('3 to-dos')).toBeTruthy();
-    expect(screen.getByTestId('your-turn').textContent).toMatch(/Rooftop Session · Jan\s15/);
+    expect(list.getByText('Rooftop Session')).toBeTruthy();
+    expect(list.getByRole('img', { name: 'Friday, January 15' })).toBeTruthy();
     // Two gigs with three each are told apart by ear too.
     fireEvent.click(list.getByRole('button', { name: /^Open: 3 to-dos, Rooftop Session/ }));
     expect(h.onOpenEvent).toHaveBeenCalledWith('e1', '2027-01-15');
