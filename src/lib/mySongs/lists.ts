@@ -1,4 +1,5 @@
 import React from 'react';
+import { withoutGone } from '../heldDeletes';
 import { readRepertoire, type KeptSetlist } from '../offline/repertoire';
 import { getSetlists, getSongs, type Song } from '../services/songs';
 
@@ -35,7 +36,8 @@ export function usePlaceLists(ids: string[], userId: string | null | undefined, 
     async (again = false) => {
       const put = (id: string, v: PlaceLists | 'failed') => {
         if (owner.current !== userId) return;
-        now.current = { ...now.current, [id]: v };
+        // Deleted with no signal, and waiting to be: not listed, also after the app opens again.
+        now.current = { ...now.current, [id]: typeof v === 'object' ? { ...v, songs: withoutGone('song', v.songs), setlists: withoutGone('setlist', v.setlists) } : v };
         setLists(now.current);
       };
       const have = (id: string) => {
@@ -73,3 +75,20 @@ export const listOf = (lists: Lists, id: string | null | undefined): PlaceLists 
   const v = id ? lists[id] : null;
   return v && typeof v === 'object' ? v : null;
 };
+
+/** The lists without what was deleted here: the songs, the setlists, and a deleted song's rows in every setlist. */
+export function withoutThese(lists: Lists, gone: ReadonlySet<string>): Lists {
+  if (!gone.size) return lists;
+  return Object.fromEntries(
+    Object.entries(lists).map(([id, v]) => [
+      id,
+      v && typeof v === 'object'
+        ? {
+            ...v,
+            songs: v.songs.filter((s) => !gone.has(s.id)),
+            setlists: v.setlists.filter((s) => !gone.has(s.id)).map((s) => (s.rows?.some((r) => gone.has(r.song_id)) ? { ...s, rows: s.rows.filter((r) => !gone.has(r.song_id)) } : s)),
+          }
+        : v,
+    ]),
+  );
+}

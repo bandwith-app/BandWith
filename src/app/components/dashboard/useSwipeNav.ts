@@ -6,17 +6,26 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { classifySwipe, pedalStep, pedalTargetFree, sidewaysRoom, type Step } from '@/lib/swipeNav';
 
+/** A finger that starts on one of these is for it (a chord to tap is part of the song). */
+const CONTROL = 'button:not([data-chord]):not([data-chord] *), a[href], input, select, textarea, [contenteditable="true"], [role="button"]:not([data-chord]), [role="slider"], [role="switch"], [role="tab"]';
+
 export function useSwipeNav(ref: RefObject<HTMLElement | null>, enabled: boolean, onStep: (step: Step) => void) {
   const step = useRef(onStep);
   step.current = onStep;
   useEffect(() => {
     const el = ref.current;
     if (!enabled || !el) return;
-    const down = new Map<number, { x: number; y: number; t: number; target: EventTarget | null }>();
+    // Sideways is ours: without this Android takes the finger for its own scrolling (pointercancel) and no swipe ever ends.
+    const touch = el.style.touchAction;
+    el.style.touchAction = 'pan-y';
+    const down = new Map<number, { x: number; y: number; t: number; stays: boolean }>();
     let multi = false;
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') return;
-      down.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, target: e.target });
+      const on = e.target instanceof Element ? e.target : null;
+      // Wider than the screen (a chart, pages made larger), it moves under the finger: the song stays.
+      const stays = !!on?.closest(CONTROL) || !!sidewaysRoom(on, el);
+      down.set(e.pointerId, { x: e.clientX, y: e.clientY, t: e.timeStamp, stays });
       if (down.size > 1) multi = true;
     };
     const onUp = (e: PointerEvent) => {
@@ -24,7 +33,7 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, enabled: boolean
       down.delete(e.pointerId);
       const wasMulti = multi;
       if (!down.size) multi = false;
-      if (!start) return;
+      if (!start || start.stays) return;
       const result = classifySwipe({
         x0: start.x,
         y0: start.y,
@@ -32,7 +41,6 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, enabled: boolean
         y1: e.clientY,
         ms: e.timeStamp - start.t,
         width: window.innerWidth,
-        scroller: sidewaysRoom(start.target, el),
         multi: wasMulti,
       });
       if (result) step.current(result);
@@ -45,6 +53,7 @@ export function useSwipeNav(ref: RefObject<HTMLElement | null>, enabled: boolean
     el.addEventListener('pointerup', onUp);
     el.addEventListener('pointercancel', onCancel);
     return () => {
+      el.style.touchAction = touch;
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointercancel', onCancel);

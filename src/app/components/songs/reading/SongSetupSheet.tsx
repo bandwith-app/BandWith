@@ -75,6 +75,8 @@ export interface SongSetupProps {
   size: { value: React.ReactNode; step: (d: 1 | -1) => void; min: boolean; max: boolean } | null;
   /** A PDF or photos on the page, by its file: their size and "Dark pages". */
   pages?: string | null;
+  /** The pages have no part to follow by (no words, no chart). `add`: the way to write them, to who may; `ours`: a file of this song, not lent by a band. */
+  stillPages?: { ours: boolean; add?: () => void } | null;
   fit: { on: boolean; tooLong: boolean; /** The lyrics, not a chart. */ words?: boolean; set: (on: boolean) => void } | null;
   /** The chart on the page has repeat signs. */
   repeats?: { on: boolean; set: (on: boolean) => void } | null;
@@ -94,7 +96,7 @@ export interface SongSetupProps {
 }
 
 /** My setup: how this person reads, on this device. Nothing here changes the band's song. */
-export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, pages, fit, repeats, band, guitar, phrases, songKey, play, isAdmin, hasBpm, goesOn }) => {
+export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, pages, stillPages, fit, repeats, band, guitar, phrases, songKey, play, isAdmin, hasBpm, goesOn }) => {
   const t = useT();
   const label = useTabLabel();
   const dark = useDarkPages();
@@ -140,6 +142,19 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
             <Setting label={t('Dark pages')} hint={t('White on black, for the stage')}>
               <Toggle aria-label={t('Dark pages')} checked={dark} onCheckedChange={keepDarkPages} />
             </Setting>
+            {stillPages && (
+              <div className="flex flex-col items-start pb-1 bw-body-sm">
+                <p className="text-muted-foreground">
+                  {t('These pages stay still while it plays.')}
+                  {stillPages.ours && <> {t('They can follow the music once the song has its words or a chart.')}</>}
+                </p>
+                {stillPages.add && (
+                  <button type="button" onClick={stillPages.add} className="min-h-11 text-left bw-label-md normal-case underline underline-offset-4">
+                    {t('Add lyrics & chords')}
+                  </button>
+                )}
+              </div>
+            )}
           </>
         )}
         {songKey && (

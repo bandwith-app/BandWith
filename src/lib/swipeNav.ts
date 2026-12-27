@@ -6,7 +6,8 @@
  *   gesture is clearly horizontal (angle, distance or a quick flick), does
  *   not start at the screen edge (the system's back gesture is there) and
  *   not inside something that scrolls sideways (a wide chord chart) unless
- *   that is already at its end in the swipe's direction.
+ *   that is already at its end in the swipe's direction (the song's page; in
+ *   Live such a touch never changes song: useSwipeNav.ts).
  * - Member: the swipe is a peek (followPeek.ts). Leader: it moves the band,
  *   with a 3 s Undo.
  * - Pedals (← →, Page Up / Page Down): the same step, in every live view.
