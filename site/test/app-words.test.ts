@@ -47,7 +47,7 @@ const OTHER: Record<string, string> = {
   Go: 'the count-in’s last beat', Busy: 'more than one band', Out: 'who is not in', Check: 'the soundcheck, on a pad', Hold: 'a date kept, on a pad',
   Answer: 'the answer, not the button', Booked: 'money agreed for a gig', Unread: 'chat messages', 'Got it': 'the venue has the rider', Yours: 'your data',
   Set: 'a part of the show', Duo: 'the phone that folds', Confirmed: 'a rehearsal, not a gig', Active: 'a poll, not a rehearsal', On: 'the demo’s Wi‑Fi', Time: 'a gig’s hours, start and end', Waiting: 'one answer, on a pad',
-  'Still owed': 'what the band still has to pay', 'Pick a date': 'a step’s title',
+  'Pick a date': 'a step’s title',
   // The guides and their papers.
   More: 'a sum: plus', Contact: 'a field of the rider', 'Who reads it': 'a guide’s heading', 'How to send it': 'a guide’s heading', 'Pick one': 'a paper, in a guide',
   'Start here': 'a guide’s heading', Until: 'a field of the contract', From: 'who the paper is from', To: 'who the paper is for', Invoice: 'a paper asking for payment',
@@ -58,13 +58,14 @@ const OTHER: Record<string, string> = {
   Latin: 'a kind of band', Corporate: 'a kind of event', 'Date on hold': 'an agency’s hold', 'Let go': 'a hold that ended', Break: 'the pause between two sets', Late: 'a musician on the road',
 };
 
-/** A page's title or its line in the results of a search keeps the word people type. */
-const SEARCHED = /\| BandWith$|^BandWith – |^The BandWith App: |^Free app for gigging bands/;
+/** A page's title, its line in the results of a search and a big heading keep the word people type: "bolos". */
+const SEARCHED = /\| BandWith$|^BandWith – |^The BandWith App: |^Free app for gigging bands|^Every gig starts with one date\.$|^One gig, start to finish\.$|^Get the gig,<br>get paid\.$|^Find a gig$|^I play .* and I’m looking for/;
 
 /** The words the app left behind (oneWord.test.ts), and the site's own. */
 const LEFT_BEHIND: Record<L, { word: RegExp; fine?: RegExp }> = {
   it: { word: /\bsetlist\b|capobanda|partitur|\bingressi\b|^[^.]* · programma\b/i, fine: /Setlist Helper|setlist-|Talk next to the plans/ },
-  es: { word: /\bbolos?\b|\bgigs\b|suplente|\bcifrados?\b|\brepertorios\b|\blista de entradas\b/i, fine: /three sample nights/ },
+  // A chord chart: "cifrado" is what people type and say; the app's screen is the "cuadro de acordes" (its tab, "Chart", is "Cuadro").
+  es: { word: /\bbolos?\b|\bgigs\b|suplente|\bcuadros?\b(?! de acordes)|\brepertorios\b|\blista de entradas\b/i, fine: /three sample nights|\bChart\b|still in the box\.$|the composer is replaced/ },
 };
 
 /** App texts long enough to be a name: "Add songs", "My key"; one word only after "tap". */
