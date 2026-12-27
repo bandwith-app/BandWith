@@ -52,6 +52,23 @@ describe('gig gear section', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('on the Gear page, Pick a kit is the page’s main button, in its bar; on the gig, a button that looks like one', async () => {
+    const foot = document.body.appendChild(document.createElement('div'));
+    svc.load.mockResolvedValue({ data: loaded, error: null });
+    const { unmount } = render(<GigKitSection eventId="e1" bandId="b1" canEdit small foot={foot} />);
+    const main = await screen.findByRole('button', { name: 'Pick a kit' });
+    expect(foot.contains(main)).toBe(true);
+    expect(main.getAttribute('data-variant')).toBe('primary');
+    unmount();
+    foot.remove();
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit />);
+    expect((await screen.findByRole('button', { name: 'Pick a kit' })).getAttribute('data-variant')).toBe('outline');
+    cleanup();
+    // The day's page: it was plain words at the end of a row.
+    render(<GigKitSection eventId="e1" bandId="b1" canEdit day />);
+    expect((await screen.findByRole('button', { name: 'Pick a kit' })).getAttribute('data-variant')).toBe('outline');
+  });
+
   it('a refused kit change: no server text', async () => {
     svc.load.mockResolvedValueOnce({ data: loaded, error: null });
     svc.add.mockResolvedValueOnce({ error: { message: 'new row violates row-level security policy', code: '42501' } });

@@ -6,12 +6,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { ScrollText } from '@/app/components/icons';
+import { Link, MessageSquare, Plus, ScrollText } from '@/app/components/icons';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
-import { Card, ScreenHeader } from '@/app/components/bw/Screen';
-import { PillButton } from '@/app/components/bw/Form';
+import { ScreenHeader } from '@/app/components/bw/Screen';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
 import { RiderStageScreen } from '@/app/components/event/rider/RiderStage';
@@ -26,6 +26,7 @@ import { stageUnitsFor, type StageUnits } from '@/lib/stageUnits';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { daysTo } from '@/lib/bandTodoList';
 import { dateName, useT } from '@/lib/i18n';
+import { PageAction } from '@/app/components/bw/PageAction';
 
 type Band = NonNullable<Parameters<typeof useEventMembers>[0]['selectedBand']> & { id: string; name: string };
 
@@ -130,13 +131,16 @@ export const RidersView: React.FC<{
     return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : longDay(g.date);
   };
   const nextButton = next && (
-    <PillButton
+    <BottomAction
+      words={!next.g.rider ? t('Prepare') : next.g.rider.answer ? t('See answer') : t('Share link')}
+      about={laptop ? undefined : next.g.title}
+      icon={!next.g.rider ? <ScrollText /> : next.g.rider.answer ? <MessageSquare /> : <Link />}
       spoken={!next.g.rider ? t('Prepare the rider') : next.g.rider.answer ? t('See what the venue asks') : t('SHARE LINK WITH THE VENUE')}
       onClick={() => setOpenGig(next.g)}
-    >
-      {!next.g.rider ? t('Prepare') : next.g.rider.answer ? t('See answer') : t('Share link')}
-    </PillButton>
+    />
   );
+  /** The page's one main button, at its foot: the next rider to deal with, or a gig to make one for. */
+  const main = nextButton || (isAdmin && onNewGig && gigs?.length === 0 ? <BottomAction words={t('New gig')} icon={<Plus />} onClick={onNewGig} /> : null);
 
   const nextText = next && (
     <div className="flex flex-col gap-1.5">
@@ -162,7 +166,7 @@ export const RidersView: React.FC<{
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       data-testid="band-riders"
     >
-      <ScreenHeader sticky collapseTitle={t('Riders & stage')} onBack={onBack} overline={t('What the venue needs to know')} title={t('Riders & stage')} className="max-w-2xl mx-auto w-full">
+      <ScreenHeader sticky collapseTitle={t('Riders & stage')} onBack={onBack} overline={band.name} title={t('Riders & stage')} className="max-w-2xl mx-auto w-full">
         {/* iPhone Duo as a laptop: the next gig on the Display, its button under the thumbs. */}
         {laptop && next && (
           <div className="bw-hub-fold">
@@ -170,13 +174,11 @@ export const RidersView: React.FC<{
           </div>
         )}
       </ScreenHeader>
-      <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-8 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: main ? 0 : 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
         <SavedCopyLine savedAt={savedAt} />
-        {laptop && nextButton}
         {next && !laptop && (
           <section aria-label={t('Next to do')} className="rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4" data-testid="rider-next">
             {nextText}
-            {nextButton}
           </section>
         )}
         {gigs === null ? (
@@ -186,18 +188,7 @@ export const RidersView: React.FC<{
             <SkeletonRows lead="date" />
           )
         ) : rows.length === 0 ? (
-          <Card className="items-center text-center py-10 gap-4">
-            <ScrollText className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{t('No gigs coming up')}</h2>
-              <p className="bw-body-sm text-muted-foreground max-w-xs">{t('Each gig gets its own rider, made from who plays. It shows here with what the venue answered.')}</p>
-            </div>
-            {isAdmin && onNewGig && (
-              <PillButton size="md" fullWidth={false} onClick={onNewGig}>
-                {t('New gig')}
-              </PillButton>
-            )}
-          </Card>
+          <EmptyState title={t('No gigs coming up')}>{t('Each gig gets its own rider, made from who plays. It shows here with what the venue answered.')}</EmptyState>
         ) : later.length > 0 && (
           <HubGroup title={t('Coming gigs')} note={isAdmin ? undefined : t('Admins prepare and send the riders: {ask}.', { ask: askWho.charAt(0).toLowerCase() + askWho.slice(1) })}>
             {later.map(({ g, line, todo }) => (
@@ -210,6 +201,7 @@ export const RidersView: React.FC<{
             <HubRow icon={<ScrollText />} title={t('Band rider')} line={t('The one new gigs start from')} onClick={() => setBandOpen(true)} />
           </HubGroup>
         )}
+        {main && <PageAction>{main}</PageAction>}
       </div>
       {createPortal(
         <AnimatePresence>

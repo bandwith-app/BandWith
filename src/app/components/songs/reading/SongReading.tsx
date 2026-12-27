@@ -6,6 +6,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import type { SheetAction } from '@/app/components/bw/Sheets';
 import { AcademySheet } from '@/app/components/academy/AcademySheet';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 import { PreviousRecording } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
 import { VersionLabel } from '@/app/components/mysongs/SongVersions';
@@ -73,6 +74,7 @@ import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { haptic } from '@/lib/haptics';
 import { FOLLOW_ACCENT, type SongPlay } from './useSongPlay';
 import type { ReadingView } from './useReadingView';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 
 /** Fit the screen: on until switched off (this device). */
 export const FIT_KEY = 'bw-song-fit';
@@ -588,7 +590,9 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     menus.toggle();
   };
 
-  const footer = !empty || p.canPlay || !!set;
+  /** Nothing to read and nothing to play: the words are the next thing, and the page's main button (2.0). */
+  const wordsFirst = empty && !p.canPlay && soon?.state !== 'nothing' && !read.tab;
+  const footer = !empty || p.canPlay || !!set || wordsFirst;
   const button = usePlayButton(play);
   const playButton = p.canPlay ? { ...button, onPress: play.press } : undefined;
   /** Its own player is on the page: YouTube's always in sight, over the music and never under anything. */
@@ -748,32 +752,17 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             ) : read.view ? (
               followed
             ) : (
-              <div className="flex flex-col items-start gap-4 pt-6">
-                <p className="bw-body-lg text-muted-foreground">{t('No lyrics or chart yet')}</p>
-                {/* A setlist is going on by itself (SoonCard says what comes next): adding the words stops it here. */}
-                {going ? (
-                  isAdmin && (
-                    <PillButton variant="outline" fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => { soon.stop(); p.onEdit('lyrics'); }}>
-                      {t('Add lyrics')}
-                    </PillButton>
-                  )
-                ) : isAdmin ? (
-                  <>
-                    {/* It plays all the same: Play is the main thing then. */}
-                    <PillButton variant={p.canPlay ? 'outline' : 'primary'} fullWidth={false} icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => p.onEdit('lyrics')}>
-                      {t('Add lyrics')}
-                    </PillButton>
-                    {!p.hasFiles && (
-                      <PillButton variant="outline" fullWidth={false} icon={<FileMusic className="w-[18px] h-[18px]" />} onClick={() => p.onEdit('files')}>
-                        {t('Add a file')}
-                      </PillButton>
-                    )}
-                  </>
-                ) : (
-                  <PillButton variant={p.canPlay ? 'outline' : 'primary'} fullWidth={false} icon={<MessageSquare className="w-[18px] h-[18px]" />} onClick={p.onSuggest}>
-                    {t('Suggest the lyrics')}
-                  </PillButton>
-                )}
+              <div className="flex flex-col gap-4 pt-6">
+                {/* What is next is the page's main button, at its foot: the words, or Play where it plays all the same. The other ways on
+                    are here. A setlist going on by itself (SoonCard says what comes next): adding the words stops it here. */}
+                <EmptyState
+                  title={t('No lyrics or chart yet')}
+                  actions={[
+                    isAdmin && (going || !wordsFirst) && { label: t('Add lyrics'), icon: <Plus className="w-[18px] h-[18px]" />, onClick: () => { if (going) soon?.stop(); p.onEdit('lyrics'); } },
+                    isAdmin && !going && !p.hasFiles && { label: t('Add a file'), icon: <FileMusic className="w-[18px] h-[18px]" />, onClick: () => p.onEdit('files') },
+                    !isAdmin && !going && !wordsFirst && { label: t('Suggest the lyrics'), icon: <MessageSquare className="w-[18px] h-[18px]" />, onClick: p.onSuggest },
+                  ].filter((a) => !!a)}
+                />
                 {/* What it does have is right here, not behind a menu. */}
                 {p.hasFiles && <div className="w-full pt-4 flex flex-col gap-3">{p.files}</div>}
               </div>
@@ -835,6 +824,15 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 middle={middle}
               />
             </div>
+            {wordsFirst && (
+              <div data-item>
+                {isAdmin ? (
+                  <BottomAction words={t('Add lyrics')} icon={<Plus />} onClick={() => p.onEdit('lyrics')} />
+                ) : (
+                  <BottomAction words={t('Suggest')} spoken={t('Suggest the lyrics')} about={t('Suggest the lyrics')} icon={<MessageSquare />} onClick={p.onSuggest} />
+                )}
+              </div>
+            )}
             {laptop && (playButton || set) && <DeckFoot set={set} onTurn={turn} play={playButton} waiting={!!soon} />}
           </div>
         </SongMenuBar>

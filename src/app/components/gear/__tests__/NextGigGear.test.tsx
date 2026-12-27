@@ -26,6 +26,7 @@ const show = (linked: string[], display?: HTMLElement) =>
       ownerName={() => ''}
       onOpenItem={() => {}}
       display={display}
+      foot={null}
     />,
   );
 afterEach(cleanup);

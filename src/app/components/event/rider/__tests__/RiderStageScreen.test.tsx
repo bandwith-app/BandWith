@@ -1,6 +1,6 @@
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), confirm: vi.fn() } }));
 
@@ -26,6 +26,8 @@ const state = {
   shareRiderLink: vi.fn(),
 } as unknown as EventStageState;
 
+afterEach(cleanup);
+
 describe('Rider & stage page', () => {
   it('nothing to share before there is a rider', () => {
     render(<RiderStageScreen state={state} isAdmin={false} eventTitle="Jazz Club Night" people={[]} canEditPlot={false} onClose={vi.fn()} />);
@@ -42,6 +44,17 @@ describe('Rider & stage page', () => {
     expect(top?.className).toContain('top-0');
     expect(top?.className).toContain('bg-background');
     expect((top as HTMLElement).style.paddingTop).toContain('--safe-top');
+  });
+
+  it('no rider yet: Create rider is the page’s main button, at its foot, once', () => {
+    const createRider = vi.fn(async () => ({ error: null }));
+    render(<RiderStageScreen state={{ ...state, settled: true, stageRead: true, riderRead: true, createRider } as unknown as EventStageState} isAdmin eventTitle="Jazz Club Night" people={[]} canEditPlot onClose={vi.fn()} />);
+    const create = screen.getAllByRole('button', { name: /^create rider$/i });
+    expect(create).toHaveLength(1);
+    expect(create[0].closest('[data-page-action]')).not.toBeNull();
+    expect(create[0].getAttribute('data-variant')).toBe('primary');
+    fireEvent.click(create[0]);
+    expect(createRider).toHaveBeenCalled();
   });
 
   // 12-26: scrolled, nothing said which page it was.

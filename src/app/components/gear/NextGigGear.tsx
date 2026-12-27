@@ -8,7 +8,7 @@ import { createPortal } from 'react-dom';
 import { ArrowUpRight, Box, Calendar } from '@/app/components/icons';
 import { FitText } from '@/app/components/bw/FitText';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { BigDate } from '@/app/components/strong/BigDate';
 import { HubRow } from '@/app/components/band/hub/HubGroup';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
@@ -46,7 +46,9 @@ export const NextGigGear: React.FC<{
   onOpenGig?: (eventId: string) => void;
   /** iPhone Duo as a laptop: the gig's name goes up on the Display, its kit stays under the thumbs. */
   display?: HTMLElement | null;
-}> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig, display }) => {
+  /** The bar at the page's foot: "Pick a kit" goes there while the gig has none. */
+  foot: HTMLElement | null;
+}> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig, display, foot }) => {
   const t = useT();
   const [picked, setPicked] = useState<string | null>(null);
   const head = useRef<HTMLElement>(null);
@@ -100,7 +102,7 @@ export const NextGigGear: React.FC<{
         failed ? (
           <LoadFailed message={t('Couldn’t load your gigs')} onRetry={onRetry} />
         ) : (
-          <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No gigs coming up. When there is one, what to take shows here.')}</p>
+          <EmptyState title={t('No gigs coming up')}>{t('When there is one, what to take shows here.')}</EmptyState>
         )
       ) : (
         <section ref={head} className="flex flex-col gap-4" aria-label={t('For the next gig')} data-testid="next-gig-gear">
@@ -111,9 +113,9 @@ export const NextGigGear: React.FC<{
               {rows(inKit)}
             </div>
           )}
-          <GigKitSection key={gig.id} eventId={gig.id} bandId={bandId} canEdit={canEdit} onKits={onKits} small />
+          <GigKitSection key={gig.id} eventId={gig.id} bandId={bandId} canEdit={canEdit} onKits={onKits} small foot={foot} />
           {!hasKit && !canEdit && !failed && (
-            <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No kit for this gig yet. The admins choose what goes.')}</p>
+            <EmptyState>{t('No kit for this gig yet. The admins choose what goes.')}</EmptyState>
           )}
         </section>
       )}
