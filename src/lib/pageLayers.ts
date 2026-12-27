@@ -13,7 +13,8 @@ import { drawnOnTop, isTextEntry, trapPage, trapsItself } from './focusTrap';
  *
  * A page beside another (tablet, computer, Duo book) covers nothing: it takes the focus and
  * gives it back, and both can be reached (the page beside its own list, `data-bw-beside`, leaves the
- * focus on the row: restingPane.ts). A page that sees to itself (the inbox) is left alone.
+ * focus on the row: restingPane.ts). A form opened over it in the same column (New contract, Edit, Add song)
+ * covers it there: until it goes, what is under it can't be reached either (`inert`). A page that sees to itself (the inbox) is left alone.
  */
 const PAGE = '.bw-pane-hub,.bw-pane-detail,.bw-hub-shell';
 const BARS = '.bw-nav-bar,.bw-mini-player';
@@ -29,7 +30,26 @@ interface Held {
 let nameCounter = 0;
 
 const covers = (el: HTMLElement): boolean => el.offsetLeft <= 1 && el.offsetTop <= 1 && el.offsetWidth >= window.innerWidth - 2 && el.offsetHeight >= window.innerHeight - 2;
-const onScreen = (el: HTMLElement): boolean => el.offsetWidth > 0 && el.offsetHeight > 0 && !el.closest('[hidden],[inert],[aria-hidden="true"]');
+/** Made inert here, under another page of its column. */
+const UNDER = 'data-bw-under';
+const onScreen = (el: HTMLElement): boolean => el.offsetWidth > 0 && el.offsetHeight > 0 && !(el.hasAttribute(UNDER) ? el.parentElement?.closest('[hidden],[inert],[aria-hidden="true"]') : el.closest('[hidden],[inert],[aria-hidden="true"]'));
+/** `o` takes all the place of `el` and stands over it; neither is the whole window (that one traps: focusTrap). */
+const coversPage = (o: HTMLElement, el: HTMLElement): boolean =>
+  !o.contains(el) &&
+  !el.contains(o) &&
+  !covers(o) &&
+  getComputedStyle(o).visibility !== 'hidden' &&
+  o.offsetLeft <= el.offsetLeft + 1 &&
+  o.offsetTop <= el.offsetTop + 1 &&
+  o.offsetLeft + o.offsetWidth >= el.offsetLeft + el.offsetWidth - 1 &&
+  o.offsetTop + o.offsetHeight >= el.offsetTop + el.offsetHeight - 1 &&
+  over(o, el);
+const heightOf = (el: HTMLElement): number => Number.parseInt(getComputedStyle(el).zIndex, 10) || 0;
+/** By the order they are drawn in: their z-index, then the later one. (Both stand on <body>.) */
+const over = (o: HTMLElement, el: HTMLElement): boolean => {
+  const [a, b] = [heightOf(o), heightOf(el)];
+  return a !== b ? a > b : !!(el.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING);
+};
 
 function give(el: HTMLElement, held: Held, name: string, value: string | null) {
   if (value === null) {
@@ -73,15 +93,31 @@ export function watchPages(root: HTMLElement = document.body): () => void {
   const plan = () => {
     if (!frame) frame = window.requestAnimationFrame(scan);
   };
+  // A page can be put in front without a new one coming (a song's, over its setlist): the other is then under it.
+  const heights = new WeakMap<HTMLElement, number>();
+  const raised = new MutationObserver((records) => {
+    if (records.some((r) => heights.get(r.target as HTMLElement) !== heightOf(r.target as HTMLElement))) plan();
+  });
   const scan = () => {
     frame = 0;
+    const list = Array.from(root.querySelectorAll<HTMLElement>(PAGE)).filter((el) => onScreen(el) && !trapsItself(el));
+    // First what can be reached again: the focus goes back to a button of it.
+    const under = list.filter((el) => el.matches('.bw-pane-detail') && !covers(el) && list.some((o) => o.matches('.bw-pane-detail') && coversPage(o, el)));
+    root.querySelectorAll(`[${UNDER}]`).forEach((el) => {
+      if (under.includes(el as HTMLElement)) return;
+      el.removeAttribute(UNDER);
+      el.removeAttribute('inert');
+    });
     for (const [el, held] of pages) {
       if (el.isConnected) continue;
       pages.delete(el);
       if (held.release) held.release(true);
       else if ((!document.activeElement || document.activeElement === document.body) && held.opener?.isConnected && !isTextEntry(held.opener)) held.opener.focus({ preventScroll: true });
     }
-    const list = Array.from(root.querySelectorAll<HTMLElement>(PAGE)).filter((el) => onScreen(el) && !trapsItself(el));
+    for (const el of list) {
+      if (!heights.has(el)) raised.observe(el, { attributes: true, attributeFilter: ['class', 'style', 'data-under-song'] });
+      heights.set(el, heightOf(el));
+    }
     // One frame: the page inside another's (or drawn twice for its exit) comes after it.
     for (const el of list) {
       let held = pages.get(el);
@@ -116,6 +152,11 @@ export function watchPages(root: HTMLElement = document.body): () => void {
       }
     }
     openers.clear();
+    for (const el of under) {
+      if (el.hasAttribute('inert')) continue;
+      el.setAttribute(UNDER, '');
+      el.setAttribute('inert', '');
+    }
   };
   const observer = new MutationObserver((records) => {
     // Only what makes a difference: a live screen changes many times a second.
@@ -138,16 +179,27 @@ export function watchPages(root: HTMLElement = document.body): () => void {
   // Folded, unfolded, turned: a page can start or stop covering the other.
   const posture = new MutationObserver(plan);
   posture.observe(document.documentElement, { attributes: true });
+  // Whatever changed in between, the next tap finds each page as it stands.
+  const onTap = () => {
+    if (root.querySelector(`[${UNDER}]`)) plan();
+  };
   document.addEventListener('focusin', onFocus, true);
   window.addEventListener('resize', plan);
+  document.addEventListener('pointerdown', onTap, true);
   plan();
   return () => {
     if (frame) window.cancelAnimationFrame(frame);
     window.clearTimeout(settled);
     observer.disconnect();
     posture.disconnect();
+    raised.disconnect();
+    document.removeEventListener('pointerdown', onTap, true);
     document.removeEventListener('focusin', onFocus, true);
     window.removeEventListener('resize', plan);
+    root.querySelectorAll(`[${UNDER}]`).forEach((el) => {
+      el.removeAttribute(UNDER);
+      el.removeAttribute('inert');
+    });
     for (const [el, held] of pages) {
       held.release?.(false);
       held.given.forEach((name) => el.removeAttribute(name));
