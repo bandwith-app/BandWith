@@ -34,7 +34,7 @@ const people: AreaText = {
           items: [
             "Una riga sotto il titolo con la dimensione della band, per esempio “5 membri · 1 admin”. Un telefono a doppio schermo piegato come un portatile mostra invece tre contatori: **Totale**, **Admin** e **Membri**.",
             "Una riga per persona: foto o iniziali, nome (il nome d’arte, se c’è), strumento e ruolo (**Admin** o **Membro**).",
-            "Tocca una riga per aprire la pagina di quella persona: **Messaggio**, la sua email e, sulla tua, **Esci dalla band**. Gli admin hanno anche **⋯** (**Azioni per {name}**) su ogni riga, che apre **Opzioni**: **Email**; sulla propria riga **Esci dalla band**; sulle righe degli altri, **Rendi admin** o **Rendi membro** e **Rimuovi dalla band**. Vedi [[member-detail]].",
+            "Tocca una riga per aprire la pagina di quella persona: **Scrivi**, la sua email e, sulla tua, **Esci dalla band**. Gli admin hanno anche **⋯** (**Azioni per {name}**) su ogni riga, che apre **Opzioni**: **Email**; sulla propria riga **Esci dalla band**; sulle righe degli altri, **Rendi admin** o **Rendi membro** e **Rimuovi dalla band**. Vedi [[member-detail]].",
             "Gli admin vedono anche il pulsante **Invita membro** in fondo e, sotto l’elenco, la sezione **Sostituti**. Vedi [[deputies]].",
           ],
         },
@@ -262,14 +262,14 @@ const people: AreaText = {
             "**Gig quest’anno**: i gig suonati più quelli in arrivo, con un indicatore a pallini. **Ricevuto · {year}**: quanto ha ricevuto, e quanto le si deve ancora. Nella tua pagina, **I miei compensi** lì sotto apre i tuoi gig, i tuoi compensi e il tuo estratto ([[my-money]]).",
             "**Prossimi per {name}**: i suoi prossimi eventi in questa band, ognuno con la sua risposta (confermato, in attesa, rifiutato).",
             "**Contatti**: email e telefono, ognuno con un pulsante per copiarlo. Toccane uno per scrivere o chiamare.",
-            "**Messaggio**, in basso, apre una chat diretta. Per gli admin, sulle pagine degli altri: **Nella band** ha lo strumento e il compenso abituale, **Accesso** ha **Rendi admin** o **Rendi membro**, e **Altro** ha **Rimuovi dalla band**.",
+            "**Scrivi**, in basso, apre una chat diretta. Per gli admin, sulle pagine degli altri: **Nella band** ha lo strumento e il compenso abituale, **Accesso** ha **Rendi admin** o **Rendi membro**, e **Altro** ha **Rimuovi dalla band**.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Vede i contatori di gig e compensi di tutti, e tutte le azioni tranne che sulla propria pagina." },
-            { role: "member", text: "Vede i contatori di gig e compensi solo sulla propria pagina. Sulla pagina di un altro: nome, strumento, prossimi eventi e contatti. **Messaggio** compare solo sulla pagina di un admin, perché i membri possono iniziare una chat diretta solo con gli admin." },
+            { role: "member", text: "Vede i contatori di gig e compensi solo sulla propria pagina. Sulla pagina di un altro: nome, strumento, prossimi eventi e contatti. **Scrivi** compare solo sulla pagina di un admin, perché i membri possono iniziare una chat diretta solo con gli admin." },
           ],
         },
         { type: "note", tone: "privacy", text: "Un membro non vede mai quanto viene pagato un altro membro. I contatori arrivano da una funzione del server che restituisce tutti i membri agli admin e solo la tua riga a te." },

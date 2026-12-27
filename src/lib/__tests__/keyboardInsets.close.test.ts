@@ -105,4 +105,17 @@ describe('laptop pose: the keyboard closes', () => {
     expect(end).toBeGreaterThan(HEAD);
     expect(end).toBeLessThanOrEqual(FULL_H);
   });
+
+  // A gig's page: its button and the line above it are taller than what the keyboard leaves of the Deck.
+  it('a bar at the foot taller than the room over the keyboard is no head: nothing moves when it comes back', () => {
+    document.getElementById('head')!.remove();
+    const bar = Object.assign(document.createElement('div'), { id: 'bar' });
+    bar.style.position = 'sticky';
+    bar.getBoundingClientRect = () => (up() ? box(0, 0, 0) : box(viewH - OPEN_H - 20, viewH));
+    page.append(bar);
+    type('title');
+    const was = page.scrollTop;
+    down();
+    expect(page.scrollTop).toBe(was);
+  });
 });

@@ -907,7 +907,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     );
 
   const langName = LANGUAGES.find((l) => l.id === lang)?.name ?? lang;
-  const primaryLabel = plan.mode === 'remind' ? t('Send a reminder') : plan.mode === 'update' ? t('Send the update') : t('Send by email');
+  const primaryLabel = plan.mode === 'remind' ? t('Remind client') : plan.mode === 'update' ? t('Send the update') : t('Send by email');
 
   const undo = (
     <PillButton variant="outline" size={gap ? 'md' : undefined} fullWidth={!gap} loading={busy === 'undo'} icon={<RotateCcw className="w-4 h-4" />} onClick={() => void setPaid(false)}>

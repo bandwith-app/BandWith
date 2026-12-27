@@ -125,7 +125,9 @@ function clipOf(scroller: HTMLElement, field: HTMLElement): Span & { heads: HTML
   const pinned = laidOutChildren(scroller).filter((child) => !child.contains(field) && getComputedStyle(child).position === 'sticky');
   for (const child of pinned) {
     const c = child.getBoundingClientRect();
-    if (c.height > 0 && c.top <= top + 1) {
+    // Only what comes before the field in the page: the button's bar at the foot, taller than the strip left
+    // over the keyboard, starts above it too, and the to-do just typed went 73 px down when the keys closed.
+    if (c.height > 0 && c.top <= top + 1 && child.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING) {
       top = Math.max(top, c.bottom);
       heads.push(child);
     }

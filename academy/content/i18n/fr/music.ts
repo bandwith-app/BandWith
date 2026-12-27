@@ -2334,7 +2334,7 @@ const music: AreaText = {
             "Ouvre le concert ou la répétition. Sous la setlist, repère **Hors ligne : … sur … prêts**.",
             "Si tout le monde est prêt, il indique « Tout le monde a la setlist sur son téléphone. » Rien d’autre à faire.",
             "Sinon, touche la ligne. Elle liste qui n’est pas encore prêt.",
-            "Touche **Rappeler** à côté d’un nom. La personne reçoit un push qui lui demande de la télécharger, et la ligne indique quand, par exemple **Rappel envoyé à 15:10**.",
+            "Touche **Relancer** à côté d’un nom. La personne reçoit un push qui lui demande de la télécharger, et la ligne indique quand, par exemple **Rappel envoyé à 15:10**.",
           ],
         },
         {

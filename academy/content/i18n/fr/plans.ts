@@ -80,7 +80,7 @@ export const plansTexts: AreaText['articles'] = [
         items: [
           "Le nom du groupe, la formule (**Free**, **Pro** ou **Bandleader**) et une ligne à son sujet : les jours d’essai qui restent, jusqu’à quand dure une formule offerte par BandWith, ou qui paie.",
           "Pour les admins, **Ce que ton groupe utilise** : **Événements clients ce mois-ci**, **Admins** et **Stockage**, chacun avec une jauge. Une jauge devient rouge quand le groupe dépasse le chiffre.",
-          "Quand le groupe peut essayer Pro : **Essaie Pro gratuitement pendant … jours** ([[pro-trial]]).",
+          "Quand le groupe peut essayer Pro : **Essayer Pro gratuitement pendant … jours** ([[pro-trial]]).",
           "Quand une formule peut être choisie ici : **Choisir Pro pour ce groupe** et, pour un admin de deux groupes ou plus, **Choisir Bandleader** ([[choose-a-plan]]).",
           "Pour un admin de deux groupes ou plus : la carte **Bandleader** ([[bandleader-plan]]).",
           "Pour un groupe fondateur : la carte **Groupe fondateur** ([[founding-band]]).",
@@ -145,7 +145,7 @@ export const plansTexts: AreaText['articles'] = [
         type: "steps",
         items: [
           "Ouvre **Groupe › Formule**.",
-          "Sous **Essaie Pro gratuitement pendant … jours**, touche **Essayer Pro**. Le groupe passe aussitôt en Pro.",
+          "Sous **Essayer Pro gratuitement pendant … jours**, touche **Essayer Pro**. Le groupe passe aussitôt en Pro.",
         ],
       },
       { type: "p", text: "Une feuille de limite propose aussi l’essai : touche-y **Essayer Pro**." },

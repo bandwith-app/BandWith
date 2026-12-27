@@ -281,6 +281,52 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(document.querySelector('[data-v2-offline]')).toBeNull();
   });
 
+  it('the signal drops in the middle of a song: the Bluetooth line waits for the next one, and what goes away keeps its place', () => {
+    const view = (over: Partial<StageLiveControls>) => (
+      <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ isLeader: true, bluetooth: 'leading', bluetoothFollowers: 2, ...over }).controls} onClose={onClose} />
+    );
+    const line = () => screen.queryByTestId('stage-ble-notice');
+    const { rerender } = render(view({}));
+    expect(line()).toBeNull();
+    act(() => reportNetworkStatus(false));
+    // The line of who leads says it at once; nothing is put over the words being read.
+    expect(document.querySelector('[data-v2-offline]')).toHaveTextContent('Offline');
+    expect(line()).toBeNull();
+    // The next song: the line is there with it.
+    rerender(view({ index: 1 }));
+    expect(line()).toHaveTextContent('2 phones connected to you');
+    // It keeps up with the facts, in its place.
+    rerender(view({ index: 1, bluetoothFollowers: 1 }));
+    expect(line()).toHaveTextContent('1 phone connected to you');
+    // Back online: nothing is said any more, the words stay where they are until the next song.
+    act(() => reportNetworkStatus(true));
+    expect(line()).toBeNull();
+    expect(document.querySelector('[data-ble-notice-place]')).toHaveClass('invisible');
+    rerender(view({ index: 0 }));
+    expect(document.querySelector('[data-ble-notice-place]')).toBeNull();
+  });
+
+  it('Bluetooth not allowed: asked at once, while Live opens on the first song', () => {
+    const view = (bluetooth: StageLiveControls['bluetooth']) => (
+      <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ bluetooth, fixBluetooth: vi.fn() }).controls} onClose={onClose} />
+    );
+    const { rerender } = render(view('off'));
+    expect(screen.queryByTestId('stage-ble-notice')).toBeNull();
+    rerender(view('denied'));
+    expect(within(screen.getByTestId('stage-ble-notice')).getByRole('button', { name: 'Allow' })).toBeTruthy();
+  });
+
+  it('beside a wide title, whatever is said about the signal wraps in the room it always has', () => {
+    size(1194, 834);
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
+    const status = document.querySelector('[data-v2-title-row] [data-v2-status]')!;
+    const words = within(status as HTMLElement).getByText(/^Offline · content from /);
+    // Its words never decide the width (the e2e test measures it); they are never cut.
+    expect(words.parentElement).toHaveClass('w-0', 'min-w-full');
+    expect(words).not.toHaveClass('truncate');
+    expect(status.querySelector('[data-room]')?.getAttribute('data-room')).toBe('Offline · band via Bluetooth');
+  });
+
   it('no signal when Live opens: the app\'s bar says where the songs come from, Live only that it is offline', () => {
     const offline = () => document.querySelector('[data-v2-offline]')?.textContent;
     reportNetworkStatus(false);

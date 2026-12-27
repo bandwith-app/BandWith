@@ -140,7 +140,8 @@ test.describe('a gig answered yes, as a member', () => {
       await expect(day).toBeVisible();
       await app.settle();
       const { touching, first, columns } = await day.evaluate((el) => {
-        const page = el.closest('.bw-ed-sheet')!.firstElementChild!;
+        // Not its first child: with large text the line about the button has its place before it, empty otherwise.
+        const page = [...el.closest('.bw-ed-sheet')!.children].find((c) => c.contains(el))!;
         // The rows above the tabs share one block on tablets and computers.
         // Every card of the sections is in a box of its own (BoardCards), which holds the gap under it.
         const cards = [...page.children].flatMap((c) => (c.hasAttribute('data-board-card') || (c.contains(el) && c !== el) ? [...c.children] : [c])).filter((c) => (c as HTMLElement).offsetHeight > 0);

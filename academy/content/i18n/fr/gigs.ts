@@ -1233,7 +1233,7 @@ const gigs: AreaText = {
           items: [
             "Après un concert du groupe qui a eu lieu, chaque musicien confirmé avec un cachet supérieur à zéro et non marqué payé est à payer. Les musiciens en attente ou qui ont refusé ne sont dus de rien.",
             "Les concerts qui finissent après minuit comptent une fois vraiment terminés.",
-            "Les admins voient **Paiements à faire** dans À toi, sur l’accueil, avec **Marquer comme envoyé** : toucher la ligne ouvre le concert sur ce panneau. Tant que le client n’a pas payé, la ligne est **Encore à encaisser**, avec **Demander le solde** ou **Rappeler**. Un paiement qu’un musicien n’a pas encore confirmé apparaît comme **1 cachet pas encore reçu**.",
+            "Les admins voient **Paiements à faire** dans À toi, sur l’accueil, avec **Marquer comme envoyé** : toucher la ligne ouvre le concert sur ce panneau. Tant que le client n’a pas payé, la ligne est **Encore à encaisser**, avec **Demander le solde** ou **Relancer**. Un paiement qu’un musicien n’a pas encore confirmé apparaît comme **1 cachet pas encore reçu**.",
             "Les membres voient **On te doit {amount}** avec **Ouvrir**. Une fois qu’un admin a payé, la ligne indique **{amount} envoyés pour toi** avec **Confirmer**.",
           ],
         },

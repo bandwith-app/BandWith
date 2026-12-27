@@ -302,6 +302,16 @@
   border-radius: 0;
 }
 
+/* Repertoire on the page of an open book: a little less air over the list, so its first song is on the screen (670 of 669 px). */
+[data-bw-posture="book"] .bw-hub-list:has(> .bw-rep-list) {
+  gap: 8px;
+  padding-top: 4px;
+}
+[data-bw-posture="book"] .bw-rep-list {
+  gap: 8px;
+  padding-top: 0;
+}
+
 /* ── Part U · U1.5 (d) hubs as a book (designs a/19 a/23) ───────────────
    HubLayout "book": the hub is the leading page (.bw-pane-hub); its detail
    is the trailing page. While nothing is open there, the trailing page shows

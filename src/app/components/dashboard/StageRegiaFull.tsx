@@ -580,9 +580,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   // The app's own tabs, on black.
   const tabsBar = (
-    <div className="dark shrink-0">
+    // Three whole on a 360 px phone and on a page of the Duo, the picked one with its check: they give of their own air.
+    <div className="dark shrink-0 @container">
       <SegmentedTabs
         variant="chips"
+        className="@max-[380px]:gap-1 [&>button]:px-[clamp(8px,calc((100cqw-284px)/6),16px)]"
         label={t('Song view')}
         value={(picked ?? '') as SongView | 'big'}
         onChange={pick}
@@ -812,8 +814,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             <div className="flex flex-col gap-2 h-full min-h-0 px-4 pt-3 text-white">
               <div className="flex items-center gap-2 shrink-0">
                 {backButton(false)}
-                {/* The room left beside Back to admin: the warning wraps there (it ran off the screen's side). */}
-                <div className="flex-1 min-w-0 flex justify-end">{outputWarning}</div>
+                {/* The room left beside Back to admin: the warning wraps there (it ran off the screen's side, then over the button). */}
+                <div className="flex-1 min-w-0 flex flex-col items-end">{outputWarning}</div>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{rows()}</div>
               {noticeLine}

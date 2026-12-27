@@ -1047,7 +1047,7 @@ const music: AreaText = {
           type: "list",
           items: [
             "Deine Notizen erscheinen hervorgehoben unter ihrer Zeile. Notizen zum ganzen Song stehen über dem Songtext.",
-            "Tippe auf eine Notiz, um sie zu ändern, oder tippe auf **Notiz löschen**: Sie verschwindet sofort, mit **Notiz gelöscht** und **Rückgängig** für 10 Sekunden. Schließt du eine Notiz mit geänderten Worten, fragt die App zuerst „Änderungen sichern?“.",
+            "Tippe auf eine Notiz, um sie zu ändern, oder tippe auf **Notiz löschen**: Sie verschwindet sofort, mit **Notiz gelöscht** und **Rückgängig** für 10 Sekunden. Schließt du eine Notiz mit geänderten Worten, fragt die App zuerst „Änderungen speichern?“.",
             "Während du die Zeile für eine neue Notiz wählst, beendet Zurück (oder Esc) nur die Auswahl: Der Text bleibt offen.",
             "Eine Notiz bleibt bei ihrer Zeile, auch wenn ein Admin die Akkorde bearbeitet oder Teile verschiebt. Gibt es die Zeile im Song nicht mehr, wandert die Notiz nach oben, damit sie nicht verloren geht.",
             "Schalte **Meine Notizen** aus, um sie auszublenden, zum Beispiel auf der Bühne. Die Einstellung bleibt auf diesem Gerät gespeichert.",
@@ -1714,7 +1714,7 @@ const music: AreaText = {
             "In Live kannst du auch eine Zeile des Songtexts gedrückt halten und auf **Notiz für die Band** tippen: Die Notiz öffnet sich direkt mit diesem Song, Teil und dieser Zeile. Während du einen Song leitest, fragt das Halten einer Zeile stattdessen, ob die Band dorthin springen soll: Tippe auf **Notizen**, dann auf **Neue Notiz**.",
             "Admins schreiben für die ganze Band oder für jedes Mitglied; Mitglieder für die Band oder für sich selbst. Die ganze Band liest alle Notizen.",
             "Wer eine Notiz bekommt, tippt nach dem Üben auf **Geübt**; ein Admin tippt auf **OK**, wenn die Band es kann (bei einer Notiz an Mitglieder auch die Person, die sie geschrieben hat).",
-            "**Ändern** öffnet die Notiz; **Löschen** entfernt sie für die Band, mit **Notiz gelöscht** und **Rückgängig** für 10 Sekunden. Schließt du sie mit Änderungen, fragt die App zuerst „Änderungen sichern?“.",
+            "**Ändern** öffnet die Notiz; **Löschen** entfernt sie für die Band, mit **Notiz gelöscht** und **Rückgängig** für 10 Sekunden. Schließt du sie mit Änderungen, fragt die App zuerst „Änderungen speichern?“.",
             "Die Seite der Probe zeigt die Notizen unter **PROBENNOTIZEN**, nach Song. Notizen erscheinen sofort auf den anderen Handys in Live; ohne Internet warten sie auf dem Handy und gehen raus, sobald es wieder online ist. Auf einem Dual-Screen-Handy, wie ein Laptop gefaltet, hat der Bildschirm am Boden einen Notizblock: **Markieren**, ein Preset mit einem Tipp, oder **Schreiben…**.",
           ],
         },

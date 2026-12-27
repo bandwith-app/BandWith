@@ -73,7 +73,7 @@ export const BandSwitchPrompt: React.FC<BandSwitchPromptProps> = ({ request, onC
       footer={
         request ? (
           <div className="flex flex-col gap-2">
-            <PillButton spoken={t('Switch to {band}', { band: request.bandName })} onClick={() => onChoose('switch')}>{t('Switch')}</PillButton>
+            <PillButton spoken={t('Switch to {band}', { band: request.bandName })} onClick={() => onChoose('switch')}>{t('Switch', { context: 'band' })}</PillButton>
             {request.allowStay ? (
               <PillButton variant="outline" onClick={() => onChoose('stay')}>
                 {t('Just view')}

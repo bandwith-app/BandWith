@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { daySteps } from '@/lib/gigDaySteps';
+import { installTextScale } from '@/lib/textScale';
 import { DotText } from '@/app/components/bw/DotText';
 import { BigDate } from '../BigDate';
 import { cardLeft, leaveCard } from '../CardGrow';
@@ -215,5 +216,16 @@ describe('the names under a line of music', () => {
   it('all of them on a wide line, none on one too narrow for most: never one over the next', () => {
     expect(names(700)).toHaveLength(7);
     expect(names(200)).toEqual([]);
+  });
+  it('at twice the text each needs twice the room, and their line is as high as they are', () => {
+    expect(names(500)).toHaveLength(6);
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    const drawn = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40);
+    const stop = installTextScale();
+    expect(names(500)).toEqual([]);
+    stop();
+    drawn.mockRestore();
+    const { container } = render(<MusicDots pieces={[{ size: 60, label: '1' }]} />);
+    expect(container.querySelector('.absolute')!.parentElement!.className).toContain('[.bw-large-text_&]:h-[1.2em]');
   });
 });

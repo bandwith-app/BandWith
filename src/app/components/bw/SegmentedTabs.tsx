@@ -68,9 +68,10 @@ export function SegmentedTabs<V extends string>({
   React.useLayoutEffect(() => {
     const [el, r] = [refs.current[at], row.current];
     if (!el || !r) return;
-    const edge = fit ? 4 : 16;
     // The row alone moves (scrollIntoView could move the page too).
     const show = () => {
+      // The air beside it, or what is left of it: a name nearly as wide as the row lost its last letter to it.
+      const edge = Math.max(0, Math.min(fit ? 4 : 16, (r.clientWidth - el.offsetWidth) / 2));
       const [left, right] = [el.offsetLeft - r.offsetLeft - edge, el.offsetLeft - r.offsetLeft + el.offsetWidth + edge];
       if (left < r.scrollLeft || el.offsetWidth + 2 * edge > r.clientWidth) r.scrollLeft = left;
       else if (right > r.scrollLeft + r.clientWidth) r.scrollLeft = right - r.clientWidth;

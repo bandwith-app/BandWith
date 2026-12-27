@@ -293,7 +293,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre l’écran d’envoi (**Envoyer à {name}**) : **Autres moyens** dans l’aperçu d’un nouveau devis, le grand bouton en bas d’un devis enregistré, ou **Options** › **Partager**. Sur son événement dans le calendrier, touche **PARTAGER**. Pour un devis déjà envoyé, le même écran est **Rappeler à {name}**.",
+            "Ouvre l’écran d’envoi (**Envoyer à {name}**) : **Autres moyens** dans l’aperçu d’un nouveau devis, le grand bouton en bas d’un devis enregistré, ou **Options** › **Partager**. Sur son événement dans le calendrier, touche **PARTAGER**. Pour un devis déjà envoyé, le même écran est **Relancer {name}**.",
             "Choisis la **Langue du client**.",
             "Choisis comment le lien personnel part : **E-mail** (le bouton principal, avec le PDF), **WhatsApp**, **SMS** ou **Copier le message et le lien**. Chacun envoie un message tout prêt avec le lien, le total et ton nom.",
             "Ou, sous **PDF seul**, touche **Partager le PDF** (la feuille de partage du système) pour envoyer le fichier toi-même, ou **Ouvrir le PDF** pour le consulter, l’enregistrer ou l’imprimer.",
@@ -397,7 +397,7 @@ const business: AreaText = {
       keywords: ["vu", "ouvert", "relancer le client", "répondre au client", "nouveau lien", "désactiver le lien", "historique du devis", "envoyer la mise à jour"],
       related: ["client-quote-page", "record-client-answer", "quote-to-gig", "edit-duplicate-delete-quote"],
       body: [
-        { type: "p", text: "Ouvre le devis depuis l’écran des devis. Il dit où en est le client : **Envoyé**, **Vu**, **En discussion**, puis **Accepté** ou **Refusé**. Un grand bouton en bas donne la prochaine étape, par exemple **Envoyer à {name}**, **Rappeler à {name}** ou **Répondre à {name}**. La page s’actualise d’elle-même toutes les 20 secondes." },
+        { type: "p", text: "Ouvre le devis depuis l’écran des devis. Il dit où en est le client : **Envoyé**, **Vu**, **En discussion**, puis **Accepté** ou **Refusé**. Un grand bouton en bas donne la prochaine étape, par exemple **Envoyer à {name}**, **Relancer {name}** ou **Répondre à {name}**. La page s’actualise d’elle-même toutes les 20 secondes." },
         { type: "shot", id: "quote-client-confirmation", caption: "Un devis envoyé : le client l’a ouvert et a posé une question." },
         {
           type: "steps",
@@ -412,7 +412,7 @@ const business: AreaText = {
           type: "list",
           title: "Autres actions",
           items: [
-            "**Rappeler** : ouvre l’écran d’envoi avec un message de relance, tant que le client n’a pas répondu. Quand c’est la prochaine étape, c’est le grand bouton ; sinon, il est sous **Le lien du client**. Après la date de validité, le devis affiche **Expiré** à la place, et **Renouveler**, sous **Envoyer avec une nouvelle date**, l’ouvre pour choisir une nouvelle date avant de le renvoyer.",
+            "**Relancer** : ouvre l’écran d’envoi avec un message de relance, tant que le client n’a pas répondu. Quand c’est la prochaine étape, c’est le grand bouton ; sinon, il est sous **Le lien du client**. Après la date de validité, le devis affiche **Expiré** à la place, et **Renouveler**, sous **Envoyer avec une nouvelle date**, l’ouvre pour choisir une nouvelle date avant de le renvoyer.",
             "**Envoyer**, sous **La mise à jour** : apparaît après la modification d’un devis envoyé, car « La page du client affiche déjà la version {n}. Préviens-le. »",
             "**Ce que voit le client** : ouvre la page du client en aperçu.",
             "**Copier le lien**, sous **Le lien du client** : copie le lien seul. **Nouveau lien** et **Désactiver le lien** s’y trouvent aussi.",
@@ -506,7 +506,7 @@ const business: AreaText = {
         { type: "list", title: "Ce que la fiche vérifie d’abord", items: [
           "Acompte non enregistré : le total entier est demandé tant que tu n’as pas touché **Marquer l’acompte reçu** et choisi comment il est arrivé (virement, espèces, autre).",
           "Ni coordonnées bancaires ni lien Stripe : seules les espèces sont proposées, et **Configurer les paiements** ouvre **Tarifs et devis**, où tu les ajoutes.",
-          "Déjà demandé : sans changement, le renvoyer est un rappel (**Rappeler**) ; avec des changements, il devient **Envoyer**.",
+          "Déjà demandé : sans changement, le renvoyer est un rappel (**Relancer**) ; avec des changements, il devient **Envoyer**.",
           "Plus rien à payer : pas de demande, juste **Marquer comme payé**.",
           "Concert annulé : pas de bouton **SOLDE FINAL**. Pas d’email client : partage le lien.",
           "Un lien Stripe à prix fixe, un concert dans une autre devise ou une échéance passée : c’est signalé avant l’envoi.",
@@ -645,7 +645,7 @@ const business: AreaText = {
       keywords: ["liste des devis", "pipeline", "affaires", "devis en cours", "tous les devis"],
       related: ["quote-statuses", "create-a-quote", "client-confirmation", "money-on-home"],
       body: [
-        { type: "p", text: "Sur l’accueil, dans **Chiffres**, touche **Devis** pour ouvrir la liste. Chaque ligne dit où en est le devis, l’événement, le client et le montant, et a un seul bouton pour la prochaine étape, par exemple **Répondre**, **Rappeler** ou **Créer le concert**. Le reste de la ligne ouvre le devis." },
+        { type: "p", text: "Sur l’accueil, dans **Chiffres**, touche **Devis** pour ouvrir la liste. Chaque ligne dit où en est le devis, l’événement, le client et le montant, et a un seul bouton pour la prochaine étape, par exemple **Répondre**, **Relancer** ou **Créer le concert**. Le reste de la ligne ouvre le devis." },
         {
           type: "list",
           title: "Les groupes, de haut en bas",
@@ -1078,7 +1078,7 @@ const business: AreaText = {
           type: "table",
           head: ["Partie de la page", "Ce qu’elle montre"],
           rows: [
-            ["**Les clients te doivent**", "Qui doit encore de l’argent au groupe, les retardataires d’abord, avec **Demander le solde** ou **Rappeler**. Un concert sans devis a **Marquer comme payé**. Toucher la ligne ouvre le concert. Voir [[money-overview]]."],
+            ["**Les clients te doivent**", "Qui doit encore de l’argent au groupe, les retardataires d’abord, avec **Demander le solde** ou **Relancer**. Un concert sans devis a **Marquer comme payé**. Toucher la ligne ouvre le concert. Voir [[money-overview]]."],
             ["**Tu dois aux musiciens**", "Une ligne pour chaque concert passé qui doit encore payer des musiciens. La toucher montre à qui l’on doit quoi ; **Marquer comme envoyé** note le paiement, une fois que le client a payé. Voir [[payouts-due]]."],
             ["**Mon argent**", "Tes cachets avec ce groupe. Voir [[my-money]]."],
             ["**Cette année · 2026**", "Six chiffres : **Confirmé** (le même que sur l’accueil), **Encaissé**, **À encaisser**, **Musiciens**, **Dépenses** et **Bénéfice prévu**. En dessous, le nombre d’événements du groupe et l’évolution par rapport à la période précédente. Voir [[money-overview]]."],
@@ -1151,7 +1151,7 @@ const business: AreaText = {
           items: [
             "**Les clients te doivent** est la première liste de la page. Un client est en retard, avec le nombre de jours, seulement après une échéance que tu lui as envoyée. Sans échéance, un concert déjà joué indique **Encore à encaisser**, un concert à venir **À venir**.",
             "Chaque ligne donne le client, le concert, le numéro de facture s’il y en a un, et l’échéance ou le jour du concert. La toucher ouvre le concert.",
-            "Sur un concert issu d’un devis accepté, touche **Demander le solde**, ou **Rappeler** si tu l’as déjà demandé. Le panneau du solde final s’ouvre ([[final-balance]]). Sur un concert sans devis, **Rappeler** ouvre un message prêt à envoyer toi-même, et **Marquer comme payé** le clôt quand l’argent est arrivé.",
+            "Sur un concert issu d’un devis accepté, touche **Demander le solde**, ou **Relancer** si tu l’as déjà demandé. Le panneau du solde final s’ouvre ([[final-balance]]). Sur un concert sans devis, **Relancer** ouvre un message prêt à envoyer toi-même, et **Marquer comme payé** le clôt quand l’argent est arrivé.",
             "Rien ne part jamais tout seul. Un message que tu envoies toi-même n’est pas enregistré par BandWith.",
           ],
         },

@@ -33,7 +33,7 @@ const people: AreaText = {
           items: [
             "Una línea bajo el título con el tamaño de la banda, por ejemplo «5 miembros · 1 admin». Un móvil de doble pantalla plegado como un portátil muestra en su lugar tres contadores: **Total**, **Admins** y **Miembros**.",
             "Una fila por persona: foto o iniciales, nombre (el nombre artístico si lo tiene), instrumento y rol (**Admin** o **Miembro**).",
-            "Toca una fila para abrir la página de esa persona: **Mensaje**, su email y, en la tuya, **Salir de la banda**. Los admins tienen además **⋯** (**Acciones para {name}**) en cada fila, que abre **Opciones**: **Email**; en su propia fila, **Salir de la banda**; en las filas de los demás, **Hacer admin** o **Hacer miembro** y **Quitar de la banda**. Consulta [[member-detail]].",
+            "Toca una fila para abrir la página de esa persona: **Escribir**, su email y, en la tuya, **Salir de la banda**. Los admins tienen además **⋯** (**Acciones para {name}**) en cada fila, que abre **Opciones**: **Email**; en su propia fila, **Salir de la banda**; en las filas de los demás, **Hacer admin** o **Hacer miembro** y **Quitar de la banda**. Consulta [[member-detail]].",
             "Los admins también ven el botón **Invitar miembro** abajo y, debajo de la lista, la sección **Sustitutos**. Consulta [[deputies]].",
           ],
         },
@@ -261,14 +261,14 @@ const people: AreaText = {
             "**Conciertos este año**: conciertos tocados más los próximos, con un medidor de puntos. **Recibido · {year}**: lo que se le ha pagado y cuánto se le debe aún. En tu propia página, **Mi dinero**, justo debajo, abre tus conciertos, tus cachés y tu extracto ([[my-money]]).",
             "**Próximo para {name}**: sus próximos eventos en esta banda, cada uno con su respuesta (confirmado, pendiente, rechazado).",
             "**Contactos**: email y teléfono, cada uno con un botón de copiar. Toca uno para escribir o llamar.",
-            "**Mensaje**, abajo, abre un chat directo. Para los admins, en las páginas de los demás: **En la banda** tiene el instrumento y el caché habitual, **Acceso** tiene **Hacer admin** o **Hacer miembro**, y **Más** tiene **Quitar de la banda**.",
+            "**Escribir**, abajo, abre un chat directo. Para los admins, en las páginas de los demás: **En la banda** tiene el instrumento y el caché habitual, **Acceso** tiene **Hacer admin** o **Hacer miembro**, y **Más** tiene **Quitar de la banda**.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Ve los contadores de conciertos y pagos de todos, y todas las acciones salvo en su propia página." },
-            { role: "member", text: "Ve los contadores de conciertos y pagos solo en su propia página. En la página de otra persona: nombre, instrumento, próximos eventos y contactos. **Mensaje** solo aparece en la página de un admin, porque los miembros solo pueden empezar un chat directo con los admins." },
+            { role: "member", text: "Ve los contadores de conciertos y pagos solo en su propia página. En la página de otra persona: nombre, instrumento, próximos eventos y contactos. **Escribir** solo aparece en la página de un admin, porque los miembros solo pueden empezar un chat directo con los admins." },
           ],
         },
         { type: "note", tone: "privacy", text: "Un miembro nunca ve lo que cobra otro miembro. Los contadores salen de una función del servidor que devuelve todos los miembros a los admins y solo tu propia fila a ti." },

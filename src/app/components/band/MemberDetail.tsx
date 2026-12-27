@@ -462,7 +462,7 @@ export const MemberDetail: React.FC<{
             {onMessage && (
               // Beside the list, that page's own button is the lime one.
               <PillButton icon={<MessageCircle className="w-[18px] h-[18px]" />} onClick={onMessage}>
-                {t('Message')}
+                {t('Message', { context: 'verb' })}
               </PillButton>
             )}
           </div>

@@ -21,3 +21,19 @@ describe('a band’s name beside a short word', () => {
     }
   });
 });
+
+it('a row that slides shows the picked one whole when it fits, the air beside it gives way', () => {
+  const sizes = { offsetLeft: 190, offsetWidth: 280, clientWidth: 300 };
+  const was = (Object.keys(sizes) as (keyof typeof sizes)[]).map((k) => {
+    const own = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k) ?? Object.getOwnPropertyDescriptor(Element.prototype, k);
+    Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get(this: HTMLElement) { return k === 'offsetLeft' && this.getAttribute('role') === 'tablist' ? 0 : sizes[k]; } });
+    return [k, own] as const;
+  });
+  const { container } = render(<SegmentedTabs variant="chips" label="Whose songs" value="b" onChange={() => {}} tabs={[{ value: 'a', label: 'My songs' }, { value: 'b', label: 'Velvet Static' }]} />);
+  // 280 of 300: from 180 to 480, the picked one from 190 to 470. With 16 px kept on its left it ended at 474.
+  expect(container.querySelector('[role="tablist"]')!.scrollLeft).toBe(180);
+  for (const [k, own] of was) {
+    if (own) Object.defineProperty(HTMLElement.prototype, k, own);
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>)[k];
+  }
+});
