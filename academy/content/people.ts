@@ -679,7 +679,7 @@ const people: AreaModule = {
           type: 'list',
           title: 'What you see',
           items: [
-            'Three tabs: **Next gig**, **Items** and **Kits** ([[gear-kits]]).',
+            'Three tabs: **Next gig**, **Items** and **Kits** ([[gear-kits]]). **Next gig** shows what to take: while that gig has no kit, admins have **Pick a kit** at the bottom.',
             'A search field (**Search**) that finds a name, a category or a place, and chips with counts: **All**, **Needs a look** when something is in repair or missing, then the categories the band has gear in, its own included.',
             'Each item: name, how many, and a line with “Personal · {name}” for someone’s own gear, the category and the location. Only what is **In use**, **In repair** or **Missing** says so.',
             'Tap an item you may change to edit it; **Delete item** is inside. Items you can’t change show a lock: tap one to read it (**Where**, **Notes**, quantity, status, who it belongs to). A note under the list says who can change them.',
@@ -697,7 +697,7 @@ const people: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: '**Next gig**, **Items** and **Kits** are tabs. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: **Add gear**, or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
+            { devices: ['tablet'], text: '**Next gig**, **Items** and **Kits** are tabs. In landscape a rail on the left holds them with the search, the category chips, the status counts and, at its foot, **Add gear**, or **New kit** on **Kits**. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.' },
             { devices: ['duoBook', 'duoLand'], text: 'The gear list is the left page, with the search and the main button beside it, then the **Next gig**, **Items** and **Kits** tabs. A kit, or the form to add or edit an item, opens on the right page.' },
           ],
         },

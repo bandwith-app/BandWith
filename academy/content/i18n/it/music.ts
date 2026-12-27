@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Si apre una pagina vuota, con **Nuovo, per la band** in alto. Con la libreria vuota, **Aggiungi il primo brano** apre la stessa pagina.",
+            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Si apre una pagina vuota, con **Nuovo, per la band** in alto.",
             "Scrivi il titolo in **Titolo**. Mentre scrivi, sotto il campo compaiono brani dal nostro elenco: toccane uno per inserire artista, genere e durata.",
             "Aggiungi quello che hai già: tonalità, BPM, durata, testo, accordi, file. [[song-fields]] li spiega uno per uno.",
             "Tocca **Salva** in alto. Il brano entra nel repertorio come **In studio**, a meno che non sia stato scelto **Pronto** in **Stato e genere**, e si apre la sua pagina.",
@@ -174,8 +174,8 @@ const music: AreaText = {
           items: [
             "Tocca la pagina, oppure la freccia in basso a destra (**Mostra il menu**). Il menu compare in alto e in basso, sopra le parole. Tocca di nuovo la pagina per nasconderlo.",
             "In alto: **Indietro**, **Modifica** (admin) o **La mia matita** (membri), **Le mie impostazioni** e **Opzioni** (•••).",
-            "In basso: **Tonalità** (la tua), **Dim.** (dimensione del testo) e **Conteggio**, poi **Testo**, **Griglia** e **Spartito** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Riproduci**.",
-            "Tocca **Riproduci**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; il pulsante in basso a destra è **Pausa**.",
+            "In basso: **Tonalità** (la tua), **Dim.** (dimensione del testo) e **Conteggio**, poi **Testo**, **Griglia** e **Spartito** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Suona**.",
+            "Tocca **Suona**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; il pulsante in basso a destra è **Pausa**.",
           ],
         },
         {
@@ -185,7 +185,7 @@ const music: AreaText = {
             "La nota della band sta sopra la musica, intera, e così le tue note su tutto il brano. C’è anche quello che è stato annotato alle prove.",
             "**Chi canta cosa** sta sotto l’ultima riga (vedi [[who-sings-what]]).",
             "Tieni premuta una riga o una battuta per suonare da lì; tieni premuta una riga per scriverci una nota.",
-            "Ancora niente da leggere? La pagina dice **Ancora nessun testo né griglia**, con **Aggiungi il testo** e **Aggiungi un file** per gli admin e **Suggerisci il testo** per i membri.",
+            "Ancora niente da leggere? La pagina dice **Ancora nessun testo né griglia**. Il pulsante in basso è il prossimo passo: **Aggiungi il testo** per gli admin, **Suggerisci il testo** per i membri. Se il brano ha qualcosa da suonare, in basso c’è **Suona** e quel pulsante è nella pagina. Gli admin hanno anche **Aggiungi un file**.",
           ],
         },
         {
@@ -995,7 +995,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il brano e tocca la pagina: **Riproduci** è in basso. Sul telefono, il pulsante rotondo sulla riga di un brano lo fa partire dalla lista.",
+            "Apri il brano e tocca la pagina: **Suona** è in basso. Sul telefono, il pulsante rotondo sulla riga di un brano lo fa partire dalla lista.",
             "Il conteggio mostra come si conta, poi il brano parte: la riga e l’accordo che si suonano si accendono e la pagina scorre con loro. **Evidenziazione mobile** in **Le mie impostazioni** lo spegne.",
             "Per partire da un altro punto, tieni premuta una riga o una battuta, oppure tocca **Opzioni**, **Altro**, **Suona da un punto**.",
             "**Pausa** è in basso a destra delle parole. Un tocco sulla pagina mostra o nasconde solo il menu: lì c’è **Stop**, che torna all’inizio.",
@@ -1139,7 +1139,7 @@ const music: AreaText = {
           type: "list",
           title: "Mentre leggi",
           items: [
-            "Quando tocchi **Riproduci** nella pagina del brano, la parte che suona si illumina e la pagina si sposta lì.",
+            "Quando tocchi **Suona** nella pagina del brano, la parte che suona si illumina e la pagina si sposta lì.",
             "Con due dita ingrandisci le pagine.",
             "“Queste pagine restano ferme mentre suona.” vuol dire che nessuno ha mostrato dove iniziano le parti: gli admin hanno accanto **Mostra dove inizia ogni parte**.",
             "Le pagine che restano ferme si scorrono con un dito. Anche un pedale o una tastiera (frecce, Pag su, Pag giù) le volta; dopo l’ultima, Live va al brano successivo.",
@@ -1323,7 +1323,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca **Scalette**, poi **Nuova scaletta**. Se non hai ancora scalette, puoi anche toccare **Crea la prima scaletta**.",
+            "Nel Repertorio, tocca **Scalette**, poi **Nuova scaletta**.",
             "Scrivi un **Nome scaletta \\***, per esempio Serata jazz primo set, e tocca **Crea scaletta**.",
             "La nuova scaletta si apre, con la scelta dei brani in primo piano.",
             "Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi**. Per aggiungerne altri dopo, apri la scaletta, tocca **Modifica**, poi **Aggiungi brani**. Per un solo brano, la via breve è dalla sua pagina: **Opzioni**, **Altro**, **Aggiungi a una scaletta**. Va in fondo all’ultimo set.",

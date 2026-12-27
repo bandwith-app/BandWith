@@ -380,7 +380,7 @@ const basics: AreaModule = {
           title: "No invites found",
           items: [
             "Check your spam folder.",
-            "Tap **Try another email** and use another address.",
+            "Tap **Another email** and use another address.",
             "Ask your band admin to resend the invite.",
             "Or tap **Or create your own band**.",
           ],

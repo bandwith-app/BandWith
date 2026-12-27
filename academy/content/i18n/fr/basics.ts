@@ -373,7 +373,7 @@ const basics: AreaText = {
           title: "Aucune invitation trouvée",
           items: [
             "Regarde dans tes spams.",
-            "Touche **Essayer un autre e-mail** et utilise une autre adresse.",
+            "Touche **Autre e-mail** et utilise une autre adresse.",
             "Demande à l’admin de ton groupe de renvoyer l’invitation.",
             "Ou touche **Ou crée ton propre groupe**.",
           ],

@@ -668,7 +668,7 @@ const people: AreaText = {
           type: "list",
           title: "Qué ves",
           items: [
-            "Tres pestañas: **Próximo concierto**, **Artículos** y **Kits** ([[gear-kits]]).",
+            "Tres pestañas: **Próximo concierto**, **Artículos** y **Kits** ([[gear-kits]]). **Próximo concierto** muestra qué llevar: mientras ese concierto no tenga kit, los admins tienen **Elegir un kit** abajo.",
             "Un campo de búsqueda (**Buscar**) que encuentra un nombre, una categoría o un lugar, y etiquetas con su número: **Todo**, **Por revisar** cuando algo está en reparación o falta, y luego las categorías en las que la banda tiene equipo, incluidas las suyas.",
             "Cada elemento: nombre, cuántos hay y una línea con «Personal · {name}» para el equipo de alguien, la categoría y la ubicación. Solo lo dice lo que está **En uso**, **En reparación** o **Falta**.",
             "Toca un elemento que puedas cambiar para editarlo; **Eliminar artículo** está dentro. Los que no puedes cambiar muestran un candado: toca uno para leerlo (**Dónde**, **Notas**, cantidad, estado, de quién es). Una nota bajo la lista dice quién puede cambiarlos.",
@@ -686,7 +686,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo**, o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
+            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y, al pie, **Añadir equipo**, o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
             { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y el botón principal al lado, y luego las pestañas **Próximo concierto**, **Artículos** y **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre en la página derecha." },
           ],
         },

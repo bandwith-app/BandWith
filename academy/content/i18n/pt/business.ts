@@ -24,7 +24,7 @@ const business: AreaText = {
           type: "steps",
           title: "Começar o orçamento",
           items: [
-            "Toque em **Criar** (o + na barra de baixo) e depois em **Novo orçamento**. Você também pode tocar em **+** (**Novo orçamento**) no canto superior direito da tela Orçamentos.",
+            "Toque em **Criar** (o + na barra de baixo) e depois em **Novo orçamento**. Você também pode tocar em **+** (**Novo orçamento**) no canto superior direito da tela Orçamentos (embaixo, enquanto não houver nenhum).",
             "Está tudo em uma página. Escreva **Cliente** e **E-mail do cliente**, para onde vai o orçamento.",
             "Escolha **Data** e depois **Começa** e **Termina**. Em **Local**, busque o local ou toque em um dos recentes da banda (dos shows e orçamentos, o último primeiro) ou em **A def.**. Para enviar, só a data é necessária.",
             "Confira **Formação**: quantos tocam, os sets e o preço. Toque nela para mudar **Quem toca**, **Número de sets** e **Min. por set**, e para adicionar **Sets extras e adicionais (opcional)** ou um **Pedido personalizado** (nome, preço e quantidade, só para este orçamento). Os músicos e os cachês vêm da sua [[pricing-sheet|tabela de preços]]; **Ajustar** muda quem toca e cada cachê.",
@@ -661,7 +661,7 @@ const business: AreaText = {
           type: "list",
           title: "No topo",
           items: [
-            "**+** (**Novo orçamento**) começa um orçamento. Se ainda não houver nenhum, **Criar orçamento** começa o primeiro.",
+            "**+** (**Novo orçamento**) começa um orçamento. Se ainda não houver nenhum, **Novo orçamento** fica embaixo.",
             "**Buscar orçamentos** busca por cliente ou evento, entre **Tudo**, **Enviado** (com o cliente) ou **Aceito**.",
             "**{count} orçamentos abertos** e quanto valem, uma linha por moeda: dólares e euros nunca se somam. São os rascunhos e os orçamentos com o cliente, não expirados e com o dia do show ainda por vir. Toque na linha para ver um gráfico: uma coluna de pontos por orçamento, até sete. Mais alta é maior; mais clara, mais perto de um sim.",
           ],
@@ -1289,7 +1289,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Uma lista de tarefas é um conjunto de tarefas com um nome, escrito uma vez e usado muitas: o que fazer, quem faz e quando, contando a partir do dia do evento. Usar uma lista num show, ensaio ou orçamento copia as tarefas para esse evento, com datas reais. A partir daí elas são do evento: mudá-las ali não muda a lista." },
-        { type: "p", text: "Abra **Listas de tarefas** em Início > **Ferramentas da banda** > **Tarefas** > **Listas de tarefas**, ou na página **Banda** > **Tarefas**. Acima do título está escrito **Prontas para cada show**." },
+        { type: "p", text: "Abra **Listas de tarefas** em Início > **Ferramentas da banda** > **Tarefas** > **Listas de tarefas**, ou na página **Banda** > **Tarefas**." },
         {
           type: "list",
           items: [
@@ -1297,7 +1297,7 @@ const business: AreaText = {
             "Com mais de 6 listas, **Buscar listas de tarefas** encontra uma pelo nome, pela descrição ou pelas tarefas.",
             "Os admins tocam numa lista da banda para mudá-la, veja [[create-a-todo-list]]. Uma lista padrão fica como está: um toque mostra as tarefas, com **Escolher show** e **Editar uma cópia**.",
             "**⋯** num cartão: **Usar em um show**, **Editar**, **Duplicar** e **Excluir**. Numa lista padrão: **Usar em um show** e **Editar uma cópia**.",
-            "Sem nenhuma lista ainda: **Nova lista** ou **Adicionar listas iniciais** (checklist de casamento, evento corporativo, show em festival, sessão de ensaio).",
+            "Sem nenhuma lista ainda: **Nova lista** embaixo, ou **Adicionar listas iniciais** (checklist de casamento, evento corporativo, show em festival, sessão de ensaio).",
           ],
         },
         {

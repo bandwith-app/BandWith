@@ -373,7 +373,7 @@ const basics: AreaText = {
           title: "Nenhum convite encontrado",
           items: [
             "Olhe a pasta de spam.",
-            "Toque em **Tentar outro e-mail** e use outro endereço.",
+            "Toque em **Outro e-mail** e use outro endereço.",
             "Peça ao admin da banda para reenviar o convite.",
             "Ou toque em **Ou crie sua própria banda**.",
           ],

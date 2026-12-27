@@ -32,7 +32,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Start the quote',
           items: [
-            'Tap **Create** (the + in the bottom bar), then tap **New quote**. You can also tap **+** (**New quote**) at the top right of the Quotes screen.',
+            'Tap **Create** (the + in the bottom bar), then tap **New quote**. You can also tap **+** (**New quote**) at the top right of the Quotes screen (at the bottom while there are no quotes yet).',
             'It is all on one page. Type the **Client** and the **Client email**, where the quote goes.',
             'Pick the **Date**, then **Starts** and **Ends**. In **Place**, search the venue or tap one of the band’s recent ones (from its gigs and quotes, latest first) or **TBD**. Only the date is needed to send it.',
             'Check **Lineup**: how many play, the sets and the price. Tap it to change **Who’s playing**, the **Number of sets** and the **Mins per set**, and to add **Extra sets & add-ons (optional)** or a **Custom request** (a name, a price and a quantity, for this quote only). The musicians and their fees come from your [[pricing-sheet|price list]]; **Customize** changes who plays and each fee.',
@@ -669,7 +669,7 @@ const business: AreaModule = {
           type: 'list',
           title: 'At the top',
           items: [
-            '**+** (**New quote**) starts a quote. With no quotes yet, **Create quote** starts the first one.',
+            '**+** (**New quote**) starts a quote. With no quotes yet, **New quote** is at the bottom instead.',
             '**Search quotes** looks by client or event, among **All**, **Sent** (out with the client) or **Accepted**.',
             '**{count} open quotes** and what they are worth, one line per currency: dollars and euros are never added together. They are the drafts and the quotes out with the client, not expired and with the gig’s day still to come. Tap the line for a chart: one dot column per quote, up to seven. Taller is bigger, bright means closer to a yes.',
           ],
@@ -1297,7 +1297,7 @@ const business: AreaModule = {
       related: ['create-a-todo-list', 'use-a-todo-list', 'event-tasks'],
       body: [
         { type: 'p', text: 'A to-do list is a set of to-dos with a name, written once and used many times: what to do, who does it and when, counted from the event’s day. Using a list on a gig, a rehearsal or a quote copies its to-dos onto that event, with real dates. From then on they belong to the event: changing them there doesn’t change the list.' },
-        { type: 'p', text: 'Open **To-do lists** from Home > **Band tools** > **To-dos** > **To-do lists**, or from the **Band** page > **To-dos**. Above the title it says **Ready for every gig**.' },
+        { type: 'p', text: 'Open **To-do lists** from Home > **Band tools** > **To-dos** > **To-do lists**, or from the **Band** page > **To-dos**.' },
         {
           type: 'list',
           items: [
@@ -1305,7 +1305,7 @@ const business: AreaModule = {
             'With more than 6 lists, **Search to-do lists** finds one by its name, its description or its to-dos.',
             'Admins tap one of the band’s lists to change it, see [[create-a-todo-list]]. A default list stays as it is: a tap shows its to-dos, with **Choose gig** and **Edit a copy**.',
             '**⋯** on a card: **Use on a gig**, **Edit**, **Duplicate** and **Delete**. On a default list: **Use on a gig** and **Edit a copy**.',
-            'With no lists yet: **New list** or **Add starter lists** (Wedding gig checklist, Corporate event, Festival set, Rehearsal session).',
+            'With no lists yet: **New list** at the bottom, or **Add starter lists** (Wedding gig checklist, Corporate event, Festival set, Rehearsal session).',
           ],
         },
         {

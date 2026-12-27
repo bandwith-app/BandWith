@@ -706,14 +706,14 @@ const gigs: AreaText = {
       keywords: ["rider", "rider tecnico", "pianta del palco", "stage plot", "input list", "canali", "backline", "link per il locale", "chi porta cosa"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa." },
+        { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa. I rider di tutti i gig in arrivo sono nella pagina **Band**, in **Rider e palco**: lì gli admin trovano il prossimo da sistemare nel pulsante in basso." },
         { type: "p", text: "Un nuovo gig parte dal rider della band, quando la band ne ha uno ([[band-rider]]); un gig in solo parte invece dall’attrezzatura del suo musicista. Per chi sente cosa sul palco, vedi [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Prepararlo (admin)",
           items: [
             "Apri il gig e tocca **APRI** accanto a **RIDER & PALCO**.",
-            "Sotto **Rider tecnico**, tocca **CREA RIDER** se il gig non ne ha uno. I pulsanti per mandarlo compaiono dopo.",
+            "Se il gig non ha ancora un rider, tocca **CREA RIDER** in basso (su un tablet è sotto **Rider tecnico**). I pulsanti per mandarlo compaiono dopo.",
             "Sotto **Pianta palco**, tocca **MODIFICA**. Sotto la pianta, la prima riga di etichette (**Aggiungi un musicista**) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda riga (**Aggiungi attrezzatura**) aggiunge **Altro musicista**, una spia, una cassa o una DI box, e una pedana, una presa di corrente, un’asta microfono o un bodypack in-ear ([[stage-plot-risers-and-power]]). Tieni premuto un punto vuoto per avere le stesse scelte proprio lì.",
             "Tieni premuto un elemento finché non si solleva, poi trascinalo e lascialo; uno scorrimento rapido fa ancora scorrere la pagina. Tocca un elemento per cambiarne la sigla e la didascalia, o per toglierlo. Un **Altro musicista** parte senza sigla: il campo mostra ?? in grigio finché non ne scrivi una. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Imposta **Nome disposizione** e la larghezza e la profondità del palco, nelle [[stage-units|unità del palco]] della tua band, poi **SALVA PIANTA**. **+ NUOVA DISPOSIZIONE** ed **ELIMINA DISPOSIZIONE** gestiscono più disposizioni. Una nuova disposizione parte come copia con un nome suo (Trio, poi Trio 2), che puoi cambiare. Con modifiche non ancora salvate, **+ NUOVA DISPOSIZIONE** e le schede delle altre disposizioni chiedono prima (**Salvare le modifiche?**); mentre modifichi, una scheda apre quella disposizione. Dopo **ELIMINA DISPOSIZIONE**, tocca **Annulla** per rimetterla.",
             "Salvando la pianta, l’input list si compila da sola: ogni strumento aggiunge i suoi canali abituali nell’ordine del mixer (batteria: Kick, Snare, OH L e OH R; basso: un canale DI; una DI box: la sua linea). Togliendo un elemento si tolgono i suoi canali.",
@@ -726,7 +726,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Inviarlo al locale",
           items: [
-            "Tocca **CONDIVIDI** (su un tablet, **Condividi link**), oppure **Condividi link del rider**, e mandalo come fai di solito. Un palco ancora solo suggerito viene salvato prima (**Palco salvato. Link condiviso**), così il locale vede la pianta e i canali che vedi tu.",
+            "Tocca **Condividi link** in basso (su un tablet, **CONDIVIDI**), oppure **Condividi link del rider**, e mandalo come fai di solito. Un palco ancora solo suggerito viene salvato prima (**Palco salvato. Link condiviso**), così il locale vede la pianta e i canali che vedi tu.",
             "Oppure tocca **PDF** / **Condividi PDF del rider** per avere un file. La sua prima pagina è il tech pack ([[tech-pack-and-day-of-show]]).",
             "Per il mixer del fonico, tocca **CSV** sotto **Input list**.",
             "Il rider mostra **INVIATO** con la data (su un tablet, **INVIATO AL LOCALE {date}**). La preparazione diventa **Rider v{version} · inviato al locale**. Anche condividere il PDF conta come invio; salvarlo sul telefono no.",
@@ -747,7 +747,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea e modifica tutto, pianta del palco compresa, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura. Se un altro admin ha salvato il palco mentre modificavi, niente viene scritto sopra: l’app mostra chi l’ha cambiato, con **Vedi entrambi** e **Usa il mio** (le tue modifiche sopra le sue)." },
-            { role: "member", text: "Vede rider, pianta, input list e chi porta cosa in sola lettura, e può usare **Condividi PDF del rider**. Compare solo ciò che è compilato. Prima che ci sia qualcosa: **Ancora nessun rider. Lo preparano qui gli admin.**" },
+            { role: "member", text: "Vede rider, pianta, input list e chi porta cosa in sola lettura, e può usare **Condividi PDF del rider**. Compare solo ciò che è compilato. Finché non c’è niente, la pagina dice **Ancora nessun rider**." },
           ],
         },
         {

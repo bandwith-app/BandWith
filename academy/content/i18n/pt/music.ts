@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No repertório, em **Músicas**, toque em **Adicionar música**. Abre uma página vazia, com **Nova, para a banda** no alto. Com a biblioteca vazia, **Adicionar 1ª música** abre a mesma página.",
+            "No repertório, em **Músicas**, toque em **Adicionar música**. Abre uma página vazia, com **Nova, para a banda** no alto.",
             "Escreva o título em **Título**. Enquanto você digita, músicas da nossa lista aparecem embaixo do campo: toque em uma para preencher o artista, o gênero e a duração.",
             "Adicione o que você já tem: o tom, o BPM, a duração, a letra, os acordes, os arquivos. [[song-fields]] explica um por um.",
             "Toque em **Salvar** no alto. A música entra no repertório como **Aprendendo**, a menos que você tenha escolhido **Pronta** em **Status e gênero**, e a página dela se abre.",
@@ -174,8 +174,8 @@ const music: AreaText = {
           items: [
             "Toque na página, ou na seta embaixo à direita (**Mostrar o menu**). O menu aparece em cima e embaixo, sobre a letra. Toque de novo na página para escondê-lo.",
             "No alto: **Voltar**, **Editar música** (admins) ou **Meu lápis** (membros), **Meus ajustes** e **Opções** (•••).",
-            "Embaixo: **Tom** (o seu), **Tam.** (tamanho do texto) e **Contagem**, depois **Letra**, **Grade** e **Partitura** (só os que a música tem), **Acordes** para mostrar ou esconder os acordes sobre a letra, e **Reproduzir**.",
-            "Toque em **Reproduzir**: uma contagem, e a música segue a gravação ou o BPM (veja [[play-a-song-recording]]). O menu some enquanto toca; o botão embaixo à direita é **Pausar**.",
+            "Embaixo: **Tom** (o seu), **Tam.** (tamanho do texto) e **Contagem**, depois **Letra**, **Grade** e **Partitura** (só os que a música tem), **Acordes** para mostrar ou esconder os acordes sobre a letra, e **Tocar**.",
+            "Toque em **Tocar**: uma contagem, e a música segue a gravação ou o BPM (veja [[play-a-song-recording]]). O menu some enquanto toca; o botão embaixo à direita é **Pausar**.",
           ],
         },
         {
@@ -185,7 +185,7 @@ const music: AreaText = {
             "A nota da banda aparece inteira acima da música, assim como as suas notas sobre a música toda. O que foi anotado nos ensaios também está ali.",
             "**Quem canta o quê** fica embaixo da última linha (veja [[who-sings-what]]).",
             "Segure uma linha ou um compasso para tocar dali; segure uma linha para escrever uma nota nela.",
-            "Ainda não há nada para ler? A página diz **Ainda sem letra nem grade**, com **Adicionar a letra** e **Adicionar um arquivo** para admins e **Sugerir a letra** para membros.",
+            "Ainda não há nada para ler? A página diz **Ainda sem letra nem grade**. O botão de baixo é o próximo passo: **Adicionar a letra** para admins, **Sugerir a letra** para membros. Se a música tem algo para tocar, **Tocar** fica embaixo e esse botão fica na página. Admins também têm **Adicionar um arquivo**.",
           ],
         },
         {
@@ -995,7 +995,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra a música e toque na página: **Reproduzir** fica embaixo. No celular, o botão redondo na linha de uma música a toca direto da lista.",
+            "Abra a música e toque na página: **Tocar** fica embaixo. No celular, o botão redondo na linha de uma música a toca direto da lista.",
             "A contagem mostra como se conta e a música começa: a linha e o acorde que tocam acendem e a página rola com eles. **Destaque em movimento** em **Meus ajustes** desliga isso.",
             "Para começar de outro ponto, segure uma linha ou um compasso, ou toque em **Opções**, **Mais**, **Tocar de um ponto**.",
             "**Pausar** fica embaixo à direita da letra. Um toque na página só mostra ou esconde o menu: ali está **Parar**, que volta ao começo.",
@@ -1141,7 +1141,7 @@ const music: AreaText = {
           type: "list",
           title: "Enquanto você lê",
           items: [
-            "Quando você toca em **Reproduzir** na página da música, a parte tocada acende e a página vai até ela.",
+            "Quando você toca em **Tocar** na página da música, a parte tocada acende e a página vai até ela.",
             "Com dois dedos você aumenta as páginas.",
             "“Estas páginas ficam paradas enquanto toca.” quer dizer que ninguém mostrou onde as partes começam: os admins têm ao lado **Mostrar onde cada parte começa**.",
             "As páginas que ficam paradas rolam com o dedo. Um pedal ou um teclado (setas, Page Up, Page Down) também vira as páginas; depois da última, o Live vai para a próxima música.",
@@ -1323,7 +1323,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque em **Setlists** e depois em **Nova setlist**. Sem nenhuma setlist ainda, você também pode tocar em **Criar 1ª setlist**.",
+            "No Repertório, toque em **Setlists** e depois em **Nova setlist**.",
             "Digite um **Nome da setlist \\***, por exemplo Noite de jazz 1º set, e toque em **Criar setlist**.",
             "A nova setlist abre, com a escolha de músicas por cima.",
             "Busque, ou toque num chip de gênero para filtrar, marque as músicas e toque em **Adicionar**. Para adicionar mais depois, abra a setlist, toque em **Editar** e depois em **Adicionar músicas**. Para uma música só, o caminho curto está na página dela: **Opções**, **Mais**, **Adicionar a uma setlist**. Ela vai para o fim do último set.",

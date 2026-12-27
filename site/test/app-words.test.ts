@@ -92,7 +92,7 @@ describe.each(LANGS)('the site in %s says the app’s words', (l) => {
   });
 
   test('a text of the app between dots does too', () => {
-    // "Velvet Static · Schedule": the head of a screen, drawn on the page.
+    // "Hudson Valley Wedding · Velvet Static": the head of a screen, drawn on the page.
     const off = site.flatMap(([k, v]) => {
       if (!k.includes(' · ')) return [];
       const parts = v.split(' · ').map(low);

@@ -373,7 +373,7 @@ const basics: AreaText = {
           title: "Keine Einladung gefunden",
           items: [
             "Schau in deinen Spam-Ordner.",
-            "Tippe auf **Andere E-Mail probieren** und nutze eine andere Adresse.",
+            "Tippe auf **Andere E-Mail** und nutze eine andere Adresse.",
             "Bitte deinen Band-Admin, die Einladung erneut zu senden.",
             "Oder tippe auf **Oder gründe deine eigene Band**.",
           ],

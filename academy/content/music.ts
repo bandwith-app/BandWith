@@ -95,7 +95,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, on **Songs**, tap **Add song**. An empty page opens, with **New, for the band** at the top. With an empty library, **Add first song** opens the same page.",
+            "In the Repertoire, on **Songs**, tap **Add song**. An empty page opens, with **New, for the band** at the top.",
             "Type the **Title**. As you type, songs from our list show under the field: tap one to fill in the artist, the genre and the length.",
             "Add what you already have: the key, the BPM, the length, the lyrics, the chords, the files. [[song-fields]] explains each one.",
             "Tap **Save** at the top. The song joins the repertoire as **Learning**, unless you picked **Ready** under **Status & genre**, and its page opens.",
@@ -195,7 +195,7 @@ const music: AreaModule = {
             "The band's note shows above the music, whole, and so do your own notes on the whole song. What was noted at rehearsals is there too.",
             "**Who sings what** is under the last line (see [[who-sings-what]]).",
             "Hold a line or a bar to play from there; hold a line to write a note on it.",
-            "Nothing to read yet? The page says **No lyrics or chart yet**, with **Add lyrics** and **Add a file** for admins and **Suggest the lyrics** for members.",
+            "Nothing to read yet? The page says **No lyrics or chart yet**. The button at the bottom is the next step: **Add lyrics** for admins, **Suggest the lyrics** for members. If the song has something to play, **Play** is at the bottom and that button is on the page. Admins also have **Add a file**.",
           ],
         },
         {
@@ -1326,7 +1326,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap **Setlists**, then **New setlist**. With no setlists yet you can also tap **Create first setlist**.",
+            "In the Repertoire, tap **Setlists**, then **New setlist**.",
             "Type a **Setlist name \\***, for example Jazz night 1st set, and tap **Create setlist**.",
             "The new setlist opens, with the song picker on top.",
             "Search, or tap a genre chip to filter, tick the songs, then tap **Add**. To add more later, open the setlist, tap **Edit**, then **Add songs**. For one song, the short way is on its page: **Options**, **More**, **Add to a setlist**. It goes at the end of the last set.",
