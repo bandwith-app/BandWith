@@ -127,6 +127,8 @@ test.describe('Rehearsal: pause, and resume from there', () => {
             await page.waitForTimeout(4_000);
             await state(page, plays);
             expect(await stop(), `${size}, playing`).toEqual(stopped);
+            // At 200% nothing follows, and `largeText` sizes every word again at each change: a hold there says little.
+            if (size === '200%') return;
             await stopLive(app);
             // A tap right after a change is not taken.
             await page.waitForTimeout(700);

@@ -100,24 +100,42 @@ export const HoldButton: React.FC<{
   const timer = useRef<number | undefined>(undefined);
   /** When a finger or a mouse last pressed it: some browsers give the click of a tap `detail` 0 too. */
   const pressed = useRef(-Infinity);
+  /** What holds it now (this finger, this key), and since when by its own event: on a busy phone the lift comes before the timer has its turn. */
+  const held = useRef<{ by: number | string; at: number } | null>(null);
+  const changed = useRef(-Infinity);
   const [holding, setHolding] = useState(false);
   const cancel = () => {
     window.clearTimeout(timer.current);
+    held.current = null;
     setHolding(false);
   };
   // What it holds for has changed under the finger, or it is off now.
-  useEffect(() => cancel, [label, disabled]);
+  useEffect(
+    () => () => {
+      cancel();
+      changed.current = performance.now();
+    },
+    [label, disabled],
+  );
   useEffect(() => () => window.clearTimeout(timer.current), []);
-  const start = () => {
+  const act = () => {
+    cancel();
+    haptic.medium();
+    onHold();
+  };
+  const start = (by: number | string, at: number) => {
     // (Two at once, a finger and a key: one hold.)
     window.clearTimeout(timer.current);
+    held.current = null;
     if (disabled || tap) return;
+    held.current = { by, at: Math.max(at, changed.current) };
     setHolding(true);
-    timer.current = window.setTimeout(() => {
-      setHolding(false);
-      haptic.medium();
-      onHold();
-    }, HOLD_MS);
+    timer.current = window.setTimeout(act, HOLD_MS);
+  };
+  const lift = (by: number | string, at: number) => {
+    const h = held.current;
+    if (h && h.by === by && at - h.at >= HOLD_MS && !disabled && !tap) act();
+    else cancel();
   };
   return (
     <button
@@ -128,17 +146,15 @@ export const HoldButton: React.FC<{
       title={hint}
       onClick={(e) => {
         if (!tap && (e.detail !== 0 || performance.now() - pressed.current < HOLD_MS)) return;
-        cancel();
-        haptic.medium();
-        onHold();
+        act();
       }}
-      onPointerDown={() => {
+      onPointerDown={(e) => {
         pressed.current = performance.now();
-        start();
+        start(e.pointerId, e.nativeEvent.timeStamp);
       }}
-      onPointerUp={() => {
+      onPointerUp={(e) => {
         pressed.current = performance.now();
-        cancel();
+        lift(e.pointerId, e.nativeEvent.timeStamp);
       }}
       onPointerLeave={cancel}
       onPointerCancel={cancel}
@@ -150,12 +166,12 @@ export const HoldButton: React.FC<{
         e.preventDefault();
         if (e.repeat) return;
         if (tap) e.currentTarget.click();
-        else start();
+        else start(e.key, e.nativeEvent.timeStamp);
       }}
       onKeyUp={(e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
-        cancel();
+        lift(e.key, e.nativeEvent.timeStamp);
       }}
       onContextMenu={(e) => e.preventDefault()}
       className={cn('relative overflow-hidden touch-none', className)}
