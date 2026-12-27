@@ -71,7 +71,7 @@ const NOT: [string, string][] = [
 const QA = (scores: boolean): [string, string][] => [
   ['Is there a sheet music app for Android tablets?', byIos(
     'Yes. BandWith is on Google Play for Android phones and tablets. On Apple phones and tablets and on a computer it runs in the browser, with the same songs and the same account.',
-    'Yes. BandWith is on Google Play for Android phones and tablets, and in the App Store for Apple ones. On a computer it runs in the browser, with the same songs and the same account.', 'p')],
+    'Yes. BandWith is on Google Play for Android phones and tablets, and in the App Store for Apple ones. On a computer it runs in the browser, with the same songs and the same account. Pages on a song came with version 2.0.', 'p')],
   ['Is there a forScore for Android?', `No. forScore’s makers say they <a href="${FORSCORE}" rel="noopener">don’t make apps for Windows or Android</a> (read on ${READ_ON}). BandWith runs on both kinds of tablet, but it isn’t a copy of forScore: it’s an app for a whole band, where the score sits next to the words, the setlist and the gig.`],
   ['Do the pages turn by themselves?', 'They move with Play when the song’s words or chart are in BandWith and somebody has shown where each part starts. A PDF on its own stays still, and you scroll it. A pedal doesn’t turn its pages: in Live it goes to the next song.'],
   ['Can two players write on the same score?', 'Yes. Everyone has their own pencil on the same pages, and nobody sees the others’ marks, admins included.'],

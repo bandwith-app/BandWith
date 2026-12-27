@@ -27,21 +27,20 @@ export type ToolSpot = Extract<SignupSpot, `tool-${string}`>;
 export type Tool = 'setlist' | 'stage-plot' | 'rider' | 'contract' | 'invoice';
 
 /**
- * Can the app take a setlist along at sign-up? OFF until the app that reads it
- * is out. On, the setlist maker's card and strip say "Bring this setlist with
+ * Can the app take a setlist along at sign-up? ON since 2.0, the first app that reads it. On, the setlist maker's card and strip say "Bring this setlist with
  * you", and their button opens
  *   https://app.bandwith.fun/?start=signup&src=tool-setlist#setlist=<code>
  * with the code of a shared link (ui/setlistMaker/model.ts, encode), written at
  * the click from the list as it is then. Off, no page says it.
  */
-export const SETLIST_HANDOFF_LIVE: boolean = false;
+export const SETLIST_HANDOFF_LIVE: boolean = true;
 
 /**
- * The parts of a MusicXML score (a part for each player, the bar that lights up). OFF until the app shows them to
- * everybody: the same evening as the Academy's switch `scores` (academy/content/switches.json), and
+ * The parts of a MusicXML score (a part for each player, the bar that lights up). ON since 2.0: the app shows them to
+ * everybody. It goes with the Academy's switch `scores` (academy/content/switches.json), and
  * test/sheet-music.test.ts refuses one without the other. Off, no page says it.
  */
-export const SCORES_LIVE: boolean = false;
+export const SCORES_LIVE: boolean = true;
 
 /** "Try it first, no account": the Live demo, landing on "You lead. They follow." with the demo under it (content/pageRender.ts, id="try"). */
 export const STAGE_DEMO_URL = '/features/stage/#try';

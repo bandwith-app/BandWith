@@ -91,7 +91,7 @@ function show(want: Lang, where: Geo): Promise<void> {
       `<a class="btn btn--lime btn--sm" href="${esc(target)}" hreflang="${want}" data-ls-accept>${esc(w.yes)}</a>` +
       `<button type="button" class="btn btn--ghost btn--sm" data-ls-dismiss>${esc(w.stay[LANG])}</button>` +
     `</div>` +
-    `<button type="button" class="lsg__x" aria-label="${esc(w.close)}" data-ls-close><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>`;
+    `<button type="button" class="lsg__x" aria-label="${esc(w.close)}" data-ls-close><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L9.5 9.5M14.5 14.5L18 18M18 6L14.5 9.5M9.5 14.5L6 18M12 12h0" fill="none"/></svg></button>`;
 
   const close = () => {
     remember('no');

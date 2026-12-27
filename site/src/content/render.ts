@@ -189,7 +189,7 @@ export function inAppBar() {
       `<button type="button" class="iab__go" data-iab-os="other" data-iab-copy aria-live="polite" hidden>` +
         `<span data-iab-copy-label>Copy link</span><span data-iab-copied hidden>Link copied</span>` +
       `</button>` +
-      `<button type="button" class="iab__x" aria-label="Close" data-iab-close><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>` +
+      `<button type="button" class="iab__x" aria-label="Close" data-iab-close><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6L9.5 9.5M14.5 14.5L18 18M18 6L14.5 9.5M9.5 14.5L6 18M12 12h0" fill="none"/></svg></button>` +
     `</aside>` +
     '<script>(function(){try{' +
       `var u=navigator.userAgent,a=(${inAppBrowser})(u);if(!a)return;` +

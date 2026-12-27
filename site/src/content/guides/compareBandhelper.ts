@@ -36,7 +36,7 @@ const STEPS: [string, string][] = [
 ];
 
 const QA: [string, string][] = [
-  ['What is a good alternative to BandHelper?', 'It depends on why you’re leaving. If the setup takes too long, or you need dates, clients and pay next to the songs, BandWith does that and has a Free plan that doesn’t expire. If you run MIDI, lights or a click from the app, stay with BandHelper: BandWith does none of those.'],
+  ['What is a good alternative to BandHelper?', 'It depends on why you’re leaving. If the setup takes too long, or you need dates, clients and pay next to the songs, BandWith does that and has a Free plan that doesn’t expire. If you run MIDI, lights or a click through the whole song, stay with BandHelper: BandWith does none of those.'],
   ['Is there a free alternative to BandHelper?', 'Yes. BandWith has a Free plan that doesn’t expire. BandRoadie, BandMGT and Bandloop have one too. They’re all in <a href="/compare/">our comparison of ten band apps</a>.'],
   ['Is BandHelper cheaper than BandWith?', `On paid plans, yes. For a band of five, BandHelper Pro is $8 a month and BandWith Pro is ${F.pro.month}. BandWith’s Free plan is $0, and many bands won’t need more.`],
   ['Can I use both?', 'Yes, and it can make sense: BandHelper to run the stage, BandWith for dates, clients and pay. You’d keep the songs in one of the two, so nobody reads an old version.'],
@@ -44,13 +44,13 @@ const QA: [string, string][] = [
 
 export const compareBandhelper = () => hero({
   lines: ['BandWith vs', 'BandHelper.'],
-  lead: 'Choose BandHelper if your show runs on MIDI, lights and click tracks. Choose BandWith if your headaches are dates, clients and pay, or if you want a free plan.',
+  lead: 'Looking for a BandHelper alternative? Choose BandWith if your headaches are dates, clients and pay, or if you want a free plan. Stay with BandHelper if your show runs on MIDI, lights and click tracks.',
   to: ['#table', 'See the table'],
 }) +
   sheet('c', 'table', 'Line by line', `We make BandWith. BandHelper’s side comes from its own site, read on ${READ_ON}: ${src('pricing', 'the prices')}, ${src('features', 'the features')} and ${src('comparison', 'the free trial')}.`,
     table('BandWith and BandHelper compared', ['What', 'BandWith', 'BandHelper'], ROWS.map((cells) => ({ cells })), 'gt-3')) +
   `<section class="gs gs-b gvs" id="choose"><div class="in"><article><h2 data-split>Choose BandHelper if</h2>${list([
-    'Your set needs MIDI, lights or a click in your ears.', 'You want to design your own stage screen.', 'You like to set up every detail and have the time to do it.', 'You want an app with more than ten years behind it.', 'You need an app made for Mac.'])}</article><article><h2 data-split>Choose BandWith if</h2>${list([
+    'Your set needs MIDI, lights or a click through the whole song.', 'You want to design your own stage screen.', 'You like to set up every detail and have the time to do it.', 'You want an app with more than ten years behind it.', 'You need an app made for Mac.'])}</article><article><h2 data-split>Choose BandWith if</h2>${list([
     'You send quotes and want a yes from a link.', 'You often look for a sub at the last minute.', 'You want each player to see their own fee, and only theirs.', 'You’d rather start free and stay free.', 'You want the band using it this week.'])}</article></div></section>` +
   sheet('l', 'move', 'Bring your songs over', 'You don’t have to type them again.', `<ol class="gst">${STEPS.map(([t, x]) => `<li><h3>${t}</h3><p>${x}</p></li>`).join('')}</ol><p class="gmore"><a href="/features/songs/">How songs work in BandWith</a></p>`) +
   questions(QA) +

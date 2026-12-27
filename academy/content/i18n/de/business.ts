@@ -145,7 +145,7 @@ const business: AreaText = {
             "Du kannst deine Antwort ändern, bis der Gig bestätigt ist. Die Karte steht auch an diesem Tag in deinem Kalender.",
           ],
         },
-        { type: "shot", id: "quote-hold-card", caption: "Die Karte zum Freihalten bei einem Mitglied unter Start, schon beantwortet: Tag, Uhrzeit, Ort und die zwei Antworten." },
+        { type: "shot", id: "quote-hold-card", caption: "Ein möglicher Gig bei einem Mitglied unter Start: Tag, Uhrzeit, Ort und die zwei Antworten." },
         {
           type: "steps",
           title: "Sehen, wer Zeit hat (Admins)",
@@ -1094,7 +1094,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone"], text: "Auf dem Handy sind die ersten Listen und das Jahr offen; der Rest liegt zugeklappt unter **Weitere Werkzeuge**, je eine Zeile: Tippe auf eine Zeile, um sie zu öffnen." },
+            { devices: ["phone"], text: "Auf dem Handy sind die ersten Listen offen; das Jahr und alles unter **Weitere Werkzeuge** ist zugeklappt, je eine Zeile: Tippe auf eine Zeile, um sie zu öffnen." },
             { devices: ["tablet"], text: "Auf einem Tablet hat die Seite zwei Spalten: links, was auf dich wartet, und das Jahr, rechts der Rest." },
             { devices: ["duoBook", "duoLand"], text: "Bei einem geöffneten Handy mit zwei Bildschirmen wandern die Teile ab **Einnahmen und Ausgaben** auf den zweiten Bildschirm mit dem Titel **Woher es kommt**." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung stehen die Zahlen des Jahres auf der oberen Hälfte." },
@@ -1170,7 +1170,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Die Geldübersicht ist nur für Admins. Für ein Mitglied fragt die App diese Zahlen gar nicht erst an, und der Server weist jeden ab, der kein Admin der Band ist." },
-        { type: "shot", id: "money-overview", caption: "Die ersten zwei Listen von Geld: die Kunden, die dir etwas schulden, die mit Verzug zuerst, und die Musiker, denen du etwas schuldest." },
+        { type: "shot", id: "money-overview", caption: "Das Jahr in Geld: gebucht, eingenommen, offen, Musiker, Ausgaben und erwarteter Gewinn." },
       ],
     },
     {
@@ -1188,7 +1188,7 @@ const business: AreaText = {
           title: "Die Dateien herunterladen",
           items: [
             "Tippe auf Start unter **Band-Werkzeuge** auf **Statistiken**.",
-            "Tippe auf der Karte **Exporte & Jahresabschluss** auf **Exporte öffnen**.",
+            "Tippe auf dem Handy unter **Weitere Werkzeuge** auf **Exporte & Jahresabschluss**. Auf einem größeren Bildschirm tippst du auf der Karte auf **Exporte öffnen**.",
             "Wähle oben im Blatt dieses oder das letzte Jahr.",
             "Tippe unter **CSV nach Zahlungsdatum** auf **Einnahme**, **Ausgaben** oder **Auszahlungen**.",
             "Für die Summen pro Musiker tippe unten auf **Herunterladen**, unter **Jahressummen (CSV)**.",

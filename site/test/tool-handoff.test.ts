@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The setlist that goes along to the app (SETLIST_HANDOFF_LIVE on; it is off: tool-invite.test.ts). The app reads
+ * The setlist that goes along to the app (SETLIST_HANDOFF_LIVE; tool-invite.test.ts has it off). The app reads
  * https://app.bandwith.fun/?start=signup&src=tool-setlist#setlist=<code>: the code of a shared link, of the list as it
  * is at the click. It is never in the link's own address, which analytics reads.
  */
@@ -13,7 +13,6 @@ import { initSetlistMaker } from '../src/ui/setlistMaker';
 import * as L from '../src/ui/setlistMaker/model';
 import { makerHtml as listHtml } from '../src/ui/setlistMaker/view';
 
-vi.mock('../src/content/site', async (real) => ({ ...(await real<object>()), SETLIST_HANDOFF_LIVE: true }));
 vi.mock('../src/ui/maker/files', async (real) => ({ ...(await real<object>()), pdfOf: () => Promise.resolve(new Blob(['x'])), give: () => {} }));
 
 const en = (s: string) => s, win = window as unknown as { __bwSetlist?: string; __bwPlot?: string; gtag?: unknown };

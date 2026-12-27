@@ -7,6 +7,7 @@
  * /it/ and /es/ those go through the same dictionaries (i18n/runtime.ts).
  * The words themselves: content/homeData.ts.
  */
+import { whereV2 } from './release';
 import { CHANNELS, MENU, channelUrl } from './features';
 import { DEFINITION, HOME_ANSWERS } from './answers';
 import { PAGES } from './pages';
@@ -80,7 +81,7 @@ const STORIES: Story[] = [
   { shot: 'money', title: 'See who’s been paid.', line: 'Mark each player’s pay as sent, and they tap Received. Each one sees only their own.', href: '/features/money/',
     alt: 'The money of a gig in the app: the client has paid, and three of five players have received their pay' },
 ];
-export const homeNew = () => `<section class="newin" id="new" aria-labelledby="new-h"><div class="in"><p class="endk">New in 2.0</p><h2 id="new-h" data-split>One gig, start to finish.</h2>` +
+export const homeNew = () => `<section class="newin" id="new" aria-labelledby="new-h"><div class="in"><p class="endk">New in 2.0</p><h2 id="new-h" data-split>One gig, start to finish.</h2><p class="nv">${whereV2()}</p>` +
   `<ol class="st20">${STORIES.map((s) => `<li class="st-${s.shot}"><a href="${s.href}"><div class="stx"><b>${esc(s.title)}</b><span>${esc(s.line)}</span>${i('right')}</div><div class="stp"><div class="s20">${shot20(s.shot, s.alt)}</div></div></a>${s.fine ? `<div class="stf"><p>${esc(s.fine)}</p></div>` : ''}</li>`).join('')}</ol>` +
   `<p class="also"><a href="/whats-new/">Everything new in 2.0</a></p><p class="also">Also new: <a href="/sheet-music-app/">Sheet music on the song</a> <a href="/guides/transpose-a-song/">A key for Saturday’s singer</a></p></div></section>`;
 

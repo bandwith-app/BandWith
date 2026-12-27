@@ -197,6 +197,7 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
 3. **Tell the admins** what changed.
 4. Read the crash reports (section 4) after one hour, in the evening and the next morning.
 5. **Announce the new store build** once it is live for everyone on that store (App Store released; Google Play rollout at 100%), never at upload or in review: `scripts/announce-store-version.sh ios <build number>` and/or `scripts/announce-store-version.sh android <version name>`. The first time the app is on the App Store, add its page as a third argument (`https://apps.apple.com/app/id6833975020`). Older installs get the "A new version of BandWith is out" sheet once; nothing is blocked.
+6. **Tell the site** when a store gives the new version to who installs today: its switch in `STORE_HAS_V2` (`site/src/content/release.ts`), one per store, then publish the site again. Until then the site says the version is on the web and reaches phones as an update.
 
 ## 3 · When something goes wrong
 

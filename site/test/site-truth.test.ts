@@ -252,7 +252,7 @@ describe('finding 10: what the site says about the Apple app follows the ios sto
     expect(q.a).toMatch(/In the Android app, allow it once.*On Apple phones and tablets and on a computer, turn on Do Not Disturb yourself\. Alarms still ring\.$/);
     expect(q.aLive).toMatch(/BandWith shows how to make a Focus just for it, once: your Do Not Disturb stays as it is/);
     // What the app can't silence: Android lets through what the person let through, up to Android 14.
-    for (const a of [q.a, q.aLive!]) expect(a).toMatch(/^While Live is on the screen, .*On Android 10 to 14, an app you let through still rings\./);
+    for (const a of [q.a, q.aLive!]) expect(a).toMatch(/^From version 2\.0, BandWith’s own notifications wait in the inbox while Live is on the screen\. .*On Android 10 to 14, an app you let through still rings\./);
     const steps = /how to make a Focus|shows you how/;
     for (const rel of ['features/stage/index.html', 'faq/index.html']) {
       const html = built(rel), d = new JSDOM(html).window.document;

@@ -47,7 +47,8 @@ describe('generic device names in the hero, the menu and CH 11', () => {
 /**
  * The rest of the site follows (owner 12-05, "Sì, toglili"): no device brand
  * in what a visitor reads or hears, in any language. Installing names the
- * store instead: Apple (the App Store), Android (Google Play), Web. Structured data for
+ * store instead: Apple (the App Store), Android (Google Play), Web. Since 12-27 the page to get the app
+ * and the answer to "Which devices does BandWith run on?" say iPhone and iPad (owner: "Si puoi scriverlo"): it is what people search for. Structured data for
  * search engines (JSON-LD operatingSystem) is not visitor copy.
  */
 describe('generic device names on every page', () => {
@@ -60,10 +61,12 @@ describe('generic device names on every page', () => {
     return [d.title, d.body.textContent ?? '', ...attrs, ...metas].join(' \n ');
   };
   for (const lang of ['en', 'it', 'es'] as const) {
-    it(`${lang}: no iPhone, iPad, iOS or Surface Duo on any page`, () => {
+    it(`${lang}: no iPhone, iPad, iOS or Surface Duo on any page; iPhone and iPad on the page to get the app, and in the one answer about devices`, () => {
       const found = Object.values(PAGES).flatMap((rel) => {
-        const t = readable(new JSDOM(finalizePage(englishPage(rel), rel, lang)).window.document);
-        return [...t.matchAll(new RegExp(BRANDS, 'g'))].map((m) => `${rel}: ${t.slice(Math.max(0, m.index! - 40), m.index! + 40).replace(/\s+/g, ' ')}`);
+        const all = readable(new JSDOM(finalizePage(englishPage(rel), rel, lang)).window.document);
+        const t = rel === PAGES.get ? all : all.replaceAll(/[^.?!\n]*iPhone (?:and|e|y) iPad[^.?!\n]*\. (?=Get it from|Lo trovi|Está en)/g, '');
+        if (rel === PAGES.get) expect(t.match(/iPhone/g)!.length, 'title, description, first line, door, answers').toBeGreaterThan(6);
+        return [...t.matchAll(new RegExp(BRANDS, 'g'))].filter((m) => rel !== PAGES.get || !/^(iPhone|iPad)$/.test(m[0])).map((m) => `${rel}: ${t.slice(Math.max(0, m.index! - 40), m.index! + 40).replace(/\s+/g, ' ')}`);
       });
       expect(found).toEqual([]);
     });

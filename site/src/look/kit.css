@@ -22,3 +22,6 @@
 
 /* room for the accents of a capital (CÓMO, ¿CUÁNTAS) inside the line's mask */
 .hero.fh h1 .l{padding-top:.2em;margin-top:-.2em}
+/* Where 2.0 is, under the first screen of a page that shows it (tools/i18n.ts), and under "New in 2.0" on the home. */
+.v2n{position:relative;z-index:2;background:var(--ink);color:#fff;border-block:1px solid var(--ln);padding:14px 0}.v2n .in{display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px;font-size:17px;line-height:1.4}.v2n p{max-width:none}.v2n p:nth-of-type(2){color:var(--dim)}.v2n a{color:#fff;display:inline-flex;align-items:center;min-height:44px;text-underline-offset:5px}
+.nv{margin-top:20px;font-size:18px;line-height:1.4;color:var(--dim);max-width:46ch}

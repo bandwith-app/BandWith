@@ -26,7 +26,7 @@ import { es } from '../src/i18n/dict/es';
 import { applySeo, cardKey, UNLISTED } from './seo';
 import { APP_STORE_URL, appStoreUrlFrom } from '../../src/lib/storeBanner';
 import { playUrlFrom } from '../src/content/site';
-import { dayIn } from '../src/content/release';
+import { STORE_HAS_V2, dayIn, inBothStores, whereV2 } from '../src/content/release';
 import { IOS_LIVE } from '../src/content/store';
 import { listMailto } from '../src/content/guides/bringYourBand';
 
@@ -76,6 +76,9 @@ export type Misses = Map<string, Set<string>>;
  * The finished HTML of a page in `lang`, from its English HTML (partials
  * already filled). `misses` collects untranslated units per page.
  */
+/** The pages whose promises need 2.0: the tools, their overview, the questions, the two guides and the comparison that lean on them. */
+export const V2_PAGES = /^(app|faq|band-management-app|sheet-music-app|features\/[a-z-]+|guides\/transpose-a-song|compare\/onsong|compare\/bandhelper)\/index\.html$/;
+
 export function finalizePage(html: string, enRel: string, lang: Lang, misses?: Misses): string {
   // The 404 page answers any path: its switcher offers the three home pages.
   const enPath = UNLISTED.includes(enRel) ? '/' : pagePath(enRel);
@@ -88,6 +91,16 @@ export function finalizePage(html: string, enRel: string, lang: Lang, misses?: M
   // the browser picks; once it is, only the sentence of today goes out: no "on its way" left in the page, not even hidden.
   if (IOS_LIVE) doc.querySelectorAll('[data-ios="soon"]').forEach((el) => el.remove());
   doc.querySelectorAll<HTMLElement>('[data-ios]').forEach((el) => el.toggleAttribute('hidden', (el.getAttribute('data-ios') === 'live') !== IOS_LIVE));
+
+  // What changes when a store has 2.0 (content/release.ts): "ios" stays once the App Store has it, "no-ios" until then.
+  doc.querySelectorAll('[data-v2]').forEach((el) => {
+    const [, no, store] = /^(no-)?(ios|android|both)$/.exec(el.getAttribute('data-v2')!)!;
+    if ((store === 'both' ? inBothStores() : STORE_HAS_V2[store as 'ios' | 'android']) === !no) el.removeAttribute('data-v2'); else el.remove();
+  });
+  // A page that shows what only 2.0 can do says where 2.0 is, right under its first screen.
+  if (!inBothStores() && V2_PAGES.test(enRel)) {
+    doc.querySelector('main > .hero, main > section')!.insertAdjacentHTML('afterend', `<aside class="v2n"><div class="in"><p>This page shows version 2.0.</p><p>${whereV2()}</p><a href="/whats-new/">What’s new in 2.0</a></div></aside>`);
+  }
 
   let tr = (s: string) => s;
   if (lang !== 'en') {

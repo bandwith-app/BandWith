@@ -480,9 +480,9 @@ describe('llms.txt', () => {
     expect(full).not.toMatch(/Tonight’s show is full|Sold out tonight|Every open spot is taken|Your spot is kept|kept for band invites are taken too|Your door is still open/);
     expect(full).not.toMatch(/click needs the internet|isn’t sent over Bluetooth|Ask the lineup now|Open the gig once while online/);
     // The Get page itself is still there, with its doors and its questions.
-    expect(full).toContain('Pick the door that fits your phone.');
+    expect(full).toContain('BandWith is free on iPhone, iPad, Android phones and tablets');
     expect(full).toContain('### How do updates arrive?');
-    expect(full).toContain('Install BandWith from the App Store, then sign up in the app.');
+    expect(full).toContain('install BandWith from the App Store, then sign up in the app.');
     expect(full).not.toMatch(/on its way to the App Store|Start in Safari|Apple soon/);
     // What the release added.
     for (const words of ['Moving highlight', 'taps Play', 'next 7 days', 'with My part', 'Possible gig – keep the date free', 'Send crash reports', 'Delete this date']) {

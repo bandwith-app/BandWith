@@ -274,8 +274,9 @@ const PAPER_BOATS_LYRICS = `js:(() => { const e = [...document.querySelectorAll(
 const SONG_MENU = `js:(() => { [...document.querySelectorAll('[data-way-in][aria-expanded=false]')].find((e) => e.getBoundingClientRect().width > 0)?.click(); return true; })()`;
 const SONG_EDITOR = (title, part) => [TOOL('Repertoire'), 'wait:1500', SONG(title), 'wait:1200', SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Edit song',
   `until:!!document.querySelector('[data-testid="song-editor"]')`, 'wait:600', `clickin:[role=tablist][aria-label="Editor"]|${part}`, 'wait:800'];
-/** What a song's Options keep under More (Play from a point, Ready for Live, Open in Ultimate Guitar). */
-const SONG_MORE = [SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Options', 'wait:800', `js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); [...d.querySelectorAll('button')].find((b) => /^more\\b/i.test(b.innerText.trim())).click(); return true; })()`, 'wait:600'];
+/** A song's Options at Ready for Live: a row of its own while something is missing, under More when the song is ready. */
+const SONG_READY = [SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Options', 'wait:800', `js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(), of = (w) => [...d.querySelectorAll('button')].find((b) => b.innerText.trim().toLowerCase().startsWith(w));
+  if (!of('ready for live')) of('more')?.click(); return true; })()`, 'wait:600', 'click:Ready for Live'];
 /** Details' Tempo & track, open, with what a phone keeps under More tools (already open on a big screen). */
 const TEMPO = [`js:(() => { const e = document.querySelector('[data-testid="song-editor"]'), of = (w) => [...e.querySelectorAll('button')].find((b) => b.innerText.trim().toLowerCase().startsWith(w));
   const tempo = of('tempo & track'); if (tempo?.getAttribute('aria-expanded') !== 'true') tempo?.click(); of('more tools')?.click(); return !!tempo; })()`, 'wait:800'];
@@ -287,8 +288,8 @@ const SELECT_WORDS = (text) => `js:(() => { const a = document.querySelector('[d
 /** The button with that aria-label that is on top at its own center (a layer's, not the screen's under it). */
 const TOP_CLICK = (label) => `js:(() => { const b = [...document.querySelectorAll('[aria-label=${JSON.stringify(label)}]')].find((e) => { const r = e.getBoundingClientRect();
   return r.width > 0 && e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }); b.click(); return true; })()`;
-/** On a phone held upright the stage manager's setlist is behind its "Setlist 01/10" button: open it (no-op on wider screens). */
-const OPEN_SETLIST = `js:(() => { const b = [...document.querySelectorAll('button')].find((e) => /^setlist \\d+\\/\\d+$/i.test(e.innerText.trim())); b?.click(); return true; })()`;
+/** On a phone held upright the stage manager's setlist opens from the strip with the song (nothing to do on wider screens). */
+const OPEN_SETLIST = `js:(() => { [...document.querySelectorAll('button[aria-label$="Open the setlist"]')].filter((e) => e.getBoundingClientRect().width > 0).pop()?.click(); return true; })()`;
 /** Ferry Lights' editor at Tempo & track: the tempo and the steps on the recording. */
 const FERRY_FORM = ['seed:v2', 'seed:ferry', ...SONG_EDITOR('Ferry Lights', 'Details'), ...TEMPO];
 /** Sync lines' big button: tap the line it shows. */
@@ -301,7 +302,7 @@ const LIVE_SETLIST = `js:(() => { const b = [...document.querySelectorAll('butto
 // The leader (second tab) goes to Harbor Lights, the member opens the chord chart, the leader taps Play:
 // after the count-in the highlight moves on both. Taken on the third bar of the Verse.
 const follow = (stage) => ['seed:v2', 'seed:live', 'member', ...stage.map((s) => `lead:${s}`), 'lead:click:Next song', 'lead:wait:800', ...stage, ...LIVE_VIEW('Chord chart'), 'lead:click:Play',
-  `until:/^\\s*Em/.test(document.querySelector('[data-cell][data-follow-now]')?.innerText || '')`, 'wait:300', 'now'];
+  `until:/^\\s*Gm/.test(document.querySelector('[data-cell][data-follow-now]')?.innerText || '')`, 'wait:300', 'now'];
 // With no signal, in Stage mode: a note of mine on Paper Boats and a note for the band, both waiting on the phone.
 const offlineNotes = (openStage) => ['seed:v2', 'seed:live', 'member', 'push:event|Rooftop Session', 'offline', ...openStage, TOP_CLICK('Options'), 'wait:800',
   'click:Add note', 'wait:800', 'click:Continue', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Capo 2 on the last chorus', 'click:Save note', 'wait:1500',
@@ -359,8 +360,8 @@ const RECIPES = {
   // Plan R5: what the venue opens from the rider link.
   'rider-venue-page': ['venue:Hudson Valley Wedding'],
   // Plan F3 + M1: paying Lena P. on a gig the client has paid in full: how she gets paid, the method, the date, a note.
-  'payout-how-paid': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA, 'top:How it was paid|16', 'wait:400'],
-  'payout-how-paid@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA, 'top:How it was paid|16', 'wait:400'],
+  'payout-how-paid': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA, 'top:How it was sent|16', 'wait:400'],
+  'payout-how-paid@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA, 'top:How it was sent|16', 'wait:400'],
   // Plan F4: the demo user's own year (one gig paid by Zelle, one due, three coming up).
   'payouts-fee-sheet': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1500'],
   'payouts-fee-sheet@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1500', 'top:Band fee|130', 'wait:500'],
@@ -379,10 +380,12 @@ const RECIPES = {
   'balance-invoice': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Final balance', 'wait:2500', NO_CLIPBOARD, 'click:Copy link', 'wait:3000', SHEET_TOP],
   'balance-invoice@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Final balance', 'wait:2500', NO_CLIPBOARD, 'click:Copy link', 'wait:3000', SHEET_TOP],
   // Plan F6: money in and out by payment date, and the clients who owe (Montauk is late).
-  'money-overview': [TOOL('Analytics'), 'wait:2500'],
-  'money-overview@wide': ['click:Analytics', 'wait:2500'],
+  // Under the two lists the Analytics picture shows: the year's six numbers, open.
+  'money-overview': [TOOL('Analytics'), 'wait:2500', 'click:This year', 'wait:800', 'top:This year · 2026|90', 'wait:400'],
+  'money-overview@wide': ['click:Analytics', 'wait:2500', 'top:This year · 2026|90', 'wait:400'],
   // Plan F7: the exports sheet, with the year-end totals and W-9 on file.
-  'exports-year-end': [TOOL('Analytics'), 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
+  'exports-year-end': [TOOL('Analytics'), 'wait:2000', 'click:Exports & year-end', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
+  'exports-year-end@wide': ['click:Analytics', 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
   // Plan F2: 120 miles at the IRS rate in the Add expense sheet.
   'gig-expense-mileage': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Add expense', 'wait:1000',
     MILES_120, 'wait:600'],
@@ -433,8 +436,8 @@ const RECIPES = {
   'stage-offline-banner': offlineNotes(['click:Open Live', 'wait:1500']),
   // Jazz Club Night is still a quote: the member's question on Home, answered; the admin's Who's free on the quote's event.
   // The question sits in Home's Your turn and is answered there: "You said you're free", with Undo and Add a note.
-  'quote-hold-card': ['seed:hold', 'seed:live', 'seed:usd', 'member', "click:I'm free: Possible gig", 'wait:1000'],
-  'quote-hold-answers': ['seed:hold', 'seed:live', 'seed:usd', 'push:event|Jazz Club Night', CENTER('[data-testid=date-hold-answers]')],
+  'quote-hold-card': ['seed:hold', 'seed:live', 'seed:usd', 'member', 'wait:800', 'scroll:Possible gig', 'wait:400'],
+  'quote-hold-answers': ['seed:hold', 'seed:live', 'seed:usd', 'push:event|Jazz Club Night', CENTER('[aria-label="Lineup availability"]')],
   // ── The basics, gigs, people, money and chat screens (Part U, 11-29) ──
   'basics-welcome': ["js:(localStorage.removeItem('bw-demo-session'), location.reload(), true)", 'wait:3500'],
   'basics-home-admin': ['wait:300'],
@@ -477,7 +480,7 @@ const RECIPES = {
   'people-deputy-gigs': ['click:Band', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
   'people-deputy-gigs@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
   'people-deputy-gigs@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Sub gigs', 'wait:1200'],
-  'people-gear': ['click:Band', 'wait:1200', 'click:Gear', 'wait:1500'],
+  'people-gear': ['click:Band', 'wait:1200', 'click:Gear', 'wait:1500', 'click:Items', 'wait:800'],
   'people-gear@duoClosed': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500'],
   'people-gear@duoBook': ['click:LM, Open profile', 'wait:1200', 'click:Gear', 'wait:1500'],
   // The quote's own page: what the client asked and what happened. Its card is in Your turn (Home, under it, names the quote too).
@@ -493,7 +496,7 @@ const RECIPES = {
   'shot-poll-card': ['click:Calendar', 'wait:800', 'click:Vote: ', 'wait:1500'],
   'shot-rehearsal-wizard': ['click:Create', 'wait:800', 'clickin:[role=dialog]|New rehearsal', 'wait:1500'],
   // Home's Your turn with the songs to practise from last week's rehearsal.
-  'home-to-practise': ['seed:focus', 'seed:practise', 'wait:500', 'scroll:To practice', 'wait:400'],
+  'home-to-practise': ['seed:focus', 'seed:practise', 'wait:800', `js:([...document.querySelectorAll('button')].find((b) => /^\\d+ more$/i.test(b.innerText.trim()))?.click(), true)`, 'wait:800', 'scroll:To practice', 'wait:400'],
   // The stage manager on tonight's gig: every song's audio loaded, September playing.
   // ── Live-ready release (Dec 6): the new Live, Ready for Live, Sync lines, Sections, bar 1, the full-screen stage manager ──
   // The stage manager's full screen (#457): every song's audio loaded, Paper Boats cued (not sent yet).
@@ -502,8 +505,8 @@ const RECIPES = {
   'live-v2-screen': ['seed:v2', 'seed:ferry', ...STAGE],
   // Ferry Lights played by the leader: the second line of the verse sung, G lit in the chord row.
   'live-v2-chords-lit': ['seed:v2', 'seed:ferry', ...STAGE, 'click:Play', `until:/Staten/.test(document.querySelector('[data-line][data-follow-now]')?.innerText || '')`, 'wait:900', 'now'],
-  'live-v2-ready-song': ['seed:v2', 'seed:ferry', TOOL('Repertoire'), 'wait:1500', SONG('Paper Boats'), 'wait:1200', ...SONG_MORE, 'click:Ready for Live', 'wait:1000'],
-  'live-v2-ready-song@wide': ['seed:v2', 'seed:ferry', 'click:Repertoire', 'wait:800', SONG('Paper Boats'), 'wait:1200', LIST_TOP, ...SONG_MORE, 'click:Ready for Live', 'wait:1000'],
+  'live-v2-ready-song': ['seed:v2', 'seed:ferry', TOOL('Repertoire'), 'wait:1500', SONG('Paper Boats'), 'wait:1200', ...SONG_READY, 'wait:1000'],
+  'live-v2-ready-song@wide': ['seed:v2', 'seed:ferry', 'click:Repertoire', 'wait:800', SONG('Paper Boats'), 'wait:1200', LIST_TOP, ...SONG_READY, 'wait:1000'],
   'live-v2-ready-setlist': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
   'live-v2-ready-setlist@wide': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'click:Setlist', 'wait:1200', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
   // Three lines tapped along with Ferry Lights' track, a bar apart from its bar 1.

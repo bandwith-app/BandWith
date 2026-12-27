@@ -145,7 +145,7 @@ const business: AreaText = {
             "Puoi cambiare risposta finché il gig non è confermato. La scheda è anche in quel giorno nel tuo calendario.",
           ],
         },
-        { type: "shot", id: "quote-hold-card", caption: "La scheda della data in sospeso nella Home di un membro, con la risposta data: il giorno, l’orario, il luogo e le due risposte." },
+        { type: "shot", id: "quote-hold-card", caption: "Un possibile gig nella Home di un membro: il giorno, l’orario, il luogo e le due risposte." },
         {
           type: "steps",
           title: "Guarda chi è libero (admin)",
@@ -1094,7 +1094,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["phone"], text: "Sul telefono le prime liste e l’anno sono aperti; il resto è chiuso sotto **Altri strumenti**, una riga per ciascuno: tocca una riga per aprirla." },
+            { devices: ["phone"], text: "Sul telefono le prime liste sono aperte; l’anno e quello che sta sotto **Altri strumenti** sono chiusi, una riga per ciascuno: tocca una riga per aprirla." },
             { devices: ["tablet"], text: "Su un tablet la pagina ha due colonne: ciò che aspetta te e l’anno a sinistra, il resto a destra." },
             { devices: ["duoBook", "duoLand"], text: "Con un telefono a doppio schermo aperto, le parti da **Entrate e uscite** in giù passano sul secondo schermo, intitolato **Da dove arriva**." },
             { devices: ["duoLaptop"], text: "In posizione laptop i numeri dell’anno stanno sulla metà superiore." },
@@ -1170,7 +1170,7 @@ const business: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "La panoramica dei soldi è riservata agli admin. Per un membro l’app non chiede nemmeno questi numeri, e il server rifiuta chiunque non sia admin della band." },
-        { type: "shot", id: "money-overview", caption: "Le prime due liste di Soldi: i clienti che ti devono soldi, prima quelli in ritardo, e i musicisti da pagare." },
+        { type: "shot", id: "money-overview", caption: "L’anno in Soldi: confermato, incassato, da incassare, musicisti, spese e utile previsto." },
       ],
     },
     {
@@ -1188,7 +1188,7 @@ const business: AreaText = {
           title: "Scarica i file",
           items: [
             "Nella Home, in **Strumenti della band**, tocca **Statistiche**.",
-            "Nella scheda **Esportazioni e fine anno**, tocca **Apri le esportazioni**.",
+            "Sul telefono tocca **Esportazioni e fine anno**, sotto **Altri strumenti**. Su uno schermo più grande tocca **Apri le esportazioni** nella sua scheda.",
             "In alto nel foglio, scegli quest’anno o l’anno scorso.",
             "Sotto **CSV per data di pagamento**, tocca **Entrata**, **Spese** o **Compensi**.",
             "Per i totali per musicista, tocca **Scarica**, sotto **Totali di fine anno (CSV)**, in basso.",

@@ -20,7 +20,7 @@ import { DEFINITION } from '../src/content/answers';
 import { APP_STORE_URL } from '../../src/lib/storeBanner';
 import { operatingSystems } from '../src/content/store';
 import { PLAY_URL, APP_URL, ACADEMY_HOME } from '../src/content/site';
-import { V2, STORE_NAME, V2_FEATURES, dayIn, v2News } from '../src/content/release';
+import { V2, STORE_NAME, V2_FEATURES, dayIn, featuresEverywhere, inBothStores, v2News, whereV2 } from '../src/content/release';
 import { FIGURES } from '../src/content/pricing';
 import { APPS } from '../src/content/guides/compareData';
 
@@ -93,6 +93,8 @@ const urlOf = (rel: string, lang: Lang) => SITE_ORIGIN + pathIn(pathOf(rel), lan
 const ORG = `${SITE_ORIGIN}/#organization`;
 const WEBSITE = `${SITE_ORIGIN}/#website`;
 export const PAGE_LD_APP = `${SITE_ORIGIN}/#app`;
+/** The web app's node in the graph. */
+export const WEB_APP = `${SITE_ORIGIN}/#web-app`;
 const APP = `${SITE_ORIGIN}/#app`;
 /** The languages of the app and the Academy (the site: en, it, es). */
 const APP_LANGS = ['en', 'it', 'es', 'fr', 'de', 'pt'];
@@ -174,15 +176,23 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     inLanguage: APP_LANGS,
     isAccessibleForFree: true,
     offers: enRel === 'pricing/index.html' ? [free, ...paidOffers(url)] : free,
-    // The version in both stores, the day it came out, and the page that says what it brought.
-    softwareVersion: V2.version, datePublished: V2.day, releaseNotes: urlOf(WHATS_NEW, lang),
+    // The mobile app is 2.0 once both stores give 2.0; the web app (below) from the day of the release.
+    ...(inBothStores() ? { softwareVersion: V2.version, datePublished: V2.day } : {}), releaseNotes: urlOf(WHATS_NEW, lang),
     installUrl: [APP_STORE_URL, PLAY_URL],
     downloadUrl: [APP_STORE_URL, PLAY_URL, APP_URL],
-    featureList: V2_FEATURES.map(tr),
+    featureList: featuresEverywhere().map(tr),
     sameAs: APP_SAME_AS,
     // The pictures the home shows (public/shots/app: English and Italian).
     screenshot: ['home', 'gig', 'live'].map((name) => `${SITE_ORIGIN}/shots/app/${name}.${lang === 'it' ? 'it' : 'en'}.webp`),
     publisher: { '@id': ORG },
+  };
+
+  // The same app in a browser: 2.0 from the day the site says so.
+  const web = {
+    '@type': 'WebApplication', '@id': WEB_APP, name: 'BandWith', url: APP_URL, isPartOf: { '@id': APP },
+    applicationCategory: 'BusinessApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
+    softwareVersion: V2.version, datePublished: V2.day, releaseNotes: urlOf(WHATS_NEW, lang), inLanguage: APP_LANGS,
+    isAccessibleForFree: true, offers: free, featureList: V2_FEATURES.map(tr), publisher: { '@id': ORG },
   };
 
   // FAQPage once per question on the whole site: /faq/ (it shows every question of content/answers.ts)
@@ -199,7 +209,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     description, inLanguage: lang, isPartOf: { '@id': WEBSITE }, about: { '@id': APP },
     primaryImageOfPage: { '@type': 'ImageObject', url: image, width: 1200, height: 630 },
   };
-  const nodes: Record<string, unknown>[] = [org, website, app, page];
+  const nodes: Record<string, unknown>[] = [org, website, app, web, page];
 
   const crumb = crumbName(enRel, title, tr);
   if (crumb) {
@@ -383,15 +393,15 @@ function pageName(rel: string, title: string) {
 }
 
 /** Where to get the app, near the top of llms.txt and llms-full.txt: the two stores and the web app (as APP_SAME_AS in the JSON-LD). */
-const GET_THE_APP = `Get BandWith: [App Store](${APP_STORE_URL}) for Apple phones and tablets, [Google Play](${PLAY_URL}) for Android phones and tablets, or the web app at ${APP_URL} in any browser. One account for all three.`;
+const GET_THE_APP = `Get BandWith: [App Store](${APP_STORE_URL}) for iPhone and iPad, [Google Play](${PLAY_URL}) for Android phones and tablets, or the web app at ${APP_URL} in any browser. One account for all three.`;
 
 /** What a reader of llms.txt asks next: the version and its day, what changed, what it costs, which languages. */
-const THE_FACTS = [
+const theFacts = () => [
   '## Facts',
   '',
   `- Name in the stores: ${STORE_NAME}`,
-  `- Version: ${V2.version}, out on ${dayIn(V2.day, 'en')}, the same number on phones, tablets and the web`,
-  `- Runs on: Apple phones and tablets, Android phones and tablets, any web browser`,
+  `- Version: ${V2.version}, on the web since ${dayIn(V2.day, 'en')}. ${whereV2()}`,
+  '- Runs on: iPhone, iPad, Android phones and tablets, any web browser',
   `- Price: the Free plan costs $0, has every tool and doesn’t expire. From ${dayIn(PLANS_START, 'en')} its limits are 1 new client event a month, 1 admin and 1 GB of storage per band; Pro and Bandleader are optional. One admin pays for the band: members and subs never pay. Amounts: ${SITE_ORIGIN}/pricing/`,
   '- Languages of the app and of the guide: English, Italian, Spanish, French, German, Portuguese. This site: English, Italian, Spanish',
   '',
@@ -418,7 +428,7 @@ export function llmsTxt(): string {
     '',
     GET_THE_APP,
     '',
-    ...THE_FACTS,
+    ...theFacts(),
     '',
     'BandWith is free to start: the Free plan stays free, and Pro and Bandleader are paid plans for bands that work with clients (' + SITE_ORIGIN + '/pricing/). Roles decide what each person sees: admins run the deal (client, quote, contract, every fee), members see their gigs and their own fee, subs see only the requests sent to them. The server enforces it.',
     '',
@@ -522,7 +532,7 @@ export function llmsFullTxt(pages: { rel: string; html: string }[]): string {
     '',
     GET_THE_APP,
     '',
-    ...THE_FACTS,
+    ...theFacts(),
     '',
     `Every page of ${SITE_ORIGIN}, in English, as plain text. The same pages exist in Italian (${SITE_ORIGIN}/it/) and Spanish (${SITE_ORIGIN}/es/).`,
   ];

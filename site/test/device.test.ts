@@ -11,9 +11,12 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { deviceOf, doorOrder, isPhone } from '../src/core/device';
 import { doorOrderScript } from '../src/content/render';
+import { inBothStores } from '../src/content/release';
 import { englishPage } from '../tools/pages';
 
 const SITE = path.resolve(__dirname, '..');
+/** What the web door says on every device; while a store still gives the version before, 2.0 is already there. */
+const WEB = ['Gigs, rehearsals, setlists and Live, online', ...(inBothStores() ? [] : ['BandWith 2.0 is already here'])];
 
 const UA = {
   iphone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1',
@@ -191,7 +194,7 @@ describe('the Get page orders its doors before the first paint', () => {
     for (const ua of [UA.iphone, UA.android, UA.iphoneFacebook]) {
       const p = open(ua, 5);
       expect(p.webLine).toEqual([PHONE_LINE]);
-      expect(p.webFacts).toEqual(['Gigs, rehearsals, setlists and Live, online', 'The same account when you add the phone app']);
+      expect(p.webFacts).toEqual([...WEB, 'The same account when you add the phone app']);
     }
   });
 
@@ -199,7 +202,7 @@ describe('the Get page orders its doors before the first paint', () => {
     for (const [ua, touch] of [[UA.mac, 0], [UA.mac, 5], [UA.androidTablet, 5], [UA.windows, 10]] as const) {
       const p = open(ua, touch);
       expect(p.webLine).toEqual([OTHER_LINE]);
-      expect(p.webFacts).toEqual(['Gigs, rehearsals, setlists and Live, online', 'No Bluetooth, no automatic download']);
+      expect(p.webFacts).toEqual([...WEB, 'No Bluetooth, no automatic download']);
     }
   });
 

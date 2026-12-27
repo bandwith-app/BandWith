@@ -153,7 +153,7 @@ const business: AreaModule = {
             'You can change your answer until the gig is confirmed. The card is also on that day in your calendar.',
           ],
         },
-        { type: 'shot', id: 'quote-hold-card', caption: "The hold card on a member's Home, answered: the day, the time, the place and the two answers." },
+        { type: 'shot', id: 'quote-hold-card', caption: "A possible gig on a member's Home: the day, the time, the place and the two answers." },
         {
           type: 'steps',
           title: 'See who is free (admins)',
@@ -1102,7 +1102,7 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['phone'], text: 'On a phone the first lists and the year are open; the rest is closed under **More tools**, one line each: tap a line to open it.' },
+            { devices: ['phone'], text: 'On a phone the first lists are open; the year and what sits under **More tools** are closed, one line each: tap a line to open it.' },
             { devices: ['tablet'], text: 'On a tablet the page is in two columns: what needs you and the year on the left, the rest on the right.' },
             { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, the parts from **Money in and out** down move to the second screen, titled **Where it comes from**.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the year’s numbers sit on the top half.' },
@@ -1178,7 +1178,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The money overview is for admins only. For a member the app does not even ask for these numbers, and the server refuses anyone who is not an admin of the band.' },
-        { type: 'shot', id: 'money-overview', caption: 'The first two lists of Money: the clients who owe you, late ones first, and the musicians you owe.' },
+        { type: 'shot', id: 'money-overview', caption: 'The year in Money: booked, collected, to collect, musicians, expenses and expected profit.' },
       ],
     },
     {
@@ -1196,7 +1196,7 @@ const business: AreaModule = {
           title: 'Download the files',
           items: [
             'On Home, under **Band tools**, tap **Analytics**.',
-            'On the **Exports & year-end** card, tap **Open exports**.',
+            'On a phone, tap **Exports & year-end** under **More tools**. On a bigger screen, tap **Open exports** on its card.',
             'At the top of the sheet, pick this year or last year.',
             'Under **CSV by payment date**, tap **Income**, **Expenses** or **Payouts**.',
             'For the totals per musician, tap **Download**, under **Year-end totals (CSV)**, at the bottom.',
@@ -1518,19 +1518,19 @@ const business: AreaModule = {
     },
     {
       id: 'money-overview',
-      how: 'Home > Band tools > Analytics. Scroll to **Money in and out**: the six months by payment date. At the top, **Clients owe you**, with the late client first.',
+      how: 'Home > Band tools > Analytics. Tap **This year** to open it: the six numbers.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'exports-year-end',
-      how: 'Home > Band tools > Analytics > **Open exports** on the **Exports & year-end** card, then turn on **W-9 on file** for Jonah R.: the three CSV files and the year-end totals.',
+      how: 'Home > Band tools > Analytics > **Exports & year-end**, then turn on **W-9 on file** for Jonah R.: the three CSV files and the year-end totals.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'quote-hold-card',
-      how: "Jazz Club Night is still a quote (demo data: The Blue Room, New York, dollars). As a member, open Home, tap Answer on Possible gig under Your turn, then tap I'm free on the card.",
+      how: "Jazz Club Night is still a quote (demo data: The Blue Room, New York, dollars). As a member, open Home and scroll Your turn to Possible gig: I'm free and I can't are not tapped.",
       role: 'member',
       viewport: 'phone',
     },

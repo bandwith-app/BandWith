@@ -12,6 +12,7 @@
  * facts the channel page and the Academy already state. No plan prices.
  * Every string needs its IT and ES key (src/i18n/dict), like the rest of the copy.
  */
+import { LIMITS } from './limits';
 import { SCORES_LIVE } from './site';
 
 /** `aLive`: the answer once the Apple app is in the App Store; until then `a` is shown (content/store.ts). */
@@ -30,11 +31,11 @@ export const HOME_ANSWERS: QA[] = [
   },
   {
     q: 'Is BandWith free?',
-    a: 'Yes. The Free plan is free forever and has every tool in BandWith: songs, Live, rehearsals, members, subs and all your money data. Pro and Bandleader are paid plans for bands that work with clients every month.',
+    a: `Yes. BandWith’s Free plan costs nothing, doesn’t expire and has every tool, with no limit on members. From January 1, 2027 it includes ${LIMITS.free.clientEvents} new client event a month, ${LIMITS.free.admins} admin and ${LIMITS.free.storage} of storage per band. Pro and Bandleader are optional paid plans for bands that work with clients every month.`,
   },
   {
     q: 'Which devices does BandWith run on?',
-    a: 'BandWith runs on phones and tablets, dual-screen phones, and in any web browser. It’s the same account and the same data everywhere; only the layout changes with the screen.',
+    a: 'BandWith runs on Android phones and tablets, on iPhone and iPad, and in any web browser. Get it from Google Play or the App Store, or open it in the browser. It’s the same account and the same data everywhere; only the layout changes with the screen.',
   },
   {
     q: 'How does a band share one calendar?',
@@ -58,7 +59,7 @@ export const ANSWERS: Record<string, QA[]> = {
   'calendar-gigs': [
     {
       q: 'What is a good gig management app for a band?',
-      a: 'BandWith keeps every gig on one page: the times, the venue, the lineup, the setlist, the gear and the pay, on a calendar the whole band shares. An admin books it once and each musician gets their own call time and fee. The Free plan includes it, on phones, tablets and computers.',
+      a: 'BandWith keeps every gig on one page: the times, the venue, the lineup, the setlist, the gear and the pay, on a calendar the whole band shares. An admin books it once and every musician gets the gig’s call times and their own fee. The Free plan includes it, on phones, tablets and computers.',
     },
     {
       q: 'How do I book a gig for the whole band?',
@@ -100,7 +101,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'What if I change a quote after the client accepted it?',
-      a: 'BandWith keeps what the client accepted and shows you what is different now. You can keep the accepted version, or ask the client about the change with the same link. Until they answer, the PDF and the contract carry what they said yes to.',
+      a: 'From version 2.0, BandWith keeps what the client accepted and shows you what is different now. You can keep the accepted version, or ask the client about the change with the same link. Until they answer, the PDF and the contract carry what they said yes to.',
     },
   ],
   money: [
@@ -172,19 +173,19 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Can a song have a different key in one setlist?',
-      a: 'Yes. In a BandWith setlist an admin taps a song’s key and moves it for that setlist only. The setlist, Live, the rehearsals and the PDF show the new key and how far it is from the usual one, such as D +2. The song and the other setlists stay as they are.',
+      a: 'Yes, since version 2.0. In a BandWith setlist an admin taps a song’s key and moves it for that setlist only. The setlist, Live, the rehearsals and the PDF show the new key and how far it is from the usual one, such as D +2. The song and the other setlists stay as they are.',
     },
     {
       q: 'Can I keep my own version of a band’s song?',
-      a: 'Yes. In BandWith, Make my version copies the song into My songs, where only you see it. Change its key, words or chords: the band’s song stays as it is. An admin can then update the band’s, and a member can suggest it. If you leave the band, your version stays with you.',
+      a: 'Yes, since version 2.0. In BandWith, Make my version copies the song into My songs, where only you see it. Change its key, words or chords: the band’s song stays as it is. An admin can then update the band’s, and a member can suggest it. If you leave the band, your version stays with you.',
     },
     {
       q: 'Can I add PDF sheet music to a song?',
-      a: 'Yes. A song in BandWith can hold PDFs or photos, up to 40 pages in the order you choose. You can write on them, and only you see what you wrote. If the song’s words or chart are in BandWith too, show once where each part starts and the pages follow when you tap Play. A PDF on its own stays still, and you scroll it.',
+      a: 'Yes, since version 2.0. A song in BandWith can hold PDFs or photos, up to 40 pages in the order you choose. You can write on them, and only you see what you wrote. If the song’s words or chart are in BandWith too, show once where each part starts and the pages follow when you tap Play. A PDF on its own stays still, and you scroll it.',
     },
     ...(SCORES_LIVE ? [{
       q: 'Can each player have their own part of a score?',
-      a: 'Yes. An admin adds a MusicXML file to the song in BandWith and says who plays what, and each player opens the song on their own part. In Live the bar being played lights up, and whoever leads can take everyone to a letter or a bar number.',
+      a: 'Yes, since version 2.0. An admin adds a MusicXML file to the song in BandWith and says who plays what, and each player opens the song on their own part. In Live the bar being played lights up, and whoever leads can take everyone to a letter or a bar number.',
     }] : []),
     {
       q: 'Can I import chord charts from iReal Pro?',
@@ -202,7 +203,7 @@ export const ANSWERS: Record<string, QA[]> = {
   stage: [
     {
       q: 'Is there an app that shows lyrics and chords to the whole band on stage?',
-      a: 'Yes. In BandWith, Live opens the same song on every phone and tablet in the band, with its lyrics, chords, chart or score. The leader taps Play, everyone is counted in and the screens follow line by line. With no internet, the phone and tablet apps stay together over Bluetooth.',
+      a: 'Yes. In BandWith, Live opens the same song on every phone and tablet in the band, with its lyrics, chords, chart or score. The leader taps Play, everyone is counted in and the screens follow line by line. With no internet, the phone and tablet apps stay together over Bluetooth, once each has opened the gig online.',
     },
     {
       q: 'What is Live in BandWith?',
@@ -227,8 +228,8 @@ export const ANSWERS: Record<string, QA[]> = {
     {
       q: 'How do I stop calls and notifications during a gig?',
       // The steps for Apple devices are in the Apple app only: until it is in the App Store, those readers have the web app.
-      a: 'While Live is on the screen, BandWith’s own notifications wait in the inbox. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it. On Android 10 to 14, an app you let through still rings. On Apple phones and tablets and on a computer, turn on Do Not Disturb yourself. Alarms still ring.',
-      aLive: 'While Live is on the screen, BandWith’s own notifications wait in the inbox. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it. On Android 10 to 14, an app you let through still rings. On Apple phones and tablets, BandWith shows how to make a Focus just for it, once: your Do Not Disturb stays as it is. On a computer, turn on Do Not Disturb yourself. Alarms still ring.',
+      a: 'From version 2.0, BandWith’s own notifications wait in the inbox while Live is on the screen. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it. On Android 10 to 14, an app you let through still rings. On Apple phones and tablets and on a computer, turn on Do Not Disturb yourself. Alarms still ring.',
+      aLive: 'From version 2.0, BandWith’s own notifications wait in the inbox while Live is on the screen. In the Android app, allow it once and Do Not Disturb turns on with Live and off after it. On Android 10 to 14, an app you let through still rings. On Apple phones and tablets, BandWith shows how to make a Focus just for it, once: your Do Not Disturb stays as it is. On a computer, turn on Do Not Disturb yourself. Alarms still ring.',
     },
     {
       q: 'Can every phone follow the song bar by bar?',
@@ -297,7 +298,7 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Does BandWith work on tablets and dual-screen phones?',
-      a: 'Yes. On a tablet, as on a computer, BandWith shows two panes: the list on the left, what you open on the right. On a dual-screen phone it fits every posture: closed, open like a book, and half folded like a laptop.',
+      a: 'Yes. On a tablet held sideways, as on a computer, BandWith shows two panes: the list on the left, what you open on the right. On a dual-screen phone it fits every posture: closed, open like a book, and half folded like a laptop.',
     },
     {
       q: 'What can the phone apps do that the web can’t?',

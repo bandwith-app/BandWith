@@ -72,3 +72,31 @@ test.describe('heroes at seven sizes', () => {
     });
   }
 });
+
+// The store's bar pushes the page down: the pads go down with it, they don't lose its height (Dec 27: 14 px were left on a phone in its browser).
+test.describe('the pads under the store’s bar', () => {
+  test.use({ viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1' });
+  for (const url of ['/', '/features/songs/']) {
+    test(`${url}: they fill the room between the header and the headline`, async ({ page }) => {
+      await page.goto(url);
+      const room = await page.evaluate(() => {
+        const nav = document.querySelector('.nav')!.getBoundingClientRect(), h1 = document.querySelector('.hero h1')!.getBoundingClientRect();
+        return { bar: document.querySelector('.hero')!.getBoundingClientRect().top, y: nav.bottom, height: h1.top - nav.bottom };
+      });
+      expect(room.bar, 'the bar is there').toBeGreaterThan(40);
+      // The rows of that strip with something light in them: the pads are the only thing there.
+      const filled = async () => {
+        const png = (await page.screenshot({ clip: { x: 0, y: room.y, width: 390, height: room.height } })).toString('base64');
+        return page.evaluate(async (b64) => {
+          const image = new Image(); image.src = `data:image/png;base64,${b64}`; await image.decode();
+          const c = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), x = c.getContext('2d')!;
+          x.drawImage(image, 0, 0);
+          const px = x.getImageData(0, 0, c.width, c.height).data; let first = c.height, last = 0;
+          for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) if (px[(y * c.width + i) * 4 + 1] > 60) { first = Math.min(first, y); last = y; }
+          return (last - first) / c.height;
+        }, png);
+      };
+      await expect.poll(filled, { timeout: 30_000, intervals: [1500] }).toBeGreaterThan(0.6);
+    });
+  }
+});

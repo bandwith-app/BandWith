@@ -52,7 +52,7 @@ export const page: ChannelPage = {
         title: 'Write on it with My pencil',
         tag: 'Only you see it',
         body: 'Mark a breath, circle a bar, highlight a word or draw with a finger. On the words, the chart or the score’s pages, at home and in Live.',
-        ui: { shot: 'music-reader', region: [0.3, 0.62], alt: 'A song in the reader: Harbor Lights, verse 1, with the chords A, E, F♯m and D above the words' },
+        ui: { shot: 'music-reader', region: [0.3, 0.62], alt: 'A song in the reader: Harbor Lights, verse 1, with the chords G, D, Em and C above the words' },
       },
       {
         title: 'Setlists that travel',
@@ -64,7 +64,7 @@ export const page: ChannelPage = {
         title: 'A chord editor',
         tag: 'Admins, and you in My songs',
         body: 'Tap a word to put a chord on it, drag a chord to move it. The Voice row marks a line as Lead, 2nd voice, Backing, All or Spoken.',
-        ui: { shot: 'voice-picker', region: [0.62, 0.95], alt: 'The chord editor’s Voice row: Whole line or Just these words, then Lead, 2nd voice, Backing, All and Spoken' },
+        ui: { shot: 'voice-picker', region: [0.62, 0.95], alt: 'The song editor: the words and chords of Paper Boats, with a line under each part that isn’t the lead’s' },
       },
     ],
     groups: [
