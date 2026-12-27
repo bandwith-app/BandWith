@@ -469,6 +469,9 @@ export function useStageRegia({
       player.pause();
       return;
     }
+    // Its pause from outside is ours from here: left "taken", the events of the seek would read as the sound taken again
+    // and give the jump up (the first tap on Back in sync did nothing).
+    if (player.snapshot().taken) player.pause();
     tk.ours = true;
     tk.jump = { at: clockNow(), tries: (tk.jump?.tries ?? 0) + 1 };
     setComeback('going');
