@@ -19,6 +19,7 @@ import type { ClientBalance, ClientQuoteSnapshot, QuoteLinkView } from './quote/
 import { QUOTE_STRINGS, fill, pickQuoteLang, type QuoteLang, type QuoteStrings } from './quote/strings';
 import { rememberFocus, restoreFocus } from './quote/focus';
 import { formatClock } from './lib/clockFormat';
+import { dayIn } from './lib/dayName';
 import { invoiceNumber, readClientInvoice } from './lib/invoice';
 import { BW_LIME, brandTheme, safeBrandLogo, withAlpha } from './lib/quoteBrand';
 import { icon } from './quote/icons';
@@ -331,7 +332,7 @@ function topBar(v: QuoteLinkView, label: string) {
 /** "Sat, Jun 12, 2027": short enough for the ticket's two columns. */
 const factDate = (v?: string | null) =>
   v ? new Intl.DateTimeFormat(lang, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(ymd(v)) : '';
-const pillDate = (v: string) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(ymd(v));
+const pillDate = (v: string) => dayIn(lang, ymd(v), { day: 'numeric', month: 'short' });
 
 /** The event and the total on one ticket; its stub is the price. */
 function quoteTicket(v: QuoteLinkView, q: ClientQuoteSnapshot, asTitle: 'h1' | 'h2') {

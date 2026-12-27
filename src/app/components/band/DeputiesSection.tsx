@@ -23,7 +23,7 @@ import {
   type DeputyLiveGig,
 } from '@/lib/services/deputies';
 import { subRehearsalsOfGigs } from '@/lib/services/rehearsalSubs';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { TellSubButtons } from './TellSubButtons';
 import { deputyCoverage, type CoverageMember, instrumentText } from '@/lib/instruments';
 import { amountField } from '@/lib/amount';
@@ -189,7 +189,7 @@ export const DeputiesSection: React.FC<{
   const gigDay = (day: string | null) => {
     if (!day) return t('Date to be confirmed');
     const [y, m, d] = day.slice(0, 10).split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+    return dateName(new Date(y, m - 1, d), { weekday: 'short', month: 'short', day: 'numeric' });
   };
   const deleting = editing && editing !== 'new' ? editing : null;
   const deletingName = deleting?.name ?? t('This sub');

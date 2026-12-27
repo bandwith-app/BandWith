@@ -9,6 +9,7 @@ import { asStageData, channelLabel, channelNumbers, mixBadge, mixBadgeSide, type
 import { stageSizeIn, unitsFromLocale, type StageUnits } from './lib/stageUnits';
 import { detailOf, inputListCsv } from './lib/inputDetails';
 import { contactLine, monitorsLine, powerLine, powerText, riserText, scheduleCells, versionLabel, type ShowTimes } from './lib/showSchedule';
+import { dayIn } from './lib/dayName';
 import { RIDER_STRINGS, fill, pickRiderLang, type RiderStrings } from './rider/strings';
 import { iconNode } from './app/components/icons/glyphs';
 
@@ -346,7 +347,7 @@ const readsAs = (v: View) => JSON.stringify([v.version, v.notes, v.stage && { ..
 /** A name or role as the database stores it. */
 const oneLine = (s: string) => s.replace(/\s+/g, ' ');
 
-const shortDay = (iso: string) => new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short' }).format(new Date(iso));
+const shortDay = (iso: string) => dayIn(lang, new Date(iso), { day: 'numeric', month: 'short' });
 
 /**
  * The venue's answer (plan R8): "Looks good" / "Needs changes" with a name, a

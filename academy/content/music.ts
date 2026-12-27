@@ -154,7 +154,7 @@ const music: AreaModule = {
             ["**Artist**", "**Details**", "Shown under the title everywhere and used to spot duplicates."],
             ["**Key**", "**Details**", "Picked from the major and minor keys. To move the chords with it, use **Transpose**: see [[transpose-and-tempo]]."],
             ["**BPM**", "**Details**", "The tempo. **Tap** in time with the song to find it; the two buttons beside it halve or double it."],
-            ["**Length**", "**Details**", "Minutes and seconds, typed as 3:30 or 330. Used for setlist totals."],
+            ["**Length**", "**Details**", "Minutes and seconds, typed as 3:30 or 330. Used for setlist totals. Left empty, it takes the length of the recording you add."],
             ["The lyrics", "**Details**, **Lyrics & chords**", "**Find lyrics** opens a web search, **Paste lyrics** brings in what you copied. Typed or corrected in **Lyrics & chords**: see [[lyrics-and-chords-format]]."],
             ["The chords", "**Details**, **Lyrics & chords**, **Chart**", "**Import chords** reads a file or what you copied (see [[import-chords-and-lyrics]]). By hand they go on the words or in the bars: see [[chord-editor]]."],
             ["**Recording**", "**Details** › **Files**", "The file **Play** uses: see [[play-a-song-recording]]. On a phone, a link instead of a file is in **More tools**."],
@@ -183,7 +183,7 @@ const music: AreaModule = {
           title: "Open the menu",
           items: [
             "Tap the page, or the arrow at the bottom right (**Show the menu**). The menu shows at the top and at the bottom, over the words. Tap the page again to hide it.",
-            "At the top: **Back**, **Edit song** (admins), **My setup** and **Options** (•••).",
+            "At the top: **Back**, **Edit song** (admins) or **My pencil** (members), **My setup** and **Options** (•••).",
             "At the bottom: **My key**, **Size** and **Count-in**, then **Lyrics**, **Chart** and **Score** (only the ones the song has), **Chords** to show or hide the chords over the words, and **Play**.",
             "Tap **Play**: a count-in, then the song follows its recording or its BPM (see [[play-a-song-recording]]). The menu goes while it plays; the button at the bottom right is **Pause**.",
           ],
@@ -207,7 +207,7 @@ const music: AreaModule = {
             ["**Suggest a change**", "Sends the admins a correction, a new key, tempo or length, or a note: see [[suggest-a-change-to-a-song]].", "Members"],
             ["**Make my version**", "Your own version, only you see it. Once you have it, the row reads **Open my version** (see [[my-songs]]).", "Everyone"],
             ["**Notes**", "The band's note (**Everyone in the band**) and yours (**Only you**), each with its button to write it. Only admins change the band's note.", "Everyone"],
-            ["**Files**", "The recording, the score, the YouTube video, Spotify and the chords link, each with its button. **Save on this device** keeps the recording for when there is no internet. Admins also have **Add a file**.", "Everyone, when there are files"],
+            ["**Files**", "The recording, the score, the YouTube video, Spotify and the chords link, each with its button. **Save on this device** keeps the recording for when there is no internet. Admins also have **Add a file**.", "Everyone when there are files, admins always"],
             ["**More**", "**Play from a point**, **Ready for Live**, **Open in Ultimate Guitar** and, for admins, **Copy to my bands** and **Delete** (you can undo for 10 seconds). When something is missing for the stage, **Ready for Live** is one of the first rows instead.", "Everyone"],
           ],
         },
@@ -216,7 +216,7 @@ const music: AreaModule = {
           type: "devices",
           rows: [
             { devices: ["phone", "duoClosed"], text: "The page fills the screen, and the menu comes with a tap." },
-            { devices: ["tablet"], text: "In landscape the page opens beside the list, the menu is always there, and the song's row is marked with a check. In portrait it slides over the list from the right." },
+            { devices: ["tablet", "web"], text: "On a wide screen in landscape the page opens beside the list, with its menu always there and a check on the song's row. **Play**, or a tap on the song, gives it the whole window; **Back to the list** brings the list back. In portrait it slides over the list from the right." },
             { devices: ["duoBook", "duoLand"], text: "The page opens on the right page, beside the list, with its menu always there. **Back** is the arrow in the rail." },
           ],
         },
@@ -441,7 +441,7 @@ const music: AreaModule = {
           type: "list",
           title: "My setup",
           items: [
-            "In the menu, tap **My setup**: how you read and listen, only for you. It has **Fit the screen**, **Text size**, **My key**, **Chords**, **Guitar chords**, **Band marks**, **Phrases and rhythm**, **Repeat signs** on a chart, and **Songs open on**. You see only what the song has.",
+            "In the menu, tap **My setup**: how you read and listen, only for you. It has **Fit the screen**, **Text size**, **My key**, **Chords**, **Guitar chords**, **Band marks**, **Phrases and rhythm**, **Repeat signs** on a chart, and **Songs open on**. A score in a PDF or photos has **Page size** and **Dark pages**, white on black for the stage. You see only what the song has.",
             "**Songs open on** starts from what you play: the lyrics if you sing, the chart for drums and percussion, else the lyrics. Pick the same other view on a few songs and the page starts there: “Songs now open on Chart”, with **Undo**.",
             "Under it, what you hear and see while the song plays: **Moving highlight**, **Count-in**, **Count-in sound** and **Count-in vibration**. Then your notes: **Add note** and **Add file** (see [[my-notes-and-files]]).",
           ],
@@ -451,7 +451,8 @@ const music: AreaModule = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "The song fills the top half (the Display) and the menu stays on the bottom half (the Deck)." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "The page opens in the second pane, beside the Repertoire." },
+            { devices: ["tablet", "web"], text: "On a wide screen in landscape the page opens beside the Repertoire. **Play**, or a tap on the song, gives it the whole window; **Back to the list** brings the list back." },
+            { devices: ["duoBook", "duoLand"], text: "The page opens in the second pane, beside the Repertoire." },
           ],
         },
         { type: "shot", id: "music-reader", caption: "A song's page on the words, with its chords above them." },
@@ -909,7 +910,7 @@ const music: AreaModule = {
         {
           type: "list",
           items: [
-            "For a new song, add the song first: the file waits in **Import chords and lyrics** › **From file** › **Received file**, where **Use it** attaches it.",
+            "For a new song, add the song first. Then, in its editor, tap **Import chords** in **Details**: the file is there, with its name and **Opened with BandWith**. Tap it, check **What’s inside**, tap **Add to the song**, then **Save**.",
             "Tap **Discard the file** if you don't want it.",
             "A score with lyrics but no chord symbols gives no chart; to use its lyrics, import the file in **Lyrics & chords** (see [[import-chords-and-lyrics]]).",
             "If your songs can't load, the sheet says “Couldn’t load your songs” with **Try again**. It never tells you the repertoire is empty when it just couldn't read it.",
@@ -1001,7 +1002,7 @@ const music: AreaModule = {
             "Open the song and tap the page: **Play** is at the bottom. On a phone, the round button on a song's row plays it from the list.",
             "The count-in shows how it is counted, then the song starts: the line and the chord being played light up, and the page scrolls with them. **Moving highlight** in **My setup** turns that off.",
             "To start from somewhere else, hold a line or a bar, or tap **Options**, **More**, **Play from a point**.",
-            "**Pause** is at the bottom right of the words; tap the page for **Stop**, which goes back to the start.",
+            "**Pause** is at the bottom right of the words. A tap on the page only shows or hides the menu: **Stop** is there, and goes back to the start.",
           ],
         },
         {
@@ -1122,7 +1123,8 @@ const music: AreaModule = {
           items: [
             "On the song's page, tap **Edit song**, then **Details**. Under **Files**, tap **Score** and pick a PDF or photos, up to 20 MB each.",
             "**Add pages**, at the end of the row, adds more: up to 40 in a song.",
-            "Tap a page for **Turn right**, **Move before**, **Move after** or **Remove page**.",
+            "Tap a page for **Turn right**, **Move before**, **Move after** or **Remove page**. A photo also has **Whiter paper**, which takes the shadows away; **Photo as taken** goes back.",
+            "To change the order, hold a page and drag it to its new place.",
             "Tap **Save**.",
           ],
         },
@@ -1239,7 +1241,7 @@ const music: AreaModule = {
             "In the Repertoire, on **Songs**, tap **My suggestions**. Its line says how many wait for the admin.",
             "**Waiting** lists the ones still open; **Reviewed** lists the rest with their outcome.",
             "Tap one to see it. **Changes**, **Before** and **After** show the difference; a reviewed one shows the admin's reason if they gave one.",
-            "To take a waiting suggestion back, tap **Withdraw suggestion**, then **Withdraw suggestion** again to confirm, or **Keep it**.",
+            "To take a waiting suggestion back, tap **Withdraw suggestion**, then **Withdraw suggestion** again to confirm, or **Keep it**. You are back where you were, and it stays under **Reviewed** as **Withdrawn**.",
           ],
         },
         {
@@ -1275,7 +1277,7 @@ const music: AreaModule = {
             "On **Waiting**, tap a suggestion. It says who suggested it and when, with their message.",
             "Look at **Changes** (lines added and removed), **Before** and **After**. For a new song, a list shows what it has, to check before you decide: **Lyrics**, **Chord chart** and **Chart** each open with **Open**, and **Recording** plays with **Play 2:58** (its length).",
             "Optionally write a **Reason (optional, … will see it)**.",
-            "Tap **Accept**, **Accept with changes** or **Reject**.",
+            "Tap **Accept**, **Accept with changes** or **Reject**. The app says what happened (“Accepted. The whole band has it now.”) and takes you back where you were.",
           ],
         },
         {
@@ -1326,7 +1328,7 @@ const music: AreaModule = {
             "For a second set, tap **New set**: Set 2 is made and **Add songs** opens for it. Each set then has its own **Add songs to Set …** under its songs.",
             "To move a song, long-press it and drag it within its set. To move it to another set, tap :move: on its row and pick the set. Tap X on a row to remove it.",
             "Change the **Setlist name** at the top if you want.",
-            "Tap **Save setlist**.",
+            "Tap **Save setlist**: it is off until something changes. The setlist then opens on its own page, with **Play**.",
           ],
         },
         {
@@ -1501,7 +1503,7 @@ const music: AreaModule = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "The gig page has its own **SETLIST** tab next to **OVERVIEW**, **RIDER & STAGE** and **MONEY**. For an admin that tab is the editor itself: drag, remove and add songs right there, then **Save**." }],
+          rows: [{ devices: ["tablet", "web"], text: "On a wide screen the gig page has its own **SETLIST** tab next to **OVERVIEW**, **RIDER & STAGE** and **MONEY**. For an admin that tab is the editor itself: drag, remove and add songs right there, then **Save**." }],
         },
       ],
     },
@@ -1646,8 +1648,8 @@ const music: AreaModule = {
             "Live opens on the current song. A strip at the top shows who leads, the song’s place in the setlist and its title, the key and the BPM, then **Next** with the next song’s title, or **Last song**.",
             "The song fills the middle, in the view you picked. It follows the band as the song changes.",
             "Three buttons sit at the bottom: **Prev**, **Next** and, between them, one that changes with your role. The admin who leads sees **Play**, **Stop** (in a rehearsal, **Pause**), or **Leading** on a song with no BPM. A member sees **Following**, **Back now** or **Follow**.",
-            "The round button on the strip is **Options**. Everything you don't need on every beat is there.",
-            "Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals.",
+            "Two round buttons are on the strip: **Options**, with everything you don't need on every beat, and X (**Exit Live**).",
+            "Swiping the song sideways also goes to the next or the previous song; arrow keys and Page Up/Down do too, for page-turner pedals. While the song plays or is paused, the leader’s pedal moves the whole band by section instead.",
           ],
         },
         {
@@ -1666,7 +1668,7 @@ const music: AreaModule = {
           type: "list",
           title: "In Options",
           items: [
-            "The song's view: **Lyrics**, **Lyrics & chords**, **Chord chart** or **Big chords**. Only the views the song has are offered. The first three are the same as on the song's page; **Big chords** shows only the chord to play now and the next one, very large, on a song with chords and a BPM.",
+            "The song's view: **Lyrics**, **Lyrics & chords**, **Chord chart**, **Score** or **Big chords**. Only the views the song has are offered. The song's page has **Lyrics**, **Chart** and **Score** instead, with a **Chords** switch for the chords over the words. **Big chords** shows only the chord to play now and the next one, very large, on a song with chords and a BPM.",
             "**Text size**: − and + make the song's text smaller or bigger.",
             "**My key**: − and + move the chords a semitone, only for you.",
             "**Moving highlight**: while the band plays, the chord to play now and the line being sung light up. It is on to start with; turn it off to hide it on this device (see [[follow-the-tempo]]).",
@@ -1768,7 +1770,7 @@ const music: AreaModule = {
             "In a rehearsal the button becomes **Pause** instead. It stops the song for everyone, the stage manager's audio too, and keeps the line lit: members read **Paused**. **Resume** counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); **From the top** starts again from bar 1. To resume from another place, hold that line and tap **Yes, from here**. A section on **Hold** goes on repeating after **Resume**. Another song, or closing Live, forgets the pause. A gig has **Stop** only.",
             "To jump to any song, tap the strip at the top to open the setlist and tap the song (**Go to …**).",
             "To change the order, hold a song in the setlist until it lifts, drag it to its new place and let go. A quick swipe still scrolls the list, and a tap still makes the song current.",
-            "To skip a song tonight, tap **Skip a song** above the setlist, then **Skip** next to the song. The title is crossed out and **Prev** / **Next** jump over it. **Bring back** next to it puts it back.",
+            "To skip a song tonight, tap **Skip a song** above the setlist, then **Skip** next to the song. The title is crossed out and **Prev** / **Next** jump over it. **Bring back** next to it puts it back. After either one, **Undo** stays on the screen for 8 seconds.",
           ],
         },
         {
@@ -2514,7 +2516,7 @@ const music: AreaModule = {
     { term: "LRC", definition: "A lyrics file with a time for each line. BandWith imports .lrc files, so Live lights the lines without timing them by hand.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "A file format for scores. BandWith reads its chord symbols and lyrics.", see: "import-chords-and-lyrics" },
     { term: "iReal Pro chart", definition: "A bar-by-bar chord chart with form, key, style and tempo, imported from an iReal Pro link.", see: "import-from-ireal-pro" },
-    { term: "Song view", definition: "How a song is shown: Lyrics, Lyrics & chords or Chord chart. Remembered per device.", see: "read-a-song" },
+    { term: "Song view", definition: "How a song is shown. On its page: Lyrics, Chart or Score, with Chords on or off. In Live: Lyrics, Lyrics & chords, Chord chart, Score or Big chords. Remembered per device.", see: "read-a-song" },
     { term: "Chord chart", definition: "The chords only: the song's sections with their chords in boxes, or the iReal chart bar by bar.", see: "read-a-song" },
     { term: "Big chords", definition: "A view of the song in Live: only the chord to play now and the next one, very large.", see: "stage-mode" },
     { term: "Transpose for the band", definition: "Moving a song's key, chart and chords for everyone, from the song's editor, under Key and chords.", see: "transpose-and-tempo" },

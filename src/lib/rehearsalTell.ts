@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { showAppToast } from '@/lib/appToast';
 import { clockLabel } from '@/lib/clock';
 import { onDeviceAccountLeaves, sameAccount } from '@/lib/deviceAccount';
-import { intlLocale, t } from '@/lib/i18n';
+import { dateName, t } from '@/lib/i18n';
 import { rehearsalSubsNotEmailed, type SubToWrite } from '@/lib/services/rehearsalSubs';
 
 export interface RehearsalTell {
@@ -47,7 +47,7 @@ export function closeRehearsalTell(): void {
 /** "Tue, Jan 12 · 7:00 PM"; empty without a date. */
 export function rehearsalWhen(date: string | null | undefined, time?: string | null): string {
   const day = new Date(`${String(date ?? '').slice(0, 10)}T00:00:00`);
-  const said = Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+  const said = Number.isNaN(day.getTime()) ? '' : dateName(day, { weekday: 'short', month: 'short', day: 'numeric' });
   return [said, clockLabel(time)].filter(Boolean).join(' · ');
 }
 

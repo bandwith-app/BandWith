@@ -53,7 +53,7 @@ import { haptic } from '@/lib/haptics';
 import { inviteWhen, isResidencyInvite, movedSinceNotice, type InviteWhen } from '@/lib/inviteWhen';
 import { isNew } from '@/lib/inboxClear';
 import { useSystemBack } from '@/lib/backStack';
-import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
+import { dateName, t, useT, intlLocale, getLocale } from '@/lib/i18n';
 import { localizePushLabel, pushLanguage } from '@/lib/pushLabels';
 
 /** The row's subtitle ("Gig Alert · Summer Fest") with its label in the app language. */
@@ -193,7 +193,7 @@ const formatTime = (dateStr: string): string => {
   if (diffMins < 60) return t('{count}m ago', { count: diffMins });
   if (diffHours < 24) return t('{count}h ago', { count: diffHours });
   if (diffDays < 7) return t('{count}d ago', { count: diffDays });
-  return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+  return dateName(date, { month: 'short', day: 'numeric' });
 };
 
 const formatEventDate = (dateStr: string): string => {
@@ -213,7 +213,7 @@ const isDateReask = (n: NotificationData): boolean =>
 /** The notice's new day and time, and the day it was ("Sat, Jan 23 · 9 PM", "Fri, Jan 22"). */
 const reaskDates = (n: NotificationData, moved?: InviteWhen): { now: string; was: string | null } => {
   const day = (d: unknown) =>
-    typeof d === 'string' && d ? parseLocalDate(d.slice(0, 10)).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+    typeof d === 'string' && d ? dateName(parseLocalDate(d.slice(0, 10)), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
   // Moved again since the notice (review of #734, H1): the event's day and time, "Was" the notice's.
   const date = moved ? moved.date : n.data?.event_date;
   const at = moved ? moved.time : n.data?.event_time;

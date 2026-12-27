@@ -78,6 +78,13 @@ function pairs(en: AreaModule, tr: AreaText): [string, string, string][] {
   return out;
 }
 
+/** Texts that name more labels than the English, because the app says it with two words there: the
+ *  soundcheck is "Prueba"/"Passagem" on the gig, "Prueba de sonido"/"Passagem de som" on Home and in Live. */
+const MORE_LABELS: Record<string, Record<string, number> | undefined> = {
+  es: { 'gig-times-and-venue.body[0][3]': 1 },
+  pt: { 'gig-times-and-venue.body[0][3]': 1 },
+};
+
 describe.each(Object.entries(LANGS))('Academy in %s', (lang, areas) => {
   it('has every area, article, FAQ and glossary entry, in the English order', () => {
     expect(areas.map((a) => a.area.id)).toEqual(SOURCE.map((m) => m.area.id));
@@ -107,7 +114,7 @@ describe.each(Object.entries(LANGS))('Academy in %s', (lang, areas) => {
         if (!a.trim()) continue; // no title in the English either
         if (!b?.trim()) bad.push(`${where}: empty`);
         else if (links(a) !== links(b)) bad.push(`${where}: links ${links(a)} → ${links(b)}`);
-        else if (labels(a) !== labels(b)) bad.push(`${where}: ${labels(a)} labels → ${labels(b)}`);
+        else if (labels(a) !== labels(b) - (MORE_LABELS[lang]?.[where] ?? 0)) bad.push(`${where}: ${labels(a)} labels → ${labels(b)}`);
         else if (a.length > 40 && a === b) bad.push(`${where}: still English`);
       }
     });

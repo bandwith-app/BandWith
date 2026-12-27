@@ -1885,5 +1885,6 @@ export const useRehearsalPolls = (bandId: string | null, userId?: string | null,
 
   useCatchUpWhen(!!error || savedAt !== null, fetchPolls);
 
-  return { polls, loading, error, savedAt, refetch: fetchPolls };
+  // `waiting`: this band's were never read yet. Read again, the ones shown stay.
+  return { polls, loading, waiting: loading && freshForRef.current !== bandId && savedAt === null, error, savedAt, refetch: fetchPolls };
 };

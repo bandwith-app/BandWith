@@ -4,7 +4,7 @@ import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { ArrowLeft, ChevronRight } from '@/app/components/icons';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { useBand } from '@/lib/BandContext';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { showAppToast } from '@/lib/appToast';
 import { userMessage } from '@/lib/userError';
 import type { Song } from '@/lib/services/songs';
@@ -17,7 +17,7 @@ import { asBandMarks, sameMarks, tidy, touchedMarks } from '@/lib/songPage/bandM
 import { PartValue, partLabel, isLong, shortValue } from './PartValue';
 import { bandStateText, mainLink, ORDER, StateIcon, stateText } from './state';
 
-const day = (iso?: string | null) => (iso ? new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short' }).format(new Date(iso)) : '');
+const day = (iso?: string | null) => (iso ? dateName(new Date(iso), { day: 'numeric', month: 'short' }) : '');
 
 /** My song's line on its page: where it stands, and the way to suggest it. */
 export const SongStateRow: React.FC<{ song: Song; links: SongLink[]; onOpen: () => void; canPropose: boolean }> = ({ song, links, onOpen, canPropose }) => {

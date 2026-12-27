@@ -2,7 +2,7 @@ import React from 'react';
 import { PillButton } from '@/app/components/bw/Form';
 import { TellSubButtons } from '@/app/components/band/TellSubButtons';
 import { deputyUpdateText, deputyWithdrawnText } from '@/lib/services/deputies';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 
 /**
  * Security review of #736, M2: our email to a sub was queued and never went.
@@ -32,7 +32,7 @@ export const SubNotEmailedActions: React.FC<{
   const band = str(d.band_name);
   const dayLabel = (v: unknown) =>
     /^\d{4}-\d{2}-\d{2}/.test(str(v))
-      ? new Date(`${str(v).slice(0, 10)}T00:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' })
+      ? dateName(new Date(`${str(v).slice(0, 10)}T00:00:00`), { weekday: 'short', month: 'short', day: 'numeric' })
       : t('Date to be confirmed');
   const listed = Array.isArray(d.gigs) && d.gigs.length > 0 ? (d.gigs as Gig[]) : [{ title: str(d.event_title), date: str(d.event_date), venue: str(d.venue) }];
   const gigs = listed.map((g) => ({ title: g.title || t('Gig'), dateLabel: dayLabel(g.date), venue: g.venue ?? null, rehearsals: g.rehearsals === true }));

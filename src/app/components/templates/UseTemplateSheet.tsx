@@ -8,7 +8,7 @@ import { listTodos, type TaskTemplate } from '@/lib/services/taskTemplates';
 import type { TaskPerson } from '@/app/components/tasks/people';
 import { showAppToast } from '@/lib/appToast';
 import { userMessage } from '@/lib/userError';
-import { t, useT, intlLocale } from '@/lib/i18n';
+import { dateName, t, useT } from '@/lib/i18n';
 
 export type TemplateTargetKind = 'gig' | 'rehearsal' | 'quote';
 
@@ -24,7 +24,7 @@ export interface TemplateTargetEvent {
 const shortDate = (d: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || '');
   if (!m) return t('No date');
-  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).toLocaleDateString(intlLocale(), {
+  return dateName(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

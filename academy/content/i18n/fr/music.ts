@@ -144,7 +144,7 @@ const music: AreaText = {
             ["**Artiste**", "**Détails**", "Affiché sous le titre partout et utilisé pour repérer les doublons."],
             ["**Tonalité**", "**Détails**", "Se choisit parmi les tonalités majeures et mineures. Pour déplacer aussi les accords, utilise **Transposer** : voir [[transpose-and-tempo]]."],
             ["**BPM**", "**Détails**", "Le tempo. Touche **Tap** en rythme avec le morceau pour le trouver ; les deux boutons à côté le divisent ou le doublent."],
-            ["**Durée**", "**Détails**", "Minutes et secondes, écrites 3:30 ou 330. Sert aux totaux des setlists."],
+            ["**Durée**", "**Détails**", "Minutes et secondes, écrites 3:30 ou 330. Sert aux totaux des setlists. Laissée vide, elle prend la durée de l’enregistrement que tu ajoutes."],
             ["Les paroles", "**Détails**, **Paroles et accords**", "**Chercher les paroles** ouvre une recherche sur le web, **Coller les paroles** apporte ce que tu as copié. On les écrit et les corrige dans **Paroles et accords** : voir [[lyrics-and-chords-format]]."],
             ["Les accords", "**Détails**, **Paroles et accords**, **Grille**", "**Importer les accords** lit un fichier ou ce que tu as copié (voir [[import-chords-and-lyrics]]). À la main, ils se placent sur les mots ou dans les mesures : voir [[chord-editor]]."],
             ["**Enregistrement**", "**Détails** › **Fichiers**", "Le fichier qu’utilise **Lire** : voir [[play-a-song-recording]]. Sur téléphone, un lien à la place d’un fichier est dans **Plus d’outils**."],
@@ -173,7 +173,7 @@ const music: AreaText = {
           title: "Ouvrir le menu",
           items: [
             "Touche la page, ou la flèche en bas à droite (**Afficher le menu**). Le menu s’affiche en haut et en bas, sur les paroles. Touche encore la page pour le cacher.",
-            "En haut : **Retour**, **Modifier** (admins), **Mes réglages** et **Options** (•••).",
+            "En haut : **Retour**, **Modifier** (admins) ou **Mon crayon** (membres), **Mes réglages** et **Options** (•••).",
             "En bas : **Tonalité** (la tienne), **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Lire**.",
             "Touche **Lire** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; le bouton en bas à droite est **Pause**.",
           ],
@@ -197,7 +197,7 @@ const music: AreaText = {
             ["**Suggérer une modification**", "Envoie aux admins une correction, une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, ou une note : voir [[suggest-a-change-to-a-song]].", "Membres"],
             ["**Créer ma version**", "Ta propre version, toi seul la vois. Quand tu l’as, la ligne dit **Ouvrir ma version** (voir [[my-songs]]).", "Tout le monde"],
             ["**Notes**", "La note du groupe (**Tout le groupe**) et la tienne (**Toi seulement**), chacune avec son bouton pour l’écrire. Seuls les admins changent la note du groupe.", "Tout le monde"],
-            ["**Fichiers**", "L’enregistrement, la partition, la vidéo YouTube, Spotify et le lien des accords, chacun avec son bouton. **Garder sur l’appareil** garde l’enregistrement pour quand il n’y a pas d’internet. Les admins ont aussi **Ajouter un fichier**.", "Tout le monde, quand il y a des fichiers"],
+            ["**Fichiers**", "L’enregistrement, la partition, la vidéo YouTube, Spotify et le lien des accords, chacun avec son bouton. **Garder sur l’appareil** garde l’enregistrement pour quand il n’y a pas d’internet. Les admins ont aussi **Ajouter un fichier**.", "Tout le monde quand il y a des fichiers, les admins toujours"],
             ["**Plus**", "**Jouer à partir d’un point**, **Prêt pour Live**, **Ouvrir dans Ultimate Guitar** et, pour les admins, **Copier dans mes groupes** et **Supprimer** (tu as 10 secondes pour annuler). Quand il manque quelque chose pour la scène, **Prêt pour Live** passe dans les premières lignes.", "Tout le monde"],
           ],
         },
@@ -206,7 +206,7 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["phone", "duoClosed"], text: "La page remplit l’écran et le menu vient d’un toucher." },
-            { devices: ["tablet"], text: "En paysage, la page s’ouvre à côté de la liste, le menu est toujours là et la ligne du morceau est cochée. En portrait, elle glisse sur la liste depuis la droite." },
+            { devices: ["tablet", "web"], text: "Sur un écran large en paysage, la page s’ouvre à côté de la liste, avec son menu toujours là et la ligne du morceau cochée. **Jouer**, ou un toucher sur le morceau, lui donne toute la fenêtre ; **Revenir à la liste** ramène la liste. En portrait, elle glisse sur la liste depuis la droite." },
             { devices: ["duoBook", "duoLand"], text: "La page s’ouvre sur la moitié droite, à côté de la liste, avec son menu toujours là. **Retour** est la flèche de la barre latérale." },
           ],
         },
@@ -431,7 +431,7 @@ const music: AreaText = {
           type: "list",
           title: "My setup",
           items: [
-            "Dans le menu, touche **Mes réglages** : ta façon de lire et d’écouter, rien que pour toi. On y trouve **Adapter à l’écran**, **Taille du texte**, **Ma tonalité**, **Accords**, **Accords de guitare**, **Repères du groupe**, **Phrases et rythme**, **Signes de reprise** sur une grille et **Les morceaux s’ouvrent sur**. Tu ne vois que ce que le morceau contient.",
+            "Dans le menu, touche **Mes réglages** : ta façon de lire et d’écouter, rien que pour toi. On y trouve **Adapter à l’écran**, **Taille du texte**, **Ma tonalité**, **Accords**, **Accords de guitare**, **Repères du groupe**, **Phrases et rythme**, **Signes de reprise** sur une grille et **Les morceaux s’ouvrent sur**. Une partition en PDF ou en photos a **Taille de la page** et **Pages sombres**, blanc sur noir pour la scène. Tu ne vois que ce que le morceau contient.",
             "**Les morceaux s’ouvrent sur** part de ce que tu joues : les paroles si tu chantes, la grille pour la batterie et les percussions, sinon les paroles. Si tu choisis la même autre vue sur quelques morceaux, la page commence par elle et te le dit, avec **Annuler**.",
             "Dessous, ce que tu entends et vois pendant la lecture : **Surlignage mobile**, **Décompte**, **Son du décompte** et **Vibration du décompte**. Puis tes notes : **Ajouter une note** et **Ajouter un fichier** (voir [[my-notes-and-files]]).",
           ],
@@ -441,7 +441,8 @@ const music: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Le morceau remplit la moitié du haut (le Display) et le menu reste sur celle du bas (le Deck)." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "La page s’ouvre dans le second volet, à côté du répertoire." },
+            { devices: ["tablet", "web"], text: "Sur un écran large en paysage, la page s’ouvre à côté du répertoire. **Jouer**, ou un toucher sur le morceau, lui donne toute la fenêtre ; **Revenir à la liste** ramène la liste." },
+            { devices: ["duoBook", "duoLand"], text: "La page s’ouvre dans le second volet, à côté du répertoire." },
           ],
         },
         { type: "shot", id: "music-reader", caption: "La page d’un morceau sur les paroles, avec les accords au-dessus." },
@@ -899,7 +900,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Pour un nouveau morceau, ajoute d’abord le morceau : le fichier t’attend dans **Importer accords et paroles** › **Depuis un fichier** › **Fichier reçu**, où **L’utiliser** l’associe.",
+            "Pour un nouveau morceau, ajoute d’abord le morceau. Puis, dans son éditeur, touche **Importer les accords** dans **Détails** : le fichier est là, avec son nom et **Ouvert avec BandWith**. Touche-le, regarde **Ce qu’il contient**, touche **Ajouter au morceau**, puis **Enregistrer**.",
             "Touche **Ignorer le fichier** si tu n’en veux pas.",
             "Une partition avec des paroles mais sans accords chiffrés ne donne pas de grille ; pour garder ses paroles, importe le fichier dans **Paroles et accords** (voir [[import-chords-and-lyrics]]).",
             "Si tes morceaux ne se chargent pas, la fiche affiche « Impossible de charger tes morceaux » avec **Réessayer**. Elle ne dit jamais que le répertoire est vide quand elle n’a simplement pas pu le lire.",
@@ -996,7 +997,7 @@ const music: AreaText = {
             "Ouvre le morceau et touche la page : **Lire** est en bas. Sur téléphone, le bouton rond de la ligne d’un morceau le lance depuis la liste.",
             "Le décompte montre comment on compte, puis le morceau part : la ligne et l’accord joués s’allument et la page défile avec eux. **Surlignage mobile** dans **Mes réglages** l’arrête.",
             "Pour partir d’ailleurs, maintiens une ligne ou une mesure, ou touche **Options**, **Plus**, **Jouer à partir d’un point**.",
-            "**Pause** est en bas à droite des paroles ; touche la page pour **Arrêter**, qui revient au début.",
+            "**Pause** est en bas à droite des paroles. Toucher la page montre ou cache seulement le menu : **Arrêter** s’y trouve, et revient au début.",
           ],
         },
         {
@@ -1117,7 +1118,8 @@ const music: AreaText = {
           items: [
             "Sur la page du morceau, touche **Modifier**, puis **Détails**. Sous **Fichiers**, touche **Partition** et choisis un PDF ou des photos, jusqu’à 20 Mo chacun.",
             "**Ajouter des pages**, au bout de la rangée, en ajoute d’autres : jusqu’à 40 par morceau.",
-            "Touche une page pour **Tourner à droite**, **Déplacer avant**, **Déplacer après** ou **Retirer la page**.",
+            "Touche une page pour **Tourner à droite**, **Déplacer avant**, **Déplacer après** ou **Retirer la page**. Une photo a aussi **Papier plus blanc**, qui enlève les ombres ; **Photo d’origine** revient en arrière.",
+            "Pour changer l’ordre, maintiens une page et fais-la glisser à sa nouvelle place.",
             "Touche **Enregistrer**.",
           ],
         },
@@ -1234,7 +1236,7 @@ const music: AreaText = {
             "Dans le Répertoire, sur **Morceaux**, touche **Mes suggestions**. Sa ligne indique combien attendent l’admin.",
             "**En attente** liste celles encore ouvertes ; **Examinées** liste les autres avec leur résultat.",
             "Touche-en une pour la voir. **Modifications**, **Avant** et **Après** montrent la différence ; une suggestion examinée affiche le motif de l’admin s’il en a donné un.",
-            "Pour retirer une suggestion en attente, touche **Retirer la suggestion**, puis de nouveau **Retirer la suggestion** pour confirmer, ou **La garder**.",
+            "Pour retirer une suggestion en attente, touche **Retirer la suggestion**, puis de nouveau **Retirer la suggestion** pour confirmer, ou **La garder**. Tu reviens où tu étais, et elle reste dans **Examinées** comme **Retirée**.",
           ],
         },
         {
@@ -1270,7 +1272,7 @@ const music: AreaText = {
             "Sur **En attente**, touche une suggestion. Elle indique qui l’a faite et quand, avec son message.",
             "Regarde **Modifications** (lignes ajoutées et retirées), **Avant** et **Après**. Pour un nouveau morceau, une liste montre ce qu’il contient, à vérifier avant de décider : **Paroles**, **Grille d’accords** et **Partition** s’ouvrent avec **Ouvrir**, et **Enregistrement** se lit avec **Lire 2:58** (sa durée).",
             "Écris si tu veux un **Motif (facultatif, … le verra)**.",
-            "Touche **Accepter**, **Accepter avec des modifications** ou **Refuser**.",
+            "Touche **Accepter**, **Accepter avec des modifications** ou **Refuser**. L’app dit ce qui s’est passé (« Accepté. Tout le groupe l’a maintenant. ») et te ramène où tu étais.",
           ],
         },
         {
@@ -1323,7 +1325,7 @@ const music: AreaText = {
             "Pour un deuxième set, touche **Nouveau set** : le Set 2 est créé et **Ajouter morceaux** s’ouvre pour lui. Chaque set a ensuite son propre **Ajouter des morceaux au Set …** sous ses morceaux.",
             "Pour déplacer un morceau, appuie longuement dessus et fais-le glisser dans son set. Pour le passer dans un autre set, touche :move: sur sa ligne et choisis le set. Touche le X d’une ligne pour la retirer.",
             "Change le **Nom de la setlist** en haut si tu veux.",
-            "Touche **Enregistrer la setlist**.",
+            "Touche **Enregistrer la setlist** : le bouton est éteint tant que rien ne change. La setlist s’ouvre ensuite sur sa propre page, avec **Jouer**.",
           ],
         },
         {
@@ -1498,7 +1500,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "L’espace du concert a son propre onglet **SETLIST** à côté de **APERÇU**, **FICHE TECHNIQUE & SCÈNE** et **ARGENT**. Pour un admin, cet onglet est l’éditeur lui-même : fais glisser, retire et ajoute des morceaux sur place, puis **Enregistrer**." }],
+          rows: [{ devices: ["tablet", "web"], text: "Sur un écran large, la page du concert a son propre onglet **SETLIST** à côté de **APERÇU**, **FICHE TECHNIQUE & SCÈNE** et **ARGENT**. Pour un admin, cet onglet est l’éditeur lui-même : fais glisser, retire et ajoute des morceaux sur place, puis **Enregistrer**." }],
         },
       ],
     },
@@ -1643,8 +1645,8 @@ const music: AreaText = {
             "Live s’ouvre sur le morceau en cours. Une bande en haut montre qui mène, la place du morceau dans la setlist et son titre, la tonalité et le BPM, puis **Suivant** avec le titre du morceau suivant, ou **Dernier morceau**.",
             "Le morceau occupe le centre, dans la vue que tu as choisie. Il suit le groupe quand le morceau change.",
             "Trois boutons sont en bas : **Précédent**, **Suivant** et, entre les deux, un bouton qui change selon ton rôle. L’admin qui mène voit **Play**, **Arrêter** (en répétition, **Pause**), ou **Tu mènes** sur un morceau sans BPM. Un membre voit **Tu suis**, **Revenir** ou **Suivre**.",
-            "Le bouton rond du bandeau est **Options**. Tout ce dont tu n’as pas besoin à chaque temps s’y trouve.",
-            "Faire glisser le morceau sur le côté passe aussi au morceau suivant ou au précédent ; les flèches et Page préc./suiv. aussi, pour les pédales tourne-pages.",
+            "Le bandeau a deux boutons ronds : **Options**, avec tout ce dont tu n’as pas besoin à chaque temps, et X (**Quitter Live**).",
+            "Faire glisser le morceau sur le côté passe aussi au morceau suivant ou au précédent ; les flèches et Page préc./suiv. aussi, pour les pédales tourne-pages. Pendant que le morceau joue ou est en pause, la pédale du leader déplace plutôt tout le groupe d’une partie à l’autre.",
           ],
         },
         {
@@ -1663,7 +1665,7 @@ const music: AreaText = {
           type: "list",
           title: "Dans Options",
           items: [
-            "La vue du morceau : **Paroles**, **Paroles et accords**, **Grille d’accords** ou **Gros accords**. Seules les vues que le morceau a sont proposées. Les trois premières sont les mêmes que sur sa page ; **Gros accords** montre seulement l’accord à jouer maintenant et le suivant, en très grand, sur un morceau avec accords et BPM.",
+            "La vue du morceau : **Paroles**, **Paroles et accords**, **Grille d’accords**, **Partition** ou **Gros accords**. Seules les vues que le morceau a sont proposées. Sa page a, elle, **Paroles**, **Grille** et **Partition**, plus **Accords** pour les voir au-dessus des mots. **Gros accords** montre seulement l’accord à jouer maintenant et le suivant, en très grand, sur un morceau avec accords et BPM.",
             "**Taille du texte** : − et + réduisent ou agrandissent le texte du morceau.",
             "**Ma tonalité** : − et + décalent les accords d’un demi-ton, seulement pour toi.",
             "**Surlignage mobile** : pendant que le groupe joue, l’accord à jouer maintenant et la ligne chantée s’allument. Il est activé au départ ; désactive-le pour le masquer sur cet appareil (voir [[follow-the-tempo]]).",
@@ -1765,7 +1767,7 @@ const music: AreaText = {
             "En répétition, le bouton devient **Pause**. Il arrête le morceau pour tout le monde, l’audio de la régie aussi, et laisse la ligne allumée : les membres lisent **En pause**. **Reprendre** donne le décompte au groupe et repart du début de cette mesure, écrite sous le bouton (« Refrain · Mesure 2 ») ; **Du début** repart de la mesure 1. Pour reprendre ailleurs, garde le doigt sur cette ligne et touche **Oui, d’ici**. Une section sur **Répéter** continue de se répéter après **Reprendre**. Un autre morceau, ou fermer Live, oublie la pause. En concert, il n’y a que **Arrêter**.",
             "Pour aller à n’importe quel morceau, touche le bandeau en haut pour ouvrir la setlist et touche le morceau (**Aller à …**).",
             "Pour changer l’ordre, maintiens un morceau dans la setlist jusqu’à ce qu’il se soulève, fais-le glisser à sa nouvelle place et relâche. Un balayage rapide fait toujours défiler la liste, et un toucher rend toujours le morceau actif.",
-            "Pour sauter un morceau ce soir, touche **Sauter un morceau** au-dessus de la setlist, puis **Passer** à côté du morceau. Le titre est barré et **Précédent** / **Suivant** l’ignorent. **Remettre** à côté le remet.",
+            "Pour sauter un morceau ce soir, touche **Sauter un morceau** au-dessus de la setlist, puis **Passer** à côté du morceau. Le titre est barré et **Précédent** / **Suivant** l’ignorent. **Remettre** à côté le remet. Après l’un ou l’autre, **Annuler** reste à l’écran 8 secondes.",
           ],
         },
         {
@@ -2509,7 +2511,7 @@ const music: AreaText = {
     { term: "LRC", definition: "Un fichier de paroles avec un temps pour chaque ligne. BandWith importe les fichiers .lrc, pour que Live allume les lignes sans les synchroniser à la main.", see: "import-chords-and-lyrics" },
     { term: "MusicXML", definition: "Un format de fichier pour les partitions. BandWith lit ses symboles d’accords et ses paroles.", see: "import-chords-and-lyrics" },
     { term: "Grille iReal Pro", definition: "Une grille d’accords mesure par mesure, avec forme, tonalité, style et tempo, importée depuis un lien iReal Pro.", see: "import-from-ireal-pro" },
-    { term: "Vue du morceau", definition: "La façon d’afficher un morceau : Paroles, Paroles et accords ou Grille d’accords. Mémorisée par appareil.", see: "read-a-song" },
+    { term: "Vue du morceau", definition: "La façon d’afficher un morceau. Sur sa page : Paroles, Grille ou Partition, avec Accords activé ou non. Dans Live : Paroles, Paroles et accords, Grille d’accords, Partition ou Gros accords. Mémorisée par appareil.", see: "read-a-song" },
     { term: "Grille d’accords", definition: "Les accords seuls : les sections du morceau avec leurs accords dans des cases, ou la grille iReal mesure par mesure.", see: "read-a-song" },
     { term: "Gros accords", definition: "Une vue du morceau dans le Live : seulement l’accord à jouer maintenant et le suivant, en très grand.", see: "stage-mode" },
     { term: "Transposer pour le groupe", definition: "Changer la tonalité, la grille et les accords d’un morceau pour tout le monde, depuis l’éditeur du morceau, sous Tonalité et accords.", see: "transpose-and-tempo" },

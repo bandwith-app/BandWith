@@ -23,7 +23,8 @@ export interface LiveGigPreviewProps {
   timeLabel?: string | null;
   venue?: string | null;
   city?: string | null;
-  lineupCount: number;
+  /** Left out: a gig with no lineup (a personal one). */
+  lineupCount?: number;
   /** Names of the selected musicians. */
   lineupNames?: string[];
   /** Formatted total fee; omit for members or when nothing is set. */
@@ -82,13 +83,15 @@ export const LiveGigPreview: React.FC<LiveGigPreviewProps> = ({
           <MapPin className="w-4 h-4 shrink-0 mt-[3px]" />
           <span className={compact ? 'bw-body-md truncate' : 'bw-body-md [overflow-wrap:anywhere]'}>{place || t('Venue TBD')}</span>
         </div>
-        <div className="flex items-start gap-2 min-w-0">
-          <Users className="w-4 h-4 shrink-0 mt-[3px]" />
-          <span className={compact ? 'bw-body-md truncate' : 'bw-body-md [overflow-wrap:anywhere]'}>
-            {lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}
-            {lineupNames.length > 0 && <span className="opacity-85"> · {lineupNames.join(', ')}</span>}
-          </span>
-        </div>
+        {lineupCount !== undefined && (
+          <div className="flex items-start gap-2 min-w-0">
+            <Users className="w-4 h-4 shrink-0 mt-[3px]" />
+            <span className={compact ? 'bw-body-md truncate' : 'bw-body-md [overflow-wrap:anywhere]'}>
+              {lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}
+              {lineupNames.length > 0 && <span className="opacity-85"> · {lineupNames.join(', ')}</span>}
+            </span>
+          </div>
+        )}
 
         {fee && (
           <div

@@ -11,7 +11,7 @@ import { RailSheet } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { PillButton } from '@/app/components/bw/Form';
 import { useLargeText } from '@/lib/textScale';
-import { t, useT, intlLocale, weekdayInitials } from '@/lib/i18n';
+import { dateName, t, useT, intlLocale, weekdayInitials } from '@/lib/i18n';
 import { useBandFreeDays } from '@/lib/bandAvailability';
 import { FreeHeatLegend, heatStyle, freeTone } from './FreeHeat';
 import { isCancelledGig } from '@/lib/eventStatus';
@@ -339,7 +339,7 @@ export const DayConflictHint: React.FC<{ value: string; events?: DatePickerEvent
       const key = ymd(cursor.getFullYear(), cursor.getMonth(), cursor.getDate());
       if (!byDay.has(key)) nextFree = key;
     }
-    const short = (key: string) => new Date(key + 'T00:00:00').toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
+    const short = (key: string) => dateName(new Date(key + 'T00:00:00'), { month: 'short', day: 'numeric' });
     return { day: short(value), kind: kinds[0], nextFree, nextFreeLabel: nextFree ? short(nextFree) : null };
   }, [value, events]);
   if (!conflict) return null;
@@ -549,7 +549,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     if (!value) return '';
     const d = new Date(value + 'T00:00:00');
     if (isNaN(d.getTime())) return value;
-    return d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
+    return dateName(d, { weekday: 'short', day: 'numeric', month: 'short' });
   }, [value]);
 
   const shortcuts: { label: string; date: string }[] = [

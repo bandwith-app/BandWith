@@ -381,6 +381,7 @@ const business: AreaText = {
             ["Data di validità superata", "“Questo preventivo è scaduto il {date}.” Accetta e rifiuta spariscono; può scriverti."],
             ["Link sostituito o disattivato", "“Questo link non funziona.” e l’invito a chiederne uno nuovo alla band."],
             ["La data del preventivo è stata data a un altro gig", "“Questa data non è più disponibile.” Accetta e rifiuta spariscono."],
+            ["La data o l’ora del gig è cambiata e il preventivo non ce l’ha ancora", "“Questo preventivo non si può accettare adesso.” Non viene registrato niente, e la band viene avvisata che il cliente vuole accettare."],
           ],
         },
         { type: "note", tone: "privacy", text: "La pagina mostra solo il riepilogo che hai pubblicato, il nome della band e la conversazione. Mai i musicisti, i loro compensi o le tue note interne." },
@@ -421,6 +422,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Gli admin ricevono una push e una notifica nell’app quando il cliente apre il preventivo per la prima volta, lo accetta, lo rifiuta o scrive. Quando il cliente accetta compare anche una scheda dedicata alla prossima apertura dell’app da parte di un admin, con l’importo e **Apri il preventivo** ([[notifications-inbox]])." },
+        { type: "p", text: "Una notifica dice che il cliente vuole accettare? Ci ha provato, ma la data o l’ora del gig non è più quella del preventivo. Apre il preventivo: tocca **Usa la data del gig** (o **Usa l’ora del gig**), poi **Invia l’aggiornamento**, e può accettare." },
         { type: "note", tone: "warning", text: "**Nuovo link** e **Disattiva link** chiedono conferma, perché il link attuale del cliente smette subito di funzionare." },
         { type: "p", text: "Un preventivo mai inviato mostra qui **Invia al cliente**. Lo stesso vale per un preventivo inviato che passi a un altro cliente (email o telefono sostituiti o tolti, o un nuovo nome con un nuovo contatto): il vecchio link smette di funzionare e, quando lo invii, il nuovo cliente vede solo la propria conversazione. Un preventivo accettato resta al suo cliente, perché l’accettazione, l’acconto e il saldo sono suoi: puoi ancora correggerne i dati (un refuso nel nome, il telefono scritto con il prefisso internazionale, un refuso nell’email finché non chiedi il saldo), ma per mandarlo a qualcun altro usa **Opzioni** › **Fai una copia**." },
         { type: "p", text: "Se il cliente ha accettato una versione precedente, il preventivo dice che cosa non è uguale, per esempio “Accettato: $6,000. Il tuo preventivo dice $6,200.” **Tieni quello che il cliente ha accettato** riporta il preventivo a quella versione. **Chiedi al cliente della modifica** apre una risposta con la domanda già scritta: leggila, poi inviala. Lo dice anche il gig (**Il cliente ha accettato una versione precedente**, con **Apri il preventivo**), e la notifica nomina le parti che non sono uguali. Il PDF e il contratto riportano quello che il cliente ha accettato." },
@@ -511,6 +513,7 @@ const business: AreaText = {
         ] },
         { type: "p", text: "Il primo invio dà al saldo un numero della serie della tua band, e una volta pagato lo stesso documento è la ricevuta: vedi [[invoice-and-receipt]]." },
         { type: "p", text: "Quando arrivano i soldi, tocca **Segna come pagato**: il gig risulta pagato (compensi, prontezza dello show e statistiche si aggiornano) e la pagina del cliente ringrazia. **Annulla** lo riapre." },
+        { type: "p", text: "Il cliente ha pagato meno, o il prezzo è cambiato dopo che hai segnato il gig come pagato? Il pannello dice **Ancora da incassare** con la differenza, e **Segna il resto come pagato** la chiude quando arriva. Quando l’app non può sapere la differenza dice **Da chiarire**: tocca **Di’ quanto è stato pagato**. Se alzi il prezzo di un gig già pagato, l’app chiede subito se il resto è ancora da incassare: **Sì, ancora da incassare** o **No, è tutto pagato**." },
         { type: "note", tone: "tip", text: "Aggiungi il tuo **Link di pagamento Stripe** nella pagina **Band**: **Prezzi e preventivi**, poi **Branding e pagamento**. BandWith non incassa mai: i soldi vanno direttamente dal cliente alla band." },
         { type: "roles", rows: [
           { role: "admin", text: "Invia il saldo e lo segna come pagato." },
@@ -885,7 +888,7 @@ const business: AreaText = {
             ["**Suonato {year}** (membri)", "I tuoi compensi per i gig della band suonati quest’anno, pagati o no. Toccalo per aprire **I miei compensi**."],
           ],
         },
-        { type: "p", text: "**Flusso di cassa** dice cosa è successo ai soldi quest’anno: **Entrate {year}**, **Uscite {year}** e quanto è **Rimasto**. Sotto, **Attività recenti** elenca le entrate e le spese scritte a mano. Per aprirlo, tocca **Confermato {year}** nella Home, poi **Apri Flusso di cassa**. Tocca **+** (**Aggiungi movimento**) per aggiungere una voce, vedi [[add-a-transaction]]." },
+        { type: "p", text: "**Flusso di cassa** dice cosa è successo ai soldi quest’anno: **Entrate {year}**, **Uscite {year}** e quanto è **Rimasto**. Sotto, **Attività recenti** elenca le entrate e le spese scritte a mano. Per aprirlo, tocca **Confermato {year}** nella Home, poi **Apri Flusso di cassa**; su un telefono, apri **Altri strumenti** e tocca **Flusso di cassa**. Tocca **+** (**Aggiungi movimento**) per aggiungere una voce, vedi [[add-a-transaction]]." },
         { type: "list", title: "Cosa contano Entrate e Uscite", items: [
           "Quello che è sui gig c’è già: i pagamenti dei clienti e quanto hai inviato ai musicisti. Non lo scrivi di nuovo.",
           "Conta il giorno in cui i soldi si sono mossi, non la data del gig.",
@@ -910,7 +913,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella Home, tocca **Confermato {year}**, poi **Apri Flusso di cassa**.",
+            "Nella Home, tocca **Confermato {year}**, poi **Apri Flusso di cassa**. Su un telefono, tocca **Flusso di cassa** in **Altri strumenti**.",
             "Tocca **+** (**Aggiungi movimento**) in alto a destra.",
             "Scegli **Entrata** o **Spesa**.",
             "Scrivi una **Descrizione** (per esempio “Jazz Night @ Blue Note”), l’**Importo** e la **Data**.",
@@ -1021,8 +1024,8 @@ const business: AreaText = {
           type: "steps",
           title: "Aprirlo",
           items: [
-            "Nella Home, tocca **In arrivo** o **Suonato {year}**.",
-            "Oppure, nella pagina **Band**, tocca **I miei compensi** sotto **Solo tu**.",
+            "Nella Home, i membri toccano **In arrivo** o **Suonato {year}**.",
+            "Oppure, nella pagina **Band**, tocca **I miei compensi** sotto **Solo tu**: è la strada anche per gli admin.",
             "Oppure, sotto **Tocca a te**, tocca **Apri** su **Ti spettano {amount}**: I miei compensi si apre su quel gig.",
           ],
         },
@@ -1030,11 +1033,11 @@ const business: AreaText = {
           type: "list",
           title: "Cosa vedi",
           items: [
-            "**GIG SUONATI · {year}**: il totale dei tuoi compensi per i gig già suonati in quell’anno.",
-            "**RICEVUTO**, **DA RICEVERE** e **IN ARRIVO**: quanto hai ricevuto, quanto la band ti deve ancora e i gig che devono ancora arrivare. Compare anche **NON ANCORA RICEVUTO** finché un pagamento aspetta la tua conferma.",
+            "**Ti devono**, per primo: quanto la band ti deve ancora. Se suoni in più band, **Tutte le band** in alto le somma e dice quanto ti deve ognuna.",
             "Ogni gig con la data e il tuo compenso. Un pagamento registrato dall’admin dice chi l’ha inviato, come e quando, per esempio Inviato da Mike · Zelle · 14 nov, con la nota scritta dall’admin e un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati, e la riga diventa Ricevuto. Non è arrivato niente? Tocca **Non l’ho ricevuto**: gli admin della band ricevono una notifica. Hai toccato **Ricevuto** per sbaglio? Il messaggio che segue ha **Annulla**.",
+            "Sotto l’anno: **Dai gig suonati**, il totale dei tuoi compensi per i gig già suonati; **Ricevuto**; **Inviato, non ancora ricevuto**, finché un pagamento aspetta la tua conferma; e **In arrivo**, i gig che devono ancora arrivare.",
+            "Sotto le cifre, **Anno** ha un’etichetta per ogni anno: questo, l’anno scorso e gli altri in cui hai suonato. Accanto c’è **Altro periodo**, per altre date: con **Tutte le band** non c’è, scegli prima una band.",
             "**Come vengo pagato**: il metodo e il recapito che gli admin vedono quando ti pagano. Tocca **Aggiungi** (o **Cambia**) per impostarlo.",
-            "Le due etichette in alto passano da quest’anno all’anno scorso.",
           ],
         },
         {
@@ -1042,7 +1045,7 @@ const business: AreaText = {
           title: "Scaricare il tuo estratto",
           items: [
             "Tocca **Scarica l’estratto** (**Condividi estratto** nelle app per telefono e tablet) per l’anno sullo schermo.",
-            "Per altre date, tocca **Altro periodo**, scegli **Personalizzato**, imposta **Dal** e **Al**, poi tocca **Scarica PDF**.",
+            "Per altre date, tocca **Altro periodo** accanto agli anni, scegli **Personalizzato**, imposta **Dal** e **Al**, poi tocca **Scarica PDF** (**Condividi PDF** nelle app per telefono e tablet).",
             "Salva o manda il PDF come fai di solito.",
           ],
         },
@@ -1118,7 +1121,7 @@ const business: AreaText = {
             ["**Da incassare**", "Confermato meno incassato."],
             ["**Musicisti**", "I compensi di ogni musicista di quei gig che non ha rifiutato."],
             ["**Spese**", "Le spese dei gig più le altre spese della band. La riga sotto i riquadri separa le due."],
-            ["**Utile previsto**", "Confermati meno musicisti meno spese: ciò che resta alla band quando tutti hanno pagato e sono stati pagati. Un gig ancora senza compenso è detto a parte, in una riga sotto i numeri: le sue spese contano, il compenso no."],
+            ["**Utile previsto**", "Confermati, più quanto la band ha tenuto dai gig annullati o ha ricevuto oltre il prezzo, meno musicisti, meno spese: ciò che resta alla band quando tutti hanno pagato e sono stati pagati. Un gig ancora senza compenso è detto a parte, in una riga sotto i numeri: le sue spese contano, il compenso no."],
           ],
         },
         {
@@ -1127,7 +1130,7 @@ const business: AreaText = {
           items: [
             "**Entrate e uscite** è un grafico degli ultimi sei mesi: in entrata i pagamenti dei clienti e gli altri incassi, in uscita musicisti e spese.",
             "Ogni importo sta nel giorno in cui è stato registrato, non nella data del gig. Un gig di dicembre pagato a gennaio conta a gennaio.",
-            "L’acconto che hai tenuto da un gig poi annullato resta contato, nel giorno in cui è arrivato. Se lo hai restituito, apri il preventivo, tocca **Cambia** accanto a **Acconto**, poi **Segna come non ricevuto**: non viene più contato.",
+            "Il cliente aveva pagato qualcosa per un gig poi annullato? Il gig chiede **Quanto avete tenuto?** Tocca **Di’ quanto** e scegli **Tutto**, **Metà**, **Un quarto**, **Niente** o **Un altro importo**. **Cambia** lo corregge dopo. Finché non rispondi, conta tutto.",
             "Sotto il grafico: **Entrate** e **Uscite** dell’anno e quanto è **Rimasto**. Sono gli stessi numeri di Flusso di cassa ([[money-on-home]]).",
             "I pagamenti registrati prima che si tenesse il giorno di pagamento stanno nella data del gig, e la scheda lo dice.",
             "Tocca un mese per aprirlo nel calendario.",
@@ -1251,7 +1254,7 @@ const business: AreaText = {
       keywords: ["statistiche membri", "presenze", "gig suonati", "guadagnato", "dovuto", "ex membro"],
       related: ["analytics", "payouts-due", "my-money"],
       body: [
-        { type: "p", text: "La scheda **Membri** in fondo alle statistiche elenca ogni musicista con una riga come “{count} suonati · {count} in arrivo · {count} prove”, più i rifiuti e le risposte “in attesa” quando ce ne sono, i compensi dell’anno, e quanto ha ricevuto, quanto gli è stato inviato e quanto la band gli deve ancora." },
+        { type: "p", text: "La scheda **Musicisti** in fondo alle statistiche elenca ogni musicista con una riga come “{count} suonati · {count} in arrivo · {count} prove”, più i rifiuti e le risposte “in attesa” quando ce ne sono, i compensi dell’anno, e quanto ha ricevuto, quanto gli è stato inviato e quanto la band gli deve ancora." },
         {
           type: "list",
           title: "Come conta",
@@ -1420,7 +1423,7 @@ const business: AreaText = {
     { q: "Ho cambiato un preventivo dopo averlo inviato. Il cliente vede la modifica?", a: "Sì, la sua pagina mostra la nuova versione con “Aggiornato il”. Dopo il salvataggio si apre Invia l’aggiornamento: tocca il pulsante dell’email per avvisarlo.", roles: ["admin"] },
     { q: "Posso mandare il preventivo in inglese mentre la mia app è in italiano?", a: "Sì. Scegli EN sotto Lingua del cliente nella schermata di condivisione. Viene ricordato per quel cliente su questo dispositivo.", roles: ["admin"] },
     { q: "Perché il totale dell’anno nella Home è diverso dai soldi entrati?", a: "Quel totale somma i compensi dei gig confermati di quest’anno, pagati o no. I soldi entrati, nel flusso di cassa e nelle statistiche, sono quelli già arrivati quest’anno.", roles: ["admin"] },
-    { q: "Come pago un sostituto o un membro?", a: "Paga un membro fuori dall’app, poi tocca Paga nel foglio Soldi del gig (o Segna tutti come inviati) e indica come e quando: il membro conferma con Ricevuto. I sostituti non si segnano come pagati in BandWith: i totali di fine anno mostrano il compenso concordato con loro.", roles: ["admin"] },
+    { q: "Come pago un sostituto o un membro?", a: "Paga un membro fuori dall’app, poi tocca Segna come inviato accanto al suo nome nel foglio Soldi del gig (o Segna tutti come inviati) e indica come e quando: il membro conferma con Ricevuto. I sostituti non si segnano come pagati in BandWith: i totali di fine anno mostrano il compenso concordato con loro.", roles: ["admin"] },
     { q: "La richiesta di saldo numerata è una fattura?", a: "No. È una richiesta di pagamento numerata per il tuo cliente e per i tuoi conti, e una ricevuta una volta pagata. Dove la legge chiede una fattura, emettila come fai oggi.", roles: ["admin"] },
     { q: "BandWith presenta un 1099 o conserva i moduli W-9?", a: "No. Conserva un sì o un no per “W-9 in archivio” e segnala chi è pari o sopra la soglia 1099-NEC, come promemoria per la tua contabilità. Non è una consulenza fiscale.", roles: ["admin"] },
     { q: "Un membro può cambiare il proprio compenso?", a: "No. Solo gli admin cambiano compensi e pagamenti.", roles: ["member"] },
