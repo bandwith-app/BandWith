@@ -127,7 +127,7 @@ describe('an old version accepted', () => {
     expect(screen.queryByRole('button', { name: /Move the gig/ })).toBeNull();
     fireEvent.click(await screen.findByRole('button', { name: /Keep what the client accepted$/ }));
     await waitFor(() => expect(changed).toHaveBeenCalled());
-    expect(mocks.quote).toHaveBeenCalledWith(quote.id, expect.objectContaining({ venue_name: 'Old Mill', venue_address: null }));
+    expect(mocks.quote).toHaveBeenCalledWith(quote.id, expect.objectContaining({ venue_name: 'Old Mill', venue_address: null }), now.updatedAt);
     // The gig is where they accepted it: left alone.
     expect(mocks.update).not.toHaveBeenCalled();
   });
@@ -177,6 +177,28 @@ describe('an old version accepted', () => {
     expect(screen.getAllByRole('button', { name: /Keep what the client accepted$/ })).toHaveLength(1);
     // The gig's row and the balance's.
     expect(screen.getAllByRole('button', { name: /^Open/ })).toHaveLength(2);
+  });
+
+  it('another admin saved the quote since: nothing changes, it says so, and the quote and the page are read again', async () => {
+    mocks.state.mockResolvedValue(accepted(null));
+    const g = gig('confirmed');
+    // It followed the quote: it would go back with it.
+    mocks.gig.mockResolvedValue({ ...g, data: { ...g.data, venue_name: 'Harbor Hall' } });
+    mocks.quote.mockResolvedValue({ data: null, error: Object.assign(new Error('Quote changed since it was opened'), { hint: 'BW_QUOTE_MOVED' }) });
+    const changed = vi.fn();
+    const notify = vi.fn();
+    render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onQuoteChanged={changed} notify={notify} />);
+    const keep = await screen.findByRole('button', { name: /Keep what the client accepted$/ });
+    const reads = mocks.state.mock.calls.length;
+    fireEvent.click(keep);
+    await waitFor(() => expect(changed).toHaveBeenCalledTimes(1));
+    expect(mocks.quote.mock.calls[0][2]).toBe(now.updatedAt);
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notify).toHaveBeenCalledWith('This quote was changed meanwhile, so nothing was saved. Check it, then try again.', 'error');
+    expect(mocks.update).not.toHaveBeenCalled();
+    await waitFor(() => expect(mocks.state.mock.calls.length).toBeGreaterThan(reads));
+    // Still there, to look and decide again.
+    await waitFor(() => expect((screen.getByRole('button', { name: /Keep what the client accepted$/ }) as HTMLButtonElement).disabled).toBe(false));
   });
 
   it('a gig that followed the quote goes back too', async () => {

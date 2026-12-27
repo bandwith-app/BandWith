@@ -64,6 +64,7 @@ const dict: Dictionary = {
   "You have an unsaved draft from {date}.": "Tienes un borrador sin guardar del {date}.",
   "What you had typed here was not put back over it:": "Lo que habías escrito aquí no se ha vuelto a poner encima:",
   "This quote was changed meanwhile, so nothing was saved. What you typed is kept: check it, then save again.": "Mientras tanto, este presupuesto ha cambiado, así que no se ha guardado nada. Lo que has escrito sigue aquí: revísalo y guarda otra vez.",
+  "This quote was changed meanwhile, so nothing was saved. Check it, then try again.": "Mientras tanto, este presupuesto ha cambiado, así que no se ha guardado nada. Revísalo e inténtalo de nuevo.",
   "This quote was changed meanwhile, and it couldn’t be read again. Nothing was saved: try again in a moment.": "Mientras tanto, este presupuesto ha cambiado y no se ha podido volver a leer. No se ha guardado nada: inténtalo de nuevo en un momento.",
   "The saved quote has changed since then: {parts}.": "El presupuesto guardado ha cambiado desde entonces: {parts}.",
   "See it as saved": "Ver como está guardado",
