@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { onAppResume } from '@/lib/appResume';
 import { LIVE_PACK_CHOICE_EVENT, readChoice, waitsForWifi } from '@/lib/livePackConsent';
-import { refreshKeptRepertoire } from '@/lib/offline/repertoire';
+import { keepRepertoire, readRepertoire, refreshKeptRepertoire, savedOrder } from '@/lib/offline/repertoire';
+import { getSetlist } from '@/lib/services/songs';
+import { SETLIST_ORDER_SAVED } from '@/lib/setlistOrderSaved';
 import { keepRepertoireScores, keepRepertoireStaff, scoresKeptSince } from '@/lib/score/ahead';
 import { onConnectionChange } from '@/lib/connection';
 
@@ -25,6 +27,18 @@ const savesData = (): boolean => !!(navigator as { connection?: { saveData?: boo
 /** When the page has nothing else to do (Safari can't say: a moment later). */
 const idle = (): Promise<void> =>
   new Promise((go) => (typeof window.requestIdleCallback === 'function' ? void window.requestIdleCallback(() => go(), { timeout: 10_000 }) : void setTimeout(go, 200)));
+
+/** An order saved from Live: the setlist kept here has it at once, not at the next round hours later. */
+async function keepOrder(userId: string, bandIds: string[], setlistId: string): Promise<void> {
+  for (const id of bandIds) {
+    if (!(await readRepertoire(userId, id))?.setlists.some((s) => s.id === setlistId)) continue;
+    const at = Date.now();
+    const { data } = await getSetlist(setlistId);
+    const kept = data && (await readRepertoire(userId, id));
+    if (kept) await keepRepertoire(userId, id, { ...kept, setlists: kept.setlists.map((s) => (s.id === setlistId ? { ...s, ...savedOrder(s, (data.songs ?? []).map(({ song: _song, ...r }) => r), at) } : s)) });
+    return;
+  }
+}
 
 export function useRepertoirePrefetch(userId: string | null | undefined, bandIds: string[] | null, inUse?: string | null) {
   const busy = useRef(false);
@@ -58,6 +72,11 @@ export function useRepertoirePrefetch(userId: string | null | undefined, bandIds
       }
     };
     const again = () => void run();
+    const ordered = (e: Event) => {
+      const id = (e as CustomEvent<{ setlistId?: string }>).detail?.setlistId;
+      if (id) void keepOrder(userId, key.split(','), id).catch(() => undefined);
+    };
+    window.addEventListener(SETLIST_ORDER_SAVED, ordered);
     // After the screens' own loads.
     const timer = window.setTimeout(again, 6000);
     const offResume = onAppResume(again);
@@ -75,6 +94,7 @@ export function useRepertoirePrefetch(userId: string | null | undefined, bandIds
       offResume();
       offConnection();
       window.removeEventListener('online', again);
+      window.removeEventListener(SETLIST_ORDER_SAVED, ordered);
       window.removeEventListener(LIVE_PACK_CHOICE_EVENT, again);
     };
   }, [userId, key]);

@@ -9565,6 +9565,8 @@ const dict: Dictionary = {
   "The client’s page says the deposit was received.": "La página del cliente dice que el anticipo se recibió.",
   "What a client paid for a gig": "Lo que pagó un cliente por un concierto",
   "Saved. The client accepted this quote on {day}.": "Guardado. El cliente aceptó este presupuesto el {day}.",
+  "You can undo for 10 seconds, then its files are deleted for good": "Puedes deshacerlo durante 10 segundos; después sus archivos se eliminan para siempre",
+  "Your answer to {title}": "Tu respuesta a {title}",
 };
 
 export default dict;

@@ -1807,7 +1807,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             <StageBleNoticeLine
               className="shrink-0 pb-2"
               status={live.bluetooth}
-              online={live.connected}
+              online={live.connected && !appOffline}
               isLeader={live.isLeader}
               followers={live.bluetoothFollowers}
               unsigned={live.bluetoothUnsigned}
@@ -1943,7 +1943,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   size={{ value: lyricsSize.size, min: lyricsSize.min, max: lyricsSize.max, step: lyricsSize.step }}
                   transpose={lyricsHasChordsAny ? { semitones: myShift, set: setMyShift, label: v2Key ? accidentals(v2Key) : null, by: v2Key ? setShift(v2Key, printedKey) : myShift } : null}
                   follow={follow}
-                  connection={{ internet: !!live?.connected, bluetooth: live?.bluetooth === 'leading' || live?.bluetooth === 'connected' }}
+                  connection={{ internet: !!live?.connected && !appOffline, bluetooth: live?.bluetooth === 'leading' || live?.bluetooth === 'connected' }}
                   onClick={click ? () => {
                     setOptionsOpen(false);
                     pressClick();

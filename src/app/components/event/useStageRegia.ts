@@ -22,7 +22,11 @@ import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
 import { stopPlayer } from '@/lib/audioPlayer';
 import { currentAudioOutput, onAudioInterruption, onAudioOutputChange, outputWarning, setPlaybackSession, type AudioOutput } from '@/lib/audioOutput';
-import { replaceSetlistSongs } from '@/lib/services/songs';
+import { replaceSetlistSongs, type SetlistExpected } from '@/lib/services/songs';
+import { overMine } from '@/lib/setlistOver';
+import { versionsUnder, waitingLiveOrder } from '@/lib/offline/liveOrderKept';
+import { dropLiveOrder } from '@/lib/liveOutbox';
+import { deviceAccount } from '@/lib/deviceAccount';
 import { SETLIST_ORDER_SAVED, type StageRegiaBridge } from './useStageLive';
 import { useAudioDownloads, type SongAudio } from './useAudioDownloads';
 
@@ -1265,9 +1269,12 @@ export function useStageRegia({
         holds.current.delete(release);
         release();
       };
+      // An order made here and not sent yet is in this save.
+      const me = deviceAccount();
+      const waits = waitingLiveOrder(me, list);
       let res: Awaited<ReturnType<typeof replaceSetlistSongs>>;
       try {
-        res = await replaceSetlistSongs(list, entries, { expected: { songs: asStored } });
+        res = await overMine((expected: SetlistExpected) => replaceSetlistSongs(list, entries, { expected }), { songs: asStored }, waits ? versionsUnder(waits) : undefined, entries);
       } catch (e) {
         done();
         throw e;
@@ -1283,6 +1290,7 @@ export function useStageRegia({
         reload();
         return 'changed';
       }
+      if (waits && me) dropLiveOrder(me, waits);
       const known = new Set(saved.map((s) => s.id));
       const added = res.rows?.find((r) => !known.has(r.id) && r.song_id === song.id);
       // A move made while this was saving (another pending order than at the

@@ -17,6 +17,8 @@ vi.mock('@/lib/supabase', () => ({
 }));
 
 import { useGigSetlistDraft } from '../GigSetlistEditor';
+import { queueLiveOp, readLiveOutbox } from '@/lib/liveOutbox';
+import { setDeviceAccount } from '@/lib/deviceAccount';
 
 // Audit review (Claude MINOR 9): the gig's own setlist editor saved without
 // `expected`, so a save over someone else's newer setlist overwrote it.
@@ -98,5 +100,21 @@ describe('useGigSetlistDraft save', () => {
     expect(onSaved).not.toHaveBeenCalled();
     expect(result.current.dirty).toBe(true);
     expect(result.current.error).toMatch(/Someone else changed this setlist/);
+  });
+
+  it('an order made in Live still waits: this save has it, over the setlist it was made on, and it is let go', async () => {
+    setDeviceAccount('u-1');
+    const row = (id: string, song: string, i: number) => ({ id, setlist_id: 'sl-1', song_id: song, set_number: 1, position: i });
+    queueLiveOp('u-1', { kind: 'order', setlistId: 'sl-1', rows: [row('r2', 'B', 1), row('r1', 'A', 2)], before: [{ id: 'r1', songId: 'A', setNumber: 1 }, { id: 'r2', songId: 'B', setNumber: 1 }] });
+    const held = [{ id: 'r1', song_id: 'A', set_number: 1 }, { id: 'r2', song_id: 'B', set_number: 1 }];
+    replaceSetlistSongs.mockImplementation(async (_id, _rows, opts) =>
+      JSON.stringify(opts.expected.songs) === JSON.stringify(held) ? { error: null, previous: [] } : { error: null, conflict: { name: 'x', songs: held } });
+    const { result } = renderHook(() => useGigSetlistDraft({ songs: [songs[1], songs[0]], setlistId: 'sl-1', eventId: 'e1', bandId: 'b1', onSaved: vi.fn() }));
+    act(() => result.current.add('set-1', [{ id: 'C', title: 'Canal Street', artist: 'Velvet Static' }]));
+    let ok = false;
+    await act(async () => { ok = await result.current.save(); });
+    expect(ok).toBe(true);
+    expect(replaceSetlistSongs.mock.calls.slice(-1)[0][1].map((r: { song_id: string }) => r.song_id)).toEqual(['B', 'A', 'C']);
+    expect(readLiveOutbox('u-1')).toEqual([]);
   });
 });

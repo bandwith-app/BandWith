@@ -33,6 +33,9 @@ globalThis.ResizeObserver = class {
 
 import { SetlistManagerView } from '../SetlistManagerView';
 import { readRepertoire } from '@/lib/offline/repertoire';
+import { queueLiveOp, readLiveOutbox, writeLiveOutbox } from '@/lib/liveOutbox';
+import { getPendingMutations, setOfflineQueueUser } from '@/lib/offline/syncQueue';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
 
 const song = { id: 'song-a', band_id: 'band-1', title: 'Harlem Nocturne', artist: 'Trad.', duration_seconds: 200, status: 'ready', genre: null, lyrics: 'Deep in the night' };
 const setlist = {
@@ -93,5 +96,52 @@ describe('Repertoire with no signal', () => {
     svc.getSetlists.mockResolvedValue(noSignal);
     render(<SetlistManagerView onClose={() => {}} />);
     await waitFor(() => expect(screen.getAllByRole('alert').length + screen.queryAllByRole('status').length).toBeGreaterThan(0));
+  });
+
+  describe('a setlist whose order was changed in Live with no signal', () => {
+    const songs = ['Harlem Nocturne', 'Night Ferry', 'Paper Boats'].map((title, i) => ({ ...song, id: `s${i}`, title }));
+    const rows = songs.map((s, i) => ({ id: `r${i}`, setlist_id: 'sl-a', song_id: s.id, position: i + 1, set_number: 1, created_at: '' }));
+    const list = { ...setlist, song_count: 3, rows };
+    const order = [2, 0, 1].map((n, i) => ({ id: `r${n}`, setlist_id: 'sl-a', song_id: `s${n}`, position: i + 1, set_number: 1 }));
+    const open = async () => {
+      svc.getSongs.mockResolvedValue({ data: songs, error: null });
+      svc.getSetlists.mockResolvedValue({ data: [list], error: null });
+      svc.getSetlist.mockResolvedValue({ data: { ...list, songs: rows.map((r, i) => ({ ...r, song: songs[i] })) }, error: null });
+      queueLiveOp('me', { kind: 'order', setlistId: 'sl-a', eventId: 'e1', rows: order, before: rows.map((r) => ({ id: r.id, songId: r.song_id, setNumber: 1 })) });
+      render(<SetlistManagerView onClose={() => {}} />);
+      fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
+      fireEvent.click(await screen.findByText('Rooftop Session'));
+      await screen.findByRole('button', { name: 'Edit' });
+    };
+    const shown = () => {
+      const text = document.body.textContent ?? '';
+      return songs.map((s) => s.title).sort((a, b) => text.lastIndexOf(a) - text.lastIndexOf(b));
+    };
+    afterEach(() => {
+      writeLiveOutbox('me', []);
+      reportNetworkStatus(true);
+    });
+
+    it('opens in that order, and as the server has it once it is let go', async () => {
+      await open();
+      await waitFor(() => expect(shown()).toEqual(['Paper Boats', 'Harlem Nocturne', 'Night Ferry']));
+      writeLiveOutbox('me', []);
+      await waitFor(() => expect(shown()).toEqual(['Harlem Nocturne', 'Night Ferry', 'Paper Boats']));
+    });
+
+    it('changed and saved here: one save, over the setlist the order was made on, and the order alone is let go', async () => {
+      setOfflineQueueUser('me');
+      await open();
+      await waitFor(() => expect(shown()[0]).toBe('Paper Boats'));
+      reportNetworkStatus(false);
+      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      fireEvent.change(await screen.findByDisplayValue('Rooftop Session'), { target: { value: 'Rooftop at sunset' } });
+      fireEvent.click(await screen.findByRole('button', { name: /^Save/ }));
+      await waitFor(async () => expect(await getPendingMutations()).toHaveLength(1));
+      const payload = (await getPendingMutations())[0].payload as { songs: { id: string }[]; expected: { songs: { id: string }[] } };
+      expect(payload.songs.map((s) => s.id)).toEqual(['r2', 'r0', 'r1']);
+      expect(payload.expected.songs.map((s) => s.id)).toEqual(['r0', 'r1', 'r2']);
+      expect(readLiveOutbox('me')).toEqual([]);
+    });
   });
 });
