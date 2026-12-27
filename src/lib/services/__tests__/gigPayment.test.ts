@@ -7,10 +7,15 @@ let rows: unknown[] = [{ id: 'e1' }];
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (...a: unknown[]) => rpc(...a),
-    from: () => ({ update: (v: Record<string, unknown>) => (writes.push(v), { eq: () => ({ select: async () => ({ data: rows, error: null }) }) }) }),
+    from: () => ({
+      update: (v: Record<string, unknown>) => (writes.push(v), { eq: () => ({ select: async () => ({ data: rows, error: null }) }) }),
+      // No quote behind the gig: its own deposit counts.
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }),
+    }),
   },
 }));
 
+import { moneyByMoment, paidGap } from '@/lib/paidAmount';
 import { setGigPaid, setKept, setRestPaid, setSaidPaid } from '../gigPayment';
 
 const saved = () => rpc.mock.calls.filter(([fn]) => fn === 'bw_save_event_fees').map(([, args]) => args);
@@ -75,6 +80,42 @@ describe('what was paid when it isn’t the price (338)', () => {
     gig = { ...gig, fee: 500 };
     await setSaidPaid('e1', 600);
     expect(writes).toEqual([{ paid_amount: 700, kept_amount: null }, { paid_amount: 600, kept_amount: 600 }]);
+  });
+
+  describe('paid after an answer about a deposit of $800', () => {
+    beforeEach(() => {
+      gig = { fee: 900, payment_status: 'partial', deposit_paid: true, deposit_amount: 800, kept_amount: 500 };
+    });
+
+    it('$500, then the other $400: each on its own day, and no answer left to silence a later question', async () => {
+      await setGigPaid('e1', true);
+      expect(writes).toEqual([{ paid_amount: 900, kept_amount: null, paid_later_amount: 400 }]);
+      const g = { fee: 900, paymentStatus: 'paid', paidAmount: 900, paidLaterAmount: 400, keptAmount: null, deposit: 800 };
+      expect(moneyByMoment(g, 80000)).toEqual({ deposit: 50000, rest: 0, later: 40000 });
+      expect(paidGap({ ...g, fee: 400 })).toMatchObject({ paid: 900, price: 400, unsettled: true });
+    });
+
+    it('still under that deposit: the answer stays, or $800 would be asked about at once', async () => {
+      gig.fee = 600;
+      await setGigPaid('e1', true);
+      expect(writes).toEqual([{ paid_amount: 600, kept_amount: 600, paid_later_amount: 100 }]);
+    });
+
+    it('nothing more came in: nothing is a later payment', async () => {
+      gig.fee = 500;
+      await setGigPaid('e1', true);
+      expect(writes).toEqual([{ paid_amount: 500, kept_amount: 500 }]);
+    });
+  });
+
+  it('some of the later part given back: the rest of it keeps its own day, also with Undo', async () => {
+    gig = { fee: 600, payment_status: 'paid', deposit_paid: true, deposit_amount: 500, paid_amount: 900, paid_later_amount: 400, paid_later_on: '2025-12-28', kept_amount: null };
+    const done = await setSaidPaid('e1', 600);
+    // 338 puts today's day on a changed amount: its own day is written after it.
+    expect(writes).toEqual([{ paid_amount: 600, paid_later_amount: 100, kept_amount: null }, { paid_later_on: '2025-12-28' }]);
+    writes.length = 0;
+    await done.undo!();
+    expect(writes).toEqual([{ paid_amount: 900, paid_later_amount: 400, paid_later_on: '2025-12-28', kept_amount: null }, { paid_later_on: '2025-12-28' }]);
   });
 
   it('marked not paid by mistake: Undo gives back the amount and its day, not today’s price', async () => {

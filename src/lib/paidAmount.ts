@@ -92,6 +92,13 @@ export function paidGap(g: PaidGig): PaidGap | null {
   return { paid: has / 100, price: price / 100, owed: Math.max(0, price - has) / 100, unsettled: has > price && g.keptAmount == null };
 }
 
+/**
+ * The price just went under an answer that had closed the matter ("the client paid $500" of a deposit of $800, the
+ * price $500): it is a new question. An answer that is all there is on record needs no other.
+ */
+export const answerOutrun = (g: PaidGig): boolean =>
+  !g.cancelled && g.keptAmount != null && cents(g.keptAmount) > cents(g.fee) && cents(g.keptAmount) < Math.max(paidCents(g) ?? 0, cents(g.deposit));
+
 /** The gig's columns once what was still to collect has come in: it counts on today, what came before stays on its day. */
 export function restPaid(g: PaidGig): { paid_amount: number; paid_later_amount: number | null; kept_amount: null } {
   const { rest } = moneyByMoment(g, 0);
@@ -100,12 +107,21 @@ export function restPaid(g: PaidGig): { paid_amount: number; paid_later_amount: 
 }
 
 /**
- * The columns once an admin says how much the client paid; over the price (or with a deposit over it),
- * `kept_amount` is what keeps the answer. Not marked paid yet: it stays so, only the answer is written.
+ * The columns once an admin says how much the client paid; over the price (or with a deposit over it, or over what
+ * they say), `kept_amount` is what keeps the answer. Not marked paid yet: it stays so, only the answer is written.
+ * What was given back comes off what came last, then off the deposit (moneyByMoment's order).
  */
-export function saidPaid(g: PaidGig, amount: number): { paid_amount?: number; kept_amount: number | null } {
+export function saidPaid(g: PaidGig, amount: number): { paid_amount?: number; paid_later_amount?: number | null; kept_amount: number | null } {
   if (!isPaid(g)) return { kept_amount: amount };
-  return { paid_amount: amount, kept_amount: Math.max(cents(amount), cents(g.deposit)) > cents(g.fee) ? amount : null };
+  const said = cents(amount);
+  const deposit = cents(g.deposit);
+  const later = cents(g.paidLaterAmount);
+  const back = Math.max(0, (paidCents(g) ?? 0) - said);
+  return {
+    paid_amount: amount,
+    ...(later > 0 && back > 0 ? { paid_later_amount: Math.max(0, later - back) / 100 || null } : {}),
+    kept_amount: Math.max(said, deposit) > cents(g.fee) || said < deposit ? amount : null,
+  };
 }
 
 /** An amount as the database gives it: a number, null (nothing on record), or undefined (before 338). */

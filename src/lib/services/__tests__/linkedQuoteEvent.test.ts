@@ -191,3 +191,17 @@ describe('the message after a quote edited from its event', () => {
     }
   });
 });
+
+describe('the price of a gig that follows its quote', () => {
+  it('on a hold too, it is told: a deposit can be over it', async () => {
+    const told: string[] = [];
+    const on = (e: Event) => void told.push((e as CustomEvent<{ eventId: string }>).detail.eventId);
+    window.addEventListener('bw:gig-price-saved', on);
+    db.events = [{ id: 'hold', status: 'tentative', fee: 800 }];
+    const when = { event_date: '2027-01-16', start_time: '20:00', end_time: null };
+    await updateLinkedQuoteEvent('hold', { fee: 500 }, when);
+    await updateLinkedQuoteEvent('hold', { title: 'Winter party' }, when);
+    window.removeEventListener('bw:gig-price-saved', on);
+    expect(told).toEqual(['hold']);
+  });
+});

@@ -378,6 +378,16 @@ function quoteTicket(v: QuoteLinkView, q: ClientQuoteSnapshot, asTitle: 'h1' | '
 
 type StepState = 'now' | 'next' | 'later' | 'done';
 
+/**
+ * The deposit as the band recorded it (183, 342): how much came in, and in which currency. `amount` null: received,
+ * no amount recorded; 0: the band said that none of it came in. undefined: not received.
+ */
+function cameIn(v: QuoteLinkView): { amount: number | null; cur: string } | undefined {
+  if (!v.deposit_paid) return undefined;
+  const cur = v.deposit_paid_currency && /^[A-Z]{3}$/.test(v.deposit_paid_currency) ? v.deposit_paid_currency : currency;
+  return { amount: v.deposit_paid_amount ?? null, cur };
+}
+
 /** Accept → deposit → balance, and where the client is now. */
 function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   if (v.unavailable || (v.expired && v.status !== 'accepted')) return null;
@@ -385,7 +395,10 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   const accepted = v.status === 'accepted';
   const dep = q.deposit && q.deposit.amount > 0 ? q.deposit : null;
   // The band asked for the balance without a deposit on record: the deposit step is gone.
-  const showDeposit = !!dep && !(b && !v.deposit_paid && !b.received.length);
+  const got = cameIn(v);
+  // Nor is it there when the band said that none of it came in: all of it is left.
+  const none = got?.amount === 0;
+  const showDeposit = !!dep && !none && !(b && !v.deposit_paid && !b.received.length);
   const list = h('ol', { class: 'steps' });
   let n = 0;
   const step = (key: string, title: string, note: string | null, state: StepState, paid = false) => {
@@ -410,7 +423,8 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     const depDone = accepted && (!!v.deposit_paid || !!b);
     step(
       'deposit',
-      fill(S.stepDeposit, { amount: money(dep.amount) }),
+      // What came in, not what was asked; not recorded: no amount.
+      !depDone ? fill(S.stepDeposit, { amount: money(dep.amount) }) : got?.amount ? fill(S.stepDeposit, { amount: money(got.amount, got.cur) }) : S.depositRow,
       depDone
         ? S.stepReceived
         : `${fill(S.stepDepositNote, { percent: dep.percent })}${dep.dueDate ? ` · ${fill(S.balanceDueBy, { date: shortDate(dep.dueDate) })}` : ''}`,
@@ -418,10 +432,11 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
       true,
     );
   }
-  const rest = b ? b.amount : dep ? q.total - dep.amount : q.total;
+  const before = none ? 0 : got?.amount && got.cur === currency ? got.amount : dep?.amount ?? 0;
+  const rest = b ? b.amount : Math.max(0, q.total - before);
   step(
     'balance',
-    fill(dep ? S.stepBalance : S.stepPayment, { amount: money(rest) }),
+    fill(dep && !none ? S.stepBalance : S.stepPayment, { amount: money(rest) }),
     v.balance_paid
       ? v.balance_paid_at
         ? fill(S.stepAcceptedOn, { date: stampDate(v.balance_paid_at) })
@@ -508,7 +523,12 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     line(S.balanceRow, money(v.balance_paid ? 0 : b.amount), v.balance_paid ? 'grand' : 'grand due');
   } else {
     line(S.total, money(q.total), 'grand');
-    if (q.deposit) line(fill(S.deposit, { percent: q.deposit.percent }), money(q.deposit.amount));
+    if (q.deposit) {
+      // Something else came in: this is what was asked, and says so.
+      const got = cameIn(v);
+      const other = got?.amount != null && (got.amount !== q.deposit.amount || got.cur !== currency);
+      line(fill(other ? S.depositAsked : S.deposit, { percent: q.deposit.percent }), money(q.deposit.amount));
+    }
     if (q.validUntil) line(S.validUntil, shortDate(q.validUntil));
   }
 
@@ -757,12 +777,14 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   if (v.status !== 'accepted' || !q.deposit || !(q.deposit.amount > 0)) return null;
   const amount = money(q.deposit.amount);
   const kicker = h('div', { class: 'kicker' }, `${v.band_name} · ${S.depositKicker}${q.ref ? ` ${q.ref}` : ''}`);
-  if (v.deposit_paid) {
+  const came = cameIn(v);
+  // The band said that nothing came in: no thank you for it, and no asking for it twice.
+  if (came?.amount === 0) return null;
+  if (came) {
     // 183: what the band recorded, in the gig's currency ($300 on a €500
     // deposit says $300). No amount recorded (or a server before 183): no
     // amount, never the one asked.
-    const cur = v.deposit_paid_currency && /^[A-Z]{3}$/.test(v.deposit_paid_currency) ? v.deposit_paid_currency : currency;
-    const got = v.deposit_paid_amount != null && v.deposit_paid_amount > 0 ? money(v.deposit_paid_amount, cur) : null;
+    const got = came.amount ? money(came.amount, came.cur) : null;
     return h(
       'section',
       { class: 'card', role: 'status', 'data-testid': 'deposit-paid' },

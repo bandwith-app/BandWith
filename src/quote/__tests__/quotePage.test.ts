@@ -203,6 +203,38 @@ describe('quote page: the deposit receipt says what was received (#11)', () => {
     const receipt = (app().querySelector('[data-testid="deposit-paid"]') as HTMLElement).textContent || '';
     expect(receipt).not.toContain('€500');
     expect(receipt).toContain(S.depositPaidBodyNoAmount.replace('{band}', 'The Night Shift'));
+    expect(step('deposit')).toContain(S.stepReceived);
+    expect(step('deposit')).not.toContain('€500');
+  });
+
+  const step = (key: string) => app().querySelector(`[data-step="${key}"]`)?.textContent ?? '';
+  const totals = () => app().querySelector('.totals')?.textContent ?? '';
+
+  it('€300 came in: the steps say €300 and the €3,700 left; the €500 is called what was asked', async () => {
+    answers.bw_quote_link_seen = () => accepted({ deposit_paid: true, deposit_paid_amount: 300, deposit_paid_currency: 'EUR' });
+    await openPage();
+    expect(step('deposit')).toContain('€300');
+    expect(step('deposit')).not.toContain('€500');
+    expect(step('balance')).toContain('€3,700');
+    expect(totals()).toContain('Deposit asked 12.5%€500');
+  });
+
+  it('all of it came in: the quote reads as it was accepted', async () => {
+    answers.bw_quote_link_seen = () => accepted({ deposit_paid: true, deposit_paid_amount: 500, deposit_paid_currency: 'EUR' });
+    await openPage();
+    expect(step('deposit')).toContain('€500');
+    expect(step('balance')).toContain('€3,500');
+    expect(totals()).toContain('Deposit 12.5%€500');
+  });
+
+  it('the band said nothing came in: no thank you for a deposit, and all of it is left', async () => {
+    answers.bw_quote_link_seen = () => accepted({ deposit_paid: true, deposit_paid_amount: 0, deposit_paid_currency: 'EUR' });
+    await openPage();
+    expect(app().querySelector('[data-testid="deposit-paid"]')).toBeNull();
+    expect(app().textContent).not.toContain(S.depositPaidTitle);
+    expect(step('deposit')).toBe('');
+    expect(step('balance')).toContain('Payment €4,000');
+    expect(totals()).toContain('Deposit asked 12.5%€500');
   });
 });
 

@@ -6,14 +6,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ links: [] as any[], yeses: [] as any[], fail: null as null | Error, update: vi.fn(), quotes: vi.fn() }));
 const query = (rows: () => any[]) => {
-  const q: any = { select: () => q, in: () => q, eq: () => q, order: () => q, then: (ok: any, no: any) => Promise.resolve({ data: h.fail ? null : rows(), error: h.fail }).then(ok, no) };
+  const q: any = { select: () => q, in: () => q, eq: () => q, order: () => q, maybeSingle: async () => ({ data: h.fail ? null : rows()[0] ?? null, error: h.fail }), then: (ok: any, no: any) => Promise.resolve({ data: h.fail ? null : rows(), error: h.fail }).then(ok, no) };
   return q;
 };
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: (t: string) => query(() => (t === 'quote_links' ? h.links : h.yeses)) } }));
 vi.mock('@/lib/services/quotes', async (orig) => ({ ...(await orig<typeof import('@/lib/services/quotes')>()), updateQuote: h.update, getQuotes: h.quotes }));
 vi.mock('@/lib/services/eventPrivate', async (orig) => ({ ...(await orig<typeof import('@/lib/services/eventPrivate')>()), getEventPrivate: vi.fn(async () => ({ data: [], error: null })) }));
 
-import { acceptedDifferences, acceptedPatch, acceptedView, canKeep, keepAccepted, readAcceptedVersion } from '../acceptedVersion';
+import { acceptedDifferences, acceptedPatch, acceptedView, canAskClient, canKeep, keepAccepted, readAcceptedVersion } from '../acceptedVersion';
 import { acceptedTerms, quoteTermsByGig } from '../contractStart';
 import { buildClientQuoteSnapshot } from '../quoteLinks';
 import { apartText, askAboutChange } from '../quoteVersion';
@@ -138,5 +138,34 @@ describe('the question to the client', () => {
       'Something changed after you accepted the quote.\nYou accepted: Old Mill. It would be: Harbor Hall.\nThe notes changed.\nIs that OK for you?',
     );
     expect(askAboutChange(await acceptedDifferences(now, version('it')), 'it')).toContain('Ha accettato: Old Mill. Sarebbe: Harbor Hall.');
+  });
+});
+
+describe('a quote saved over the client’s yes: can they be asked?', () => {
+  it('a place or a price they accepted changes: yes', async () => {
+    expect(await canAskClient({ ...was, venueName: 'Harbor Hall' })).toBe('ask');
+    expect(await canAskClient({ ...was, total: 2600, subtotal: 2600, baseFee: 2600 })).toBe('ask');
+  });
+  it.each([
+    ['the client’s name', { clientName: 'Nora Patel-Shah' }],
+    ['a phone', { clientPhone: '212 555 0142' }],
+    ['the guests', { guestCount: 90 }],
+    ['the musicians’ fees', { musicianFeesTyped: true, musicians: [] }],
+  ])('only %s: nothing to ask', async (_what, change) => {
+    expect(await canAskClient({ ...was, ...change } as never)).toBe('same');
+  });
+  it('a yes recorded by the band, no page at all, a page turned off: no way to ask', async () => {
+    const moved = { ...was, venueName: 'Harbor Hall' };
+    h.links[0].revoked_at = '2026-12-01T10:00:00Z';
+    expect(await canAskClient(moved)).toBe('linkOff');
+    h.links[0].revoked_at = null;
+    h.yeses = [{ quote_id: 'q1', actor_id: 'u1' }];
+    expect(await canAskClient(moved)).toBe('byBand');
+    h.links = [];
+    expect(await canAskClient(moved)).toBe('byBand');
+  });
+  it('not read: an error, never "nothing to ask"', async () => {
+    h.fail = new Error('offline');
+    await expect(canAskClient(was)).rejects.toThrow();
   });
 });
