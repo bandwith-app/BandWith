@@ -15,7 +15,7 @@ export const V2 = { version: '2.0.0', day: '2026-12-27' };
  * titles goes away and the schema gives the mobile app its version (test/release.test.ts reads every state).
  */
 export type StoreHas = { ios: boolean; android: boolean };
-export const STORE_HAS_V2: StoreHas = { ios: false, android: false };
+export const STORE_HAS_V2: StoreHas = { ios: false, android: true };
 export const inBothStores = (has: StoreHas = STORE_HAS_V2) => has.ios && has.android;
 
 /** Where 2.0 is, in one breath. */
