@@ -858,7 +858,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                             <InstrumentIcon instrumentId={memberInstrument(member)} className="w-3.5 h-3.5 shrink-0 mt-[0.2em]" aria-hidden />
                           )}
                           {/* Wraps on narrow screens: "just joined" is never cut (Dec 20 feedback 214). */}
-                          <span className="min-w-0 break-words">{[instrumentText(memberInstrument(member)), roleLabel, justJoined.has(member.user_id) ? t('just joined') : null].filter(Boolean).join(' · ')}</span>
+                          <span className="min-w-0 break-words">{[instrumentText(memberInstrument(member)), roleLabel, justJoined.has(member.user_id) ? t('just joined') : null].filter(Boolean).join('\u00a0· ')}</span>
                         </span>
                       </div>
                       </button>

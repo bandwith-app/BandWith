@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { installTextScale, longestWord, useTextScale } from '../textScale';
+import { installTextScale, longestWord, useBarSizes, useTextScale } from '../textScale';
 import { installWholeWords } from '../wholeWords';
 
 const ended = vi.hoisted(() => vi.fn());
@@ -49,6 +49,15 @@ describe('the phone’s text size', () => {
     expect(state()).toEqual([false, '']);
   });
 
+  it('a name in the bar at the top grows less than the page: the bar has the room of the buttons beside it', () => {
+    const { result } = renderHook(() => useBarSizes([18, 14]));
+    expect(result.current).toEqual([18, 14]);
+    size = 2;
+    act(() => { stop = installTextScale(); });
+    expect(result.current.map((s) => Math.round(s * 2))).toEqual([23, 18]);
+    cleanup();
+  });
+
   it('is told as it is, also where the page is left as drawn', () => {
     size = 1.15;
     stop = installTextScale();
@@ -80,7 +89,7 @@ describe('a browser’s larger text', () => {
     expect(whole).not.toHaveBeenCalled();
     root.style.fontSize = '32px';
     resized();
-    expect(whole).toHaveBeenCalledExactlyOnceWith(1);
+    expect(whole).toHaveBeenCalledExactlyOnceWith(1, { values: false });
     expect(state()).toEqual([false, '']);
     root.style.fontSize = '16px';
     resized();

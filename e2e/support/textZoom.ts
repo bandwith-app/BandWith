@@ -35,11 +35,21 @@ export async function textZoom(page: Page, factor = 2): Promise<void> {
         if (done.has(r)) continue;
         done.add(r);
         if (r instanceof CSSStyleRule && !/^(:root|html|:host)(,|$|\s*$)/.test(r.selectorText)) fix(r.style);
+        // A size inside a rule's own @media or @container (Tailwind's `max-[80px]:text-[15px]`).
+        else if (!(r instanceof CSSStyleRule) && r.constructor.name === 'CSSNestedDeclarations') fix((r as unknown as CSSStyleRule).style);
         const inner = (r as CSSGroupingRule).cssRules;
         if (inner?.length) walk(inner);
       }
     };
+    let bodySet = false;
     const sheets = () => {
+      // Words with no size of their own take the root's, which stays (rem): they grow too.
+      if (!bodySet && document.body) {
+        bodySet = true;
+        const own = document.createElement('style');
+        own.textContent = `@layer base { body { font-size: calc(16px * var(--bw-zoomed, ${k})) } }`;
+        document.head.prepend(own);
+      }
       for (const s of Array.from(document.styleSheets)) {
         try { walk(s.cssRules); } catch { /* another site's */ }
       }

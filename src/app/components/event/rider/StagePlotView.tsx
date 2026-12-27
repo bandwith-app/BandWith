@@ -326,6 +326,7 @@ export const StagePlotView: React.FC<{
               .filter(Boolean)
               .join(', ') || t('empty'),
         })}
+        data-drawn
         className="relative w-full rounded-[16px] border-[1.5px] border-dashed border-foreground/25 bg-white dark:bg-white/[0.06] select-none"
         style={{ aspectRatio: String(ratio), ...(editable ? { WebkitTouchCallout: 'none' } : null) }}
         onPointerDown={editable ? (e) => e.target === box.current && startPress(e, null) : undefined}

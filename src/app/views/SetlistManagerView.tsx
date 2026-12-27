@@ -3053,7 +3053,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
                       {strongSet && <SetlistDisplay songs={editorDrawn} />}
                       {/* The page's own line already says how many songs and how long: said once. */}
-                      <div className={strongSet || (songPages && !editMode && editorRows.length > 0) ? 'sr-only' : 'flex items-baseline justify-between gap-3'}>
+                      <div className={strongSet || (songPages && !editMode && editorRows.length > 0) ? 'sr-only' : 'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'}>
                         <h2 className="bw-label-sm text-muted-foreground">{editorRows.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorRows.length })}</h2>
                         {editorSongs.length > 0 && (
                           <span className="bw-label-md shrink-0 text-right" aria-label={t('Total running time {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}>

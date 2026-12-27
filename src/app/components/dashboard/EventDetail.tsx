@@ -74,6 +74,7 @@ import { canShareGig, isShareableGig, publicGigSource } from '@/lib/publicGig';
 import { haptic } from '@/lib/haptics';
 import { feeState } from '@/lib/feeSet';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
+import { useBarSizes } from '@/lib/textScale';
 import { instrumentText } from '@/lib/instruments';
 import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
@@ -2889,6 +2890,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   ) : null;
 
   // The hero top bar's actions, also on the pinned bar.
+  const [barLast, ...barSizes] = useBarSizes([13, 18, 16, 14]);
   const topBarActions = (pinned: boolean) => (
     <>
       <AcademyHelpButton
@@ -2930,7 +2932,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       riderStage.rider ? t('Rider v{version}', { context: 'tile', version: riderStage.rider.version }) : null,
       riderInputs ? (riderInputs === 1 ? t('1 input') : t('{count} inputs', { count: riderInputs })) : riderPlot && !riderStage.rider ? t('Stage plot') : null,
       // On a small phone it breaks at the dot, never inside "13 inputs".
-    ].filter((x): x is string => !!x).map((x) => x.replace(/ /g, '\u00a0')).join(' · ') || (riderStage.stageRead && riderStage.riderRead ? t('Not set up yet') : riderStage.settled ? t('Not loaded') : null);
+    ].filter((x): x is string => !!x).map((x) => x.replace(/ /g, '\u00a0')).join('\u00a0· ') || (riderStage.stageRead && riderStage.riderRead ? t('Not set up yet') : riderStage.settled ? t('Not loaded') : null);
   // Nothing set up, and only an admin can: a member gets no box that leads nowhere.
   const riderShown = showRiderStage && !riderHidden && (isAdmin || !!riderStage.rider || riderInputs > 0 || riderPlot || (riderStage.settled && !(riderStage.stageRead && riderStage.riderRead)));
   // Phones (tablets have these as tabs): jump to a section of a band gig.
@@ -4178,7 +4180,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <span className="flex flex-col items-start text-left min-w-0">
                 <span className="bw-label-md [overflow-wrap:anywhere]">{primaryText.title}</span>
                 {primaryText.sub && (
-                  <span id={primarySubId} aria-hidden="true" className="bw-label-sm opacity-75 [overflow-wrap:anywhere]">
+                  <span data-primary-sub id={primarySubId} aria-hidden="true" className="bw-label-sm opacity-75 [overflow-wrap:anywhere]">
                     {primaryText.sub}
                   </span>
                 )}
@@ -4236,9 +4238,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               className={cn('mx-auto w-full px-4 pb-2', tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]')}
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
-              <div className="flex items-center justify-between gap-3 h-11 -mt-1">
+              <div data-ed-bar className="flex items-center justify-between gap-3 h-11 -mt-1">
                 <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" onClick={onClose} offlineMark />
-                {!heroUnderBar && <FitText as="span" aria-hidden data-testid="ed-pinned-name" text={event.title} sizes={[18, 16, 14]} thenLines={[{ size: 13, lines: 3 }]} wholeWords className="flex-1 bw-h3" />}
+                {!heroUnderBar && <FitText as="span" aria-hidden data-testid="ed-pinned-name" text={event.title} sizes={barSizes} thenLines={[{ size: barLast, lines: 3 }]} wholeWords className="flex-1 bw-h3" />}
                 {topBarActions(true)}
               </div>
               {jumpTargets.length > 0 && (

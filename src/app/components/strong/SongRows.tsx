@@ -48,7 +48,7 @@ export const LearningCard: React.FC<{ title: string; artist?: string | null; son
 /** `inText`: after other words on their line, not a box a line could break before. */
 const keyAndTempo = (songKey?: string | null, bpm?: number | null, own?: string | null, inText?: boolean) => {
   const key = keyText(songKey ?? undefined);
-  return key || bpm ? <span className="whitespace-nowrap">{key && (setShift(songKey, own) ? <KeyTag own={own!} inSet={songKey} className={inText ? 'inline' : undefined} /> : <span className="normal-case"><AccText text={key} /></span>)}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</span> : null;
+  return key || bpm ? <span className="whitespace-nowrap">{key && (setShift(songKey, own) ? <KeyTag own={own!} inSet={songKey} className={inText ? 'inline' : undefined} /> : <span className="normal-case"><AccText text={key} /></span>)}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm}\u00a0BPM`}</span> : null;
 };
 
 /**
