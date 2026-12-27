@@ -180,6 +180,31 @@ describe('Add song', () => {
     expect(field('Title').value).toBe('');
   });
 
+  it('typed in 1.1.0 and not added before the update: back here with every field, once', async () => {
+    const typed = {
+      title: 'Night Ferry', artist: 'Nora Whitfield', key: 'Dm', bpm: '96', duration: 214, genre: 'Soul', status: 'ready', lyrics: '[Verse]\nOver the [Dm]water',
+      link: 'https://youtu.be/abc123', chart: null, picked: null, lineTimes: null, fileLost: false, from: '',
+    };
+    const old = 'bw:form-draft:v1:song-add:me:band-1:11111111-1111-4111-8111-111111111111';
+    localStorage.setItem(old, JSON.stringify({ value: typed, savedAt: new Date().toISOString() }));
+    open();
+    expect(field('Title').value).toBe('Night Ferry');
+    expect(field('Artist').value).toBe('Nora Whitfield');
+    expect(screen.getByText('The song you were adding is back.')).toBeTruthy();
+    // It goes on as this page's own: closed and opened again it is there, and not twice.
+    expect(localStorage.getItem(old)).toBeNull();
+    cleanup();
+    open();
+    expect(field('Title').value).toBe('Night Ferry');
+    await save();
+    await waitFor(() => expect(fns.onSaved).toHaveBeenCalled());
+    expect(net.rows[0]).toMatchObject({ title: 'Night Ferry', artist: 'Nora Whitfield', key: 'Dm', bpm: 96, duration_seconds: 214, genre: 'Soul', status: 'ready', youtube_url: 'https://youtu.be/abc123' });
+    expect(net.rows[0].lyrics).toContain('Over the [Dm]water');
+    cleanup();
+    open();
+    expect(field('Title').value).toBe('');
+  });
+
   it('no signal: waits on the phone with every field', async () => {
     setOnline(false);
     net.down = true;
