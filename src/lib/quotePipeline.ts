@@ -118,15 +118,15 @@ export interface HomeQuoteStats {
  */
 export function homeQuoteStats(input: {
   currency: string;
+  /** Null until they are read the first time. Read again, the ones shown stay until the answer. */
   quotes?: readonly PipelineQuoteLike[] | null;
-  quotesLoading?: boolean;
   stats?: (Partial<HomeQuoteStats> & { currency?: string | null }) | null;
   quoteEvents?: readonly { fee?: number | string | null; currency?: string | null }[];
   today?: string;
 }): HomeQuoteStats {
   const currency = String(input.currency || '').toUpperCase();
   const sameCurrency = (c?: string | null) => !c || String(c).toUpperCase() === currency;
-  const live = !input.quotesLoading && input.quotes ? input.quotes : null;
+  const live = input.quotes ?? null;
   const opts = { firstCurrency: currency, fallbackCurrency: currency, today: input.today };
   const stats = input.stats || null;
   const pipeline = live ? quotePipeline(live, opts) : stats?.pipeline;

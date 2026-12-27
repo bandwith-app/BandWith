@@ -46,7 +46,7 @@ import { useMyTodos, useMyTodosUnread } from '@/lib/services/myTodos';
 import { todosChanged } from '@/lib/todos';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
-import { useBackInFront } from '@/app/hooks/useBackInFront';
+import { BACK_MS, useBackInFront } from '@/app/hooks/useBackInFront';
 import type { QuoteTurn } from '@/lib/quoteTurn';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
@@ -753,8 +753,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [dashboardData?.upcomingEvents, dashboardData?.possibleEvents],
   );
   const { signals: quoteSignals, failed: quotesUnread } = useQuoteSignals(asksOf, turnQuotes, `${_expandedCard ?? ''}:${newsKey ?? ''}:${gigDays}`);
+  // Admins: a client late to pay, asked from its row with Money's own sheet. Read again when a notice comes in ("paid").
+  const { overview: money, status: moneyStatus, reload: reloadMoney } = useMoneyOverview(asksOf);
+  const moneyUnread = moneyStatus === 'error';
   // Anything of these not read: never "all caught up". Try again reads them all (the quotes with the dates).
-  const turnUnread = !!(unread?.turn || (payoutsStatus.failed && !payoutsDueRaw) || holdsUnread || remindersUnread || todosUnread || (quotesUnread && !quoteSignals));
+  const turnUnread = !!(unread?.turn || (payoutsStatus.failed && !payoutsDueRaw) || holdsUnread || remindersUnread || todosUnread || (quotesUnread && !quoteSignals) || moneyUnread);
   const retryTurn = () => {
     onRetryUnread?.();
     window.dispatchEvent(new CustomEvent(PAYOUTS_CHANGED));
@@ -768,8 +771,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [dashboardData?.upcomingEvents, eventMembersMap],
   );
   const covered = useCoveredPlaces(asksOf, shortGigs, `${!!isHidden}:${newsKey ?? ''}`);
-  // Admins: a client late to pay, asked from its row with Money's own sheet. Read again when a notice comes in ("paid").
-  const { overview: money, reload: reloadMoney } = useMoneyOverview(asksOf);
   const owing = money?.owing;
   const lastNews = useRef(newsKey);
   useEffect(() => {
@@ -777,8 +778,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
     if (lastNews.current && newsKey !== lastNews.current) reloadMoney();
     lastNews.current = newsKey;
   }, [newsKey, reloadMoney]);
-  // Marked paid, or asked, by another admin meanwhile.
-  useBackInFront(reloadMoney, 60_000, !!asksOf);
+  // Marked paid, or asked, by another admin meanwhile: at the pace of the quotes' own read, the two are one row.
+  useBackInFront(reloadMoney, BACK_MS, !!asksOf);
   const { ask: askClient, layer: askClientLayer } = useAskClient({
     bandId: asksOf ?? '',
     bandName: contextBand?.name || '',

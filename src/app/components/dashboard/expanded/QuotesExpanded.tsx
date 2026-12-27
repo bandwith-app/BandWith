@@ -1414,7 +1414,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             // Never "No quotes yet" for a list that didn't load (audit of #754, M1).
             <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />
           ) : quotes.length === 0 ? (
-            loading ? null : (
+            loading && !realQuotes ? null : (
               <Card className="items-center text-center py-8 gap-3" data-testid="quotes-empty">
                 <span className="flex flex-col gap-1">
                   <h3 className="bw-h3">{t('No quotes yet')}</h3>
