@@ -18,7 +18,7 @@ import { RemoveChatSheet } from '@/app/components/chat/DeleteChatSheet';
 import { haptic } from '@/lib/haptics';
 import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
 import { cn } from '@/app/components/ui/utils';
-import { EmptyState } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 import { eventKindOf, type EventKind } from '@/app/components/bw';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { UnreadBadge } from '@/app/components/chat/UnreadBadge';
@@ -192,6 +192,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const searchResults = blockedIds.size ? foundResults.filter((r) => !r.message_sender_id || !blockedIds.has(r.message_sender_id)) : foundResults;
   const [isSearching, setIsSearching] = useState(false);
   const [showSearchResults, setShowSearchResults] = useState(false);
+  /** The words `searchResults` answers. */
+  const [searchedFor, setSearchedFor] = useState('');
 
   // iPhone Duo: the chat search lives in the side rail (Figma "Duo/Rail Search Field").
   const searchInRail = useRailSearch({
@@ -221,6 +223,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
       setIsSearching(true);
       const { data } = await searchChatsAndMessages(chatSearch, 15);
       setSearchResults(data || []);
+      setSearchedFor(chatSearch);
       setShowSearchResults(true);
       setIsSearching(false);
     }, 300);
@@ -228,6 +231,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
     return () => clearTimeout(timer);
   }, [chatSearch]);
   
+  /** Nothing in the list nor, once the server has answered, in the messages. */
+  const noMatch = !!chatSearch.trim() && !loadFailed && filteredChats.length === 0 && (chatSearch.length < 2 || (searchedFor === chatSearch && searchResults.length === 0));
+
   const handleSearchResultClick = (result: SearchResult) => {
     const chatItem: ChatItem = {
       id: Date.now(),
@@ -420,6 +426,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
       {/* ═══ CHAT LIST ═══ */}
       <div className="flex flex-col">
+        <NoMatch when={noMatch}>
+          <EmptyState title={t('No chats or messages match.')}>{t('Try another name or word.')}</EmptyState>
+        </NoMatch>
         {filteredChats.length > 0 ? (
           filteredChats.map((chat, i) => {
             const hasUnread = chat.unread > 0;
@@ -514,9 +523,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
           </div>
         ) : loadFailed ? (
           <LoadFailed message={t('Could not load your chats')} onRetry={onRetryLoad} />
-        ) : (
-          <EmptyState title={chatSearch.trim() ? t('No chats or messages match.') : t('No chats yet')}>
-            {chatSearch.trim() ? t('Try another name or word.') : t('Your band chat is where everyone on the roster talks. Gig chats show up here when you join a gig.')}
+        ) : chatSearch.trim() ? null : (
+          <EmptyState title={t('No chats yet')}>
+            {t('Your band chat is where everyone on the roster talks. Gig chats show up here when you join a gig.')}
           </EmptyState>
         )}
       </div>

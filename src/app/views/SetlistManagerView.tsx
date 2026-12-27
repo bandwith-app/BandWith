@@ -1,5 +1,5 @@
 import { LearningCard, SetlistDisplay, songRow, SongWords } from '@/app/components/strong/SongRows';
-import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { ActionAbout } from '@/app/components/bw/BottomAction';
 import { canDraw, songShape } from '@/lib/songShape';
@@ -1119,6 +1119,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const filteredSetlists = shownSetlists.filter(setlist =>
     setlist.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  /** Nothing here with what was typed (found in the other place, that is shown instead). A list that didn't load says so. */
+  const noMatch = !!searchQuery && !listNotRead && (viewMode === 'songs' ? filteredSongs.length === 0 && elsewhere.length === 0 : filteredSetlists.length === 0);
 
   const stats = useMemo(() => {
     const totalSongs = songs.length;
@@ -2314,6 +2317,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {/* List */}
             {/* What waits on this phone (317) still shows under it. */}
             {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={() => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData())} />}
+            <NoMatch when={noMatch}>
+              <EmptyState title={t('No matches')}>{viewMode === 'songs' ? t('Try another title or artist.') : t('Try another name.')}</EmptyState>
+            </NoMatch>
             {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (
               filteredSongs.length === 0 && elsewhere.length > 0 ? null : filteredSongs.length === 0 && mine && !searchQuery ? (
                 <EmptyState
@@ -2324,9 +2330,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   {t('Only you see them, and they follow you in every band. When one is ready, suggest it.')}
                 </EmptyState>
               ) : filteredSongs.length === 0 ? (
-                searchQuery ? (
-                  <EmptyState title={t('No matches')}>{t('Try another title or artist.')}</EmptyState>
-                ) : (
+                searchQuery ? null : (
                   <EmptyState
                     title={t('No songs in library')}
                     // Straight into the library: admins only (members suggest songs).
@@ -2412,9 +2416,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 </>
               )
             ) : filteredSetlists.length === 0 ? (
-              <EmptyState title={searchQuery ? t('No matches') : t('No setlists yet')}>
-                {searchQuery ? t('Try another name.') : t('Organize your repertoire into performance sets, weddings or gig playlists.')}
-              </EmptyState>
+              noMatch ? null : <EmptyState title={t('No setlists yet')}>{t('Organize your repertoire into performance sets, weddings or gig playlists.')}</EmptyState>
             ) : (
               <ul className="flex flex-col gap-4" aria-label={t('All setlists ({count})', { count: filteredSetlists.length })}>
                 {filteredSetlists.map((setlist, i) => (

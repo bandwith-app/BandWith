@@ -392,7 +392,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     ) : step === 'link' ? (
       <BottomAction words={t('Share link')} spoken={t('SHARE LINK WITH THE VENUE')} icon={<Link />} loading={busy === 'link'} onClick={() => run('link', shareLinkNow)} />
     ) : (
-      <BottomAction words={t('Send')} about={t('Send the new version')} icon={<Share2 />} loading={busy === 'version'} onClick={() => run('version', sendNewVersionNow)} />
+      <BottomAction tells words={t('Send')} about={t('Send the new version')} icon={<Share2 />} loading={busy === 'version'} onClick={() => run('version', sendNewVersionNow)} />
     )}</InPageAction>
   );
   const changedNote = changed && (
@@ -1414,7 +1414,7 @@ export const RiderStageScreen: React.FC<
           </div>
           {head}
           {instead ?? <RiderStageContent {...props} layout="stack" foot={foot} />}
-          <PageAction ref={setFoot} />
+          <PageAction wholeScreen ref={setFoot} />
         </div>
       </div>
     </motion.div>

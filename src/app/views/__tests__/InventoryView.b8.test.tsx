@@ -126,6 +126,16 @@ describe('265 · the item just added is seen, whatever the filter', { timeout: 3
   });
 });
 
+describe('the page’s one bar at its foot (2.0)', { timeout: 30_000 }, () => {
+  it('gear and no gig coming: Add gear is in it, and no second, empty one takes its place', async () => {
+    render(<InventoryView onBack={() => {}} bandId="band-1" />);
+    await screen.findByText('Shure SM58');
+    fireEvent.click(screen.getByRole('tab', { name: /Next gig/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add gear' }).closest('[data-page-action]')).not.toBeNull());
+    expect(document.querySelectorAll('[data-page-action]')).toHaveLength(1);
+  });
+});
+
 describe('266 · members open the band’s gear read-only', { timeout: 30_000 }, () => {
   it('tapping a band item opens where it is (whole) and its notes, nothing to edit', async () => {
     render(<InventoryView onBack={() => {}} bandId="band-1" canEdit={false} />);

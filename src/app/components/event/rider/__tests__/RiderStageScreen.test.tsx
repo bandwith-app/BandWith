@@ -57,6 +57,15 @@ describe('Rider & stage page', () => {
     expect(createRider).toHaveBeenCalled();
   });
 
+  it('its bar keeps no room for the tab bar, which this page covers (iPad), and a member with nothing to do has none', () => {
+    const { container } = render(<RiderStageScreen state={{ ...state, settled: true, stageRead: true, riderRead: true } as unknown as EventStageState} isAdmin={false} eventTitle="Jazz Club Night" people={[]} canEditPlot={false} onClose={vi.fn()} />);
+    const bar = container.querySelector('[data-page-action]')!;
+    // tablet.css gives .bw-sticky-cta the tab bar's room.
+    expect(container.querySelector('.bw-sticky-cta')).toBeNull();
+    expect(bar).toBeEmptyDOMElement();
+    expect(bar.className).toMatch(/(^| )empty:hidden( |$)/);
+  });
+
   // 12-26: scrolled, nothing said which page it was.
   it('scrolled, its name stays small beside Back', () => {
     render(<RiderStageScreen state={state} isAdmin={false} eventTitle="Jazz Club Night" people={[]} canEditPlot={false} onClose={vi.fn()} />);

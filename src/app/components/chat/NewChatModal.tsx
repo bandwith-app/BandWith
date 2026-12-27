@@ -29,7 +29,7 @@ import { chatEventGroups } from '@/lib/chatBandRows';
 import { parseLocalDate } from '@/lib/dates';
 import { instrumentText } from '@/lib/instruments';
 import { isCancelledGig, isQuoteRow } from '@/lib/eventStatus';
-import { EmptyState } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 interface NewChatModalProps {
   onClose: () => void;
@@ -451,9 +451,10 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                       );
                     })}
                     
-                    {filteredMembers.length === 0 && searchQuery.trim() ? (
+                    <NoMatch when={filteredMembers.length === 0 && !!searchQuery.trim()}>
                       <EmptyState>{t('No one matches "{query}".', { query: searchQuery.trim() })}</EmptyState>
-                    ) : filteredMembers.length === 0 && canMessageAnyMember ? (
+                    </NoMatch>
+                    {filteredMembers.length === 0 && searchQuery.trim() ? null : filteredMembers.length === 0 && canMessageAnyMember ? (
                       <EmptyState>{t('No one else is in your bands yet.')}</EmptyState>
                     ) : !canMessageAnyMember && (
                       // B-5: what a member can do, not "you can't".

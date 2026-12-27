@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { ArrowRight, Check, Send } from '@/app/components/icons';
-import { AuthScreen, BackButton, Kicker, PillButton, PillField, PINNED_FOOT } from '@/app/components/bw/Form';
+import { AuthScreen, BackButton, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { PendingInvitesPrompt } from '@/app/components/notifications/PendingInvitesPrompt';
+import { PageAction } from '@/app/components/bw/PageAction';
 import { CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useAuth } from '@/lib/AuthContext';
 import { useT } from '@/lib/i18n';
@@ -72,14 +73,7 @@ export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, lo
           </p>
         </>
       }
-      bodyClassName="pt-5 gap-5"
-      // As on Your band: the button stays in reach, whatever is above it.
-      className={PINNED_FOOT}
-      footer={
-        <PillButton onClick={submit} disabled={code.trim().length < 2} loading={loading} icon={<ArrowRight className="w-5 h-5" />}>
-          {t('Join band')}
-        </PillButton>
-      }
+      bodyClassName="pt-5 pb-0 gap-5"
     >
       <div className="flex flex-col gap-3">
         <PillField
@@ -99,6 +93,13 @@ export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, lo
           }}
         />
       </div>
+
+      {/* At the foot of the page, in reach whatever is above it; for Tab it comes right after the code. */}
+      <PageAction wholeScreen className="order-last">
+        <PillButton onClick={submit} disabled={code.trim().length < 2} loading={loading} icon={<ArrowRight className="w-5 h-5" />}>
+          {t('Join band')}
+        </PillButton>
+      </PageAction>
 
       <section className="flex flex-col gap-3 pt-2" aria-labelledby="join-no-invite">
         <h2 id="join-no-invite" className="bw-label-md text-foreground">

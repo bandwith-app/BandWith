@@ -7,8 +7,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import { PillButton } from '@/app/components/bw/Form';
 import { BottomAction } from '@/app/components/bw/BottomAction';
-import { PageAction } from '@/app/components/bw/PageAction';
-import { EmptyState } from '@/app/components/ui/EmptyState';
+import { InPageAction, PageAction } from '@/app/components/bw/PageAction';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 const all = import.meta.glob('/src/app/**/*.tsx', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const sources = Object.entries(all).filter(([path]) => !path.includes('__tests__'));
@@ -39,6 +39,22 @@ describe('one main button', () => {
   it('no second shape (the word at the left, an arrow at the right end) anywhere', () => {
     expect(sources.filter(([, src]) => /\btrailingIcon\b/.test(src)).map(([path]) => path)).toEqual([]);
   });
+  it('a bar with nothing in it is never drawn: the page has its end room, and no bar', () => {
+    const Page = ({ button }: { button: boolean }) => {
+      const [foot, setFoot] = React.useState<HTMLElement | null>(null);
+      return <main><PageAction ref={setFoot} />{button && <InPageAction slot={foot}><BottomAction words="Pick a kit" /></InPageAction>}</main>;
+    };
+    const { container, rerender } = render(<Page button={false} />);
+    const bar = container.querySelector('[data-page-action]')!;
+    expect(bar).toBeEmptyDOMElement();
+    expect(bar.className).toMatch(/(^| )empty:hidden( |$)/);
+    // Right after it, the room at the page's end; gone once the bar is there.
+    expect(bar.nextElementSibling).toHaveAttribute('data-page-end');
+    expect(bar.nextElementSibling!.className).toContain('peer-[:not(:empty)]:hidden');
+    rerender(<Page button />);
+    expect(bar).toContainElement(screen.getByRole('button', { name: 'Pick a kit' }));
+  });
+
   it('at the foot of the page, with what it is about over it', () => {
     render(<PageAction><BottomAction words="Prepare" about="Tech Summit" onClick={() => {}} /></PageAction>);
     const foot = screen.getByRole('button', { name: /Prepare/ }).closest('[data-page-action]')!;
@@ -49,13 +65,35 @@ describe('one main button', () => {
 });
 
 describe('nothing here yet: one look', () => {
-  it('is plain text for a screen reader; only what appears while you type (a search with no match) is read out', () => {
+  it('is plain text for a screen reader', () => {
     const { rerender } = render(<EmptyState title="No kits yet">Bundle the gear you take.</EmptyState>);
     expect(screen.queryByRole('status')).toBeNull();
     rerender(<EmptyState>No notes yet.</EmptyState>);
     expect(screen.queryByRole('status')).toBeNull();
-    rerender(<EmptyState live title="No match for “snare”" />);
-    expect(screen.getByRole('status').textContent).toBe('No match for “snare”');
+  });
+
+  it('a search with no match is read out: its place is there, empty, before it says it', () => {
+    const { rerender } = render(<NoMatch when={false}><EmptyState title="No matches" /></NoMatch>);
+    const place = screen.getByRole('status');
+    expect(place).toBeEmptyDOMElement();
+    // Out of sight, not out of the page: `hidden` would take it from the reader too.
+    expect(place.className).toContain('empty:sr-only');
+    rerender(<NoMatch when><EmptyState title="No matches" /></NoMatch>);
+    expect(screen.getByRole('status')).toBe(place);
+    expect(place).toHaveTextContent('No matches');
+  });
+
+  it('every search says it that way', () => {
+    const says = /t\((['"])(?:No match(?:es)?|No matches found\.|No match for “\{query\}”|No songs match\.|No gig matches|No one matches "\{query\}"\.|No matching events|No documents match your search or filter\.|No quotes match your search\.|No chats or messages match\.|Nothing here with that name)\1/g;
+    const silent = sources.flatMap(([path, text]) =>
+      [...text.matchAll(says)].filter((m) => {
+        const before = text.slice(0, m.index);
+        const open = Math.max(before.lastIndexOf('<NoMatch '), before.lastIndexOf('data-no-match'));
+        return open < 0 || before.slice(open).includes('</NoMatch>');
+      }).map((m) => `${path.split('/').pop()}: ${m[0]}`));
+    expect(silent).toEqual([]);
+    // The stage manager's own search ("No songs found") is with Live's author.
+    expect(sources.filter(([, text]) => text.includes('<NoMatch ')).length).toBeGreaterThanOrEqual(15);
   });
 
   it('no centred card made by hand', () => {

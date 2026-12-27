@@ -13,7 +13,7 @@ import { contractClient } from '@/lib/contractForm';
 import { parseLocalDate, showsYear } from '@/lib/dates';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { type LinkableEvent } from '@/lib/services/contracts';
-import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * Dec 22: a new contract starts with one choice, the gig: its client, date and (from the accepted
@@ -176,10 +176,10 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
         ) : (
           <>
             {gigs.length >= SEARCH_FROM && <SearchField inline value={query} onChange={setQuery} label={t('Search gigs')} placeholder={t('Search gigs')} />}
-            <p role="status" className="sr-only">{q && shown.length === 0 ? t('No gig matches') : ''}</p>
-            {shown.length === 0 ? (
+            <NoMatch when={shown.length === 0}>
               <EmptyState>{t('No gig matches')}</EmptyState>
-            ) : (
+            </NoMatch>
+            {shown.length > 0 && (
               <ul className="flex flex-col gap-2" aria-label={t('Upcoming gigs')}>
                 {shown.map((g) => (
                   <Row

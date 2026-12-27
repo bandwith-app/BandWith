@@ -5,6 +5,7 @@ import { Folder, Search } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import type { Setlist } from '@/lib/services/songs';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 /**
  * "Start from a saved setlist" (12-11, simpler sets): the band's setlists to
@@ -110,9 +111,9 @@ export const SavedSetlistSheet: React.FC<{
             {fromGigs.map(row)}
           </div>
         )}
-        {saved.length === 0 && fromGigs.length === 0 && (
-          <p className="py-8 text-center bw-body-md text-sheet-foreground/70">{t('No matches found.')}</p>
-        )}
+        <NoMatch when={saved.length === 0 && fromGigs.length === 0}>
+          <EmptyState sheet>{t('No matches found.')}</EmptyState>
+        </NoMatch>
       </div>
     </BwSheet>
   );

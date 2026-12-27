@@ -48,7 +48,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useAlive } from '@/lib/useAlive';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
-import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
@@ -756,6 +756,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
     </PillButton>
   );
   const addGear = !hubShell && !loading && !loadError && <PageAction>{addGearButton}</PageAction>;
+  const noMatch = !loading && !loadError && filteredItems.length === 0 && items.length > 0 && !!searchQuery.trim();
   const gearBody = (
     <>
         <SavedCopyLine savedAt={savedAt} />
@@ -779,8 +780,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
               foot={foot}
             />
             {/* Here the kit comes first: adding a piece of gear is at the end, and quiet. */}
-            {addGear && (addLeads ? addGear : addGearButton)}
-            {!hubShell && <PageAction ref={setFoot} />}
+            {addGear && !addLeads && addGearButton}
+            {/* One bar: Add gear where it leads, else the kit's (Pick a kit goes in it). */}
+            {addLeads && addGear ? addGear : !hubShell && <PageAction ref={setFoot} />}
           </>
         ) : showKits ? (
           <>
@@ -839,14 +841,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ba
         {listError && <FormError>{listError}</FormError>}
 
         {/* Inventory list */}
+        {/* Dec 20 feedback 269: a search with no match isn't an empty gear list. */}
+        <NoMatch when={noMatch}>
+          <EmptyState title={t('No match for “{query}”', { query: searchQuery.trim() })} actions={[{ label: t('Clear'), onClick: () => setSearchQuery('') }]} />
+        </NoMatch>
         {loading ? (
           <SkeletonRows />
         ) : loadError ? (
           <LoadFailed message={t('Couldn’t load your gear')} onRetry={fetchItems} />
-        ) : filteredItems.length === 0 && items.length > 0 && searchQuery.trim() ? (
-          // Dec 20 feedback 269: a search with no match isn't an empty gear list.
-          <EmptyState live title={t('No match for “{query}”', { query: searchQuery.trim() })} actions={[{ label: t('Clear'), onClick: () => setSearchQuery('') }]} />
-        ) : filteredItems.length === 0 ? (
+        ) : noMatch ? null : filteredItems.length === 0 ? (
           <EmptyState title={items.length === 0 ? t('What do you take to a gig?') : t('No equipment found')}>
             {items.length > 0 ? undefined : canEdit ? t('Type it or paste your list. Then make a kit, and every gig shows what to bring.') : t('Add your own gear, so the band knows who brings what.')}
           </EmptyState>

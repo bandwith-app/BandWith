@@ -70,7 +70,7 @@ import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 import { isCancelledGig } from '@/lib/eventStatus';
 import { placesIn } from '@/lib/readiness';
 import { useLargeText, useTextScale } from '@/lib/textScale';
-import { EmptyState } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 interface EventsViewProps {
   loading?: boolean;
@@ -2161,13 +2161,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           );
                         })}
                       </ul>
-                      {results.length === 0 && (
-                        <EmptyState title={t('No matching events')}>{t('Try a title, venue or client name.')}</EmptyState>
-                      )}
                     </>
                   ) : (
                     <p className="bw-body-sm text-muted-foreground">{t('Search by title, venue, city, client or notes.')}</p>
                   )}
+                  <NoMatch when={!!q && results.length === 0}>
+                    <EmptyState title={t('No matching events')}>{t('Try a title, venue or client name.')}</EmptyState>
+                  </NoMatch>
                   {/* Its end scrolls clear of the mini player (gate 3, N4: in a phone held sideways the only result lay under it). */}
                   <div className="bw-end-spacer shrink-0 pointer-events-none" style={{ height: 0 }} aria-hidden="true" />
                 </div>

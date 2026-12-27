@@ -1098,9 +1098,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
 
   const results = (
     <section aria-label={t('Search results')} className="flex flex-col gap-3">
-      <p role="status" className="bw-label-sm text-muted-foreground">
-        {found.length === 0 ? t('Nothing here with that name') : found.length === 1 ? t('1 result') : t('{count} results', { count: found.length })}
-      </p>
       {found.length > 0 && (
         <ul className="flex flex-col rounded-[24px] overflow-hidden bg-card divide-y divide-border">
           {found.map((m) => (
@@ -1210,6 +1207,10 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           {/* ═══ SCROLLABLE CONTENT: the band's, then mine, then the app's (2.0) ═══ */}
           <div className="px-4 pt-4 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-8">
             {!laptop && searchField}
+            {/* There before it says something, as NoMatch: a reader says only what changes in a place it knows. */}
+            <p role="status" data-no-match="" className="bw-label-sm text-muted-foreground -mb-5 empty:sr-only">
+              {!query.trim() ? null : found.length === 0 ? t('Nothing here with that name') : found.length === 1 ? t('1 result') : t('{count} results', { count: found.length })}
+            </p>
             {query.trim() ? (
               results
             ) : (

@@ -89,7 +89,7 @@ import { getBandPricing, type CustomService } from '@/lib/services/pricing';
 import { showAppToast, dismissAppToast } from '@/lib/appToast';
 import { outcomeMessage, clientAnswerNotice, gigReasonText, type GigStep } from '@/lib/quoteAnswer';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { EmptyState } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 import { PageAction } from '@/app/components/bw/PageAction';
 
 interface QuotesExpandedProps {
@@ -1416,6 +1416,11 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           )
         )}
 
+          <NoMatch when={quotes.length > 0 && shownQuotes.length === 0}>
+            <EmptyState data-testid="quotes-none-match" actions={[{ label: t('Show all quotes'), onClick: () => { setQuery(''); setListFilter('all'); } }]}>
+              {t('No quotes match your search.')}
+            </EmptyState>
+          </NoMatch>
           {quotes.length === 0 && loadFailed && !realQuotes ? (
             // Never "No quotes yet" for a list that didn't load (audit of #754, M1).
             <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />
@@ -1423,11 +1428,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             loading && !realQuotes ? null : (
               <EmptyState title={t('No quotes yet')} data-testid="quotes-empty">{t('Create your first quote to get started.')}</EmptyState>
             )
-          ) : shownQuotes.length === 0 ? (
-            <EmptyState data-testid="quotes-none-match" actions={[{ label: t('Show all quotes'), onClick: () => { setQuery(''); setListFilter('all'); } }]}>
-              {t('No quotes match your search.')}
-            </EmptyState>
-          ) : (
+          ) : shownQuotes.length === 0 ? null : (
             <QuoteGroups
               quotes={shownQuotes}
               signals={signals}

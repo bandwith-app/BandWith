@@ -63,7 +63,7 @@ import { personFirstName, personInitials, personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import { runGuarded } from '@/lib/unsavedGuard';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
-import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { ActionError, AskAdminHere } from '@/app/components/bw/SaveStatus';
 import { DeputiesSection } from '@/app/components/band/DeputiesSection';
 import { BandRequiredScreen } from '@/app/components/band/BandRequired';
@@ -797,9 +797,9 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
             {/* Phone: the counts are the line under the title (U1.3). */}
             <SavedCopyLine savedAt={savedAt} />
 
-            {showMemberList && visibleMembers.length === 0 && (
+            <NoMatch when={showMemberList && visibleMembers.length === 0}>
               <EmptyState title={t('No matches')} />
-            )}
+            </NoMatch>
             {showMemberList && visibleMembers.length > 0 && (
             <ul className="flex flex-col gap-4" aria-label={t('All members')}>
               {visibleMembers.map((member, i) => {

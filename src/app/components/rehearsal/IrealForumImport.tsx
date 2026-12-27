@@ -6,6 +6,7 @@ import { cn } from '@/app/components/ui/utils';
 import { keyLabel, parseIrealLink, type SongChart } from '@/lib/ireal';
 import { browseIrealForum, canBrowseForumInApp, closeForumWindow, irealLinkFrom } from '@/lib/irealForum';
 import { useT } from '@/lib/i18n';
+import { NoMatch } from '@/app/components/ui/EmptyState';
 
 const norm = (s: string) =>
   s
@@ -195,9 +196,10 @@ export const IrealForumImport: React.FC<{
             }
           />
         )}
-        {matches.length === 0 ? (
+        <NoMatch when={matches.length === 0}>
           <p className={cn('bw-body-sm', soft)}>{t('No songs match.')}</p>
-        ) : (
+        </NoMatch>
+        {matches.length > 0 && (
           <ul className="grid grid-cols-1 gap-1 -mx-2" aria-label={list.name || t('Playlist')}>
             {matches.slice(0, LIST_MAX).map(({ s, i }) => {
               const on = checked.has(i);

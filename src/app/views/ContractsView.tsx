@@ -125,7 +125,7 @@ import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { clearFormDraft, formDraftKey, keepFormDraft, listFormDraftKeys, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
 import { useToastClear } from '@/app/hooks/useToastClear';
-import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
 export interface ContractPrefill {
@@ -1815,15 +1815,16 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
         {/* Documents */}
         <SavedCopyLine savedAt={savedAt} />
+        <NoMatch when={!loading && !loadError && contracts.length > 0 && filteredContracts.length === 0}>
+          <EmptyState title={t('No matches')}>{t('No documents match your search or filter.')}</EmptyState>
+        </NoMatch>
         {loading ? (
           <SkeletonRows label={t('Loading documents')} lead="date" withAction />
         ) : loadError ? (
           <LoadFailed message={t('Couldn\'t load documents')} onRetry={loadContracts} />
         ) : contracts.length === 0 ? (
           <EmptyState title={t('No documents yet')}>{t('Pick a gig and the contract fills itself in. You read it and send it.')}</EmptyState>
-        ) : filteredContracts.length === 0 ? (
-          <EmptyState title={t('No matches')}>{t('No documents match your search or filter.')}</EmptyState>
-        ) : (
+        ) : filteredContracts.length === 0 ? null : (
           <div className="flex flex-col gap-6" data-testid="docs-list">
           {PLACES.map((place) => {
             const docs = filteredContracts.filter((c) => placeOf(c) === place);

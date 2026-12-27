@@ -17,7 +17,7 @@ import {
   Sparkles,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { RowMenu } from '@/app/components/bw/AnchoredMenu';
 import { ScreenHeader, SearchField, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
@@ -476,14 +476,15 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, b
         {listError && <FormError>{listError}</FormError>}
         <SavedCopyLine savedAt={savedAt} />
 
+        <NoMatch when={!loading && !loadError && !!searchQuery && filteredTemplates.length === 0}>
+          <EmptyState title={t('No matches')}>{t('Try another name or description.')}</EmptyState>
+        </NoMatch>
         {loading ? (
           <SkeletonRows look="cards" withAction={canEdit} />
         ) : loadError ? (
           <LoadFailed message={t("Couldn't load the to-do lists")} onRetry={loadTemplates} />
         ) : filteredTemplates.length === 0 ? (
-          searchQuery ? (
-            <EmptyState title={t('No matches')}>{t('Try another name or description.')}</EmptyState>
-          ) : (
+          searchQuery ? null : (
             <EmptyState
               title={t('No to-do lists yet')}
               actions={canEdit ? [{ label: t('Add starter lists'), icon: <Sparkles className="w-4 h-4" />, loading: seeding, onClick: () => void handleAddStarters() }] : undefined}

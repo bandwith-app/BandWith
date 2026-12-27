@@ -1,6 +1,6 @@
 import React from 'react';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { SONG_TITLE, SongFactsRow } from '@/app/components/strong/SongRows';
 import { AlertCircle, Check, FileMusic, Loader2, RefreshCw, Search, X } from '@/app/components/icons';
 import { BwSheet, PillButton, PillField } from '@/app/components/bw';
@@ -229,6 +229,9 @@ export const ReceivedChartSheet: React.FC = () => {
             {error}
           </p>
         )}
+        <NoMatch when={!loadFailed && !!songs?.length && matches.length === 0}>
+          <p className="bw-body-sm text-sheet-foreground/75">{t('No songs match.')}</p>
+        </NoMatch>
         {loadFailed ? (
           <div role="alert" className="flex flex-col gap-3 p-3 rounded-[16px] border-2 border-destructive">
             <p className="flex gap-3 items-start bw-body-md font-medium">
@@ -245,7 +248,7 @@ export const ReceivedChartSheet: React.FC = () => {
         ) : songs == null ? (
           <SkeletonRows look="plain" label={t('Loading your songs')} />
         ) : matches.length === 0 ? (
-          <p className="bw-body-sm text-sheet-foreground/75">{songs.length ? t('No songs match.') : t('No songs in the repertoire yet.')}</p>
+          songs.length === 0 && <p className="bw-body-sm text-sheet-foreground/75">{t('No songs in the repertoire yet.')}</p>
         ) : (
           <ul className="@container grid grid-cols-1 @min-[600px]:grid-cols-2 gap-1 -mx-2" aria-label={t('Songs')}>
             {matches.slice(0, LIST_MAX).map((s) => (
