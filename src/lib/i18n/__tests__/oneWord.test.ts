@@ -179,3 +179,37 @@ describe('who pays whom', () => {
     expect(off.map(([k, way]) => `${k} (${way}) → ${d[k]}`)).toEqual([]);
   });
 });
+
+/**
+ * 2.0, "one system": the same action has the same name wherever it is. The way there was said in five ways, the way into
+ * a band in four, closing a notice in three, and one of the four entries of Create started with another verb.
+ */
+describe('one name per action', () => {
+  const SOURCES = import.meta.glob<string>(['/src/app/**/*.{ts,tsx}', '!/src/app/**/__tests__/**', '!/src/app/**/*.test.*'], { query: '?raw', import: 'default', eager: true });
+  /** The name it lost → the one it has. */
+  const RENAMED: Record<string, string> = {
+    MAP: 'Directions', Map: 'Directions', Maps: 'Directions', 'Open in Maps': 'Directions',
+    'Add personal gig': 'New personal gig',
+    'Join with a code': 'Join a band', 'Join my band': 'Join a band', 'Join my band (invite or email)': 'Join a band', 'Join band': 'Join',
+    OK: 'Close', 'Got it': 'Close',
+  };
+  const said = (source: string, words: string) => ["'", '"', '`'].some((q) => source.includes(`t(${q}${words}${q}`));
+
+  it('no screen says a name that was left', () => {
+    expect(Object.keys(SOURCES).length).toBeGreaterThan(300);
+    const off = Object.entries(SOURCES).flatMap(([file, source]) => Object.keys(RENAMED).filter((old) => said(source, old)).map((old) => `${file}: "${old}" is "${RENAMED[old]}" now`));
+    expect(off).toEqual([]);
+  });
+
+  it.each(LANGS)('%s has the new names and not the old ones', (l) => {
+    const d = DICTIONARIES[l];
+    expect(Object.keys(RENAMED).filter((old) => old in d)).toEqual([]);
+    expect([...new Set(Object.values(RENAMED))].filter((now) => !d[now])).toEqual([]);
+  });
+
+  it.each(LANGS)('the four entries of Create say "new" the same way in %s', (l) => {
+    const d = DICTIONARIES[l];
+    const word = { it: /^nuov[oa]\b/i, de: /^neue[rs]?\b/i, es: /^nuev[oa]\b/i, fr: /^nouve(au|lle)\b/i, pt: /^nov[oa]\b/i }[l];
+    expect(['New gig', 'New rehearsal', 'New quote', 'New personal gig'].filter((k) => !word.test(d[k] ?? '')).map((k) => `${k} → ${d[k]}`)).toEqual([]);
+  });
+});

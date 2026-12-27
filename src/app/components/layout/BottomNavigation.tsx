@@ -449,7 +449,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
       ? [{
           key: 'personal',
           type: 'personal' as CreateEventType,
-          title: t('Add personal gig'),
+          title: t('New personal gig'),
           description: t('Log your outside gig and track personal earnings.'),
           icon: <User />,
           tile: 'bg-accent-personal text-accent-personal-foreground',
@@ -490,7 +490,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           {
             key: 'log-personal',
             type: 'personal' as CreateEventType,
-            title: t('Add personal gig'),
+            title: t('New personal gig'),
             description: t('An outside gig of your own, without inviting band members.'),
             icon: <User />,
             tile: 'bg-accent-personal text-accent-personal-foreground',

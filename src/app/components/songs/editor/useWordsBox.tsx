@@ -893,7 +893,9 @@ export function useWordsBox({
                 data-y={b.y}
                 aria-label={t('Chord {chord}', { chord: b.label })}
                 tabIndex={!placing && b.key === firstChord ? 0 : -1}
-                className={cn('absolute pointer-events-auto touch-none select-none flex items-end min-w-[28px] h-7 px-1 pb-[3px] rounded-[6px] text-[13px] leading-none font-bold whitespace-nowrap hover:bg-foreground/10', drag?.moved && drag.from.key === b.key && 'opacity-30')}
+                // 44 px wide to touch, under its neighbours (z -1): a chord close by keeps its own place. No taller:
+                // above and under it are the words, which are tapped too.
+                className={cn("absolute pointer-events-auto touch-none select-none before:absolute before:-z-[1] before:inset-y-0 before:-inset-x-2 before:content-['']", 'flex items-end min-w-[28px] h-7 px-1 pb-[3px] rounded-[6px] text-[13px] leading-none font-bold whitespace-nowrap hover:bg-foreground/10', drag?.moved && drag.from.key === b.key && 'opacity-30')}
                 style={{ left: b.x - 4, top: b.y, color: inkVar(b.word >= 0 ? inkOf(b.line, b.word)?.k : undefined) ?? 'var(--chord-ink, inherit)' }}
                 onKeyDown={(e) => walkBoxes(e, CHORDS)}
                 onPointerDown={(e) => {

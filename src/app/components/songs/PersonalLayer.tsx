@@ -851,7 +851,8 @@ const Sheets: React.FC = () => {
               then?.();
             }}
           >
-            {t('Got it')}
+            {/* What was asked goes on after it; opened from its question mark, there is nothing after. */}
+            {then ? t('Continue') : t('Close')}
           </PillButton>
         }
       >

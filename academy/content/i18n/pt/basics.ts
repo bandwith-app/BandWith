@@ -20,8 +20,8 @@ const basics: AreaText = {
       keywords: ["cadastro", "cadastrar", "criar conta", "nova conta", "começar", "boas-vindas"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "A tela de boas-vindas é a primeira coisa que você vê. Ela oferece três caminhos: **Começar** (uma conta nova), **Entrar** (uma conta que você já tem) e **Entrar na minha banda (convite ou email)** (uma banda convidou você)." },
-        { type: "shot", id: "basics-welcome", caption: "A tela de boas-vindas: Começar, Entrar e Entrar na minha banda (convite ou email)." },
+        { type: "p", text: "A tela de boas-vindas é a primeira coisa que você vê. Ela oferece três caminhos: **Começar** (uma conta nova), **Entrar** (uma conta que você já tem) e **Entre em uma banda** (uma banda convidou você)." },
+        { type: "shot", id: "basics-welcome", caption: "A tela de boas-vindas: Começar, Entrar e Entre em uma banda." },
         {
           type: "steps",
           items: [
@@ -313,7 +313,7 @@ const basics: AreaText = {
           head: ["Onde", "Agenda solo", "Numa banda"],
           rows: [
             ["Início", "Seus shows pessoais, sem atalhos da banda", "Cartões da banda, Sua vez, atalhos"],
-            ["Menu Criar", "**Adicionar show pessoal**", "Admin: **Novo show**, **Novo ensaio**, **Novo orçamento**, **Adicionar show pessoal**. Membro: **Adicionar show pessoal**, **Propor ensaio**"],
+            ["Menu Criar", "**Novo show pessoal**", "Admin: **Novo show**, **Novo ensaio**, **Novo orçamento**, **Novo show pessoal**. Membro: **Novo show pessoal**, **Propor ensaio**"],
             ["Última aba", "**Meu calendário** com a etiqueta **Agenda solo**", "Sua banda, os membros e os recursos dela"],
             ["Aba Chat", "Só se você ainda tiver uma conversa (não há banda com quem conversar)", "Conversas da banda e particulares"],
           ],
@@ -334,16 +334,16 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra o link do convite no e-mail que o admin da banda enviou. Ou, na tela de boas-vindas, toque em **Entrar na minha banda (convite ou email)**, cole o código em **Código ou link de convite** e toque em **Entrar**.",
+            "Abra o link do convite no e-mail que o admin da banda enviou. Ou, na tela de boas-vindas, toque em **Entre em uma banda**, cole o código em **Código ou link de convite** e toque em **Entrar**.",
             "Aguarde **Verificando o código…**. O convite mostra **Você foi convidado**, a banda, os membros e os shows deste ano, e quem convidou você e com qual função.",
             "Toque em **Aceitar**. Para recusar, toque em **Recusar convite**.",
-            "Em **Entrar na banda**, cadastre-se com Google, Apple ou com e-mail e senha. Se o endereço já tiver uma conta, digite a senha dela: o app faz o login.",
+            "Em **Entre em uma banda**, cadastre-se com Google, Apple ou com e-mail e senha. Se o endereço já tiver uma conta, digite a senha dela: o app faz o login.",
             "Em **Fale sobre você**, confira seu nome (toque em **Trocar** para editar), escolha seus instrumentos e toque em **Continuar**.",
             "Em **Você está entrando em**, toque em **Entrar** seguido do nome da banda. O app abre na banda.",
           ],
         },
         { type: "note", tone: "tip", text: "Use o endereço para o qual o convite foi enviado. Entrou com outro endereço (o Hide My Email da Apple, por exemplo)? Pelo link do convite, peça para entrar com o endereço que você usa: os admins da banda recebem um **Pedido para entrar**, você vê **Aguardando a aprovação de um admin**, e entra assim que um deles tocar em **Aprovar**. Ou saia da conta e use o endereço convidado." },
-        { type: "p", text: "Criou a conta sem o link? Em **Como você começa?**, toque em **Tenho um convite**. Cole o código ou o link em **Código ou link de convite** e toque em **Entrar na banda**. Ainda sem convite: toque em **Pedir ao líder** para mandar o seu e-mail e depois em **Verificar de novo** quando a pessoa convidar você." },
+        { type: "p", text: "Criou a conta sem o link? Em **Como você começa?**, toque em **Tenho um convite**. Cole o código ou o link em **Código ou link de convite** e toque em **Entrar**. Ainda sem convite: toque em **Pedir ao líder** para mandar o seu e-mail e depois em **Verificar de novo** quando a pessoa convidar você." },
         { type: "note", tone: "tip", text: "Você entra na banda assim que a conta estiver pronta. Se fechar o app antes da última tela, a banda já está lá quando abrir de novo." },
         { type: "p", text: "Se não der para entrar (convite expirado, sem conexão), o app fica na última tela e explica o motivo. O botão vira **Tentar de novo**." },
         { type: "p", text: "Os admins podem compartilhar um código de convite em vez de um e-mail: em **Membros**, o convite mostra **Copiar código** e **Compartilhar**. A pessoa instala o BandWith, se cadastra e cola o código." },
@@ -361,10 +361,10 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Na tela de boas-vindas, toque em **Entrar na minha banda (convite ou email)** e depois em **Sem código? Buscar por e-mail**.",
+            "Na tela de boas-vindas, toque em **Entre em uma banda** e depois em **Sem código? Buscar por e-mail**.",
             "Em **Encontre seu convite**, digite o **E-mail** para o qual o convite foi enviado e toque em **Buscar convite**.",
             "Se o app mostrar **Convite encontrado**, toque em **Criar conta**, ou em **Já tenho uma conta** para entrar. Use esse mesmo endereço.",
-            "Depois de entrar, o convite mostra a banda: toque em **Entrar na banda** ([[accept-a-band-invite]]).",
+            "Depois de entrar, o convite mostra a banda: toque em **Entrar** ([[accept-a-band-invite]]).",
           ],
         },
         { type: "note", tone: "privacy", text: "Qualquer pessoa pode digitar um endereço aqui, então a busca só diz se há um convite esperando. A banda que enviou só aparece depois que você entra com esse endereço." },
@@ -394,7 +394,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Toque em **Entrar na banda**. O app mostra **Você entrou em …** com o nome da banda e passa para ela.",
+            "Toque em **Entrar**. O app mostra **Você entrou em …** com o nome da banda e passa para ela.",
             "Ou toque em **Recusar** e depois em **Recusar o convite** (**Manter o convite** volta). O admin que convidou você é avisado. Para entrar mais tarde, você precisa de um novo convite.",
             "Ou toque no botão de fechar (**Decidir depois**). O cartão volta na próxima vez que o app abrir.",
           ],
@@ -419,7 +419,7 @@ const basics: AreaText = {
             "Em **Suas bandas**, toque na banda. A banda atual está marcada como **Ativa**; cada linha mostra a sua função e o número de membros.",
           ],
         },
-        { type: "p", text: "Na página **Banda** (a última aba), **Trocar banda**, embaixo do nome da banda, faz o mesmo. Tem um código de convite de outra banda? Em **Trocar banda**, toque em **Entrar com um código**, cole o código ou o link e toque em **Entrar**." },
+        { type: "p", text: "Na página **Banda** (a última aba), **Trocar banda**, embaixo do nome da banda, faz o mesmo. Tem um código de convite de outra banda? Em **Trocar banda**, toque em **Entre em uma banda**, cole o código ou o link e toque em **Entrar**." },
         {
           type: "steps",
           title: "Criar outra banda",
@@ -491,8 +491,8 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Criar** oferece **Novo show**, **Novo ensaio** (ou pergunte à banda qual dia), **Novo orçamento** e **Adicionar show pessoal**." },
-            { role: "member", text: "**Criar** oferece **Adicionar show pessoal** e **Propor ensaio** (sugerir uma data ou um tema ao admin da banda)." },
+            { role: "admin", text: "**Criar** oferece **Novo show**, **Novo ensaio** (ou pergunte à banda qual dia), **Novo orçamento** e **Novo show pessoal**." },
+            { role: "member", text: "**Criar** oferece **Novo show pessoal** e **Propor ensaio** (sugerir uma data ou um tema ao admin da banda)." },
           ],
         },
         { type: "p", text: "O cabeçalho no alto da tela Início mostra sua função, o nome da banda e, para todos que estão numa banda, **Trocar banda**. À direita ficam o sino (**Notificações**, com o número de não lidas) e sua foto ou iniciais, que também abrem a página **Banda**. O cabeçalho do Calendário tem **Buscar eventos**; o do Chat tem **Nova conversa**." },
@@ -536,7 +536,7 @@ const basics: AreaText = {
           head: ["Linha", "Quem vê", "O que você toca"],
           rows: [
             ["**Aceito, ainda sem show**, **Aceito, show não confirmado**", "Os admins, quando um cliente aceita um orçamento, até o show ser confirmado", "**Criar show** ou **Confirmar show** abre o orçamento"],
-            ["**Data confirmada**", "Os membros fora da formação dele, quando o show de um orçamento é confirmado: a banda, o dia, o horário e o local", "**Entendi** tira a linha, em todos os seus dispositivos"],
+            ["**Data confirmada**", "Os membros fora da formação dele, quando o show de um orçamento é confirmado: a banda, o dia, o horário e o local", "**Fechar** tira a linha, em todos os seus dispositivos"],
             ["**Você topa?**", "Quem está na formação e ainda não respondeu", "**Estou dentro** ou **Não posso**. Um toque nas palavras só abre os detalhes. Uma residência tem **Responder**, que abre antes as noites dela"],
             ["**Possível show**", "Os músicos a quem pediram para deixar uma data livre e que não responderam", "**Estou livre** ou **Não posso**"],
             ["**Pagamentos a fazer**", "Os admins, quando o cliente pagou tudo", "**Marcar como enviado** abre o cachê e os pagamentos do show"],
@@ -585,7 +585,7 @@ const basics: AreaText = {
             { devices: ["tablet"], text: "Quando a tela Início tem a janela só para ela (em um tablet na vertical, por exemplo), ela tem duas colunas: **Sua vez** e **Em breve** à esquerda, **A seguir** e **Números** à direita, e **Sua vez** mostra todas as linhas. Quando a janela tem dois painéis (um tablet na horizontal, um computador), a tela Início fica em uma coluna e o lado direito é dedicado à próxima data: os horários em ordem, o endereço e, para os admins, **Formação** (quem não pode ir, quem não respondeu) e **Ainda falta**; os membros veem **Para você**, com a resposta, o cachê e as músicas para praticar. Abaixo ficam **O que mudou** nos últimos 7 dias e **Números**. O que você toca abre ali; ao fechar, a próxima data volta." },
             { devices: ["duoBook", "duoLand"], text: "Com duas páginas, a tela Início fica em uma coluna na página esquerda e a página direita é dedicada à próxima data, como em um tablet largo: os horários, quem vai, o que ainda falta, o que mudou e os números. Quando a tela aberta conta como uma página só, a tela Início tem as duas colunas." },
             { devices: ["duoClosed"], text: "Fechado, a tela Início é igual à de um celular: uma coluna e as 5 primeiras linhas de **Sua vez**." },
-            { devices: ["duoLaptop"], text: "A tela Início vira a mesa da banda: o próximo show como um cartaz na metade de cima (ou o próximo ensaio, quando não há show confirmado) e, na metade de baixo, a mesma lista **Sua vez** da tela Início (com os seus botões, como **Confirmar** ou **Entendi**) mais os botões de criar. Os membros têm **Show pessoal** e **Propor**. Os admins também encontram ali **Ver estatísticas**." },
+            { devices: ["duoLaptop"], text: "A tela Início vira a mesa da banda: o próximo show como um cartaz na metade de cima (ou o próximo ensaio, quando não há show confirmado) e, na metade de baixo, a mesma lista **Sua vez** da tela Início (com os seus botões, como **Confirmar** ou **Fechar**) mais os botões de criar. Os membros têm **Show pessoal** e **Propor**. Os admins também encontram ali **Ver estatísticas**." },
           ],
         },
       ],
@@ -1399,8 +1399,8 @@ const basics: AreaText = {
     { q: "Eu me cadastrei, mas não consigo entrar.", a: "Uma conta nova pode precisar confirmar o endereço antes. Em **Confira seu e-mail**, digite o código de 6 dígitos do e-mail; ou abra o link desse e-mail no dispositivo em que você criou a conta e depois entre. Veja [[confirm-your-email]]." },
     { q: "O Face ID (ou a impressão digital) parou de funcionar.", a: "Entre uma vez com sua senha para reativar o acesso rápido. Isso acontece depois de uma troca de senha ou quando o acesso salvo expira. Veja [[quick-sign-in]]." },
     { q: "Por que o app pede Face ID toda vez que abre?", a: "É o bloqueio do app. Nos apps de celular e tablet, ele pede a verificação quando o app abre depois de ser fechado. Desative em **Banda › Privacidade e conta › Bloqueio do app**. Veja [[app-lock]]." },
-    { q: "Como eu entro na minha banda?", a: "Abra o link do convite no e-mail que o admin da banda enviou, ou toque em **Entrar na minha banda (convite ou email)** na tela de boas-vindas e cole o código. Veja [[join-with-an-invite]]." },
-    { q: "Não tenho um código de convite.", a: "Toque em **Entrar na minha banda (convite ou email)** e depois em **Sem código? Buscar por e-mail**. Em seguida, crie sua conta ou entre com o endereço para o qual o convite foi enviado: o convite aparece ali. Veja [[find-my-invite-by-email]]." },
+    { q: "Como eu entro na minha banda?", a: "Abra o link do convite no e-mail que o admin da banda enviou, ou toque em **Entre em uma banda** na tela de boas-vindas e cole o código. Veja [[join-with-an-invite]]." },
+    { q: "Não tenho um código de convite.", a: "Toque em **Entre em uma banda** e depois em **Sem código? Buscar por e-mail**. Em seguida, crie sua conta ou entre com o endereço para o qual o convite foi enviado: o convite aparece ali. Veja [[find-my-invite-by-email]]." },
     { q: "Meu convite não foi encontrado ou expirou.", a: "Olhe a pasta de spam e confira o endereço que você digitou. Se ainda assim não aparecer, peça ao admin da banda para enviar de novo." },
     { q: "Abri o convite, mas ele diz que é para outro endereço.", a: "Você está conectado com outra conta. Toque em **Sair**, abra o convite de novo e entre ou se cadastre com o endereço para o qual ele foi enviado. Veja [[accept-a-band-invite]]." },
     { q: "Como eu troco de banda?", a: "Na tela Início, toque em **Trocar banda** abaixo do nome da banda e escolha a banda. Membros que estão em uma banda só não têm o botão. Veja [[several-bands]]." },

@@ -1351,7 +1351,7 @@ const business: AreaText = {
           items: [
             "Sur une liste, touche **⋯** > **Utiliser pour un concert** (ou ouvre-la et touche **Choisir un concert**).",
             "**Ajouter à…** montre les prochains concerts, répétitions et devis du groupe, puis tes **Brouillons enregistrés**. Touches-en un : les tâches sont ajoutées tout de suite. Sur un événement, le message propose **Annuler**.",
-            "Ou, sous **En créer un nouveau, avec ces tâches**, touche **Nouveau concert**, **Répétition** ou **Nouveau devis**. Les formulaires de concert et de répétition s’ouvrent avec les tâches remplies ; pour un devis, elles sont ajoutées à son enregistrement.",
+            "Ou, sous **En créer un nouveau, avec ces tâches**, touche **Nouveau concert**, **Nouvelle répétition** ou **Nouveau devis**. Les formulaires de concert et de répétition s’ouvrent avec les tâches remplies ; pour un devis, elles sont ajoutées à son enregistrement.",
           ],
         },
         {

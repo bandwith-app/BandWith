@@ -118,7 +118,7 @@ const people: AreaText = {
           title: "Ya usas BandWith",
           items: [
             "Abre BandWith. Una tarjeta **Invitación de banda** muestra quién te ha invitado, la banda, su tamaño y tu rol (**como miembro** o **como admin**).",
-            "Toca **Unirme a la banda**. Ves «Te uniste a …» y la banda aparece en tu selector de bandas.",
+            "Toca **Unirme**. Ves «Te uniste a …» y la banda aparece en tu selector de bandas.",
             "O toca **Rechazar**: la tarjeta pregunta antes, luego **Rechazar la invitación** o **Mantener la invitación**; quien te invitó se entera. Para decidir más tarde, toca la X (**Decidir luego**); la tarjeta vuelve a aparecer la próxima vez.",
           ],
         },
@@ -126,7 +126,7 @@ const people: AreaText = {
           type: "steps",
           title: "Eres nuevo en BandWith",
           items: [
-            "Abre el enlace de invitación del mensaje o del email. O, en la pantalla de bienvenida, toca **Unirme a mi banda (invitación o email)**, pega el código o el enlace en **Código o enlace de invitación** y toca **Unirme**.",
+            "Abre el enlace de invitación del mensaje o del email. O, en la pantalla de bienvenida, toca **Únete a una banda**, pega el código o el enlace en **Código o enlace de invitación** y toca **Unirme**.",
             "Revisa la tarjeta de la banda y toca **Aceptar** (o **Rechazar invitación**).",
             "Crea tu cuenta o inicia sesión con la dirección de email a la que se envió la invitación. Estás en la banda en cuanto la cuenta está lista.",
           ],
@@ -504,7 +504,7 @@ const people: AreaText = {
             "Abre el enlace de respuesta que te ha enviado una banda y toca **Descargar BandWith**.",
             "En la app, crea una cuenta o inicia sesión. La pantalla de bienvenida dice «… te llama como sustituto.»",
             "Espera a «Vinculando tu cuenta con la banda…». Luego ves «Estás en la lista de sustitutos de …».",
-            "Toca **OK**. Tus solicitudes de esa banda aparecen en **Conciertos como sustituto**.",
+            "Toca **Cerrar**. Tus solicitudes de esa banda aparecen en **Conciertos como sustituto**.",
           ],
         },
         {

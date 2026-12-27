@@ -99,7 +99,7 @@ test.describe('Limit prompt (admin)', () => {
     );
     await expect(promptActions(app).getByRole('button', { name: app.t('See your plan') })).toHaveCount(0);
     await app.check('Limit prompt: second band');
-    await promptActions(app).getByRole('button', { name: app.t('OK') }).click();
+    await promptActions(app).getByRole('button', { name: app.t('Close'), exact: true }).click();
     await expect(prompt(app)).toHaveCount(0);
   });
 });

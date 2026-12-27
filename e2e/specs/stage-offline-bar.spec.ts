@@ -148,8 +148,8 @@ test.describe('No signal in Stage mode: the offline bar', () => {
         await liveOptions(app, stageDialog(app)).click();
         await app.page.locator('[data-v2-options-notes]').getByRole('button', { name: app.t('Add note') }).click();
         // First time only: what My notes are, then on to the note.
-        const gotIt = app.page.getByRole('button', { name: app.t('Got it'), exact: true });
-        if (await gotIt.isVisible({ timeout: 1500 }).catch(() => false)) await gotIt.click();
+        const goOn = app.page.getByRole('button', { name: app.t('Continue'), exact: true });
+        if (await goOn.isVisible({ timeout: 1500 }).catch(() => false)) await goOn.click();
         await app.page.getByRole('button', { name: app.t('Whole song'), exact: true }).click();
         const sheet = app.page.getByRole('dialog', { name: 'Superstition', exact: true }).filter({ hasText: app.t('Save note') }).last();
         await sheet.getByRole('textbox').first().fill(body);

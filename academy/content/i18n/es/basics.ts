@@ -19,8 +19,8 @@ const basics: AreaText = {
       keywords: ["registrarse", "registro", "cuenta nueva", "crear cuenta", "empezar", "bienvenida"],
       related: ["confirm-your-email", "create-your-band", "join-with-an-invite", "sign-in"],
       body: [
-        { type: "p", text: "La pantalla de bienvenida es lo primero que ves. Tiene tres opciones: **Empezar** (una cuenta nueva), **Entrar** (una cuenta que ya tienes) y **Unirme a mi banda (invitación o email)** (una banda te ha invitado)." },
-        { type: "shot", id: "basics-welcome", caption: "La pantalla de bienvenida: Empezar, Entrar y Unirme a mi banda (invitación o email)." },
+        { type: "p", text: "La pantalla de bienvenida es lo primero que ves. Tiene tres opciones: **Empezar** (una cuenta nueva), **Entrar** (una cuenta que ya tienes) y **Únete a una banda** (una banda te ha invitado)." },
+        { type: "shot", id: "basics-welcome", caption: "La pantalla de bienvenida: Empezar, Entrar y Únete a una banda." },
         {
           type: "steps",
           items: [
@@ -312,7 +312,7 @@ const basics: AreaText = {
           head: ["Pantalla", "Agenda solista", "En una banda"],
           rows: [
             ["Inicio", "Tus conciertos personales, sin accesos rápidos de banda", "Tarjetas de la banda, Te toca, accesos rápidos"],
-            ["Menú de crear", "**Añadir concierto personal**", "Admin: **Nuevo concierto**, **Nuevo ensayo**, **Presupuesto**, **Añadir concierto personal**. Miembro: **Añadir concierto personal**, **Proponer ensayo**"],
+            ["Menú de crear", "**Nuevo concierto personal**", "Admin: **Nuevo concierto**, **Nuevo ensayo**, **Nuevo presupuesto**, **Nuevo concierto personal**. Miembro: **Nuevo concierto personal**, **Proponer ensayo**"],
             ["Última pestaña", "**Mi calendario** con la etiqueta **Agenda solista**", "Tu banda, sus miembros y sus recursos"],
             ["Pestaña Chat", "Solo si aún tienes un chat (no hay banda con la que chatear)", "Chats de la banda y privados"],
           ],
@@ -333,16 +333,16 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre el enlace de invitación del email que te envió tu admin. O bien, en la pantalla de bienvenida, toca **Unirme a mi banda (invitación o email)**, pégalo en **Código o enlace de invitación** y toca **Unirme**.",
+            "Abre el enlace de invitación del email que te envió tu admin. O bien, en la pantalla de bienvenida, toca **Únete a una banda**, pégalo en **Código o enlace de invitación** y toca **Unirme**.",
             "Espera a que termine **Comprobando el código…**. La invitación muestra **Estás invitado**, la banda, sus miembros y sus conciertos de este año, y quién te invita y con qué rol.",
             "Toca **Aceptar**. Para rechazarla, toca **Rechazar invitación**.",
-            "En **Unirme a la banda**, regístrate con Google, con Apple o con tu email y una contraseña. Si la dirección ya tiene cuenta, escribe su contraseña: la app te hace entrar.",
+            "En **Únete a una banda**, regístrate con Google, con Apple o con tu email y una contraseña. Si la dirección ya tiene cuenta, escribe su contraseña: la app te hace entrar.",
             "En **Cuéntanos de ti**, revisa tu nombre (toca **Cambiar** para editarlo), elige tus instrumentos y toca **Continuar**.",
             "En **Te unes a**, toca **Unirme** seguido del nombre de la banda. La app se abre en la banda.",
           ],
         },
         { type: "note", tone: "tip", text: "Usa la dirección a la que se envió la invitación. ¿Has iniciado sesión con otra dirección (por ejemplo, Hide My Email de Apple)? Desde el enlace de invitación, pide unirte con la dirección que usas: los admins de la banda reciben una **Solicitud para unirse**, tú ves **Esperando la aprobación de un admin**, y entras en cuanto uno de ellos toca **Aprobar**. O cierra sesión y usa la dirección invitada." },
-        { type: "p", text: "¿Te registraste sin el enlace? En **¿Cómo empiezas?**, toca **Tengo una invitación**. Pega el código o el enlace en **Código o enlace de invitación** y toca **Unirme a la banda**. Si aún no tienes invitación, toca **Pedírselo al líder** para enviarle tu email y luego **Volver a comprobar** cuando te haya invitado." },
+        { type: "p", text: "¿Te registraste sin el enlace? En **¿Cómo empiezas?**, toca **Tengo una invitación**. Pega el código o el enlace en **Código o enlace de invitación** y toca **Unirme**. Si aún no tienes invitación, toca **Pedírselo al líder** para enviarle tu email y luego **Volver a comprobar** cuando te haya invitado." },
         { type: "note", tone: "tip", text: "Estás en la banda en cuanto tu cuenta está lista. Si cierras la app antes de la última pantalla, la banda ya está ahí cuando vuelves a abrirla." },
         { type: "p", text: "Si no puedes unirte (una invitación caducada, sin conexión), la app se queda en la última pantalla y te dice por qué. El botón pasa a **Reintentar**." },
         { type: "p", text: "Los admins pueden compartir un código de invitación en lugar de un email: en **Miembros**, la invitación muestra **Copiar código** y **Compartir**. La persona instala BandWith, se registra y pega el código." },
@@ -360,10 +360,10 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "En la pantalla de bienvenida, toca **Unirme a mi banda (invitación o email)** y luego **¿Sin código? Buscar por email**.",
+            "En la pantalla de bienvenida, toca **Únete a una banda** y luego **¿Sin código? Buscar por email**.",
             "En **Encuentra tu invitación**, escribe el **Email** al que se envió la invitación y toca **Buscar invitación**.",
             "Si la app muestra **Invitación encontrada**, toca **Crear cuenta**, o **Ya tengo una cuenta** para entrar. Usa esa misma dirección.",
-            "Una vez dentro, la invitación muestra la banda: toca **Unirme a la banda** ([[accept-a-band-invite]]).",
+            "Una vez dentro, la invitación muestra la banda: toca **Unirme** ([[accept-a-band-invite]]).",
           ],
         },
         { type: "note", tone: "privacy", text: "Cualquiera puede escribir una dirección aquí, así que la búsqueda solo dice si hay una invitación esperando. Qué banda la envió solo se ve después de entrar con esa dirección." },
@@ -393,7 +393,7 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Toca **Unirme a la banda**. La app muestra **Te uniste a** con el nombre de la banda y cambia a ella.",
+            "Toca **Unirme**. La app muestra **Te uniste a** con el nombre de la banda y cambia a ella.",
             "O toca **Rechazar** y luego **Rechazar la invitación** (**Mantener la invitación** vuelve atrás). El admin que te invitó recibe un aviso. Para unirte más adelante necesitas una invitación nueva.",
             "O toca el botón de cerrar (**Decidir luego**). La tarjeta vuelve la próxima vez que se abra la app.",
           ],
@@ -418,7 +418,7 @@ const basics: AreaText = {
             "En **Tus bandas**, toca la banda. La actual lleva la marca **Activa**; cada fila muestra tu rol y el número de miembros.",
           ],
         },
-        { type: "p", text: "En la página **Banda** (la última pestaña), **Cambiar banda**, debajo del nombre de la banda, hace lo mismo. ¿Tienes un código de invitación de otra banda? En **Cambiar banda**, toca **Unirse con un código**, pega el código o el enlace y toca **Unirme**." },
+        { type: "p", text: "En la página **Banda** (la última pestaña), **Cambiar banda**, debajo del nombre de la banda, hace lo mismo. ¿Tienes un código de invitación de otra banda? En **Cambiar banda**, toca **Únete a una banda**, pega el código o el enlace y toca **Unirme**." },
         {
           type: "steps",
           title: "Crea otra banda",
@@ -488,8 +488,8 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Crear** ofrece **Nuevo concierto**, **Nuevo ensayo** (o pregunta a la banda qué día), **Presupuesto** y **Añadir concierto personal**." },
-            { role: "member", text: "**Crear** ofrece **Añadir concierto personal** y **Proponer ensayo** (sugerir una fecha o un tema al admin de la banda)." },
+            { role: "admin", text: "**Crear** ofrece **Nuevo concierto**, **Nuevo ensayo** (o pregunta a la banda qué día), **Nuevo presupuesto** y **Nuevo concierto personal**." },
+            { role: "member", text: "**Crear** ofrece **Nuevo concierto personal** y **Proponer ensayo** (sugerir una fecha o un tema al admin de la banda)." },
           ],
         },
         { type: "p", text: "La cabecera de Inicio muestra tu rol, el nombre de la banda y, para todos los que están en una banda, **Cambiar banda**. A la derecha están la campana (**Notificaciones**, con el número de no leídas) y tu foto o tus iniciales, que también abren la página **Banda**. La cabecera del Calendario tiene **Buscar eventos**; la del Chat tiene **Nuevo chat**." },
@@ -533,7 +533,7 @@ const basics: AreaText = {
           head: ["Línea", "Quién la ve", "Qué tocas"],
           rows: [
             ["**Aceptado, aún sin concierto**, **Aceptado, concierto sin confirmar**", "Los admins, cuando un cliente acepta un presupuesto, hasta que se confirma el concierto", "**Crear concierto** o **Confirmar concierto** abre el presupuesto"],
-            ["**Fecha confirmada**", "Los miembros que no están en su formación, cuando se confirma el concierto de un presupuesto: la banda, el día, la hora y el lugar", "**Entendido** quita la línea, en todos tus dispositivos"],
+            ["**Fecha confirmada**", "Los miembros que no están en su formación, cuando se confirma el concierto de un presupuesto: la banda, el día, la hora y el lugar", "**Cerrar** quita la línea, en todos tus dispositivos"],
             ["**¿Te apuntas?**", "Quien está en la formación y aún no ha respondido", "**Me apunto** o **No puedo**. Un toque en las palabras solo abre los detalles. Una residencia tiene **Responder**, que abre antes sus noches"],
             ["**Posible concierto**", "Los músicos a los que se pidió reservar una fecha y que no han respondido", "**Estoy libre** o **No puedo**"],
             ["**Pagos por hacer**", "Los admins, cuando el cliente lo ha pagado todo", "**Marcar como enviado** abre el caché y los pagos del concierto"],
@@ -574,7 +574,7 @@ const basics: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Los miembros nunca ven en Inicio los cachés de los demás, los totales de los presupuestos ni los ingresos de la banda. Sus tarjetas de dinero solo cuentan sus propios cachés." },
-        { type: "p", text: "¿No hay fechas a la vista? Debajo de **Siguiente**, los admins ven **No hay fechas próximas** con **Nuevo concierto** y **Presupuesto** (a los miembros se les pide que dejen libre la fecha mientras esperas al cliente); los miembros ven **Aún no hay fechas nuevas**." },
+        { type: "p", text: "¿No hay fechas a la vista? Debajo de **Siguiente**, los admins ven **No hay fechas próximas** con **Nuevo concierto** y **Nuevo presupuesto** (a los miembros se les pide que dejen libre la fecha mientras esperas al cliente); los miembros ven **Aún no hay fechas nuevas**." },
         { type: "p", text: "Una banda nueva sin nada previsto muestra a su admin **Empezar** con tres pasos: **Añade tus canciones**, **Invita a la banda** y **Añade tu primera fecha**; toca un paso para hacerlo. Los pasos desaparecen cuando la banda tiene canciones y un segundo miembro, o una primera fecha." },
         {
           type: "devices",
@@ -582,7 +582,7 @@ const basics: AreaText = {
             { devices: ["tablet"], text: "Cuando Inicio tiene la ventana para sí solo (en una tablet en vertical, por ejemplo), tiene dos columnas: **Te toca** y **Próximamente** a la izquierda, **Siguiente** y **Números** a la derecha, y **Te toca** muestra todas las líneas. Cuando la ventana tiene dos paneles (una tablet en horizontal, un ordenador), Inicio se queda en una columna y el lado derecho se dedica a la próxima fecha: sus horarios en orden, la dirección y, para los admins, **Formación** (quién no puede ir, quién no ha respondido) y **Aún falta**; los miembros ven **Para ti**, con su respuesta, su caché y las canciones para practicar. Debajo están **Qué ha cambiado** en los últimos 7 días y **Números**. Lo que tocas se abre ahí; al cerrarlo vuelve la próxima fecha." },
             { devices: ["duoBook", "duoLand"], text: "Con dos páginas, Inicio se queda en una columna en la página izquierda y la página derecha se dedica a la próxima fecha, como en una tablet ancha: sus horarios, quién va, qué falta aún, qué ha cambiado y los números. Cuando la pantalla abierta cuenta como una sola página, Inicio tiene las dos columnas." },
             { devices: ["duoClosed"], text: "Cerrado, Inicio es igual que en un teléfono: una columna y las 5 primeras líneas de **Te toca**." },
-            { devices: ["duoLaptop"], text: "Inicio se convierte en el escritorio de la banda: el próximo concierto como un cartel en la mitad de arriba (o el próximo ensayo si no hay ningún concierto confirmado) y, en la mitad de abajo, la misma lista **Te toca** que en Inicio (con sus botones, como **Confirmar** o **Entendido**) más los botones de crear. Los miembros tienen **Concierto personal** y **Proponer**. Los admins también encuentran ahí **Ver estadísticas**." },
+            { devices: ["duoLaptop"], text: "Inicio se convierte en el escritorio de la banda: el próximo concierto como un cartel en la mitad de arriba (o el próximo ensayo si no hay ningún concierto confirmado) y, en la mitad de abajo, la misma lista **Te toca** que en Inicio (con sus botones, como **Confirmar** o **Cerrar**) más los botones de crear. Los miembros tienen **Concierto personal** y **Proponer**. Los admins también encuentran ahí **Ver estadísticas**." },
           ],
         },
       ],
@@ -1388,8 +1388,8 @@ const basics: AreaText = {
     { q: "Me he registrado pero no puedo entrar.", a: "Puede que una cuenta nueva necesite confirmar primero su dirección. En **Revisa tu email**, escribe el código de 6 dígitos del email; o abre el enlace de ese email en el dispositivo donde creaste la cuenta y luego entra. Consulta [[confirm-your-email]]." },
     { q: "Face ID (o la huella) ha dejado de funcionar.", a: "Entra una vez con tu contraseña para reactivar el inicio rápido. Pasa después de cambiar la contraseña o cuando caduca el acceso guardado. Consulta [[quick-sign-in]]." },
     { q: "¿Por qué la app me pide Face ID cada vez que se abre?", a: "Es el bloqueo de la app. En las apps de móvil y de tablet lo pide cuando la app se abre después de cerrarla. Desactívalo en **Banda › Privacidad y cuenta › Bloqueo de la app**. Consulta [[app-lock]]." },
-    { q: "¿Cómo me uno a mi banda?", a: "Abre el enlace de invitación del email que te envió tu admin, o toca **Unirme a mi banda (invitación o email)** en la pantalla de bienvenida y pégalo. Consulta [[join-with-an-invite]]." },
-    { q: "No tengo código de invitación.", a: "Toca **Unirme a mi banda (invitación o email)** y luego **¿Sin código? Buscar por email**. Después crea tu cuenta o entra con la dirección a la que se envió la invitación: la invitación aparecerá ahí. Consulta [[find-my-invite-by-email]]." },
+    { q: "¿Cómo me uno a mi banda?", a: "Abre el enlace de invitación del email que te envió tu admin, o toca **Únete a una banda** en la pantalla de bienvenida y pégalo. Consulta [[join-with-an-invite]]." },
+    { q: "No tengo código de invitación.", a: "Toca **Únete a una banda** y luego **¿Sin código? Buscar por email**. Después crea tu cuenta o entra con la dirección a la que se envió la invitación: la invitación aparecerá ahí. Consulta [[find-my-invite-by-email]]." },
     { q: "No se encuentra mi invitación, o ha caducado.", a: "Mira en la carpeta de spam y revisa la dirección que escribiste. Si sigue sin aparecer, pide a tu admin que te la vuelva a enviar." },
     { q: "He abierto la invitación pero dice que es para otra dirección.", a: "Has entrado con otra cuenta. Toca **Cerrar sesión**, vuelve a abrir la invitación y entra o regístrate con la dirección a la que se envió. Consulta [[accept-a-band-invite]]." },
     { q: "¿Cómo cambio de una banda a otra?", a: "En Inicio, toca **Cambiar banda** bajo el nombre de la banda y elige la banda. Los miembros que están en una sola banda no tienen el botón. Consulta [[several-bands]]." },

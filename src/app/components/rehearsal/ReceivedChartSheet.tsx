@@ -140,7 +140,7 @@ export const ReceivedChartSheet: React.FC = () => {
                 : t('This file couldn’t be read. Open a MusicXML score (.musicxml, .mxl or .xml).')}
           </p>
           <PillButton variant="dark" size="md" fullWidth={false} onClick={dismiss}>
-            {t('OK')}
+            {t('Close')}
           </PillButton>
         </div>
       </BwSheet>

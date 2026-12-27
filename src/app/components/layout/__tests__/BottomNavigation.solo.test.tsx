@@ -46,18 +46,18 @@ const chatTab = () => screen.getByRole('button', { name: /^chat$/i });
 describe('Create menu and Chat tab with no band', () => {
   it('the Create menu offers the personal gig only', () => {
     const props = renderNav({ isSolo: true });
-    expect(createMenu().getByRole('button', { name: /^add personal gig/i })).toBeTruthy();
+    expect(createMenu().getByRole('button', { name: /^new personal gig/i })).toBeTruthy();
     expect(createMenu().queryByRole('button', { name: /rehearsal/i })).toBeNull();
     expect(createMenu().queryByRole('button', { name: /new gig|new quote/i })).toBeNull();
     expect(screen.queryByText(/band admin/i)).toBeNull();
-    fireEvent.click(createMenu().getByRole('button', { name: /^add personal gig/i }));
+    fireEvent.click(createMenu().getByRole('button', { name: /^new personal gig/i }));
     expect(props.onCreateEvent).toHaveBeenCalledWith('personal');
   });
 
   it('even if the account is flagged admin, with no band nothing of a band is offered', () => {
     renderNav({ isSolo: true, isAdmin: true });
     expect(createMenu().queryByRole('button', { name: /rehearsal|new gig|new quote/i })).toBeNull();
-    expect(createMenu().getByRole('button', { name: /^add personal gig/i })).toBeTruthy();
+    expect(createMenu().getByRole('button', { name: /^new personal gig/i })).toBeTruthy();
   });
 
   // Plan live-v2 A5: a tab that can only answer "you need a band" is not a
@@ -105,7 +105,7 @@ describe('Create menu and Chat tab in a band (unchanged)', () => {
 
   it('an admin schedules a rehearsal, a gig and a quote', () => {
     renderNav({ isAdmin: true });
-    for (const name of [/^new rehearsal/i, /^new gig/i, /^new quote/i, /^add personal gig/i]) {
+    for (const name of [/^new rehearsal/i, /^new gig/i, /^new quote/i, /^new personal gig/i]) {
       expect(createMenu().getByRole('button', { name })).toBeTruthy();
     }
   });

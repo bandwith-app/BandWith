@@ -34,6 +34,6 @@ test('installs, the signal goes, and it opens again', async ({ context, page, ba
   const res = await tab.goto(`${baseURL}/`);
   expect(res?.fromServiceWorker()).toBe(true);
   await expect(signIn(tab)).toBeVisible();
-  await expect(tab.getByText('Something went wrong')).toHaveCount(0);
+  await expect(tab.locator('[data-bw-app-stopped]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -134,7 +134,7 @@ export const plansArticles: Article[] = [
         type: "roles",
         rows: [
           { role: "admin", text: "The sheet has **See your plan** and **Not now**, and **Try Pro** when the band can try Pro." },
-          { role: "member", text: "The sheet names the admin, for example “Alex Kim, the admin, looks after the plan.”, with a button to message them, and **OK**." },
+          { role: "member", text: "The sheet names the admin, for example “Alex Kim, the admin, looks after the plan.”, with a button to message them, and **Close**." },
         ],
       },
       { type: "note", tone: "tip", text: "The sheet never opens over Live or the stage manager. A count that renews each month starts again on the first day of the band's month." },

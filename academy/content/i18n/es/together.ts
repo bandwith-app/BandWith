@@ -219,7 +219,7 @@ const together: AreaText = {
           items: [
             "**¿Vienes?** en la barra de abajo, hasta que respondas; luego **Tu respuesta**, con **Cambiar** ([[answer-a-rehearsal-invite]]).",
             "**Live**, arriba a la derecha: las canciones con letra, acordes y la luz del pulso, con el admin al mando ([[stage-mode]]). El día del ensayo, **Live** es el botón grande de abajo; si aún no hay canciones, el admin ve ahí **Elegir canciones**.",
-            "El día, las horas y cuánto dura, juntos. Los admins los tocan para cambiarlos. El lugar está bajo el título, con **MAPA**.",
+            "El día, las horas y cuánto dura, juntos. Los admins los tocan para cambiarlos. El lugar está bajo el título, con **Cómo llegar**.",
             "**Cabina**, bajo las canciones (admins): un miembro puede poner el audio y mover la pantalla de todos solo en este ensayo ([[stage-manager]]).",
             "**Vienen**, **Notas** y **Tareas**: a un toque, quién viene y qué respondió, las notas de las canciones y lo que hay que preparar.",
             "Las canciones del día. Toca una para abrirla y practicar; **EDITAR** (admins) o **SETLIST** abre la lista completa.",

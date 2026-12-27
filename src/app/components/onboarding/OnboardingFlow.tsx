@@ -183,7 +183,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [askingJoin, setAskingJoin] = useState(false);
   const [checkingJoin, setCheckingJoin] = useState(false);
   const [joining, setJoining] = useState(false);
-  // Signed in, no invite link: first how to start, then "Join my band" or "Your band". A band made
+  // Signed in, no invite link: first how to start, then "Join a band" or "Your band". A band made
   // before (the app closed in between) opens on it.
   const [start, setStart] = useState<'choose' | 'band' | 'join' | null>(null);
   // Somebody else signed in: they start from the question.
@@ -521,7 +521,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
     // 5. Flow navigation: CREATOR and SOLO PATHS
     if (s.path === 'creator' || s.path === 'solo') {
-      // "Your band" and "Join my band" -> how to start
+      // "Your band" and "Join a band" -> how to start
       if (s.isAuthenticated && s.startAt !== 'choose') {
         setStart('choose');
         return true;
