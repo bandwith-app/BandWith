@@ -266,7 +266,7 @@ test.describe('navigation model', () => {
     await tapItem(app, 'Chat');
     await push(app.page, { screen: 'event', eventId: 'ffffffff-0000-4000-8000-000000000001' });
     await app.settle();
-    const ok = app.page.getByRole('button', { name: /^OK$/ }).filter({ visible: true });
+    const ok = app.page.getByRole('button', { name: app.t('Close'), exact: true }).filter({ visible: true });
     await expect(ok).toHaveCount(1);
     await ok.click();
     await app.settle();
@@ -289,7 +289,7 @@ test.describe('navigation model', () => {
     await app.settle();
     await expect(app.page.getByText(app.t("You're not on this gig any more"))).toBeVisible();
     await expect(app.page.getByRole('button', { name: app.t('Message the admin'), exact: true }).filter({ visible: true })).toHaveCount(1);
-    await app.page.getByRole('button', { name: /^OK$/ }).filter({ visible: true }).click();
+    await app.page.getByRole('button', { name: app.t('Close'), exact: true }).filter({ visible: true }).click();
     await app.settle();
     expect((await lit(app.page)).join(' ')).toMatch(new RegExp(app.t('Home')));
     // The notice can go.

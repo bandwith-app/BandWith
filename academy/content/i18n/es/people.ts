@@ -547,7 +547,7 @@ const people: AreaText = {
             "Fecha, montaje, prueba de sonido, show, sala, ciudad, papel y **Caché ofrecido**. La dirección aparece después de un sí.",
             "Para responder: **Me apunto**, **Aún no sé** o **No puedo**, con un mensaje opcional. Más tarde, **Cambiar tu respuesta**.",
             "Si el concierto ha cambiado: **Algo cambió**, y luego **Sigue bien** o **Ya no puedo**.",
-            "Después de un sí: **Abrir en Mapas**, **Añadir al calendario**, **Google Calendar** y **Suscribirme a mis conciertos**.",
+            "Después de un sí: **Cómo llegar**, **Añadir al calendario**, **Google Calendar** y **Suscribirme a mis conciertos**.",
           ],
         },
         { type: "p", text: "Las solicitudes abiertas van primero; las cerradas están en **Pasadas y cerradas**. Se muestran las solicitudes de los últimos 30 días en adelante. La línea de arriba muestra «Bandas que te llaman como sustituto»." },

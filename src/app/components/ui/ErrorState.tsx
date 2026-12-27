@@ -54,10 +54,12 @@ export const ErrorState: React.FC<ErrorStateProps> = (props) => {
   const retryRef = useRef(props.onRetry);
   retryRef.current = props.onRetry;
   useEffect(() => {
+    // Broken, not missing: the signal coming back changes nothing, and what was on the page would be lost.
+    if (props.anySignal) return;
     const again = () => retryRef.current?.();
     window.addEventListener('online', again);
     return () => window.removeEventListener('online', again);
-  }, []);
+  }, [props.anySignal]);
   if (!online && props.onRetry && !props.anySignal) {
     return (
       <ErrorStateView

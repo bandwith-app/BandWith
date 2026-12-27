@@ -111,9 +111,10 @@ export const PencilBar: React.FC<{
       ))}
     </div>
   );
-  // Two rows of four where eight names side by side would need a size nobody reads.
+  // Two rows of four where eight names side by side would need a size nobody reads: by the bar's own width, which is
+  // half the window beside a list or on an open Duo.
   const grid = (
-    <div role="group" aria-label={t('My pencil')} data-pencil-tools={short ? 'short' : 'named'} className={cn('grid gap-0.5', short ? 'grid-cols-8 flex-1 min-w-[338px]' : 'grid-cols-4 min-[560px]:grid-cols-8')}>
+    <div role="group" aria-label={t('My pencil')} data-pencil-tools={short ? 'short' : 'named'} className={cn('grid gap-0.5', short ? 'grid-cols-8 flex-1 min-w-[338px]' : 'grid-cols-4 @[560px]/pencil:grid-cols-8')}>
       {tools.map((k) => {
         const is = p.tool === k && !p.rub;
         return (
@@ -124,7 +125,7 @@ export const PencilBar: React.FC<{
             aria-label={nameOf(k)}
             aria-pressed={is}
             onClick={() => p.pick(k)}
-            className={cn('min-w-0 rounded-[12px] flex flex-col items-center justify-center gap-1.5', short ? 'h-11' : 'h-12 min-[560px]:h-14', is && 'bg-surface-inverse text-surface-inverse-foreground')}
+            className={cn('min-w-0 rounded-[12px] flex flex-col items-center justify-center gap-1.5', short ? 'h-11' : 'h-12 @[560px]/pencil:h-14', is && 'bg-surface-inverse text-surface-inverse-foreground')}
           >
             <span className="h-4 flex items-center" aria-hidden>
               {k === 'marker' ? (
@@ -204,7 +205,7 @@ export const PencilBar: React.FC<{
             {typing}
             {longer}
             {!p.ask && colors}
-            {!p.ask && grid}
+            {!p.ask && <div className="@container/pencil w-full">{grid}</div>}
           </div>
         </>
       )}

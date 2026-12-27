@@ -106,7 +106,7 @@ function ivoHtml(s: PeopleState, draft: string) {
       (s.editing ? btn('ecancel', 'uncancel', 'pdlink', 'Cancel') : '') + `</div>`
     : open(s) ? `${s.note ? `<p class="pdr__q">“${esc(s.note)}”</p>` : ''}${btn('change', 'change', 'pdlink', 'Change your answer')}` : '';
   const after = addressShown(s) && !s.editing
-    ? `<div class="pdr__go">${btn('maps', 'ext', 'pdb--line', `${ico('map-pin')}Open in Maps`)}${btn('cal', 'ext', 'pdb--line', `${ico('calendar')}Add to calendar`)}` +
+    ? `<div class="pdr__go">${btn('maps', 'ext', 'pdb--line', `${ico('map-pin')}Directions`)}${btn('cal', 'ext', 'pdb--line', `${ico('calendar')}Add to calendar`)}` +
       `${btn('gcal', 'ext', 'pdb--ghost', 'Google Calendar')}${btn('sub', 'ext', 'pdb--ghost', 'Subscribe to my gigs')}</div>`
     : '';
   const card = `<article class="pdr" aria-label="Hudson Valley Wedding · Velvet Static"><p class="pdr__band">Velvet Static</p><p class="pdr__t">Hudson Valley Wedding</p>` +
@@ -115,7 +115,7 @@ function ivoHtml(s: PeopleState, draft: string) {
 }
 
 const EXT: Record<string, string> = {
-  maps: 'In the app, Open in Maps shows Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY.',
+  maps: 'In the app, Directions shows the way to Glenwood Manor, 14 Orchard Rd, Rhinebeck, NY.',
   cal: 'In the app, Add to calendar saves the gig with the address.',
   gcal: 'In the app, Google Calendar opens the gig ready to save.',
   sub: 'Subscribe to my gigs adds a calendar feed of Ivo’s confirmed gigs with Velvet Static. It follows every change.',
@@ -277,7 +277,7 @@ export function initPeopleDemo(root: HTMLElement | null, reduce: boolean) {
       send(a === 'available' ? 'I’m in' : a === 'maybe' ? 'Not sure yet' : 'I can’t', ADMIN_PUSH[a], false, leo, `Leo’s phone: ${LEO_STATUS[a]}`);
       say(`Ivo answered · Leo reads <b>${LEO_STATUS[a]}</b>`);
       if (a === 'available') {
-        msg = 'Leo gets “Ivo M. is available”. Ivo now sees the street address, 14 Orchard Rd, with Open in Maps.';
+        msg = 'Leo gets “Ivo M. is available”. Ivo now sees the street address, 14 Orchard Rd, with Directions.';
         const dd = ivo.querySelector('.is-addr');
         reveal(ivo, '.is-addr');
         if (dd && !reduce) gsap.fromTo(dd, { backgroundColor: 'rgba(213,251,70,.55)' }, { backgroundColor: 'rgba(213,251,70,0)', duration: 1.6, delay: 0.3 });

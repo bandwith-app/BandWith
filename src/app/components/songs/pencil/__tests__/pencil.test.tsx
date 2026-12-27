@@ -174,6 +174,15 @@ describe('my pencil in hand', () => {
     fireEvent.click(within(bar()).getByRole('button', { name: 'Rub out' }));
     expect(kinds()).toEqual([]);
   });
+  it('the tools follow the width of their own bar, not the window’s (a song beside its list, half a Duo)', () => {
+    show();
+    take();
+    const tools = page().querySelector('[data-pencil-tools="named"]')!;
+    expect(tools.parentElement!.className).toContain('@container/pencil');
+    const all = [tools, ...tools.querySelectorAll('button')].map((e) => e.className).join(' ');
+    expect(all).toContain('/pencil:grid-cols-8');
+    expect(all).not.toMatch(/(^|\s)(min-\[|max-\[|sm:|md:|lg:)/);
+  });
   it('Done with words half typed keeps them', () => {
     show();
     take();
