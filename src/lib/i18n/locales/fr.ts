@@ -8126,7 +8126,7 @@ const dict: Dictionary = {
   "1 score is a link: it opens only online": "1 partition est un lien : elle s’ouvre seulement en ligne",
   "{n} scores are links: they open only online": "{n} partitions sont des liens : elles s’ouvrent seulement en ligne",
   "{title} was corrected by someone else too, so yours wasn’t saved. Pick the one to keep in {place}.": "{title} : quelqu’un d’autre l’a aussi corrigé, donc ta version n’a pas été enregistrée. Choisis laquelle garder dans {place}.",
-  "Not sent yet: {changes}": "Pas encore envoyé : {changes}",
+  "Not sent yet: {changes}": "Pas encore envoyé : {changes}",
   "This device can’t read some of your changes right now, so they can’t be sent. Close the app and open it again: don’t sign out or uninstall it.": "Cet appareil n’arrive pas à lire certaines de tes modifications pour le moment et ne peut donc pas les envoyer. Ferme l’app et rouvre-la : ne te déconnecte pas et ne la désinstalle pas.",
   "Nothing was downloaded. Come back here when you’re on Wi-Fi.": "Rien n’a été téléchargé. Reviens ici quand tu es en Wi-Fi.",
   "You’re on mobile data. Download now?": "Tu utilises les données mobiles. Télécharger maintenant ?",
