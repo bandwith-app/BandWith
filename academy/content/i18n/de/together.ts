@@ -123,7 +123,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Schließt du das Fenster mit **Abbrechen**, :x:, Zurück oder Wischen nach unten, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt **Änderungen speichern?** zuerst: **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Das gilt auch, wenn du einen anderen Teil öffnest. Die Songs haben ihr eigenes **Speichern** im Setlist-Fenster.",
+          text: "Schließt du das Fenster mit :x:, Zurück oder Wischen nach unten, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt **Änderungen speichern?** zuerst: **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Das gilt auch, wenn du einen anderen Teil öffnest. Die Songs haben ihr eigenes **Speichern** im Setlist-Fenster.",
         },
         {
           type: "list",
@@ -637,7 +637,7 @@ const together: AreaText = {
             "Jede Band, in der du bist, hat ihren Bandchat von Anfang an in der Liste, auch bevor jemand schreibt („Sag der Band hallo“): Tippe darauf, um ihn zu öffnen.",
             "Bist du in zwei oder mehr Bands, zeigt eine Zeile auch, zu welcher Band sie gehört.",
             "Ein grüner Punkt bei einem Direktchat heißt, dass die Person online ist.",
-            "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf eine Nachricht, um ihren Chat bei dieser Nachricht zu öffnen, hervorgehoben, auch wenn sie weit zurückliegt. Tippe auf **Suche löschen**, um zurückzugehen.",
+            "Gib mindestens zwei Buchstaben in **Chats durchsuchen…** ein, um Chats, Personen und Wörter in Nachrichten zu finden: Die Ergebnisse sind nach **CHATS**, **PERSONEN** und **NACHRICHTEN** gruppiert. Tippe auf eine Nachricht, um ihren Chat bei dieser Nachricht zu öffnen, hervorgehoben, auch wenn sie weit zurückliegt. Tippe auf **Suche leeren**, um zurückzugehen. Gibt es keinen Treffer, sagt es die Seite, und **Leeren** leert die Suche.",
             "Wisch einen Chat nach links und tippe auf **Entfernen**, um ihn aus deiner Liste zu nehmen. Alle anderen behalten die Unterhaltung ([[delete-a-chat]]).",
             "Starte einen neuen Chat mit dem Stift-Button (**Neuer Chat**) oben ([[start-a-chat]]).",
           ],
@@ -743,7 +743,7 @@ const together: AreaText = {
             "Der Chat lädt die letzten 50 Nachrichten. Scroll nach oben und tippe auf **Frühere Nachrichten laden**, um mehr zu sehen.",
             "Reaktionen und Bearbeiten gibt es noch nicht. Um eine eigene Nachricht für alle zu löschen, halte sie gedrückt (mit der Maus fährst du darüber und klickst auf den …-Button), tippe auf **Für alle löschen** und bestätige. Danach sehen alle an ihrer Stelle **Nachricht gelöscht**.",
             "Um uns eine Nachricht oder Datei einer anderen Person zu melden, halte sie gedrückt (mit der Maus: Rechtsklick) und tippe auf **Melden**: Niemand in der Band erfährt, wer gemeldet hat. Willst du von jemandem keine Nachrichten mehr bekommen, öffne die Karte der Person unter **Mitglieder** und tippe auf **Blockieren**. Rückgängig machen: Band › **Datenschutz & Konto** › **Blockierte Personen**.",
-            "Ohne Verbindung bleiben Nachrichten, Fotos und Dateien im Chat mit dem Hinweis **Warte auf Verbindung** und werden von selbst gesendet, sobald du wieder online bist, auch wenn du den Chat oder die App schließt. Was nicht gesendet werden konnte, zeigt **Nicht gesendet**: Tippe auf **Erneut versuchen** oder **Löschen**. Die neuesten Nachrichten eines geöffneten Chats kannst du ohne Empfang wieder lesen.",
+            "Ohne Verbindung bleiben Nachrichten, Fotos und Dateien im Chat mit dem Hinweis **Warte auf Verbindung** und werden von selbst gesendet, sobald du wieder online bist, auch wenn du den Chat oder die App schließt. Was nicht gesendet werden konnte, zeigt **Nicht gesendet**: Tippe auf **Erneut versuchen** oder **Löschen**. Die neuesten Nachrichten eines geöffneten Chats kannst du ohne Empfang wieder lesen. Eine Nachricht, die du aus der Suche oder einer Mitteilung öffnest, ist vielleicht nicht auf diesem Gerät gespeichert: Dann sagt der Chat **Diese Nachricht konnte nicht geöffnet werden**, und sie öffnet sich, sobald das Netz wieder da ist.",
             "Die erwähnte Person bekommt eine Mitteilung „{name} hat dich erwähnt“.",
           ],
         },
@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Mit zwei Bereichen (Tablet im Querformat oder aufgeklapptes Dual-Screen-Handy) zeigt ein Kontextbereich neben dem Verlauf die Zeiten (**Load-in**, **Soundcheck**, **Show**, **Ende**), den Ort, den Status, **In diesem Chat · Besetzung {count}/{total}** und wer online ist, mit **Gig öffnen**.",
+              text: "Auf einem großen Bildschirm (ab 1400 px Breite) oder einem aufgeklappten Dual-Screen-Handy zeigt ein Kontextbereich neben dem Verlauf die Zeiten (**Load-in**, **Soundcheck**, **Show**, **Ende**), den Ort, den Status, **In diesem Chat · Besetzung {count}/{total}** und wer online ist, mit **Gig öffnen**.",
             },
           ],
         },

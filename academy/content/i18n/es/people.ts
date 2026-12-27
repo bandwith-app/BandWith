@@ -49,7 +49,7 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Los tres contadores quedan en la mitad de arriba; la lista de personas está en la mitad de abajo." },
-            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva el título, la búsqueda (**Nombre, instrumento…**), las pestañas **Todos**, **Banda**, **Sustitutos** y **Admins** con su número (**Todos** y **Sustitutos** solo para los admins) e **Invitar miembro** al pie. La lista queda al lado y la página de una persona se abre junto a la lista. En vertical las pestañas van arriba y la página de la persona se desliza sobre la lista desde la derecha. La fila de la persona abierta queda resaltada con una marca." },
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva el título, la búsqueda (**Nombre, instrumento…**), las pestañas **Todos**, **Banda**, **Sustitutos** y **Admins** con su número (**Todos** y **Sustitutos** solo para los admins), la lista e **Invitar miembro** al pie. Al lado siempre está abierta la página de una persona. En vertical las pestañas van arriba y la página de la persona se desliza sobre la lista desde la derecha. La fila de la persona abierta queda resaltada con una marca." },
             { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda, **Invitar miembro** al lado y las mismas pestañas. La página de una persona se abre en la página derecha." },
             { devices: ["android"], text: "El gesto Atrás cierra primero la página de una persona y luego Miembros." },
           ],
@@ -181,7 +181,7 @@ const people: AreaText = {
             "Toca **Hacer admin** para darle derechos de admin, o **Hacer miembro** para quitárselos.",
           ],
         },
-        { type: "p", text: "El cambio se guarda al momento; no hay confirmación. La persona recibe una notificación («Ahora eres admin» o «Ahora eres miembro», con lo que puede ver) y su lista de bandas se recarga. Luego su teléfono borra los datos de la banda guardados para usar sin conexión y los vuelve a cargar para el nuevo rol: un nuevo admin ve al cliente y los precios, un antiguo admin ya no los guarda en el teléfono." },
+        { type: "p", text: "El cambio se guarda al momento; no hay confirmación. La persona recibe una notificación («Ahora eres admin» o «Ahora eres miembro», con lo que puede ver) y su lista de bandas se recarga. Luego su teléfono elimina los datos de la banda guardados para usar sin conexión y los vuelve a cargar para el nuevo rol: un nuevo admin ve al cliente y los precios, un antiguo admin ya no los guarda en el teléfono." },
         { type: "note", tone: "warning", text: "No puedes convertir en miembro al último admin. Primero haz admin a otra persona." },
         { type: "p", text: "Para pasar la banda en un solo paso, abre la página del miembro, toca **Hacer admin y dejar el rol** y confirma: esa persona pasa a ser admin y tú, miembro. Funciona con todos los planes, Free incluido, donde una banda tiene sitio para un solo admin." },
         { type: "note", tone: "tip", text: "No puedes cambiar tu propio rol: tu página y el menú **⋯** de tu propia fila no muestran botones de rol. Pide a otro admin que te haga miembro." },
@@ -668,7 +668,7 @@ const people: AreaText = {
           type: "list",
           title: "Qué ves",
           items: [
-            "Tres pestañas: **Próximo concierto**, **Artículos** y **Kits** ([[gear-kits]]).",
+            "Tres pestañas: **Próximo concierto**, **Artículos** y **Kits** ([[gear-kits]]). **Próximo concierto** muestra qué llevar: mientras ese concierto no tenga kit, los admins tienen **Elegir un kit** abajo.",
             "Un campo de búsqueda (**Buscar**) que encuentra un nombre, una categoría o un lugar, y etiquetas con su número: **Todo**, **Por revisar** cuando algo está en reparación o falta, y luego las categorías en las que la banda tiene equipo, incluidas las suyas.",
             "Cada elemento: nombre, cuántos hay y una línea con «Personal · {name}» para el equipo de alguien, la categoría y la ubicación. Solo lo dice lo que está **En uso**, **En reparación** o **Falta**.",
             "Toca un elemento que puedas cambiar para editarlo; **Eliminar artículo** está dentro. Los que no puedes cambiar muestran un candado: toca uno para leerlo (**Dónde**, **Notas**, cantidad, estado, de quién es). Una nota bajo la lista dice quién puede cambiarlos.",
@@ -686,7 +686,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo**, o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre junto a la lista; en vertical se desliza sobre la lista desde la derecha." },
+            { devices: ["tablet"], text: "**Próximo concierto**, **Artículos** y **Kits** son pestañas. En horizontal, una columna a la izquierda las lleva junto con la búsqueda, las etiquetas de categoría, los recuentos por estado y un solo botón al pie: **Añadir equipo**, o **Nuevo kit** en **Kits**. Un kit, o el formulario para añadir o editar un elemento, siempre está abierto junto a la lista; en vertical se desliza sobre la lista desde la derecha. En **Próximo concierto**, en horizontal, ahí se abre el concierto con su kit." },
             { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y el botón principal al lado, y luego las pestañas **Próximo concierto**, **Artículos** y **Kits**. Un kit, o el formulario para añadir o editar un elemento, se abre en la página derecha." },
           ],
         },

@@ -191,22 +191,9 @@ export const Header: React.FC<HeaderProps> = ({
       >
           {/* ═══ LEFT: Single Unified Morphing Title Lockup (Zero duplicate DOM nodes) ═══ */}
           {activeTab === 'Chat' ? (
-            /* Figma "Chat / Inbox" Kicker: "Messages" overline above the Display/LG title */
             <div className="flex flex-col gap-1 pr-[56px]">
-              <motion.span
-                initial={false}
-                animate={{
-                  y: isScrolled ? -6 : 0,
-                  opacity: isScrolled ? 0 : 1,
-                }}
-                transition={HEADER_SPRING}
-                style={{ willChange: 'transform, opacity' }}
-                data-head-part
-                data-held-size
-                className="bw-label-sm [--held-size:11px] text-muted-foreground leading-none origin-top-left truncate h-[13px]"
-              >
-                {t('Messages')}
-              </motion.span>
+              {/* No line above: the chats are of all your bands. Its room stays, so the title is where Calendar's and Home's are. */}
+              <span aria-hidden className="h-[13px]" />
               <motion.h1
                 initial={false}
                 animate={{
@@ -238,7 +225,6 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 {/* Band eyebrow: which band's calendar this is, at a glance. */}
                 <span className="bw-label-md text-foreground font-semibold truncate">{selectedBand.name}</span>
-                <span data-head-extra className="bw-label-md text-muted-foreground shrink-0">· {t('Schedule')}</span>
               </motion.span>
               <motion.div
                 initial={false}
@@ -429,7 +415,7 @@ export const Header: React.FC<HeaderProps> = ({
                     exit={{ scale: 0 }}
                     data-held-size
                     style={{ '--held-size': '11px' } as React.CSSProperties}
-                    className="absolute -top-0.5 left-[26px] min-w-[20px] h-5 px-1 rounded-full bg-destructive-solid text-white text-[11px] font-bold leading-none flex items-center justify-center border-2 border-background z-30"
+                    className="absolute -top-0.5 left-[26px] min-w-[20px] h-5 px-1 rounded-full bg-destructive-solid text-white text-[12px] font-bold leading-none flex items-center justify-center border-2 border-background z-30"
                   >
                     {badgeText(unreadCount)}
                   </motion.div>

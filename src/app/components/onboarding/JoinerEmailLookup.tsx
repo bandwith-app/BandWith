@@ -102,11 +102,10 @@ export const JoinerEmailLookup: React.FC<JoinerEmailLookupProps> = ({
       top={<BackButton onClick={onBack} className="bw-duo-rail-back" />}
       footer={
         <PillButton
-          variant="dark"
           onClick={handleLookup}
           disabled={!email}
           loading={isLoading}
-          trailingIcon={<Search className="w-5 h-5" />}
+          icon={<Search className="w-5 h-5" />}
         >
           {isLoading ? t('Searching…') : t('Find invite')}
         </PillButton>

@@ -112,17 +112,17 @@ describe('Live: the Regia (stage manager mode)', () => {
     expect(r.turnOn).toHaveBeenCalledOnce();
   });
 
-  it('on: ▶ on every song with audio, the player, readiness', () => {
+  it('on: the card with its readiness, each song’s own Play, and the main one at the bottom', () => {
     const r = regia({ on: true });
     renderStage(r);
     expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('Audio ready 2/2');
-    fireEvent.click(screen.getByRole('button', { name: 'Play Azzurro' }));
-    expect(r.play).toHaveBeenCalledWith(1);
-    // No ▶ for a song without audio.
-    expect(screen.queryByRole('button', { name: 'Play Senza audio' })).toBeNull();
-    // The player's own button plays the current song.
-    fireEvent.click(screen.getByRole('button', { name: /^Play$/ }));
-    expect(r.toggle).toHaveBeenCalled();
+    const plays = screen.getAllByRole('button', { name: /^Play/ });
+    expect(plays.map((b) => b.getAttribute('aria-label'))).toEqual(['Play Volare', 'Play Azzurro', 'Play in sync']);
+    // …which plays the current song; a row's, its own.
+    fireEvent.click(plays[2]);
+    expect(r.play).toHaveBeenLastCalledWith(0);
+    fireEvent.click(plays[1]);
+    expect(r.play).toHaveBeenLastCalledWith(1);
   });
 
   it('warns when the sound comes from the device’s speaker', () => {
@@ -137,6 +137,7 @@ describe('Live: the Regia (stage manager mode)', () => {
 
   it('a song off the setlist: the repertoire sheet opens', () => {
     renderStage(regia({ on: true }));
+    openOptions();
     fireEvent.click(screen.getByRole('button', { name: 'Play a song not in the setlist' }));
     expect(screen.getByRole('dialog', { name: 'Play a song not in the setlist' })).toBeTruthy();
   });
@@ -146,6 +147,7 @@ describe('Live: the Regia (stage manager mode)', () => {
   it('a song added while the setlist changed: the sheet opens again on the new setlist and says why', async () => {
     const r = regia({ on: true, playExtra: vi.fn(async () => 'changed' as const) });
     const view = renderStage(r);
+    openOptions();
     fireEvent.click(screen.getByRole('button', { name: 'Play a song not in the setlist' }));
     fireEvent.click(await screen.findByRole('button', { name: /Empire State of Mind/ }));
     await act(async () => {});
@@ -159,6 +161,7 @@ describe('Live: the Regia (stage manager mode)', () => {
   it('changed, but the reload brings nothing new: the sheet still opens again, with the notice', async () => {
     const r = regia({ on: true, playExtra: vi.fn(async () => 'changed' as const) });
     renderStage(r);
+    openOptions();
     fireEvent.click(screen.getByRole('button', { name: 'Play a song not in the setlist' }));
     fireEvent.click(await screen.findByRole('button', { name: /Empire State of Mind/ }));
     const sheet = await screen.findByRole('dialog', { name: 'Play a song not in the setlist' }, { timeout: 3000 });
@@ -180,8 +183,8 @@ describe('Live: the Regia (stage manager mode)', () => {
     const card = screen.getByRole('region', { name: 'Stage manager' });
     expect(card).toHaveTextContent('Downloading 1/2 · 20%');
     expect(screen.getByRole('progressbar', { name: 'Downloading audio' })).toHaveAttribute('aria-valuenow', '20');
-    expect(screen.getByRole('button', { name: 'Play Volare · downloading 40%' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Play Azzurro · waiting to download' })).toBeTruthy();
+    expect(screen.getByText('Downloading · 40%').closest('li')).toHaveTextContent('Volare');
+    expect(screen.getByText('Waiting to download').closest('li')).toHaveTextContent('Azzurro');
   });
 
   it('songs that can’t be downloaded: which, why, what to do, and Try again', () => {
@@ -211,14 +214,14 @@ describe('Live: the Regia (stage manager mode)', () => {
     expect(screen.getByRole('button', { name: 'Why “Azzurro” can’t be played' })).toBeTruthy();
   });
 
-  it('the current song has no audio: says so, and Play offers the next song with audio', () => {
+  // "Play next" there took everyone past a song still to play: Next, then Play.
+  it('the current song has no audio: says so, and Play is still that song’s', () => {
     const r = regia({ on: true, nextPlayable: 0 });
     renderStage(r, live({ index: 2 }));
     const card = screen.getByRole('region', { name: 'Stage manager' });
-    // Said where the time would be; Play offers the next song with audio.
-    expect(card).toHaveTextContent('Senza audioNo audio');
-    fireEvent.click(screen.getByRole('button', { name: 'Play next: Volare' }));
-    expect(r.play).toHaveBeenCalledWith(0);
+    expect(card).toHaveTextContent('“Senza audio” has no audio: the band plays it live.');
+    fireEvent.click(screen.getByRole('button', { name: 'Play in sync' }));
+    expect(r.play).toHaveBeenCalledWith(2);
     expect(r.toggle).not.toHaveBeenCalled();
   });
 
@@ -275,7 +278,7 @@ describe('Live: the Regia (stage manager mode)', () => {
     // On, back from its full screen: the Regia bar over the setlist.
     localStorage.setItem('bw-regia-full-v1', '0');
     renderStage(regia({ on: true }), live({ canEdit: false, canReorder: false }));
-    // ▶ on the songs with audio, as for an admin.
+    // The same Play as for an admin.
     expect(screen.getAllByRole('button', { name: /^Play / }).length).toBeGreaterThan(0);
     // A song off the setlist adds a row to it: the admins' only.
     expect(screen.queryByRole('button', { name: 'Play a song not in the setlist' })).toBeNull();

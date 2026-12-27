@@ -6,7 +6,7 @@ import {
   User,
   Eye,
   EyeOff,
-  ArrowUpRight,
+  ArrowRight,
   CheckCircle2,
   GoogleBrandIcon,
   AppleBrandIcon,
@@ -371,7 +371,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
             type="submit"
             form="account-creation-form"
             loading={loading}
-            trailingIcon={<ArrowUpRight className="w-5 h-5" />}
+            icon={<ArrowRight className="w-5 h-5" />}
           >
             {t('Continue')}
           </PillButton>

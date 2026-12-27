@@ -190,6 +190,36 @@ test('@smoke keyboard up: the code field, a refused code’s message and Verify 
   await keyboard.hide();
 });
 
+/** 2.0: Sign in's button is at the foot of the page. With the keyboard up it is right above the keys, and never over the field. */
+for (const scale of [1, 2]) {
+  test(`@smoke Sign in, keyboard up, text at ${scale * 100}%: the field being typed in and Sign in both show`, async ({ app }) => {
+    const project = test.info().project.name;
+    // Laptop pose: its fields have a test of their own (fold-layers.spec.ts).
+    test.skip(project === 'duo-laptop', 'the Laptop pose places the field itself');
+    if (scale > 1) await textZoom(app.page, scale);
+    await app.page.addInitScript(() => localStorage.removeItem('bw-demo-session'));
+    await app.page.goto('/');
+    await app.page.getByRole('button', { name: app.t('Sign in'), exact: true }).filter({ visible: true }).first().click();
+    const button = app.page.locator('button[type="submit"][form="sign-in-form"]');
+    for (const [field, typed] of [
+      [app.page.getByPlaceholder('you@yourband.com'), EMAIL],
+      [app.page.getByPlaceholder(app.t('Your password')), 'correct horse battery'],
+    ] as const) {
+      const keyboard = await showKeyboard(app, field, { height: KEYBOARD_H[project] ?? 300 });
+      await field.fill(typed);
+      await expectInSight(app, button, 'Sign in');
+      await expectInSight(app, field, 'the field');
+      const [f, b] = [await seen(app, field), await seen(app, button)];
+      expect(f.bottom, `the field ends at ${f.bottom}, the button starts at ${b.top}`).toBeLessThanOrEqual(b.top);
+      await keyboard.hide();
+    }
+    // The keys gone: the button is at the foot again, with all that goes with it.
+    const other = app.page.getByRole('button', { name: app.t('Create an account'), exact: true });
+    await other.scrollIntoViewIfNeeded();
+    await expectInSight(app, other, 'Create an account');
+  });
+}
+
 /**
  * Plan live v2 A2: Laptop pose with the keyboard up. Only a strip of the Deck
  * is left between the fold band and the keys (the iPhone Duo simulator), or

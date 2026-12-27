@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Im Querformat stehen links in einer Spalte die Suche, **Songs** und **Setlists**, die Statusfilter und **Song hinzufügen**; der offene Song oder die offene Setlist steht neben der Liste. Im Hochformat sind die Songs eine Tabelle mit **Tonart**, **Tempo**, **Status** und **Dauer**, und der offene Song schiebt sich darüber." },
+            { devices: ["tablet"], text: "Im Querformat stehen links in einer Spalte die Suche, **Songs** und **Setlists**, die Statusfilter und **Song hinzufügen**; neben der Liste ist immer ein Song oder eine Setlist offen, zuerst der Song, den du gerade lernst. Im Hochformat sind die Songs eine Tabelle mit **Tonart**, **Tempo**, **Status** und **Dauer**, und der offene Song schiebt sich darüber." },
             { devices: ["duoBook", "duoLand"], text: "Das Repertoire ist die linke Seite: die Kopfzeile, die Suche mit **Song hinzufügen** daneben, die Tabs, die Filter und die Liste. Die rechte Seite zeigt den offenen Song oder die offene Setlist; solange nichts offen ist, steht dort „Tippe auf einen Song, um ihn abzuspielen, den Text zu öffnen oder ihn zu bearbeiten.“" },
             { devices: ["duoLaptop"], text: "Die Karte **Band-Repertoire** wandert in die obere Hälfte (das Display), die Listen bleiben in der unteren Hälfte." },
           ],
@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire unter **Songs** auf **Song hinzufügen**. Eine leere Seite öffnet sich, oben steht **Neu, für die Band**. Bei leerer Bibliothek öffnet **Ersten Song hinzufügen** dieselbe Seite.",
+            "Tippe im Repertoire unter **Songs** auf **Song hinzufügen**. Eine leere Seite öffnet sich, oben steht **Neu, für die Band**.",
             "Schreib den Titel in **Titel**. Beim Tippen erscheinen unter dem Feld Songs aus unserer Liste: Tippe auf einen, um Künstler, Genre und Länge einzutragen.",
             "Füge hinzu, was du schon hast: Tonart, BPM, Länge, Text, Akkorde, Dateien. [[song-fields]] erklärt sie einzeln.",
             "Tippe oben auf **Speichern**. Der Song kommt als **Wird geübt** ins Repertoire, außer du hast unter **Status & Genre** **Bereit** gewählt, und seine Seite öffnet sich.",
@@ -174,8 +174,8 @@ const music: AreaText = {
           items: [
             "Tippe auf die Seite oder auf den Pfeil unten rechts (**Menü anzeigen**). Das Menü erscheint oben und unten über dem Text. Tippe noch einmal auf die Seite, um es auszublenden.",
             "Oben: **Zurück**, **Song ändern** (Admins) oder **Mein Stift** (Mitglieder), **Meine Ansicht** und **Optionen** (•••).",
-            "Unten: **Tonart** (deine), **Größe** und **Einzählen**, dann **Songtext**, **Chart** und **Noten** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Abspielen**.",
-            "Tippe auf **Abspielen**: Erst wird eingezählt, dann läuft der Song mit seiner Aufnahme oder seinem BPM-Wert (siehe [[play-a-song-recording]]). Währenddessen verschwindet das Menü; die Taste unten rechts ist **Pause**.",
+            "Unten: **Tonart** (deine), **Größe** und **Einzählen**, dann **Songtext**, **Chart** und **Noten** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Spielen**.",
+            "Tippe auf **Spielen**: Erst wird eingezählt, dann läuft der Song mit seiner Aufnahme oder seinem BPM-Wert (siehe [[play-a-song-recording]]). Währenddessen verschwindet das Menü; die Taste unten rechts ist **Pause**.",
           ],
         },
         {
@@ -185,7 +185,7 @@ const music: AreaText = {
             "Die Bandnotiz steht vollständig über der Musik, ebenso deine Notizen zum ganzen Song. Auch was bei Proben notiert wurde, steht dort.",
             "**Wer singt was** steht unter der letzten Zeile (siehe [[who-sings-what]]).",
             "Halte eine Zeile oder einen Takt, um von dort zu spielen; halte eine Zeile, um eine Notiz dazu zu schreiben.",
-            "Noch nichts zu lesen? Die Seite sagt **Noch kein Songtext und kein Chart**, mit **Songtext hinzufügen** und **Datei hinzufügen** für Admins und **Text vorschlagen** für Mitglieder.",
+            "Noch nichts zu lesen? Die Seite sagt **Noch kein Songtext und kein Chart**. Der Button unten ist der nächste Schritt: **Songtext hinzufügen** für Admins, **Text vorschlagen** für Mitglieder. Gibt es im Song etwas abzuspielen, steht unten **Spielen** und dieser Button auf der Seite. Admins haben auch **Datei hinzufügen**.",
           ],
         },
         {
@@ -290,7 +290,7 @@ const music: AreaText = {
           type: "steps",
           title: "Öffnen und füllen",
           items: [
-            "Tippe im Repertoire oben neben dem Bandnamen auf **Meine Songs**. Es steht auch unter **Nur du** auf der Seite **Band**.",
+            "Tippe im Repertoire oben neben dem Bandnamen auf **Meine Songs**. Auf einem Tablet im Querformat und am Computer tippst du zuerst oben auf den Namen, dann auf **Meine Songs**. Es steht auch unter **Nur du** auf der Seite **Band**.",
             "Tippe auf **Song hinzufügen**, um einen neuen zu schreiben: siehe [[add-a-song]].",
             "Um Songs aus einer Band zu holen, tippe auf **Von einer Band übernehmen** (später in **Optionen**). Wähle die Band, hake die Songs an oder nimm eine ganze Setlist, dann hol sie. Ein Song, den du schon hast, sagt es und bleibt, wie er ist.",
             "Tippe bei einem Song einer Band auf **Optionen**, dann auf **Meine Version erstellen**.",
@@ -995,7 +995,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne den Song und tippe auf die Seite: **Abspielen** ist unten. Auf dem Telefon startet der runde Button in der Songzeile ihn aus der Liste.",
+            "Öffne den Song und tippe auf die Seite: **Spielen** ist unten. Auf dem Telefon startet der runde Button in der Songzeile ihn aus der Liste.",
             "Der Einzähler zeigt, wie gezählt wird, dann startet der Song: Zeile und Akkord leuchten auf und die Seite läuft mit. **Mitlaufende Markierung** in **Meine Ansicht** schaltet das aus.",
             "Um woanders zu starten, halte eine Zeile oder einen Takt oder tippe auf **Optionen**, **Mehr**, **Ab einer Stelle spielen**.",
             "**Pause** ist unten rechts beim Text. Ein Tippen auf die Seite zeigt oder verbirgt nur das Menü: Dort ist **Stopp**, das geht zurück zum Anfang.",
@@ -1139,7 +1139,7 @@ const music: AreaText = {
           type: "list",
           title: "Beim Lesen",
           items: [
-            "Tippst du auf der Songseite auf **Abspielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
+            "Tippst du auf der Songseite auf **Spielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
             "Mit zwei Fingern vergrößerst du die Seiten.",
             "„Diese Seiten bewegen sich beim Abspielen nicht.“ heißt: Niemand hat gezeigt, wo die Teile beginnen. Admins haben daneben **Zeigen, wo jeder Teil beginnt**.",
             "Seiten, die stehen bleiben, scrollst du mit dem Finger. Auch ein Pedal oder eine Tastatur (Pfeiltasten, Bild auf, Bild ab) blättert sie um; nach der letzten geht Live zum nächsten Song.",
@@ -1323,7 +1323,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf **Setlists** und dann auf **Neue Setlist**. Gibt es noch keine Setlists, kannst du auch auf **Erste Setlist erstellen** tippen.",
+            "Tippe im Repertoire auf **Setlists** und dann auf **Neue Setlist**.",
             "Gib einen **Name der Setlist \\*** ein, zum Beispiel Jazzabend 1. Set, und tippe auf **Setlist erstellen**.",
             "Die neue Setlist öffnet sich, mit der Songauswahl darüber.",
             "Such oder tippe auf einen Genre-Chip zum Filtern, hake die Songs an und tippe dann auf **Hinzufügen**. Für weitere Songs später öffne die Setlist, tippe auf **Ändern** und dann auf **Songs hinzufügen**. Für einen einzelnen Song geht es kürzer auf seiner Seite: **Optionen**, **Mehr**, **Zu einer Setlist hinzufügen**. Er kommt ans Ende des letzten Sets.",
@@ -2081,7 +2081,7 @@ const music: AreaText = {
             "Gib jedem Song eine **Aufnahme** (eine Audiodatei) in seinem Editor, in **Details** › **Dateien**. Songs ohne Datei bewegen die Band trotzdem, aber es klingt nichts.",
             "Schließe das Gerät ans Mischpult an (siehe die Kabeltipps unten) und stelle es stumm: Tippe auf **Erlauben** oder **So geht’s** in der Zeile über dem Player, oder schalte auf einem Computer Nicht stören ein. Ein Wecker klingelt trotzdem: Schalte deine für den Abend aus. Lass das Gerät dann zweimal anrufen, bevor die Band anfängt.",
             "In den Tagen davor, mit Internet, öffne den Gig oder die Probe: Unter der Setlist zählt **Audio auf diesem Gerät** die Songs, die schon da sind (zum Beispiel 3/11). Tippe auf **Audio laden**, um den Rest zu holen. In der App auf dem Handy startet es von selbst, wenn du die App in den 3 Tagen vor einem bestätigten Gig oder einer Probe mit Internet öffnest. Ist **Nur über WLAN** an, wartet er auf WLAN. Die Dateien bleiben auf dem Gerät und landen nicht im Backup des Handys.",
-            "Öffne den Gig online, öffne Live und tippe auf **Optionen** › **Regie: Audio von hier** (bei einer Setlist ohne Songtexte oder Charts ist derselbe Button eine Leiste auf dem Live-Bildschirm). Das Gerät lädt das Audio des Abends herunter: Ein Balken zeigt den Stand, und der Ring um das :play: jedes Songs füllt sich beim Laden.",
+            "Öffne den Gig online, öffne Live und tippe auf **Optionen** › **Regie: Audio von hier** (die erste Zeile). Das Gerät lädt das Audio des Abends herunter: Eine Zeile zeigt den Stand, und jeder Song, der noch fehlt, sagt es in der Setlist; der Ring um sein **Play** füllt sich dabei.",
             "Warte, bis **Audio bereit** alle Songs zählt (zum Beispiel 11/11): ab dann spielt es ohne Internet. Lässt sich ein Song nicht laden, sagt dir die Regie das (siehe unten).",
           ],
         },
@@ -2089,20 +2089,23 @@ const music: AreaText = {
           type: "steps",
           title: "Auf der Bühne",
           items: [
-            "Tippe bei einem Song auf :play:, um ihn abzuspielen. Der Bildschirm aller springt zu diesem Song und zeigt **Läuft gerade** mit der Zeit.",
-            "Die Regie hat einen eigenen Bildschirm: links die Setlist, rechts der Song in der gewählten Ansicht (**Songtext**, **Text & Akkorde**, **Akkordchart**, **Große Akkorde**; am Handy öffnet **Setlist** die Liste). Tippe auf einen Song in der Liste, wische über den Song oder nutze die Pfeile, um ihn vorzumerken: Nur dein Bildschirm wechselt, Band und Audio bleiben, bis **Synchron abspielen** alle dorthin bringt. Am Ende eines Songs ist der nächste schon vorgemerkt. **Pause** pausiert; **Stopp** muss gedrückt gehalten werden, damit ein versehentlicher Tipp die Musik nicht abbricht. **Zurück zu Admin** fragt vorher und lässt das Audio weiterlaufen; die Vollbild-Taste in der Regie-Leiste holt den Bildschirm zurück. Solange ein Song vorgemerkt ist, steht darüber **Vorgemerkt · nicht gesendet**, und die große Taste sagt, zu welchem Song alle springen.",
-            "**Synchron abspielen** funktioniert wie **Play** in Live: Die Band wird eingezählt, dann starten das Audio und alle Bildschirme zusammen auf Takt 1, Akkorde und gesungene Zeile leuchten im Schlag. Die große Taste heißt dann **Stopp** und stoppt den Song für die ganze Band; in der Probe heißt sie **Pause**, dann **Fortsetzen** und **Von vorn**, wie in Live. Ein Song ohne BPM kann nicht eingezählt werden: Sein Audio läuft allein.",
-            "Ein Song ohne Audio, oder einer, der hier nicht abspielbar ist, zeigt das im Player, und aus **Abspielen** wird **Nächsten abspielen** mit dem ersten Song, der laufen kann. Die Band spielt ihn so lange live.",
-            "Für einen Song, der nicht in der Setlist ist, tippe auf + (**Song außerhalb der Setlist spielen**) und wähle ihn im Repertoire. Er kommt direkt nach dem aktuellen Song in die Setlist, für alle.",
+            "Jeder Song der Setlist mit Audio hat sein eigenes **Play**, die runde Taste am Ende seiner Zeile: Tippe darauf, und dieser Song startet für alle. Leitet jemand anders die Band, kommt zuerst die Frage **Führung übernehmen?**. Unten, wo Live **Play** hat, macht **Synchron abspielen** dasselbe mit dem Song auf deinem Bildschirm. Alle Bildschirme springen zum Song und zeigen **Läuft gerade** mit der Zeit.",
+            "Der Bildschirm der Regie ist Live, mit derselben Setlist, derselben Leiste und denselben **Optionen**: Der laufende Song ist limettengrün gefüllt, beim nächsten steht **Als Nächstes**. Auf einem Tablet oder Computer bleibt die Setlist neben dem Text, und **Songtext**, **Text & Akkorde**, **Akkordchart** und **Große Akkorde** sind Tabs darüber. Am Handy tippst du für die Setlist auf den Namen des Songs; die Ansichten sind in **Optionen**. **Zurück zu Live** lässt das Audio weiterlaufen und fragt nur vorher, wenn gerade etwas läuft. In Live hat die Setlist dasselbe **Play** in jeder Zeile, und **Regie im Vollbild** auf der Karte holt den Bildschirm zurück.",
+            "Um einen Song vorzubereiten, ohne ihn zu starten, tippe in der Setlist auf seinen Namen, wische über den Song oder nutze **Zurück** und **Weiter**: Nur dein Bildschirm wechselt. In seiner Zeile steht **Vorgemerkt**, und über der Leiste liest du, welchen Song die Band spielt oder noch sieht. Dann bringt **Synchron abspielen** alle zu deinem. Am Ende eines Songs ist der nächste schon vorgemerkt.",
+            "In **Optionen** findest du auch **Meine Notizen** und **Arrangement**, wie in Live. Leitet jemand anderes die Band, steht dort derselbe Schalter wie in Live: **Du folgst**, oder **Folgen**, um zur Band zurückzukehren.",
+            "**Synchron abspielen** funktioniert wie **Play** in Live: Die Band wird eingezählt, dann starten das Audio und alle Bildschirme zusammen auf Takt 1, Akkorde und gesungene Zeile leuchten im Schlag. Das **Play** in einer Zeile startet genauso. Ein Song ohne BPM kann nicht eingezählt werden: Sein Audio läuft allein. Um eine Aufnahme sofort zu starten, tippe auf **Optionen** › **Ohne Einzählen starten**.",
+            "**Stopp** steht immer neben der großen Taste und ist aus, wenn nichts läuft. Während ein Song läuft, hältst du **Stopp** gedrückt: Ein versehentlicher Tipp bricht die Musik nicht ab. Beim Einzählen genügt ein Tipp. Fällt das Halten schwer, gibt es in **Optionen** den Punkt **Song für alle stoppen**, mit einem Tipp. Leitet jemand anders die Band, stoppt dein **Stopp** nur die Aufnahme. Beim Gig heißt die große Taste so lange **Läuft**; in der Probe heißt sie **Pause**, dann **Fortsetzen** und **Von vorn**, wie in Live.",
+            "Ein Song mit dem Hinweis **Kein Audio** hat kein **Play** in seiner Zeile: Die Band spielt ihn live, und **Synchron abspielen** zählt trotzdem alle ein. Ein Song, der hier nicht abspielbar ist, hat dort eine Warnung: Tippe darauf, um den Grund zu lesen.",
+            "Für einen Song, der nicht in der Setlist ist, tippe auf **Song außerhalb der Setlist spielen** (unter der Setlist und in **Optionen**) und wähle ihn im Repertoire. Er kommt direkt nach dem aktuellen Song in die Setlist, für alle.",
             "Zum Übergeben tippt der andere Admin auf seinem Gerät auf **Regie: Audio von hier** und dann auf **Übernehmen**: dein Audio stoppt. **Deaktivieren** beendet die Regie auf deinem Gerät. Während ein Song läuft, muss **Deaktivieren** gehalten werden (**Zum Deaktivieren halten**), wie **Stopp**. Wer Live verlässt, während der Sound läuft (**Live beenden**, Zurück oder ein anderer Tab), wird zuerst gefragt: **Den Sound der Band stoppen?** **Bleiben** lässt ihn laufen, **Stoppen und beenden** stoppt ihn.",
           ],
         },
-        { type: "shot", id: "stage-manager", caption: "Der Vollbildschirm der Regie: links die Setlist, rechts Paper Boats vorgemerkt, und Synchron abspielen." },
+        { type: "shot", id: "stage-manager", caption: "Der Bildschirm der Regie: links die Setlist mit einem Play bei jedem Song, rechts Paper Boats vorgemerkt, und Synchron abspielen." },
         {
           type: "table",
           head: ["Wer", "Was angezeigt wird"],
           rows: [
-            ["Die Regie (ein Admin oder das für das Event gewählte Mitglied)", "Den Player, :play: bei jedem Song mit Audio, wohin der Ton geht (**Ausgang**) und wie viele Songs bereit sind."],
+            ["Die Regie (ein Admin oder das für das Event gewählte Mitglied)", "Die Setlist mit einem **Play** bei jedem Song, den Song und **Synchron abspielen**, wohin der Ton geht und wie viele Songs bereit sind."],
             ["Die anderen Admins und die Mitglieder", "Den laufenden Song, mit **Läuft gerade** oder **Pausiert** und der Zeit. Bist du bei einem anderen Song, bringt dich **Los** dorthin."],
             ["Alle, wenn die Regie geht", "Der Streifen verschwindet. Live funktioniert wie vorher."],
           ],

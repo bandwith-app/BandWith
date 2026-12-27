@@ -246,11 +246,11 @@ describe('Contracts & docs · block 6', () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByText('Wedding agreement'));
     fireEvent.click(await screen.findByRole('button', { name: 'Resend' }));
-    const sheet = await screen.findByTestId('contract-send');
+    const sheet = (await screen.findByTestId('contract-send')).closest('[role="dialog"]') as HTMLElement;
     expect(screen.getByText('Send to Emma Parker')).toBeTruthy();
     const ways = within(sheet).getByRole('group', { name: 'How to send it' });
     const buttons = within(ways).getAllByRole('button').map((b) => b.textContent);
-    expect(buttons).toEqual(['Email', 'Copy link', 'WhatsApp']);
+    expect(buttons).toEqual(['Copy link', 'WhatsApp']);
     expect((within(ways).getByRole('button', { name: 'WhatsApp' }) as HTMLButtonElement).disabled).toBe(false);
     expect(within(sheet).getByRole('button', { name: 'Preview the PDF' })).toBeTruthy();
     // The ways to send come before the address and the message.
@@ -442,7 +442,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByText('Wedding agreement'));
     fireEvent.click(await screen.findByRole('button', { name: 'Resend' }));
-    const sheet = await screen.findByTestId('contract-send');
+    const sheet = (await screen.findByTestId('contract-send')).closest('[role="dialog"]') as HTMLElement;
     return { sheet, ways: within(sheet).getByRole('group', { name: 'How to send it' }) };
   };
 
@@ -450,7 +450,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     const { sheet, ways } = await openSend();
     expect(within(sheet).getByText('BandWith emails the client a link to the contract, with the PDF on its page.')).toBeTruthy();
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
-    fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     // Review 2 M3: the server marks it Sent after the email; the app only reloads (no 'sent:' write from here).
     await waitFor(() => expect(h.calls).toEqual(['reload:c-1', 'check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1']));
     // The server reads the address on the contract: saved before the email.
@@ -466,7 +466,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     h.emailResult = { ok: true, marked: false };
     const { sheet, ways } = await openSend();
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
-    fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     expect(await within(sheet).findByText('Shared, but not marked as sent.')).toBeTruthy();
     expect(h.calls).toEqual(['reload:c-1', 'check', 'link:c-1:en', 'reload:c-1', 'email:c-1:en', 'reload:c-1']);
     // The email is not sent a second time: only the mark is retried.
@@ -486,7 +486,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
       h.updates.length = 0;
       const { sheet, ways } = await openSend();
       fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
-      fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
       expect(await within(sheet).findByText(message)).toBeTruthy();
       // Read before the PDF or link and again before the email, not after a refusal; never marked sent.
       expect(h.calls.filter((c) => c.startsWith('sent:') || c.startsWith('reload:'))).toEqual(['reload:c-1', 'reload:c-1']);
@@ -502,7 +502,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     try {
       const { sheet, ways } = await openSend();
       fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
-      fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
       await waitFor(() => expect(hits).toEqual([{ key: 'client_events_month' }]));
       expect(within(sheet).queryByText(/Share the link instead/)).toBeNull();
       // Read before the PDF or link and again before the email, not after a refusal; never marked sent.
@@ -520,7 +520,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     try {
       const { sheet, ways } = await openSend();
       fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
-      fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+      fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
       await waitFor(() => expect(hits).toEqual([{ key: 'client_events_month' }]));
       expect(await within(sheet).findByText('Shared, but not marked as sent.')).toBeTruthy();
     } finally {
@@ -532,7 +532,7 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     h.emailResult = { ok: false, code: 'too_soon' };
     const { sheet, ways } = await openSend();
     fireEvent.change(within(sheet).getByLabelText('Client email'), { target: { value: 'emma.parker@example.com' } });
-    fireEvent.click(within(ways).getByRole('button', { name: 'Email' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Send by email' }));
     expect(await within(sheet).findByText('An email was just sent. Wait a minute and try again.')).toBeTruthy();
     expect(h.calls.some((c) => c.startsWith('sent:'))).toBe(false);
   });
@@ -570,8 +570,10 @@ describe('Contracts & docs · block 6 review M1: the contract goes out as its cl
     fireEvent.click(await screen.findByRole('button', { name: /^Riders/ }));
     fireEvent.click(await screen.findByText('Stage rider'));
     fireEvent.click(await screen.findByRole('button', { name: 'Send' }));
-    const sheet = await screen.findByTestId('contract-send');
-    expect(within(sheet).getByText('Needed for Email only.')).toBeTruthy();
+    const sheet = (await screen.findByTestId('contract-send')).closest('[role="dialog"]') as HTMLElement;
+    // The hint names a button that is there: no way to send it is called Email any more.
+    expect(within(sheet).getByText('Only Send needs an email address.')).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Send by email' }).textContent).toBe('Send');
   });
 });
 

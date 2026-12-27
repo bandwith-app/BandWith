@@ -45,6 +45,16 @@ describe('a title at the phone’s larger text', () => {
     expect(12 * (written(h) / 0.9) * SCALE * 0.7).toBeGreaterThan(LINE);
   });
 
+  it('tabs that make their own room keep their size: one word was half the size of the others', () => {
+    const h = title('Superstition');
+    const row = document.createElement('div');
+    row.setAttribute('data-fits-itself', 'true');
+    document.body.append(row);
+    row.append(h);
+    stop = installWholeWords(SCALE);
+    expect(written(h)).toBe(20);
+  });
+
   it('words that fit are left as drawn', () => {
     const h = title('Harbor Lights');
     stop = installWholeWords(SCALE);
@@ -66,6 +76,20 @@ describe('a title at the phone’s larger text', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
     line = 400;
     resized();
+    await vi.waitFor(() => expect(h.hasAttribute('data-whole')).toBe(false));
+  });
+
+  // Dec 27: the contract's title stayed 7 px tall, for good, once its window had been as narrow as a finger for a moment.
+  it('made as small as it gets, it is still looked at: with room again it has its size back', async () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-whole') && written(this) < 8 ? 7 : 40;
+    });
+    line = 10;
+    const h = title('Superstition');
+    stop = installWholeWords(SCALE);
+    expect(written(h)).toBeLessThan(8);
+    line = 400;
+    window.dispatchEvent(new Event('resize'));
     await vi.waitFor(() => expect(h.hasAttribute('data-whole')).toBe(false));
   });
 

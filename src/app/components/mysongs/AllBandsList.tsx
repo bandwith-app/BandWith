@@ -1,5 +1,4 @@
 import React from 'react';
-import { Card } from '@/app/components/bw/Screen';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Check, ChevronRight, ListMusic, Loader2, Lock, Users } from '@/app/components/icons';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
@@ -16,6 +15,7 @@ import { setlistsWithSaves, useWaitingSaves } from '@/lib/offline/repertoireQueu
 import type { Song } from '@/lib/services/songs';
 import { keysSaid, opens, versionsOf, type OneSong } from '@/lib/mySongs/oneList';
 import { allSetlists, type PlaceTarget, type RepertoirePlace } from './RepertoirePlaces';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 /** Whose song it is, on a song's page, when the band isn't the one open in the app. */
 export const SongOwnerRow: React.FC<{ name: string }> = ({ name }) => (
@@ -25,7 +25,7 @@ export const SongOwnerRow: React.FC<{ name: string }> = ({ name }) => (
   </div>
 );
 const row = 'w-full min-h-16 flex items-center gap-3 px-4 py-3 rounded-[24px] text-left active:scale-[0.99] transition-transform';
-const look = (on: boolean) => cn(row, on ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground');
+const look = (on: boolean) => cn(row, on ? 'bw-row-open' : 'bg-card text-card-foreground');
 
 const RowEnd: React.FC<{ song: Song; open: boolean }> = ({ song, open }) => (
   <>
@@ -36,7 +36,7 @@ const RowEnd: React.FC<{ song: Song; open: boolean }> = ({ song, open }) => (
 
 /** A song listed under a place that isn't the one on screen: with its band's mark and name, or `where` it stands. */
 export const PlaceSongRow: React.FC<{ song: Song; band?: string; mark?: BandMark; where?: React.ReactNode; open?: boolean; onOpen: () => void }> = ({ song, band, mark, where, open = false, onOpen }) => (
-  <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
+  <button type="button" data-testid="rep-other-row" data-hub-row aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
     <SongWords title={song.title} artist={song.artist} songKey={song.key} on={open} where={where ?? (band && <SongPlace name={band} icon={mark && <BandDot color={mark.color} />} songKey={song.key} />)} />
     <RowEnd song={song} open={open} />
   </button>
@@ -52,7 +52,7 @@ const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => s
       : <SongPlace key={s.id} name={t('Only you')} icon={<Lock className="w-3.5 h-3.5 shrink-0" aria-hidden />} songKey={key} />;
   });
   return (
-    <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
+    <button type="button" data-testid="rep-other-row" data-hub-row aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
       <SongWords title={song.title} artist={song.artist} on={open} where={where} />
       <RowEnd song={song} open={open} />
     </button>
@@ -69,11 +69,12 @@ const OnlyYou: React.FC = () => {
 };
 
 /** "All": every song once, mine and the bands' (oneList.ts); every setlist by itself, with whose it is. A–Z. */
-export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; openId: string | null; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, openId, onOpen }) => {
+export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; onClear: () => void; openId: string | null; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, onClear, openId, onOpen }) => {
   const marks = useBandMarks();
   const t = useT();
-  const { bands, lists, one, mineId, openBand, nameOf, refresh, gone } = places;
-  const has = (...texts: (string | null | undefined)[]) => !query || texts.some((x) => x?.toLowerCase().includes(query));
+  const { bands, lists, one, mineId, openBand, nameOf, refresh, retry, mineState, gone } = places;
+  const q = query.trim().toLowerCase();
+  const has = (...texts: (string | null | undefined)[]) => !q || texts.some((x) => x?.toLowerCase().includes(q));
   const songs = view === 'songs' ? one.filter((r) => versionsOf(r).some((s) => has(s.title, s.artist))) : [];
   const placeIds = React.useMemo(() => [...bands.map((b) => b.id), ...(mineId ? [mineId] : [])], [bands, mineId]);
   const saves = useWaitingSaves(placeIds);
@@ -82,17 +83,17 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
   const songsById = React.useMemo(() => new Map(placeIds.flatMap((id) => listOf(lists, id)?.songs ?? []).map((s) => [s.id, s])), [lists, placeIds]);
   const waiting = bands.some((b) => !lists[b.id]);
   const failed = bands.filter((b) => lists[b.id] === 'failed');
-  const none = !songs.length && !setlists.length && !waiting && failed.length < bands.length;
+  /** Every place was read: only then nothing is in none of them. */
+  const read = !waiting && !failed.length && mineState === 'read';
+  const none = !songs.length && !setlists.length;
   return (
     <>
       {failed.map((b) => (
         <LoadFailed key={b.id} message={t('Could not load {band}’s songs and setlists', { band: b.name })} noSignal={t('No signal. Open {band}’s repertoire once with signal and it stays on this device.', { band: b.name })} onRetry={refresh} />
       ))}
-      {none && (
-        <Card className="items-center text-center py-10 gap-1">
-          <h2 className="bw-h3">{query ? t('No matches') : view === 'songs' ? t('No songs yet') : t('No setlists yet')}</h2>
-        </Card>
-      )}
+      {mineState === 'failed' && <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={retry} />}
+      <NoMatch read={read} when={none && !!q} query={query} onClear={onClear} />
+      {read && none && !q && <EmptyState title={view === 'songs' ? t('No songs yet') : t('No setlists yet')} />}
       {(songs.length > 0 || setlists.length > 0) && (
         <ul className={cn('flex flex-col', view === 'songs' ? '-mt-2 divide-y divide-border' : 'gap-4')} aria-label={t('All')} data-testid="all-bands-list">
           {songs.map((r) => {
@@ -105,7 +106,7 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
           })}
           {setlists.map((s) => (
             <li key={s.id}>
-              <button type="button" aria-current={s.id === openId ? 'true' : undefined} onClick={() => onOpen({ kind: 'setlist', id: s.id }, s.band_id!)} className={look(s.id === openId)}>
+              <button type="button" data-hub-row aria-current={s.id === openId ? 'true' : undefined} onClick={() => onOpen({ kind: 'setlist', id: s.id }, s.band_id!)} className={look(s.id === openId)}>
                 <span className="w-11 h-11 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0">
                   <ListMusic className="w-5 h-5" aria-hidden />
                 </span>
@@ -127,7 +128,7 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
           ))}
         </ul>
       )}
-      {waiting && !bands.every((b) => listOf(lists, b.id)) && (
+      {(waiting || mineState === 'loading') && (
         <div className="flex items-center justify-center py-10" role="status" aria-label={t('Loading…')}>
           <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
         </div>

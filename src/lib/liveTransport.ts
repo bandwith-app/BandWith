@@ -22,6 +22,14 @@ export type TransportState =
   | { kind: 'follow' }
   /** Member, no leader on the channel or linked (offline, say): waiting, Prev / Next move them. */
   | { kind: 'alone' }
+  /** Stage manager at a gig: this song counts or plays, and Stop has its own place beside. */
+  | { kind: 'going'; counting: boolean }
+  /** Stage manager: the recording is opening. */
+  | { kind: 'loading' }
+  /** Stage manager: the song goes on and this device lost its sound (a call, a weak signal): bring it back. */
+  | { kind: 'silent'; weak: boolean; going: boolean }
+  /** …and just back: only says so, a finger may still be there. */
+  | { kind: 'inSync' }
   /** No live link (plain Stage mode). */
   | { kind: 'none' };
 
@@ -62,4 +70,30 @@ export function transportState(s: TransportInput): TransportState {
   const own = s.followMode ? s.followMode === 'own' : !s.following;
   if (own) return { kind: 'follow' };
   return s.leaderHere === false ? { kind: 'alone' } : { kind: 'following' };
+}
+
+export interface RegiaTransportInput {
+  /** The song looked at is the one in the player (never while another is cued). */
+  here: boolean;
+  status: 'idle' | 'loading' | 'ready' | 'playing' | 'paused' | 'ended' | 'error' | (string & {});
+  silenced: boolean;
+  comeback?: string | null;
+  justBack: boolean;
+  /** The band's playhead runs on this song. */
+  synced: boolean;
+  /** Rehearsals: this song can be paused for everyone, or is. */
+  canPause: boolean;
+  paused: boolean;
+  counting?: boolean;
+}
+
+/** The same bar for the stage manager (its own screen and Live while this device plays): Live's states, and the player's own. Stop is never the main button: it has its place beside it. */
+export function regiaTransport(s: RegiaTransportInput): TransportState {
+  if (s.here && s.justBack) return { kind: 'inSync' };
+  if (s.here && s.status === 'loading') return { kind: 'loading' };
+  if (s.here && s.silenced) return { kind: 'silent', weak: s.comeback === 'weak', going: s.comeback === 'going' };
+  if (s.paused) return { kind: 'paused' };
+  if (s.synced) return s.canPause && !s.counting ? { kind: 'pause' } : { kind: 'going', counting: !!s.counting };
+  if (s.here && s.status === 'playing') return { kind: 'pause' };
+  return { kind: 'play' };
 }

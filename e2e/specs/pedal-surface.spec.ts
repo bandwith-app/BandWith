@@ -95,7 +95,7 @@ async function throughThePages(app: App, song: () => Promise<string>, where: str
 
 /** The song's own name on what is read (a line under it may name the one the band sees). */
 const shownSong = (app: App) => async () => {
-  for (const name of ['.bw-fold-display :is(h1, h2)', `[data-regia-full] section[aria-label="${app.t('Song')}"] h2`]) {
+  for (const name of ['.bw-fold-display :is(h1, h2)', '[data-regia-full] :is([data-v2-strip-title], [data-v2-title] h2)']) {
     const it = app.page.locator(name).filter({ visible: true }).first();
     if (await it.count()) return same(await it.innerText());
   }

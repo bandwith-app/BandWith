@@ -98,7 +98,7 @@ test('70: Edit fee opens on the gig fee when the musicians cost more; a change m
   await shortfall.scrollIntoViewIfNeeded();
   await app.check('fee sheet: the gig fee, not the musicians');
   await shot(app, '70-fee-sheet-shortfall');
-  await sheet.getByRole('button', { name: app.t('Cancel'), exact: true }).click();
+  await sheet.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
   await expect(sheet).toBeHidden();
   expect(await feeOf(app, EVENT_IDS.wedding)).toBe(1000);
 

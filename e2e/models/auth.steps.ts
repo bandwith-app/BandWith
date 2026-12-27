@@ -48,7 +48,7 @@ export const authSteps = stepsFor(auth, {
     checkEmail: async ({ app }) => {
       await expect(app.page.getByText(app.t('Check your email')).first()).toBeVisible();
       await expect(app.page.getByText(EMAIL).first()).toBeVisible();
-      await expect(app.button('Back to sign in').first()).toBeVisible();
+      await expect(app.button('Sign in').first()).toBeVisible();
       await app.check('check your email');
     },
     serverError: async ({ app }) => {
@@ -94,7 +94,8 @@ export const authSteps = stepsFor(auth, {
       await app.settle();
     },
     BACK_TO_SIGN_IN: async ({ app }) => {
-      await app.button('Back to sign in').first().click();
+      // The dead link's page says "Back to sign in"; "Check your email" has it as its main button, "Sign in".
+      await app.button('Back to sign in').or(app.button('Sign in')).first().click();
       await expect(app.page).not.toHaveURL(/auth\/callback/);
       await app.settle();
     },

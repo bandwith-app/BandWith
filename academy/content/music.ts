@@ -75,7 +75,7 @@ const music: AreaModule = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "In landscape, a column on the left holds the search, **Songs** and **Setlists**, the filters by status and **Add song**; the open song or setlist shows beside the list. In portrait, the songs are a table with **Key**, **Tempo**, **Status** and **Length**, and the open song slides over it." },
+            { devices: ["tablet"], text: "In landscape, a column on the left holds the search, **Songs** and **Setlists**, the filters by status and **Add song**; a song or a setlist is always open beside the list, the one you are learning first. In portrait, the songs are a table with **Key**, **Tempo**, **Status** and **Length**, and the open song slides over it." },
             { devices: ["duoBook", "duoLand"], text: "The Repertoire is the left page: the header, the search with **Add song** beside it, the tabs, the filters and the list. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”" },
             { devices: ["duoLaptop"], text: "The **Band repertoire** card moves to the top half (the Display), and the lists stay on the bottom half." },
           ],
@@ -95,7 +95,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, on **Songs**, tap **Add song**. An empty page opens, with **New, for the band** at the top. With an empty library, **Add first song** opens the same page.",
+            "In the Repertoire, on **Songs**, tap **Add song**. An empty page opens, with **New, for the band** at the top.",
             "Type the **Title**. As you type, songs from our list show under the field: tap one to fill in the artist, the genre and the length.",
             "Add what you already have: the key, the BPM, the length, the lyrics, the chords, the files. [[song-fields]] explains each one.",
             "Tap **Save** at the top. The song joins the repertoire as **Learning**, unless you picked **Ready** under **Status & genre**, and its page opens.",
@@ -195,7 +195,7 @@ const music: AreaModule = {
             "The band's note shows above the music, whole, and so do your own notes on the whole song. What was noted at rehearsals is there too.",
             "**Who sings what** is under the last line (see [[who-sings-what]]).",
             "Hold a line or a bar to play from there; hold a line to write a note on it.",
-            "Nothing to read yet? The page says **No lyrics or chart yet**, with **Add lyrics** and **Add a file** for admins and **Suggest the lyrics** for members.",
+            "Nothing to read yet? The page says **No lyrics or chart yet**. The button at the bottom is the next step: **Add lyrics** for admins, **Suggest the lyrics** for members. If the song has something to play, **Play** is at the bottom and that button is on the page. Admins also have **Add a file**.",
           ],
         },
         {
@@ -300,7 +300,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Open it and fill it",
           items: [
-            "In the Repertoire, tap **My songs** beside the band's name at the top. It is also under **Only you** on the **Band** page.",
+            "In the Repertoire, tap **My songs** beside the band's name at the top. On a tablet on its side and on a computer, tap the name at the top first, then **My songs**. It is also under **Only you** on the **Band** page.",
             "Tap **Add song** to write a new one: see [[add-a-song]].",
             "To take songs from a band, tap **Bring from a band** (later it is in **Options**). Pick the band, tick the songs or choose a whole setlist, then bring them in. A song you already have says so and stays as yours.",
             "From a band's song, tap **Options**, then **Make my version**.",
@@ -1326,7 +1326,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap **Setlists**, then **New setlist**. With no setlists yet you can also tap **Create first setlist**.",
+            "In the Repertoire, tap **Setlists**, then **New setlist**.",
             "Type a **Setlist name \\***, for example Jazz night 1st set, and tap **Create setlist**.",
             "The new setlist opens, with the song picker on top.",
             "Search, or tap a genre chip to filter, tick the songs, then tap **Add**. To add more later, open the setlist, tap **Edit**, then **Add songs**. For one song, the short way is on its page: **Options**, **More**, **Add to a setlist**. It goes at the end of the last set.",
@@ -2094,7 +2094,7 @@ const music: AreaModule = {
             "Give each song a **Recording** (an audio file) in its editor, in **Details** › **Files**. Songs without one still move the band, but nothing plays.",
             "Plug the device into the mixer (see the cable tips below) and silence it: tap **Allow** or **How** on the row over the player, or turn on Do Not Disturb on a computer. An alarm still rings: turn yours off for the night. Then have someone call the device twice, before the band starts.",
             "Days before, with internet, open the gig or the rehearsal: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/11). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. With **Wi-Fi only** on, it waits for Wi-Fi. The files stay on the device and aren't in the phone's backup.",
-            "Open the gig while online, open Live and tap **Options** › **Stage manager: play audio here** (with a setlist that has no lyrics or charts, the same button is a bar on the Live screen). The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's :play: fills up as it comes down.",
+            "Open the gig while online, open Live and tap **Options** › **Stage manager: play audio here** (the first row). The device downloads tonight's audio: a line shows how far it is, and in the setlist each song that isn't there yet says so, the ring around its **Play** filling as it arrives.",
             "Wait until **Audio ready** counts every song (for example 11/11): from then on it plays with no internet. If a song can't be downloaded, the stage manager says so (see below).",
           ],
         },
@@ -2102,20 +2102,23 @@ const music: AreaModule = {
           type: "steps",
           title: "On stage",
           items: [
-            "Tap :play: on a song to play it. Everyone's screen moves to that song and shows **Now playing** with the time.",
-            "The stage manager's own screen fills the display: the setlist on the left, the song on the right in the view you pick (**Lyrics**, **Lyrics & chords**, **Chord chart**, **Big chords**; on a phone, **Setlist** opens the list). Tap a song in the list, swipe the song or use the arrows to cue it: only your screen moves, and the band and the audio stay put until **Play in sync** sends everyone there. While a song is cued, **Cued · not sent** shows over it and the big button says which song everyone jumps to. When a song ends, the next one comes up cued. **Pause** pauses; **Stop** needs a hold, so a tap by mistake can't cut the music. **Back to admin** asks first and keeps the audio playing; the full-screen button on the stage manager bar brings the screen back.",
-            "**Play in sync** works like **Play** in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The big button then says **Stop** and stops the song for the whole band; in a rehearsal it says **Pause**, then **Resume** and **From the top**, as in Live. A song with no BPM can't be counted in: its audio plays on its own.",
-            "A song with no audio, or one that can't play here, says so on the player, and **Play** becomes **Play next** with the next song that can play. The band plays the song live meanwhile.",
-            "To play a song that isn't in the setlist, tap + (**Play a song not in the setlist**) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.",
+            "Each song in the setlist with audio has its own **Play**, the round button at the end of its row: tap it and that song starts for everyone. If someone else leads the band, it asks **Take the lead?** first. At the bottom, where Live has **Play**, **Play in sync** does the same for the song on your screen. Every screen moves to the song and shows **Now playing** with the time.",
+            "The stage manager's own screen is Live with the same setlist, bar and **Options**: the song that's on is filled in lime, the next one says **Up next**. On a tablet or a computer the setlist stays beside the words, and **Lyrics**, **Lyrics & chords**, **Chord chart** and **Big chords** are tabs over them. On a phone, tap the song's name for the setlist; the views are in **Options**. **Back to Live** keeps the audio playing, and asks first only while something plays. In Live the setlist has the same **Play** on each row, and **Stage manager full screen** on the card brings the screen back.",
+            "To prepare a song without starting it, tap its name in the setlist, swipe the song or use **Prev** and **Next**: only your screen moves. Its row says **Cued**, and over the bar you read which song the band is playing, or still sees. **Play in sync** then sends everyone to yours. When a song ends, the next one comes up cued.",
+            "**My notes** and **Arrangement** are in **Options** too, as in Live. If someone else leads the band, you have Live’s own switch there: **Following**, or **Follow** to go back to the band.",
+            "**Play in sync** works like **Play** in Live: the band is counted in, then the audio and every screen start together on bar 1, the chords and the line being sung lit on the beat. The **Play** on a row starts the same way. A song with no BPM can't be counted in: its audio plays on its own. To start a recording at once, tap **Options** › **Play without the count-in**.",
+            "**Stop** is always beside the big button, and is off when nothing plays. While a song plays, hold **Stop**: a tap by mistake can't cut the music. During the count-in a tap is enough. If holding is hard, **Options** has **Stop the song for everyone**, with one tap. When someone else leads the band, your **Stop** ends only the recording. At a gig the big button says **Playing** meanwhile; in a rehearsal it says **Pause**, then **Resume** and **From the top**, as in Live.",
+            "A song with **No audio** has no **Play** on its row: the band plays it live, and **Play in sync** still counts everyone in. A song that can't play here has a warning in that place: tap it to read why.",
+            "To play a song that isn't in the setlist, tap **Play a song not in the setlist** (under the setlist, and in **Options**) and pick it from the repertoire. It goes in the setlist right after the current song, for everyone.",
             "To hand over, the other admin taps **Stage manager: play audio here** on their device, then **Take over**: your audio stops. **Turn off** ends it on your device. While a song plays, **Turn off** must be held (**Hold to turn off**), like **Stop**. Leaving Live while the audio plays (**Exit Live**, Back, or another tab) asks **Stop the band’s audio?** first: **Stay** keeps it playing, **Stop and exit** stops it.",
           ],
         },
-        { type: "shot", id: "stage-manager", caption: "The stage manager's full screen: the setlist on the left, Paper Boats cued on the right, and Play in sync." },
+        { type: "shot", id: "stage-manager", caption: "The stage manager's screen: the setlist on the left with a Play on each song, Paper Boats cued on the right, and Play in sync." },
         {
           type: "table",
           head: ["Who", "What they see"],
           rows: [
-            ["The stage manager (an admin, or the member named for the event)", "The player, :play: on every song with audio, where the sound goes (**Output**) and how many songs are ready."],
+            ["The stage manager (an admin, or the member named for the event)", "The setlist with a **Play** on each song, the song and **Play in sync**, where the sound goes and how many songs are ready."],
             ["Other admins and members", "The song that's playing, with **Now playing** or **Paused** and the time. If you're on another song, **Go** takes you to it."],
             ["Everyone, when the stage manager leaves", "The strip goes away. Live works as before."],
           ],

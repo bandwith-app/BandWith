@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type App } from '../fixtures';
-import { openHubPage } from '../support/hub';
+import { besideList, openHubPage } from '../support/hub';
 import { openEvent, eventDetail, SEED } from '../support/flows';
 import { openReadiness } from '../support/event';
 import { setReadFaults, setWriteFaults, shot } from '../support/b2';
@@ -118,9 +118,9 @@ test('@smoke @desktop Contracts: from an accepted quote, three taps from the lis
   await axe(app, 'contract-form');
   await btn(app, 'Send').click();
   await expect(app.page.getByTestId('contract-send')).toBeVisible();
-  // The fee, the venue and the address, over the ways to send.
+  // The fee and the venue over the ways to send; the address beside Send.
   await expect(app.page.getByTestId('send-gets')).toContainText('$');
-  await expect(app.page.getByTestId('send-gets')).toContainText('ops@northwind.example');
+  await expect(app.page.locator('[data-bottom-action]').filter({ visible: true }).last()).toContainText('ops@northwind.example');
   await targets(app, 'contract-send');
   await axe(app, 'contract-send');
   await app.check('the ways to send');
@@ -196,7 +196,7 @@ test('@smoke @desktop Contracts: where each one stands, and the next thing to do
   await targets(app, 'doc-next');
   await axe(app, 'doc-actions');
   await axe(app, 'doc-next');
-  await app.page.keyboard.press('Escape');
+  if (!(await besideList(app))) await app.page.keyboard.press('Escape');
   await app.settle();
   await doc(app, 'Wedding performance agreement').click();
   await app.settle();

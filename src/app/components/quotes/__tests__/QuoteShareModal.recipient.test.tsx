@@ -105,7 +105,7 @@ describe('QuoteShareModal round 5: the version and the client it opened with', (
     open();
     await ready();
     mocks.contact.mockResolvedValue({ data: { ...jordan, client_email: 'jordan.lee@brooklynevents.example' }, error: null });
-    fireEvent.click(screen.getByText('Email').closest('button') as HTMLButtonElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Send by email' }));
     await screen.findByTestId('quote-recipient-changed');
     expect(mocks.publish).not.toHaveBeenCalled();
     expect(mocks.email).not.toHaveBeenCalled();
@@ -160,7 +160,7 @@ describe('QuoteShareModal round 5: the version and the client it opened with', (
       openDraft();
       await ready();
       mocks.contact.mockResolvedValue({ data: { ...jordan, total: 1000, currency: 'EUR' }, error: null });
-      fireEvent.click(screen.getByText('Email').closest('button') as HTMLButtonElement);
+      fireEvent.click(screen.getByRole('button', { name: 'Send by email' }));
       expect((await screen.findByRole('alert')).textContent).toBe(CHANGED);
       expect(mocks.publish).not.toHaveBeenCalled();
       expect(mocks.email).not.toHaveBeenCalled();

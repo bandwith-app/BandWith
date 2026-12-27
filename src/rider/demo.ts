@@ -1,6 +1,7 @@
 // Local development only (/rider.html?t=demo): the venue page without a
 // database, to check its layout. `state` picks where the answer stands:
 // (none) not answered, ok, changes, changed (a new version since the answer),
+// full (a seven-piece with everything on the plot),
 // closed (the gig is over). Never part of the production page: rider.ts loads
 // it behind import.meta.env.DEV.
 
@@ -52,6 +53,56 @@ const view = {
   },
 };
 
+/** The most a band usually draws: seven players, monitors, packs, stands, power, a riser and 20 channels. */
+const fullStage = {
+  ...view.stage,
+  plots: [
+    {
+      id: 'full',
+      name: 'Full band',
+      width_m: 7.3,
+      depth_m: 4.9,
+      items: [
+        { id: 'dr', kind: 'player', code: 'DR', label: 'Drums', x: 0.5, y: 0.22 },
+        { id: 'bs', kind: 'player', code: 'BS', label: 'Bass', x: 0.24, y: 0.3 },
+        { id: 'ky', kind: 'player', code: 'KY', label: 'Keys', x: 0.12, y: 0.56 },
+        { id: 'gt', kind: 'player', code: 'GT', label: 'Electric guitar', x: 0.76, y: 0.3 },
+        { id: 'sx', kind: 'player', code: 'SX', label: 'Sax', x: 0.88, y: 0.56 },
+        { id: 'bv', kind: 'player', code: 'BV', label: 'Backing vocals', x: 0.68, y: 0.68 },
+        { id: 'vx', kind: 'player', code: 'VX', label: 'Lead vocals', x: 0.42, y: 0.68, lead: true },
+        { id: 'w1', kind: 'wedge', x: 0.42, y: 0.92 },
+        { id: 'w2', kind: 'wedge', x: 0.68, y: 0.92 },
+        { id: 'w3', kind: 'wedge', x: 0.14, y: 0.82 },
+        { id: 'di', kind: 'di', x: 0.27, y: 0.6 },
+        { id: 's1', kind: 'speaker', x: 0.03, y: 0.9 },
+        { id: 's2', kind: 'speaker', x: 0.97, y: 0.9 },
+      ],
+    },
+  ],
+  plot_extras: {
+    full: [
+      { id: 'r', kind: 'riser', x: 0.5, y: 0.22, width_m: 2.44, depth_m: 2.44, height_m: 0.3 },
+      { id: 'p1', kind: 'power', x: 0.08, y: 0.08, count: 2, amps: 20 },
+      { id: 'p2', kind: 'power', x: 0.92, y: 0.08, count: 2, amps: 20 },
+      { id: 'i1', kind: 'iem', x: 0.66, y: 0.14, label: 'Marta' },
+      { id: 't1', kind: 'stand', x: 0.55, y: 0.8, label: 'Spare' },
+    ],
+  },
+  inputs: (
+    [
+      ['Kick', 'dr'], ['Snare', 'dr'], ['Hi-hat', 'dr'], ['Rack tom', 'dr'], ['Floor tom', 'dr'], ['Overhead L', 'dr'], ['Overhead R', 'dr'],
+      ['Bass DI', 'bs'], ['Bass amp', 'bs'], ['Guitar L', 'gt'], ['Guitar R', 'gt'], ['Keys L', 'ky'], ['Keys R', 'ky'], ['Sax', 'sx'],
+      ['Lead vocal', 'vx'], ['Backing vocal', 'bv'], ['Keys vocal', 'ky'], ['Acoustic', 'di'], ['Tracks', 'di'], ['Click', 'dr'],
+    ] as const
+  ).map(([source, itemId], i) => ({ id: `c${i}`, source, mic: 'SM58', kind: 'mic' as const, who: '', itemId })),
+  monitor_mixes: [
+    { id: 'm1', kind: 'wedge', who: 'Ava', wants: 'Voice and keys', itemIds: ['w1'] },
+    { id: 'm2', kind: 'wedge', who: 'Jo', wants: 'Voices', itemIds: ['w2'] },
+    { id: 'm3', kind: 'wedge', who: 'Kim', wants: 'Keys', itemIds: ['w3'] },
+    { id: 'm4', kind: 'iem', who: 'Marta', wants: 'Click and bass', itemIds: ['i1'] },
+  ],
+};
+
 const given = (answer: 'ok' | 'changes') => ({
   answer,
   name: 'Jane Doyle',
@@ -66,7 +117,7 @@ let current: ReturnType<typeof given> | null | undefined;
 export async function demoRiderRpc(fn: string, body: Record<string, unknown>, state: string): Promise<unknown> {
   if (current === undefined) current = state === 'ok' || state === 'changes' ? given(state) : null;
   const answerState = () => ({ version: 4, open: state !== 'closed', answer: current, answered_version: state === 'changed' && !current ? 3 : null });
-  if (fn === 'bw_rider_view') return state === 'closed' ? { ...view, event_date: day(-3) } : view;
+  if (fn === 'bw_rider_view') return state === 'closed' ? { ...view, event_date: day(-3) } : state === 'full' ? { ...view, stage: fullStage } : view;
   if (fn === 'bw_rider_answer_view') return answerState();
   if (fn === 'bw_rider_answer') {
     await new Promise((r) => setTimeout(r, 400));

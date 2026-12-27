@@ -17,6 +17,7 @@ import { offlineQueueUser } from '@/lib/offline/syncQueue';
 import { readRepertoire } from '@/lib/offline/repertoire';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { usePendingRepertoire } from '@/lib/offline/repertoireQueue';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 export interface PickedSong {
   id: string;
@@ -133,7 +134,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   );
   const filtered = useMemo(() => {
     if (!search.trim()) return listed;
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return listed.filter(s =>
       s.title.toLowerCase().includes(q) ||
       (s.artist && s.artist.toLowerCase().includes(q))
@@ -327,6 +328,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
             </div>
 
             {/* Song list */}
+            <NoMatch read={!loading && !loadError} when={songs.length > 0 && displayed.length === 0} query={search} onClear={() => setSearch('')} filter={filterCategory ? { name: filterCategory, onClear: () => setFilterCategory(null) } : null} sheet />
             {loading ? (
               <p className="py-12 text-center bw-body-md text-sheet-foreground/70">{t('Loading songs…')}</p>
             ) : loadError ? (
@@ -338,9 +340,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                 </PillButton>
               </div>
             ) : displayed.length === 0 ? (
-              <p className="py-12 text-center bw-body-md text-sheet-foreground/70">
-                {songs.length === 0 ? t('No songs in your library yet.') : t('No matches found.')}
-              </p>
+              songs.length === 0 && <EmptyState sheet>{t('No songs in your library yet.')}</EmptyState>
             ) : (
               <div className="flex flex-col gap-3">
                 {displayed.map(song => {

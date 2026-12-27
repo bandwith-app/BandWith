@@ -60,7 +60,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda tiene la búsqueda, **Canciones** y **Setlists**, los filtros por estado y **Añadir canción**; la canción o la setlist abierta está junto a la lista. En vertical, las canciones son una tabla con **Tono**, **Tempo**, **Estado** y **Duración**, y la canción abierta se desliza por encima." },
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda tiene la búsqueda, **Canciones** y **Setlists**, los filtros por estado y **Añadir canción**; junto a la lista siempre hay una canción o una setlist abierta, primero la canción que estás aprendiendo. En vertical, las canciones son una tabla con **Tono**, **Tempo**, **Estado** y **Duración**, y la canción abierta se desliza por encima." },
             { devices: ["duoBook", "duoLand"], text: "El Repertorio es la página izquierda: la cabecera, la búsqueda con **Añadir canción** al lado, las pestañas, los filtros y la lista. La página derecha muestra la canción o la setlist abierta; hasta que abres una dice «Toca una canción para escucharla, abrir la letra o editarla.»" },
             { devices: ["duoLaptop"], text: "La tarjeta **Repertorio de la banda** pasa a la mitad de arriba (la pantalla), y las listas se quedan en la mitad de abajo." },
           ],
@@ -80,7 +80,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el repertorio, en **Canciones**, toca **Añadir canción**. Se abre una página vacía, con **Nueva, para la banda** arriba. Con la biblioteca vacía, **Añadir primera canción** abre la misma página.",
+            "En el repertorio, en **Canciones**, toca **Añadir canción**. Se abre una página vacía, con **Nueva, para la banda** arriba.",
             "Escribe el título en **Título**. Mientras escribes, debajo del campo salen canciones de nuestra lista: toca una para rellenar el artista, el género y la duración.",
             "Añade lo que ya tengas: el tono, los BPM, la duración, la letra, los acordes, los archivos. [[song-fields]] los explica uno por uno.",
             "Toca **Guardar** arriba. La canción entra en el repertorio como **Aprendiendo**, salvo que hayas elegido **Lista** en **Estado y género**, y se abre su página.",
@@ -169,8 +169,8 @@ const music: AreaText = {
           items: [
             "Toca la página, o la flecha de abajo a la derecha (**Mostrar el menú**). El menú aparece arriba y abajo, sobre la letra. Toca otra vez la página para ocultarlo.",
             "Arriba: **Atrás**, **Editar tema** (admins) o **Mi lápiz** (miembros), **Mis ajustes** y **Opciones** (•••).",
-            "Abajo: **Tonalidad** (la tuya), **Tamaño** y **Cuenta**, luego **Letra**, **Cuadro** y **Partitura** (solo los que tiene la canción), **Acordes** para mostrar u ocultar los acordes sobre la letra, y **Reproducir**.",
-            "Toca **Reproducir**: una cuenta de entrada y la canción sigue su grabación o sus BPM (consulta [[play-a-song-recording]]). Mientras suena, el menú se va; el botón de abajo a la derecha es **Pausa**.",
+            "Abajo: **Tonalidad** (la tuya), **Tamaño** y **Cuenta**, luego **Letra**, **Cuadro** y **Partitura** (solo los que tiene la canción), **Acordes** para mostrar u ocultar los acordes sobre la letra, y **Tocar**.",
+            "Toca **Tocar**: una cuenta de entrada y la canción sigue su grabación o sus BPM (consulta [[play-a-song-recording]]). Mientras suena, el menú se va; el botón de abajo a la derecha es **Pausa**.",
           ],
         },
         {
@@ -180,7 +180,7 @@ const music: AreaText = {
             "La nota de la banda está encima de la música, entera, igual que tus notas sobre toda la canción. También lo que se anotó en los ensayos.",
             "**Quién canta qué** está debajo de la última línea (consulta [[who-sings-what]]).",
             "Mantén pulsada una línea o un compás para tocar desde ahí; mantén pulsada una línea para escribir una nota.",
-            "¿Aún no hay nada que leer? La página dice **Aún no hay letra ni cuadro**, con **Añadir la letra** y **Añadir un archivo** para los admins y **Sugerir la letra** para los miembros.",
+            "¿Aún no hay nada que leer? La página dice **Aún no hay letra ni cuadro**. El botón de abajo es el siguiente paso: **Añadir la letra** para los admins, **Sugerir la letra** para los miembros. Si la canción tiene algo que reproducir, abajo está **Tocar** y ese botón está en la página. Los admins también tienen **Añadir un archivo**.",
           ],
         },
         {
@@ -260,7 +260,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Al eliminar una canción se quita de todas las setlists que la tienen, y su grabación y su cifrado subidos se borran para siempre pasados los 10 segundos. Si no se puede eliminar (sin conexión), la canción vuelve y la app lo dice. Una canción que suena en un próximo concierto pregunta antes, indicando las setlists y los conciertos que la pierden, y esa eliminación no se puede deshacer.",
+          text: "Al eliminar una canción se quita de todas las setlists que la tienen, y su grabación y su cifrado subidos se eliminan para siempre pasados los 10 segundos. Si no se puede eliminar (sin conexión), la canción vuelve y la app lo dice. Una canción que suena en un próximo concierto pregunta antes, indicando las setlists y los conciertos que la pierden, y esa eliminación no se puede deshacer.",
         },
         {
           type: "roles",
@@ -285,7 +285,7 @@ const music: AreaText = {
           type: "steps",
           title: "Ábrelo y llénalo",
           items: [
-            "En el repertorio, toca **Mis canciones** junto al nombre de la banda, arriba. También está en **Solo tú**, en la página **Banda**.",
+            "En el repertorio, toca **Mis canciones** junto al nombre de la banda, arriba. En una tablet en horizontal y en un ordenador, toca primero el nombre de arriba y luego **Mis canciones**. También está en **Solo tú**, en la página **Banda**.",
             "Toca **Añadir canción** para escribir una nueva: consulta [[add-a-song]].",
             "Para traer canciones de una banda, toca **Traer de una banda** (después está en **Opciones**). Elige la banda, marca las canciones o elige una setlist entera y tráelas. Una canción que ya tienes lo dice y se queda como está.",
             "Desde una canción de una banda, toca **Opciones** y luego **Crear mi versión**.",
@@ -951,7 +951,7 @@ const music: AreaText = {
           title: "Eliminar muchas canciones a la vez",
           items: [
             "En el Repertorio, en **Canciones**, toca **Opciones** (•••) y luego **Eliminar canciones**.",
-            "Marca las canciones o toca **Seleccionar todo**. Luego toca **Eliminar** (muestra cuántas canciones están marcadas) y confirma. También se borran sus grabaciones y archivos, y no se puede deshacer.",
+            "Marca las canciones o toca **Seleccionar todo**. Luego toca **Eliminar** (muestra cuántas canciones están marcadas) y confirma. También se eliminan sus grabaciones y archivos, y no se puede deshacer.",
           ],
         },
         { type: "note", tone: "privacy", text: "Importar una lista de canciones es solo para admins: va directamente a la biblioteca de la banda. Los miembros sugieren canciones de una en una, y un admin revisa cada una." },
@@ -976,7 +976,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre la canción y toca la página: **Reproducir** está abajo. En el teléfono, el botón redondo de la fila la reproduce desde la lista.",
+            "Abre la canción y toca la página: **Tocar** está abajo. En el teléfono, el botón redondo de la fila la reproduce desde la lista.",
             "La cuenta de entrada muestra cómo se cuenta y empieza la canción: la línea y el acorde que suenan se iluminan y la página avanza con ellos. **Resaltado en movimiento** en **Mis ajustes** lo desactiva.",
             "Para empezar desde otro punto, mantén pulsada una línea o un compás, o toca **Opciones**, **Más**, **Tocar desde un punto**.",
             "**Pausa** está abajo a la derecha de la letra. Un toque en la página solo muestra u oculta el menú: ahí está **Detener**, que vuelve al principio.",
@@ -1113,7 +1113,7 @@ const music: AreaText = {
           type: "list",
           title: "Mientras lees",
           items: [
-            "Cuando tocas **Reproducir** en la página de la canción, la parte que suena se ilumina y la página va hasta ella.",
+            "Cuando tocas **Tocar** en la página de la canción, la parte que suena se ilumina y la página va hasta ella.",
             "Con dos dedos agrandas las páginas.",
             "“Estas páginas no se mueven mientras suena.” quiere decir que nadie ha mostrado dónde empiezan las partes: los admins tienen al lado **Mostrar dónde empieza cada parte**.",
             "Las páginas que se quedan quietas se desplazan con el dedo. Un pedal o un teclado (flechas, Re Pág, Av Pág) también las pasa; después de la última, Live va a la canción siguiente.",
@@ -1289,7 +1289,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "En el Repertorio, toca **Setlists** y luego **Nueva setlist**. Si aún no hay setlists, también puedes tocar **Crear primera setlist**.",
+            "En el Repertorio, toca **Setlists** y luego **Nueva setlist**.",
             "Escribe un **Nombre de la setlist \\***, por ejemplo Noche de jazz 1.er set, y toca **Crear setlist**.",
             "La nueva setlist se abre, con el selector de canciones delante.",
             "Busca, o toca la etiqueta de un género para filtrar, marca las canciones y toca **Añadir**. Para añadir más después, abre la setlist, toca **Editar** y luego **Añadir canciones**. Para una sola canción, el camino corto está en su página: **Opciones**, **Más**, **Añadir a una setlist**. Va al final del último set.",
@@ -2026,7 +2026,7 @@ const music: AreaText = {
             "Dale a cada canción una **Grabación** (un archivo de audio) en su editor, en **Detalles** › **Archivos**. Las que no tienen mueven igual a la banda, pero no suena nada.",
             "Conecta el dispositivo a la mesa (mira los consejos sobre el cable más abajo) y siléncialo: toca **Permitir** o **Cómo** en la línea sobre el reproductor, o activa No molestar en un ordenador. Una alarma suena igual: apaga las tuyas esa noche. Luego pide que llamen dos veces al dispositivo, antes de que empiece la banda.",
             "Los días antes, con internet, abre el concierto o el ensayo: bajo la setlist, **Audio en este dispositivo** cuenta las canciones que ya están aquí (por ejemplo 3/11). Toca **Descargar el audio** para bajar las demás. En la app del teléfono empieza sola cuando abres la app con internet en los 3 días antes de un concierto confirmado o de un ensayo. Con **Solo con Wi-Fi** activado espera al Wi-Fi. Los archivos se quedan en el dispositivo y no van a la copia de seguridad del teléfono.",
-            "Abre el concierto con conexión, abre el Live y toca **Opciones** › **Cabina: audio desde aquí** (con una setlist sin letras ni cuadros, el mismo botón es una barra en la pantalla del Live). El dispositivo descarga el audio de la noche: una barra muestra cuánto falta, y el anillo alrededor del :play: de cada canción se llena mientras se descarga.",
+            "Abre el concierto con conexión, abre el Live y toca **Opciones** › **Cabina: audio desde aquí** (la primera línea). El dispositivo descarga el audio de la noche: una línea muestra cuánto falta, y en la setlist cada canción que aún no está lo dice, con el anillo de su **Play** llenándose mientras llega.",
             "Espera a que **Audio listo** cuente todas las canciones (por ejemplo 11/11): desde ahí suena sin internet. Si una canción no se puede descargar, la cabina te lo dice (mira abajo).",
           ],
         },
@@ -2034,20 +2034,23 @@ const music: AreaText = {
           type: "steps",
           title: "En el escenario",
           items: [
-            "Toca :play: en una canción para reproducirla. La pantalla de todos pasa a esa canción y muestra **Sonando ahora** con el tiempo.",
-            "La cabina tiene su propia pantalla: la setlist a la izquierda y la canción a la derecha en la vista que elijas (**Letra**, **Letra y acordes**, **Cuadro de acordes**, **Acordes grandes**; en el teléfono, **Setlist** abre la lista). Toca una canción de la lista, desliza la canción o usa las flechas para prepararla: solo se mueve tu pantalla, y la banda y el audio siguen donde están hasta que **Reproducir en sincronía** lleva a todos allí. Al terminar una canción, la siguiente queda preparada. **Pausa** pausa; **Detener** hay que mantenerlo pulsado, así un toque por error no corta la música. **Volver a admin** pregunta antes y deja sonar el audio; el botón de pantalla completa en la barra de la cabina vuelve a abrirla. Mientras una canción está preparada, encima aparece **Preparado · sin enviar** y el botón grande dice a qué canción saltarán todos.",
-            "**Reproducir en sincronía** funciona como **Play** en Live: la banda recibe la cuenta y luego el audio y todas las pantallas empiezan juntos en el compás 1, con los acordes y la línea que se canta encendidos en su tiempo. El botón grande pasa a **Detener** y para la canción para toda la banda; en un ensayo dice **Pausa**, luego **Reanudar** y **Desde el principio**, como en Live. Una canción sin BPM no puede tener cuenta: su audio suena solo.",
-            "Una canción sin audio, o que aquí no se puede reproducir, lo dice en el reproductor, y **Reproducir** pasa a **Reproducir la siguiente** con la primera canción que sí se puede. Mientras, la banda la toca en directo.",
-            "Para una canción que no está en la setlist, toca + (**Reproducir una canción fuera de la setlist**) y elígela del repertorio. Entra en la setlist justo después de la canción actual, para todos.",
+            "Cada canción de la setlist con audio tiene su propio **Play**, el botón redondo al final de su línea: tócalo y esa canción empieza para todos. Si otra persona dirige la banda, antes pregunta **¿Tomar el mando?**. Abajo, donde Live tiene **Play**, **Reproducir en sincronía** hace lo mismo con la canción de tu pantalla. Todas las pantallas pasan a la canción y muestran **Sonando ahora** con el tiempo.",
+            "La pantalla de la cabina es Live, con la misma setlist, la misma barra y las mismas **Opciones**: la canción que suena está rellena de lima y la siguiente dice **A continuación**. En una tableta o un ordenador la setlist se queda junto a la letra, y **Letra**, **Letra y acordes**, **Cuadro de acordes** y **Acordes grandes** son pestañas encima. En el teléfono, toca el nombre de la canción para ver la setlist; las vistas están en **Opciones**. **Volver a Live** deja sonar el audio y solo pregunta antes si algo está sonando. En Live la setlist tiene el mismo **Play** en cada línea, y **Cabina a pantalla completa**, en la tarjeta, vuelve a abrir la pantalla.",
+            "Para preparar una canción sin empezarla, toca su nombre en la setlist, desliza la canción o usa **Anterior** y **Siguiente**: solo se mueve tu pantalla. Su línea dice **Preparado**, y sobre la barra lees qué canción está tocando la banda, o cuál sigue viendo. Después **Reproducir en sincronía** lleva a todos a la tuya. Al terminar una canción, la siguiente queda preparada.",
+            "En **Opciones** también están **Mis notas** y **Arreglo**, como en Live. Si a la banda la dirige otra persona, está el mismo interruptor que en Live: **Siguiendo**, o **Seguir** para volver con la banda.",
+            "**Reproducir en sincronía** funciona como **Play** en Live: la banda recibe la cuenta y luego el audio y todas las pantallas empiezan juntos en el compás 1, con los acordes y la línea que se canta encendidos en su tiempo. El **Play** de una línea empieza igual. Una canción sin BPM no puede tener cuenta: su audio suena solo. Para empezar una grabación al momento, toca **Opciones** › **Empezar sin cuenta**.",
+            "**Detener** está siempre junto al botón grande, y se apaga cuando no suena nada. Mientras suena una canción, mantén pulsado **Detener**: un toque por error no corta la música. Durante la cuenta basta un toque. Si te cuesta mantener pulsado, en **Opciones** está **Parar la canción para todos**, con un toque. Si otra persona dirige la banda, tu **Detener** solo para la grabación. En un concierto el botón grande dice mientras tanto **Sonando**; en un ensayo dice **Pausa**, luego **Reanudar** y **Desde el principio**, como en Live.",
+            "Una canción **Sin audio** no tiene **Play** en su línea: la banda la toca en directo, y **Reproducir en sincronía** da la cuenta a todos igualmente. Una canción que aquí no se puede reproducir tiene ahí un aviso: tócalo para leer por qué.",
+            "Para una canción que no está en la setlist, toca **Reproducir una canción fuera de la setlist** (bajo la setlist y en **Opciones**) y elígela del repertorio. Entra en la setlist justo después de la canción actual, para todos.",
             "Para pasar la cabina, el otro admin toca **Cabina: audio desde aquí** en su dispositivo y luego **Tomarla**: tu audio se detiene. **Desactivar** cierra la cabina en tu dispositivo. Mientras suena una canción, **Desactivar** hay que mantenerlo pulsado (**Mantén pulsado para desactivar**), como **Detener**. Si sales de Live mientras suena el audio (**Salir de Live**, Atrás u otra pestaña), antes pregunta **¿Parar el audio de la banda?**: **Quedarse** lo deja sonar, **Parar y salir** lo para.",
           ],
         },
-        { type: "shot", id: "stage-manager", caption: "La pantalla completa de la cabina: la setlist a la izquierda, Paper Boats preparada a la derecha, y Reproducir en sincronía." },
+        { type: "shot", id: "stage-manager", caption: "La pantalla de la cabina: la setlist a la izquierda con un Play en cada canción, Paper Boats preparada a la derecha, y Reproducir en sincronía." },
         {
           type: "table",
           head: ["Quién", "Qué ve"],
           rows: [
-            ["La cabina (un admin, o el miembro elegido para el evento)", "El reproductor, :play: en cada canción con audio, por dónde sale el sonido (**Salida**) y cuántas canciones están listas."],
+            ["La cabina (un admin, o el miembro elegido para el evento)", "La setlist con un **Play** en cada canción, la canción y **Reproducir en sincronía**, por dónde sale el sonido y cuántas canciones están listas."],
             ["Los demás admins y los miembros", "La canción que suena, con **Sonando ahora** o **En pausa** y el tiempo. Si estás en otra canción, **Ir** te lleva a ella."],
             ["Todos, cuando la cabina sale", "La franja desaparece. El Live funciona como antes."],
           ],
@@ -2196,7 +2199,7 @@ const music: AreaText = {
           title: "Se mantiene al día solo",
           items: [
             "Cuando un admin cambia la setlist o una de sus canciones, tu copia se actualiza al abrir la app, al volver a ella y en segundo plano cuando el teléfono lo permite.",
-            "La copia se borra el día después del concierto, cuando dejas la banda o cambia tu rol, y cuando cierras sesión, con sus archivos.",
+            "La copia se elimina el día después del concierto, cuando dejas la banda o cambia tu rol, y cuando cierras sesión, con sus archivos.",
           ],
         },
         {
@@ -2223,7 +2226,7 @@ const music: AreaText = {
     {
       id: "offline-and-live-settings",
       title: "Cambia tu elección sin conexión",
-      summary: "Activa o desactiva las descargas automáticas, espera al Wi-Fi, mira el espacio usado y borra lo que se guarda.",
+      summary: "Activa o desactiva las descargas automáticas, espera al Wi-Fi, mira el espacio usado y elimina lo que se guarda.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["ajustes", "sin conexión", "solo wifi", "borrar sin conexión", "almacenamiento", "espacio", "descarga automática", "datos móviles", "punto de acceso", "uso medido"],
@@ -2235,7 +2238,7 @@ const music: AreaText = {
             "Abre **Banda**, toca **Ajustes** y luego **Sin conexión y en vivo**.",
             "Activa **Descarga automática** para recibir solas todas las setlists de tus próximos 7 días, con sus archivos. Desactívala para que se te pregunte en cada concierto.",
             "Activa **Solo con Wi-Fi** si lo que se descarga solo debe esperar al Wi-Fi: las setlists con sus archivos, las grabaciones, las canciones y los archivos y grabaciones que bajan al abrir un concierto. Los datos móviles, un punto de acceso personal y un Wi-Fi que el dispositivo marca como de uso medido no cuentan como Wi-Fi. Al abrir un concierto con datos móviles se guardan igualmente la letra, los acordes y las notas (unos pocos KB). Lo que pides a mano llega siempre. En el navegador no se descarga ningún archivo por adelantado; cuando no sabe si estás en Wi-Fi, **Descargar lo que falta** pregunta antes.",
-            "Para liberar el espacio, toca **Borrar todo** y luego otra vez **Borrar todo** para confirmar. Las setlists vuelven cuando abres el concierto con señal. **Grabaciones** muestra el audio de las canciones guardado en este dispositivo; **Borrar grabaciones** lo quita solo de aquí.",
+            "Para liberar el espacio, toca **Eliminar todo** y luego otra vez **Eliminar todo** para confirmar. Las setlists vuelven cuando abres el concierto con señal. **Grabaciones** muestra el audio de las canciones guardado en este dispositivo; **Eliminar grabaciones** lo quita solo de aquí.",
             "**Tus próximos 7 días** muestra los conciertos y ensayos que vienen, cada uno con lo que hay en este dispositivo: por ejemplo **Listo sin conexión**, **Canciones aún sin descargar** o **Aún no hay setlist**. Toca **Descargar lo que falta** para bajar el resto: cuánto ocupa, más o menos, lo dice debajo del botón. Con **Solo con Wi-Fi** activado y sin un Wi-Fi seguro, pregunta antes: **Descargar ahora** o **Esperar**.",
           ],
         },

@@ -7,7 +7,7 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
-vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(async () => ({ data: [], error: null })) }, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
@@ -16,18 +16,20 @@ const toast = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/appToast', async (orig) => ({ ...(await orig<typeof import('@/lib/appToast')>()), showAppToast: toast }));
 
 type Input = { id: string; name: string; quantity: number; category: string; status: string; location?: string; ownerId?: string | null };
-const svc = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), remove: vi.fn(), removeAll: vi.fn() }));
+const svc = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), remove: vi.fn(), removeAll: vi.fn(), update: vi.fn(), kit: vi.fn(), gigs: vi.fn() }));
 vi.mock('@/lib/services/inventory', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/inventory')>()),
   listInventory: svc.list,
   createInventoryItems: svc.create,
+  updateInventoryItem: svc.update,
   deleteInventoryItem: svc.remove,
   deleteInventoryItems: svc.removeAll,
 }));
 vi.mock('@/lib/services/gearKits', () => ({
   listBandKits: vi.fn(async () => ({ data: { kits: [], links: [], uses: [] }, error: null })),
-  listKitGigs: vi.fn(async () => ({ data: [], error: null })),
-  createKit: vi.fn(), deleteKit: vi.fn(), updateKit: vi.fn(), addKitToGig: vi.fn(), removeKitFromGig: vi.fn(),
+  listKitGigs: svc.gigs,
+  loadGigKits: vi.fn(async () => ({ data: { kits: [], links: [], uses: [], inventory: [] }, error: null })),
+  createKit: svc.kit, deleteKit: vi.fn(), updateKit: vi.fn(), addKitToGig: vi.fn(), removeKitFromGig: vi.fn(),
 }));
 
 globalThis.ResizeObserver = class {
@@ -55,6 +57,9 @@ beforeEach(() => {
   svc.create.mockReset().mockImplementation(async (_band: string, inputs: Input[]) => ({ data: inputs.map(asRow), error: null }));
   svc.remove.mockReset().mockResolvedValue({ error: null });
   svc.removeAll.mockReset().mockResolvedValue({ error: null });
+  svc.update.mockReset();
+  svc.kit.mockReset();
+  svc.gigs.mockReset().mockResolvedValue({ data: [], error: null });
 });
 afterEach(cleanup);
 
@@ -412,5 +417,95 @@ describe('the list', { timeout: 30_000 }, () => {
     fireEvent.change(screen.getByLabelText('Search equipment'), { target: { value: 'van' } });
     expect(screen.getByText('Snare')).toBeTruthy();
     expect(screen.queryByText('Ampeg SVT')).toBeNull();
+  });
+});
+
+/** A foldable closed or a window made narrow (the page beside the list is a sheet), and opened again. */
+describe('the layout changes while something is being written', { timeout: 30_000 }, () => {
+  const page = () => <InventoryView onBack={() => {}} bandId="band-1" canEdit />;
+  const start = async (rail: boolean) => {
+    shell.rail = rail;
+    const view = render(page());
+    const turn = () => {
+      shell.rail = !shell.rail;
+      view.rerender(page());
+    };
+    return turn;
+  };
+  const value = (label: string) => (screen.getByLabelText(label) as HTMLInputElement).value;
+  const typeCategory = (text: string) => {
+    if (!screen.queryByRole('button', { name: 'Custom' })) fireEvent.click(screen.getByRole('button', { name: /^Details/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
+    type(screen.getByLabelText('Category name'), text);
+  };
+
+  it.each([[true], [false]])('an item (beside first: %s): its name, its status and the category typed by hand are there both ways; nothing is saved', async (rail) => {
+    const turn = await start(rail);
+    await screen.findAllByText('Snare');
+    fireEvent.click(screen.getByRole('tab', { name: /^Items/ }));
+    if (!rail) fireEvent.click(screen.getByRole('button', { name: /Snare/ }));
+    type(await screen.findByLabelText(/^Item name/), 'Snare 14');
+    fireEvent.click(screen.getByRole('button', { name: 'In repair' }));
+    typeCategory('Drapes');
+    fireEvent.click(screen.getByRole('button', { name: 'Increase quantity' }));
+    for (let i = 0; i < 2; i += 1) {
+      turn();
+      expect((await screen.findByLabelText(/^Item name/) as HTMLInputElement).value).toBe('Snare 14');
+      expect(screen.getByRole('button', { name: 'In repair' })).toHaveAttribute('aria-pressed', 'true');
+      expect(value('Category name')).toBe('Drapes');
+      // It doesn't take the keyboard by itself.
+      expect(screen.getByLabelText('Category name')).not.toHaveFocus();
+    }
+    expect(svc.update).not.toHaveBeenCalled();
+    expect(svc.create).not.toHaveBeenCalled();
+  });
+
+  it('new gear: what is typed is there both ways, not added; Add sends it whole', async () => {
+    const turn = await start(true);
+    await screen.findAllByText('Snare');
+    fireEvent.click(screen.getByRole('button', { name: 'Add gear' }));
+    type(await screen.findByLabelText('What is it?'), 'Drape x3');
+    typeCategory('Drapes');
+    for (let i = 0; i < 2; i += 1) {
+      turn();
+      expect((await screen.findByLabelText('What is it?') as HTMLInputElement).value).toBe('Drape x3');
+      expect(value('Category name')).toBe('Drapes');
+    }
+    expect(svc.create).not.toHaveBeenCalled();
+    enter(screen.getByLabelText('What is it?'));
+    await waitFor(() => expect(svc.create).toHaveBeenCalledTimes(1));
+    expect(sent()).toEqual([['Drape', 3, 'Drapes']]);
+  });
+
+  it('a new kit: the same form, with its name, its notes and what is ticked; nothing is saved', async () => {
+    const turn = await start(true);
+    await screen.findAllByText('Snare');
+    fireEvent.click(screen.getByRole('tab', { name: /^Kits/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'New kit' }));
+    const name = await screen.findByLabelText(/^Kit name/);
+    type(name, 'Club night');
+    fireEvent.click(screen.getByRole('checkbox', { name: /Snare/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Details/ }));
+    type(screen.getByLabelText('Notes'), 'Two cases');
+    for (let i = 0; i < 2; i += 1) {
+      turn();
+      expect(screen.getByLabelText(/^Kit name/)).toBe(name);
+      expect(name).toHaveValue('Club night');
+      expect(screen.getByRole('checkbox', { name: /Snare/ })).toHaveAttribute('aria-checked', 'true');
+      expect(value('Notes')).toBe('Two cases');
+    }
+    expect(svc.kit).not.toHaveBeenCalled();
+  });
+
+  it('the gig picked in Next gig stays the one on top', async () => {
+    svc.gigs.mockResolvedValue({ data: [{ id: 'g1', title: 'Winter Gala', date: '2099-01-10' }, { id: 'g2', title: 'Pier Party', date: '2099-01-17' }], error: null });
+    const turn = await start(true);
+    fireEvent.click(screen.getByRole('tab', { name: /^Next gig/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Pier Party/ }));
+    expect(screen.getByRole('region', { name: 'Pier Party' })).toBeTruthy();
+    turn();
+    expect(within(screen.getByTestId('next-gig-gear')).getByText('Pier Party')).toBeTruthy();
+    turn();
+    expect(screen.getByRole('region', { name: 'Pier Party' })).toBeTruthy();
   });
 });

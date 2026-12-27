@@ -8,6 +8,8 @@ import { useOnline } from '@/lib/offline/useOnline';
 import type { LoadState } from '@/lib/loadState';
 import { withoutRetryWords } from '@/lib/userError';
 
+const ROOM_FOR_WORDS = 'grow shrink basis-[180px]';
+
 /**
  * A read that failed (Dec 20 feedback 60-313): "Couldn't load your files"
  * with Try again, in place of the list and of its empty state. Never
@@ -42,11 +44,12 @@ export const LoadFailed: React.FC<{
       data-bw-load-failed=""
       className={cn(
         'flex gap-3 rounded-[20px] border-2 border-destructive text-destructive',
-        compact ? 'items-center p-3' : 'flex-col p-4',
+        compact ? 'flex-wrap items-center p-3' : 'flex-col p-4',
         className
       )}
     >
-      <div className="flex items-start gap-3 flex-1 min-w-0">
+      {/* No room for the words beside the button (long words, a small phone): the button goes under them. */}
+      <div className={cn('flex items-start gap-3 min-w-0', compact ? ROOM_FOR_WORDS : 'flex-1')}>
         <AlertCircle className="w-5 h-5 shrink-0 mt-px" />
         <p className="text-[14px] leading-[1.4] font-medium [overflow-wrap:anywhere]">{onRetry ? withoutRetryWords(message) : message}</p>
       </div>
@@ -105,8 +108,8 @@ export const StaleCopyNote: React.FC<{ savedAt: number | null; onRetry?: () => v
 }) => {
   const t = useT();
   return (
-    <div role="status" data-bw-stale-copy="" className={cn('flex items-center gap-3 rounded-[16px] bg-card px-4 py-3', className)}>
-      <p className="bw-body-sm text-muted-foreground flex-1 min-w-0">
+    <div role="status" data-bw-stale-copy="" className={cn('flex flex-wrap items-center gap-3 rounded-[16px] bg-card px-4 py-3', className)}>
+      <p className={cn('bw-body-sm text-muted-foreground min-w-0', ROOM_FOR_WORDS)}>
         {savedAt ? t('Couldn’t update. Saved copy from {when}.', { when: updatedWhen(savedAt) }) : t('Couldn’t update. This is a saved copy.')}
       </p>
       {onRetry && (

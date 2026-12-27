@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "In orizzontale, una colonna a sinistra tiene la ricerca, **Brani** e **Scalette**, i filtri per stato e **Aggiungi brano**; il brano o la scaletta aperti sono accanto alla lista. In verticale, i brani sono una tabella con **Tonalità**, **Tempo**, **Stato** e **Durata**, e il brano aperto ci scorre sopra." },
+            { devices: ["tablet"], text: "In orizzontale, una colonna a sinistra tiene la ricerca, **Brani** e **Scalette**, i filtri per stato e **Aggiungi brano**; accanto alla lista è sempre aperto un brano o una scaletta, per primo il brano che stai imparando. In verticale, i brani sono una tabella con **Tonalità**, **Tempo**, **Stato** e **Durata**, e il brano aperto ci scorre sopra." },
             { devices: ["duoBook", "duoLand"], text: "Il Repertorio è la pagina di sinistra: l’intestazione, la ricerca con **Aggiungi brano** accanto, le schede, i filtri e l’elenco. La pagina di destra mostra il brano o la scaletta aperti; finché non ne apri uno dice “Tocca un brano per ascoltarlo, aprire il testo o modificarlo.”" },
             { devices: ["duoLaptop"], text: "La scheda **Repertorio della band** passa nella metà superiore (il Display) e gli elenchi restano nella metà inferiore." },
           ],
@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Si apre una pagina vuota, con **Nuovo, per la band** in alto. Con la libreria vuota, **Aggiungi il primo brano** apre la stessa pagina.",
+            "Nel Repertorio, su **Brani**, tocca **Aggiungi brano**. Si apre una pagina vuota, con **Nuovo, per la band** in alto.",
             "Scrivi il titolo in **Titolo**. Mentre scrivi, sotto il campo compaiono brani dal nostro elenco: toccane uno per inserire artista, genere e durata.",
             "Aggiungi quello che hai già: tonalità, BPM, durata, testo, accordi, file. [[song-fields]] li spiega uno per uno.",
             "Tocca **Salva** in alto. Il brano entra nel repertorio come **In studio**, a meno che non sia stato scelto **Pronto** in **Stato e genere**, e si apre la sua pagina.",
@@ -174,8 +174,8 @@ const music: AreaText = {
           items: [
             "Tocca la pagina, oppure la freccia in basso a destra (**Mostra il menu**). Il menu compare in alto e in basso, sopra le parole. Tocca di nuovo la pagina per nasconderlo.",
             "In alto: **Indietro**, **Modifica** (admin) o **La mia matita** (membri), **Le mie impostazioni** e **Opzioni** (•••).",
-            "In basso: **Tonalità** (la tua), **Dim.** (dimensione del testo) e **Conteggio**, poi **Testo**, **Griglia** e **Spartito** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Riproduci**.",
-            "Tocca **Riproduci**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; il pulsante in basso a destra è **Pausa**.",
+            "In basso: **Tonalità** (la tua), **Dim.** (dimensione del testo) e **Conteggio**, poi **Testo**, **Griglia** e **Spartito** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Suona**.",
+            "Tocca **Suona**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; il pulsante in basso a destra è **Pausa**.",
           ],
         },
         {
@@ -185,7 +185,7 @@ const music: AreaText = {
             "La nota della band sta sopra la musica, intera, e così le tue note su tutto il brano. C’è anche quello che è stato annotato alle prove.",
             "**Chi canta cosa** sta sotto l’ultima riga (vedi [[who-sings-what]]).",
             "Tieni premuta una riga o una battuta per suonare da lì; tieni premuta una riga per scriverci una nota.",
-            "Ancora niente da leggere? La pagina dice **Ancora nessun testo né griglia**, con **Aggiungi il testo** e **Aggiungi un file** per gli admin e **Suggerisci il testo** per i membri.",
+            "Ancora niente da leggere? La pagina dice **Ancora nessun testo né griglia**. Il pulsante in basso è il prossimo passo: **Aggiungi il testo** per gli admin, **Suggerisci il testo** per i membri. Se il brano ha qualcosa da suonare, in basso c’è **Suona** e quel pulsante è nella pagina. Gli admin hanno anche **Aggiungi un file**.",
           ],
         },
         {
@@ -265,7 +265,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Eliminando un brano lo togli da tutte le scalette che lo contengono, e la registrazione e lo spartito caricati vengono cancellati per sempre passati i 10 secondi. Se l’eliminazione non va a buon fine (niente rete), il brano torna e l’app lo dice. Un brano suonato in un gig in arrivo chiede invece prima, indicando scalette e gig che lo perdono, e quell’eliminazione non si può annullare.",
+          text: "Eliminando un brano lo togli da tutte le scalette che lo contengono, e la registrazione e lo spartito caricati vengono eliminati per sempre passati i 10 secondi. Se l’eliminazione non va a buon fine (niente rete), il brano torna e l’app lo dice. Un brano suonato in un gig in arrivo chiede invece prima, indicando scalette e gig che lo perdono, e quell’eliminazione non si può annullare.",
         },
         {
           type: "roles",
@@ -290,7 +290,7 @@ const music: AreaText = {
           type: "steps",
           title: "Aprirlo e riempirlo",
           items: [
-            "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. C’è anche sotto **Solo tu** nella pagina **Band**.",
+            "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. Su un tablet in orizzontale e su un computer tocca prima il nome in alto, poi **I miei brani**. C’è anche sotto **Solo tu** nella pagina **Band**.",
             "Tocca **Aggiungi brano** per scriverne uno nuovo: vedi [[add-a-song]].",
             "Per prendere brani da una band, tocca **Porta da una band** (poi è in **Opzioni**). Scegli la band, spunta i brani o scegli una scaletta intera, poi portali. Un brano che hai già lo dice e resta com’è.",
             "Da un brano di una band, tocca **Opzioni**, poi **Crea la mia versione**.",
@@ -995,7 +995,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il brano e tocca la pagina: **Riproduci** è in basso. Sul telefono, il pulsante rotondo sulla riga di un brano lo fa partire dalla lista.",
+            "Apri il brano e tocca la pagina: **Suona** è in basso. Sul telefono, il pulsante rotondo sulla riga di un brano lo fa partire dalla lista.",
             "Il conteggio mostra come si conta, poi il brano parte: la riga e l’accordo che si suonano si accendono e la pagina scorre con loro. **Evidenziazione mobile** in **Le mie impostazioni** lo spegne.",
             "Per partire da un altro punto, tieni premuta una riga o una battuta, oppure tocca **Opzioni**, **Altro**, **Suona da un punto**.",
             "**Pausa** è in basso a destra delle parole. Un tocco sulla pagina mostra o nasconde solo il menu: lì c’è **Stop**, che torna all’inizio.",
@@ -1139,7 +1139,7 @@ const music: AreaText = {
           type: "list",
           title: "Mentre leggi",
           items: [
-            "Quando tocchi **Riproduci** nella pagina del brano, la parte che suona si illumina e la pagina si sposta lì.",
+            "Quando tocchi **Suona** nella pagina del brano, la parte che suona si illumina e la pagina si sposta lì.",
             "Con due dita ingrandisci le pagine.",
             "“Queste pagine restano ferme mentre suona.” vuol dire che nessuno ha mostrato dove iniziano le parti: gli admin hanno accanto **Mostra dove inizia ogni parte**.",
             "Le pagine che restano ferme si scorrono con un dito. Anche un pedale o una tastiera (frecce, Pag su, Pag giù) le volta; dopo l’ultima, Live va al brano successivo.",
@@ -1323,7 +1323,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca **Scalette**, poi **Nuova scaletta**. Se non hai ancora scalette, puoi anche toccare **Crea la prima scaletta**.",
+            "Nel Repertorio, tocca **Scalette**, poi **Nuova scaletta**.",
             "Scrivi un **Nome scaletta \\***, per esempio Serata jazz primo set, e tocca **Crea scaletta**.",
             "La nuova scaletta si apre, con la scelta dei brani in primo piano.",
             "Cerca, o tocca il chip di un genere per filtrare, spunta i brani, poi tocca **Aggiungi**. Per aggiungerne altri dopo, apri la scaletta, tocca **Modifica**, poi **Aggiungi brani**. Per un solo brano, la via breve è dalla sua pagina: **Opzioni**, **Altro**, **Aggiungi a una scaletta**. Va in fondo all’ultimo set.",
@@ -2091,7 +2091,7 @@ const music: AreaText = {
             "Dai a ogni brano una **Registrazione** (un file audio) nel suo editor, in **Dettagli** › **File**. I brani senza spostano comunque la band, ma non suona nulla.",
             "Collega il dispositivo al mixer (vedi i consigli sul cavo più sotto) e silenzialo: tocca **Consenti** o **Come** nella riga sopra il player, oppure attiva Non disturbare su un computer. Una sveglia suona comunque: spegni le tue per la serata. Poi fai chiamare il dispositivo due volte, prima che la band inizi.",
             "Nei giorni prima, con internet, apri il gig o le prove: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/11). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato o delle prove. Con **Solo con Wi-Fi** attivo aspetta il Wi-Fi. I file restano sul dispositivo e non finiscono nel backup del telefono.",
-            "Apri il gig mentre sei online, apri Live e tocca **Opzioni** › **Regia: audio da qui** (con una scaletta senza testi né griglie, lo stesso pulsante è una barra nella schermata Live). Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al :play: di ogni brano si riempie mentre scarica.",
+            "Apri il gig mentre sei online, apri Live e tocca **Opzioni** › **Regia: audio da qui** (la prima riga). Il dispositivo scarica l’audio della serata: una riga mostra a che punto è, e in scaletta ogni brano che manca ancora lo dice, con l’anello intorno al suo **Play** che si riempie mentre arriva.",
             "Aspetta che **Audio pronto** conti tutti i brani (per esempio 11/11): da lì suona anche senza internet. Se un brano non si scarica, la regia te lo dice (vedi sotto).",
           ],
         },
@@ -2099,20 +2099,23 @@ const music: AreaText = {
           type: "steps",
           title: "Sul palco",
           items: [
-            "Tocca :play: su un brano per suonarlo. Lo schermo di tutti passa a quel brano e mostra **In riproduzione** con il tempo.",
-            "La regia ha uno schermo tutto suo: la scaletta a sinistra, il brano a destra nella vista che scegli (**Testo**, **Testo e accordi**, **Griglia accordi**, **Accordi grandi**; sul telefono **Scaletta** apre la lista). Tocca un brano nella lista, scorri il brano o usa le frecce per prepararlo: si muove solo il tuo schermo, la band e l’audio restano dove sono finché **Play in sync** porta tutti lì. A fine brano il successivo è già pronto. **Pausa** mette in pausa; **Stop** va tenuto premuto, così un tocco per sbaglio non ferma la musica. **Torna ad admin** chiede conferma e lascia suonare l’audio; il pulsante a tutto schermo nella barra della regia riapre lo schermo. Mentre un brano è in attesa, sopra compare **In attesa · non inviato** e il pulsante grande dice su quale brano salteranno tutti.",
-            "**Play in sync** funziona come **Play** in Live: la band riceve il conteggio, poi l’audio e tutti gli schermi partono insieme sulla battuta 1, con gli accordi e la riga cantata accesi sul movimento. Il pulsante grande diventa **Stop** e ferma il brano per tutta la band; in prova dice **Pausa**, poi **Riprendi** e **Dall’inizio**, come in Live. Un brano senza BPM non può avere il conteggio: il suo audio suona da solo.",
-            "Un brano senza audio, o che qui non si può suonare, lo dice sul player, e **Riproduci** diventa **Riproduci il prossimo** con il primo brano che si può suonare. Intanto la band lo suona dal vivo.",
-            "Per un brano che non è in scaletta, tocca + (**Suona un brano fuori scaletta**) e sceglilo dal repertorio. Entra in scaletta subito dopo il brano attuale, per tutti.",
+            "Ogni brano in scaletta con l’audio ha il suo **Play**, il pulsante tondo in fondo alla riga: toccalo e quel brano parte per tutti. Se la band la guida un altro, prima chiede **Prendere la guida?**. In basso, dove Live ha **Play**, **Play in sync** fa lo stesso con il brano sul tuo schermo. Tutti gli schermi passano al brano e mostrano **In riproduzione** con il tempo.",
+            "Lo schermo della regia è Live, con la stessa scaletta, la stessa barra e le stesse **Opzioni**: il brano in corso è pieno di lime, il prossimo dice **Dopo**. Su un tablet o un computer la scaletta resta accanto al testo, e **Testo**, **Testo e accordi**, **Griglia accordi** e **Accordi grandi** sono schede sopra il brano. Sul telefono tocca il nome del brano per la scaletta; le viste sono in **Opzioni**. **Torna a Live** lascia suonare l’audio e chiede conferma solo mentre suona qualcosa. In Live la scaletta ha lo stesso **Play** su ogni riga, e **Regia a tutto schermo** sulla scheda riapre lo schermo.",
+            "Per preparare un brano senza farlo partire, tocca il suo nome in scaletta, scorri il brano o usa **Indietro** e **Avanti**: si muove solo il tuo schermo. La sua riga dice **In attesa**, e sopra la barra leggi quale brano la band sta suonando, o vede ancora. Poi **Play in sync** porta tutti sul tuo. A fine brano il successivo è già pronto.",
+            "In **Opzioni** ci sono anche **Le mie note** e **Arrangiamento**, come in Live. Se la band la guida un altro, c’è lo stesso interruttore di Live: **Stai seguendo**, o **Segui** per tornare con la band.",
+            "**Play in sync** funziona come **Play** in Live: la band riceve il conteggio, poi l’audio e tutti gli schermi partono insieme sulla battuta 1, con gli accordi e la riga cantata accesi sul movimento. Il **Play** su una riga parte allo stesso modo. Un brano senza BPM non può avere il conteggio: il suo audio suona da solo. Per far partire subito una registrazione, tocca **Opzioni** › **Avvia senza conteggio**.",
+            "**Stop** è sempre accanto al pulsante grande, ed è spento quando non suona niente. Mentre un brano suona, tieni premuto **Stop**: un tocco per sbaglio non ferma la musica. Durante il conteggio basta un tocco. Se tenere premuto è scomodo, in **Opzioni** c’è **Ferma il brano per tutti**, con un tocco. Se la band la guida un altro, il tuo **Stop** ferma solo la registrazione. In un gig intanto il pulsante grande dice **In riproduzione**; in prova dice **Pausa**, poi **Riprendi** e **Dall’inizio**, come in Live.",
+            "Un brano **Senza audio** non ha **Play** sulla sua riga: la band lo suona dal vivo, e **Play in sync** dà comunque il conteggio a tutti. Un brano che qui non si può suonare ha lì un avviso: toccalo per leggere il perché.",
+            "Per un brano che non è in scaletta, tocca **Suona un brano fuori scaletta** (sotto la scaletta e in **Opzioni**) e sceglilo dal repertorio. Entra in scaletta subito dopo il brano attuale, per tutti.",
             "Per passare la regia, l’altro admin tocca **Regia: audio da qui** sul suo dispositivo e poi **Prendila**: il tuo audio si ferma. **Disattiva** chiude la regia sul tuo dispositivo. Mentre un brano suona, **Disattiva** va tenuto premuto (**Tieni premuto per disattivare**), come **Stop**. Se lasci Live mentre l’audio suona (**Esci da Live**, Indietro o un’altra scheda), prima ti chiede **Fermare l’audio della band?**: **Resta** lo lascia suonare, **Ferma ed esci** lo ferma.",
           ],
         },
-        { type: "shot", id: "stage-manager", caption: "Lo schermo della regia: la scaletta a sinistra, Paper Boats in attesa a destra, e Play in sync." },
+        { type: "shot", id: "stage-manager", caption: "Lo schermo della regia: la scaletta a sinistra con un Play su ogni brano, Paper Boats in attesa a destra, e Play in sync." },
         {
           type: "table",
           head: ["Chi", "Cosa vede"],
           rows: [
-            ["La regia (un admin, o il membro scelto per l’evento)", "Il player, :play: su ogni brano con l’audio, dove esce il suono (**Uscita**) e quanti brani sono pronti."],
+            ["La regia (un admin, o il membro scelto per l’evento)", "La scaletta con un **Play** su ogni brano, il brano e **Play in sync**, dove esce il suono e quanti brani sono pronti."],
             ["Gli altri admin e i membri", "Il brano in play, con **In riproduzione** o **In pausa** e il tempo. Se sei su un altro brano, **Vai** ti porta lì."],
             ["Tutti, quando la regia esce", "La striscia sparisce. Live funziona come prima."],
           ],
@@ -2268,7 +2271,7 @@ const music: AreaText = {
           title: "Si aggiorna da sola",
           items: [
             "Quando un admin cambia la scaletta o uno dei suoi brani, la tua copia si aggiorna quando apri l’app, quando ci torni, e in background quando il telefono lo permette.",
-            "La copia viene cancellata il giorno dopo il gig, quando lasci la band o cambia il tuo ruolo, e quando esci dall’account, con i suoi file.",
+            "La copia viene eliminata il giorno dopo il gig, quando lasci la band o cambia il tuo ruolo, e quando esci dall’account, con i suoi file.",
           ],
         },
         {
@@ -2295,7 +2298,7 @@ const music: AreaText = {
     {
       id: "offline-and-live-settings",
       title: "Cambia la tua scelta offline",
-      summary: "Attiva o spegni i download automatici, aspetta il Wi-Fi, guarda lo spazio occupato e cancella ciò che è salvato.",
+      summary: "Attiva o spegni i download automatici, aspetta il Wi-Fi, guarda lo spazio occupato ed elimina ciò che è salvato.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["impostazioni", "offline", "solo wifi", "cancellare offline", "memoria", "spazio", "download automatico", "dati mobili", "giga", "hotspot", "a consumo"],

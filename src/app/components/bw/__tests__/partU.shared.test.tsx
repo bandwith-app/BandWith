@@ -216,11 +216,15 @@ describe('Context line', () => {
 });
 
 describe('Empty state', () => {
-  it("offers the screen's primary action", () => {
-    const onAdd = vi.fn();
-    render(<EmptyState title="No songs yet" description="Add the songs you play." action={{ label: 'Add song', onClick: onAdd }} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add song' }));
-    expect(onAdd).toHaveBeenCalled();
+  it('says what goes here; the ways on are quiet, the main button is the page’s', () => {
+    const onImport = vi.fn();
+    render(<EmptyState title="No songs yet" actions={[{ label: 'Import a list', onClick: onImport }]}>Add the songs you play.</EmptyState>);
+    expect(screen.getByRole('heading', { name: 'No songs yet' })).toBeTruthy();
+    expect(screen.getByText('Add the songs you play.')).toBeTruthy();
+    const way = screen.getByRole('button', { name: 'Import a list' });
+    expect(way.getAttribute('data-variant')).toBe('outline');
+    fireEvent.click(way);
+    expect(onImport).toHaveBeenCalled();
   });
 
   it('skeleton rows are one busy status with the rows hidden from readers', () => {

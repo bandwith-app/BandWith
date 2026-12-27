@@ -24,7 +24,7 @@ const business: AreaText = {
           type: "steps",
           title: "Das Angebot beginnen",
           items: [
-            "Tippe auf **Erstellen** (das + in der unteren Leiste) und dann auf **Neues Angebot**. Du kannst auch oben rechts im Bildschirm Angebote auf **+** (**Neues Angebot**) tippen.",
+            "Tippe auf **Erstellen** (das + in der unteren Leiste) und dann auf **Neues Angebot**. Du kannst auch oben rechts im Bildschirm Angebote auf **+** (**Neues Angebot**) tippen (unten, solange es noch keins gibt).",
             "Alles steht auf einer Seite. Trag **Kunde** und **E-Mail des Kunden** ein, dorthin geht das Angebot.",
             "Wähle **Datum**, dann **Beginnt** und **Endet**. Suche unter **Ort** den Ort oder tippe auf einen der letzten Orte der Band (aus Gigs und Angeboten, der neueste zuerst) oder auf **Offen**. Zum Abschicken brauchst du nur das Datum.",
             "Prüfe **Besetzung**: wie viele spielen, die Sets und der Preis. Tippe darauf, um **Wer spielt**, **Anzahl Sets** und **Min. pro Set** zu ändern und **Extra-Sets & Add-ons (optional)** oder einen Punkt unter **Individueller Wunsch** hinzuzufügen (Name, Preis und Menge, nur für dieses Angebot). Musiker und Gagen kommen aus deinem [[pricing-sheet|Preisblatt]]; **Anpassen** ändert, wer spielt und jede Gage.",
@@ -245,7 +245,7 @@ const business: AreaText = {
           items: [
             "Tippe auf der Seite **Band** auf **Preise & Angebote**, dann auf **Branding & Zahlung**. Im Teilen-Fenster eines Angebots tippst du auf **Branding & Zahlung**.",
             "Prüfe unter **Band-Identität, Logo & Unterschrift** Name, Beschreibung und Logo der Band. Zum Ändern tippe auf **Banddaten bearbeiten**: Sie werden an einer Stelle geändert, unter **Banddaten** auf der Seite **Band** ([[band-details]]).",
-            "Gib den **Vollständiger Name (Unterschrift)** ein und, wenn du magst, **Rolle / Titel (optional)**. Tippe für die **Unterschrift (optional)** auf **Bild hochladen** oder **Unterschrift zeichnen** und unterschreib über der Linie (**Löschen** beginnt neu).",
+            "Gib den **Vollständiger Name (Unterschrift)** ein und, wenn du magst, **Rolle / Titel (optional)**. Tippe für die **Unterschrift (optional)** auf **Bild hochladen** oder **Unterschrift zeichnen** und unterschreib über der Linie (**Leeren** beginnt neu).",
             "Wähle unter **Zahlung & Bankkonto** das **Kontoformat** (**Europa · IBAN**, **USA · ABA-Routing**, **Sonstige · SWIFT**), dann **Kontoinhaber** und die Kontodaten.",
             "Gib deine **Standard-Zahlungsbedingungen** ein, zum Beispiel „Anzahlung bei Buchung, Rest am Eventtag“.",
             "Füll **Kontakt & rechtliche Angaben der Band** aus, wenn deine Kunden sie brauchen (Buchungs-E-Mail, Telefon, Website, Firmenname, Steuernummer, Adresse).",
@@ -295,18 +295,18 @@ const business: AreaText = {
           items: [
             "Öffne den Sende-Bildschirm (**An {name} senden**): **Andere Wege** in der Vorschau eines neuen Angebots, der große Button unten in einem gespeicherten Angebot oder **Optionen** › **Teilen**. In seinem Kalendertermin tippst du auf **TEILEN**. Bei einem schon verschickten Angebot heißt derselbe Bildschirm **{name} erinnern**.",
             "Wähle die **Sprache des Kunden**.",
-            "Wähle, wie der persönliche Link rausgeht: **E-Mail** (der Hauptbutton, mit dem PDF), **WhatsApp**, **SMS** oder **Nachricht und Link kopieren**. Jeder Weg schickt eine fertige Nachricht mit Link, Summe und deinem Namen.",
+            "Tippe unten auf **Senden** (**Erinnern** für eine Erinnerung): Der Kunde bekommt eine E-Mail mit dem persönlichen Link und dem PDF. Oder nimm einen der Wege unter **Andere Wege**: **WhatsApp**, **SMS** oder **Nachricht und Link kopieren**. Jeder schickt eine fertige Nachricht mit Link, Summe und deinem Namen. Fehlt im Angebot die E-Mail des Kunden, steht unten **Teilen**, über WhatsApp.",
             "Oder tippe unter **Nur PDF** auf **PDF teilen** (das Teilen-Menü des Systems), um die Datei selbst zu verschicken, oder auf **PDF öffnen**, um sie anzusehen, zu speichern oder zu drucken.",
             "Zum Prüfen des PDFs scroll zur **PDF-Vorschau** unter den Wegen zum Senden. Blättere mit den Seiten-Chips oder Pfeilen; tippe nach einer Änderung auf :refresh: (**PDF-Vorschau neu erstellen**).",
-            "Tippe auf **Fertig**.",
+            "Ist es raus, steht unten **Fertig**. Um ohne Senden zu gehen, tippe auf :x:.",
           ],
         },
         { type: "shot", id: "quote-share", caption: "Das Sendefenster: Sprache des Kunden, Wege zum Senden und darunter nur PDF." },
         { type: "p", text: "„Ein persönlicher Link, über den {name} das Angebot annehmen, ablehnen oder Fragen stellen kann. Du bekommst zu jeder Antwort eine Mitteilung.“ WhatsApp und SMS nutzen die Telefonnummer des Kunden aus dem Angebot." },
-        { type: "p", text: "Ein Entwurf wird zu **Gesendet**, sobald wirklich etwas rausgeht: eine Link-Nachricht über einen beliebigen Weg oder das PDF über **PDF teilen**. **PDF öffnen** allein ändert den Status nicht. Ging das PDF raus, das Angebot konnte aber nicht markiert werden, sagt das Fenster „Geteilt, aber nicht als gesendet markiert.“ mit **Als gesendet markieren**." },
+        { type: "p", text: "Ein Entwurf wird zu **Gesendet**, sobald wirklich etwas rausgeht: eine Link-Nachricht über einen beliebigen Weg oder das PDF über **PDF teilen**. **PDF öffnen** allein ändert den Status nicht. Ging das PDF raus, das Angebot konnte aber nicht markiert werden, sagt das Fenster „Geteilt, aber nicht als gesendet markiert.“ mit **Als gesendet markieren** unten. Tippe darauf, und der Button heißt **Fertig**." },
         { type: "note", tone: "warning", text: "Ein Angebot mit Anzahlung, aber ohne Weg zum Bezahlen (keine Bankdaten, kein Zahlungslink) zeigt vor dem Senden **Keine Zahlungsdaten in diesem Angebot**: Die Kundenseite sagt dann, dass du die Zahlungsdaten schickst, statt sie zu versprechen. Tippe auf **Zahlungsdaten hinzufügen**, um sie vorher einzutragen." },
         { type: "note", tone: "tip", text: "Hat der Tarif in diesem Monat keinen Platz für einen weiteren Kunden, geht nichts raus und das Tarif-Fenster öffnet sich. Nach **Pro testen** sagt das Sendefenster **Pro ist aktiv** mit **Jetzt senden**: Ein Tipp sendet es auf dem Weg, den du gewählt hattest." },
-        { type: "note", tone: "tip", text: "Das Öffnen des Teilen-Fensters verschickt nichts. Konnte der Kundenlink nicht vorbereitet werden, steht dort „Der Kundenlink konnte nicht vorbereitet werden. Prüfe die Verbindung und öffne diesen Bildschirm erneut.“, und die PDF-Wege funktionieren trotzdem." },
+        { type: "note", tone: "tip", text: "Das Öffnen des Teilen-Fensters verschickt nichts. Konnte der Kundenlink nicht vorbereitet werden, steht dort „Der Kundenlink konnte nicht vorbereitet werden. Prüfe die Verbindung und versuche es erneut.“ mit **Erneut versuchen** darunter, und die PDF-Wege funktionieren trotzdem." },
         {
           type: "devices",
           rows: [
@@ -332,7 +332,7 @@ const business: AreaText = {
           items: [
             "Achte darauf, dass das Angebot eine **E-Mail des Kunden** hat (sonst bearbeite das Angebot).",
             "Öffne das Teilen-Fenster und wähle die **Sprache des Kunden**.",
-            "Tippe auf dem Sendebildschirm (**An {name} senden**) auf **E-Mail** („An {email}, mit dem PDF“).",
+            "Tippe auf dem Sendebildschirm (**An {name} senden**) unten auf **Senden**. Die Zeile darüber sagt, wohin es geht: „Per E-Mail an {email}, mit dem PDF“.",
           ],
         },
         {
@@ -343,7 +343,7 @@ const business: AreaText = {
             "Tippe auf **Vorschau**, prüf das PDF und tippe dann auf **Senden**. Das Angebot wird gespeichert, das Teilen-Fenster öffnet sich und die E-Mail geht von selbst raus, sobald Link und PDF bereit sind.",
           ],
         },
-        { type: "p", text: "Sobald die E-Mail raus ist, zeigt das Sendefenster ein großes Häkchen und „Angebot an {name} gesendet“ und darunter die anderen Wege unter **Teile es auch auf andere Weise**. Kann BandWith sie nicht senden, sagt das Fenster **Wir konnten die E-Mail nicht senden** und ein Entwurf bleibt ein Entwurf: Tippe auf **Erneut versuchen** oder auf **Aus meiner Mail-App senden**, um deine Mail-App mit derselben Nachricht und demselben Link zu öffnen (das Angebot ist dann als **Gesendet** markiert). Kommt nie eine Antwort (die Verbindung ist abgebrochen), steht dort stattdessen **Wir konnten die E-Mail nicht bestätigen**: Die E-Mail ist vielleicht rausgegangen, daher bleibt das Angebot **Gesendet**. Frag beim Kunden nach oder tippe auf **Erneut senden**." },
+        { type: "p", text: "Sobald die E-Mail raus ist, zeigt das Sendefenster ein großes Häkchen und „Angebot an {name} gesendet“ und darunter die anderen Wege unter **Teile es auch auf andere Weise**. Kann BandWith sie nicht senden, sagt das Fenster **Wir konnten die E-Mail nicht senden** und ein Entwurf bleibt ein Entwurf: Tippe auf **Erneut versuchen** oder auf **Aus meiner Mail-App senden**, um deine Mail-App mit derselben Nachricht und demselben Link zu öffnen (das Angebot ist dann als **Gesendet** markiert). Kommt nie eine Antwort (die Verbindung ist abgebrochen), steht dort stattdessen **Wir konnten die E-Mail nicht bestätigen**: Die E-Mail ist vielleicht rausgegangen, daher bleibt das Angebot **Gesendet**. Frag beim Kunden nach oder tippe auf **Erneut senden**. War das Angebot schon auf anderem Weg rausgegangen, bleibt es **Gesendet** und der Button unten bleibt **Fertig**: Für einen neuen Versuch per E-Mail tippe in der Liste auf **E-Mail**." },
         { type: "note", tone: "warning", text: "Pro Angebot kannst du eine E-Mail pro Minute senden. Ist gerade eine rausgegangen, zählt das Sende-Fenster herunter („Diese geht in 40 s raus. Lass diesen Bildschirm offen.“) und sendet die E-Mail am Ende selbst. Schließt du das Fenster vorher, wird der Versand zurückgenommen: Es geht keine E-Mail raus und das Angebot behält seinen Status. Ohne E-Mail des Kunden: **Senden** speichert das Angebot und öffnet das Teilen-Fenster, in dem die anderen Wege verfügbar bleiben." },
       ],
     },
@@ -500,7 +500,7 @@ const business: AreaText = {
           "Prüfe den Betrag: die angenommene Summe, minus die erhaltene Anzahlung, minus **Weitere erhaltene Zahlungen**. Weicht die Gage vom Angebot ab, tippe auf **Gage verwenden** oder **Angebotssumme verwenden**.",
           "Wähle die Fälligkeit: **Am Tag des Gigs**, **7 Tage danach**, **14 Tage danach** oder **Datum wählen**.",
           "Wähle die Zahlungswege: **Überweisung**, **Karte · Stripe-Link** und **Bar**, mit einem optionalen Hinweis.",
-          "Tippe auf **Per E-Mail senden**, oder schick es per **WhatsApp** oder mit **Link kopieren**. **Vorschau** öffnet die Kundenseite.",
+          "Tippe unten auf **Senden**, per E-Mail, oder schick es per **WhatsApp** oder mit **Link kopieren**. **Vorschau** öffnet die Kundenseite.",
         ] },
         { type: "p", text: "Der Kunde bekommt dieselbe Angebotsseite in der Sprache des Angebots, mit dem Restbetrag oben: Betrag und Fälligkeit, deine Bankverbindung mit Kopier-Schaltflächen und dem Verwendungszweck, eine Schaltfläche **{amount} mit Karte zahlen** für deinen Stripe-Link und den Hinweis zur Barzahlung. Darunter bleibt das Angebot, mit dem, was schon eingegangen ist." },
         { type: "list", title: "Was das Blatt vorher prüft", items: [
@@ -537,7 +537,7 @@ const business: AreaText = {
           items: [
             "Öffne den Gig aus dem angenommenen Angebot und tippe auf der Gagen-Karte auf **RESTBETRAG**.",
             "Prüfe Betrag, Fälligkeit und Zahlungswege ([[final-balance]]). Vor dem ersten Senden sagt das Blatt **Beim Senden wird daraus eine Zahlungsaufforderung mit der nächsten Nummer der Serie deiner Band.**",
-            "Tippe auf **Per E-Mail senden**, **WhatsApp** oder **Link kopieren**. Die Nummer wird in diesem Moment vergeben.",
+            "Tippe auf **Senden** (per E-Mail), **WhatsApp** oder **Link kopieren**. Die Nummer wird in diesem Moment vergeben.",
             "Das Blatt zeigt jetzt die Nummer und den Tag der Ausstellung, zum Beispiel Zahlungsaufforderung Nr. 2026-014.",
             "Tippe auf **Aufforderung als PDF**, um sie herunterzuladen oder die Datei selbst zu schicken.",
           ],
@@ -661,7 +661,7 @@ const business: AreaText = {
           type: "list",
           title: "Oben",
           items: [
-            "**+** (**Neues Angebot**) beginnt ein Angebot. Gibt es noch keins, beginnt **Angebot erstellen** das erste.",
+            "**+** (**Neues Angebot**) beginnt ein Angebot. Gibt es noch keins, steht **Neues Angebot** unten.",
             "**Angebote suchen** sucht nach Kunde oder Event, unter **Alle**, **Gesendet** (beim Kunden) oder **Angenommen**.",
             "**{count} offene Angebote** und was sie wert sind, eine Zeile pro Währung: Dollar und Euro werden nie zusammengezählt. Das sind Entwürfe und Angebote beim Kunden, die nicht abgelaufen sind und deren Gig-Tag noch kommt. Tippe auf die Zeile für ein Diagramm: eine Punktsäule pro Angebot, bis zu sieben. Höher heißt größer, hell heißt näher an einem Ja.",
           ],
@@ -729,7 +729,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links die Suche, die Tabs **Alle**, **Verträge** und **Rider** mit ihren Zählern, die drei Summen und unten **Neuer Vertrag**. Das Dokument, das du antippst, öffnet sich neben der Liste, und seine Zeile ist hervorgehoben und trägt ein Häkchen. Im Hochformat stehen die Tabs oben, die Summen über der Liste, und das Dokument schiebt sich von rechts über die Liste." },
+            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links die Suche, die Tabs **Alle**, **Verträge** und **Rider** mit ihren Zählern, die Liste mit den drei Summen am Ende und unten **Neuer Vertrag** (**Neuer Rider** im Tab der Rider). Neben der Liste ist immer ein Dokument offen, zuerst das, das auf dich wartet, und seine Zeile ist hervorgehoben und trägt ein Häkchen. Im Hochformat stehen die Tabs oben, die Summen über der Liste, und das Dokument schiebt sich von rechts über die Liste." },
             { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und **Neuer Vertrag** daneben. Das Dokument, das du antippst, öffnet sich auf der rechten Seite." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung sitzen die drei Summen in der oberen Hälfte." },
           ],
@@ -789,9 +789,9 @@ const business: AreaText = {
           type: "steps",
           title: "An den Kunden senden",
           items: [
-            "Tippe auf den Vertrag und dann auf **Senden** (oder **⋯** > **An Kunden senden**). **An {client} senden** öffnet sich mit den Wegen zum Senden: **E-Mail**, **Link kopieren** und **WhatsApp**. Darüber stehen Gage, Datum und Location aus dem Vertrag und die Adresse, an die die E-Mail geht. **PDF-Vorschau** zeigt das ganze Dokument.",
-            "Wähle die **Sprache des Kunden**: Die Seite des Vertrags, sein PDF und die Nachricht sind in dieser Sprache. Nur **E-Mail** braucht die **E-Mail des Kunden**.",
-            "**E-Mail**: BandWith schickt dem Kunden eine E-Mail mit dem Link zum Vertrag, vom Handy, Tablet und Computer gleich. Nichts anzuhängen: Der Kunde öffnet die Seite des Vertrags und lädt dort das PDF herunter. Seine Antwort kommt an deine E-Mail, so kann er dir die unterschriebene Kopie zurückschicken. „E-Mail an {email} gesendet“.",
+            "Tippe auf den Vertrag und dann auf **Senden** (oder **⋯** > **An Kunden senden**). **An {client} senden** öffnet sich mit Gage, Datum und Location aus dem Vertrag. **Senden** steht unten, und die Zeile darüber sagt, an welche Adresse die E-Mail geht. **Link kopieren** und **WhatsApp** stehen unter **Andere Wege**. **PDF-Vorschau** zeigt das ganze Dokument.",
+            "Wähle die **Sprache des Kunden**: Die Seite des Vertrags, sein PDF und die Nachricht sind in dieser Sprache. Nur **Senden** braucht die **E-Mail des Kunden**.",
+            "**Senden**: BandWith schickt dem Kunden eine E-Mail mit dem Link zum Vertrag, vom Handy, Tablet und Computer gleich. Nichts anzuhängen: Der Kunde öffnet die Seite des Vertrags und lädt dort das PDF herunter. Seine Antwort kommt an deine E-Mail, so kann er dir die unterschriebene Kopie zurückschicken. „E-Mail an {email} gesendet“.",
             "**Link kopieren** kopiert die Nachricht mit dem Link („Link kopiert“); **WhatsApp** öffnet sich mit derselben Nachricht. Der Vertrag ist **Gesendet**, sobald er rausgeht: „Als gesendet markiert“.",
           ],
         },
@@ -834,7 +834,7 @@ const business: AreaText = {
             "Tippe im Tab **Rider** auf **Neuer Rider** oder auf **Neuer Vertrag** und dann auf **Rider**.",
             "Wähle den Gig, damit der Rider Bühnenplan, Kanalliste und „Wer bringt was“ dieses Gigs enthält, oder tippe auf **Ohne Gig**.",
             "Lies ihn: Er beginnt als Standard-Rider. Um den Text zu ändern, tippe auf **Text bearbeiten** und dann auf **Fertig**.",
-            "Tippe auf **Senden**, um ihn zu speichern und den Sende-Bildschirm zu öffnen.",
+            "Tippe auf **Senden**, um ihn zu speichern und den Sende-Bildschirm zu öffnen. Dort steht **Senden** unten, per E-Mail; **Link kopieren**, der Web-Link für die Location, und **WhatsApp** stehen unter **Andere Wege**.",
             "Noch nicht fertig? Tippe auf **Für später speichern**. Bei einem gespeicherten Rider teilt **Web-Link** (**⋯** > **Web-Link teilen**) eine Seite für die Location, die sie nur lesen kann.",
           ],
         },
@@ -1289,7 +1289,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Eine To-do-Liste ist eine Gruppe von Aufgaben mit einem Namen, einmal geschrieben und immer wieder verwendet: was zu tun ist, wer es macht und wann, gezählt vom Tag des Termins. Verwendest du eine Liste für einen Gig, eine Probe oder ein Angebot, werden ihre Aufgaben mit echten Daten in diesen Termin kopiert. Ab dann gehören sie zum Termin: Änderst du sie dort, bleibt die Liste, wie sie ist." },
-        { type: "p", text: "Öffne **To-do-Listen** über Start > **Band-Werkzeuge** > **Aufgaben** > **To-do-Listen** oder über die Seite **Band** > **Aufgaben**. Über dem Titel steht **Bereit für jeden Gig**." },
+        { type: "p", text: "Öffne **To-do-Listen** über Start > **Band-Werkzeuge** > **Aufgaben** > **To-do-Listen** oder über die Seite **Band** > **Aufgaben**." },
         {
           type: "list",
           items: [
@@ -1297,7 +1297,7 @@ const business: AreaText = {
             "Bei mehr als 6 Listen findet **To-do-Listen durchsuchen** eine nach Name, Beschreibung oder Aufgaben.",
             "Admins tippen auf eine Liste der Band, um sie zu ändern, siehe [[create-a-todo-list]]. Eine Standardliste bleibt, wie sie ist: Ein Tipp zeigt ihre Aufgaben, mit **Gig wählen** und **Kopie bearbeiten**.",
             "**⋯** auf einer Karte: **Für einen Gig verwenden**, **Ändern**, **Duplizieren** und **Löschen**. Bei einer Standardliste: **Für einen Gig verwenden** und **Kopie bearbeiten**.",
-            "Ohne Listen: **Neue Liste** oder **Startlisten hinzufügen** (Checkliste Hochzeitsgig, Firmenevent, Festival-Set, Probensession).",
+            "Ohne Listen: **Neue Liste** unten oder **Startlisten hinzufügen** (Checkliste Hochzeitsgig, Firmenevent, Festival-Set, Probensession).",
           ],
         },
         {

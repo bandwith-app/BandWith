@@ -25,7 +25,7 @@
   </div>
   <figure class="shot" data-shot="people-band-members" data-device="phone"><figcaption>Members visto da un admin: dimensioni della band, formazione e pulsante Invite member.</figcaption></figure>
   <div class="devnote" data-devices="duoLaptop">I tre contatori stanno nella metà superiore, l'elenco delle persone in quella inferiore.</div>
-  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene il titolo, la ricerca (<b class="ui">Name, instrument…</b>), le schede <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> e <b class="ui">Admins</b> con i loro conteggi (<b class="ui">Everyone</b> e <b class="ui">Subs</b> solo per gli admin) e <b class="ui">Invite member</b> in fondo. L'elenco sta accanto e la pagina di una persona si apre accanto all'elenco. In verticale le schede stanno in alto e la pagina della persona scorre sopra l'elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta.</div>
+  <div class="devnote" data-devices="tablet">In orizzontale una colonna a sinistra contiene il titolo, la ricerca (<b class="ui">Name, instrument…</b>), le schede <b class="ui">Everyone</b>, <b class="ui">Band</b>, <b class="ui">Subs</b> e <b class="ui">Admins</b> con i loro conteggi (<b class="ui">Everyone</b> e <b class="ui">Subs</b> solo per gli admin), l'elenco e <b class="ui">Invite member</b> in fondo. Accanto è sempre aperta la pagina di una persona. In verticale le schede stanno in alto e la pagina della persona scorre sopra l'elenco da destra. La riga della persona aperta è evidenziata con un segno di spunta.</div>
   <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca, <b class="ui">Invite member</b> accanto e le stesse schede. La pagina di una persona si apre sulla pagina destra.</div>
   <div class="devnote" data-devices="android">Il gesto Indietro chiude prima la pagina della persona, poi Members.</div>
   <aside class="note tip">Una band vuota mostra <b class="ui">No members yet</b> e, agli admin, <b class="ui">Invite member</b>.</aside>
@@ -371,7 +371,7 @@
   </ol>
   <p class="steps-title">Cosa contiene</p>
   <ul>
-    <li>Tre schede: <b class="ui">Next gig</b>, <b class="ui">Items</b> e <b class="ui">Kits</b> (<a data-ref="gear-kits">i kit</a>).</li>
+    <li>Tre schede: <b class="ui">Next gig</b>, <b class="ui">Items</b> e <b class="ui">Kits</b> (<a data-ref="gear-kits">i kit</a>). <b class="ui">Next gig</b> mostra cosa portare: finché quel gig non ha un kit, gli admin hanno <b class="ui">Pick a kit</b> in basso.</li>
     <li>Un campo di ricerca (<b class="ui">Search</b>) che trova un nome, una categoria o un posto, e i filtri con i conteggi: <b class="ui">All</b>, <b class="ui">Needs a look</b> quando qualcosa è in riparazione o mancante, poi le categorie in cui la band ha attrezzatura, comprese le sue.</li>
     <li>Per ogni oggetto: nome, quantità e una riga con “Personal · {name}” per l'attrezzatura personale, la categoria e la posizione. Solo ciò che è <b class="ui">In use</b>, <b class="ui">In repair</b> o <b class="ui">Missing</b> lo indica.</li>
     <li>Un tocco su un oggetto modificabile lo apre per modificarlo; <b class="ui">Delete item</b> è lì dentro. Quelli non modificabili mostrano un lucchetto: toccarne uno per leggerlo (<b class="ui">Where</b>, <b class="ui">Notes</b>, quantità, stato, a chi appartiene). Una nota sotto l'elenco spiega chi può modificarli.</li>
@@ -382,7 +382,7 @@
   </div>
   <p>Nella pagina <b class="ui">Band</b>, la riga <b class="ui">Gear</b> dice com’è la situazione: “{count} in repair”, “{count} missing” o “All in order”.</p>
   <figure class="shot" data-shot="people-gear" data-device="phone"><figcaption>L'elenco dell'attrezzatura della band, con i kit e gli oggetti.</figcaption></figure>
-  <div class="devnote" data-devices="tablet"><b class="ui">Next gig</b>, <b class="ui">Items</b> e <b class="ui">Kits</b> sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: <b class="ui">Add gear</b>, oppure <b class="ui">New kit</b> in <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all'elenco; in verticale scorre sopra l'elenco da destra.</div>
+  <div class="devnote" data-devices="tablet"><b class="ui">Next gig</b>, <b class="ui">Items</b> e <b class="ui">Kits</b> sono schede. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, all'elenco e, in fondo, ad <b class="ui">Add gear</b>, oppure <b class="ui">New kit</b> in <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, è sempre aperto accanto all'elenco; in <b class="ui">Next gig</b> è il gig con il suo kit. In verticale scorre sopra l'elenco da destra.</div>
   <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede <b class="ui">Next gig</b>, <b class="ui">Items</b> e <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra.</div>
 
   <h3 id="art-add-gear" data-roles="admin,member">Aggiungere, modificare o eliminare un oggetto</h3>

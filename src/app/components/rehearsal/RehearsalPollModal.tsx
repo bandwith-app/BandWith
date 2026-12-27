@@ -50,6 +50,7 @@ import { builtinText } from '@/lib/i18n/builtins';
 import { FormCard, FormRow, ROW_FIELD, ROW_LEAD } from '@/app/components/bw/FormRow';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 /** What the poll keeps for the rehearsal it becomes: the to-dos and the repeat (104). */
 export function pollCarryOf(carry: RehearsalCarry | null | undefined): PollCarry | null {
@@ -1028,7 +1029,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
   function renderSlotList() {
     return (
       <>
-        {slotsInOrder.length === 0 && <p className="bw-body-sm text-muted-foreground">{t('No days yet. Tap the days above to offer them.')}</p>}
+        {slotsInOrder.length === 0 && <EmptyState bare>{t('No days yet. Tap the days above to offer them.')}</EmptyState>}
         {slotsInOrder.length === 1 && <p className="bw-body-sm text-muted-foreground pb-1">{t('Offer one more day, so there is something to choose.')}</p>}
         {slotsInOrder.length > 0 && (
           <ul className="flex flex-col" aria-label={t('The band votes on')}>
@@ -1254,9 +1255,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
           )}
         </div>
         {sorted.length === 0 ? (
-          <p className="bw-body-sm text-muted-foreground text-center py-6">
-            {t('No slots yet. Add days above to give the band dates to vote on.')}
-          </p>
+          <EmptyState>{t('No slots yet. Add days above to give the band dates to vote on.')}</EmptyState>
         ) : (
           <ul className="flex flex-col gap-3">
             {sorted.map(slot => {
@@ -1296,31 +1295,18 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
         accent="var(--accent-gig)"
         accentFg="var(--accent-gig-fg)"
       >
-        {landscape ? (
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)_minmax(0,1fr)] gap-4 items-start">
-            <div className="flex flex-col gap-4 min-w-0">
-              {pollCard}
-              {placeCard}
-            </div>
-            <div className="flex flex-col gap-4 min-w-0">
-              {slotsCard}
-              {deadlineCard}
-            </div>
+        <div className="grid grid-cols-2 gap-6 items-start">
+          <div className="flex flex-col gap-4 min-w-0">
+            {pollCard}
+            {slotsCard}
+            {placeCard}
+            {landscape && deadlineCard}
+          </div>
+          <div className={cn('flex flex-col gap-4 min-w-0', landscape && 'sticky top-0')}>
+            {!landscape && deadlineCard}
             {preview}
           </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 items-start">
-            <div className="flex flex-col gap-4 min-w-0">
-              {pollCard}
-              {slotsCard}
-              {placeCard}
-            </div>
-            <div className="flex flex-col gap-4 min-w-0">
-              {deadlineCard}
-              {preview}
-            </div>
-          </div>
-        )}
+        </div>
         {renderSongPicker()}
       </ComposerShell>
     );

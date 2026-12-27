@@ -23,7 +23,7 @@ const business: AreaText = {
           type: "steps",
           title: "Empieza el presupuesto",
           items: [
-            "Toca **Crear** (el + de la barra inferior) y luego **Nuevo presupuesto**. También puedes tocar **+** (**Nuevo presupuesto**) arriba a la derecha en la pantalla de Presupuestos.",
+            "Toca **Crear** (el + de la barra inferior) y luego **Nuevo presupuesto**. También puedes tocar **+** (**Nuevo presupuesto**) arriba a la derecha en la pantalla de Presupuestos (abajo mientras no haya ninguno).",
             "Está todo en una página. Escribe **Cliente** y **Email del cliente**, adonde llega el presupuesto.",
             "Elige **Fecha** y luego **Empieza** y **Termina**. En **Lugar**, busca el lugar o toca uno de los recientes de la banda (de sus conciertos y presupuestos, el último primero) o **A def.**. Para enviarlo solo hace falta la fecha.",
             "Revisa **Formación**: cuántos tocan, los sets y el precio. Tócala para cambiar **Quién toca**, **Número de sets** y **Min. por set**, y para añadir **Sets extra y extras (opcional)** o una **Petición personalizada** (nombre, precio y cantidad, solo para este presupuesto). Los músicos y sus cachés salen de tu [[pricing-sheet|hoja de precios]]; **Ajustar** cambia quién toca y cada caché.",
@@ -194,7 +194,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Guardar borrador** está siempre arriba, en el teléfono, la tableta y el ordenador, y guarda al momento." },
-        { type: "p", text: "Lo que escribes en un presupuesto nuevo también se guarda en este dispositivo, hasta que lo guardes o lo descartes: si la app se cierra, un **Nuevo presupuesto** normal se abre de nuevo como lo dejaste, con **Continúas con tu borrador del** día y **Empezar de nuevo** para empezar uno nuevo desde cero: el borrador anterior no se borra, queda pendiente con los demás. Un presupuesto que empieza desde un día del calendario, un cliente, un título o una lista de tareas nunca se abre con un borrador antiguo ni sobrescribe ninguno: si ya hay un borrador pendiente, el presupuesto nuevo se guarda como otro borrador. Un aviso nombra el borrador pendiente más reciente (el evento; si no, el cliente; si no, **Nuevo presupuesto**) y dice **Tienes un borrador sin guardar del** día con **Abrir**; si hay más pendientes, están detrás de un solo botón, **Mostrar 2 más** (con tu número) (si has escrito algo, antes te pregunta si guardarlo o descartarlo). El borrador se abre como lo dejaste, sin el día ni la lista de tareas con los que acababas de empezar. Un borrador que empezó con su propia lista de tareas la conserva, y al guardarlo se añade la lista si el presupuesto tiene fecha. **Guardar borrador** y **Descartar** afectan solo al borrador del presupuesto en pantalla, y **Empezar de nuevo** no borra nada. Si dejas un presupuesto con cambios por otra pantalla (una notificación, el menú, el Buzón), antes te hace la misma pregunta." },
+        { type: "p", text: "Lo que escribes en un presupuesto nuevo también se guarda en este dispositivo, hasta que lo guardes o lo descartes: si la app se cierra, un **Nuevo presupuesto** normal se abre de nuevo como lo dejaste, con **Continúas con tu borrador del** día y **Empezar de nuevo** para empezar uno nuevo desde cero: el borrador anterior no se elimina, queda pendiente con los demás. Un presupuesto que empieza desde un día del calendario, un cliente, un título o una lista de tareas nunca se abre con un borrador antiguo ni sobrescribe ninguno: si ya hay un borrador pendiente, el presupuesto nuevo se guarda como otro borrador. Un aviso nombra el borrador pendiente más reciente (el evento; si no, el cliente; si no, **Nuevo presupuesto**) y dice **Tienes un borrador sin guardar del** día con **Abrir**; si hay más pendientes, están detrás de un solo botón, **Mostrar 2 más** (con tu número) (si has escrito algo, antes te pregunta si guardarlo o descartarlo). El borrador se abre como lo dejaste, sin el día ni la lista de tareas con los que acababas de empezar. Un borrador que empezó con su propia lista de tareas la conserva, y al guardarlo se añade la lista si el presupuesto tiene fecha. **Guardar borrador** y **Descartar** afectan solo al borrador del presupuesto en pantalla, y **Empezar de nuevo** no elimina nada. Si dejas un presupuesto con cambios por otra pantalla (una notificación, el menú, el Buzón), antes te hace la misma pregunta." },
         { type: "note", tone: "privacy", text: "Un borrador de presupuesto no se envía al cliente, y los miembros no pueden abrirlo. Un borrador con fecha les da solo la tarjeta que les pide reservar la fecha, con el día, la hora y el lugar; un borrador sin fecha no avisa a la banda hasta que elijas una. Consulta [[ask-lineup-availability]]." },
       ],
     },
@@ -294,18 +294,18 @@ const business: AreaText = {
           items: [
             "Abre la pantalla de envío (**Enviar a {name}**): **Otras formas** en la vista previa de un presupuesto nuevo, el botón grande al final de un presupuesto guardado, o **Opciones** › **Compartir**. En su evento del calendario, toca **COMPARTIR**. Para un presupuesto ya enviado, la misma pantalla es **Recordar a {name}**.",
             "Elige el **Idioma del cliente**.",
-            "Elige cómo sale el enlace personal: **Email** (el botón principal, con el PDF), **WhatsApp**, **SMS** o **Copiar mensaje y enlace**. Cada uno envía un mensaje listo con el enlace, el total y tu nombre.",
+            "Toca **Enviar** abajo (**Recordar** para un recordatorio): el cliente recibe un email con el enlace personal y el PDF. O elige una de las **Otras formas**: **WhatsApp**, **SMS** o **Copiar mensaje y enlace**. Cada una envía un mensaje listo con el enlace, el total y tu nombre. Si el presupuesto no tiene el email del cliente, el botón de abajo es **Compartir**, por WhatsApp.",
             "O, en **Solo PDF**, toca **Compartir el PDF** (la hoja de compartir del sistema) para enviar tú el archivo, o **Abrir PDF** para verlo, guardarlo o imprimirlo.",
             "Para revisar el PDF, baja hasta **Vista previa del PDF**, debajo de las formas de enviarlo. Pasa las páginas con los botones de página o las flechas; toca :refresh: (**Regenerar vista previa del PDF**) después de un cambio.",
-            "Toca **Listo**.",
+            "Cuando ha salido, el botón de abajo es **Listo**. Para salir sin enviarlo, toca :x:.",
           ],
         },
         { type: "shot", id: "quote-share", caption: "La pantalla de envío: idioma del cliente, formas de enviar y, debajo, solo PDF." },
         { type: "p", text: "«Un enlace personal donde {name} puede aceptar el presupuesto, rechazarlo o hacerte preguntas. Recibes una notificación por cada respuesta.» WhatsApp y los SMS usan el teléfono del cliente que figura en el presupuesto." },
-        { type: "p", text: "Un borrador pasa a **Enviado** en cuanto sale algo de verdad: un mensaje con el enlace por cualquier canal, o el PDF con **Compartir el PDF**. **Abrir PDF** por sí solo no cambia el estado. Si el PDF salió pero el presupuesto no se pudo marcar, la pantalla dice «Compartido, pero no marcado como enviado.» con **Marcar como enviado**." },
+        { type: "p", text: "Un borrador pasa a **Enviado** en cuanto sale algo de verdad: un mensaje con el enlace por cualquier canal, o el PDF con **Compartir el PDF**. **Abrir PDF** por sí solo no cambia el estado. Si el PDF salió pero el presupuesto no se pudo marcar, la pantalla dice «Compartido, pero no marcado como enviado.» con **Marcar como enviado** abajo. Tócalo, y el botón pasa a ser **Listo**." },
         { type: "note", tone: "warning", text: "Un presupuesto con anticipo y sin forma de pagarlo (sin datos bancarios ni enlace de pago) dice **Este presupuesto no tiene datos de pago** antes de enviarlo: la página del cliente dirá entonces que le enviarás los datos de pago, en vez de prometerlos. Toca **Añadir datos de pago** para añadirlos antes." },
         { type: "note", tone: "tip", text: "Cuando el plan no tiene sitio para otro cliente este mes, no se envía nada y se abre la hoja del plan. Después de **Prueba Pro**, la pantalla de envío dice **Pro está activo** con **Enviar ahora**: un toque lo envía por la forma que habías elegido." },
-        { type: "note", tone: "tip", text: "Abrir la pantalla de compartir no envía nada. Si no se pudo preparar el enlace del cliente, dice «No se pudo preparar el enlace para el cliente. Revisa la conexión y vuelve a abrir esta pantalla.» y los canales de PDF siguen funcionando." },
+        { type: "note", tone: "tip", text: "Abrir la pantalla de compartir no envía nada. Si no se pudo preparar el enlace del cliente, dice «No se pudo preparar el enlace para el cliente. Revisa la conexión y vuelve a intentarlo.» con **Reintentar** debajo, y los canales de PDF siguen funcionando." },
         {
           type: "devices",
           rows: [
@@ -331,7 +331,7 @@ const business: AreaText = {
           items: [
             "Comprueba que el presupuesto tiene un **Email del cliente** (si no, edita el presupuesto).",
             "Abre la pantalla de compartir y elige el **Idioma del cliente**.",
-            "En la pantalla de envío (**Enviar a {name}**), toca **Email** («A {email}, con el PDF»).",
+            "En la pantalla de envío (**Enviar a {name}**), toca **Enviar** abajo. La línea de encima dice adónde va: «Por email a {email}, con el PDF».",
           ],
         },
         {
@@ -342,7 +342,7 @@ const business: AreaText = {
             "Toca **Vista previa**, revisa el PDF y toca **Enviar**. El presupuesto se guarda, se abre la pantalla de compartir y el email sale solo en cuanto el enlace y el PDF están listos.",
           ],
         },
-        { type: "p", text: "En cuanto sale el email, la pantalla de envío muestra una gran marca de verificación y «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, la pantalla dice **No pudimos enviar el correo** y un borrador sigue siendo borrador: toca **Reintentar**, o **Enviarlo desde mi app de correo** para abrir tu app de correo con el mismo mensaje y el enlace (entonces el presupuesto queda marcado como **Enviado**). Si la respuesta nunca llega (se cortó la conexión), dice en cambio **No pudimos confirmar el correo**: puede que el correo haya salido, así que el presupuesto sigue **Enviado**. Consúltalo con el cliente o toca **Enviar de nuevo**." },
+        { type: "p", text: "En cuanto sale el email, la pantalla de envío muestra una gran marca de verificación y «Presupuesto enviado a {name}» con los demás canales bajo **Compártelo también de otra forma**. Si BandWith no puede enviarlo, la pantalla dice **No pudimos enviar el correo** y un borrador sigue siendo borrador: toca **Reintentar**, o **Enviarlo desde mi app de correo** para abrir tu app de correo con el mismo mensaje y el enlace (entonces el presupuesto queda marcado como **Enviado**). Si la respuesta nunca llega (se cortó la conexión), dice en cambio **No pudimos confirmar el correo**: puede que el correo haya salido, así que el presupuesto sigue **Enviado**. Consúltalo con el cliente o toca **Enviar de nuevo**. Si el presupuesto ya había salido por otro canal, sigue **Enviado** y el botón de abajo sigue siendo **Listo**: para volver a intentar el email, toca **Email** en la lista." },
         { type: "note", tone: "warning", text: "Puedes enviar un email por minuto por presupuesto. Si acaba de salir uno, la pantalla de envío hace una cuenta atrás («Este sale en 40 s. Mantén esta pantalla abierta.») y envía el email ella sola al terminar. Si cierras la pantalla antes, el envío se anula: no sale ningún email y el presupuesto conserva su estado. Si no hay email del cliente, **Enviar** guarda el presupuesto y abre la pantalla de compartir, donde los demás canales siguen disponibles." },
       ],
     },
@@ -499,7 +499,7 @@ const business: AreaText = {
           "Revisa el importe: el total aceptado, menos el anticipo recibido, menos **Otros pagos recibidos**. Si el caché del concierto no coincide con el presupuesto, toca **Usar el caché del concierto** o **Usar el total del presupuesto**.",
           "Elige la fecha límite: **El día del concierto**, **7 días después**, **14 días después** o **Elegir una fecha**.",
           "Elige las formas de pago: **Transferencia**, **Tarjeta · enlace de Stripe** y **Efectivo**, con una nota opcional.",
-          "Toca **Enviar por email**, o envíalo por **WhatsApp** o con **Copiar enlace**. **Vista previa** abre la página del cliente.",
+          "Toca **Enviar** abajo, por email, o envíalo por **WhatsApp** o con **Copiar enlace**. **Vista previa** abre la página del cliente.",
         ] },
         { type: "p", text: "El cliente recibe la misma página del presupuesto, en el idioma del presupuesto, con el saldo arriba: el importe y la fecha límite, tus datos bancarios con botones para copiarlos y el concepto, un botón **Pagar {amount} con tarjeta** para tu enlace de Stripe y la nota sobre el efectivo. Debajo sigue el presupuesto, con lo que ya se ha recibido." },
         { type: "list", title: "Lo que revisa primero la hoja", items: [
@@ -536,7 +536,7 @@ const business: AreaText = {
           items: [
             "Abre el concierto creado desde el presupuesto aceptado y toca **SALDO FINAL** en la tarjeta del caché.",
             "Revisa el importe, la fecha límite y las formas de pago ([[final-balance]]). Antes del primer envío, la hoja dice **Al enviarla se convierte en una solicitud de saldo con el siguiente número de la serie de tu banda.**",
-            "Toca **Enviar por email**, **WhatsApp** o **Copiar enlace**. El número se asigna en ese momento.",
+            "Toca **Enviar** (por email), **WhatsApp** o **Copiar enlace**. El número se asigna en ese momento.",
             "La hoja muestra ahora el número y el día de emisión, por ejemplo Solicitud de saldo n.º 2026-014.",
             "Toca **PDF de la solicitud** para descargarla o para enviar tú el archivo.",
           ],
@@ -660,7 +660,7 @@ const business: AreaText = {
           type: "list",
           title: "Arriba",
           items: [
-            "**+** (**Nuevo presupuesto**) empieza un presupuesto. Si aún no hay ninguno, **Crear presupuesto** empieza el primero.",
+            "**+** (**Nuevo presupuesto**) empieza un presupuesto. Si aún no hay ninguno, **Nuevo presupuesto** está abajo.",
             "**Buscar presupuestos** busca por cliente o evento, entre **Todo**, **Enviado** (en manos del cliente) o **Aceptado**.",
             "**{count} presupuestos abiertos** y lo que valen, una línea por moneda: dólares y euros nunca se suman. Son los borradores y los presupuestos en manos del cliente, sin caducar y con el día del concierto aún por llegar. Toca la línea para ver un gráfico: una columna de puntos por presupuesto, hasta siete. Más alta es más grande; más brillante, más cerca de un sí.",
           ],
@@ -726,7 +726,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva la búsqueda, las pestañas **Todo**, **Contratos** y **Riders** con su número, los tres totales y **Nuevo contrato** al pie. El documento que tocas se abre junto a la lista y su fila queda resaltada con una marca. En vertical las pestañas van arriba, los totales encima de la lista y el documento se desliza sobre la lista desde la derecha." },
+            { devices: ["tablet"], text: "En horizontal, una columna a la izquierda lleva la búsqueda, las pestañas **Todo**, **Contratos** y **Riders** con su número, la lista con los tres totales al final y, al pie, **Nuevo contrato** (**Nuevo rider** en la pestaña de los riders). Junto a la lista siempre hay un documento abierto, primero el que te espera, y su fila queda resaltada con una marca. En vertical las pestañas van arriba, los totales encima de la lista y el documento se desliza sobre la lista desde la derecha." },
             { devices: ["duoBook", "duoLand"], text: "La lista es la página izquierda, con la búsqueda y **Nuevo contrato** al lado. El documento que tocas se abre en la página derecha." },
             { devices: ["duoLaptop"], text: "En postura portátil, los tres totales van en la mitad de arriba." },
           ],
@@ -786,9 +786,9 @@ const business: AreaText = {
           type: "steps",
           title: "Envíalo al cliente",
           items: [
-            "Toca el contrato y luego **Enviar** (o **⋯** > **Enviar al cliente**). **Enviar a {client}** se abre con las formas de enviarlo: **Email**, **Copiar enlace** y **WhatsApp**. Encima están el caché, la fecha y la sala del contrato, y la dirección a la que va el email. **Vista previa del PDF** muestra el documento entero.",
-            "Elige el **Idioma del cliente**: la página del contrato, su PDF y el mensaje están en ese idioma. Solo **Email** necesita el **Email del cliente**.",
-            "**Email**: BandWith envía al cliente un email con el enlace al contrato, igual desde el teléfono, la tableta o el ordenador. Nada que adjuntar: el cliente abre la página del contrato y descarga allí el PDF. Su respuesta llega a tu email, así puede devolverte la copia firmada. «Email enviado a {email}».",
+            "Toca el contrato y luego **Enviar** (o **⋯** > **Enviar al cliente**). **Enviar a {client}** se abre con el caché, la fecha y la sala del contrato. **Enviar** está abajo, y la línea de encima dice a qué dirección va el email. **Copiar enlace** y **WhatsApp** están en **Otras formas**. **Vista previa del PDF** muestra el documento entero.",
+            "Elige el **Idioma del cliente**: la página del contrato, su PDF y el mensaje están en ese idioma. Solo **Enviar** necesita el **Email del cliente**.",
+            "**Enviar**: BandWith envía al cliente un email con el enlace al contrato, igual desde el teléfono, la tableta o el ordenador. Nada que adjuntar: el cliente abre la página del contrato y descarga allí el PDF. Su respuesta llega a tu email, así puede devolverte la copia firmada. «Email enviado a {email}».",
             "**Copiar enlace** copia el mensaje con el enlace («Enlace copiado»); **WhatsApp** se abre con el mismo mensaje. El contrato queda **Enviado** en cuanto sale: «Marcado como enviado».",
           ],
         },
@@ -831,7 +831,7 @@ const business: AreaText = {
             "Toca **Nuevo rider** en la pestaña **Riders**, o **Nuevo contrato** y luego **Rider**.",
             "Elige el concierto para que el rider lleve el plano de escenario, la lista de canales y el quién trae qué de ese concierto, o toca **Sin concierto**.",
             "Léelo: empieza como el rider estándar. Para cambiar el texto, toca **Editar el texto** y luego **Listo**.",
-            "Toca **Enviar** para guardarlo y abrir la pantalla de envío.",
+            "Toca **Enviar** para guardarlo y abrir la pantalla de envío. Ahí **Enviar** está abajo, por email; **Copiar enlace**, el enlace web para el local, y **WhatsApp** están en **Otras formas**.",
             "¿No está listo? Toca **Guardar para después**. En un rider guardado, **Enlace web** (**⋯** > **Compartir enlace web**) comparte una página de solo lectura para el local.",
           ],
         },
@@ -1280,7 +1280,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Una lista de tareas es un conjunto de tareas con un nombre, escrito una vez y usado muchas: qué hay que hacer, quién lo hace y cuándo, contando desde el día del evento. Al usar una lista en un concierto, un ensayo o un presupuesto, sus tareas se copian en ese evento, con fechas reales. Desde entonces son del evento: cambiarlas allí no cambia la lista." },
-        { type: "p", text: "Abre **Listas de tareas** desde Inicio > **Herramientas de la banda** > **Tareas** > **Listas de tareas**, o desde la página **Banda** > **Tareas**. Encima del título dice **Listas para cada concierto**." },
+        { type: "p", text: "Abre **Listas de tareas** desde Inicio > **Herramientas de la banda** > **Tareas** > **Listas de tareas**, o desde la página **Banda** > **Tareas**." },
         {
           type: "list",
           items: [
@@ -1288,7 +1288,7 @@ const business: AreaText = {
             "Con más de 6 listas, **Buscar listas de tareas** encuentra una por su nombre, su descripción o sus tareas.",
             "Los admins tocan una lista de la banda para cambiarla; consulta [[create-a-todo-list]]. Una lista predefinida se queda como está: un toque muestra sus tareas, con **Elegir concierto** y **Editar una copia**.",
             "**⋯** en una tarjeta: **Usar en un concierto**, **Editar**, **Duplicar** y **Eliminar**. En una lista predefinida: **Usar en un concierto** y **Editar una copia**.",
-            "Si aún no hay listas: **Nueva lista** o **Añadir listas iniciales** (checklist de boda, evento de empresa, set de festival, sesión de ensayo).",
+            "Si aún no hay listas: **Nueva lista** abajo, o **Añadir listas iniciales** (checklist de boda, evento de empresa, set de festival, sesión de ensayo).",
           ],
         },
         {

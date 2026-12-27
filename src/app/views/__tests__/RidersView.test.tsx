@@ -32,7 +32,11 @@ describe('Riders & stage', () => {
     const next = screen.getByTestId('rider-next');
     expect(next).toHaveTextContent('Rooftop Session');
     expect(within(screen.getByRole('region', { name: 'Coming gigs' })).queryByText('Rooftop Session')).toBeNull();
-    fireEvent.click(within(next).getByRole('button', { name: 'Prepare the rider' }));
+    // The page's main button, at its foot: with whose rider it is over it, as the card can scroll away.
+    const prepare = screen.getByRole('button', { name: 'Prepare the rider' });
+    expect(prepare.closest('[data-page-action]')).toHaveTextContent('Rooftop Session');
+    expect(within(next).queryByRole('button')).toBeNull();
+    fireEvent.click(prepare);
     expect(await screen.findByText('rider of Rooftop Session')).toBeTruthy();
   });
 
@@ -52,7 +56,7 @@ describe('Riders & stage', () => {
   it('no gigs: says what comes here, with New gig', async () => {
     await show([]);
     expect(await screen.findByText('No gigs coming up')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'New gig' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New gig' }).closest('[data-page-action]')).toBeTruthy();
   });
 
   it('not loaded is not "no gigs"', async () => {

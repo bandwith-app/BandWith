@@ -9,8 +9,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Plus,
   ChevronDown,
-  LayoutTemplate,
-  CheckSquare,
+    CheckSquare,
   Copy,
   Edit2,
   Trash2,
@@ -18,7 +17,7 @@ import {
   Sparkles,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, NoMatch, SkeletonRows } from '@/app/components/ui/EmptyState';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { RowMenu } from '@/app/components/bw/AnchoredMenu';
 import { ScreenHeader, SearchField, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
@@ -54,12 +53,15 @@ import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { useSaveAction } from '@/lib/saveAction';
 import { newUuid } from '@/lib/uuid';
+import { PageAction } from '@/app/components/bw/PageAction';
 
 export type { TaskTemplate, TemplateTask } from '@/lib/services/taskTemplates';
 
 type TaskItem = TemplateTask;
 
 interface TaskTemplatesViewProps {
+  /** Said over the page's name, as on every page of the band. */
+  bandName?: string;
   onBack: () => void;
   bandId: string;
   /**
@@ -99,7 +101,7 @@ interface ListDraft {
 /** One screen per band: a list still on its way when the band is switched never lands under the other. */
 export const TaskTemplatesView: React.FC<TaskTemplatesViewProps> = (props) => <BandTaskTemplates key={props.bandId} {...props} />;
 
-const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, onUseTemplate, events = [], userId, onNotify, canEdit = true, people = NO_PEOPLE }) => {
+const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, bandName, onUseTemplate, events = [], userId, onNotify, canEdit = true, people = NO_PEOPLE }) => {
   const t = useT();
   const categoryLabel: Record<TemplateCategory, string> = {
     wedding: t('Wedding'),
@@ -325,10 +327,11 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     setTemplates((prev) => [...data, ...prev]);
   };
 
+  const find = searchQuery.trim().toLowerCase();
   const filteredTemplates = templates.filter(template =>
-    template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    template.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    template.tasks.some((task) => task.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    template.name.toLowerCase().includes(find) ||
+    template.description.toLowerCase().includes(find) ||
+    template.tasks.some((task) => task.title.toLowerCase().includes(find))
   );
 
   const handleDuplicate = async (template: TaskTemplate) => {
@@ -437,7 +440,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
   };
   const countText = (n: number) => (n === 1 ? t('{count} to-do', { count: n }) : t('{count} to-dos', { count: n }));
   const detailsText = [formCategory !== 'other' ? categoryLabel[formCategory] : null, formDescription.trim() || null].filter(Boolean).join(' · ');
-  const adds = canEdit && !loading && !loadError && templates.length > 0;
+  const adds = canEdit && !loading && !loadError;
   const nameInput = (
     <PillField
       ref={nameField}
@@ -463,7 +466,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
         sticky
         collapseTitle={t('To-do lists')}
         onBack={onBack}
-        overline={t('Ready for every gig')}
+        overline={bandName}
         title={t('To-do lists')}
         actions={<AcademyHelpButton article="todo-and-task-templates" />}
       />
@@ -474,42 +477,21 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
         {listError && <FormError>{listError}</FormError>}
         <SavedCopyLine savedAt={savedAt} />
 
+        <NoMatch read={!loading && !loadError} when={!!find && filteredTemplates.length === 0} query={searchQuery} onClear={() => setSearchQuery('')} />
         {loading ? (
           <SkeletonRows look="cards" withAction={canEdit} />
         ) : loadError ? (
           <LoadFailed message={t("Couldn't load the to-do lists")} onRetry={loadTemplates} />
         ) : filteredTemplates.length === 0 ? (
-          <Card className="items-center text-center py-10 gap-4">
-            <LayoutTemplate className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{searchQuery ? t('No matches') : t('No to-do lists yet')}</h2>
-              <p className="bw-body-sm text-muted-foreground max-w-xs">
-                {searchQuery
-                  ? t('Try another name or description.')
-                  : canEdit
-                    ? t('Write once what every gig needs, then add it to a gig in one tap.')
-                    : // A-10: a member can't create lists; say who does.
-                      t('Your band’s checklists show here once an admin adds them.')}
-              </p>
-            </div>
-            {!searchQuery && canEdit && (
-              <div className="flex flex-wrap justify-center gap-2">
-                <PillButton size="md" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={openCreate}>
-                  {t('New list')}
-                </PillButton>
-                <PillButton
-                  size="md"
-                  variant="outline"
-                  fullWidth={false}
-                  icon={<Sparkles className="w-4 h-4" />}
-                  loading={seeding}
-                  onClick={handleAddStarters}
-                >
-                  {t('Add starter lists')}
-                </PillButton>
-              </div>
-            )}
-          </Card>
+          find ? null : (
+            <EmptyState
+              title={t('No to-do lists yet')}
+              actions={canEdit ? [{ label: t('Add starter lists'), icon: <Sparkles className="w-4 h-4" />, loading: seeding, onClick: () => void handleAddStarters() }] : undefined}
+            >
+              {/* A-10: a member can't create lists; say who does. */}
+              {canEdit ? t('Write once what every gig needs, then add it to a gig in one tap.') : t('Your band’s checklists show here once an admin adds them.')}
+            </EmptyState>
+          )
         ) : (
           <ul className="flex flex-col gap-4">
             {filteredTemplates.map((template, index) => {
@@ -560,13 +542,13 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
             })}
           </ul>
         )}
-        {/* As on Gear and Band members: the way to add one is the lime button at the bottom. An empty list has it on its card. */}
+        {/* As on Gear and Band members: the way to add one is the lime button at the bottom, with an empty list too. */}
         {adds && (
-          <div className="bw-sticky-cta sticky bottom-0 z-20 mt-auto -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <PageAction>
             <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={openCreate}>
               {t('New list')}
             </PillButton>
-          </div>
+          </PageAction>
         )}
       </div>
 

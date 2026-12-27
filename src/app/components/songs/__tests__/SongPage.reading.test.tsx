@@ -549,7 +549,10 @@ describe('a song with nothing in it yet', () => {
     const { unmount } = render(<SongPage {...props({ song: bare })} />);
     expect(bar('top').hasAttribute('data-away')).toBe(false);
     expect(within(page()).getByRole('button', { name: 'Back' })).toBeTruthy();
-    expect(within(page()).getByRole('button', { name: 'Add lyrics' })).toBeTruthy();
+    // The page's main button, in its bar at the foot (2.0), once.
+    const add = within(page()).getByRole('button', { name: 'Add lyrics' });
+    expect(bar('bottom').contains(add)).toBe(true);
+    expect(add.getAttribute('data-variant')).toBe('primary');
     expect(within(page()).queryByRole('button', { name: 'Play' })).toBeNull();
     unmount();
     const p = props({ song: bare, isAdmin: false });

@@ -86,8 +86,6 @@ const FILLED: Record<string, string | string[]> = {
   'You have an unsaved draft from': 'You have an unsaved draft from {date}.',
   'From band HQ:': 'From band HQ: {place}',
   'Play 2:58': 'Play {time}',
-  'Play next': 'Play next: {title}',
-  Output: 'Output: {name}',
   EACH: '{amount} EACH',
   // Only how these two start: the count, and the amount with the rest of the sentence, come after.
   'Audio ready': 'Audio ready {ready}/{total}',

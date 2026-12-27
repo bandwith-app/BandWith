@@ -50,6 +50,22 @@ describe('the gig fee against the accepted quote', () => {
     );
   });
 
+  it('Save says what it waits for, and a tap on that goes to the reason', () => {
+    setup();
+    fireEvent.change(extraField(), { target: { value: '1500' } });
+    expect(save().getAttribute('aria-describedby')).toBeTruthy();
+    const why = screen.getByRole('button', { name: 'Say why it differs to save.' });
+    expect(document.getElementById(save().getAttribute('aria-describedby')!)?.contains(why)).toBe(true);
+    const reason = screen.getByLabelText('Why it differs (required)');
+    const shown = vi.fn();
+    reason.scrollIntoView = shown;
+    fireEvent.click(why);
+    expect(document.activeElement).toBe(reason);
+    expect(shown).toHaveBeenCalled();
+    fireEvent.change(reason, { target: { value: 'Cash discount' } });
+    expect(screen.queryByRole('button', { name: 'Say why it differs to save.' })).toBeNull();
+  });
+
   it('"Match the quote" brings the gig to the quote total and drops the old reason', () => {
     const api = setup({ ...gig, internalNotes: 'Client prefers Venmo.\nFee vs quote: Old deal' });
     fireEvent.click(screen.getByRole('button', { name: 'Match the quote' }));

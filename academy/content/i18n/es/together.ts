@@ -120,7 +120,7 @@ const together: AreaText = {
             "Toca **Guardar**. Sigue desactivado hasta que cambies algo.",
           ],
         },
-        { type: "p", text: "Si cierras el panel con **Cancelar**, :x:, Atrás o deslizando hacia abajo, el ensayo queda como estaba. Si cambiaste algo, **¿Guardar los cambios?** pregunta antes: **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones tienen su propio **Guardar** en el panel de la setlist." },
+        { type: "p", text: "Si cierras el panel con :x:, Atrás o deslizando hacia abajo, el ensayo queda como estaba. Si cambiaste algo, **¿Guardar los cambios?** pregunta antes: **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del ensayo pregunta lo mismo. Las canciones tienen su propio **Guardar** en el panel de la setlist." },
         {
           type: "list",
           title: "A quién se avisa",
@@ -468,7 +468,7 @@ const together: AreaText = {
     },
     {
       id: "delete-a-rehearsal-poll",
-      title: "Borra una encuesta",
+      title: "Elimina una encuesta",
       summary: "Quita una encuesta con todas sus fechas y sus votos.",
       roles: ["admin"],
       kind: "task",
@@ -479,12 +479,12 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abre la encuesta desde Inicio, **Calendario** o su aviso.",
-            "Toca **Borrar encuesta**.",
-            "En **¿Borrar la encuesta de ensayo?**, toca **Borrar encuesta** otra vez, o **Cancelar**.",
-            "Si no se puede borrar (sin conexión), no se pierde nada: «No eliminada. Los votos están a salvo.» Las fechas y los votos se quedan; vuelve a intentarlo.",
+            "Toca **Eliminar encuesta**.",
+            "En **¿Eliminar la encuesta de ensayo?**, toca **Eliminar encuesta** otra vez, o **Cancelar**.",
+            "Si no se puede eliminar (sin conexión), no se pierde nada: «No eliminada. Los votos están a salvo.» Las fechas y los votos se quedan; vuelve a intentarlo.",
           ],
         },
-        { type: "note", tone: "warning", text: "Todas las fechas propuestas y los votos de los miembros se borran para siempre. No se puede deshacer." },
+        { type: "note", tone: "warning", text: "Todas las fechas propuestas y los votos de los miembros se eliminan para siempre. No se puede deshacer." },
         { type: "p", text: "Si la encuesta seguía abierta, se avisa de que se anula a quienes votaron o debían votar, y la pregunta sale de su buzón." },
         { type: "p", text: "Para cerrar la propuesta de un miembro que aún no tiene encuesta, usa **Rechazar** (consulta [[handle-a-rehearsal-proposal]])." },
       ],
@@ -505,14 +505,14 @@ const together: AreaText = {
             ["Propuesta (**Espera admin**)", "Un miembro ha pedido un ensayo.", "El miembro que la propuso y los admins."],
             ["Encuesta (**Encuesta de ensayo · Activa**)", "Un admin ha publicado fechas para votar.", "Los miembros invitados y los admins."],
             ["Confirmado (**Ensayo · Confirmado**)", "Se ha fijado una fecha; el ensayo está en el calendario.", "Todos los del ensayo."],
-            ["Rechazada, caducada o borrada", "Cerrada sin ensayo (una propuesta caduca después del día de **Abierta hasta el**).", "Nadie: sale de las listas."],
+            ["Rechazada, caducada o eliminada", "Cerrada sin ensayo (una propuesta caduca después del día de **Abierta hasta el**).", "Nadie: sale de las listas."],
           ],
         },
         { type: "p", text: "Las encuestas pendientes están en Inicio, en **Te toca**; los admins también ven ahí las propuestas de los miembros. Tu propia propuesta no está en Inicio: está arriba del **Calendario**, con todas las propuestas y encuestas abiertas. Siguen el filtro de bandas." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Publica encuestas, convierte propuestas en encuestas, fija fechas, rechaza y borra. Puede hacerlo cualquier admin de la banda, no solo el que publicó." },
+            { role: "admin", text: "Publica encuestas, convierte propuestas en encuestas, fija fechas, rechaza y elimina. Puede hacerlo cualquier admin de la banda, no solo el que publicó." },
             { role: "member", text: "Propone (una vez por semana), vota, responde **Ninguna de estas fechas** y ve quién votó qué." },
             { role: "deputy", text: "No participa en la encuesta de la banda. Cuando una encuesta es para un concierto, también se piden fechas a los sustitutos reservados." },
           ],
@@ -543,7 +543,7 @@ const together: AreaText = {
             "Cada banda en la que estás tiene su chat de la banda en la lista desde el principio, incluso antes de que alguien escriba («Saluda a la banda»): tócalo para abrirlo.",
             "Si estás en dos o más bandas, la fila también muestra a qué banda pertenece.",
             "Un punto verde en un chat directo indica que esa persona está en línea.",
-            "Escribe al menos dos letras en **Buscar chats…** para encontrar chats, personas y palabras de los mensajes: los resultados se agrupan en **CHATS**, **PERSONAS** y **MENSAJES**. Toca un mensaje para abrir su chat en ese mensaje, resaltado, aunque esté muy atrás. Toca **Borrar búsqueda** para volver.",
+            "Escribe al menos dos letras en **Buscar chats…** para encontrar chats, personas y palabras de los mensajes: los resultados se agrupan en **CHATS**, **PERSONAS** y **MENSAJES**. Toca un mensaje para abrir su chat en ese mensaje, resaltado, aunque esté muy atrás. Toca **Borrar búsqueda** para volver. Si no hay ningún resultado, la página te lo dice y **Borrar** vacía la búsqueda.",
             "Desliza un chat hacia la izquierda y toca **Quitar** para sacarlo de tu lista. Los demás conservan la conversación ([[delete-a-chat]]).",
             "Empieza un chat nuevo con el botón del lápiz (**Nuevo chat**) de arriba ([[start-a-chat]]).",
           ],
@@ -637,9 +637,9 @@ const together: AreaText = {
           items: [
             "En los chats de banda y de evento, cada mensaje muestra el nombre de quien lo envía, con « · Admin» para los admins.",
             "El chat carga los últimos 50 mensajes. Desplázate hacia arriba y toca **Cargar mensajes anteriores** para ver más.",
-            "Todavía no hay reacciones ni edición. Para borrar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
+            "Todavía no hay reacciones ni edición. Para eliminar un mensaje tuyo para todos, mantenlo pulsado (con un ratón, pasa el puntero por encima y haz clic en el botón …), toca **Eliminar para todos** y confirma. Entonces todos ven **Mensaje eliminado** en su lugar.",
             "Para denunciarnos un mensaje o un archivo de otra persona, mantenlo pulsado (con un ratón, clic derecho) y toca **Denunciar**: nadie de la banda sabe quién lo ha denunciado. Para dejar de recibir los mensajes de una persona, abre su ficha en **Miembros** y toca **Bloquear**. Para deshacerlo: Banda › **Privacidad y cuenta** › **Personas bloqueadas**.",
-            "Sin conexión, los mensajes, fotos y archivos se quedan en el chat marcados como **Esperando conexión** y se envían solos cuando vuelves a estar en línea, también si cierras el chat o la app. Lo que no se pudo enviar dice **No enviado**: toca **Reintentar** o **Eliminar**. Los últimos mensajes de un chat que abriste se pueden volver a leer sin señal.",
+            "Sin conexión, los mensajes, fotos y archivos se quedan en el chat marcados como **Esperando conexión** y se envían solos cuando vuelves a estar en línea, también si cierras el chat o la app. Lo que no se pudo enviar dice **No enviado**: toca **Reintentar** o **Eliminar**. Los últimos mensajes de un chat que abriste se pueden volver a leer sin señal. Un mensaje que abres desde la búsqueda o una notificación puede no estar guardado en este dispositivo: entonces el chat dice **No se pudo abrir ese mensaje**, y se abre cuando vuelve la señal.",
             "La persona que mencionas recibe una notificación «{name} te ha mencionado».",
           ],
         },
@@ -679,7 +679,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Con dos paneles (una tablet en horizontal, o un móvil de doble pantalla abierto), un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación {count}/{total}** y quién está en línea, con **Abrir el concierto**." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "En una pantalla grande (1400 px de ancho o más) o en un móvil de doble pantalla abierto, un panel de contexto junto a la conversación muestra los horarios (**Montaje**, **Prueba de sonido**, **Show**, **Fin**), el lugar, el estado, **En este chat · Formación {count}/{total}** y quién está en línea, con **Abrir el concierto**." },
           ],
         },
         { type: "shot", id: "shot-event-chat", caption: "Un chat de evento con la franja del evento. En una tablet, el panel de contexto está al lado." },
@@ -760,13 +760,13 @@ const together: AreaText = {
           head: ["Qué haces", "Qué pasa"],
           rows: [
             ["Quitar un chat de tu lista", "Solo cambia tu lista. Los demás conservan todos los mensajes, también los tuyos."],
-            ["Borrar un mensaje tuyo para todos", "Todos en el chat ven «Mensaje eliminado» en su lugar. Solo se pueden borrar tus propios mensajes ([[send-and-reply-to-messages]])."],
+            ["Eliminar un mensaje tuyo para todos", "Todos en el chat ven «Mensaje eliminado» en su lugar. Solo se pueden eliminar tus propios mensajes ([[send-and-reply-to-messages]])."],
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Un chat quitado vuelve cuando alguien escribe, solo con los mensajes nuevos. Borrar un mensaje para todos no se puede deshacer.",
+          text: "Un chat quitado vuelve cuando alguien escribe, solo con los mensajes nuevos. Eliminar un mensaje para todos no se puede deshacer.",
         },
       ],
     },
@@ -804,7 +804,7 @@ const together: AreaText = {
             "No llega ninguna push de un chat que tienes abierto en pantalla. Abrir un chat marca sus notificaciones como leídas.",
             "Para silenciar un chat muy activo, ábrelo, toca **Opciones** y **Silenciar este chat**: sus mensajes siguen llegando a la campana, pero tu teléfono no suena, salvo cuando alguien te menciona. **Activar el sonido de este chat** lo vuelve a activar.",
             "Si la notificación es de otra de tus bandas, la app te pregunta antes si quieres cambiar de banda.",
-            "Desactiva todas las push en **Banda › Notificaciones** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** o **Borrar** la quitan.",
+            "Desactiva todas las push en **Banda › Notificaciones** con **Notificaciones push** («Invitaciones a conciertos, encuestas, mensajes de chat»). La campana conserva todas las notificaciones: abrir una la marca como leída, solo **Eliminar** en una, o **Eliminar** junto a la lista, la quita.",
           ],
         },
       ],
@@ -829,7 +829,7 @@ const together: AreaText = {
     },
     {
       q: "¿La encuesta se cierra a la hora límite?",
-      a: "Sí, para votar: después de la hora límite la encuesta muestra **Votación cerrada** y nadie puede votar. Luego un admin fija una fecha o borra la encuesta.",
+      a: "Sí, para votar: después de la hora límite la encuesta muestra **Votación cerrada** y nadie puede votar. Luego un admin fija una fecha o elimina la encuesta.",
     },
     {
       q: "¿Los miembros ven cuánto cuesta la sala de ensayo?",
@@ -847,7 +847,7 @@ const together: AreaText = {
     },
     {
       q: "¿Puedo editar o borrar un mensaje, o enviar una foto?",
-      a: "Puedes borrar tus propios mensajes para todos: mantén pulsado el mensaje y toca Eliminar para todos. Para enviar una foto u otro archivo, toca **Adjuntar un archivo** (el clip junto al cuadro del mensaje). Editar un mensaje no es posible.",
+      a: "Puedes eliminar tus propios mensajes para todos: mantén pulsado el mensaje y toca Eliminar para todos. Para enviar una foto u otro archivo, toca **Adjuntar un archivo** (el clip junto al cuadro del mensaje). Editar un mensaje no es posible.",
     },
     {
       q: "Si quito un chat de mi lista, ¿los demás pierden la conversación?",

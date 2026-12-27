@@ -50,7 +50,7 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Die drei Zähler stehen in der oberen Hälfte, die Liste der Personen in der unteren." },
-            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links den Titel, die Suche (**Name, Instrument…**), die Tabs **Alle**, **Band**, **Vertretungen** und **Admins** mit ihren Zählern (**Alle** und **Vertretungen** nur für Admins) und unten **Mitglied einladen**. Die Liste steht daneben, und die Seite einer Person öffnet sich neben der Liste. Im Hochformat stehen die Tabs oben, und die Seite der Person schiebt sich von rechts über die Liste. Die Zeile der geöffneten Person ist hervorgehoben und trägt ein Häkchen." },
+            { devices: ["tablet"], text: "Im Querformat enthält eine Spalte links den Titel, die Suche (**Name, Instrument…**), die Tabs **Alle**, **Band**, **Vertretungen** und **Admins** mit ihren Zählern (**Alle** und **Vertretungen** nur für Admins), die Liste und unten **Mitglied einladen**. Daneben ist immer die Seite einer Person offen. Im Hochformat stehen die Tabs oben, und die Seite der Person schiebt sich von rechts über die Liste. Die Zeile der geöffneten Person ist hervorgehoben und trägt ein Häkchen." },
             { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche, **Mitglied einladen** daneben und denselben Tabs. Die Seite einer Person öffnet sich auf der rechten Seite." },
             { devices: ["android"], text: "Die Zurück-Geste schließt zuerst die Seite einer Person, dann Mitglieder." },
           ],
@@ -673,7 +673,7 @@ const people: AreaText = {
           type: "list",
           title: "Was du siehst",
           items: [
-            "Drei Tabs: **Nächster Gig**, **Teile** und **Kits** ([[gear-kits]]).",
+            "Drei Tabs: **Nächster Gig**, **Teile** und **Kits** ([[gear-kits]]). **Nächster Gig** zeigt, was mitkommt: Solange der Gig kein Kit hat, haben Admins unten **Kit wählen**.",
             "Ein Suchfeld (**Suchen**), das Namen, Kategorien und Orte findet, und Chips mit Zahlen: **Alle**, **Prüfen**, wenn etwas in Reparatur ist oder fehlt, dann die Kategorien, in denen die Band Equipment hat, auch ihre eigenen.",
             "Jedes Teil: Name, Anzahl und eine Zeile mit „Persönlich · {name}“ bei eigenem Equipment einer Person, der Kategorie und dem Ort. Nur was **Im Einsatz** oder **In Reparatur** ist oder **Fehlt**, sagt es auch.",
             "Tippe auf ein Teil, das du ändern darfst, um es zu ändern; **Teil löschen** ist darin. Teile, die du nicht ändern darfst, zeigen ein Schloss: Tippe auf eines, um es zu lesen (**Wo**, **Notizen**, Menge, Status, wem es gehört). Ein Hinweis unter der Liste sagt, wer sie ändern darf.",
@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Nächster Gig**, **Teile** und **Kits** sind Tabs. Im Querformat stehen sie in einer Spalte links, zusammen mit der Suche, den Kategorie-Chips, den Zahlen je Status und einem einzigen Button am Fuß: **Equipment hinzufügen** oder **Neues Kit** unter **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich neben der Liste; im Hochformat schiebt es sich von rechts über die Liste." },
+            { devices: ["tablet"], text: "**Nächster Gig**, **Teile** und **Kits** sind Tabs. Im Querformat stehen sie in einer Spalte links, zusammen mit der Suche, den Kategorie-Chips, den Zahlen je Status und einem einzigen Button am Fuß: **Equipment hinzufügen** oder **Neues Kit** unter **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils ist immer neben der Liste offen; im Hochformat schiebt es sich von rechts über die Liste. Unter **Nächster Gig** öffnet sich dort im Querformat der Gig mit seinem Kit." },
             { devices: ["duoBook", "duoLand"], text: "Die Liste ist die linke Seite, mit der Suche und dem Hauptbutton daneben, dann die Tabs **Nächster Gig**, **Teile** und **Kits**. Ein Kit oder das Formular zum Hinzufügen oder Bearbeiten eines Teils öffnet sich auf der rechten Seite." },
           ],
         },

@@ -111,7 +111,7 @@ const gigs: AreaText = {
             "Touche **Fermer la recherche** (en haut à gauche) ou appuie sur Échap pour revenir. La fermeture efface la recherche.",
           ],
         },
-        { type: "p", text: "Les résultats montrent d’abord les événements à venir, du plus proche au plus lointain, puis les passés, du plus récent au plus ancien. Sans résultat, tu vois **Aucun événement trouvé**." },
+        { type: "p", text: "Les résultats montrent d’abord les événements à venir, du plus proche au plus lointain, puis les passés, du plus récent au plus ancien. S’il n’y a aucun résultat, la page te le dit, et **Effacer** vide la recherche." },
         {
           type: "devices",
           rows: [
@@ -233,7 +233,7 @@ const gigs: AreaText = {
           items: [
             "**Client**, et **Type de concert** avec **Cadre**, **Invités estimés** et **Durée de la prestation**.",
             "**Arrivée et balance** : quand le groupe doit être sur place ([[gig-times-and-venue]]).",
-            "**Setlist** : **Partir d'une setlist enregistrée**, ou **Ajouter morceaux** depuis ton répertoire ([[build-a-setlist]]).",
+            "**Setlist** : **Partir d'une setlist enregistrée**, ou **Ajouter des morceaux** depuis ton répertoire ([[build-a-setlist]]).",
             "**Tâches et notes du groupe** : qui fait quoi, et les indications pour le groupe ([[event-tasks]]).",
             "**Ce qu’il faut pour ce concert** : désactive **Fiche technique & scène** ou **Contrat** si ce concert s’en passe. Le suivant commencera pareil.",
             "**Se répète chaque semaine** : la même salle chaque semaine, toutes les soirées d’un coup ([[gig-residency]]).",
@@ -369,7 +369,7 @@ const gigs: AreaText = {
             "Touche **Créer le concert**, ou **Enregistrer le brouillon** pour finir plus tard.",
           ],
         },
-        { type: "p", text: "**Créer le concert** n’a besoin que d’une date. En paysage, les lignes, les ajouts et l’aperçu forment trois colonnes ; en portrait, l’aperçu est à côté des lignes." },
+        { type: "p", text: "**Créer le concert** n’a besoin que d’une date. L’aperçu reste visible à côté des lignes, avec **Créer le concert** en dessous." },
         { type: "note", tone: "tip", text: "**Fiche technique & scène** te permet de préparer le plan de scène et la fiche technique avant que le concert existe. Ils sont enregistrés avec le concert quand tu le crées. Voir [[rider-and-stage]]." },
       ],
     },
@@ -387,7 +387,7 @@ const gigs: AreaText = {
           title: "Enregistrer un brouillon",
           items: [
             "Ferme un nouveau concert avec la croix ou Retour après avoir écrit quelque chose.",
-            "Dans **Enregistrer ce concert comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** efface ce que tu as saisi, :x: (**Continuer à modifier**) te ramène au concert.",
+            "Dans **Enregistrer ce concert comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** supprime ce que tu as saisi, :x: (**Continuer à modifier**) te ramène au concert.",
           ],
         },
         {
@@ -429,7 +429,7 @@ const gigs: AreaText = {
           items: [
             "Ouvre le concert. Les admins le modifient directement sur sa page : **Options** (le bouton … en haut), le crayon à côté de la salle, les tuiles d’horaires et **MODIFIER** à côté d’une section.",
             "Une feuille s’ouvre avec seulement cette partie, par exemple **Titre, date et horaires**, **Salle & adresse** ou **Formation**.",
-            "Fais tes modifications et touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé. **Annuler**, :x:, Retour ou un glissement vers le bas ferment la feuille et laissent le concert tel quel. Si tu as changé quelque chose, **Enregistrer les modifications ?** (pour la formation, **Enregistrer la formation ?**) demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie du concert pose la même question.",
+            "Fais tes modifications et touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé. :x:, Retour ou un glissement vers le bas ferment la feuille et laissent le concert tel quel. Si tu as changé quelque chose, **Enregistrer les modifications ?** (pour la formation, **Enregistrer la formation ?**) demande d’abord : **Enregistrer**, **Abandonner** ou **Continuer à modifier**. Ouvrir une autre partie du concert pose la même question.",
             "La setlist a son propre éditeur : touche **MODIFIER** à côté de **SETLIST**. Il a son propre **Enregistrer** (voir [[edit-a-gig-setlist]]).",
           ],
         },
@@ -670,7 +670,7 @@ const gigs: AreaText = {
           items: [
             "Ouvre un concert du groupe à venir et fais défiler jusqu’à **SETLIST**. La section est un aperçu en lecture seule : le nombre de morceaux et les premiers morceaux.",
             "Touche **MODIFIER** à côté de **SETLIST**. La setlist s’ouvre dans une feuille. Fais un appui long sur un morceau et fais-le glisser à sa nouvelle place ; touche le X d’un morceau pour le retirer.",
-            "Touche **Ajouter morceaux** pour choisir dans la bibliothèque. Avec plusieurs sets, chaque set a son propre **Ajouter des morceaux au Set …**.",
+            "Touche **Ajouter des morceaux** pour choisir dans la bibliothèque. Avec plusieurs sets, chaque set a son propre **Ajouter des morceaux au Set …**.",
             "Une barre affiche **Modifications non enregistrées**. Touche **Enregistrer**, ou **Annuler** pour revenir en arrière.",
           ],
         },
@@ -689,7 +689,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé ; une setlist sans morceaux le dit). Sur une tablette, l’onglet **SETLIST** est l’éditeur lui-même. Si la setlist est enregistrée mais que le concert ne l’affiche pas encore, l’éditeur indique « Enregistrée, mais pas encore liée au concert » avec **Réessayer**, qui lie cette même setlist." },
+            { role: "admin", text: "Modifie la setlist avec **MODIFIER** : réordonne, **Ajouter des morceaux** dans un set, **Nouveau set**, ou **Partir d'une setlist enregistrée** (aussi sur un concert passé ; une setlist sans morceaux le dit). Sur une tablette, l’onglet **SETLIST** est l’éditeur lui-même. Si la setlist est enregistrée mais que le concert ne l’affiche pas encore, l’éditeur indique « Enregistrée, mais pas encore liée au concert » avec **Réessayer**, qui lie cette même setlist." },
             { role: "member", text: "Voit l’aperçu et toute la setlist, en lecture seule. Sans setlist : **L’admin du groupe n’a pas encore ajouté de setlist.**" },
           ],
         },
@@ -706,14 +706,14 @@ const gigs: AreaText = {
       keywords: ["rider", "fiche technique", "plan de scène", "patch", "voies", "backline", "lien pour la salle", "qui apporte quoi"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi." },
+        { type: "p", text: "Chaque concert du groupe a une section **FICHE TECHNIQUE & SCÈNE**. Touche **OUVRIR** pour voir la fiche technique, le plan de scène, le patch et qui apporte quoi. Les fiches de tous les concerts à venir sont sur la page **Groupe**, sous **Fiches techniques et scène** : le bouton du bas y mène les admins à la prochaine à traiter, dont le nom est au-dessus : **Préparer**, **Partager le lien** ou **Voir la réponse**." },
         { type: "p", text: "Un nouveau concert part de la fiche technique du groupe, quand le groupe en a une ([[band-rider]]) ; un concert en solo part plutôt du matériel de son musicien. Pour savoir qui entend quoi sur scène, voir [[monitor-mixes]]." },
         {
           type: "steps",
           title: "La préparer (admins)",
           items: [
             "Ouvre le concert et touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**.",
-            "Sous **Fiche technique**, touche **CRÉER LA FICHE** si le concert n’en a pas. Les boutons pour l’envoyer apparaissent ensuite.",
+            "Si le concert n’a pas encore de fiche, touche **CRÉER LA FICHE** en bas (sur une tablette, c’est sous **Fiche technique**). Les boutons pour l’envoyer apparaissent ensuite.",
             "Sous **Plan de scène**, touche **MODIFIER**. Sous le plan, la première rangée de pastilles (**Ajouter un musicien**) ajoute un instrument : chant, guitare, basse, claviers, batterie, percussions, sax ou trompette. La deuxième rangée (**Ajouter du matériel**) ajoute **Autre musicien**, un retour, une enceinte ou un boîtier DI, ainsi qu’un praticable, une arrivée électrique, un pied de micro ou un récepteur in-ear ([[stage-plot-risers-and-power]]). Maintiens le doigt sur un emplacement vide pour obtenir les mêmes choix à cet endroit.",
             "Maintiens un élément jusqu’à ce qu’il se soulève, puis fais-le glisser et lâche-le ; un balayage rapide fait toujours défiler la page. Touche un élément pour changer son code court et sa légende, ou pour le retirer. Un **Autre musicien** commence sans code : le champ affiche ?? en gris jusqu’à ce que tu en saisisses un. Au clavier : Tab pour atteindre un élément, Entrée pour le modifier, flèches pour le déplacer. Indique le **Nom de la configuration** ainsi que la largeur et la profondeur de la scène, dans les [[stage-units|unités de scène]] de ton groupe, puis **ENREGISTRER LE PLAN**. **+ NOUVELLE CONFIGURATION** et **SUPPRIMER LA CONFIGURATION** gèrent plusieurs configurations. Une nouvelle configuration part d’une copie avec son propre nom (Trio, puis Trio 2), que tu peux changer. Avec des modifications pas encore enregistrées, **+ NOUVELLE CONFIGURATION** et les onglets des autres configurations demandent d’abord (**Enregistrer les modifications ?**) ; pendant la modification, un onglet ouvre cette configuration. Après **SUPPRIMER LA CONFIGURATION**, touche **Annuler** pour la remettre.",
             "Enregistrer le plan remplit le patch pour toi : chaque instrument ajoute ses voies habituelles dans l’ordre de la console (batterie : grosse caisse, caisse claire, OH L et OH R ; basse : une voie DI ; un boîtier DI : sa propre ligne). Retirer un élément retire ses voies.",
@@ -726,7 +726,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "L’envoyer à la salle",
           items: [
-            "Touche **PARTAGER** (sur une tablette, **Partager le lien**), ou **Partager le lien de la fiche**, et envoie-le comme d’habitude. Une scène encore seulement suggérée est d’abord enregistrée (**Scène enregistrée. Lien partagé**), pour que la salle voie le plan et les voies que tu vois.",
+            "Touche **Partager le lien** en bas (sur une tablette, **PARTAGER**), ou **Partager le lien de la fiche**, et envoie-le comme d’habitude. Une scène encore seulement suggérée est d’abord enregistrée (**Scène enregistrée. Lien partagé**), pour que la salle voie le plan et les voies que tu vois.",
             "Ou touche **PDF** / **Partager le PDF de la fiche** pour un fichier. Sa première page est le tech pack ([[tech-pack-and-day-of-show]]).",
             "Pour la console de l’ingé son, touche **CSV** sous **Patch**.",
             "La fiche affiche **ENVOYÉ** avec la date (sur une tablette, **ENVOYÉE À LA SALLE {date}**). La préparation passe à **Fiche technique v{version} · envoyée à la salle**. Partager le PDF compte aussi comme envoi ; l’enregistrer sur le téléphone, non.",
@@ -739,7 +739,7 @@ const gigs: AreaText = {
             "La salle ouvre le lien dans un navigateur, sans compte.",
             "La page montre la fiche technique, les horaires et la salle du concert, le plan de scène, le patch (avec le pied, le 48V et les notes de chaque voie) et qui apporte quoi, dans la langue de la salle quand elle est disponible. Les dimensions et l’alimentation électrique sont dans les unités de scène du groupe.",
             "Elle indique aussi qui appeler le jour J, les heures d’ouverture des portes et de couvre-feu, et des boutons pour télécharger le PDF et le CSV ([[venue-rider-page]]).",
-            "La salle peut répondre sur place, **C’est bon** ou **À modifier**, et tu le vois dans le concert ([[venue-answers-the-rider]]). La validation vaut pour la version que la salle a vue : si tu changes ensuite le plan, les voies ou qui apporte quoi, le concert affiche **Modifié après la validation de la salle** ; touche **Envoyer la nouvelle version**.",
+            "La salle peut répondre sur place, **C’est bon** ou **À modifier**, et tu le vois dans le concert ([[venue-answers-the-rider]]). La validation vaut pour la version que la salle a vue : si tu changes ensuite le plan, les voies ou qui apporte quoi, le concert affiche **Modifié après la validation de la salle** ; touche **Envoyer** en bas, sous « La nouvelle version, à » et le nom de la salle (sur une tablette, **Envoyer la nouvelle version** dans l’avis).",
             "Elle ne montre jamais le client ni aucun cachet.",
           ],
         },
@@ -747,7 +747,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crée et modifie tout, plan de scène compris, sur chaque appareil, et partage le lien. Le plan d’un concert passé est en lecture seule. Si un autre admin a enregistré la scène pendant ta modification, rien n’est écrit par-dessus : l’app montre qui l’a changée, avec **Voir les deux** et **Garder la mienne** (tes modifications par-dessus les siennes)." },
-            { role: "member", text: "Voit la fiche technique, le plan, le patch et qui apporte quoi en lecture seule, et peut utiliser **Partager le PDF de la fiche**. Seul ce qui est rempli s’affiche. Tant qu’il n’y a rien : **Pas encore de fiche technique. Tes admins la préparent ici.**" },
+            { role: "member", text: "Voit la fiche technique, le plan, le patch et qui apporte quoi en lecture seule, et peut utiliser **Partager le PDF de la fiche**. Seul ce qui est rempli s’affiche. Tant qu’il n’y a rien, la page dit **Pas encore de fiche technique**." },
           ],
         },
         {
@@ -979,7 +979,7 @@ const gigs: AreaText = {
           title: "La scène et les voies",
           items: [
             "**Plan de scène** : praticables à l’échelle avec leurs dimensions, arrivées électriques avec prises et ampères, pieds de micro, récepteurs in-ear et les numéros de voie de chaque musicien. **JARDIN** et **COUR** indiquent les côtés.",
-            "**Retours** et **Électricité**, résumés sous le plan.",
+            "**Retours** et **Électricité**, résumés sous le plan. Sur téléphone, un nom ou un numéro sans place libre sur le dessin est écrit juste en dessous.",
             "**Patch** : chaque voie avec son micro ou sa DI, son pied, le 48V et les notes.",
             "**Mix retours** : qui entend quoi, avec le numéro de chaque mix sur le plan ([[monitor-mixes]]).",
             "**Qui apporte quoi**, puis les demandes et les notes de la fiche technique.",
@@ -1160,7 +1160,7 @@ const gigs: AreaText = {
           title: "Ce que tu vois dans le concert",
           items: [
             "Les admins reçoivent une notification, et un push quand les push sont activés, dès que la salle répond.",
-            "La carte de la fiche affiche **C’EST BON** ou **À MODIFIER**. En dessous, une ligne comme Approuvé par Jane D., régisseuse, 1 déc., avec la note de la salle. Si la scène change après la validation de la salle, la carte affiche **NON CONFIRMÉ** et propose **Envoyer la nouvelle version**.",
+            "La carte de la fiche affiche **C’EST BON** ou **À MODIFIER**. En dessous, une ligne comme Approuvé par Jane D., régisseuse, 1 déc., avec la note de la salle. Si la scène change après la validation de la salle, la carte affiche **NON CONFIRMÉ**, et **Envoyer**, en bas (sur une tablette, **Envoyer la nouvelle version**), envoie à la salle la fiche à jour.",
             "Une fiche envoyée, sans réponse sur sa version actuelle, indique **En attente de la salle**.",
             "La préparation du show affiche **Fiche technique v{version} · validée par la salle** ou **Fiche technique v{version} · la salle demande des modifications** ([[show-readiness]]). Après un changement sur une scène que la salle avait validée, elle affiche **Fiche technique v{version} · modifiée après l’accord de la salle** jusqu’à la prochaine réponse de la salle.",
           ],
@@ -1214,8 +1214,8 @@ const gigs: AreaText = {
           title: "Garder le cachet et le devis accepté identiques (admins)",
           items: [
             "Quand le concert vient d’un devis accepté par le client, la feuille du cachet montre le **Devis accepté** avec son numéro et son montant.",
-            "Saisis un autre montant et la feuille demande pourquoi : remplis **Pourquoi il diffère (obligatoire)**, par exemple une remise pour paiement en espèces ou une commission d’agence. Ou touche **Aligner sur le devis** pour revenir au montant accepté par le client.",
-            "Tant que les deux diffèrent, la carte du cachet le signale en orange, avec ta raison, et **ARGENT** propose **Aligne sur le devis ou dis pourquoi**.",
+            "Saisis un autre montant et la feuille demande pourquoi : remplis **Pourquoi il diffère (obligatoire)**, par exemple une remise pour paiement en espèces ou une commission d’agence. D’ici là, **Enregistrer** est désactivé (« Dis pourquoi il diffère pour enregistrer. »). Ou touche **Aligner sur le devis** pour revenir au montant accepté par le client.",
+            "Tant que les deux diffèrent, la carte du cachet le signale, avec ta raison, et **ARGENT** propose **Aligne sur le devis ou dis pourquoi**.",
             "Quand ils concordent, la feuille affiche **Comme convenu · …** avec le numéro du devis, ou **Comme convenu avec le client** quand le devis n’a pas de numéro.",
           ],
         },
@@ -1541,7 +1541,7 @@ const gigs: AreaText = {
       keywords: ["confidentialité", "autorisations", "qui voit", "cachets privés", "vue membre", "rôles"],
       related: ["gig-workspace", "fee-and-payouts-on-a-gig", "deputies-on-a-gig", "personal-gigs"],
       body: [
-        { type: "p", text: "Les membres et les remplaçants ne voient que leur propre cachet et la logistique. Les règles sont appliquées par le serveur, pas seulement masquées dans l’app : le téléphone d’un membre ne reçoit jamais le cachet du groupe, le client ni les cachets des autres. Quand ton rôle dans un groupe change, le téléphone efface ce qu’il gardait de ce groupe pour le mode hors ligne et le recharge pour ton nouveau rôle : en admin, tu vois le client ; en membre, jamais." },
+        { type: "p", text: "Les membres et les remplaçants ne voient que leur propre cachet et la logistique. Les règles sont appliquées par le serveur, pas seulement masquées dans l’app : le téléphone d’un membre ne reçoit jamais le cachet du groupe, le client ni les cachets des autres. Quand ton rôle dans un groupe change, le téléphone supprime ce qu’il gardait de ce groupe pour le mode hors ligne et le recharge pour ton nouveau rôle : en admin, tu vois le client ; en membre, jamais." },
         { type: "shot", id: "gig-workspace-member", caption: "Le même concert vu par un membre : Ton cachet, pas de client, pas d’argent du groupe." },
         {
           type: "table",

@@ -218,14 +218,17 @@ describe('#150: the cards, search and filters', () => {
   it('nothing found: says so, with a way back to every quote', () => {
     renderList(ALL);
     fireEvent.change(openSearch(), { target: { value: 'zzz' } });
-    expect(screen.getByText('No quotes match your search.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Show all quotes' }));
+    expect(screen.getByText('No match for “zzz”')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
     expect(screen.getByText('Year-End Gala')).toBeTruthy();
   });
 
   it('an empty list has a button to create the first quote', async () => {
     renderList([]);
-    const create = within(screen.getByTestId('quotes-empty')).getByRole('button', { name: 'Create quote' });
+    // One way to it: the page's main button, at its foot. The + in the header is back with the first quote.
+    const create = screen.getByRole('button', { name: 'New quote' });
+    expect(create.closest('[data-page-action]')).toBeTruthy();
+    expect(within(screen.getByTestId('quotes-empty')).queryByRole('button')).toBeNull();
     await clickAndSettle(create);
     expect(await screen.findByText('wizard save', undefined, { timeout: 10_000 })).toBeTruthy();
   });

@@ -79,6 +79,7 @@ import { isHiddenAppleEmail } from '@/lib/appleAccount';
 import { wipeAfterFailedSignOut } from '@/lib/signOutWipe';
 import { markSignOutFailed } from '@/lib/signOutNotice';
 import { useT } from '@/lib/i18n';
+import { NoMatch } from '@/app/components/ui/EmptyState';
 import { useAppVersion } from '@/lib/appVersion';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { assetStatusParts, EMPTY_ASSET_STATUS, type AssetId, type AssetStatusCounts, statusPartText } from '@/lib/assetStatus';
@@ -144,6 +145,8 @@ export interface IdentityHubProps {
   onOpenDeputyGigs?: () => void;
   /** "My money": the signed-in member's own pay in the current band (UX audit 12-15 D-1). */
   onOpenMyMoney?: () => void;
+  /** The page that stands beside this one on a wide screen: its row says so. */
+  openBeside?: 'profile' | 'files' | 'pricing' | 'money' | null;
   /** The musician's own songs, across bands (My songs); left out, its row isn't there. */
   onOpenMySongs?: () => void;
   mySongsLine?: string;
@@ -178,6 +181,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   deputyBandCount = 0,
   onOpenDeputyGigs,
   onOpenMyMoney,
+  openBeside = null,
   onOpenMySongs,
   mySongsLine,
   onSwitchBand,
@@ -747,7 +751,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onSubmit={handleSaveBandIdentity}
-          className="bw-pane-detail bw-identity-detail bw-fold-form fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
+          className="bw-pane-detail bw-pane-one bw-identity-detail bw-fold-form fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
         >
           {/* On the Duo as a laptop: logo and color on the upright half, under the title; the fields and Save on the
               Deck, all in view. Typing, the page scrolls as one. */}
@@ -1001,9 +1005,9 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         onClick={() => openTool('RIDERS')}
       />
       {isAdmin && toolRow('DOCUMENTS', t('Contracts & docs'), <FileSignature />, entityCounts?.documents ?? 0, t('files'))}
-      {activeBandDetails?.id && <HubRow icon={<Folder />} title={t('Band files')} line={t('Shared with everyone')} ariaLabel={t('Band files')} onClick={openFiles} />}
+      {activeBandDetails?.id && <HubRow icon={<Folder />} title={t('Band files')} line={t('Shared with everyone')} ariaLabel={t('Band files')} open={openBeside === 'files'} onClick={openFiles} />}
       {isAdmin && (
-        <HubRow icon={<CurrencyIcon />} title={t('Prices & quotes')} line={t('Fees, services, bank account, PDF style')} onClick={() => onOpenPricing?.()} />
+        <HubRow icon={<CurrencyIcon />} title={t('Prices & quotes')} line={t('Fees, services, bank account, PDF style')} open={openBeside === 'pricing'} onClick={() => onOpenPricing?.()} />
       )}
       {isAdmin && (
         <HubRow
@@ -1011,6 +1015,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           title={t('Band details')}
           line={activeBandDetails?.home_base_address || t('Name, logo, color, home base')}
           ariaLabel={t('Edit band details')}
+          open={isEditingBandDetails}
           onClick={() => setIsEditingBandDetails(true)}
         />
       )}
@@ -1047,12 +1052,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
         title={displayName}
         line={missingName ? t('No name yet') : [myInstrument, t('Name, photo, instruments')].filter(Boolean).join(' · ')}
         ariaLabel={`${t('Edit profile')}: ${displayName}`}
+        open={openBeside === 'profile' && !isEditingBandDetails}
         onClick={() => onEditProfile?.()}
       />
       {/* The musician's own songs, in a band or not: its place, for the build that has them. */}
       {onOpenMySongs && <HubRow icon={<Music />} title={t('My songs')} line={mySongsLine ?? t('Private, in every band you play in')} ariaLabel={t('My songs')} onClick={onOpenMySongs} />}
       {/* My money (D-1): your own pay in this band, one tap from the menu. */}
-      {!isSolo && onOpenMyMoney && <HubRow icon={<Wallet />} title={t('My money')} line={t('Your pay, gig by gig')} onClick={onOpenMyMoney} />}
+      {!isSolo && onOpenMyMoney && <HubRow icon={<Wallet />} title={t('My money')} line={t('Your pay, gig by gig')} open={openBeside === 'money'} onClick={onOpenMyMoney} />}
       {/* Deputy for other bands (086): their requests, answered in the app */}
       {deputyBandCount > 0 && onOpenDeputyGigs && (
         <HubRow
@@ -1098,9 +1104,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
 
   const results = (
     <section aria-label={t('Search results')} className="flex flex-col gap-3">
-      <p role="status" className="bw-label-sm text-muted-foreground">
-        {found.length === 0 ? t('Nothing here with that name') : found.length === 1 ? t('1 result') : t('{count} results', { count: found.length })}
-      </p>
       {found.length > 0 && (
         <ul className="flex flex-col rounded-[24px] overflow-hidden bg-card divide-y divide-border">
           {found.map((m) => (
@@ -1210,6 +1213,11 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           {/* ═══ SCROLLABLE CONTENT: the band's, then mine, then the app's (2.0) ═══ */}
           <div className="px-4 pt-4 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-8">
             {!laptop && searchField}
+            <NoMatch read when={found.length === 0} query={query} onClear={() => setQuery('')} />
+            {/* There before it says something, as NoMatch: a reader says only what changes in a place it knows. */}
+            <p role="status" className="bw-label-sm text-muted-foreground -mb-5 empty:sr-only">
+              {!query.trim() || found.length === 0 ? null : found.length === 1 ? t('1 result') : t('{count} results', { count: found.length })}
+            </p>
             {query.trim() ? (
               results
             ) : (

@@ -265,7 +265,7 @@ export const PayoutSheet: React.FC<{
               <>
                 <span className="bw-label-md break-all">{action?.recipient ? `${methods[pay.pref.method]} · ${action.recipient}` : methods[pay.pref.method]}</span>
                 {action?.way === 'open' && (
-                  <PillButton variant="dark" onClick={openAndPay} disabled={old} trailingIcon={<ArrowUpRight className="w-4 h-4" />}>
+                  <PillButton variant="dark" onClick={openAndPay} disabled={old} icon={<ArrowUpRight className="w-4 h-4" />}>
                     {t('Open and pay')}
                   </PillButton>
                 )}

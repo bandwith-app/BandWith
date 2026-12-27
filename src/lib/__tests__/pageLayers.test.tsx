@@ -29,7 +29,7 @@ const Sheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   useFocusTrap(ref, true);
   return <div ref={ref} role="dialog" aria-label="Sheet" tabIndex={-1}><button onClick={onClose}>Close sheet</button></div>;
 };
-const App: React.FC<{ width?: number; heading?: string }> = ({ width, heading = 'New rehearsal' }) => {
+const App: React.FC<{ width?: number; heading?: string; beside?: boolean }> = ({ width, heading = 'New rehearsal', beside }) => {
   usePageLayers();
   const [page, setPage] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -38,7 +38,7 @@ const App: React.FC<{ width?: number; heading?: string }> = ({ width, heading = 
       <button onClick={() => setPage(true)}>Create</button>
       <button>Another on Home</button>
       {page && (
-        <div className="bw-pane-detail" data-testid="page" {...(width ? { 'data-w': width } : {})}>
+        <div className="bw-pane-detail" data-testid="page" {...(width ? { 'data-w': width } : {})} {...(beside ? { 'data-bw-beside': '' } : {})}>
           {heading && <h1>{heading}</h1>}
           <button onClick={() => setPage(false)}>Back</button>
           <button onClick={() => setSheet(true)}>Hours</button>
@@ -238,5 +238,189 @@ describe('a page in the other half of a full page (tablet, computer: a contract\
     } finally {
       delete doc.elementFromPoint;
     }
+  });
+});
+
+it('the tablet turned: the list drawn again under a song leaves the focus on the song', async () => {
+  const Turned: React.FC = () => {
+    usePageLayers();
+    const [flat, setFlat] = useState(false);
+    return (
+      <>
+        <button onClick={() => setFlat(true)}>Turn</button>
+        <div key={String(flat)} className="bw-hub-shell" data-testid={flat ? 'flat' : 'upright'}><h1>Repertoire</h1><button>Search</button></div>
+        <div className="bw-pane-detail" data-testid="song" data-w={400} tabIndex={-1}><h1>Night train</h1><button>Edit</button></div>
+      </>
+    );
+  };
+  const doc = document as unknown as { elementFromPoint?: () => Element | null };
+  doc.elementFromPoint = () => document.querySelector('[data-testid="song"] button');
+  try {
+    render(<Turned />);
+    await waitFor(() => expect(screen.getByTestId('upright').hasAttribute('data-bw-page')).toBe(true));
+    act(() => screen.getByTestId('song').focus());
+    fireEvent.click(button('Turn'));
+    await waitFor(() => expect(screen.getByTestId('flat').hasAttribute('data-bw-page')).toBe(true));
+    expect(at()).toBe(screen.getByTestId('song'));
+  } finally {
+    delete doc.elementFromPoint;
+  }
+});
+
+it('folded, the page being typed in and its list each fill the window: the field keeps the focus, and the keyboard', async () => {
+  // The Duo's two halves become one screen: the list is drawn again under the page, which was beside it.
+  const Folded: React.FC = () => {
+    usePageLayers();
+    const [folded, setFolded] = useState(false);
+    const w = folded ? {} : { 'data-w': 400 };
+    return (
+      <>
+        <div key={String(folded)} className="bw-hub-shell" data-testid={folded ? 'one' : 'half'} {...w} style={{ zIndex: 70 }}><h1>Contracts</h1><button onClick={() => setFolded(true)}>Fold</button></div>
+        <div className="bw-pane-detail" data-testid="form" {...w} style={{ zIndex: 100 }}><h1>New contract</h1><button>Back</button><input aria-label="Title" /></div>
+      </>
+    );
+  };
+  const doc = document as unknown as { elementFromPoint?: () => Element | null };
+  doc.elementFromPoint = () => document.querySelector('[data-testid="form"] button');
+  try {
+    render(<Folded />);
+    await waitFor(() => expect(screen.getByTestId('form').hasAttribute('data-bw-page')).toBe(true));
+    const title = screen.getByLabelText('Title');
+    act(() => title.focus());
+    const left = vi.fn();
+    title.addEventListener('blur', left);
+    fireEvent.click(button('Fold'));
+    await waitFor(() => expect(screen.getByTestId('one').hasAttribute('data-bw-page')).toBe(true));
+    await waitFor(() => expect(screen.getByTestId('form').getAttribute('aria-modal')).toBe('true'));
+    expect(left).not.toHaveBeenCalled();
+    expect(at()).toBe(title);
+  } finally {
+    delete doc.elementFromPoint;
+  }
+});
+
+it('folded with a sheet open: the list drawn again under it leaves the focus in the sheet', async () => {
+  // Gear on the Duo: the item beside the list becomes a sheet, still coming up from the bottom.
+  const Gear: React.FC = () => {
+    usePageLayers();
+    const [folded, setFolded] = useState(false);
+    const [sheet, setSheet] = useState(false);
+    return (
+      <>
+        <button onClick={() => setSheet(true)}>Item</button>
+        {folded && <div className="bw-pane-hub" data-testid="one" style={{ zIndex: 70 }}><h1>Gear</h1><button>Search</button></div>}
+        {sheet && <div style={{ position: 'fixed', zIndex: 110 }}><Sheet onClose={() => setFolded(true)} /></div>}
+      </>
+    );
+  };
+  const doc = document as unknown as { elementFromPoint?: () => Element | null };
+  doc.elementFromPoint = () => document.querySelector('[data-testid="one"] button') ?? document.body;
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ left: 0, right: 100, top: 0, bottom: 40, width: 100, height: 40, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect);
+  try {
+    render(<Gear />);
+    fireEvent.click(button('Item'));
+    const sheet = screen.getByRole('dialog', { name: 'Sheet' });
+    await waitFor(() => expect(sheet.contains(at())).toBe(true));
+    fireEvent.click(button('Close sheet'));
+    await waitFor(() => expect(screen.getByTestId('one').hasAttribute('data-bw-page')).toBe(true));
+    expect(sheet.contains(at())).toBe(true);
+  } finally {
+    delete doc.elementFromPoint;
+  }
+});
+
+it('a full page that slides in over another one takes the focus, though the one behind is still in sight', async () => {
+  // A narrow window: New quote, then the band's prices; a gig's page, then its chat.
+  const Prices: React.FC = () => {
+    usePageLayers();
+    const [prices, setPrices] = useState(false);
+    return (
+      <>
+        <div className="bw-pane-detail" data-testid="quote"><h1>New quote</h1><button onClick={() => setPrices(true)}>Edit prices</button></div>
+        {prices && <div className="bw-pane-detail" data-testid="prices"><h1>Prices</h1><button>Save</button></div>}
+      </>
+    );
+  };
+  // Its first frame is off the screen's right side: every point shows the quote.
+  const doc = document as unknown as { elementFromPoint?: () => Element | null };
+  doc.elementFromPoint = () => document.querySelector('[data-testid="quote"] button');
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const left = this.closest('[data-testid="prices"]') ? window.innerWidth : 0;
+    return { left, right: left + 100, top: 0, bottom: 40, width: 100, height: 40, x: left, y: 0, toJSON: () => ({}) } as DOMRect;
+  });
+  try {
+    render(<Prices />);
+    await waitFor(() => expect(screen.getByTestId('quote').hasAttribute('data-bw-page')).toBe(true));
+    act(() => button('Edit prices').focus());
+    fireEvent.click(button('Edit prices'));
+    const prices = await screen.findByTestId('prices');
+    await waitFor(() => expect(prices.hasAttribute('data-bw-page')).toBe(true));
+    expect(at()).toBe(prices);
+  } finally {
+    delete doc.elementFromPoint;
+  }
+});
+
+it('a row’s page beside its own list leaves the focus on the row (two columns)', async () => {
+  render(<App width={window.innerWidth / 2} beside />);
+  await open();
+  await act(() => new Promise((r) => setTimeout(r, 50)));
+  expect(at()).toBe(button('Create'));
+});
+
+describe('a form over the page beside the list, in the same column', () => {
+  it('that page can’t be reached until the form goes, and the focus is back on what opened it', async () => {
+    const Two: React.FC = () => {
+      usePageLayers();
+      const [form, setForm] = useState(false);
+      return (
+        <>
+          <button>Row</button>
+          <div className="bw-pane-detail" data-testid="doc" data-w="700" data-bw-beside="" style={{ zIndex: 72 }}><h1>Spring gala</h1><button onClick={() => setForm(true)}>Edit</button></div>
+          {form && <div className="bw-pane-detail" data-testid="form" data-w="700" style={{ zIndex: 100 }}><h1>Edit document</h1><button onClick={() => setForm(false)}>Done</button></div>}
+        </>
+      );
+    };
+    render(<Two />);
+    const doc = screen.getByTestId('doc');
+    button('Edit').focus();
+    fireEvent.click(button('Edit'));
+    await waitFor(() => expect(doc.hasAttribute('inert')).toBe(true));
+    expect(at()).toBe(screen.getByTestId('form'));
+    expect(screen.getByTestId('form').hasAttribute('inert')).toBe(false);
+    fireEvent.click(button('Done'));
+    await waitFor(() => expect(doc.hasAttribute('inert')).toBe(false));
+    await waitFor(() => expect(at()).toBe(button('Edit')));
+  });
+  it('put in front again with no new page (a song over its setlist): the other one is the one under', async () => {
+    const Two: React.FC = () => {
+      usePageLayers();
+      return (
+        <>
+          <div className="bw-pane-detail" data-testid="song" data-w="700" style={{ zIndex: 72 }}><h1>Song</h1><button>Play</button></div>
+          <div className="bw-pane-detail" data-testid="set" data-w="700" style={{ zIndex: 80 }}><h1>Setlist</h1><button>Edit</button></div>
+        </>
+      );
+    };
+    render(<Two />);
+    const [song, set] = [screen.getByTestId('song'), screen.getByTestId('set')];
+    await waitFor(() => expect(song.hasAttribute('inert')).toBe(true));
+    song.style.zIndex = '81';
+    await waitFor(() => expect(set.hasAttribute('inert')).toBe(true));
+    expect(song.hasAttribute('inert')).toBe(false);
+  });
+  it('pages in columns of their own are both reached', async () => {
+    const Two: React.FC = () => {
+      usePageLayers();
+      return (
+        <>
+          <div className="bw-hub-shell" data-testid="list" data-w="400"><h1>Members</h1><button>Row</button></div>
+          <div className="bw-pane-detail" data-testid="doc" data-w="700" data-bw-beside=""><h1>Leo</h1><button>Edit</button></div>
+        </>
+      );
+    };
+    render(<Two />);
+    await waitFor(() => expect(screen.getByTestId('doc').hasAttribute('data-bw-page')).toBe(true));
+    expect(document.querySelector('[inert]')).toBeNull();
   });
 });

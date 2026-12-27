@@ -7,7 +7,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { FormError, PillButton, Selector } from '@/app/components/bw';
 import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { AlertTriangle, BookOpen, Check, ChevronRight, Edit3, FileText, Flag, Loader2, Mic, Music2, Play, RotateCcw, StickyNote, X } from '@/app/components/icons';
+import { AlertTriangle, BookOpen, Check, ChevronRight, Edit3, FileText, Flag, Loader2, Mic, Music2, Play, RotateCcw, X } from '@/app/components/icons';
 import { SongInfoSheet } from '@/app/components/songs/SongSectionSheets';
 import { SongDetailsChange } from '@/app/components/songs/SongDetailsChange';
 import { parseDetailsMessage } from '@/lib/songDetailsSuggestion';
@@ -74,6 +74,7 @@ import { canDraw, ChartPair } from './ChartPair';
 import { SongReviewPage } from './editor/SongReviewPage';
 import { VersionReview } from './VersionReview';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 type SongRow = Pick<Song, 'id' | 'band_id' | 'title' | 'artist' | 'key' | 'bpm' | 'duration_seconds' | 'status' | 'lyrics' | 'notes' | 'audio_url' | 'chart_url' | 'youtube_url' | 'genre' | 'chord_chart' | 'band_marks' | 'time_signature' | 'created_at' | 'updated_at' | 'priority'>;
 
@@ -436,7 +437,6 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                 onBack={back}
                 overline={selectedBand?.name}
                 title={isAdmin ? t('Suggestions') : t('My suggestions')}
-                titleSize="h1"
               >
                 <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={isAdmin ? t('Suggestions') : t('My suggestions')}>
                   <Selector size="md" selected={tab === 'pending'} onClick={() => setTab('pending')} count={ready ? totals.pending ?? pending.length : undefined}>
@@ -463,18 +463,13 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                     </PillButton>
                   </div>
                 )}
-                {ready && shown.length === 0 && (
-                  <Card className="items-center text-center py-10 gap-3">
-                    <StickyNote className="w-9 h-9 text-muted-foreground" />
-                    <p className="bw-body-md text-muted-foreground max-w-sm">
-                      {tab === 'pending'
-                        ? isAdmin
-                          ? t('Nothing to review. Members’ suggestions for songs appear here.')
-                          : t('Nothing waiting. In the repertoire, open a song’s menu and choose Suggest a change.')
-                        : t('No reviewed suggestions yet.')}
-                    </p>
-                  </Card>
-                )}
+                {ready && shown.length === 0 && (tab !== 'pending' ? (
+                    <EmptyState title={t('No reviewed suggestions yet')} />
+                  ) : isAdmin ? (
+                    <EmptyState title={t('Nothing to review')}>{t('Members’ suggestions for songs appear here.')}</EmptyState>
+                  ) : (
+                    <EmptyState title={t('Nothing waiting')}>{t('In the repertoire, open a song’s menu and choose Suggest a change.')}</EmptyState>
+                  ))}
                 {shown.length > 0 && (
                   <ul className="flex flex-col divide-y divide-border" aria-label={isAdmin ? t('Suggestions') : t('My suggestions')}>
                     {shown.map((s) => (

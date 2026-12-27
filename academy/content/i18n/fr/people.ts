@@ -50,7 +50,7 @@ const people: AreaText = {
           type: "devices",
           rows: [
             { devices: ["duoLaptop"], text: "Les trois compteurs sont sur la moitié haute ; la liste des personnes est sur la moitié basse." },
-            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient le titre, la recherche (**Nom, instrument…**), les onglets **Tout le monde**, **Groupe**, **Remplaçants** et **Admins** avec leur compteur (**Tout le monde** et **Remplaçants** pour les admins seulement) et **Inviter un membre** en bas. La liste est à côté et la page d’une personne s’ouvre à côté de la liste. En portrait, les onglets sont en haut et la page de la personne glisse sur la liste depuis la droite. La ligne de la personne ouverte est surlignée, avec une coche." },
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient le titre, la recherche (**Nom, instrument…**), les onglets **Tout le monde**, **Groupe**, **Remplaçants** et **Admins** avec leur compteur (**Tout le monde** et **Remplaçants** pour les admins seulement), la liste et **Inviter un membre** en bas. La page d’une personne est toujours ouverte à côté. En portrait, les onglets sont en haut et la page de la personne glisse sur la liste depuis la droite. La ligne de la personne ouverte est surlignée, avec une coche." },
             { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche, **Inviter un membre** à côté et les mêmes onglets. La page d’une personne s’ouvre sur la page de droite." },
             { devices: ["android"], text: "Le geste Retour ferme d’abord la page d’une personne, puis Membres." },
           ],
@@ -673,7 +673,7 @@ const people: AreaText = {
           type: "list",
           title: "Ce que tu vois",
           items: [
-            "Trois onglets : **Prochain concert**, **Articles** et **Kits** ([[gear-kits]]).",
+            "Trois onglets : **Prochain concert**, **Articles** et **Kits** ([[gear-kits]]). **Prochain concert** montre ce qu’il faut emporter : tant que ce concert n’a pas de kit, les admins ont **Choisir un kit** en bas.",
             "Un champ de recherche (**Rechercher**) qui trouve un nom, une catégorie ou un lieu, et des puces avec leur nombre : **Tout**, **À vérifier** quand quelque chose est en réparation ou manquant, puis les catégories où le groupe a du matériel, les siennes comprises.",
             "Chaque élément : nom, combien il y en a, et une ligne avec « Perso · {name} » pour le matériel de quelqu’un, la catégorie et l’emplacement. Seul ce qui est **Utilisé**, **En réparation** ou **Manquant** le dit.",
             "Touche un élément que tu peux changer pour le modifier ; **Supprimer l’élément** est dedans. Ceux que tu ne peux pas changer affichent un cadenas : touche-en un pour le lire (**Où**, **Notes**, quantité, statut, à qui il appartient). Une note sous la liste dit qui peut les modifier.",
@@ -691,7 +691,7 @@ const people: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "**Prochain concert**, **Articles** et **Kits** sont des onglets. En paysage, une colonne à gauche les contient avec la recherche, les puces de catégorie, les compteurs par état et un seul bouton en bas : **Ajouter du matériel**, ou **Nouveau kit** dans **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre à côté de la liste ; en portrait, il glisse sur la liste depuis la droite." },
+            { devices: ["tablet"], text: "**Prochain concert**, **Articles** et **Kits** sont des onglets. En paysage, une colonne à gauche les contient avec la recherche, les puces de catégorie, les compteurs par état et un seul bouton en bas : **Ajouter du matériel**, ou **Nouveau kit** dans **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, est toujours ouvert à côté de la liste ; en portrait, il glisse sur la liste depuis la droite. Dans **Prochain concert**, en paysage, c’est le concert qui s’ouvre là, avec son kit." },
             { devices: ["duoBook", "duoLand"], text: "La liste est la page de gauche, avec la recherche et le bouton principal à côté, puis les onglets **Prochain concert**, **Articles** et **Kits**. Un kit, ou le formulaire pour ajouter ou modifier un élément, s’ouvre sur la page de droite." },
           ],
         },

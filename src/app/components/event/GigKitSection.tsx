@@ -10,7 +10,7 @@
  * Owner, Dec 22: whoever is on the gig ticks the kit off while loading the van (GigPackingList).
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Check, Loader2 } from '@/app/components/icons';
+import { Box, Check, Loader2, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { BwSheet, FormError, PillButton } from '@/app/components/bw';
 import { EditAction, SectionTitle } from './parts';
@@ -35,6 +35,9 @@ import { isRefusal } from '@/lib/saveAction';
 import { useT } from '@/lib/i18n';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { userMessage } from '@/lib/userError';
+import { EmptyState } from '@/app/components/ui/EmptyState';
+import { InPageAction } from '@/app/components/bw/PageAction';
+import { BottomAction } from '@/app/components/bw/BottomAction';
 
 export const GigKitSection: React.FC<{
   eventId: string;
@@ -44,13 +47,15 @@ export const GigKitSection: React.FC<{
   onKits?: () => void;
   /** On the Gear page, under the gig's name: the title is a small label, like the others there. */
   small?: boolean;
+  /** The Gear page's bar at its foot: with no kit yet, choosing it is the page's main button and goes there (null: not drawn yet). */
+  foot?: HTMLElement | null;
   /** On the day of the gig: one line when no kit was picked. */
   day?: boolean;
   /** Phones: one of the page's detail tiles; a tap opens the whole kit in a sheet. */
   tile?: boolean;
   /** Played already, or canceled: what there is, not how much of it is packed. */
   over?: boolean;
-}> = ({ eventId, bandId, canEdit, day, tile, over, onKits, small }) => {
+}> = ({ eventId, bandId, canEdit, day, tile, over, onKits, small, foot }) => {
   const t = useT();
   const [data, setData] = useState<GigKits | null>(null);
   // Dec 20 feedback 263, 316: a failed read keeps the section, in the app's words.
@@ -352,21 +357,31 @@ export const GigKitSection: React.FC<{
     if (!canEdit) return null;
     return (
       <section aria-label={t('Gear kit')}>
-        <button
-          type="button"
-          onClick={() => (data.kits.length > 0 ? setPicking(true) : setMaking(true))}
-          className="w-full min-h-14 bg-card rounded-[16px] px-4 py-2 flex items-center gap-3 text-left cursor-pointer"
-        >
+        {/* What it says is to read; its button is a button. */}
+        <div className="min-h-14 bg-card text-card-foreground rounded-[24px] pl-4 pr-2 py-2 flex flex-wrap items-center gap-x-3 gap-y-2">
           <Box className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="flex-1 min-w-0 bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</span>
-          <span className="shrink-0 bw-button-sm">{data.kits.length > 0 ? t('PICK A KIT') : t('Make a gear kit')}</span>
-        </button>
+          <span className="flex-1 min-w-[9rem] bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</span>
+          <PillButton size="md" variant="outline" fullWidth={false} className={cn(PILL_WRAPS, 'min-h-11')} icon={data.kits.length > 0 ? undefined : <Plus className="w-4 h-4 shrink-0" />} onClick={() => (data.kits.length > 0 ? setPicking(true) : setMaking(true))}>
+            {data.kits.length > 0 ? t('Pick a kit') : t('Make a gear kit')}
+          </PillButton>
+        </div>
         {pickSheet}
       </section>
     );
   }
+  /** The Gear page's main button, in its bar. */
+  const main = (words: string, spoken: string | undefined, icon: React.ReactNode, onClick: () => void) =>
+    foot ? <InPageAction slot={foot}><BottomAction words={words} spoken={spoken} icon={icon} onClick={onClick} /></InPageAction> : null;
   const noKitYet = canEdit && gigKits.length === 0 && data.kits.length === 0;
   // The kit being made stays open, also once a read finds it (or another admin's) in the band.
+  if ((noKitYet || making) && small)
+    return (
+      <section className="flex flex-col gap-3" aria-label={t('Gear')}>
+        <EmptyState title={t('No kit yet')}>{t('List what you take, and this gig shows what to pack.')}</EmptyState>
+        {main(t('New kit'), t('Make a gear kit'), <Plus className="w-5 h-5" />, () => setMaking(true))}
+        {editor}
+      </section>
+    );
   if (noKitYet || making)
     return (
       <section className="flex flex-col gap-3" aria-label={t('Gear')}>
@@ -397,16 +412,14 @@ export const GigKitSection: React.FC<{
       )}
 
       {gigKits.length === 0 ? (
-        <div className="rounded-[24px] bg-card p-5 flex flex-col gap-4">
-          <p className="bw-body-md text-muted-foreground">{t('No gear chosen for this gig yet. Its kit is the list to pack.')}</p>
-          {/* On the Gear page picking the kit is the one thing to do; on the gig's page it is one of many. */}
-          <PillButton size={small ? 'lg' : 'md'} variant={small ? 'primary' : 'dark'} onClick={() => setPicking(true)}>
-            {t('Pick a kit')}
-          </PillButton>
-        </div>
+        // On the Gear page picking the kit is the one thing to do, at its foot; on the gig's page it is one of many.
+        <EmptyState actions={small ? undefined : [{ label: t('Pick a kit'), onClick: () => setPicking(true) }]}>
+          {t('No gear chosen for this gig yet. Its kit is the list to pack.')}
+        </EmptyState>
       ) : (
         lists
       )}
+      {small && gigKits.length === 0 && main(t('Pick a kit'), undefined, <Box className="w-5 h-5" />, () => setPicking(true))}
 
       {pickSheet}
     </section>

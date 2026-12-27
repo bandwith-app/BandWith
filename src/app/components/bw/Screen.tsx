@@ -283,7 +283,8 @@ export interface ScreenHeaderProps {
  * The collapsing header (U1.3): `collapsed` is true once the big title has
  * gone under the pinned Back/actions row.
  */
-export function useCollapsingHeader(on: boolean) {
+/** `at`: another column than before (a tablet turned): looked at again. */
+export function useCollapsingHeader(on: boolean, at?: string) {
   const rowRef = React.useRef<HTMLDivElement>(null);
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const [collapsed, setCollapsed] = React.useState(false);
@@ -306,7 +307,7 @@ export function useCollapsingHeader(on: boolean) {
     }
     scroller.addEventListener('scroll', check, { passive: true });
     return () => scroller.removeEventListener('scroll', check);
-  }, [on]);
+  }, [on, at]);
   return { rowRef, titleRef, collapsed };
 }
 
@@ -332,7 +333,7 @@ export const HeadName: React.FC<{ shown: boolean; children: React.ReactNode }> =
  * A pinned header that takes more than half the screen (a phone on its side with larger text) would
  * leave the page no room: then it scrolls away with the page.
  */
-function useRoomToPin(on: boolean) {
+export function useRoomToPin(on: boolean) {
   const headerRef = React.useRef<HTMLElement>(null);
   const [room, setRoom] = React.useState(true);
   React.useLayoutEffect(() => {

@@ -111,7 +111,7 @@ const gigs: AreaText = {
             "Toque em **Fechar busca** (canto superior esquerdo) ou pressione Esc para voltar. Fechar limpa a busca.",
           ],
         },
-        { type: "p", text: "Os resultados mostram primeiro os próximos eventos, do mais próximo ao mais distante, e depois os passados, do mais recente ao mais antigo. Sem resultados, você vê **Nenhum evento encontrado**." },
+        { type: "p", text: "Os resultados mostram primeiro os próximos eventos, do mais próximo ao mais distante, e depois os passados, do mais recente ao mais antigo. Se não houver nenhum resultado, a página avisa, e **Limpar** esvazia a busca." },
         {
           type: "devices",
           rows: [
@@ -369,7 +369,7 @@ const gigs: AreaText = {
             "Toque em **Criar show**, ou em **Salvar rascunho** para terminar depois.",
           ],
         },
-        { type: "p", text: "**Criar show** só precisa de uma data. Na horizontal, as linhas, o que você adiciona e a prévia são três colunas; na vertical, a prévia fica ao lado das linhas." },
+        { type: "p", text: "**Criar show** só precisa de uma data. A prévia fica à vista ao lado das linhas, com **Criar show** embaixo." },
         { type: "note", tone: "tip", text: "**Rider e palco** permite preparar o mapa de palco e o rider antes de o show existir. Eles são salvos com o show quando você o cria. Veja [[rider-and-stage]]." },
       ],
     },
@@ -429,7 +429,7 @@ const gigs: AreaText = {
           items: [
             "Abra o show. Os admins mudam tudo direto na página dele: **Opções** (o botão … no alto), o lápis ao lado do local, os quadros de horário e **EDITAR** ao lado de uma seção.",
             "Abre um painel só com essa parte, por exemplo **Título, data e horários**, **Local e endereço** ou **Formação**.",
-            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. **Cancelar**, :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?** (na formação, **Salvar a formação?**): **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
+            "Faça as mudanças e toque em **Salvar**. O botão fica desativado até algo mudar. :x:, Voltar ou deslizar para baixo fecham o painel e deixam o show como estava. Se você mudou algo, antes aparece **Salvar as alterações?** (na formação, **Salvar a formação?**): **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do show pergunta o mesmo.",
             "A setlist tem um editor próprio: toque em **EDITAR** ao lado de **SETLIST**. Ele tem o próprio **Salvar** (veja [[edit-a-gig-setlist]]).",
           ],
         },
@@ -706,14 +706,14 @@ const gigs: AreaText = {
       keywords: ["rider", "rider técnico", "mapa de palco", "lista de canais", "canais", "backline", "link para o local", "quem leva o quê"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê." },
+        { type: "p", text: "Todo show da banda tem uma seção **RIDER E PALCO**. Toque em **ABRIR** para ver o rider, o mapa de palco, a lista de canais e quem leva o quê. Os riders de todos os próximos shows ficam na página **Banda**, em **Riders e palco**: lá o botão de baixo leva os admins ao próximo a resolver, com o nome dele em cima: **Preparar**, **Compartilhar link** ou **Ver a resposta**." },
         { type: "p", text: "Um show novo parte do rider da sua banda, quando a banda tem um ([[band-rider]]); um show solo parte do equipamento do próprio músico. Para quem ouve o quê no palco, veja [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Preparar (admins)",
           items: [
             "Abra o show e toque em **ABRIR** ao lado de **RIDER E PALCO**.",
-            "Em **Rider técnico**, toque em **CRIAR RIDER** se o show não tiver um. Os botões para enviá-lo aparecem depois.",
+            "Se o show ainda não tiver rider, toque em **CRIAR RIDER** embaixo (no tablet fica em **Rider técnico**). Os botões para enviá-lo aparecem depois.",
             "Em **Mapa de palco**, toque em **EDITAR**. Abaixo do mapa, a primeira linha de botões (**Adicionar um músico**) adiciona um instrumento: voz, guitarra, baixo, teclado, bateria, percussão, sax ou trompete. A segunda linha (**Adicionar equipamento**) adiciona **Outro músico**, um retorno, uma caixa de som ou uma caixa DI, e um praticável, um ponto de energia, um pedestal de microfone ou um bodypack in-ear ([[stage-plot-risers-and-power]]). Mantenha pressionado um espaço vazio para ter as mesmas opções ali mesmo.",
             "Mantenha um item pressionado até ele se destacar, arraste e solte; um deslize rápido continua rolando a página. Toque num item para mudar o código curto e a legenda, ou para removê-lo. **Outro músico** começa sem código: o campo mostra ?? em cinza até você digitar um. Com teclado: Tab para chegar a um item, Enter para editá-lo, setas para movê-lo. Defina **Nome da disposição** e a largura e a profundidade do palco, nas [[stage-units|unidades do palco]] da sua banda, e toque em **SALVAR MAPA**. **+ NOVA DISPOSIÇÃO** e **EXCLUIR DISPOSIÇÃO** gerenciam várias disposições. Uma disposição nova começa como cópia com um nome próprio (Trio, depois Trio 2), que você pode mudar. Com alterações ainda não salvas, **+ NOVA DISPOSIÇÃO** e as abas das outras disposições perguntam antes (**Salvar as alterações?**); enquanto você edita, uma aba abre aquela disposição. Depois de **EXCLUIR DISPOSIÇÃO**, toque em **Desfazer** para trazê-la de volta.",
             "Salvar o mapa preenche a lista de canais para você: cada instrumento adiciona os canais de costume na ordem da mesa (bateria: bumbo, caixa, OH E e OH D; baixo: um canal DI; uma caixa DI: a própria linha). Remover um item remove os canais dele.",
@@ -726,7 +726,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Enviar ao local",
           items: [
-            "Toque em **COMPARTILHAR** (no tablet, **Compartilhar link**), ou em **Compartilhar link do rider**, e envie como de costume. Um palco que ainda é só sugestão é salvo antes (**Palco salvo. Link compartilhado**), assim o local vê o mapa e os canais que você vê.",
+            "Toque em **Compartilhar link** embaixo (no tablet, **COMPARTILHAR**), ou em **Compartilhar link do rider**, e envie como de costume. Um palco que ainda é só sugestão é salvo antes (**Palco salvo. Link compartilhado**), assim o local vê o mapa e os canais que você vê.",
             "Ou toque em **PDF** / **Compartilhar PDF do rider** para ter um arquivo. A primeira página dele é o tech pack ([[tech-pack-and-day-of-show]]).",
             "Para a mesa do técnico de som, toque em **CSV** embaixo de **Lista de canais**.",
             "O rider mostra **ENVIADO** com a data (no tablet, **ENVIADO AO LOCAL {date}**). A preparação passa para **Rider v{version} · enviado ao local**. Compartilhar o PDF também conta como envio; salvá-lo no celular, não.",
@@ -739,7 +739,7 @@ const gigs: AreaText = {
             "O local abre o link num navegador, sem conta.",
             "Ela mostra o rider, os horários e o local do show, o mapa de palco, a lista de canais (com o pedestal, o 48V e as notas de cada canal) e quem leva o quê, no idioma do local quando disponível. As medidas e a energia aparecem nas unidades do palco da banda.",
             "Ela também traz para quem ligar no dia do show, os horários de abertura das portas e a hora limite, e botões para baixar o PDF e o CSV ([[venue-rider-page]]).",
-            "O local pode responder ali mesmo, **Está bem** ou **Precisa de alterações**, e você vê a resposta no show ([[venue-answers-the-rider]]). A confirmação vale para a versão que o local viu: se depois você mudar o mapa, os canais ou quem leva o quê, o show mostra **Alterado depois que o local concordou**; toque em **Enviar a nova versão**.",
+            "O local pode responder ali mesmo, **Está bem** ou **Precisa de alterações**, e você vê a resposta no show ([[venue-answers-the-rider]]). A confirmação vale para a versão que o local viu: se depois você mudar o mapa, os canais ou quem leva o quê, o show mostra **Alterado depois que o local concordou**; toque em **Enviar** embaixo, sob “A nova versão, para” e o nome do local (no tablet, **Enviar a nova versão** no aviso).",
             "Ela nunca mostra o cliente nem nenhum cachê.",
           ],
         },
@@ -747,7 +747,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria e edita tudo, inclusive o mapa de palco, em qualquer dispositivo, e compartilha o link. O mapa de um show passado fica só para leitura. Se outro admin salvou o palco enquanto você editava, nada é escrito por cima: o app mostra quem mudou, com **Ver os dois** e **Usar o meu** (suas alterações por cima das dele)." },
-            { role: "member", text: "Vê o rider, o mapa, a lista de canais e quem leva o quê só para leitura, e pode usar **Compartilhar PDF do rider**. Só aparece o que está preenchido. Antes disso: **Ainda não há rider. Seus admins preparam aqui.**" },
+            { role: "member", text: "Vê o rider, o mapa, a lista de canais e quem leva o quê só para leitura, e pode usar **Compartilhar PDF do rider**. Só aparece o que está preenchido. Antes disso, a página diz **Ainda não há rider**." },
           ],
         },
         {
@@ -979,7 +979,7 @@ const gigs: AreaText = {
           title: "O palco e os canais",
           items: [
             "**Mapa de palco**: praticáveis em escala com o tamanho, pontos de energia com tomadas e amperes, pedestais de microfone, bodypacks in-ear e os números de canal de cada músico. **LD** e **LE** marcam os lados.",
-            "**Monitores** e **Energia**, resumidos embaixo do mapa.",
+            "**Monitores** e **Energia**, resumidos embaixo do mapa. No celular, um nome ou um número sem lugar livre no desenho fica escrito logo embaixo.",
             "**Lista de canais**: cada canal com microfone ou DI, pedestal, 48V e notas.",
             "**Mixes de monitor**: quem ouve o quê, com o número de cada mix no mapa ([[monitor-mixes]]).",
             "**Quem leva o quê**, e depois as exigências e as notas do rider.",
@@ -1160,7 +1160,7 @@ const gigs: AreaText = {
           title: "O que você vê no show",
           items: [
             "Os admins recebem uma notificação, e um push quando os pushes estão ligados, assim que o local responde.",
-            "O cartão do rider mostra **ESTÁ BEM** ou **PRECISA DE ALTERAÇÕES**. Abaixo, uma linha como Aprovado por Jane D., diretora de produção, 1 dez, com a nota do local. Se o palco mudar depois que o local concordou, o cartão mostra **NÃO CONFIRMADO** e oferece **Enviar a nova versão**.",
+            "O cartão do rider mostra **ESTÁ BEM** ou **PRECISA DE ALTERAÇÕES**. Abaixo, uma linha como Aprovado por Jane D., diretora de produção, 1 dez, com a nota do local. Se o palco mudar depois que o local concordou, o cartão mostra **NÃO CONFIRMADO**, e **Enviar**, embaixo (no tablet, **Enviar a nova versão**), manda ao local o rider atualizado.",
             "Um rider que você enviou, sem resposta na versão atual, diz **Aguardando o local**.",
             "A preparação do show mostra **Rider v{version} · o local diz que está bem** ou **Rider v{version} · o local pede alterações** ([[show-readiness]]). Depois de uma mudança em um palco que o local tinha aprovado, mostra **Rider v{version} · alterado depois que o local aprovou** até o local responder de novo.",
           ],
@@ -1214,8 +1214,8 @@ const gigs: AreaText = {
           title: "Manter o cachê igual ao orçamento aceito (admins)",
           items: [
             "Quando o show vem de um orçamento que o cliente aceitou, o painel do cachê mostra o **Orçamento aceito** com o número e o valor dele.",
-            "Digite outro valor e o painel pergunta o motivo: preencha **Por que é diferente (obrigatório)**, por exemplo um desconto por pagamento em dinheiro ou uma comissão de agência. Ou toque em **Igualar ao orçamento** para voltar ao valor que o cliente aceitou.",
-            "Enquanto os dois forem diferentes, o cartão do cachê avisa em laranja, com o seu motivo, e **DINHEIRO** oferece **Iguale ao orçamento ou diga por quê**.",
+            "Digite outro valor e o painel pergunta o motivo: preencha **Por que é diferente (obrigatório)**, por exemplo um desconto por pagamento em dinheiro ou uma comissão de agência. Até lá, **Salvar** fica desligado (“Diga por que é diferente para salvar.”). Ou toque em **Igualar ao orçamento** para voltar ao valor que o cliente aceitou.",
+            "Enquanto os dois forem diferentes, o cartão do cachê avisa, com o seu motivo, e **DINHEIRO** oferece **Iguale ao orçamento ou diga por quê**.",
             "Quando eles batem, o painel mostra **Como combinado · …** com o número do orçamento, ou **Como combinado com o cliente** quando o orçamento não tem número.",
           ],
         },

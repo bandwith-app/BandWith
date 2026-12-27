@@ -107,7 +107,7 @@ test.describe('admin edits a gig from its overview', () => {
       expect(invites).toHaveLength(0);
     } else {
       // Refusing the save is fine too: the saved lineup stays as it was.
-      await sheet.getByRole('button', { name: app.t('Cancel'), exact: true }).click();
+      await sheet.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
       const db = await app.readDb();
       expect(db.event_members.filter((m) => m.event_id === EVENT_IDS.rooftop)).toHaveLength(5);
     }
@@ -359,7 +359,8 @@ test.describe('Show readiness (admin)', () => {
     await app.settle();
     // The new-contract form, filled in for this gig.
     await expect(app.page.getByRole('heading', { name: app.t('Read it, then send it'), exact: true })).toBeVisible();
-    const paper = app.page.getByTestId('contract-paper');
+    // (The form's own: on two columns the contract open beside the list waits under it.)
+    const paper = app.page.getByTestId('contract-form').getByTestId('contract-paper');
     await expect(paper).toContainText(`${app.t('Performance agreement')} · ${SEED.gigToday}`);
     await expect(paper).toContainText(SEED.clients[0]);
     await app.check('new contract for the gig');

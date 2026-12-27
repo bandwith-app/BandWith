@@ -552,7 +552,7 @@ describe('Band files (D-20)', () => {
   it('no files yet: the member is told the admins add them', async () => {
     svc.files = [];
     render(<FilesScreen bandId="b1" />);
-    expect(await screen.findByText('No files yet. Your admins add them here.')).toBeTruthy();
+    expect(await screen.findByText('Your admins add them here.')).toBeTruthy();
   });
 
   // Dec 20 feedback 252: two files on the server, the read fails while

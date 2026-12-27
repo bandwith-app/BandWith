@@ -130,15 +130,18 @@ describe('words that are never cut', () => {
     expect(app.length).toBeGreaterThan(300);
     expect(app.filter((f) => /\b(group|peer)-has-/.test(readFileSync(`src/app/${f}`, 'utf8')))).toEqual([]);
   });
-  it('normal text: the stage manager’s three views fit a 360 px phone, their words as large as everywhere', async () => {
+  it('the ways to read a song are whole, in Live and for the stage manager: a longer name takes two lines, never cut', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
-    const regia = readFileSync('src/app/components/dashboard/StageRegiaFull.tsx', 'utf8');
-    const tabs = regia.match(/className="([^"]*)"\s+label=\{t\('Song view'\)\}/)![1].split(' ');
-    // No sum of letters measured on one machine (on Android's the last view ended 5 px out of the screen): the tabs share the
-    // air that is left, at least 6 px a side, and two words of a longer language go on two lines.
-    for (const c of ['grow', 'shrink', 'px-1.5']) expect(tabs).toContain(`@max-[480px]:[&>button]:${c}`);
-    for (const c of ['whitespace-normal', 'overflow-visible']) expect(tabs).toContain(`@max-[480px]:[&>button>span]:${c}`);
-    expect(tabs.join(' ')).not.toMatch(/cqw|text-\[/);
+    const read = (f: string) => readFileSync(`src/app/components/dashboard/${f}.tsx`, 'utf8');
+    // The stage manager's screen has the same Options, and where there is room the views as chips over the words: on a
+    // second row when they are long, never cut.
+    expect(read('StageRegiaFull')).toContain('<StageV2Options');
+    expect(read('StageRegiaFull')).toMatch(/<SegmentedTabs\s+variant="chips"\s+className="[^"]*flex-wrap/);
+    const group = read('StageV2').match(/data-v2-views[\s\S]*?<\/div>/)![0];
+    // Equal, and never narrower than its longest word: "AKKORDCHART" ran 9 px out of its button at 320 and 360 px.
+    expect(group).toContain('flex-1 basis-0 min-w-min');
+    expect(group).toContain('flex-wrap');
+    expect(group).not.toMatch(/truncate|whitespace-nowrap|text-\[/);
   });
   it('large text, small phone: room for a word before it gets smaller', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };

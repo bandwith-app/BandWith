@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { eventDetail, openCreate, openEvent, openRow } from '../support/flows';
 import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openSetlistView, openWithFocusSongs, savedNotes, sheet, type SeedNote } from '../support/live';
-import { leaveSong, openToPractise } from '../support/practice';
+import { leaveSongForHome, openToPractise } from '../support/practice';
 import { songPage } from '../support/songs';
 
 /**
@@ -70,7 +70,7 @@ for (const role of ['admin', 'member'] as const) {
       for (const time of ['the first time', 'the second time']) {
         await openToPractise(app, FOCUS[1]);
         await expect(songPage(app).getByRole('heading', { level: 1 }), time).toHaveText(FOCUS[1]);
-        await leaveSong(app);
+        await leaveSongForHome(app);
         await expect(app.page.getByTestId('your-turn')).toBeVisible();
       }
     });

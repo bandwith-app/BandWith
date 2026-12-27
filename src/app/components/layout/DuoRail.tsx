@@ -103,7 +103,7 @@ const Cell: React.FC<{
     <span className="relative w-6 h-6 flex items-center justify-center [&_svg]:w-6 [&_svg]:h-6">
       {children}
       {badgeCount !== undefined && badgeCount > 0 && (
-        <span data-held-size style={{ '--held-size': '9px' } as React.CSSProperties} className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-destructive-solid text-white text-[9px] font-bold flex items-center justify-center leading-none pointer-events-none">
+        <span data-held-size style={{ '--held-size': '12px' } as React.CSSProperties} className="absolute -top-2 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-destructive-solid text-white text-[12px] font-bold flex items-center justify-center leading-none pointer-events-none">
           {badgeText(badgeCount)}
         </span>
       )}

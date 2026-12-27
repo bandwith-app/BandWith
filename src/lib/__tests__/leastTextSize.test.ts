@@ -13,8 +13,6 @@ const SOURCES = import.meta.glob<string>(['/src/app/**/*.{ts,tsx}', '!/src/app/*
 const FINE: Record<string, { count: number; why: string }> = {
   'components/chat/UnreadBadge.tsx': { count: 3, why: 'the number of unread messages in its dot, said whole to screen readers' },
   'components/layout/Header.tsx': { count: 2, why: 'the number of notifications in its dot' },
-  'components/layout/DuoRail.tsx': { count: 2, why: 'the number in the dot on a tab' },
-  'components/layout/BottomNavigation.tsx': { count: 5, why: 'the tab names of the bar on the phone and the numbers in their dots: five words side by side' },
   'components/home/NextUpCard.tsx': { count: 3, why: 'initials in the small circles of the line-up: a drawing of who comes, with the count beside it' },
   'components/home/HomeDay.tsx': { count: 1, why: 'initials in a circle, the name is beside it' },
   'components/dashboard/StageV2Wide.tsx': { count: 1, why: 'Live on a wide screen, read by nobody aloud (aria-hidden): kept with the stage screens' },

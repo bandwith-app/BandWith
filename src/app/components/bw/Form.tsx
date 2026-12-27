@@ -49,10 +49,8 @@ export interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   variant?: PillVariant;
   /** A lime button as wide as its page is that page's main one: `lg` is `main` there, large words. */
   size?: PillSize;
-  /** Icon before the label (label stays centred). */
+  /** Icon before the word, the two centred: the one shape of a button, on every page (2.0). */
   icon?: React.ReactNode;
-  /** Icon pushed to the far edge (Figma primary CTA: label left, ↗ right). */
-  trailingIcon?: React.ReactNode;
   /** The whole sentence, for a screen reader, when the button shows less ("Send to Dana Wells" on "Send"). */
   spoken?: string;
   loading?: boolean;
@@ -66,7 +64,7 @@ const nameOf = (seen: React.ReactNode, spoken?: string) =>
   !spoken || spoken === seen ? undefined : typeof seen !== 'string' || spoken.toLocaleLowerCase().includes(seen.toLocaleLowerCase()) ? spoken : `${seen}: ${spoken}`;
 
 export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
-  ({ variant = 'primary', size = 'lg', icon, trailingIcon, loading, idle = false, fullWidth = true, spoken, className, children, disabled, type = 'button', onClick, ...rest }, ref) => {
+  ({ variant = 'primary', size = 'lg', icon, loading, idle = false, fullWidth = true, spoken, className, children, disabled, type = 'button', onClick, ...rest }, ref) => {
     const main = size === 'main' || (size === 'lg' && variant === 'primary' && fullWidth);
     const words = React.useRef<HTMLSpanElement | null>(null);
     const fitted = useWordFit(words, main ? MAIN_STEPS : undefined);
@@ -81,7 +79,7 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
       onClick={idle ? (e) => e.preventDefault() : onClick}
       data-variant={variant}
       className={cn(
-        'relative inline-flex items-center rounded-full font-semibold uppercase leading-none whitespace-nowrap select-none',
+        'relative inline-flex items-center justify-center rounded-full font-semibold uppercase leading-none whitespace-nowrap select-none',
         'transition-[transform,opacity] active:scale-[var(--press-scale,0.97)] disabled:opacity-40 disabled:active:scale-100',
         idle && 'opacity-40 active:scale-100 cursor-default',
         // The focus ring in the surface's ink too (black on a dark sheet in light mode, before).
@@ -89,7 +87,6 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
         VARIANT[variant],
         SIZE[main ? 'main' : size],
         size === 'sm' && SM_AREA(variant),
-        trailingIcon ? 'justify-between' : 'justify-center',
         fullWidth && 'w-full',
         className,
       )}
@@ -99,14 +96,13 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
         {loading ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : icon}
         {main ? (
           // break-word, not anywhere: in a row with min-w-min the button then asks for its longest word whole, as when it is measured.
-          <span ref={words} className={cn('min-w-0 [overflow-wrap:break-word]', !trailingIcon && 'text-center')} style={fitted ? { fontSize: fitted } : undefined}>
+          <span ref={words} className="min-w-0 [overflow-wrap:break-word] text-center" style={fitted ? { fontSize: fitted } : undefined}>
             {children}
           </span>
         ) : (
           children
         )}
       </span>
-      {trailingIcon && !loading && <span className="inline-flex shrink-0">{trailingIcon}</span>}
     </button>
     );
   },
@@ -260,6 +256,9 @@ export const FormError: React.FC<{ children: React.ReactNode; className?: string
   </div>
 );
 
+/** `className` of an AuthScreen whose page may be longer than the screen: its button stays in reach at the foot. */
+export const PINNED_FOOT = 'bw-auth-pin-cta [&>.shrink-0:last-child]:sticky [&>.shrink-0:last-child]:bottom-0 [&>.shrink-0:last-child]:z-[2] [&>.shrink-0:last-child]:bg-background';
+
 /**
  * Full-height screen with safe areas. `footer` is pinned to the bottom
  * (Figma "CTA" block) and the body scrolls above it. `head` is the title's block: the same
@@ -315,7 +314,9 @@ export const Selector: React.FC<{
   action?: boolean;
   /** Words after the label that are never cut (a gig's date): the label is what gives way. */
   end?: string | null;
-}> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel: said, icon, action, end }) => {
+  /** The label is never lost: two lines when it must, and `end` under it where it has no room beside. */
+  whole?: boolean;
+}> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel: said, icon, action, end, whole }) => {
   const ariaLabel = said ?? (end && typeof children === 'string' ? `${children} · ${end}` : undefined);
   const cls = cn(
     // max-w-full + min-w-0: a label wider than the row (a long medley title) truncates instead of pushing the sheet sideways.
@@ -326,6 +327,7 @@ export const Selector: React.FC<{
     // A 44 px tap on a 28/36 px chip (U1.6): the hit area grows 8/4 px above and below (from inside its border),
     // so rows that wrap need 16 px between small chips and 8 px between the others (tapRows.scan.test.ts).
     onClick && "relative after:absolute after:inset-x-0 after:content-['']",
+    whole && (size === 'sm' ? 'h-auto min-h-7 py-1 rounded-[18px]' : 'h-auto min-h-9 py-1.5 rounded-[18px]'),
     onClick && (size === 'sm' ? (selected ? 'after:-inset-y-2' : 'after:-inset-y-[9px]') : selected ? 'after:-inset-y-1' : 'after:-inset-y-[5px]'),
     className,
   );
@@ -336,8 +338,22 @@ export const Selector: React.FC<{
       {/* Part U (U1.4): selected = inverse surface + a check, never lime. */}
       {onClick && selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
       {icon && React.cloneElement(icon, { className: cn(icon.props.className, 'shrink-0') })}
-      <span className="truncate min-w-0">{children}</span>
-      {end && <span className="shrink-0">· {end}</span>}
+      {whole ? (
+        <span className="min-w-0 overflow-hidden text-left">
+          {/* The dot stands before the date only beside the name: first on its line, it is out of the box. */}
+          <span className="flex flex-wrap -ml-5">
+            <span data-chip-name className="min-w-0 max-w-full pl-5 line-clamp-2 whitespace-normal [overflow-wrap:anywhere]">{children}</span>
+            {/* Read as two words, as its spoken name says them (no width: the row is a flex one). */}
+            {end && ' '}
+            {end && <span className="relative shrink-0 pl-5 before:content-['·'] before:absolute before:left-0 before:w-5 before:text-center">{end}</span>}
+          </span>
+        </span>
+      ) : (
+        <>
+          <span className="truncate min-w-0">{children}</span>
+          {end && <span className="shrink-0">· {end}</span>}
+        </>
+      )}
       {count != null && <span className="opacity-60 shrink-0">{count}</span>}
     </>
   );

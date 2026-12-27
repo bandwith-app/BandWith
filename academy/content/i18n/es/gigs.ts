@@ -110,7 +110,7 @@ const gigs: AreaText = {
             "Toca **Cerrar búsqueda** (arriba a la izquierda) o pulsa Escape para volver. Al cerrar se borra la búsqueda.",
           ],
         },
-        { type: "p", text: "Los resultados muestran primero los próximos eventos, del más cercano al más lejano, y luego los pasados, del más reciente al más antiguo. Si no hay coincidencias, ves **No hay eventos que coincidan**." },
+        { type: "p", text: "Los resultados muestran primero los próximos eventos, del más cercano al más lejano, y luego los pasados, del más reciente al más antiguo. Si no hay ningún resultado, la página te lo dice y **Borrar** vacía la búsqueda." },
         {
           type: "devices",
           rows: [
@@ -366,7 +366,7 @@ const gigs: AreaText = {
             "Toca **Crear concierto**, o **Guardar borrador** para terminarlo más tarde.",
           ],
         },
-        { type: "p", text: "**Crear concierto** solo necesita una fecha. En horizontal, las filas, lo que añades y la vista previa son tres columnas; en vertical, la vista previa va al lado de las filas." },
+        { type: "p", text: "**Crear concierto** solo necesita una fecha. La vista previa queda a la vista al lado de las filas, con **Crear concierto** debajo." },
         { type: "note", tone: "tip", text: "**Rider y escenario** te deja preparar el plano del escenario y el rider antes de que exista el concierto. Se guardan con el concierto cuando lo creas. Consulta [[rider-and-stage]]." },
       ],
     },
@@ -426,7 +426,7 @@ const gigs: AreaText = {
           items: [
             "Abre el concierto. Los admins lo cambian directamente en su página: **Opciones** (el botón … de arriba), el lápiz junto al lugar, los recuadros de horarios y **EDITAR** junto a una sección.",
             "Se abre una hoja solo con esa parte, por ejemplo **Título, fecha y horarios**, **Sala y ubicación** o **Formación**.",
-            "Haz los cambios y toca **Guardar**. Sigue desactivado hasta que cambies algo. **Cancelar**, :x:, Atrás o deslizar hacia abajo cierran la hoja y dejan el concierto como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?** (en la formación, **¿Guardar la formación?**): **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del concierto pregunta lo mismo.",
+            "Haz los cambios y toca **Guardar**. Sigue desactivado hasta que cambies algo. :x:, Atrás o deslizar hacia abajo cierran la hoja y dejan el concierto como estaba. Si cambiaste algo, antes pregunta **¿Guardar los cambios?** (en la formación, **¿Guardar la formación?**): **Guardar**, **Descartar** o **Seguir editando**. Abrir otra parte del concierto pregunta lo mismo.",
             "La setlist tiene su propio editor: toca **EDITAR** junto a **SETLIST**. Tiene su propio **Guardar** (consulta [[edit-a-gig-setlist]]).",
           ],
         },
@@ -701,14 +701,14 @@ const gigs: AreaText = {
       keywords: ["rider", "rider técnico", "plano de escenario", "lista de canales", "canales", "backline", "enlace para el local", "quién trae qué"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué." },
+        { type: "p", text: "Cada concierto de la banda tiene una sección **RIDER Y ESCENARIO**. Toca **ABRIR** para ver el rider, el plano de escenario, la lista de canales y quién trae qué. Los riders de todos los conciertos que vienen están en la página **Banda**, en **Riders y escenario**: ahí el botón de abajo lleva a los admins al próximo pendiente, con su nombre encima: **Preparar**, **Compartir enlace** o **Ver la respuesta**." },
         { type: "p", text: "Un concierto nuevo parte del rider de tu banda, cuando la banda tiene uno ([[band-rider]]); un concierto en solitario parte del equipo de su músico. Para saber quién oye qué en el escenario, consulta [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Prepáralo (admins)",
           items: [
             "Abre el concierto y toca **ABRIR** junto a **RIDER Y ESCENARIO**.",
-            "En **Rider técnico**, toca **CREAR RIDER** si el concierto no tiene ninguno. Los botones para enviarlo aparecen después.",
+            "Si el concierto aún no tiene rider, toca **CREAR RIDER** abajo (en una tablet está en **Rider técnico**). Los botones para enviarlo aparecen después.",
             "En **Plano de escenario**, toca **EDITAR**. Bajo el plano, la primera fila de botones (**Añadir un músico**) añade un instrumento: voz, guitarra, bajo, teclados, batería, percusión, saxo o trompeta. La segunda fila (**Añadir equipo**) añade **Otro músico**, un monitor, un altavoz o una caja DI, y una tarima, una toma de corriente, un pie de micro o una petaca in-ear ([[stage-plot-risers-and-power]]). Mantén pulsado un sitio vacío para tener esas mismas opciones ahí mismo.",
             "Mantén pulsado un elemento hasta que se levante, arrástralo y suéltalo; un deslizamiento rápido sigue desplazando la página. Toca un elemento para cambiar su código corto y su texto, o para quitarlo. **Otro músico** empieza sin código: el campo muestra ?? en gris hasta que escribes uno. Con teclado: Tab para llegar a un elemento, Intro para editarlo, flechas para moverlo. Fija el **Nombre de la disposición** y el ancho y el fondo del escenario, en las [[stage-units|unidades del escenario]] de tu banda, y toca **GUARDAR PLANO**. **+ NUEVA DISPOSICIÓN** y **ELIMINAR DISPOSICIÓN** gestionan varias disposiciones. Una disposición nueva empieza como copia con un nombre propio (Trio, luego Trio 2), que puedes cambiar. Con cambios sin guardar, **+ NUEVA DISPOSICIÓN** y las pestañas de las otras disposiciones preguntan antes (**¿Guardar los cambios?**); mientras editas, una pestaña abre esa disposición. Tras **ELIMINAR DISPOSICIÓN**, toca **Deshacer** para recuperarla.",
             "Al guardar el plano se rellena sola la lista de canales: cada instrumento añade sus canales habituales en el orden de la mesa (batería: bombo, caja, OH L y OH R; bajo: un canal DI; una caja DI: su propia línea). Al quitar un elemento se quitan sus canales.",
@@ -721,7 +721,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Envíalo al local",
           items: [
-            "Toca **COMPARTIR** (en una tablet, **Compartir enlace**), o **Compartir enlace del rider**, y envíalo como siempre. Un escenario que aún es una sugerencia se guarda antes (**Escenario guardado. Enlace compartido**), así el local ve el plano y los canales que ves tú.",
+            "Toca **Compartir enlace** abajo (en una tablet, **COMPARTIR**), o **Compartir enlace del rider**, y envíalo como siempre. Un escenario que aún es una sugerencia se guarda antes (**Escenario guardado. Enlace compartido**), así el local ve el plano y los canales que ves tú.",
             "O toca **PDF** / **Compartir PDF del rider** para tener un archivo. Su primera página es el tech pack ([[tech-pack-and-day-of-show]]).",
             "Para la mesa del técnico de sonido, toca **CSV** debajo de **Lista de canales**.",
             "El rider muestra **ENVIADO** con la fecha (en una tablet, **ENVIADO AL LOCAL {date}**). La preparación pasa a **Rider v{version} · enviado al local**. Compartir el PDF también cuenta como envío; guardarlo en el teléfono, no.",
@@ -734,7 +734,7 @@ const gigs: AreaText = {
             "El local abre el enlace en un navegador, sin cuenta.",
             "Muestra el rider, los horarios y el lugar del concierto, el plano de escenario, la lista de canales (con el pie, los 48V y las notas de cada canal) y quién trae qué, en el idioma del local cuando está disponible. Las medidas y la corriente van en las unidades del escenario de la banda.",
             "También tiene a quién llamar el día del show, las horas de apertura de puertas y la hora límite, y botones para descargar el PDF y el CSV ([[venue-rider-page]]).",
-            "El local puede responder ahí mismo, **Todo bien** o **Hay que cambiar algo**, y tú lo ves en el concierto ([[venue-answers-the-rider]]). El acuerdo vale para la versión que vio el local: si luego cambias el plano, los canales o quién lleva qué, el concierto muestra **Cambiado después de que el local aceptara**; toca **Enviar la nueva versión**.",
+            "El local puede responder ahí mismo, **Todo bien** o **Hay que cambiar algo**, y tú lo ves en el concierto ([[venue-answers-the-rider]]). El acuerdo vale para la versión que vio el local: si luego cambias el plano, los canales o quién lleva qué, el concierto muestra **Cambiado después de que el local aceptara**; toca **Enviar** abajo, bajo «La nueva versión, a» y el nombre del local (en una tableta, **Enviar la nueva versión** en el aviso).",
             "Nunca muestra el cliente ni ningún caché.",
           ],
         },
@@ -742,7 +742,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea y edita todo, también el plano de escenario, en todos los dispositivos, y comparte el enlace. El plano de un concierto pasado es de solo lectura. Si otro admin guardó el escenario mientras editabas, nada se escribe encima: la app muestra quién lo cambió, con **Ver ambos** y **Usar el mío** (tus cambios sobre los suyos)." },
-            { role: "member", text: "Ve el rider, el plano, la lista de canales y quién trae qué en modo solo lectura, y puede usar **Compartir PDF del rider**. Solo aparece lo que está rellenado. Antes de que haya algo: **Aún no hay rider. Tus admins lo preparan aquí.**" },
+            { role: "member", text: "Ve el rider, el plano, la lista de canales y quién trae qué en modo solo lectura, y puede usar **Compartir PDF del rider**. Solo aparece lo que está rellenado. Mientras no haya nada, la página dice **Aún no hay rider**." },
           ],
         },
         {
@@ -974,7 +974,7 @@ const gigs: AreaText = {
           title: "El escenario y los canales",
           items: [
             "**Plano de escenario**: tarimas a escala con su tamaño, tomas de corriente con enchufes y amperios, pies de micro, petacas in-ear y los números de canal de cada músico. **DER** e **IZQ** marcan los lados.",
-            "**Monitores** y **Corriente**, resumidos debajo del plano.",
+            "**Monitores** y **Corriente**, resumidos debajo del plano. En el móvil, un nombre o un número que no encuentra sitio en el dibujo se escribe justo debajo.",
             "**Lista de canales**: cada canal con su micro o DI, pie, 48V y notas.",
             "**Mezclas de monitores**: quién oye qué, con el número de cada mezcla en el plano ([[monitor-mixes]]).",
             "**Quién trae qué**, y después los requisitos y las notas del rider.",
@@ -1155,7 +1155,7 @@ const gigs: AreaText = {
           title: "Qué ves en el concierto",
           items: [
             "Los admins reciben una notificación, y un aviso push si los tienen activados, en cuanto el local responde.",
-            "La tarjeta del rider muestra **TODO BIEN** o **HAY QUE CAMBIAR ALGO**. Debajo, una línea como Aprobado por Jane D., jefa de producción, 1 dic, con la nota del local. Si el escenario cambia después de que el local aceptara, la tarjeta dice **SIN CONFIRMAR** y ofrece **Enviar la nueva versión**.",
+            "La tarjeta del rider muestra **TODO BIEN** o **HAY QUE CAMBIAR ALGO**. Debajo, una línea como Aprobado por Jane D., jefa de producción, 1 dic, con la nota del local. Si el escenario cambia después de que el local aceptara, la tarjeta dice **SIN CONFIRMAR**, y **Enviar**, abajo (en una tableta, **Enviar la nueva versión**), manda al local el rider actualizado.",
             "Un rider que has enviado, sin respuesta a su versión actual, dice **A la espera del local**.",
             "La preparación del show dice **Rider v{version} · el local dice que está bien** o **Rider v{version} · el local pide cambios** ([[show-readiness]]). Tras un cambio en un escenario que el local había aceptado, dice **Rider v{version} · cambiado después de que el local lo aprobara** hasta que el local vuelva a responder.",
           ],
@@ -1209,8 +1209,8 @@ const gigs: AreaText = {
           title: "Mantén iguales el caché y el presupuesto aceptado (admins)",
           items: [
             "Cuando el concierto viene de un presupuesto que el cliente aceptó, la hoja del caché muestra el **Presupuesto aceptado** con su número y su importe.",
-            "Escribe otro importe y la hoja pregunta por qué: rellena **Por qué es distinto (obligatorio)**, por ejemplo un descuento por pago en efectivo o una comisión de agencia. O toca **Igualar al presupuesto** para volver al importe que aceptó el cliente.",
-            "Mientras los dos sean distintos, la tarjeta del caché lo indica en naranja, con tu motivo, y **DINERO** ofrece **Iguálalo al presupuesto o explica por qué**.",
+            "Escribe otro importe y la hoja pregunta por qué: rellena **Por qué es distinto (obligatorio)**, por ejemplo un descuento por pago en efectivo o una comisión de agencia. Hasta entonces **Guardar** está apagado («Di por qué es distinto para guardar.»). O toca **Igualar al presupuesto** para volver al importe que aceptó el cliente.",
+            "Mientras los dos sean distintos, la tarjeta del caché lo indica, con tu motivo, y **DINERO** ofrece **Iguálalo al presupuesto o explica por qué**.",
             "Cuando coinciden, la hoja muestra **Según lo acordado · …** con el número del presupuesto, o **Según lo acordado con el cliente** cuando el presupuesto no tiene número.",
           ],
         },
@@ -1533,7 +1533,7 @@ const gigs: AreaText = {
       keywords: ["privacidad", "permisos", "quién ve", "cachés privados", "vista del miembro", "roles"],
       related: ["gig-workspace", "fee-and-payouts-on-a-gig", "deputies-on-a-gig", "personal-gigs"],
       body: [
-        { type: "p", text: "Los miembros y los sustitutos solo ven su propio caché y la logística. Las reglas las aplica el servidor, no solo se ocultan en la app: el móvil de un miembro nunca recibe el caché de la banda, el cliente ni los cachés de los demás. Cuando cambia tu rol en una banda, el móvil borra lo que guardaba de esa banda para usarlo sin conexión y lo vuelve a cargar para tu nuevo rol: como admin ves el cliente; como miembro, nunca." },
+        { type: "p", text: "Los miembros y los sustitutos solo ven su propio caché y la logística. Las reglas las aplica el servidor, no solo se ocultan en la app: el móvil de un miembro nunca recibe el caché de la banda, el cliente ni los cachés de los demás. Cuando cambia tu rol en una banda, el móvil elimina lo que guardaba de esa banda para usarlo sin conexión y lo vuelve a cargar para tu nuevo rol: como admin ves el cliente; como miembro, nunca." },
         { type: "shot", id: "gig-workspace-member", caption: "El mismo concierto tal como lo ve un miembro: Tu caché, sin cliente y sin el dinero de la banda." },
         {
           type: "table",

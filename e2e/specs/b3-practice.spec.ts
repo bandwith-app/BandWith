@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { caseShot, closeSheet, inMenus, leaveSong, nearTheEnd, openMySetup, openSetlist, openToPractise, playButton, playing, practise, pressPlay, scorePicture, serveTrack, setlistOf, steadyClock, stubPlayer } from '../support/practice';
+import { caseShot, closeSheet, inMenus, leaveSongForHome, nearTheEnd, openMySetup, openSetlist, openToPractise, playButton, playing, practise, pressPlay, scorePicture, serveTrack, setlistOf, steadyClock, stubPlayer } from '../support/practice';
 import { openLiveSteps, openRepertoire, openSong, openSongMenus, songPage, turnTo } from '../support/songs';
 import { FOCUS, openWithFocusSongs, type SeedNote } from '../support/live';
 
@@ -295,7 +295,7 @@ test.describe('@smoke block 3 Practice', () => {
     await openToPractise(app, song);
     await expect(page.or(app.page.getByRole('status').filter({ hasText: app.t('Loading…'), visible: true })).first()).toBeVisible();
     await expect(words).toBeVisible({ timeout: 10_000 });
-    await leaveSong(app);
+    await leaveSongForHome(app);
     await app.page.evaluate(() => delete (window as unknown as { __bwDemoReads?: unknown }).__bwDemoReads);
 
     // No network: the song's own page, whole. (Its "Offline copy" label is gone with the reader: the app

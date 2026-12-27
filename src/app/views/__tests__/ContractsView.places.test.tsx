@@ -1,6 +1,6 @@
 /** The documents by whose turn it is: yours first, then the client's, then what is done (folded when long). */
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, fireEvent, within } from '@testing-library/react';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 const doc = (id: string, title: string, over: Record<string, unknown>) => ({
   id, band_id: 'b-1', event_id: null, title, type: 'contract', status: 'draft', event_name: null, content: 'Two sets of 45 minutes.', version: 1, created_at: '2026-11-01T10:00:00Z', ...over,
@@ -19,7 +19,11 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+const shell = vi.hoisted(() => ({ now: null as 'rail' | 'top' | null }));
+vi.mock('@/app/components/bw/HubLayout', async (orig) => ({ ...(await orig<object>()), useHubShell: () => shell.now }));
+
 import { ContractsView } from '../ContractsView';
+import { handleBackFromStack } from '@/lib/backStack';
 
 afterEach(cleanup);
 const titles = (el: HTMLElement) => within(el).queryAllByRole('heading', { level: 3 }).map((h) => h.textContent);
@@ -50,5 +54,133 @@ describe('Contracts & docs, by whose turn it is', () => {
     docs = [1, 2, 3, 4].map(signed);
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     expect(titles(await screen.findByTestId('docs-done'))).toHaveLength(4);
+  });
+});
+
+describe('two columns: the paper whose turn it is stands beside the list (owner, Dec 27)', () => {
+  const draw = (list: unknown[]) => {
+    docs = list;
+    shell.now = 'rail';
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+  };
+  afterEach(() => void (shell.now = null));
+  const sent = doc('w', 'Gala agreement', { status: 'sent', sent_at: '2026-11-10T10:00:00Z' });
+
+  it('mine first, before the client’s; its next step is on its page only, and Back leaves the page', async () => {
+    draw([signed(1), sent, doc('d', 'Rooftop agreement', {})]);
+    const page = await screen.findByRole('region', { name: /Rooftop agreement/ });
+    expect(page.contains(document.activeElement)).toBe(false);
+    expect(document.querySelector('.bw-hub-list [aria-current="true"]')?.textContent).toContain('Rooftop agreement');
+    expect(within(screen.getByTestId('docs-turn')).queryByRole('button', { name: /^(Send|Edit): Rooftop agreement/ })).toBeNull();
+    expect(handleBackFromStack()).toBe(false);
+  });
+
+  it('another one tapped is open in its place', async () => {
+    draw([sent, doc('d', 'Rooftop agreement', {})]);
+    await screen.findByRole('region', { name: /Rooftop agreement/ });
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Gala agreement' }));
+    expect(await screen.findByRole('region', { name: /Gala agreement/ })).toBeTruthy();
+    await waitFor(() => expect(document.querySelectorAll('[data-bw-beside]')).toHaveLength(1));
+  });
+
+  it('no paper yet: nothing beside its next step', async () => {
+    draw([]);
+    expect(await screen.findByText('No documents yet')).toBeTruthy();
+    expect(document.querySelector('[data-bw-beside]')).toBeNull();
+  });
+});
+
+it('folded while its form is being written in: the same field, with the focus and the words', async () => {
+  docs = [doc('d', 'Rooftop agreement', {})];
+  shell.now = 'top';
+  const view = render(<ContractsView onBack={() => {}} bandId="b-1" />);
+  fireEvent.click(await screen.findByRole('heading', { level: 3, name: 'Rooftop agreement' }));
+  fireEvent.click(within(await screen.findByTestId('doc-detail')).getByRole('button', { name: /^Edit/ }));
+  const title = within(await screen.findByTestId('contract-form')).getByDisplayValue<HTMLInputElement>('Rooftop agreement');
+  title.focus();
+  fireEvent.change(title, { target: { value: 'Pier agreement' } });
+  shell.now = null;
+  view.rerender(<ContractsView onBack={() => {}} bandId="b-1" />);
+  expect(document.activeElement).toBe(title);
+  expect(title.value).toBe('Pier agreement');
+});
+
+describe('upright, the list behind a paper being made or edited is dimmed, as Repertoire’s is', () => {
+  const page = document as unknown as { elementFromPoint?: () => Element | null };
+  beforeEach(() => void (page.elementFromPoint = () => null));
+  afterEach(() => {
+    shell.now = null;
+    delete page.elementFromPoint;
+  });
+  const scrim = () => document.querySelector<HTMLElement>('.bw-hub-scrim');
+  const draw = async (list = [doc('d', 'Rooftop agreement', {})]) => {
+    docs = list;
+    shell.now = 'top';
+    render(<ContractsView onBack={() => {}} bandId="b-1" />);
+    await screen.findByRole('heading', { level: 3, name: 'Rooftop agreement' });
+    expect(scrim()).toBeNull();
+  };
+
+  it('choosing its gig: a tap there leaves it', async () => {
+    await draw();
+    fireEvent.click(screen.getByRole('button', { name: /^New contract/ }));
+    await waitFor(() => expect(scrim()).toBeTruthy());
+    fireEvent.click(scrim()!);
+    await waitFor(() => expect(scrim()).toBeNull());
+    expect(screen.queryByText('Which gig is it for?')).toBeNull();
+  });
+
+  it('written in: a tap there asks first, and the words stay', async () => {
+    await draw();
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Rooftop agreement' }));
+    fireEvent.click(within(await screen.findByTestId('doc-detail')).getByRole('button', { name: /^Edit/ }));
+    const form = await screen.findByTestId('contract-form');
+    expect(scrim()).toBeTruthy();
+    const title = within(form).getByDisplayValue('Rooftop agreement');
+    fireEvent.change(title, { target: { value: 'Pier agreement' } });
+    fireEvent.click(scrim()!);
+    expect(await screen.findByRole('button', { name: /^Discard/ })).toBeTruthy();
+    expect(screen.getByTestId('contract-form').contains(title)).toBe(true);
+    expect((title as HTMLInputElement).value).toBe('Pier agreement');
+  });
+
+  it('a tap on the other tab goes there at once; with something written, once it is discarded', async () => {
+    await draw([doc('d', 'Rooftop agreement', {}), doc('r', 'Stage rider', { type: 'rider' })]);
+    const tab = (name: RegExp) => screen.getByRole('tab', { name, hidden: true });
+    const tap = (name: RegExp) => {
+      page.elementFromPoint = () => tab(name);
+      fireEvent.click(scrim()!);
+    };
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Rooftop agreement' }));
+    await waitFor(() => expect(scrim()).toBeTruthy());
+    tap(/^Riders/);
+    await waitFor(() => expect(tab(/^Riders/).getAttribute('aria-selected')).toBe('true'));
+    await waitFor(() => expect(scrim()).toBeNull());
+
+    fireEvent.click(tab(/^All/));
+    fireEvent.click(await screen.findByRole('heading', { level: 3, name: 'Rooftop agreement' }));
+    fireEvent.click(within(await screen.findByTestId('doc-detail')).getByRole('button', { name: /^Edit/ }));
+    fireEvent.change(within(await screen.findByTestId('contract-form')).getByDisplayValue('Rooftop agreement'), { target: { value: 'Pier agreement' } });
+    tap(/^Riders/);
+    const discard = await screen.findByRole('button', { name: /^Discard/ });
+    expect(tab(/^Riders/).getAttribute('aria-selected')).toBe('false');
+    fireEvent.click(discard);
+    await waitFor(() => expect(tab(/^Riders/).getAttribute('aria-selected')).toBe('true'));
+    await waitFor(() => expect(screen.queryByTestId('contract-form')).toBeNull());
+  });
+
+  it('written in: a tap over a row’s Send, seen through the dimming, never sends', async () => {
+    await draw();
+    fireEvent.click(screen.getByRole('heading', { level: 3, name: 'Rooftop agreement' }));
+    fireEvent.click(within(await screen.findByTestId('doc-detail')).getByRole('button', { name: /^Edit/ }));
+    const form = await screen.findByTestId('contract-form');
+    fireEvent.change(within(form).getByDisplayValue('Rooftop agreement'), { target: { value: 'Pier agreement' } });
+    const send = within(screen.getByTestId('docs-turn')).getByRole('button', { name: /^Send/, hidden: true });
+    const pressed = vi.fn();
+    send.addEventListener('click', pressed);
+    page.elementFromPoint = () => send;
+    fireEvent.click(scrim()!);
+    expect(await screen.findByRole('button', { name: /^Discard/ })).toBeTruthy();
+    expect(pressed).not.toHaveBeenCalled();
   });
 });

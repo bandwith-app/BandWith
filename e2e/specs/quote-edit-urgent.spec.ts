@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe, openCreate, openRow, pickQuoteDate, quoteMore, quotePage } from '../support/flows';
 
@@ -51,6 +52,12 @@ async function titleField(app: App) {
 const client = (app: App, row: 'Client' | 'Client email') => wizard(app).getByLabel(app.t(row), { exact: true }).filter({ visible: true }).first();
 const retitle = async (app: App, title: string) => (await titleField(app)).fill(title);
 
+/** Out of the send sheet without sending: its bottom button is Send (2.0), so the way out is Close, on the Duo in the side rail. */
+const leaveSend = (app: App, sheet: Locator) => {
+  const close = { name: app.t('Close'), exact: true };
+  return sheet.getByRole('button', close).or(app.page.locator('.bw-duo-rail').getByRole('button', close)).filter({ visible: true }).first().click();
+};
+
 /** Save. `sent`: the client already has the quote, so the sheet to send the update comes next. */
 async function save(app: App, opts: { sent?: boolean; keepExpired?: boolean } = {}) {
   await wizard(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Save'))}$`) }).last().click();
@@ -65,9 +72,7 @@ async function save(app: App, opts: { sent?: boolean; keepExpired?: boolean } = 
     const pdf = app.page.getByRole('dialog', { name: app.t('Quote PDF ready') });
     await expect(pdf).toBeVisible();
     await app.settle();
-    // Small screens end the sheet with Done; wider ones have Close.
-    const close = new RegExp(`^(${escapeRe(app.t('Done'))}|${escapeRe(app.t('Close'))})$`);
-    await pdf.getByRole('button', { name: close }).filter({ visible: true }).first().click();
+    await leaveSend(app, pdf);
     await expect(pdf).toBeHidden();
   }
   await app.settle();
@@ -305,8 +310,8 @@ test.describe('125, review: an expired quote is offered a renewal before it reac
     await expect(pdf).toBeVisible();
     expect((await quoteRow(app, GALA)).valid_until).toBe(await dayFromToday(app, days));
     await app.settle();
-    const close = new RegExp(`^(${escapeRe(app.t('Done'))}|${escapeRe(app.t('Close'))})$`);
-    await pdf.getByRole('button', { name: close }).filter({ visible: true }).first().click();
+    await leaveSend(app, pdf);
+    await expect(pdf).toBeHidden();
     await openQuote(app, GALA);
   });
 });

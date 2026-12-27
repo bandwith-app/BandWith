@@ -1,3 +1,4 @@
+import { dropChatsNotMine } from '@/lib/offline/chatCopies';
 import { keepCopy, keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -1683,6 +1684,7 @@ export const useChats = (bandId?: string) => {
     // to copy, only after a complete list (CR6 M3: every chat of the account,
     // whatever band is shown).
     if (data) know(data);
+    if (data && allChatIds && user?.id) void dropChatsNotMine(user.id, allChatIds, askedAt).catch(() => {});
     if (data && allChatIds && user?.id) void tellUnsentText(user.id, allChatIds, knownRef.current, heardRef.current).catch(() => {});
     setError(error);
     setLoading(false);

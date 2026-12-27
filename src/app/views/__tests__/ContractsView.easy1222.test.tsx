@@ -248,7 +248,9 @@ describe('A new contract starts from its gig', () => {
     fireEvent.change(await within(picker).findByRole('searchbox', { name: 'Search gigs' }), { target: { value: 'bowery' } });
     expect(within(picker).getAllByRole('listitem')).toHaveLength(1);
     fireEvent.change(within(picker).getByRole('searchbox', { name: 'Search gigs' }), { target: { value: 'zzz' } });
-    expect(within(picker).getAllByText('No gig matches').length).toBeGreaterThan(0);
+    expect(within(picker).getByRole('heading', { name: 'No match for “zzz”' })).toBeTruthy();
+    fireEvent.click(within(picker).getByRole('button', { name: 'Clear' }));
+    expect(within(picker).getAllByRole('listitem')).toHaveLength(12);
   });
 });
 
@@ -550,7 +552,8 @@ describe('What the client gets, before Send', () => {
     fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Send to client' }));
     const line = await screen.findByTestId('send-gets');
     await waitFor(() => expect(line.textContent).toContain('$3,600 · Jan 16, 2027 · Glenwood Manor'));
-    expect(line.textContent).toContain('Email goes to emma@example.com');
+    // Who it reaches is beside the button that sends it.
+    expect(document.querySelector('[data-bottom-action]')!.textContent).toBe('By email to emma@example.comSend');
     // A language is named with what is written on it.
     expect(screen.getByRole('button', { name: 'IT Italiano' }).textContent).toBe('IT');
     expect(screen.queryByTestId('gig-changed')).toBeNull();

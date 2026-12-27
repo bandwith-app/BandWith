@@ -24,6 +24,7 @@ import {
 import { createPortal } from 'react-dom';
 import { IconButton, NavBackButton, SearchField, Card } from '@/app/components/bw/Screen';
 import { useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
+import { FilterRow } from '@/app/components/bw/FilterRow';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { declinedRowsOf } from '@/lib/declinedDates';
@@ -70,6 +71,7 @@ import { fetchBandFreeSlots, type FreeCount } from '@/lib/bandAvailability';
 import { isCancelledGig } from '@/lib/eventStatus';
 import { placesIn } from '@/lib/readiness';
 import { useLargeText, useTextScale } from '@/lib/textScale';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 interface EventsViewProps {
   loading?: boolean;
@@ -851,7 +853,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {!hasEvents && (loadFailed ? (
               <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
             ) : saidNoOn(dateKey).length ? null : (
-              <p className="bw-body-md text-muted-foreground">{t('Nothing scheduled on this day.')}</p>
+              <EmptyState>{t('Nothing scheduled on this day.')}</EmptyState>
             ))}
             {ahead && (onAddPersonalGig || onProposeRehearsal) && (
               // Side by side while the words fit, one under the other when they don't.
@@ -1967,47 +1969,28 @@ export const EventsView: React.FC<EventsViewProps> = ({
               })
             ) : (
               // Figma "Calendar / Empty": "Nothing scheduled" hero with quick-create actions.
-              <Card className="items-center text-center py-10 px-6 gap-3">
-                <h3 className="bw-h2">{t('Nothing scheduled')}</h3>
-                <p className="bw-body-md text-muted-foreground max-w-[280px]">
-                  {eventFilter !== 'All' && eventFilter !== 'ALL'
-                    ? eyebrowLabel === 'GIGS' ? t('No upcoming gigs.')
-                      : eyebrowLabel === 'REHEARSALS' ? t('No upcoming rehearsals.')
-                      : eyebrowLabel === 'QUOTES' ? t('No upcoming quotes.')
-                      : eyebrowLabel === 'DRAFTS' ? t('No upcoming drafts.')
-                      : t('No upcoming schedule.')
-                    : isAdmin
-                    ? t('Add your next gig or rehearsal.')
-                    : onProposeRehearsal
-                    ? t('Propose a rehearsal to the band.')
-                    : t('New gigs and rehearsals will show up here.')}
-                </p>
-                <div className="flex items-center gap-2 mt-2 flex-wrap justify-center">
-                  {eventFilter !== 'All' && eventFilter !== 'ALL' && (
-                    <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => setEventFilter('ALL')}>
-                      {t('Show All Events')}
-                    </PillButton>
-                  )}
-                  {canCreate && onCreateEvent && (
-                    <>
-                      <PillButton size="sm" variant="dark" fullWidth={false} icon={<Plus className="w-3.5 h-3.5" />} onClick={() => onCreateEvent('gig')}>
-                        {t('Gig')}
-                      </PillButton>
-                      <PillButton size="sm" variant="outline" fullWidth={false} icon={<Plus className="w-3.5 h-3.5" />} onClick={() => onCreateEvent('rehearsal')}>
-                        {t('Rehearsal')}
-                      </PillButton>
-                      <PillButton size="sm" variant="outline" fullWidth={false} icon={<Plus className="w-3.5 h-3.5" />} onClick={() => onCreateEvent('quote')}>
-                        {t('Quote')}
-                      </PillButton>
-                    </>
-                  )}
-                  {!isAdmin && onProposeRehearsal && (
-                    <PillButton size="sm" variant="dark" fullWidth={false} icon={<Plus className="w-3.5 h-3.5" />} onClick={() => onProposeRehearsal()}>
-                      {t('Propose rehearsal')}
-                    </PillButton>
-                  )}
-                </div>
-              </Card>
+              <EmptyState
+                title={t('Nothing scheduled')}
+                actions={[
+                  ...(eventFilter !== 'All' && eventFilter !== 'ALL' ? [{ label: t('Show All Events'), onClick: () => setEventFilter('ALL') }] : []),
+                  ...(canCreate && onCreateEvent
+                    ? ([['gig', t('Gig')], ['rehearsal', t('Rehearsal')], ['quote', t('Quote')]] as const).map(([kind, label]) => ({ label, icon: <Plus className="w-3.5 h-3.5" />, onClick: () => onCreateEvent(kind) }))
+                    : []),
+                  ...(!isAdmin && onProposeRehearsal ? [{ label: t('Propose rehearsal'), icon: <Plus className="w-3.5 h-3.5" />, onClick: () => onProposeRehearsal() }] : []),
+                ]}
+              >
+                {eventFilter !== 'All' && eventFilter !== 'ALL'
+                  ? eyebrowLabel === 'GIGS' ? t('No upcoming gigs.')
+                    : eyebrowLabel === 'REHEARSALS' ? t('No upcoming rehearsals.')
+                    : eyebrowLabel === 'QUOTES' ? t('No upcoming quotes.')
+                    : eyebrowLabel === 'DRAFTS' ? t('No upcoming drafts.')
+                    : t('No upcoming schedule.')
+                  : isAdmin
+                  ? t('Add your next gig or rehearsal.')
+                  : onProposeRehearsal
+                  ? t('Propose a rehearsal to the band.')
+                  : t('New gigs and rehearsals will show up here.')}
+              </EmptyState>
             )}
           </div>
 
@@ -2060,6 +2043,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
               return badge === 'QUOTE';
             };
             const results = all.filter((e) => inTab(e, searchTab));
+            /** The events themselves aren't here (yet): nothing can be said not to be among them. */
+            const unread = nothingRead && (loading || loadFailed);
             return (
               <motion.div
                 key="event-search"
@@ -2083,7 +2068,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 </div>
 
                 <div
-                  className="flex-1 overflow-y-auto px-4 pt-2 flex flex-col gap-4 bw-status-clear"
+                  // It scrolls: a long list must not squeeze the field and the filters over it.
+                  className="flex-1 overflow-y-auto px-4 pt-2 flex flex-col gap-4 *:shrink-0 bw-status-clear"
                   style={{ paddingBottom: railOwnsChrome ? 'calc(var(--safe-bottom) + 48px)' : 'calc(var(--safe-bottom) + 112px)' }}
                 >
                   {/* The field stays in the screen on every device: it's the screen's purpose. */}
@@ -2104,25 +2090,19 @@ export const EventsView: React.FC<EventsViewProps> = ({
                     }}
                   />
 
-                  <div className="flex gap-2 items-center shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
-                    {tabs.map((tab) => (
-                      <Selector
-                        key={tab}
-                        size="md"
-                        selected={searchTab === tab}
-                        onClick={() => setSearchTab(tab)}
-                        count={searchTab === tab && q ? all.filter((e) => inTab(e, tab)).length : undefined}
-                      >
-                        {filterLabel(tab)}
-                      </Selector>
-                    ))}
-                  </div>
+                  <FilterRow
+                    label={t('Event type')}
+                    choices={tabs.map((tab) => ({ key: tab, label: filterLabel(tab), count: searchTab === tab && q && !unread ? all.filter((e) => inTab(e, tab)).length : undefined }))}
+                    value={searchTab}
+                    onPick={setSearchTab}
+                  />
 
                   {q ? (
                     <>
-                      <p className="bw-label-sm text-muted-foreground">
+                      {loadFailed && !nothingRead && <StaleCopyNote savedAt={staleSince} onRetry={onRetryLoad} />}
+                      {results.length > 0 && <p className="bw-label-sm text-muted-foreground">
                         {results.length === 1 ? t('{count} result for “{query}”', { count: results.length, query: q }) : t('{count} results for “{query}”', { count: results.length, query: q })}
-                      </p>
+                      </p>}
                       <ul className="flex flex-col gap-4">
                         {results.map((ev) => {
                           const evPast = isPastEv(ev);
@@ -2180,17 +2160,19 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           );
                         })}
                       </ul>
-                      {results.length === 0 && (
-                        <Card className="items-center text-center py-8 gap-2">
-                          <Search className="w-6 h-6 text-muted-foreground" />
-                          <p className="bw-h3">{t('No matching events')}</p>
-                          <p className="bw-body-sm text-muted-foreground">{t('Try a title, venue or client name.')}</p>
-                        </Card>
-                      )}
                     </>
                   ) : (
                     <p className="bw-body-sm text-muted-foreground">{t('Search by title, venue, city, client or notes.')}</p>
                   )}
+                  <NoMatch
+                    read={!unread}
+                    when={!!q && results.length === 0}
+                    query={q}
+                    onClear={() => setEventSearch('')}
+                    filter={searchTab === 'ALL' ? null : { name: filterLabel(searchTab), onClear: () => setSearchTab('ALL') }}
+                  />
+                  {/* Beside what is found among the dates read apart (holds, sub gigs) too. */}
+                  {!!q && unread && (loadFailed && !loading ? <LoadFailed message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} /> : <EventsSkeleton />)}
                   {/* Its end scrolls clear of the mini player (gate 3, N4: in a phone held sideways the only result lay under it). */}
                   <div className="bw-end-spacer shrink-0 pointer-events-none" style={{ height: 0 }} aria-hidden="true" />
                 </div>

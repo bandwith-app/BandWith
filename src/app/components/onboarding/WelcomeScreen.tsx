@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowUpRight, Link, Loader2, X } from '@/app/components/icons';
+import { ArrowRight, Link, Loader2, X } from '@/app/components/icons';
 import { BrandLockup } from '@/app/components/bw/BrandMark';
 import { PillButton, PillField, WholeTitle } from '@/app/components/bw/Form';
 import { Facts } from '@/app/components/strong/Facts';
@@ -157,7 +157,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
               {t('{band} calls you as a sub. Create an account or sign in: your gigs with them will be in the app.', { band: deputyBand })}
             </p>
           )}
-          <PillButton variant="dark" onClick={onGetStarted} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
+          <PillButton size="main" variant="dark" onClick={onGetStarted} icon={<ArrowRight className="w-5 h-5" />}>
             {t('Get started')}
           </PillButton>
           <PillButton variant="outline" onClick={onSignIn} className="border-accent-foreground text-accent-foreground">
@@ -257,6 +257,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
                   onClick={handleInviteSubmit}
                   disabled={inviteCode.trim().length < 2}
                   loading={inviteCodeLoading}
+                  icon={<ArrowRight className="w-5 h-5" />}
                 >
                   {t('Join')}
                 </PillButton>

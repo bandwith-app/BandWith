@@ -56,7 +56,7 @@
     <li>Restringere con <b class="ui">ALL</b>, <b class="ui">GIGS</b>, <b class="ui">REHEARSALS</b>, <b class="ui">Possible gigs</b> (solo admin) e <b class="ui">PAST</b>; toccare un risultato per aprirlo.</li>
     <li><b class="ui">Close search</b> (in alto a sinistra) o Esc chiude e azzera la ricerca.</li>
   </ol>
-  <p>Prima gli eventi futuri dal più vicino, poi i passati dal più recente. Senza risultati: <b class="ui">No matching events</b>.</p>
+  <p>Prima gli eventi futuri dal più vicino, poi i passati dal più recente. Senza risultati la pagina lo dice, e <b class="ui">Clear</b> svuota la ricerca.</p>
   <div class="devnote" data-devices="duoClosed,duoBook,duoLaptop,duoLand">La ricerca è la voce <b class="ui">Search</b> della barra laterale. A dispositivo aperto resta sulla pagina sinistra e l'evento scelto si apre a destra.</div>
   <div class="devnote" data-devices="tablet">L'evento scelto si apre accanto all'elenco e resta evidenziato nei risultati.</div>
   <div class="devnote" data-devices="android">Indietro nasconde prima la tastiera, poi chiude la ricerca. Un evento aperto dai risultati si chiude per primo, tornando ai risultati.</div>
@@ -191,7 +191,7 @@
     <li>Controllare la <b class="ui">Live preview</b> (<b class="ui">As the band sees it</b>) e la riga sotto, che dice cosa manca ancora.</li>
     <li><b class="ui">Create gig</b>, oppure <b class="ui">Save draft</b> per finire dopo.</li>
   </ol>
-  <p><b class="ui">Create gig</b> richiede solo una data. In orizzontale le righe, le aggiunte e l’anteprima sono tre colonne; in verticale l’anteprima sta accanto alle righe.</p>
+  <p><b class="ui">Create gig</b> richiede solo una data. L’anteprima sta accanto alle righe, in orizzontale e in verticale.</p>
   <aside class="note tip">Con <b class="ui">Rider &amp; stage</b> pianta palco e rider si preparano prima che il gig esista e vengono salvati alla creazione (<a data-ref="rider-and-stage">rider e pianta palco</a>).</aside>
 
   <h3 id="art-gig-drafts" data-roles="admin">Bozze di gig</h3>
@@ -233,7 +233,7 @@
   <ol class="steps">
     <li>Aprire il gig. L'admin trova i comandi sulla pagina stessa: <b class="ui">Options</b> (il pulsante … in alto), la matita accanto al locale, i riquadri degli orari ed <b class="ui">EDIT</b> accanto a una sezione.</li>
     <li>Si apre un foglio con la sola parte scelta, per esempio <b class="ui">Title, date &amp; times</b>, <b class="ui">Venue &amp; location</b> o <b class="ui">Lineup</b>.</li>
-    <li>Fare le modifiche e toccare <b class="ui">Save</b>, attivo solo quando qualcosa è cambiato. <b class="ui">Cancel</b>, ✕, Indietro o un trascinamento verso il basso chiudono il foglio lasciando il gig com'era; se c'erano modifiche, <b class="ui">Save your changes?</b> (per la formazione, <b class="ui">Save the lineup?</b>) chiede prima: <b class="ui">Save</b>, <b class="ui">Discard</b> o <b class="ui">Keep editing</b>. Lo stesso accade aprendo un'altra parte del gig.</li>
+    <li>Fare le modifiche e toccare <b class="ui">Save</b>, attivo solo quando qualcosa è cambiato. ✕, Indietro o un trascinamento verso il basso chiudono il foglio lasciando il gig com'era; se c'erano modifiche, <b class="ui">Save your changes?</b> (per la formazione, <b class="ui">Save the lineup?</b>) chiede prima: <b class="ui">Save</b>, <b class="ui">Discard</b> o <b class="ui">Keep editing</b>. Lo stesso accade aprendo un'altra parte del gig.</li>
     <li>La scaletta ha il proprio editor: toccare <b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b>. Ha il suo <b class="ui">Save</b> (<a data-ref="edit-a-gig-setlist">modificare la scaletta</a>).</li>
   </ol>
   <p class="steps-title">Cosa cambia ogni parte</p>
@@ -377,11 +377,11 @@
   <p>Scalette da zero, set e scalette salvate: <a data-ref="build-a-setlist">costruire una scaletta</a>.</p>
 
   <h3 id="art-rider-and-stage" data-roles="admin,member">Rider e pianta palco</h3>
-  <p>Ogni gig di band ha <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> mostra rider, pianta palco, input list e chi porta cosa.</p>
+  <p>Ogni gig di band ha <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> mostra rider, pianta palco, input list e chi porta cosa. I rider di tutti i gig in arrivo sono nella pagina <b class="ui">Band</b>, in <b class="ui">Riders &amp; stage</b>: lì il pulsante in basso porta gli admin al prossimo da sistemare, con il suo nome sopra: <b class="ui">Prepare</b>, <b class="ui">Share link</b> o <b class="ui">See answer</b>.</p>
   <p>Un nuovo gig parte dal <a data-ref="band-rider">rider della band</a>, quando la band ne ha uno. Chi sente cosa sul palco sta nei <a data-ref="monitor-mixes">mix monitor</a>.</p>
   <p class="steps-title">Preparazione (admin)</p>
   <ol class="steps">
-    <li>Sotto <b class="ui">Technical rider</b>, toccare <b class="ui">CREATE RIDER</b> se il gig non ne ha uno. I pulsanti per mandarlo compaiono dopo.</li>
+    <li>Se il gig non ha ancora un rider, toccare <b class="ui">CREATE RIDER</b> in basso (su tablet è sotto <b class="ui">Technical rider</b>). I pulsanti per mandarlo compaiono dopo.</li>
     <li><b class="ui">Stage plot</b> → <b class="ui">EDIT</b>. Sotto la pianta, la prima fila di chip (<b class="ui">Add a musician</b>) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda (<b class="ui">Add gear</b>) aggiunge <b class="ui">Other musician</b>, una spia, una cassa o una DI box, e una pedana, una presa di corrente, un'asta microfono o un bodypack in-ear (<a data-ref="stage-plot-risers-and-power">pedane, corrente e in-ear</a>). Tenendo premuto un punto vuoto compaiono le stesse scelte proprio lì.</li>
     <li>Tenere premuto un elemento finché si solleva, poi trascinarlo e rilasciarlo; uno scorrimento rapido continua a far scorrere la pagina. Un tocco su un elemento ne cambia sigla e didascalia o lo rimuove. Un <b class="ui">Other musician</b> parte senza sigla: il campo mostra ?? in grigio finché non se ne scrive una. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Impostare <b class="ui">Layout name</b>, larghezza e profondità del palco nelle <a data-ref="stage-units">unità del palco</a> della band, e toccare <b class="ui">SAVE PLOT</b>. <b class="ui">+ NEW LAYOUT</b> e <b class="ui">DELETE LAYOUT</b> gestiscono più disposizioni. Una nuova disposizione parte come copia con un nome proprio (Trio, poi Trio 2), che si può cambiare. Con modifiche non ancora salvate, <b class="ui">+ NEW LAYOUT</b> e le schede delle altre disposizioni chiedono prima conferma (<b class="ui">Save your changes?</b>); durante la modifica, una scheda apre quella disposizione. Dopo <b class="ui">DELETE LAYOUT</b>, toccare <b class="ui">Undo</b> per ripristinarla.</li>
     <li>Il salvataggio della pianta compila da solo l'input list: ogni strumento aggiunge i suoi canali abituali nell'ordine del mixer (batteria: Kick, Snare, OH L e OH R; basso: un canale DI; una DI box: la propria linea). Togliendo un elemento si tolgono i suoi canali.</li>
@@ -391,14 +391,14 @@
   </ol>
   <p class="steps-title">Invio al locale</p>
   <ul>
-    <li><b class="ui">SHARE</b> (su tablet, <b class="ui">Share link</b>) o <b class="ui">Share rider link</b> per il link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> per un file la cui prima pagina è il <a data-ref="tech-pack-and-day-of-show">tech pack</a>, <b class="ui">CSV</b> sotto <b class="ui">Input list</b> per il mixer del fonico. Un palco che è ancora un suggerimento viene salvato prima (<b class="ui">Stage saved. Link shared</b>), così il locale vede la pianta e i canali che vede la band.</li>
+    <li><b class="ui">Share link</b> in basso (su tablet, <b class="ui">SHARE</b>) o <b class="ui">Share rider link</b> per il link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> per un file la cui prima pagina è il <a data-ref="tech-pack-and-day-of-show">tech pack</a>, <b class="ui">CSV</b> sotto <b class="ui">Input list</b> per il mixer del fonico. Un palco che è ancora un suggerimento viene salvato prima (<b class="ui">Stage saved. Link shared</b>), così il locale vede la pianta e i canali che vede la band.</li>
     <li>Il rider mostra <b class="ui">SENT</b> con la data (su tablet, <b class="ui">SENT TO THE VENUE {date}</b>) e la preparazione passa a <b class="ui">Rider v{version} · sent to the venue</b>. Anche condividere il PDF conta come invio; salvarlo sul telefono no.</li>
     <li>Il locale apre il link nel browser, senza account, e vede rider, orari e locale del gig, pianta palco, input list (con asta, 48V e note di ogni canale) e chi porta cosa, nella sua lingua quando disponibile, con misure e corrente nelle unità del palco della band. Ha anche chi chiamare il giorno dello show, apertura porte e fine tassativa, e i pulsanti per scaricare il PDF e il CSV (<a data-ref="venue-rider-page">la pagina del rider per il locale</a>). Mai cliente né compensi.</li>
-    <li>Il locale può rispondere direttamente lì, <b class="ui">Looks good</b> o <b class="ui">Needs changes</b>, e la risposta compare sul gig (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>). L'approvazione vale per la versione che il locale ha visto: cambiando poi la pianta, i canali o chi porta cosa, il gig mostra <b class="ui">Changed after the venue agreed</b>; toccare <b class="ui">Send the new version</b>.</li>
+    <li>Il locale può rispondere direttamente lì, <b class="ui">Looks good</b> o <b class="ui">Needs changes</b>, e la risposta compare sul gig (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>). L'approvazione vale per la versione che il locale ha visto: cambiando poi la pianta, i canali o chi porta cosa, il gig mostra <b class="ui">Changed after the venue agreed</b>; toccare <b class="ui">Send</b> in basso, sotto «The new version, to» e il nome del locale (su un tablet, <b class="ui">Send the new version</b> nell'avviso).</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Crea e modifica tutto, pianta palco compreso, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura. Se un altro admin ha salvato il palco durante la modifica, nulla viene scritto sopra: l'app mostra chi lo ha cambiato, con <b class="ui">See both</b> e <b class="ui">Use mine</b> (le proprie modifiche sopra le sue).</div>
-    <div data-role="member">Tutto in sola lettura, più <b class="ui">Share rider PDF</b>. Compare solo ciò che è compilato. Se nulla è pronto: <b class="ui">No rider yet. Your admins prepare it here.</b></div>
+    <div data-role="member">Tutto in sola lettura, più <b class="ui">Share rider PDF</b>. Compare solo ciò che è compilato. Finché non c'è niente, la pagina dice <b class="ui">No rider yet</b>.</div>
   </div>
   <div class="devnote" data-devices="tablet">Rider &amp; stage è una scheda del gig impaginata a bacheca; nel composer si prepara prima di creare il gig.</div>
   <aside class="note tip">Senza segnale, rider e pianta palco già aperti si leggono ancora, e gli admin possono modificarli: <b class="ui">Saved on this device, sent when you’re back online.</b> Se intanto un altro admin ha cambiato lo stesso palco, si apre e si sceglie cosa tenere. Il rider si condivide quando le modifiche sono partite.</aside>
@@ -481,7 +481,7 @@
   <p>Il link del rider apre al locale una pagina web: niente account, niente app. Mostra le stesse cose del PDF del tech pack, nella lingua del locale quando è disponibile. Misure e corrente sono nelle <a data-ref="stage-units">unità del palco</a> della band, comunque sia impostato il telefono del locale.</p>
   <ul>
     <li>In alto: la band, il gig, la data e il locale; la versione e quella che sostituisce, per esempio v3 · replaces v2; <b class="ui">Day of show</b> con nome, ruolo e telefono del referente e un pulsante che chiama il numero; <b class="ui">Load-in</b>, <b class="ui">Soundcheck</b>, <b class="ui">Doors</b>, <b class="ui">Show</b> e <b class="ui">Curfew</b>.</li>
-    <li><b class="ui">Stage plot</b>: pedane in scala con le loro misure, prese di corrente con prese e ampere, aste microfono, bodypack in-ear e i numeri di canale di ogni musicista, con <b class="ui">SR</b> e <b class="ui">SL</b> per i lati; <b class="ui">Monitors</b> e <b class="ui">Power</b> riassunti sotto la pianta.</li>
+    <li><b class="ui">Stage plot</b>: pedane in scala con le loro misure, prese di corrente con prese e ampere, aste microfono, bodypack in-ear e i numeri di canale di ogni musicista, con <b class="ui">SR</b> e <b class="ui">SL</b> per i lati; <b class="ui">Monitors</b> e <b class="ui">Power</b> riassunti sotto la pianta. Sul telefono, un nome o un numero che sul disegno non trova posto è scritto subito sotto.</li>
     <li><b class="ui">Input list</b>: ogni canale con microfono o DI, asta, 48V e note. <b class="ui">Monitor mixes</b>: chi sente cosa, con il numero di ogni mix sulla pianta. Poi <b class="ui">Who brings what</b> e le richieste e note del rider.</li>
     <li><b class="ui">Looks good</b> o <b class="ui">Needs changes</b> risponde alla band (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>).</li>
     <li><b class="ui">Download PDF</b> dà il tech pack come file, <b class="ui">Download CSV</b> la input list per un foglio di calcolo o per il mixer, <b class="ui">Print or save as PDF</b> stampa la pagina.</li>
@@ -565,7 +565,7 @@
   <p class="steps-title">Cosa vede la band sul gig</p>
   <ul>
     <li>Gli admin ricevono una notifica, e una push se le push sono attive, appena il locale risponde.</li>
-    <li>La scheda del rider mostra <b class="ui">LOOKS GOOD</b> o <b class="ui">NEEDS CHANGES</b>; sotto, una riga come Approved by Jane D., production manager, Dec 1, con la nota del locale. Se il palco cambia dopo l'approvazione del locale, la scheda dice <b class="ui">NOT CONFIRMED</b> e propone <b class="ui">Send the new version</b>. Un rider inviato senza risposta sulla versione attuale dice <b class="ui">Waiting for the venue</b>.</li>
+    <li>La scheda del rider mostra <b class="ui">LOOKS GOOD</b> o <b class="ui">NEEDS CHANGES</b>; sotto, una riga come Approved by Jane D., production manager, Dec 1, con la nota del locale. Se il palco cambia dopo l'approvazione del locale, la scheda dice <b class="ui">NOT CONFIRMED</b>, e <b class="ui">Send</b> in basso (su un tablet, <b class="ui">Send the new version</b>) manda al locale il rider aggiornato. Un rider inviato senza risposta sulla versione attuale dice <b class="ui">Waiting for the venue</b>.</li>
     <li>La preparazione dello show dice <b class="ui">Rider v{version} · the venue says it looks good</b> oppure <b class="ui">Rider v{version} · the venue asks for changes</b>. Dopo una modifica a un palco approvato, dice <b class="ui">Rider v{version} · changed after the venue agreed</b> finché il locale non risponde di nuovo.</li>
     <li><b class="ui">Looks good</b> segna la conferma del locale sotto <b class="ui">Who brings what</b> e chiude la voce del rider nella preparazione dello show; <b class="ui">Needs changes</b> la toglie e rimette il rider tra le cose da fare. Una nuova versione toglie un <b class="ui">Looks good</b> dato su quella vecchia; una spunta messa a mano resta.</li>
   </ul>
@@ -587,8 +587,8 @@
   <p class="steps-title">Compenso uguale al preventivo accettato (admin)</p>
   <ul>
     <li>Quando il gig nasce da un preventivo accettato dal cliente, il pannello del compenso mostra <b class="ui">Accepted quote</b> con numero e importo.</li>
-    <li>Un importo diverso chiede il motivo in <b class="ui">Why it differs (required)</b>, per esempio uno sconto per contanti o la commissione di un'agenzia; <b class="ui">Match the quote</b> torna all'importo accettato dal cliente.</li>
-    <li>Finché i due sono diversi, la scheda del compenso lo segnala in arancione con il motivo e <b class="ui">MONEY</b> propone <b class="ui">Match the quote or say why</b>. Quando coincidono, il pannello mostra <b class="ui">As agreed with the client</b> e il numero del preventivo.</li>
+    <li>Un importo diverso chiede il motivo in <b class="ui">Why it differs (required)</b>, per esempio uno sconto per contanti o la commissione di un'agenzia: fino ad allora <b class="ui">Save</b> è spento (<b class="ui">Say why it differs to save.</b>). <b class="ui">Match the quote</b> torna all'importo accettato dal cliente.</li>
+    <li>Finché i due sono diversi, la scheda del compenso lo segnala, con il motivo, e <b class="ui">MONEY</b> propone <b class="ui">Match the quote or say why</b>. Quando coincidono, il pannello mostra <b class="ui">As agreed with the client</b> e il numero del preventivo.</li>
   </ul>
   <ul>
     <li>Scheda compenso, admin: <b class="ui">Band fee</b>, <b class="ui">Musician payouts ({count})</b>, le spese, <b class="ui">Band fund</b> (quanto resta alla band dopo compensi e spese), <b class="ui">Deposit</b> con quota e <b class="ui">paid</b>; etichette <b class="ui">DEPOSIT DUE</b> e <b class="ui">To be discussed</b> (compenso TBD).</li>

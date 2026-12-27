@@ -12,7 +12,7 @@
     container-type: inline-size;
   }
   .bw-large-text [data-nav-tile] [data-nav-label] {
-    font-size: min(var(--held-size) * min(1, 1.3 / var(--bw-text-scale)), 100cqi / (var(--longest) * 0.61 * var(--bw-text-scale))) !important;
+    font-size: min(var(--held-size) * min(1, 1.3 / var(--bw-text-scale)), 100cqi / (var(--longest) * 0.5 * var(--bw-text-scale))) !important;
   }
   /* The phone's bar: each half shared by its two names by their length, the + in the middle. */
   .bw-large-text [data-nav-half]:has([data-nav-tab]) {
@@ -27,7 +27,7 @@
     max-width: none;
   }
   .bw-large-text [data-nav-tab] [data-nav-label] {
-    font-size: min(var(--held-size) * min(1, 1.3 / var(--bw-text-scale)), (100cqi - 12px) / (var(--side-letters) * 0.6 * var(--bw-text-scale))) !important;
+    font-size: min(var(--held-size) * min(1, 1.3 / var(--bw-text-scale)), (100cqi - 4px) / (var(--side-letters) * 0.5 * var(--bw-text-scale))) !important;
   }
 
   /* ── Home's header: the band's name on up to two lines, the box as tall as its words ── */
@@ -188,25 +188,6 @@
   }
   .bw-large-text [data-hub-find] > * {
     flex: 1 1 100%;
-  }
-  /* The column of a tablet on its side (Songs, Setlists): a word is whole beside its count and its check. */
-  .bw-large-text .bw-hub-rail > * {
-    flex-shrink: 0;
-  }
-  .bw-large-text [data-rail-row] {
-    container-type: inline-size;
-  }
-  .bw-large-text [data-rail-word] {
-    font-size: calc(clamp(15px, (100cqi - var(--rail-room, 98px)) / (var(--longest) * 0.5), 22px) / var(--bw-text-scale));
-    line-height: 1.15;
-    hyphens: manual;
-  }
-  .bw-large-text [data-rail-count] {
-    font-size: calc(17px / var(--bw-text-scale));
-  }
-  .bw-large-text .bw-hub-rail > :last-child > button[data-variant] {
-    font-size: calc(19px / var(--bw-text-scale));
-    padding-inline: 14px;
   }
   /* The list's columns are as wide as at the normal size: their names, and a song's state, stay inside. */
   .bw-large-text [data-rep-head] {
@@ -409,6 +390,17 @@
     margin-inline-end: auto;
   }
   .bw-large-text [data-menu="top"] > header[data-keys] > [data-song-name] {
+    order: 1;
+    flex-basis: 100%;
+  }
+  /* The head of what is open beside a list: its buttons on a row, its name and facts whole under them. */
+  .bw-large-text [data-pane-head]:has(> [data-pane-actions]) {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-pane-head] > [data-pane-actions] {
+    margin-inline-start: auto;
+  }
+  .bw-large-text [data-pane-head]:has(> [data-pane-actions]) > [data-pane-name] {
     order: 1;
     flex-basis: 100%;
   }
@@ -907,6 +899,40 @@
   /* On the smallest phones the triangle leaves its room to them ("SYNCHR / ON"). */
   @media (max-width: 359px) {
     .bw-large-text button > svg:has(+ span > [data-play-words]) {
+      display: none;
+    }
+  }
+
+  /* What keeps Play's room while the button says something else (StageV2 MainCell). */
+  @media (max-width: 359px) {
+    .bw-large-text [data-play-room] > svg {
+      display: none;
+    }
+  }
+
+  /* ── The setlist's rows on stage: in a narrow list the number is over the name, Play beside the number, and the name has the whole row ── */
+  @container (max-width: 400px) {
+    .bw-large-text [data-setlist-row] > div {
+      position: relative;
+    }
+    .bw-large-text [data-setlist-row] [data-row-tap] {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding-block: 6px;
+    }
+    .bw-large-text [data-setlist-row] [data-row-tap]:not(:only-child) > .bw-num {
+      min-height: 52px;
+      display: flex;
+      align-items: center;
+    }
+    .bw-large-text [data-setlist-row] [data-row-tap] ~ * {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: #000;
+    }
+    .bw-large-text [data-setlist-row] [data-row-tap] ~ [aria-hidden] {
       display: none;
     }
   }

@@ -22,6 +22,7 @@ import { savedOverList } from '@/lib/savedOverList';
 import { NavProvider, closeEveryCopy, emitNavigate, useCloseOnNavigate, useLayerFlag, useLayerValue, useNavStore, useWaitsBehind } from '@/app/nav/useNav';
 import { layerIn, openedSince, placeKey, topOf, type NavState } from '@/app/nav/navModel';
 import { useNoticeInFront } from '@/app/nav/useNoticeInFront';
+import { useProfileBeside } from '@/app/nav/useProfileBeside';
 import { APP_TOAST_EVENT, APP_TOAST_DISMISS_EVENT, type AppToast } from '@/lib/appToast';
 import { useSignOutFailedNotice } from '@/app/hooks/useSignOutFailedNotice';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
@@ -3288,7 +3289,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     return [...convertedChats, ...bandRows]
       .filter((c) => {
         const mt = chatFilter === "all" || c.type === chatFilter;
-        const ms = !chatSearch.trim() || c.name.toLowerCase().includes(chatSearch.toLowerCase()) || c.lastMessage.toLowerCase().includes(chatSearch.toLowerCase()) || (c.subtitle?.toLowerCase().includes(chatSearch.toLowerCase()) ?? false);
+        const q = chatSearch.trim().toLowerCase();
+        const ms = !q || c.name.toLowerCase().includes(q) || c.lastMessage.toLowerCase().includes(q) || (c.subtitle?.toLowerCase().includes(q) ?? false);
         return mt && ms;
       })
       .sort((a, b) => {
@@ -3556,33 +3558,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a band switch
   }, [shownBandId]);
-  // Figma "Duo · Identity" (open): the profile editor sits on the trailing
-  // page next to "Who you are", instead of an empty placeholder.
-  // When two pages become one (the Duo turned to Laptop or closed), the
-  // editor the app opened here leaves, so it does not cover what Settings
-  // opened since (Band members…). One with unsaved changes stays.
-  const profileOpenedByApp = useRef(false);
-  const profileDirty = useRef(false);
-  const showEditProfileNow = useRef(showEditProfile);
-  showEditProfileNow.current = showEditProfile;
-  useEffect(() => {
-    if (twoPane && isIdentityOpen) {
-      if (!showEditProfileNow.current) profileOpenedByApp.current = true;
-      setShowEditProfile(true);
-    } else if (!twoPane && profileOpenedByApp.current) {
-      profileOpenedByApp.current = false;
-      if (!profileDirty.current) setShowEditProfile(false);
-    }
-  }, [twoPane, isIdentityOpen]);
-  useEffect(() => {
-    if (!showEditProfile) {
-      profileOpenedByApp.current = false;
-      profileDirty.current = false;
-    }
-  }, [showEditProfile]);
-  const onProfileDirtyChange = useCallback((dirty: boolean) => {
-    profileDirty.current = dirty;
-  }, []);
+  const onProfileDirtyChange = useProfileBeside({ twoPane, identityOpen: isIdentityOpen, shown: showEditProfile, covered: !!nav.top.over, setShown: setShowEditProfile });
 
   // The Inbox list and the notification it opened (NotificationDetailModal's close).
   const closeInbox = () => {
@@ -7162,6 +7138,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             {expandedCard === 'quotes' ? t('Tap a quote to open it here.')
               : showPastEvents ? t('Tap a past event to open it here.')
               // A hub page (members, repertoire…) fills the list side: its details come from there.
+              // (On a tablet or a computer the chat list is one page until one is opened, tablet.css.)
               : activeTab === 'Chat' && !isIdentityOpen && !hubOpen ? t('Tap a chat to read it here.')
               : t('Details open on this side.')}
           </EmptyPane>
@@ -7344,6 +7321,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           }}
           deputyBandCount={deputyBandCount}
           onOpenMyMoney={isSolo ? undefined : () => openMyMoney()}
+          openBeside={myMoney ? 'money' : showPricingModal ? 'pricing' : bandFiles ? 'files' : showEditProfile ? 'profile' : null}
           onOpenMySongs={mySongs ? openMySongs : undefined}
           // Like every other hub page: opened over the hub, so Back returns to it.
           onOpenDeputyGigs={() => runGuarded(() => {
@@ -7503,6 +7481,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               key="inventory"
               onBack={() => setShowInventory(false)}
               bandId={realBand.id}
+              bandName={realBand.name}
               canEdit={isAdminOfBand(realBand.id)}
               ownerNames={Object.fromEntries((realBand.members || []).map((m) => [m.user_id, m.stage_name || m.profile?.full_name || '']))}
               // The gig in front of Gear, which closing it shows again, on the same kit (10).
@@ -7520,6 +7499,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               key="band-todos"
               onBack={() => setShowTodos(false)}
               bandId={realBand.id}
+              bandName={realBand.name}
               userId={user?.id}
               canEdit={isAdminOfBand(realBand.id)}
               askWho={askBandAdmin}
@@ -7544,7 +7524,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               onNewGig={() => handleCreateEvent('gig')}
             />
           )}
-          {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} people={bandTaskPeople(realBand.members, t('Member'))} onNotify={(message, undo) => setSaveToast({ message, type: 'success', ...(undo ? { action: { label: t('Undo'), onClick: undo } } : {}) })} onUseTemplate={(template, kind) => {
+          {showTaskTemplates && realBand && <TaskTemplatesView key="task-templates" onBack={() => setShowTaskTemplates(false)} bandId={realBand.id} bandName={realBand.name} userId={user?.id} canEdit={isAdminOfBand(realBand.id)} events={isAdminOfBand(realBand.id) ? templateTargetEvents : []} people={bandTaskPeople(realBand.members, t('Member'))} onNotify={(message, undo) => setSaveToast({ message, type: 'success', ...(undo ? { action: { label: t('Undo'), onClick: undo } } : {}) })} onUseTemplate={(template, kind) => {
             setShowTaskTemplates(false);
             setCreateEventInitialTasks((template.tasks || []).map((t) => ({ title: t.title, templateId: template.id, dueOffset: t.dueOffset, required: !!t.required, who: t.who?.filter((id) => (realBand.members || []).some((m: any) => m.user_id === id)) })));
             handleCreateEvent(kind);

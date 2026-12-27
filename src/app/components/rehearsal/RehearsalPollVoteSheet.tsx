@@ -513,7 +513,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                 <>
                   <PillButton spoken={t('Build poll from proposal')}
                     onClick={() => onOpenAdminWizard?.(poll)}
-                    trailingIcon={<ArrowUpRight className="w-5 h-5" />}
+                    icon={<ArrowUpRight className="w-5 h-5" />}
                   >
                     {t('Build poll')}
                   </PillButton>

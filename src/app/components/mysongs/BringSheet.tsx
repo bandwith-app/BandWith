@@ -11,6 +11,7 @@ import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { getSetlists, getSongs, type Setlist, type Song } from '@/lib/services/songs';
 import { bringSongs, type SongLink } from '@/lib/services/mySongs';
+import { EmptyState, NoMatch } from '@/app/components/ui/EmptyState';
 
 /** Songs, or a whole setlist, from a band I play in to My songs. */
 export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: SongLink[]; onBrought: (r: { added: number; there: number; setlistId: string | null }) => void }> = ({ open, onClose, links, onBrought }) => {
@@ -52,6 +53,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
   const q = query.trim().toLowerCase();
   const songs = (here?.songs ?? []).filter((s) => !q || s.title.toLowerCase().includes(q) || (s.artist ?? '').toLowerCase().includes(q));
   const setlists = (here?.setlists ?? []).filter((s) => !q || s.name.toLowerCase().includes(q));
+  const none = (what === 'songs' ? songs : setlists).length === 0;
   const n = picked.size;
   const run = async () => {
     if (!band || busy) return;
@@ -126,7 +128,8 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
             {setlists.map((s) => row(s.id, setlist === s.id, s.name, (s.song_count ?? 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.song_count ?? 0 }), false, 'radio', () => setSetlist(s.id)))}
           </ul>
         )}
-        {here && (what === 'songs' ? songs : setlists).length === 0 && <p className="bw-body-md text-muted-foreground">{q ? t('No matches') : what === 'songs' ? t('No songs in library') : t('No setlists yet')}</p>}
+        <NoMatch read={!!here && !failed} when={!!q && none} query={query} onClear={() => setQuery('')} />
+        {here && !failed && !q && none && <EmptyState>{what === 'songs' ? t('No songs in library') : t('No setlists yet')}</EmptyState>}
         {what === 'setlists' && setlists.length > 0 && <p className="bw-body-sm text-muted-foreground">{t('Songs you already have stay as yours.')}</p>}
       </div>
     </BwSheet>

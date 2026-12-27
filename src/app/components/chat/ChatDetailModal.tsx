@@ -73,7 +73,7 @@ import { removeChatFile, uploadChatFile } from '@/lib/services/chatFileStorage';
 import { ChatFileViewer, type ChatFileRef } from '@/app/components/chat/ChatFileViewer';
 import { openLinkInApp } from '@/lib/openLink';
 import { hasBlockedWord } from '@/lib/chatWords';
-import { BLOCKS_CHANGED, useBlockedIds } from '@/lib/blockedPeople';
+import { BLOCKS_CHANGED, blockedIdsHere, useBlockedIds } from '@/lib/blockedPeople';
 import { openBlock, openReport } from '@/lib/moderation';
 import { useBlockActions } from '@/app/components/moderation/ModerationHost';
 
@@ -203,6 +203,9 @@ const renderMessageContent = (content: string, isMe: boolean, names: string[]) =
   );
 };
 
+/** Wide enough for the gig beside its chat: with the list (420) and the gig (340) the thread keeps some 560 px. Narrower, it was a strip of 360. */
+const roomForGig = () => typeof window !== 'undefined' && window.innerWidth >= 1400 && window.innerWidth > window.innerHeight;
+
 export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose, onGone, onOpenEvent, focusMessage }) => {
   const { user } = useAuth();
   const t = useT();
@@ -275,6 +278,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // A search result (#227): the message to open the chat at, until found;
   // then highlighted for a moment.
   const focusPendingRef = useRef<{ id: string; createdAt?: string } | null>(focusMessage ? { id: focusMessage.id, createdAt: focusMessage.createdAt } : null);
+  /** That message couldn't be reached (no signal, no answer): it still waits, and the page says so. */
+  const [notReached, setNotReached] = useState(false);
+  const notReachedRef = useRef(notReached);
+  notReachedRef.current = notReached;
   const [highlightId, setHighlightId] = useState<string | null>(null);
   /** One more for each jump: the same result tapped again scrolls again (#227). */
   const [jumpCount, setJumpCount] = useState(0);
@@ -297,9 +304,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // place and lineup sit beside the thread (Figma "Duo · Next / Chat – event
   // context", "iPad · 07 / Chat · Landscape"). Elsewhere the pinned strip does it.
   const { twoPane, wide } = useRailLayout();
-  const [landscapeWide, setLandscapeWide] = useState(() => typeof window !== 'undefined' && window.innerWidth >= 1100 && window.innerWidth > window.innerHeight);
+  const [landscapeWide, setLandscapeWide] = useState(roomForGig);
   useEffect(() => {
-    const onResize = () => setLandscapeWide(window.innerWidth >= 1100 && window.innerWidth > window.innerHeight);
+    const onResize = () => setLandscapeWide(roomForGig());
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -621,6 +628,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setFileError(null);
     setLinkMode(false);
     setHighlightId(null);
+    setNotReached(false);
     highlightRef.current = null;
     // A search result's message waits only for its own chat.
     if (focusPendingRef.current && focusPendingRef.current.id !== focusMessage?.id) focusPendingRef.current = null;
@@ -947,6 +955,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     // Opened at a search result (#227): that message, not the end.
     if (firstLoad && (focusPendingRef.current || highlightRef.current)) return;
     const mine = last.sender_id === user?.id || last.id.startsWith('temp-');
+    // Writing here now (not on another device): nobody is taken away to the message looked for before.
+    if (last.id.startsWith('temp-') && !firstLoad && notReached) {
+      focusPendingRef.current = null;
+      setNotReached(false);
+    }
     if (firstLoad || mine || nearBottomRef.current) {
       messagesEndRef.current?.scrollIntoView({ behavior: firstLoad ? 'auto' : 'smooth' });
     }
@@ -958,7 +971,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const el = scrollRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const seen = new ResizeObserver(() => {
-      if (nearBottomRef.current && !scrollToIdRef.current && !focusPendingRef.current) el.scrollTop = el.scrollHeight - el.clientHeight - gapRef.current;
+      if (nearBottomRef.current && !scrollToIdRef.current && (!focusPendingRef.current || notReachedRef.current)) el.scrollTop = el.scrollHeight - el.clientHeight - gapRef.current;
     });
     seen.observe(el);
     return () => seen.disconnect();
@@ -991,7 +1004,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     if (!focusMessage || focusKey === firstFocusKey.current) return;
     firstFocusKey.current = '';
     focusPendingRef.current = { id: focusMessage.id, createdAt: focusMessage.createdAt };
-    if (loadedChatRef.current === chat.id) void jumpToFocus(chat.id, messagesRef.current);
+    setNotReached(false);
+    if (loadedChatRef.current === chat.id) void jumpToFocus(chat.id, messagesRef.current, savedAt === null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- one jump per tap on a result
   }, [focusKey]);
 
@@ -1048,6 +1062,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     const { data, error } = await getMessages(id, { limit: CHAT_PAGE_SIZE });
     const outbox = await listChatOutbox(user?.id);
     const kept = !data && freshChatRef.current !== id && readUnanswered(error) ? await readCopy<Message[]>(`chat:${id}`, null) : null;
+    if (kept && user?.id) await blockedIdsHere(user.id);
     if (chatIdRef.current !== id) return;
     if (data) freshChatRef.current = id;
     setSavedAt(kept?.savedAt ?? null);
@@ -1059,10 +1074,11 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setHasOlder((data?.length ?? 0) >= CHAT_PAGE_SIZE);
     setLoading(false);
     loadedChatRef.current = id;
-    if (focusPendingRef.current) void jumpToFocus(id, data ?? []);
+    if (focusPendingRef.current) void jumpToFocus(id, data ?? kept?.value ?? messagesRef.current.filter((m) => m.chat_id === id), !!data);
   };
 
-  useBackOnline(loadMessages, savedAt !== null || (loadError && messages.length === 0));
+  // Not twice: with a message not reached, its own line reads again.
+  useBackOnline(loadMessages, (savedAt !== null && !notReached) || (loadError && messages.length === 0));
   // The last page as it is on screen: what this chat opens with when there is no signal.
   useEffect(() => {
     if (loading || freshChatRef.current !== chat.id) return;
@@ -1075,10 +1091,13 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   // A search result (feedback 12-20 #227): the chat opens AT that message,
   // older pages loaded as needed (up to 40 pages back), highlighted; never at
   // the end. A message no longer there (deleted, cleared): the end, as before.
-  const jumpToFocus = async (chatId: string, onScreen: Message[]) => {
+  // `answered`: `onScreen` is what the server has now. Only then a message that
+  // isn't there is gone; otherwise it waits (notReached).
+  const jumpToFocus = async (chatId: string, onScreen: Message[], answered: boolean) => {
     const target = focusPendingRef.current;
     if (!target) return;
     const want = target.createdAt ? new Date(target.createdAt).getTime() : NaN;
+    let reached = answered;
     let found = onScreen.some((m) => m.id === target.id);
     let older: Message[] = [];
     let more = onScreen.filter((m) => !m.id.startsWith('temp-')).length >= CHAT_PAGE_SIZE;
@@ -1089,7 +1108,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       if (page === 0) setLoadingOlder(true);
       const { data } = await getMessages(chatId, { limit: CHAT_PAGE_SIZE, before: oldest });
       if (chatIdRef.current !== chatId) return;
-      if (!data) break;
+      if (!data) {
+        reached = false;
+        break;
+      }
       older = [...data, ...older];
       more = data.length >= CHAT_PAGE_SIZE;
       oldest = data[0]?.created_at;
@@ -1099,7 +1121,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setLoadingOlder(false);
     // Only this request: a newer tap has replaced it meanwhile.
     if (focusPendingRef.current !== target) return;
-    focusPendingRef.current = null;
+    const waits = !found && !reached;
+    if (!waits) focusPendingRef.current = null;
+    setNotReached(waits);
     if (older.length) {
       setMessages((prev) => prependOlder(prev, older));
       setHasOlder(more);
@@ -1109,6 +1133,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       scrollToIdRef.current = target.id;
       setHighlightId(target.id);
       setJumpCount((n) => n + 1);
+    } else if (waits && oldest && want < new Date(oldest).getTime()) {
+      // Older than all that is here: the first of it is the nearest.
+      nearBottomRef.current = false;
+      requestAnimationFrame(() => { if (scrollRef.current) scrollRef.current.scrollTop = 0; });
     } else {
       requestAnimationFrame(() => messagesEndRef.current?.scrollIntoView({ behavior: 'auto' }));
     }
@@ -1956,6 +1984,16 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </div>
         ) : (
           <div className="flex flex-col gap-3">
+            {notReached && (
+              <div className="sticky top-0 z-10 -mx-4 -mt-2 px-4 py-2 bg-background">
+                <LoadFailed
+                  compact
+                  message={t('Couldn’t open that message')}
+                  noSignal={t('No signal. That message isn’t kept on this device. It opens when the signal is back.')}
+                  onRetry={() => void loadMessages()}
+                />
+              </div>
+            )}
             <SavedCopyLine savedAt={savedAt} className="text-center" />
             {hasOlder && (
               <div className="flex justify-center">
@@ -2137,7 +2175,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
       {/* ── Composer ── */}
       <div
-        className="bg-background flex-shrink-0"
+        className="bw-chat-composer bg-background flex-shrink-0"
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
       >
         {directBlocked && directWith ? (

@@ -200,6 +200,15 @@ describe('the bar that keeps the next action in reach', () => {
     expect(document.activeElement?.textContent).toBe(S.howTitle);
   });
 
+  it('the page keeps as much room under it as the bar is tall: two rows on a narrow phone', async () => {
+    const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(123);
+    await openPage(accepted({ deposit_paid: true, deposit_paid_amount: 2670, balance }));
+    tall.mockRestore();
+    expect(document.body.style.getPropertyValue('--bar')).toBe('123px');
+    // The due date may take two lines beside the button; "Total" never needs to.
+    expect(app().querySelector('[data-testid="action-bar"] .what')?.classList.contains('long')).toBe(true);
+  });
+
   it('the balance paid: no bar', async () => {
     await openPage(accepted({ balance, balance_paid: true }));
     expect(app().querySelector('[data-testid="action-bar"]')).toBeNull();

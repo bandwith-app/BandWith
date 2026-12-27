@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, **Morceaux** et **Setlists**, les filtres par statut et **Ajouter le morceau** ; le morceau ou la setlist ouverts sont à côté de la liste. En portrait, les morceaux forment un tableau avec **Tonalité**, **Tempo**, **Statut** et **Durée**, et le morceau ouvert glisse par-dessus." },
+            { devices: ["tablet"], text: "En paysage, une colonne à gauche contient la recherche, **Morceaux** et **Setlists**, les filtres par statut et **Ajouter le morceau** ; un morceau ou une setlist est toujours ouvert à côté de la liste, d’abord le morceau que tu apprends. En portrait, les morceaux forment un tableau avec **Tonalité**, **Tempo**, **Statut** et **Durée**, et le morceau ouvert glisse par-dessus." },
             { devices: ["duoBook", "duoLand"], text: "Le Répertoire est la page de gauche : l’en-tête, la recherche avec **Ajouter le morceau** à côté, les onglets, les filtres et la liste. La page de droite montre le morceau ou la setlist ouverts ; tant que rien n’est ouvert, elle indique « Touche un morceau pour l’écouter, ouvrir les paroles ou le modifier. »" },
             { devices: ["duoLaptop"], text: "La carte **Répertoire du groupe** passe sur la moitié haute (l’écran d’affichage), et les listes restent sur la moitié basse." },
           ],
@@ -85,7 +85,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut. Si la bibliothèque est vide, **Ajouter un morceau** ouvre la même page.",
+            "Dans le répertoire, sur **Morceaux**, touche **Ajouter le morceau**. Une page vide s’ouvre, avec **Nouveau, pour le groupe** en haut.",
             "Écris le titre dans **Titre**. Pendant que tu écris, des morceaux de notre liste apparaissent sous le champ : touches-en un pour remplir l’artiste, le genre et la durée.",
             "Ajoute ce que tu as déjà : la tonalité, le BPM, la durée, les paroles, les accords, les fichiers. [[song-fields]] les explique un par un.",
             "Touche **Enregistrer** en haut. Le morceau entre au répertoire comme **À l’étude**, sauf si tu as choisi **Prêt** dans **Statut et genre**, et sa page s’ouvre.",
@@ -174,8 +174,8 @@ const music: AreaText = {
           items: [
             "Touche la page, ou la flèche en bas à droite (**Afficher le menu**). Le menu s’affiche en haut et en bas, sur les paroles. Touche encore la page pour le cacher.",
             "En haut : **Retour**, **Modifier** (admins) ou **Mon crayon** (membres), **Mes réglages** et **Options** (•••).",
-            "En bas : **Tonalité** (la tienne), **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Lire**.",
-            "Touche **Lire** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; le bouton en bas à droite est **Pause**.",
+            "En bas : **Tonalité** (la tienne), **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Jouer**.",
+            "Touche **Jouer** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; le bouton en bas à droite est **Pause**.",
           ],
         },
         {
@@ -185,7 +185,7 @@ const music: AreaText = {
             "La note du groupe s’affiche au-dessus de la musique, en entier, comme tes notes sur tout le morceau. Ce qui a été noté en répétition y est aussi.",
             "**Qui chante quoi** est sous la dernière ligne (voir [[who-sings-what]]).",
             "Maintiens une ligne ou une mesure pour jouer à partir de là ; maintiens une ligne pour y écrire une note.",
-            "Rien à lire pour l’instant ? La page dit **Pas encore de paroles ni de grille**, avec **Ajouter les paroles** et **Ajouter un fichier** pour les admins et **Suggérer les paroles** pour les membres.",
+            "Rien à lire pour l’instant ? La page dit **Pas encore de paroles ni de grille**. Le bouton du bas est la prochaine étape : **Ajouter les paroles** pour les admins, **Suggérer les paroles** pour les membres. Si le morceau a quelque chose à jouer, **Jouer** est en bas et ce bouton est dans la page. Les admins ont aussi **Ajouter un fichier**.",
           ],
         },
         {
@@ -290,7 +290,7 @@ const music: AreaText = {
           type: "steps",
           title: "L’ouvrir et le remplir",
           items: [
-            "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Il est aussi sous **Toi seulement** sur la page **Groupe**.",
+            "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Sur une tablette en paysage et sur un ordinateur, touche d’abord le nom en haut, puis **Mes morceaux**. Il est aussi sous **Toi seulement** sur la page **Groupe**.",
             "Touche **Ajouter le morceau** pour en écrire un nouveau : voir [[add-a-song]].",
             "Pour prendre des morceaux d’un groupe, touche **Importer d’un groupe** (ensuite, c’est dans **Options**). Choisis le groupe, coche les morceaux ou choisis une setlist entière, puis apporte-les. Un morceau que tu as déjà le dit et reste comme le tien.",
             "Depuis un morceau d’un groupe, touche **Options**, puis **Créer ma version**.",
@@ -995,7 +995,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le morceau et touche la page : **Lire** est en bas. Sur téléphone, le bouton rond de la ligne d’un morceau le lance depuis la liste.",
+            "Ouvre le morceau et touche la page : **Jouer** est en bas. Sur téléphone, le bouton rond de la ligne d’un morceau le lance depuis la liste.",
             "Le décompte montre comment on compte, puis le morceau part : la ligne et l’accord joués s’allument et la page défile avec eux. **Surlignage mobile** dans **Mes réglages** l’arrête.",
             "Pour partir d’ailleurs, maintiens une ligne ou une mesure, ou touche **Options**, **Plus**, **Jouer à partir d’un point**.",
             "**Pause** est en bas à droite des paroles. Toucher la page montre ou cache seulement le menu : **Arrêter** s’y trouve, et revient au début.",
@@ -1139,7 +1139,7 @@ const music: AreaText = {
           type: "list",
           title: "Pendant que tu lis",
           items: [
-            "Quand tu touches **Lire** sur la page du morceau, la partie jouée s’éclaire et la page va jusqu’à elle.",
+            "Quand tu touches **Jouer** sur la page du morceau, la partie jouée s’éclaire et la page va jusqu’à elle.",
             "Avec deux doigts, tu agrandis les pages.",
             "« Ces pages restent immobiles pendant la lecture. » veut dire que personne n’a montré où commencent les parties : les admins ont **Montrer où commence chaque partie** à côté.",
             "Les pages qui restent fixes défilent au doigt. Une pédale ou un clavier (flèches, Page précédente, Page suivante) les tourne aussi ; après la dernière, Live passe au morceau suivant.",
@@ -1323,11 +1323,11 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist**. Sans aucune setlist, tu peux aussi toucher **Créer une setlist**.",
+            "Dans le Répertoire, touche **Setlists**, puis **Nouvelle setlist**.",
             "Saisis un **Nom de la setlist \\***, par exemple Soirée jazz 1er set, et touche **Créer la setlist**.",
             "La nouvelle setlist s’ouvre, avec le choix des morceaux par-dessus.",
-            "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter**. Pour en ajouter plus tard, ouvre la setlist, touche **Modifier**, puis **Ajouter morceaux**. Pour un seul morceau, le plus court est sur sa page : **Options**, **Plus**, **Ajouter à une setlist**. Il va à la fin du dernier set.",
-            "Pour un deuxième set, touche **Nouveau set** : le Set 2 est créé et **Ajouter morceaux** s’ouvre pour lui. Chaque set a ensuite son propre **Ajouter des morceaux au Set …** sous ses morceaux.",
+            "Cherche, ou touche une puce de genre pour filtrer, coche les morceaux, puis touche **Ajouter**. Pour en ajouter plus tard, ouvre la setlist, touche **Modifier**, puis **Ajouter des morceaux**. Pour un seul morceau, le plus court est sur sa page : **Options**, **Plus**, **Ajouter à une setlist**. Il va à la fin du dernier set.",
+            "Pour un deuxième set, touche **Nouveau set** : le Set 2 est créé et **Ajouter des morceaux** s’ouvre pour lui. Chaque set a ensuite son propre **Ajouter des morceaux au Set …** sous ses morceaux.",
             "Pour déplacer un morceau, appuie longuement dessus et fais-le glisser dans son set. Pour le passer dans un autre set, touche :move: sur sa ligne et choisis le set. Touche le X d’une ligne pour la retirer.",
             "Change le **Nom de la setlist** en haut si tu veux.",
             "Touche **Enregistrer** : le bouton est éteint tant que rien ne change. La setlist s’ouvre ensuite sur sa propre page, avec **Jouer**.",
@@ -1365,7 +1365,7 @@ const music: AreaText = {
           type: "devices",
           rows: [{ devices: ["tablet", "duoBook", "duoLand"], text: "La setlist s’ouvre dans le second volet, à côté de la liste des setlists." }],
         },
-        { type: "shot", id: "music-setlist-editor", caption: "L’éditeur de setlist avec deux sets, chacun avec son propre Ajouter morceaux." },
+        { type: "shot", id: "music-setlist-editor", caption: "L’éditeur de setlist avec deux sets, chacun avec son propre Ajouter des morceaux." },
       ],
     },
     {
@@ -1449,8 +1449,8 @@ const music: AreaText = {
             "Crée un concert (voir [[create-a-gig]]). Pour un concert existant, ouvre-le et utilise plutôt sa section **SETLIST**, qui fonctionne de la même façon.",
             "Dans un nouveau concert, touche **Setlist** sous **À ajouter si besoin**.",
             "Pour partir d’une setlist enregistrée, touche **Partir d'une setlist enregistrée** et choisis-en une. Une fois qu’il y a des morceaux, le même bouton devient **Remplacer par une setlist enregistrée**.",
-            "Pour ajouter des morceaux, touche **Ajouter morceaux**, coche-les, puis touche **Ajouter**. Pour un morceau qui n’est pas encore dans la bibliothèque, saisis son titre et touche **Ajouter « … » comme nouveau morceau**.",
-            "Pour un autre set, touche **Nouveau set** : **Ajouter morceaux** s’ouvre pour lui. Chaque set a son propre **Ajouter des morceaux au Set …** ; son bouton ••• le déplace ou le retire.",
+            "Pour ajouter des morceaux, touche **Ajouter des morceaux**, coche-les, puis touche **Ajouter**. Pour un morceau qui n’est pas encore dans la bibliothèque, saisis son titre et touche **Ajouter « … » comme nouveau morceau**.",
+            "Pour un autre set, touche **Nouveau set** : **Ajouter des morceaux** s’ouvre pour lui. Chaque set a son propre **Ajouter des morceaux au Set …** ; son bouton ••• le déplace ou le retire.",
             "Enregistre le concert.",
           ],
         },
@@ -1481,7 +1481,7 @@ const music: AreaText = {
             "Touche **MODIFIER** à côté de **SETLIST**. La setlist s’ouvre dans une feuille.",
             "Pour déplacer un morceau dans son set, appuie longuement dessus et fais-le glisser. Au clavier, place le focus sur sa poignée et utilise les flèches haut et bas. Pour le passer dans un autre set, touche :move: sur sa ligne et choisis le set.",
             "Pour retirer un morceau, touche son X (**Retirer le morceau**).",
-            "Pour ajouter des morceaux, touche **Ajouter morceaux** sous le set (**Ajouter des morceaux au Set …** quand il y en a plusieurs). Coche les morceaux, puis touche **Ajouter**. Les morceaux déjà dans ce set affichent **Dans le set** ; ceux d’un autre set affichent **Dans le Set …** et viennent ici quand tu les coches.",
+            "Pour ajouter des morceaux, touche **Ajouter des morceaux** sous le set (**Ajouter des morceaux au Set …** quand il y en a plusieurs). Coche les morceaux, puis touche **Ajouter**. Les morceaux déjà dans ce set affichent **Dans le set** ; ceux d’un autre set affichent **Dans le Set …** et viennent ici quand tu les coches.",
             "Pour un autre set, touche **Nouveau set** sous le dernier. Le bouton ••• d’un set propose **Monter le set**, **Descendre le set** et **Retirer le set**.",
             "Touche **Enregistrer** dans la barre **Modifications non enregistrées**, ou **Annuler** pour abandonner les changements.",
           ],
@@ -2087,7 +2087,7 @@ const music: AreaText = {
             "Donne à chaque morceau un **Enregistrement** (un fichier audio) dans son éditeur, dans **Détails** › **Fichiers**. Les morceaux sans fichier font quand même avancer le groupe, mais rien ne joue.",
             "Branche l’appareil à la console (voir les conseils sur le câble plus bas) et coupe ses sons : touche **Autoriser** ou **Comment faire** sur la ligne au-dessus du lecteur, ou active Ne pas déranger sur un ordinateur. Une alarme sonne quand même : coupe les tiennes pour la soirée. Puis fais appeler l’appareil deux fois, avant que le groupe commence.",
             "Les jours d’avant, avec internet, ouvre le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/11). Touche **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand tu ouvres l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Avec **Wi-Fi uniquement** activé, il attend le Wi-Fi. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
-            "Ouvre le concert en ligne, ouvre le Live et touche **Options** › **Régie : audio d’ici** (avec une setlist sans paroles ni grilles, le même bouton est une barre sur l’écran du Live). L’appareil télécharge l’audio de la soirée : une barre montre où il en est, et l’anneau autour du :play: de chaque morceau se remplit pendant le téléchargement.",
+            "Ouvre le concert en ligne, ouvre le Live et touche **Options** › **Régie : audio d’ici** (la première ligne). L’appareil télécharge l’audio de la soirée : une ligne montre où il en est, et dans la setlist chaque morceau qui manque encore le dit, l’anneau autour de son **Play** se remplissant à mesure.",
             "Attends que **Audio prêt** compte tous les morceaux (par exemple 11/11) : dès lors il joue sans internet. Si un morceau ne peut pas être téléchargé, la régie te le dit (voir plus bas).",
           ],
         },
@@ -2095,20 +2095,23 @@ const music: AreaText = {
           type: "steps",
           title: "Sur scène",
           items: [
-            "Touche :play: sur un morceau pour le lire. L’écran de chacun passe à ce morceau et affiche **En cours** avec le temps.",
-            "La régie a son propre écran : la setlist à gauche, le morceau à droite dans la vue choisie (**Paroles**, **Paroles et accords**, **Grille d’accords**, **Gros accords** ; sur un téléphone, **Setlist** ouvre la liste). Touche un morceau de la liste, balaye le morceau ou utilise les flèches pour le préparer : seul ton écran bouge, le groupe et l’audio restent en place jusqu’à ce que **Lire en synchro** y amène tout le monde. À la fin d’un morceau, le suivant est déjà préparé. **Pause** met en pause ; **Arrêter** demande un appui long, pour qu’un toucher par erreur ne coupe pas la musique. **Retour à l’admin** demande d’abord et laisse l’audio jouer ; le bouton plein écran de la barre de régie rouvre l’écran. Tant qu’un morceau est en attente, **En attente · pas envoyé** s’affiche dessus et le grand bouton dit vers quel morceau tout le monde va sauter.",
-            "**Lire en synchro** marche comme **Play** dans Live : le groupe reçoit le décompte, puis l’audio et tous les écrans partent ensemble sur la mesure 1, les accords et la ligne chantée allumés sur le temps. Le grand bouton devient **Arrêter** et arrête le morceau pour tout le groupe ; en répétition il dit **Pause**, puis **Reprendre** et **Du début**, comme dans Live. Un morceau sans BPM ne peut pas avoir de décompte : son audio joue seul.",
-            "Un morceau sans audio, ou qui ne peut pas être lu ici, l’indique sur le lecteur, et **Lecture** devient **Lire le suivant** avec le premier morceau qui peut être lu. Pendant ce temps, le groupe le joue en live.",
-            "Pour un morceau qui n’est pas dans la setlist, touche + (**Lire un morceau hors setlist**) et choisis-le dans le répertoire. Il entre dans la setlist juste après le morceau en cours, pour tous.",
+            "Chaque morceau de la setlist qui a un audio a son propre **Play**, le bouton rond au bout de sa ligne : touche-le et ce morceau démarre pour tout le monde. Si quelqu’un d’autre mène le groupe, il demande d’abord **Prendre la main ?**. En bas, là où Live a **Play**, **Lire en synchro** fait la même chose avec le morceau de ton écran. Tous les écrans passent au morceau et affichent **En cours** avec le temps.",
+            "L’écran de la régie, c’est Live, avec la même setlist, la même barre et les mêmes **Options** : le morceau en cours est rempli de citron vert, le suivant dit **Ensuite**. Sur une tablette ou un ordinateur, la setlist reste à côté des paroles, et **Paroles**, **Paroles et accords**, **Grille d’accords** et **Gros accords** sont des onglets au-dessus. Sur un téléphone, touche le nom du morceau pour voir la setlist ; les vues sont dans **Options**. **Retour à Live** laisse l’audio jouer et ne demande d’abord que si quelque chose joue. Dans Live, la setlist a le même **Play** sur chaque ligne, et **Régie en plein écran**, sur la carte, rouvre l’écran.",
+            "Pour préparer un morceau sans le lancer, touche son nom dans la setlist, balaye le morceau ou utilise **Précédent** et **Suivant** : seul ton écran bouge. Sa ligne dit **En attente**, et au-dessus de la barre tu lis quel morceau le groupe joue, ou voit toujours. Ensuite, **Lire en synchro** amène tout le monde sur le tien. À la fin d’un morceau, le suivant est déjà préparé.",
+            "Dans **Options**, il y a aussi **Mes notes** et **Arrangement**, comme dans Live. Si quelqu’un d’autre mène le groupe, tu y trouves le même interrupteur que dans Live : **Tu suis**, ou **Suivre** pour revenir au groupe.",
+            "**Lire en synchro** marche comme **Play** dans Live : le groupe reçoit le décompte, puis l’audio et tous les écrans partent ensemble sur la mesure 1, les accords et la ligne chantée allumés sur le temps. Le **Play** d’une ligne démarre pareil. Un morceau sans BPM ne peut pas avoir de décompte : son audio joue seul. Pour lancer un enregistrement tout de suite, touche **Options** › **Lancer sans décompte**.",
+            "**Arrêter** est toujours à côté du grand bouton, éteint quand rien ne joue. Pendant un morceau, maintiens **Arrêter** : un toucher par erreur ne coupe pas la musique. Pendant le décompte, un toucher suffit. Si maintenir est difficile, **Options** propose **Arrêter le morceau pour tous**, d’un toucher. Si quelqu’un d’autre mène le groupe, ton **Arrêter** n’arrête que l’enregistrement. En concert, le grand bouton dit pendant ce temps **En lecture** ; en répétition il dit **Pause**, puis **Reprendre** et **Du début**, comme dans Live.",
+            "Un morceau **Sans audio** n’a pas de **Play** sur sa ligne : le groupe le joue en live, et **Lire en synchro** donne quand même le décompte à tous. Un morceau qui ne peut pas être lu ici a un avertissement à cette place : touche-le pour lire pourquoi.",
+            "Pour un morceau qui n’est pas dans la setlist, touche **Lire un morceau hors setlist** (sous la setlist et dans **Options**) et choisis-le dans le répertoire. Il entre dans la setlist juste après le morceau en cours, pour tous.",
             "Pour passer la main, l’autre admin touche **Régie : audio d’ici** sur son appareil, puis **La prendre** : ton audio s’arrête. **Désactiver** met fin à la régie sur ton appareil. Pendant qu’un morceau joue, il faut maintenir **Désactiver** (**Maintiens pour désactiver**), comme **Arrêter**. Quitter Live pendant que l’audio joue (**Quitter Live**, Retour ou un autre onglet) demande d’abord **Arrêter l’audio du groupe ?** : **Rester** le laisse jouer, **Arrêter et quitter** l’arrête.",
           ],
         },
-        { type: "shot", id: "stage-manager", caption: "Le plein écran de la régie : la setlist à gauche, Paper Boats en attente à droite, et Lire en synchro." },
+        { type: "shot", id: "stage-manager", caption: "L’écran de la régie : la setlist à gauche avec un Play sur chaque morceau, Paper Boats en attente à droite, et Lire en synchro." },
         {
           type: "table",
           head: ["Qui", "Ce qui s’affiche"],
           rows: [
-            ["La régie (un admin, ou le membre choisi pour l’événement)", "Le lecteur, :play: sur chaque morceau avec audio, où sort le son (**Sortie**) et combien de morceaux sont prêts."],
+            ["La régie (un admin, ou le membre choisi pour l’événement)", "La setlist avec un **Play** sur chaque morceau, le morceau et **Lire en synchro**, où sort le son et combien de morceaux sont prêts."],
             ["Les autres admins et les membres", "Le morceau en cours, avec **En cours** ou **En pause** et le temps. Si tu es sur un autre morceau, **Aller** t’y amène."],
             ["Tout le monde, quand la régie part", "Le bandeau disparaît. Le Live fonctionne comme avant."],
           ],

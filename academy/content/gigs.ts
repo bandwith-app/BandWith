@@ -120,7 +120,7 @@ const gigs: AreaModule = {
             'Tap **Close search** (top left) or press Escape to go back. Closing clears the search.',
           ],
         },
-        { type: 'p', text: 'Results show upcoming events first, soonest first, then past ones, most recent first. With no match you see **No matching events**.' },
+        { type: 'p', text: 'Results show upcoming events first, soonest first, then past ones, most recent first. With no match the page says so, and **Clear** empties the search.' },
         {
           type: 'devices',
           rows: [
@@ -378,7 +378,7 @@ const gigs: AreaModule = {
             'Tap **Create gig**, or **Save draft** to finish later.',
           ],
         },
-        { type: 'p', text: '**Create gig** only needs a date. In landscape the rows, what you add and the preview are three columns; in portrait the preview is beside the rows.' },
+        { type: 'p', text: '**Create gig** only needs a date. The preview stays in sight beside the rows, with **Create gig** under it.' },
         { type: 'note', tone: 'tip', text: '**Rider & stage** lets you prepare the stage plot and the rider before the gig exists. They are saved with the gig when you create it. See [[rider-and-stage]].' },
       ],
     },
@@ -438,7 +438,7 @@ const gigs: AreaModule = {
           items: [
             'Open the gig. Admins change it right on its page: **Options** (the … button at the top), the pencil next to the venue, the time tiles, and **EDIT** next to a section.',
             'A sheet opens with only that part, for example **Title, date & times**, **Venue & location** or **Lineup**.',
-            'Make your changes and tap **Save**. It stays off until something changed. **Cancel**, :x:, Back or a swipe down closes the sheet and keeps the gig as it was. If you changed something, **Save your changes?** (for the lineup, **Save the lineup?**) asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the gig asks the same.',
+            'Make your changes and tap **Save**. It stays off until something changed. :x:, Back or a swipe down closes the sheet and keeps the gig as it was. If you changed something, **Save your changes?** (for the lineup, **Save the lineup?**) asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the gig asks the same.',
             'The setlist has its own editor: tap **EDIT** next to **SETLIST**. It has its own **Save** (see [[edit-a-gig-setlist]]).',
           ],
         },
@@ -715,14 +715,14 @@ const gigs: AreaModule = {
       keywords: ['rider', 'technical rider', 'stage plot', 'input list', 'channels', 'backline', 'venue link', 'who brings what'],
       related: ['band-rider', 'monitor-mixes', 'venue-answers-the-rider', 'stage-plot-risers-and-power', 'tech-pack-and-day-of-show', 'venue-rider-page', 'input-list-for-the-engineer', 'stage-units', 'gig-workspace', 'create-a-gig-on-ipad', 'show-readiness', 'contracts-and-docs'],
       body: [
-        { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what.' },
+        { type: 'p', text: 'Every band gig has a **RIDER & STAGE** section. Tap **OPEN** to see the rider, the stage plot, the input list and who brings what. The riders of all the gigs coming up are on the **Band** page, under **Riders & stage**: there the button at the bottom takes admins to the next one to deal with, named over it: **Prepare**, **Share link** or **See answer**.' },
         { type: 'p', text: 'A new gig starts from your band rider, when the band has one ([[band-rider]]); a solo gig starts from its musician’s own setup instead. For who hears what on stage, see [[monitor-mixes]].' },
         {
           type: 'steps',
           title: 'Set it up (admins)',
           items: [
             'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
-            'Under **Technical rider**, tap **CREATE RIDER** if the gig has none. The buttons to send it come after this.',
+            'If the gig has no rider yet, tap **CREATE RIDER** at the bottom (on a tablet it is under **Technical rider**). The buttons to send it come after this.',
             'Under **Stage plot**, tap **EDIT**. Under the plot, the first row of chips (**Add a musician**) adds an instrument: Vocals, Guitar, Bass, Keys, Drums, Percussion, Sax or Trumpet. The second row (**Add gear**) adds **Other musician**, a wedge, a speaker or a DI box, and a riser, a power drop, a mic stand or an IEM pack ([[stage-plot-risers-and-power]]). Hold an empty spot to get the same choices right there.',
             'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its short code and caption, or to remove it. An **Other musician** starts with no code: the field shows ?? in gray until you type one. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name** and the stage’s width and depth, in your band’s [[stage-units|stage units]], then **SAVE PLOT**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts. A new layout starts as a copy with a name of its own (Trio, then Trio 2), which you can change. With changes not saved yet, **+ NEW LAYOUT** and the other layouts’ tabs ask first (**Save your changes?**); while you edit, a tab opens that layout. After **DELETE LAYOUT**, tap **Undo** to put it back.',
             'Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (Drums: Kick, Snare, OH L and OH R; Bass: one DI channel; a DI box: its own line). Removing an item removes its channels.',
@@ -735,7 +735,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Send it to the venue',
           items: [
-            'Tap **SHARE** (on a tablet, **Share link**), or **Share rider link**, and send it the usual way. A stage that is still a suggestion is saved first (**Stage saved. Link shared**), so the venue sees the plot and inputs you see.',
+            'Tap **Share link** at the bottom (on a tablet, **SHARE**), or **Share rider link**, and send it the usual way. A stage that is still a suggestion is saved first (**Stage saved. Link shared**), so the venue sees the plot and inputs you see.',
             'Or tap **PDF** / **Share rider PDF** for a file. Its first page is the tech pack ([[tech-pack-and-day-of-show]]).',
             'For the sound engineer’s console, tap **CSV** under **Input list**.',
             'The rider shows **SENT** with the date (on a tablet, **SENT TO THE VENUE {date}**). Readiness turns to **Rider v{version} · sent to the venue**. Sharing the PDF counts as sent too; saving it to the phone does not.',
@@ -748,7 +748,7 @@ const gigs: AreaModule = {
             'The venue opens the link in a browser, with no account.',
             'It shows the rider, the gig’s times and venue, the stage plot, the input list (with each channel’s stand, 48V and notes) and who brings what, in the venue’s language when available. Sizes and power are in the band’s stage units.',
             'It also has who to call on the day, the doors and curfew times, and buttons to download the PDF and the CSV ([[venue-rider-page]]).',
-            'The venue can answer right there, **Looks good** or **Needs changes**, and you see it on the gig ([[venue-answers-the-rider]]). An agreement holds for the version the venue saw: change the plot, the inputs or who brings what afterwards and the gig shows **Changed after the venue agreed**; tap **Send the new version**.',
+            'The venue can answer right there, **Looks good** or **Needs changes**, and you see it on the gig ([[venue-answers-the-rider]]). An agreement holds for the version the venue saw: change the plot, the inputs or who brings what afterwards and the gig shows **Changed after the venue agreed**; tap **Send** at the bottom, under “The new version, to” and the venue’s name (on a tablet, **Send the new version** in the notice).',
             'It never shows the client or any fee.',
           ],
         },
@@ -756,7 +756,7 @@ const gigs: AreaModule = {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Creates and edits everything, the stage plot included, on every device, and shares the link. The plot of a past gig is read-only. If another admin saved the stage while you were editing, nothing is written over it: the app shows who changed it, with **See both** and **Use mine** (your changes over theirs).' },
-            { role: 'member', text: 'Sees the rider, plot, input list and who brings what read-only, and can **Share rider PDF**. Only what is filled in shows. Before anything is: **No rider yet. Your admins prepare it here.**' },
+            { role: 'member', text: 'Sees the rider, plot, input list and who brings what read-only, and can **Share rider PDF**. Only what is filled in shows. Before anything is, the page says **No rider yet**.' },
           ],
         },
         {
@@ -988,7 +988,7 @@ const gigs: AreaModule = {
           title: 'The stage and the channels',
           items: [
             '**Stage plot**: risers to scale with their size, power drops with outlets and amps, mic stands, IEM packs and each musician’s channel numbers. **SR** and **SL** mark the sides.',
-            '**Monitors** and **Power**, summed up under the plot.',
+            '**Monitors** and **Power**, summed up under the plot. On a phone, a name or a number with no free place on the drawing is written right under it.',
             '**Input list**: every channel with its mic or DI, stand, 48V and notes.',
             '**Monitor mixes**: who hears what, with each mix’s number on the plot ([[monitor-mixes]]).',
             '**Who brings what**, then the rider’s requirements and notes.',
@@ -1169,7 +1169,7 @@ const gigs: AreaModule = {
           title: 'What you see on the gig',
           items: [
             'Admins get a notification, and a push when pushes are on, as soon as the venue answers.',
-            'The rider card shows **LOOKS GOOD** or **NEEDS CHANGES**. Under it, a line such as Approved by Jane D., production manager, Dec 1, with the venue’s note. If the stage changes after the venue agreed, the card reads **NOT CONFIRMED** and offers **Send the new version**.',
+            'The rider card shows **LOOKS GOOD** or **NEEDS CHANGES**. Under it, a line such as Approved by Jane D., production manager, Dec 1, with the venue’s note. If the stage changes after the venue agreed, the card reads **NOT CONFIRMED**, and **Send** at the bottom (on a tablet, **Send the new version**) sends the venue the new version.',
             'A rider you sent, with no answer on its current version, says **Waiting for the venue**.',
             'Show readiness reads **Rider v{version} · the venue says it looks good** or **Rider v{version} · the venue asks for changes** ([[show-readiness]]). After a change to a stage the venue had agreed to, it reads **Rider v{version} · changed after the venue agreed** until the venue answers again.',
           ],
@@ -1223,8 +1223,8 @@ const gigs: AreaModule = {
           title: 'Keep the fee and the accepted quote the same (admins)',
           items: [
             'When the gig comes from a quote the client accepted, the fee sheet shows the **Accepted quote** with its number and amount.',
-            'Type another amount and the sheet asks why: fill in **Why it differs (required)**, for example a cash discount or an agency commission. Or tap **Match the quote** to go back to the amount the client accepted.',
-            'While the two differ, the fee card says so in orange, with your reason, and **MONEY** offers **Match the quote or say why**.',
+            'Type another amount and the sheet asks why: fill in **Why it differs (required)**, for example a cash discount or an agency commission. Until then **Save** is off ("Say why it differs to save."). Or tap **Match the quote** to go back to the amount the client accepted.',
+            'While the two differ, the fee card says so, with your reason, and **MONEY** offers **Match the quote or say why**.',
             'When they agree, the sheet shows **As agreed · …** with the quote’s number, or **As agreed with the client** when the quote has no number.',
           ],
         },

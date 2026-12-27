@@ -54,7 +54,7 @@ export const plansTexts: AreaText['articles'] = [
           { role: "member", text: "Ve en qué plan está la banda. Los miembros nunca pagan y nunca ven precios: un aviso sobre el plan les dice que pregunten a un admin de la banda." },
         ],
       },
-      { type: "note", tone: "tip", text: "Volver a Free nunca borra nada. Lo que supera un límite de Free se queda, se puede leer y usar; solo las cosas nuevas por encima del límite esperan a que haya sitio." },
+      { type: "note", tone: "tip", text: "Volver a Free nunca elimina nada. Lo que supera un límite de Free se queda, se puede leer y usar; solo las cosas nuevas por encima del límite esperan a que haya sitio." },
     ],
   },
   {
@@ -155,7 +155,7 @@ export const plansTexts: AreaText['articles'] = [
           "No hace falta tarjeta, y no se cobra nada cuando termina la prueba.",
           "Cada cuenta puede empezar una sola prueba. Una banda que ya tuvo un plan no tiene prueba.",
           "En la última semana, una tarjeta en Inicio dice cuándo termina la prueba (un toque en ella abre el plan), y llega un aviso al buzón 7 días y 1 día antes.",
-          "Cuando termina, la banda vuelve a Free: no se borra nada. Para conservar Pro, elígelo antes del final ([[choose-a-plan]]).",
+          "Cuando termina, la banda vuelve a Free: no se elimina nada. Para conservar Pro, elígelo antes del final ([[choose-a-plan]]).",
         ],
       },
     ],

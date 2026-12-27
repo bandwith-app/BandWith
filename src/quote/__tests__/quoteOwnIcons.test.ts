@@ -120,19 +120,22 @@ afterEach(() => {
 });
 
 const GLYPHS = /[\u2190-\u21FF\u2600-\u27BF\u2B00-\u2BFF\uFE0F\uFE0E]|\uD83C|\uD83D|\uD83E/;
-// The app's paths live in icons/glyphs.ts (custom-icons.tsx draws ArrowUpRight and Check from it).
-const iconPath = (name: 'ArrowUpRight' | 'Check') => (name === 'ArrowUpRight' ? APP_ICONS.arrowUpRight : APP_ICONS.check).d;
+// The app's paths live in icons/glyphs.ts (custom-icons.tsx draws the same icons from it).
+const iconPath = () => APP_ICONS.check.d;
 const paths = (root: ParentNode) => [...root.querySelectorAll('svg path')].map((p) => p.getAttribute('d'));
 
 describe("the client's page draws BandWith's icons, never a glyph", () => {
-  it('the buttons carry our ArrowUpRight, no ↗', async () => {
+  it('every button carries one of our icons, before its word, no ↗', async () => {
     answers.bw_quote_link_seen = () => base();
     await openPage();
-    const arrows = [...app().querySelectorAll('.arrow')];
-    expect(arrows.length).toBeGreaterThan(0);
-    for (const a of arrows) {
-      expect(a.getAttribute('aria-hidden')).toBe('true');
-      expect(paths(a)).toEqual([iconPath('ArrowUpRight')]);
+    const buttons = [...app().querySelectorAll('.btn, .go')];
+    expect(buttons.length).toBeGreaterThan(0);
+    const ours = Object.values(APP_ICONS).map((g) => (g as { d?: string }).d);
+    for (const b of buttons) {
+      const svg = b.firstChild as SVGElement;
+      expect(svg.nodeName.toLowerCase(), b.textContent!).toBe('svg');
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+      for (const d of paths(svg)) expect(ours).toContain(d);
     }
     expect(GLYPHS.test(app().textContent ?? '')).toBe(false);
   });
@@ -142,12 +145,7 @@ describe("the client's page draws BandWith's icons, never a glyph", () => {
     await openPage();
     const done = app().querySelector('.step .st svg');
     expect(done).not.toBeNull();
-    expect(paths(done!.parentElement!)).toEqual([iconPath('Check')]);
+    expect(paths(done!.parentElement!)).toEqual([iconPath()]);
     expect(GLYPHS.test(app().textContent ?? '')).toBe(false);
-  });
-
-  it('the paths are the app icons as they are now', () => {
-    expect(iconPath('ArrowUpRight')).toBeTruthy();
-    expect(iconPath('Check')).toBeTruthy();
   });
 });

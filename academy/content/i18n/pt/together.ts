@@ -123,7 +123,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, **Salvar as alterações?** pergunta antes: **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas têm o próprio **Salvar** no painel da setlist.",
+          text: "Fechar o painel com :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, **Salvar as alterações?** pergunta antes: **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas têm o próprio **Salvar** no painel da setlist.",
         },
         {
           type: "list",
@@ -637,7 +637,7 @@ const together: AreaText = {
             "Cada banda em que você está tem a conversa da banda na lista desde o início, mesmo antes de alguém escrever (“Diga olá à banda”): toque nela para abrir.",
             "Se você está em duas bandas ou mais, a linha também mostra a qual banda ela pertence.",
             "Um ponto verde numa conversa direta indica que a pessoa está online.",
-            "Digite pelo menos duas letras em **Buscar conversas…** para encontrar conversas, pessoas e palavras nas mensagens: os resultados são agrupados em **CONVERSAS**, **PESSOAS** e **MENSAGENS**. Toque em uma mensagem para abrir a conversa nessa mensagem, destacada, mesmo que esteja bem para trás. Toque em **Limpar busca** para voltar.",
+            "Digite pelo menos duas letras em **Buscar conversas…** para encontrar conversas, pessoas e palavras nas mensagens: os resultados são agrupados em **CONVERSAS**, **PESSOAS** e **MENSAGENS**. Toque em uma mensagem para abrir a conversa nessa mensagem, destacada, mesmo que esteja bem para trás. Toque em **Limpar busca** para voltar. Se não há nenhum resultado, a página avisa, e **Limpar** esvazia a busca.",
             "Deslize uma conversa para a esquerda e toque em **Remover** para tirá-la da sua lista. Os outros ficam com a conversa ([[delete-a-chat]]).",
             "Comece uma nova conversa com o botão de lápis (**Nova conversa**) no alto ([[start-a-chat]]).",
           ],
@@ -743,7 +743,7 @@ const together: AreaText = {
             "A conversa carrega as 50 mensagens mais recentes. Role para cima e toque em **Carregar mensagens anteriores** para ver mais.",
             "Ainda não há reações nem edição. Para apagar uma mensagem sua para todos, mantenha-a pressionada (com mouse, passe o cursor sobre ela e clique no botão …), toque em **Apagar para todos** e confirme. Todos passam a ver **Mensagem apagada** no lugar dela.",
             "Para nos denunciar uma mensagem ou um arquivo de outra pessoa, mantenha pressionado (com mouse, clique com o botão direito) e toque em **Denunciar**: ninguém na banda sabe quem denunciou. Para não receber mais as mensagens de uma pessoa, abra a ficha dela em **Membros** e toque em **Bloquear**. Para desfazer: Banda › **Privacidade e conta** › **Pessoas bloqueadas**.",
-            "Sem conexão, mensagens, fotos e arquivos ficam na conversa marcados como **Aguardando conexão** e são enviados sozinhos quando você volta a ficar online, mesmo que feche a conversa ou o app. O que não pôde ser enviado diz **Não enviada**: toque em **Tentar de novo** ou **Excluir**. As últimas mensagens de uma conversa que você abriu podem ser lidas de novo sem sinal.",
+            "Sem conexão, mensagens, fotos e arquivos ficam na conversa marcados como **Aguardando conexão** e são enviados sozinhos quando você volta a ficar online, mesmo que feche a conversa ou o app. O que não pôde ser enviado diz **Não enviada**: toque em **Tentar de novo** ou **Excluir**. As últimas mensagens de uma conversa que você abriu podem ser lidas de novo sem sinal. Uma mensagem que você abre pela busca ou por uma notificação pode não estar salva neste aparelho: então a conversa diz **Não foi possível abrir essa mensagem**, e ela abre quando o sinal volta.",
             "A pessoa que você menciona recebe uma notificação “{name} mencionou você”.",
           ],
         },
@@ -795,7 +795,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["tablet", "duoBook", "duoLand"],
-              text: "Com dois painéis (um tablet na horizontal ou um celular de duas telas aberto), um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação {count}/{total}** e quem está online, com **Abrir o show**.",
+              text: "Numa tela grande (1400 px de largura ou mais) ou num celular de duas telas aberto, um painel de contexto ao lado da conversa mostra os horários (**Montagem**, **Passagem de som**, **Show**, **Fim**), o lugar, o status, **Neste chat · Formação {count}/{total}** e quem está online, com **Abrir o show**.",
             },
           ],
         },
@@ -949,7 +949,7 @@ const together: AreaText = {
             "Não chega push de uma conversa que está aberta na sua tela. Abrir uma conversa marca as notificações dela como lidas.",
             "Para silenciar uma conversa muito ativa, abra-a, toque em **Opções** e em **Silenciar esta conversa**: as mensagens continuam chegando no sino, mas seu telefone não toca, exceto quando alguém menciona você. **Reativar o som desta conversa** reativa o som.",
             "Se a notificação é de outra das suas bandas, o app pergunta antes se você quer trocar de banda.",
-            "Desative todos os pushes em **Banda › Notificações**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** ou **Limpar** a removem.",
+            "Desative todos os pushes em **Banda › Notificações**, com **Notificações push** (“Convites para shows, enquetes, mensagens do chat”). O sino guarda todas as notificações: abrir uma a marca como lida, só **Excluir** em uma, ou **Excluir** ao lado da lista, a remove.",
           ],
         },
       ],

@@ -16,6 +16,7 @@ import { DotAmount } from '@/app/components/strong/DotAmount';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import { askWord, canAsk, useAskClient } from './useAskClient';
 import { useMarkPaid } from './useMarkPaid';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 /**
  * The cards of the money overview in Analytics (plan F6). Admins only: they
@@ -212,7 +213,7 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
   return (
     <MoneyCard title={t('Profit per gig')} side={fold && gigs.length > 0 ? (gigs.length === 1 ? t('{count} gig', { count: 1 }) : t('{count} gigs', { count: gigs.length })) : year} fold={fold} testId="money-profit">
       {gigs.length === 0 ? (
-        <p className="bw-body-md text-muted-foreground">{t('No booked gigs this year yet.')}</p>
+        <EmptyState bare>{t('No booked gigs this year yet.')}</EmptyState>
       ) : (
         <ul className="flex flex-col gap-4">
           {rows.map((g) => (

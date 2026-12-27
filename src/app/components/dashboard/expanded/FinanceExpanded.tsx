@@ -9,7 +9,7 @@ import {
   Calendar,
   Trash2,
 } from '@/app/components/icons';
-import { BwSheet, Card, IconButton, ListRow } from '@/app/components/bw/Screen';
+import { BwSheet, IconButton, ListRow } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, SectionHeader, Metric } from '@/app/components/bw';
 import { useConfirm } from '@/app/components/bw/Sheets';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
@@ -28,6 +28,7 @@ import { ActionError, SaveStatus } from '@/app/components/bw/SaveStatus';
 import { UserError } from '@/lib/userError';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { askSpot, spot, spotGone, useSpotAsk, useSpotLoaded } from '@/lib/spotlight';
+import { EmptyState } from '@/app/components/ui/EmptyState';
 
 interface FinanceExpandedProps {
   bandId: string;
@@ -568,10 +569,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
             <LoadFailed compact message={t('Couldn’t open this entry')} onRetry={() => askSpot({ kind: 'transaction', id: wanted.id })} />
           )}
           {displayTransactions.length === 0 ? (
-            <Card className="items-center text-center py-8 gap-1">
-              <h3 className="bw-h3">{t('No transactions yet')}</h3>
-              <p className="bw-body-sm text-muted-foreground">{t('Your income and expenses will appear here.')}</p>
-            </Card>
+            <EmptyState title={t('No transactions yet')}>{t('Your income and expenses will appear here.')}</EmptyState>
           ) : (
             <div className="flex flex-col gap-2">
               {displayTransactions.map((tx, i) => (

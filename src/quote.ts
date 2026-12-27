@@ -22,7 +22,8 @@ import { formatClock } from './lib/clockFormat';
 import { dayIn } from './lib/dayName';
 import { invoiceNumber, readClientInvoice } from './lib/invoice';
 import { BW_LIME, brandTheme, safeBrandLogo, withAlpha } from './lib/quoteBrand';
-import { icon } from './quote/icons';
+import './styles/geist-mono.css';
+import { iconNode, type GlyphName } from './app/components/icons/glyphs';
 import { pageLargeText } from './lib/pageLargeText';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -60,7 +61,8 @@ function h<K extends keyof HTMLElementTagNameMap>(
   for (const c of children) if (c) el.append(c);
   return el;
 }
-const arrow = () => h('span', { class: 'arrow', 'aria-hidden': 'true' }, icon('arrowUpRight'));
+/** A button's icon, before its word, as in the app. */
+const ico = (name: GlyphName) => iconNode(name, { size: 20 });
 
 // ---------------------------------------------------------------- formatting
 
@@ -269,8 +271,8 @@ function send() {
 
 // ---------------------------------------------------------------- views
 
-function simpleCard(kicker: string, title: string, body: string, ink = true) {
-  return h('section', { class: `card ${ink ? 'ink' : 'lime'}` }, h('div', { class: 'kicker' }, kicker), h('h1', {}, title), body ? h('p', {}, body) : null);
+function simpleCard(kicker: string, title: string, body: string) {
+  return h('section', { class: 'card ink' }, h('div', { class: 'kicker' }, kicker), title ? h('h1', {}, title) : null, body ? h('p', {}, body) : null);
 }
 
 const vars = (v: QuoteLinkView) => ({
@@ -348,7 +350,7 @@ function quoteTicket(v: QuoteLinkView, q: ClientQuoteSnapshot, asTitle: 'h1' | '
   fact(S.lineup, q.lineup);
   fact(S.sets, q.sets, null, true);
   const client = (v.client_name || '').trim();
-  const pill =
+  const said =
     v.status === 'accepted' ? S.acceptedPill : q.validUntil && !v.expired ? fill(S.validTo, { date: pillDate(q.validUntil) }) : null;
   const tax = q.vatLabel ? (q.vat > 0 ? `${q.vatLabel} · ${money(q.vat)}` : q.vatLabel) : null;
   return h(
@@ -373,7 +375,7 @@ function quoteTicket(v: QuoteLinkView, q: ClientQuoteSnapshot, asTitle: 'h1' | '
         h('div', { class: 'amount acc', 'data-testid': 'ticket-total' }, money(q.total)),
         tax ? h('div', { class: 'tax' }, tax) : null,
       ),
-      pill ? h('span', { class: 'pill' }, pill) : null,
+      said ? h('span', { class: 'said-so' }, v.status === 'accepted' ? iconNode('check') : null, said) : null,
     ),
   );
 }
@@ -411,7 +413,7 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
         { class: `step ${state}`, 'data-step': key, 'data-state': state },
         h('span', { class: 'n', 'aria-hidden': 'true' }, String(++n).padStart(2, '0')),
         h('div', {}, h('b', {}, title), note ? h('small', {}, note) : null),
-        h('span', { class: 'st' }, label, state === 'done' ? icon('check', 12) : null),
+        h('span', { class: 'st' }, state === 'done' ? iconNode('check', { size: 14 }) : null, label),
       ),
     );
   };
@@ -459,7 +461,7 @@ function stepsCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
  * a balance to pay): it takes them to the form, and steps aside once the
  * form itself is on screen.
  */
-function actionBar(label: string, amount: string, action: string, target: string) {
+function actionBar(label: string, amount: string, action: string, icon: GlyphName, target: string) {
   const go = () => {
     const el = document.querySelector<HTMLElement>(target);
     if (!el) return;
@@ -470,8 +472,8 @@ function actionBar(label: string, amount: string, action: string, target: string
   return h(
     'div',
     { class: 'actionbar no-print', 'data-testid': 'action-bar' },
-    h('div', { class: 'what' }, h('span', { class: 'kicker' }, label), h('b', {}, amount)),
-    h('button', { class: 'go', type: 'button', onclick: go }, action, arrow()),
+    h('div', { class: label.includes(' ') ? 'what long' : 'what' }, h('span', { class: 'kicker' }, label), h('b', {}, amount)),
+    h('button', { class: 'go', type: 'button', onclick: go }, ico(icon), action),
   );
 }
 
@@ -492,6 +494,17 @@ function watchBar(bar: HTMLElement, target: HTMLElement | null) {
     // A nicety only: the bar simply stays.
     barWatch = null;
   }
+}
+
+let barSize: ResizeObserver | null = null;
+/** The page keeps as much room under it as the bar is tall: with a long due date, or larger text, the bar has two rows. */
+function keepClearOf(bar: HTMLElement) {
+  barSize?.disconnect();
+  const room = () => document.body.style.setProperty('--bar', `${bar.offsetHeight}px`);
+  room();
+  if (typeof ResizeObserver === 'undefined') return;
+  barSize = new ResizeObserver(room);
+  barSize.observe(bar);
 }
 
 function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
@@ -535,7 +548,7 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   }
 
   const card = h('section', { class: 'card' }, h('h2', {}, S.itemsTitle), list, totals);
-  if (q.discountNote) card.append(h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, q.discountNote));
+  if (q.discountNote) card.append(h('p', { class: 'mute small' }, q.discountNote));
   if (q.options && q.options.length > 1 && !(choosable(q) && answerable(v))) {
     const opts = h('ul', { class: 'items' });
     for (const o of q.options) {
@@ -551,7 +564,7 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     for (const c of conds) dl.append(h('dt', {}, c.label), h('dd', {}, c.value));
     card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.conditions), dl);
   }
-  if (q.terms) card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.terms), h('p', { class: 'pre mute', style: 'font-size:15px;line-height:21px' }, q.terms));
+  if (q.terms) card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.terms), h('p', { class: 'pre mute small' }, q.terms));
   // 176: the PDF through the link (checked by the server each time).
   const storedPdf = b?.pdfUrl || v.pdf_url;
   const pdf =
@@ -565,23 +578,23 @@ function quoteCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
       h(
         'div',
         { class: 'stack no-print' },
-        h('button', { class: 'btn light', type: 'button', onclick: () => window.print() }, S.savePdf, arrow()),
-        pdf ? h('a', { class: 'btn light', href: pdf, target: '_blank', rel: 'noopener' }, S.pdf, arrow()) : null,
+        h('button', { class: 'btn light', type: 'button', onclick: () => window.print() }, ico('download'), S.savePdf),
+        pdf ? h('a', { class: 'btn light', href: pdf, target: '_blank', rel: 'noopener' }, ico('download'), S.pdf) : null,
       ),
     );
     return card;
   }
   card.append(
     pdf
-      ? h('div', { class: 'stack' }, h('a', { class: 'btn light', href: pdf, target: '_blank', rel: 'noopener' }, S.pdf, arrow()))
+      ? h('div', { class: 'stack' }, h('a', { class: 'btn light', href: pdf, target: '_blank', rel: 'noopener' }, ico('download'), S.pdf))
       : // The PDF of this version is on its way (a chosen option clears the
         // accepted one, 245): the page itself can be saved as a PDF meanwhile,
         // as the final email says (Codex audit 12-17 01 #13).
         h(
           'div',
           { class: 'stack' },
-          h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, S.pdfPending),
-          h('button', { class: 'btn light no-print', type: 'button', onclick: () => window.print() }, S.savePdf, arrow()),
+          h('p', { class: 'mute small' }, S.pdfPending),
+          h('button', { class: 'btn light no-print', type: 'button', onclick: () => window.print() }, ico('download'), S.savePdf),
         ),
   );
   return card;
@@ -752,9 +765,9 @@ function payCard(v: QuoteLinkView, b: ClientBalance) {
       h(
         'div',
         { class: 'stack' },
-        h('a', { class: 'btn acc', href: stripe, target: '_blank', rel: 'noopener noreferrer' }, fill(S.payCard, { amount: money(b.amount) }), arrow()),
+        h('a', { class: 'btn lime acc', href: stripe, target: '_blank', rel: 'noopener noreferrer' }, ico('arrowUpRight'), fill(S.payCard, { amount: money(b.amount) })),
       ),
-      h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, fill(S.cardNote, { band: v.band_name, amount: money(b.amount) })),
+      h('p', { class: 'mute small' }, fill(S.cardNote, { band: v.band_name, amount: money(b.amount) })),
     );
   }
   if (b.bank && b.bank.length) {
@@ -765,7 +778,7 @@ function payCard(v: QuoteLinkView, b: ClientBalance) {
     card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.bankTitle), h('div', { style: 'margin-top:12px' }, dl));
   }
   if (b.cash) card.append(h('div', { class: 'kicker', style: 'margin-top:22px' }, S.cashTitle), h('p', { class: 'pre' }, b.cash));
-  card.append(h('p', { class: 'mute', style: 'font-size:14px;line-height:20px;margin-top:22px' }, fill(S.alreadyPaid, vars(v))));
+  card.append(h('p', { class: 'mute small', style: 'margin-top:22px' }, fill(S.alreadyPaid, vars(v))));
   return card;
 }
 
@@ -791,7 +804,7 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
       'section',
       { class: 'card', role: 'status', 'data-testid': 'deposit-paid' },
       kicker,
-      h('h2', { style: 'margin-top:12px' }, S.depositPaidTitle),
+      h('h2', {}, S.depositPaidTitle),
       h('p', {}, got ? fill(S.depositPaidBody, { ...vars(v), amount: got }) : fill(S.depositPaidBodyNoAmount, vars(v))),
     );
   }
@@ -805,7 +818,7 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
       'section',
       { class: 'card', role: 'status', 'data-testid': 'deposit-next' },
       kicker,
-      h('h2', { style: 'margin-top:12px' }, S.nextTitle),
+      h('h2', {}, S.nextTitle),
       h('p', {}, fill(S.payDetailsLater, { ...vars(v), amount })),
     );
   }
@@ -813,7 +826,7 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
     'section',
     { class: 'card', 'data-testid': 'deposit-pay' },
     kicker,
-    h('h2', { style: 'margin-top:12px' }, S.depositTitle),
+    h('h2', {}, S.depositTitle),
     h('div', { class: 'big' }, amount),
     q.deposit.dueDate ? h('p', { class: 'kicker', style: 'margin-top:10px' }, fill(S.balanceDueBy, { date: shortDate(q.deposit.dueDate) })) : null,
     h('p', {}, fill(S.depositIntro, vars(v))),
@@ -829,11 +842,11 @@ function depositCard(v: QuoteLinkView, q: ClientQuoteSnapshot) {
   if (stripe) {
     card.append(
       h('div', { class: 'kicker', style: 'margin-top:22px' }, S.cardTitle),
-      h('div', { class: 'stack' }, h('a', { class: 'btn acc', href: stripe, target: '_blank', rel: 'noopener noreferrer' }, fill(S.payCard, { amount }), arrow())),
-      h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, fill(S.cardNote, { band: v.band_name, amount })),
+      h('div', { class: 'stack' }, h('a', { class: 'btn lime acc', href: stripe, target: '_blank', rel: 'noopener noreferrer' }, ico('arrowUpRight'), fill(S.payCard, { amount }))),
+      h('p', { class: 'mute small' }, fill(S.cardNote, { band: v.band_name, amount })),
     );
   }
-  card.append(h('p', { class: 'mute', style: 'font-size:14px;line-height:20px;margin-top:22px' }, fill(S.alreadyPaid, vars(v))));
+  card.append(h('p', { class: 'mute small', style: 'margin-top:22px' }, fill(S.alreadyPaid, vars(v))));
   return card;
 }
 
@@ -850,7 +863,7 @@ function statusCard(v: QuoteLinkView) {
       v.quote.chosenOption?.label
         ? h('p', { 'data-testid': 'accepted-option' }, h('b', {}, fill(S.acceptedChoice, { option: v.quote.chosenOption.label })))
         : null,
-      h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, S.acceptedLegal),
+      h('p', { class: 'mute small' }, S.acceptedLegal),
     );
   }
   if (v.unavailable) {
@@ -922,7 +935,7 @@ function optionCards(v: QuoteLinkView) {
     'fieldset',
     { class: 'opts', id: 'quote-options', tabindex: '-1', ...(invalid ? { 'aria-invalid': 'true' } : {}) },
     h('legend', { class: 'kicker' }, S.chooseTitle),
-    h('p', { class: 'mute', style: 'font-size:14px;line-height:20px;margin:4px 0 0' }, S.chooseNote),
+    h('p', { class: 'mute small', style: 'margin:4px 0 0' }, S.chooseNote),
     ...cards,
     invalid ? h('p', { class: 'err', id: 'option-err', role: 'alert' }, fieldError!.text) : null,
   );
@@ -954,30 +967,31 @@ function answerCard(v: QuoteLinkView) {
     err('name'),
     h('div', { class: 'check' }, box, h('label', { for: 'acc-check' }, fill(S.checkLabel, vars(v)))),
     err('check'),
-    h('div', { class: 'stack' }, h('button', { class: 'btn acc', type: 'button', disabled, onclick: accept }, S.accept, arrow())),
+    h('div', { class: 'stack' }, h('button', { class: 'btn lime acc', type: 'button', disabled, onclick: accept }, ico('check'), S.accept)),
     // 168: the deposit asked to confirm the date, named before the client accepts.
     shown(v).deposit && shown(v).deposit!.amount > 0
-      ? h('p', { 'data-testid': 'accept-deposit', style: 'font-size:15px;line-height:21px' }, fill(
+      ? h('p', { class: 'small', 'data-testid': 'accept-deposit' }, fill(
           // 12-20 #154/#307: "this page shows how to pay it" only when it will.
           // Older summaries (no payOnPage) keep the old words.
           shown(v).payOnPage === false ? S.acceptDepositNoPay : S.acceptDeposit,
           { ...vars(v), amount: money(shown(v).deposit!.amount) },
         ))
       : null,
-    h('p', { class: 'mute', style: 'font-size:14px;line-height:20px' }, fill(S.acceptNote, vars(v))),
+    h('p', { class: 'mute small' }, fill(S.acceptNote, vars(v))),
     v.status !== 'declined'
       ? h(
           'details',
           {},
           h('summary', {}, S.declineOpen),
           h('div', { class: 'field' }, h('label', { class: 'kicker', for: 'reason' }, S.reasonLabel), reason),
-          h('div', { class: 'stack' }, h('button', { class: 'btn light', type: 'button', disabled, onclick: decline }, S.decline, arrow())),
+          h('div', { class: 'stack' }, h('button', { class: 'btn light', type: 'button', disabled, onclick: decline }, ico('x'), S.decline)),
         )
       : null,
   );
 }
 
-function chatCard(v: QuoteLinkView) {
+/** `main`: there is nothing to answer or to pay, so writing to the band is what the page is for. */
+function chatCard(v: QuoteLinkView, main: boolean) {
   const thread = h('div', { class: 'thread', role: 'log', 'aria-live': 'polite' });
   for (const m of v.messages || []) {
     thread.append(h('div', { class: `msg ${m.from}` }, m.body, h('small', {}, `${m.from === 'client' ? S.you : v.band_name} · ${stamp(m.at)}`)));
@@ -991,7 +1005,7 @@ function chatCard(v: QuoteLinkView) {
     h('p', { class: 'mute' }, fill(S.chatBody, vars(v))),
     v.messages?.length ? thread : null,
     h('div', { class: 'field' }, h('label', { class: 'kicker', for: 'message' }, S.messageLabel), box),
-    h('div', { class: 'stack' }, h('button', { class: 'btn lime', type: 'button', disabled: busy || preview, onclick: send }, S.send, arrow())),
+    h('div', { class: 'stack' }, h('button', { class: `btn ${main ? 'lime acc' : 'light'}`, type: 'button', disabled: busy || preview, onclick: send }, ico('send'), S.send)),
   );
 }
 
@@ -1008,7 +1022,7 @@ function render() {
   barWatch?.disconnect();
   if (offline) {
     const card = simpleCard('BandWith', S.offlineTitle, S.offlineBody);
-    card.append(h('div', { class: 'stack' }, h('button', { class: 'btn light', type: 'button', onclick: () => void load() }, S.retry, arrow())));
+    card.append(h('div', { class: 'stack' }, h('button', { class: 'btn lime', type: 'button', onclick: () => void load() }, ico('rotateCw'), S.retry)));
     app.append(card);
     return;
   }
@@ -1040,7 +1054,7 @@ function render() {
     if (!v.balance_paid) {
       side = payCard(v, b);
       barTarget = side;
-      bar = actionBar(b.dueDate ? fill(S.balanceDueBy, { date: shortDate(b.dueDate) }) : S.balanceRow, money(b.amount), S.payNow, '#pay-title');
+      bar = actionBar(b.dueDate ? fill(S.balanceDueBy, { date: shortDate(b.dueDate) }) : S.balanceRow, money(b.amount), S.payNow, 'arrowDown', '#pay-title');
     }
     const steps = stepsCard(v, v.quote);
     if (steps) col.push(steps);
@@ -1065,12 +1079,12 @@ function render() {
     if (answer) {
       side = answer;
       barTarget = answer;
-      if (v.status !== 'declined') bar = actionBar(S.total, money(q.total), S.acceptShort, choosable(v.quote) && !pickedOption(v.quote) ? '#quote-options' : '#acc-name');
+      if (v.status !== 'declined') bar = actionBar(S.total, money(q.total), S.acceptShort, 'check', choosable(v.quote) && !pickedOption(v.quote) ? '#quote-options' : '#acc-name');
     }
   }
   const after: Node[] = [];
   if (failure) after.push(h('p', { class: 'note err', role: 'alert' }, failure));
-  after.push(chatCard(v));
+  after.push(chatCard(v, !barTarget && side?.dataset.testid !== 'deposit-pay'));
   // 163: on a plan without branding, the mark links to BandWith (paid plans §4.3).
   after.push(
     v.made_with
@@ -1098,6 +1112,7 @@ function render() {
   if (bar) {
     app.append(bar);
     document.body.classList.add('has-bar');
+    keepClearOf(bar);
     watchBar(bar, barTarget);
   }
 }
@@ -1243,7 +1258,7 @@ async function load() {
     render();
     return;
   }
-  app.replaceChildren(simpleCard('BandWith', S.loading, '', false));
+  app.replaceChildren(simpleCard('BandWith', '', S.loading));
   offline = false;
   let next: QuoteLinkView | null = null;
   try {

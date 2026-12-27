@@ -111,7 +111,7 @@ const gigs: AreaText = {
             "Tocca **Chiudi ricerca** (in alto a sinistra) o premi Esc per tornare indietro. Chiudendo, la ricerca si azzera.",
           ],
         },
-        { type: "p", text: "I risultati mostrano prima gli eventi in arrivo, dal più vicino, poi quelli passati, dal più recente. Se non c’è nessuna corrispondenza vedi **Nessun evento trovato**." },
+        { type: "p", text: "I risultati mostrano prima gli eventi in arrivo, dal più vicino, poi quelli passati, dal più recente. Se non c’è nessun risultato la pagina te lo dice, e **Cancella** svuota la ricerca." },
         {
           type: "devices",
           rows: [
@@ -369,7 +369,7 @@ const gigs: AreaText = {
             "Tocca **Crea gig**, oppure **Salva bozza** per finire più tardi.",
           ],
         },
-        { type: "p", text: "**Crea gig** ha bisogno solo di una data. In orizzontale le righe, le aggiunte e l’anteprima sono tre colonne; in verticale l’anteprima sta accanto alle righe." },
+        { type: "p", text: "**Crea gig** ha bisogno solo di una data. L’anteprima resta in vista accanto alle righe, con **Crea gig** sotto." },
         { type: "note", tone: "tip", text: "**Rider & palco** ti permette di preparare la pianta del palco e il rider prima che il gig esista. Vengono salvati con il gig quando lo crei. Vedi [[rider-and-stage]]." },
       ],
     },
@@ -429,7 +429,7 @@ const gigs: AreaText = {
           items: [
             "Apri il gig. Gli admin lo cambiano direttamente nella sua pagina: **Opzioni** (il pulsante … in alto), la matita accanto al locale, i riquadri degli orari e **MODIFICA** accanto a una sezione.",
             "Si apre un foglio con solo quella parte, per esempio **Titolo, data e orari**, **Locale e indirizzo** o **Formazione**.",
-            "Fai le modifiche e tocca **Salva**. Resta disattivato finché non cambi qualcosa. **Annulla**, :x:, Indietro o uno swipe verso il basso chiudono il foglio e lasciano il gig com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?** (per la formazione, **Salvare la formazione?**): **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte del gig chiede lo stesso.",
+            "Fai le modifiche e tocca **Salva**. Resta disattivato finché non cambi qualcosa. :x:, Indietro o uno swipe verso il basso chiudono il foglio e lasciano il gig com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?** (per la formazione, **Salvare la formazione?**): **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte del gig chiede lo stesso.",
             "La scaletta ha il suo editor: tocca **MODIFICA** accanto a **SCALETTA**. Ha il suo **Salva** (vedi [[edit-a-gig-setlist]]).",
           ],
         },
@@ -706,14 +706,14 @@ const gigs: AreaText = {
       keywords: ["rider", "rider tecnico", "pianta del palco", "stage plot", "input list", "canali", "backline", "link per il locale", "chi porta cosa"],
       related: ["band-rider", "monitor-mixes", "venue-answers-the-rider", "stage-plot-risers-and-power", "tech-pack-and-day-of-show", "venue-rider-page", "input-list-for-the-engineer", "stage-units", "gig-workspace", "create-a-gig-on-ipad", "show-readiness", "contracts-and-docs"],
       body: [
-        { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa." },
+        { type: "p", text: "Ogni gig della band ha una sezione **RIDER & PALCO**. Tocca **APRI** per vedere il rider, la pianta del palco, l’input list e chi porta cosa. I rider di tutti i gig in arrivo sono nella pagina **Band**, in **Rider e palco**: lì il pulsante in basso porta gli admin al prossimo da sistemare, con il suo nome sopra: **Prepara**, **Condividi link** o **Vedi la risposta**." },
         { type: "p", text: "Un nuovo gig parte dal rider della band, quando la band ne ha uno ([[band-rider]]); un gig in solo parte invece dall’attrezzatura del suo musicista. Per chi sente cosa sul palco, vedi [[monitor-mixes]]." },
         {
           type: "steps",
           title: "Prepararlo (admin)",
           items: [
             "Apri il gig e tocca **APRI** accanto a **RIDER & PALCO**.",
-            "Sotto **Rider tecnico**, tocca **CREA RIDER** se il gig non ne ha uno. I pulsanti per mandarlo compaiono dopo.",
+            "Se il gig non ha ancora un rider, tocca **CREA RIDER** in basso (su un tablet è sotto **Rider tecnico**). I pulsanti per mandarlo compaiono dopo.",
             "Sotto **Pianta palco**, tocca **MODIFICA**. Sotto la pianta, la prima riga di etichette (**Aggiungi un musicista**) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda riga (**Aggiungi attrezzatura**) aggiunge **Altro musicista**, una spia, una cassa o una DI box, e una pedana, una presa di corrente, un’asta microfono o un bodypack in-ear ([[stage-plot-risers-and-power]]). Tieni premuto un punto vuoto per avere le stesse scelte proprio lì.",
             "Tieni premuto un elemento finché non si solleva, poi trascinalo e lascialo; uno scorrimento rapido fa ancora scorrere la pagina. Tocca un elemento per cambiarne la sigla e la didascalia, o per toglierlo. Un **Altro musicista** parte senza sigla: il campo mostra ?? in grigio finché non ne scrivi una. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Imposta **Nome disposizione** e la larghezza e la profondità del palco, nelle [[stage-units|unità del palco]] della tua band, poi **SALVA PIANTA**. **+ NUOVA DISPOSIZIONE** ed **ELIMINA DISPOSIZIONE** gestiscono più disposizioni. Una nuova disposizione parte come copia con un nome suo (Trio, poi Trio 2), che puoi cambiare. Con modifiche non ancora salvate, **+ NUOVA DISPOSIZIONE** e le schede delle altre disposizioni chiedono prima (**Salvare le modifiche?**); mentre modifichi, una scheda apre quella disposizione. Dopo **ELIMINA DISPOSIZIONE**, tocca **Annulla** per rimetterla.",
             "Salvando la pianta, l’input list si compila da sola: ogni strumento aggiunge i suoi canali abituali nell’ordine del mixer (batteria: Kick, Snare, OH L e OH R; basso: un canale DI; una DI box: la sua linea). Togliendo un elemento si tolgono i suoi canali.",
@@ -726,7 +726,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Inviarlo al locale",
           items: [
-            "Tocca **CONDIVIDI** (su un tablet, **Condividi link**), oppure **Condividi link del rider**, e mandalo come fai di solito. Un palco ancora solo suggerito viene salvato prima (**Palco salvato. Link condiviso**), così il locale vede la pianta e i canali che vedi tu.",
+            "Tocca **Condividi link** in basso (su un tablet, **CONDIVIDI**), oppure **Condividi link del rider**, e mandalo come fai di solito. Un palco ancora solo suggerito viene salvato prima (**Palco salvato. Link condiviso**), così il locale vede la pianta e i canali che vedi tu.",
             "Oppure tocca **PDF** / **Condividi PDF del rider** per avere un file. La sua prima pagina è il tech pack ([[tech-pack-and-day-of-show]]).",
             "Per il mixer del fonico, tocca **CSV** sotto **Input list**.",
             "Il rider mostra **INVIATO** con la data (su un tablet, **INVIATO AL LOCALE {date}**). La preparazione diventa **Rider v{version} · inviato al locale**. Anche condividere il PDF conta come invio; salvarlo sul telefono no.",
@@ -739,7 +739,7 @@ const gigs: AreaText = {
             "Il locale apre il link in un browser, senza account.",
             "Mostra il rider, gli orari e il locale del gig, la pianta del palco, la input list (con l’asta, la 48V e le note di ogni canale) e chi porta cosa, nella lingua del locale quando è disponibile. Misure e corrente sono nelle unità del palco della band.",
             "Ha anche chi chiamare il giorno dello show, gli orari di apertura porte e di fine tassativa, e i pulsanti per scaricare il PDF e il CSV ([[venue-rider-page]]).",
-            "Il locale può rispondere direttamente lì, **Va bene** o **Servono modifiche**, e tu lo vedi sul gig ([[venue-answers-the-rider]]). La conferma vale per la versione che il locale ha visto: se poi cambi la pianta, i canali o chi porta cosa, il gig mostra **Cambiato dopo la conferma del locale**; tocca **Invia la nuova versione**.",
+            "Il locale può rispondere direttamente lì, **Va bene** o **Servono modifiche**, e tu lo vedi sul gig ([[venue-answers-the-rider]]). La conferma vale per la versione che il locale ha visto: se poi cambi la pianta, i canali o chi porta cosa, il gig mostra **Cambiato dopo la conferma del locale**; tocca **Invia** in basso, sotto “La nuova versione, a” e il nome del locale (su un tablet, **Invia la nuova versione** nell’avviso).",
             "Non mostra mai il cliente né alcun compenso.",
           ],
         },
@@ -747,7 +747,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea e modifica tutto, pianta del palco compresa, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura. Se un altro admin ha salvato il palco mentre modificavi, niente viene scritto sopra: l’app mostra chi l’ha cambiato, con **Vedi entrambi** e **Usa il mio** (le tue modifiche sopra le sue)." },
-            { role: "member", text: "Vede rider, pianta, input list e chi porta cosa in sola lettura, e può usare **Condividi PDF del rider**. Compare solo ciò che è compilato. Prima che ci sia qualcosa: **Ancora nessun rider. Lo preparano qui gli admin.**" },
+            { role: "member", text: "Vede rider, pianta, input list e chi porta cosa in sola lettura, e può usare **Condividi PDF del rider**. Compare solo ciò che è compilato. Finché non c’è niente, la pagina dice **Ancora nessun rider**." },
           ],
         },
         {
@@ -979,7 +979,7 @@ const gigs: AreaText = {
           title: "Il palco e i canali",
           items: [
             "**Pianta palco**: pedane in scala con le loro misure, prese di corrente con prese e ampere, aste microfono, bodypack in-ear e i numeri di canale di ogni musicista. **DX** e **SX** indicano i lati.",
-            "**Monitor** e **Corrente**, riassunti sotto la pianta.",
+            "**Monitor** e **Corrente**, riassunti sotto la pianta. Sul telefono, un nome o un numero che sul disegno non trova posto è scritto subito sotto.",
             "**Input list**: ogni canale con microfono o DI, asta, 48V e note.",
             "**Mix monitor**: chi sente cosa, con il numero di ogni mix sulla pianta ([[monitor-mixes]]).",
             "**Chi porta cosa**, poi le richieste e le note del rider.",
@@ -1160,7 +1160,7 @@ const gigs: AreaText = {
           title: "Cosa vedi sul gig",
           items: [
             "Gli admin ricevono una notifica, e una push se le push sono attive, appena il locale risponde.",
-            "La scheda del rider mostra **VA BENE** o **SERVONO MODIFICHE**. Sotto, una riga come Approvato da Jane D., direttrice di produzione, 1 dic, con la nota del locale. Se lo stage cambia dopo la conferma del locale, la scheda dice **NON CONFERMATO** e propone **Invia la nuova versione**.",
+            "La scheda del rider mostra **VA BENE** o **SERVONO MODIFICHE**. Sotto, una riga come Approvato da Jane D., direttrice di produzione, 1 dic, con la nota del locale. Se lo stage cambia dopo la conferma del locale, la scheda dice **NON CONFERMATO**, e **Invia** in basso (su un tablet, **Invia la nuova versione**) manda al locale il rider aggiornato.",
             "Un rider inviato, senza risposta sulla versione attuale, dice **In attesa del locale**.",
             "La preparazione dello show dice **Rider v{version} · per il locale va bene** oppure **Rider v{version} · il locale chiede modifiche** ([[show-readiness]]). Dopo una modifica a uno stage che il locale aveva confermato, dice **Rider v{version} · cambiato dopo la conferma del locale** finché il locale non risponde di nuovo.",
           ],
@@ -1214,8 +1214,8 @@ const gigs: AreaText = {
           title: "Tenere uguali il compenso e il preventivo accettato (admin)",
           items: [
             "Quando il gig nasce da un preventivo che il cliente ha accettato, il foglio dei compensi mostra il **Preventivo accettato** con il suo numero e l’importo.",
-            "Se scrivi un altro importo, il foglio chiede il motivo: compila **Perché è diverso (obbligatorio)**, per esempio uno sconto per il pagamento in contanti o la commissione di un’agenzia. Oppure tocca **Allinea al preventivo** per tornare all’importo accettato dal cliente.",
-            "Finché i due importi sono diversi, la scheda del compenso lo dice in arancione, con il tuo motivo, e **SOLDI** propone **Allinea al preventivo o spiega perché**.",
+            "Se scrivi un altro importo, il foglio chiede il motivo: compila **Perché è diverso (obbligatorio)**, per esempio uno sconto per il pagamento in contanti o la commissione di un’agenzia. Fino ad allora **Salva** è spento (“Scrivi perché è diverso per salvare.”). Oppure tocca **Allinea al preventivo** per tornare all’importo accettato dal cliente.",
+            "Finché i due importi sono diversi, la scheda del compenso lo dice, con il tuo motivo, e **SOLDI** propone **Allinea al preventivo o spiega perché**.",
             "Quando coincidono, il foglio mostra **Come concordato · …** con il numero del preventivo, oppure **Come concordato con il cliente** quando il preventivo non ha un numero.",
           ],
         },

@@ -3,12 +3,24 @@
 // bw_email_unsubscribe. Asking for a click first keeps link scanners from
 // unsubscribing people by just opening the URL.
 
+import './styles/geist-mono.css';
+import { pageLargeText } from './lib/pageLargeText';
+import { UNSUBSCRIBE_STRINGS, pickUnsubscribeLang, type UnsubscribeStrings } from './unsubscribe/strings';
+
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
 const params = new URL(window.location.href).searchParams;
 const user = params.get('u') ?? '';
 const sig = params.get('s') ?? '';
+
+// The reader's language: the link's own when it says one (`l`, as the quote's and the rider's), else the browser's.
+// The links in the emails already sent carry none.
+const lang = pickUnsubscribeLang([params.get('l') ?? '', ...(navigator.languages ?? []), navigator.language ?? '']);
+const S = UNSUBSCRIBE_STRINGS[lang];
+document.documentElement.lang = lang;
+document.title = S.title;
+for (const el of document.querySelectorAll<HTMLElement>('[data-t]')) el.textContent = S[el.dataset.t as keyof UnsubscribeStrings];
 
 const show = (id: 'ask' | 'done' | 'invalid') => {
   for (const s of ['ask', 'done', 'invalid']) {
@@ -39,3 +51,5 @@ button?.addEventListener('click', async () => {
     button.disabled = false;
   }
 });
+
+pageLargeText();

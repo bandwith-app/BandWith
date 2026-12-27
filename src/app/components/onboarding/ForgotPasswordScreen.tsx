@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Mail, Send } from '@/app/components/icons';
+import { ArrowRight, Mail, Send } from '@/app/components/icons';
 import { useAuth } from '@/lib/AuthContext';
 import { AuthScreen, BackButton, FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
@@ -80,8 +80,8 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
               {t('Open the link on this same phone, tablet or computer.')}
             </p>
             <div className="flex-1" />
-            <PillButton variant="dark" onClick={onBack}>
-              {t('Back to sign in')}
+            <PillButton icon={<ArrowRight className="w-5 h-5" />} onClick={onBack}>
+              {t('Sign in')}
             </PillButton>
           </motion.div>
         ) : (
@@ -119,7 +119,7 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
               variant="primary"
               loading={loading}
               disabled={!email}
-              trailingIcon={<Send className="w-5 h-5" />}
+              icon={<Send className="w-5 h-5" />}
             >
               {t('Send link')}
             </PillButton>
