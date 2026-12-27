@@ -14,6 +14,7 @@ import { beforeCutoff } from './cutoff';
 import { getIsNetworkOnline } from './networkState';
 import { keptSetlist, readRepertoire } from './repertoire';
 import { inPrefetchWindow, localToday } from '@/lib/audioPrefetch';
+import { endsAfterMidnightNow, type UpcomingRow } from '@/lib/upcomingList';
 import { cachedAudio, downloadAudio } from '@/lib/regiaAudio';
 
 export interface NearbyItem extends LivePackItem {
@@ -42,14 +43,14 @@ export interface Readiness {
   links?: number;
 }
 
-/** The band gigs that are on and the rehearsals from today to 7 days ahead, that I didn't decline. */
+/** The band gigs that are on and the rehearsals from today (last night's still on past midnight too) to 7 days ahead, that I didn't decline. */
 export function nearbyDates(events: readonly NearbyItem[], userId: string, isAdminOf: (bandId?: string) => boolean, now = new Date()): NearbyDate[] {
   const today = localToday(now);
   const out = new Map<string, NearbyDate>();
   for (const e of upcomingOccurrences([...events], now)) {
     const date = (e.date || '').slice(0, 10);
     if (!e.eventId || !e.band_id || e.eventId.startsWith('offline_')) continue;
-    if (!packAutoFor(e) || !inPrefetchWindow(date, today, LIVE_PACK_WINDOW_DAYS)) continue;
+    if (!packAutoFor(e) || !(inPrefetchWindow(date, today, LIVE_PACK_WINDOW_DAYS) || endsAfterMidnightNow(e as UpcomingRow, now))) continue;
     if (e.memberUserIds?.includes(userId) && e.bookedUserIds && !e.bookedUserIds.includes(userId)) continue;
     if (out.has(e.eventId)) continue;
     out.set(e.eventId, {
