@@ -275,7 +275,7 @@ function placeWords(box: HTMLElement, under: HTMLElement, marks: Map<HTMLElement
 
 function plotEl(plot: StagePlot, st: StageData) {
   const ratio = plot.widthM && plot.depthM ? Math.min(2.1, Math.max(1.3, plot.widthM / plot.depthM)) : 1.6;
-  const box = h('div', { class: 'stage', role: 'img', 'aria-label': `${S.stagePlot}: ${plot.name}`, style: `aspect-ratio:${ratio}` });
+  const box = h('div', { class: 'stage', 'data-drawn': '', role: 'img', 'aria-label': `${S.stagePlot}: ${plot.name}`, style: `aspect-ratio:${ratio}` });
   const chs = (it: PlotItem) => {
     const n = channelNumbers(it.id, st.inputs);
     return n ? h('span', { class: 'chs' }, n) : null;

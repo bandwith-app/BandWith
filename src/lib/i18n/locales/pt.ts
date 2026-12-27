@@ -4546,7 +4546,7 @@ const dict: Dictionary = {
   "Copy message & link": "Copiar mensagem e link",
   "A personal link where {name} can accept the quote, decline it or ask you questions. You get a notification for each answer.": "Um link pessoal onde {name} pode aceitar o orçamento, recusar ou fazer perguntas. Você recebe uma notificação a cada resposta.",
   "A personal link where the client can accept the quote, decline it or ask you questions. You get a notification for each answer.": "Um link pessoal onde o cliente pode aceitar o orçamento, recusar ou fazer perguntas. Você recebe uma notificação a cada resposta.",
-  "The client link could not be prepared. Check your connection and try again.": "Não foi possível preparar o link para o cliente. Verifique a conexão e tente de novo.",
+  "The client link could not be prepared. Check your connection and try again.": "Não foi possível preparar o link do cliente. Verifique a conexão e tente de novo.",
   "The PDF could not be created. Try again to send the quote.": "Não foi possível criar o PDF. Tente de novo para enviar o orçamento.",
   "Share the PDF with the client yourself.": "Compartilhe você o PDF com o cliente.",
   "PDF only": "Só o PDF",

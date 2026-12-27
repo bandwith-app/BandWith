@@ -979,7 +979,7 @@ const gigs: AreaText = {
           title: "Die Bühne und die Kanäle",
           items: [
             "**Bühnenplan**: Podeste im Maßstab mit ihrer Größe, Stromanschlüsse mit Steckdosen und Ampere, Mikrofonstative, In-Ear-Empfänger und die Kanalnummern jedes Musikers. **BR** und **BL** markieren die Seiten.",
-            "**Monitore** und **Strom**, unter dem Plan zusammengefasst.",
+            "**Monitore** und **Strom**, unter dem Plan zusammengefasst. Auf dem Handy steht ein Name oder eine Nummer ohne freien Platz auf der Zeichnung direkt darunter.",
             "**Kanalliste**: jeder Kanal mit Mikro oder DI, Stativ, 48V und Notizen.",
             "**Monitor-Mixe**: wer was hört, mit der Nummer jedes Mixes auf dem Plan ([[monitor-mixes]]).",
             "**Wer bringt was**, danach die Anforderungen und Notizen des Riders.",
@@ -1212,8 +1212,8 @@ const gigs: AreaText = {
           title: "Gage und angenommenes Angebot gleich halten (Admins)",
           items: [
             "Stammt der Gig aus einem Angebot, das der Kunde angenommen hat, zeigt das Gagenfenster **Angenommenes Angebot** mit Nummer und Betrag.",
-            "Gibst du einen anderen Betrag ein, fragt das Fenster nach dem Grund: Fülle **Warum es abweicht (Pflicht)** aus, zum Beispiel ein Barzahlungsrabatt oder eine Agenturprovision. Oder tippe auf **Ans Angebot angleichen**, um zum Betrag zurückzukehren, den der Kunde angenommen hat.",
-            "Solange die beiden abweichen, sagt die Gagenkarte das in Orange, mit deinem Grund, und **GELD** bietet **Ans Angebot angleichen oder Grund nennen** an.",
+            "Gibst du einen anderen Betrag ein, fragt das Fenster nach dem Grund: Fülle **Warum es abweicht (Pflicht)** aus, zum Beispiel ein Barzahlungsrabatt oder eine Agenturprovision. Bis dahin ist **Speichern** aus („Schreib, warum es abweicht, um zu speichern.“). Oder tippe auf **Ans Angebot angleichen**, um zum Betrag zurückzukehren, den der Kunde angenommen hat.",
+            "Solange die beiden abweichen, sagt die Gagenkarte das, mit deinem Grund, und **GELD** bietet **Ans Angebot angleichen oder Grund nennen** an.",
             "Stimmen sie überein, zeigt das Fenster **Wie vereinbart · …** mit der Nummer des Angebots oder **Wie mit dem Kunden vereinbart**, wenn das Angebot keine Nummer hat.",
           ],
         },

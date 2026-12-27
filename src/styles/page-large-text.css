@@ -135,3 +135,10 @@
 .bw-large-text td:empty {
   display: none;
 }
+
+/* The stage plot is drawn to scale: a mark's code, its channels and its mix keep the drawing's size, as in the app
+   (StagePlotView, HELD). The names go in it where there is room, else under it, as large as the phone's text. */
+.bw-large-text .stage :is(.p, .di, .iem, .chs) {
+  font-size: calc(12px / var(--bw-text-scale));
+  line-height: 1.25;
+}

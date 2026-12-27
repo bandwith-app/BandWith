@@ -46,6 +46,12 @@ describe('the pages a client, a venue or a sub opens from a link', () => {
     expect(text.slice(at, at + 200)).toContain('body:not(.bw-large-text) [data-whole][data-whole]');
   });
 
+  // Dec 27: at 200% the codes and the numbers of a full stage lay over one another.
+  it('the stage plot is a drawing: its codes and numbers keep their size, and nobody else resizes them', async () => {
+    expect(await css()).toMatch(/\.bw-large-text \.stage :is\(\.p, \.di, \.iem, \.chs\) \{\s*font-size: calc\(12px \/ var\(--bw-text-scale\)\);/);
+    expect(PAGES['/src/rider.ts']).toMatch(/class: 'stage', 'data-drawn': ''/);
+  });
+
   it('at the normal text, and up to 120%, the layout is not touched', () => {
     drawn(24);
     stop = pageLargeText();
