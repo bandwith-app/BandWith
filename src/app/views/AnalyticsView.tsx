@@ -38,7 +38,7 @@ import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
 import { canAsk } from '@/app/components/money/useAskClient';
 import { ClientsOweCard, owingTotal, MoneyCard, MoneyHead, MoneyTilesCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
-import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyState, SkeletonRows } from '@/app/components/ui/EmptyState';
 
 interface AnalyticsViewProps {
   onClose: () => void;
@@ -388,7 +388,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       ) : yearGigs === null && bandId ? (
         <SkeletonRows look="plain" count={3} label={t('Loading your numbers')} />
       ) : byType.rows.length === 0 ? (
-        <p className="bw-body-md text-muted-foreground">{t('No booked gigs this year yet.')}</p>
+        <EmptyState bare>{t('No booked gigs this year yet.')}</EmptyState>
       ) : (
         <ul className="flex flex-col gap-4">
           {byType.rows.map((row, i) => (
@@ -431,7 +431,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     ) : isAdmin && payoutsRaw && bandId ? (
       <section className="flex flex-col gap-3" data-testid="money-payouts" aria-label={t('You owe musicians')}>
         <MoneyHead title={t('You owe musicians')} />
-        <p className="rounded-[24px] bg-card px-4 py-4 bw-body-md text-muted-foreground">{t('Nothing to send for the gigs you played.')}</p>
+        <EmptyState>{t('Nothing to send for the gigs you played.')}</EmptyState>
       </section>
     ) : null;
 
@@ -752,8 +752,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
             aria-label={t('Where it comes from')}
           >
             <ScreenHeader
-              overline={[selectedBand?.name, t('Money')].filter(Boolean).join(' · ')}
+              overline={t('Money')}
               title={t('Where it comes from')}
+              titleSize="h1"
             />
             <div className="px-4 pt-4 flex flex-col gap-4 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
               {monthCard}

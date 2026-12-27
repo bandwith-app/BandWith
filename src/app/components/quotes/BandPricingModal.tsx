@@ -1115,7 +1115,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       <div ref={pageRef} className="bw-fold-form @container flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
         <FoldColumn split={laptop}>
         <div className={laptop ? 'max-w-2xl mx-auto w-full bg-background' : 'contents'}>
-          <ScreenHeader pane onBack={close} backLabel={t('Close pricing')} overline={selectedBand?.name} title={t('Prices & quotes')} titleSize="h1" collapseTitle={laptop ? undefined : t('Prices & quotes')} />
+          <ScreenHeader pane onBack={close} backLabel={t('Close pricing')} overline={selectedBand?.name} title={t('Prices & quotes')} collapseTitle={laptop ? undefined : t('Prices & quotes')} />
           {laptop && <div className="px-4 pt-6">{sample}</div>}
         </div>
 

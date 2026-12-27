@@ -73,7 +73,7 @@ import { useT, useLocalePref, setLocalePref, getLocale, deviceLocale, formatList
 import { userMessage } from '@/lib/userError';
 import { appLockSupported, authenticateDevice, setAppLockEnabled, useAppLockEnabled } from '@/lib/appLock';
 import { analyticsAvailable, setAnalyticsConsent, useAnalyticsConsent, useAnalyticsConsentSaveFailed } from '@/lib/appAnalytics';
-import { BwSheet } from '@/app/components/bw/Screen';
+import { BwSheet, ScreenHeader } from '@/app/components/bw/Screen';
 import { CARD, GROUP, IconTile, PRESSABLE, ROW, RowText } from '@/app/components/settings/rows';
 import { QuietLiveSetting } from '@/app/components/dashboard/QuietLive';
 import { PasswordRow } from '@/app/components/settings/PasswordRow';
@@ -993,7 +993,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       style={layerStyle}
     >
       {/* iPhone Duo as a laptop: the band's plan rests on the Display, the rows are on the Deck. */}
-      {renderTopBar(twoPane ? getSectionTitle(leadingSection) : getSectionTitle(), true, laptop && !activeSection ? bandGroup : undefined)}
+      {/* The page itself has the large title of every page (2.0); what is inside it the small one beside Back. */}
+      {!laptop && (twoPane ? leadingSection : activeSection) === null ? (
+        <ScreenHeader sticky collapseTitle={getSectionTitle(null)} onBack={handleBack} title={getSectionTitle(null)} className="max-w-[608px] mx-auto w-full" />
+      ) : (
+        renderTopBar(twoPane ? getSectionTitle(leadingSection) : getSectionTitle(), true, laptop && !activeSection ? bandGroup : undefined)
+      )}
 
       {/* Content */}
       <div className="px-4 pt-3 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-3">

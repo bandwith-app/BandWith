@@ -1,7 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { StatusDot } from '@/app/components/bw/StatusDot';
-import { BarTitle } from '@/app/components/bw/BarTitle';
 import { cn } from '@/app/components/ui/utils';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { useT, dateName, intlLocale, localDecimal } from '@/lib/i18n';
@@ -9,8 +8,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { Metric } from '@/app/components/bw';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import type { BandColor } from '@/lib/bandColor';
-import { BackButton, Selector } from '@/app/components/bw/Form';
-import { Card } from '@/app/components/bw/Screen';
+import { Selector } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
@@ -19,6 +17,8 @@ import { isBillableEvent as isBillable, pastPayKinds, pastPayState, pastYearMone
 import { ALL_BANDS, matchesBandFilter, type BandFilter } from '@/lib/bandFilter';
 import { paymentsKey, usePastReceived } from '@/app/hooks/usePastReceived';
 import { isCancelledGig } from '@/lib/eventStatus';
+import { EmptyState } from '@/app/components/ui/EmptyState';
+import { ScreenHeader } from '@/app/components/bw/Screen';
 
 interface PastEventsViewProps {
   onClose: () => void;
@@ -225,17 +225,10 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         touchAction: 'pan-y',
       }}
     >
-      {/* Figma "Top Bar": back + H2 title on one 56pt row */}
-      <header className="sticky top-0 z-30 bg-background px-4" style={{ paddingTop: 'var(--safe-top)' }}>
-        <div className="max-w-[700px] w-full mx-auto min-h-14 py-1 flex items-center gap-3">
-          <BackButton onClick={onClose} />
-          <BarTitle>{t('Past Events')}</BarTitle>
-          <AcademyHelpButton article="past-events" />
-        </div>
-      </header>
+      <ScreenHeader sticky collapseTitle={t('Past Events')} onBack={onClose} title={t('Past Events')} actions={<AcademyHelpButton article="past-events" />} className="max-w-[732px] w-full mx-auto" />
 
       <div
-        className="flex-1 flex flex-col gap-4 px-4 pt-2 max-w-[732px] w-full mx-auto"
+        className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-[732px] w-full mx-auto"
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
       >
         {/* Metrics (Figma Metric: label, dot value, 4×12 meter) */}
@@ -351,16 +344,13 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
             </section>
           ))
         ) : (
-          <Card className="items-center text-center py-10">
-            <h2 className="bw-h3">{t('No past events found')}</h2>
-            <p className="bw-body-sm text-muted-foreground max-w-[280px]">
-              {activePayFilter === 'Paid'
-                ? t('No paid gigs yet.')
-                : activePayFilter === 'Unpaid'
-                ? t('Every past gig is paid.')
-                : t('No completed gigs or rehearsals recorded yet.')}
-            </p>
-          </Card>
+          <EmptyState title={t('No past events found')}>
+            {activePayFilter === 'Paid'
+              ? t('No paid gigs yet.')
+              : activePayFilter === 'Unpaid'
+              ? t('Every past gig is paid.')
+              : t('No completed gigs or rehearsals recorded yet.')}
+          </EmptyState>
         )}
       </div>
     </motion.div>
