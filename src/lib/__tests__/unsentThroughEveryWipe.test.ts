@@ -76,10 +76,27 @@ describe('changes not sent yet, a sign-out that broke halfway', () => {
 });
 
 it('a deleted account leaves a shared tablet: its changes go, the other person’s stay', async () => {
+  device.set(`${KEPT_QUEUE_PREFIX}${B}`, change('kept b'));
   setDeviceAccount(A);
-  await clearThisDevice();
+  localStorage.setItem(`bw:live_refused:${A}`, '[1]');
+  localStorage.setItem(`bw:live_refused:${B}`, '[2]');
+  await clearThisDevice(A);
+  expect(localStorage.getItem(`bw:live_refused:${A}`)).toBeNull();
+  expect(localStorage.getItem(`bw:live_refused:${B}`)).toBe('[2]');
+  expect(device.has(`${KEPT_QUEUE_PREFIX}${A}`)).toBe(false);
+  expect(device.get(`${KEPT_QUEUE_PREFIX}${B}`)).toEqual(change('kept b'));
   expect(device.has(queue(A))).toBe(false);
   expect(localStorage.getItem(`bw:live_outbox:${A}`)).toBeNull();
   expect(device.has(words)).toBe(false);
   expect(device.get(queue(B))).toEqual(change('b'));
+});
+
+it('somebody else signed in while it was being cleared: still only the deleted account’s go', async () => {
+  device.set(`${KEPT_QUEUE_PREFIX}${B}`, change('kept b'));
+  setDeviceAccount(B);
+  await clearThisDevice(A);
+  expect(device.has(queue(A))).toBe(false);
+  expect(device.has(`${KEPT_QUEUE_PREFIX}${A}`)).toBe(false);
+  expect(device.get(queue(B))).toEqual(change('b'));
+  expect(device.get(`${KEPT_QUEUE_PREFIX}${B}`)).toEqual(change('kept b'));
 });
