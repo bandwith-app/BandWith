@@ -287,7 +287,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Touche **Suivant** ou **Précédent** en bas.",
           "Balaie le morceau sur le côté : vers la gauche pour le morceau suivant, vers la droite pour le précédent.",
-          "Appuie sur une pédale tourne-page ou sur une touche : → et Page suivante vont au morceau suivant, ← et Page précédente au précédent, dans toutes les vues.",
+          "Appuie sur une pédale tourne-page ou sur une touche : → et Page suivante vont au morceau suivant, ← et Page précédente au précédent, dans toutes les vues. Sur une partition dont les pages restent fixes, elles tournent d’abord ses pages.",
           "Touche le bandeau et choisis un morceau dans la setlist.",
         ],
       },
@@ -304,7 +304,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Un balayage ne compte que s’il est nettement horizontal et ne part pas du bord de l’écran : faire défiler les paroles ne change donc pas de morceau. Dans une grille d’accords qui défile sur le côté, le balayage ne change de morceau qu’une fois la grille arrivée au bout.",
+        text: "Un balayage ne compte que s’il est nettement horizontal et ne part pas du bord de l’écran : faire défiler les paroles ne change donc pas de morceau. Sur une grille plus large que l’écran, ou sur des pages agrandies, le doigt sur le côté les déplace et le morceau reste.",
       },
     ],
   },

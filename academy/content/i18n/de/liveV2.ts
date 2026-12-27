@@ -287,7 +287,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Tippe unten auf **Weiter** oder **Zurück**.",
           "Wische den Song zur Seite: nach links für den nächsten Song, nach rechts für den vorigen.",
-          "Tritt auf ein Seitenwender-Pedal oder drücke eine Taste: → und Bild ab gehen zum nächsten Song, ← und Bild auf zum vorigen, in jeder Ansicht.",
+          "Tritt auf ein Seitenwender-Pedal oder drücke eine Taste: → und Bild ab gehen zum nächsten Song, ← und Bild auf zum vorigen, in jeder Ansicht. Bei Noten, deren Seiten stehen bleiben, blättern sie zuerst deren Seiten um.",
           "Tippe auf die Leiste und wähle einen Song aus der Setlist.",
         ],
       },
@@ -304,7 +304,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Ein Wischen zählt nur, wenn es klar seitwärts geht und nicht am Bildschirmrand beginnt, also wechselt das Scrollen im Songtext nicht den Song. In einem Akkordchart, das seitwärts scrollt, wechselt das Wischen den Song erst, wenn das Chart am Ende ist.",
+        text: "Ein Wischen zählt nur, wenn es klar seitwärts geht und nicht am Bildschirmrand beginnt, also wechselt das Scrollen im Songtext nicht den Song. Auf einem Chart, das breiter als der Bildschirm ist, oder auf vergrößerten Seiten bewegt der Finger seitwärts nur sie, und der Song bleibt.",
       },
     ],
   },

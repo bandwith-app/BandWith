@@ -292,7 +292,7 @@ export const liveV2Articles: Article[] = [
         items: [
           "Tap **Next** or **Prev** at the bottom.",
           "Swipe the song sideways: to the left for the next song, to the right for the previous one.",
-          "Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view.",
+          "Press a page-turn pedal or a key: → and Page Down go to the next song, ← and Page Up to the previous one, in every view. On a score whose pages stay still they turn its pages first.",
           "Tap the strip and pick a song from the setlist.",
         ],
       },
@@ -309,7 +309,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "note",
         tone: "tip",
-        text: "A swipe counts only when it is clearly sideways and doesn't start at the screen's edge, so scrolling the lyrics doesn't change the song. In a chord chart that scrolls sideways, the swipe changes the song only once the chart is at its end.",
+        text: "A swipe counts only when it is clearly sideways and doesn't start at the screen's edge, so scrolling the lyrics doesn't change the song. On a chart wider than the screen, or on pages made larger, a sideways finger moves them and the song stays.",
       },
     ],
   },

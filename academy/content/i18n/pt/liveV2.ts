@@ -287,7 +287,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Toque em **Próximo** ou **Anterior** embaixo.",
           "Deslize a música para o lado: para a esquerda para a próxima música, para a direita para a anterior.",
-          "Pise num pedal vira-páginas ou aperte uma tecla: → e Page Down vão para a próxima música, ← e Page Up para a anterior, em todas as visualizações.",
+          "Pise num pedal vira-páginas ou aperte uma tecla: → e Page Down vão para a próxima música, ← e Page Up para a anterior, em todas as visualizações. Numa partitura com as páginas paradas, eles viram primeiro as páginas.",
           "Toque na faixa e escolha uma música da setlist.",
         ],
       },
@@ -304,7 +304,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Um deslize só conta quando é claramente para o lado e não começa na borda da tela, então rolar a letra não troca de música. Numa grade de acordes que rola para o lado, o deslize só troca de música quando a grade chegou ao fim.",
+        text: "Um deslize só conta quando é claramente para o lado e não começa na borda da tela, então rolar a letra não troca de música. Numa grade mais larga que a tela, ou em páginas ampliadas, o dedo para o lado move só elas e a música fica.",
       },
     ],
   },
