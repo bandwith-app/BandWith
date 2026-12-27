@@ -47,7 +47,7 @@ import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { RailCover } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { OnlineDepositLinks } from '@/app/components/quotes/OnlineDeposit';
-import { useT, translate, intlLocale, useLocaleReady, type Locale } from '@/lib/i18n';
+import { useT, dateName, translate, intlLocale, useLocaleReady, type Locale } from '@/lib/i18n';
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { fetchBandPlan } from '@/lib/usePlan';
@@ -988,11 +988,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     const snap = buildClientQuoteSnapshot(quote, docLang, settings);
     const docMoney = (n: number) => formatQuoteMoney(n, sym, intlLocale(docLang));
     const validUntilStr = quote.validUntil
-      ? parseLocalDate(quote.validUntil).toLocaleDateString(intlLocale(docLang), {
+      ? dateName(parseLocalDate(quote.validUntil), {
           day: 'numeric',
           month: 'short',
           year: 'numeric',
-        })
+        }, docLang)
       : tr('{days} days', { days: quote.validityDays || settings.default_validity_days || 30 });
 
     const venueLocation = [

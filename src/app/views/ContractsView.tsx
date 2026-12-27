@@ -2221,11 +2221,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       )}
     </>
   );
-  // On the Duo as a laptop, over the fold: what the client gets, to read while the fields are filled in under it.
-  // A rider and a blank document have none: what they ask (their name), else their details.
-  const docTop = gets || askedFields || detailsRow;
-
-  const detailsHere = !(laptop && docTop === detailsRow) && detailsRow;
+  // On the Duo as a laptop, over the fold: what the client gets, to read while the fields are filled in under it. A rider and
+  // a blank document: the page itself, as it is so far. Never a field: the hinge moved while typing would make it again.
+  const paperUp = laptop && !gets;
+  const docTop =
+    gets || (writing ? <ContractPaper band={bandName} title={formTitle.trim() || t('Untitled document')} facts={facts} text="" headingLevel="p" /> : docText);
 
   const docOverlays = (
     <>
@@ -2350,16 +2350,19 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               )}
 
               {/* What the app doesn't know: the only fields to fill in. */}
-              {!(laptop && docTop === askedFields) && askedFields}
+              {askedFields}
 
               {/* 12-20 #165, Dec 22: what the client gets, always in view: Details closed hides none of it. */}
-              {!laptop && gets}
+              {!laptop && !editingId && gets}
 
               {standard && !editingId && <p className="bw-body-md" data-testid="standard-terms">{t('These are the standard terms: they don’t say your fee. Add it before you send.')}</p>}
 
               {quoteUnread && <LoadFailed compact message={t('Couldn’t load the quote')} onRetry={rereadQuote} retrying={rereading} />}
-              {editingId ? detailsHere : docText}
-              {editingId ? docText : detailsHere}
+              {/* Being changed, Details first: contract or rider, tapped in it, never moves it under the finger. */}
+              {!!editingId && detailsRow}
+              {!laptop && !!editingId && gets}
+              {(writing || !paperUp) && docText}
+              {!editingId && detailsRow}
               </fieldset>
             </div>
 

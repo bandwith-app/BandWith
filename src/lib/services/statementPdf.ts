@@ -7,6 +7,7 @@
  * it (bw_member_statement: an admin any musician, a member themselves).
  */
 import { getLocale, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
+import { dayIn } from '@/lib/dayName';
 import { moneyByCurrency, moneyIn, statementStatus, statementTotals, statementTotalsByCurrency, payoutDay, type PayoutMethod, type StatementRow, type StatementStatus } from '@/lib/payouts';
 import { helveticaFontObject, pdfString, textOp, textWidth, toWinAnsi, wrapText } from './contracts';
 
@@ -70,7 +71,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   const date = (isoDay?: string | null) => {
     if (!isoDay) return '';
     const [y, m, d] = isoDay.split('-').map(Number);
-    return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
+    return dayIn(tag, new Date(y, (m || 1) - 1, d || 1), { day: 'numeric', month: 'short', year: 'numeric' });
   };
   const methods = payoutMethodLabels(tr);
   const statusWord: Record<StatementStatus, string> = { paid: tr('Received'), sent: tr('Sent, not received yet'), due: tr('Owed', { context: 'payout' }), upcoming: tr('Coming up') };
@@ -242,7 +243,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   }
 
   // Footer on every page.
-  const generated = now.toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
+  const generated = dayIn(tag, now, { day: 'numeric', month: 'short', year: 'numeric' });
   pages.forEach((p, i) => {
     const left = w(input.bandWith === false ? tr('Generated on {date}', { date: generated }) : tr('Generated with BandWith · {date}', { date: generated }));
     const pageOf = w(tr('Page {page} of {total}', { page: i + 1, total: pages.length }));

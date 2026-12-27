@@ -97,7 +97,7 @@ describe('Home: one RSVP item for a pending repeating rehearsal', () => {
     const rsvp = deskRows('rsvp');
     expect(rsvp).toHaveLength(1);
     expect(rsvp[0].textContent).toMatch(/Weekly Jam/);
-    expect(rsvp[0].textContent).toMatch(/14/);
+    expect(within(rsvp[0]).getByRole('img', { name: /January 14/ })).toBeTruthy();
   });
 
   it('one item, unique keys, no duplicate-key warning', () => {

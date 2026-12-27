@@ -20,6 +20,7 @@ import { notificationBandId } from '@/lib/notificationRouting';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { supabase } from '@/lib/supabase';
 import { findCalendarEvent, findEventConflicts, isSameCalendarEvent } from '@/lib/eventConflicts';
+import { SheetTitle } from '@/app/components/bw/SheetTitle';
 import { cn } from '@/app/components/ui/utils';
 import { formatDayShort, formatTime12 } from '@/app/components/event/format';
 import { inviteFeeCurrency, inviteFeeToShow } from '@/lib/inviteFee';
@@ -492,7 +493,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
               <p className="bw-label-sm text-muted-foreground">{t('RSVP')}{dayLabel ? ` · ${dayLabel}` : ''}</p>
-              <h2 className="bw-h1 [overflow-wrap:anywhere]">{t('Can you make it?')}</h2>
+              <SheetTitle>{t('Can you make it?')}</SheetTitle>
               {creatorName && (
                 <p className="bw-body-sm text-muted-foreground mt-1">{t('Scheduled by {name}', { name: creatorName })}</p>
               )}

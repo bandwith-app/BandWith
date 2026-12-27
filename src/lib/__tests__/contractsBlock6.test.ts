@@ -153,6 +153,11 @@ describe('#169 #170 the gig and its contract', () => {
     expect(form.contractOfGig(list, 'e-9')).toBeNull();
   });
 
+  it('a month cut short is found as it is written now, without a dot, and as in a document of before', () => {
+    expect(form.moveDateInText('Le 5 sept: deux sets.', '2027-09-05', '2027-09-12')).toBe('Le 12 sept: deux sets.');
+    expect(form.moveDateInText('Le 5 sept. à Paris.', '2027-09-05', '2027-09-12')).toMatch(/^Le 12 sept\.? à Paris\.$/);
+  });
+
   it('a gig moved to another day is told, with its new date', () => {
     expect(form.gigMovedTo(sent, { 'e-1': '2026-11-28' })).toBe('2026-11-28');
     expect(form.gigMovedTo(sent, { 'e-1': '2026-11-21' })).toBeNull();

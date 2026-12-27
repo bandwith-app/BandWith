@@ -11,6 +11,7 @@ import {
 } from '@/app/components/icons';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { IconButton, PillButton, PillField, StepPad, Tag } from '@/app/components/bw';
+import { SheetTitle } from '@/app/components/bw/SheetTitle';
 import { cn } from '@/app/components/ui/utils';
 import { RailSheet } from '@/lib/railActions';
 import {
@@ -440,9 +441,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
           <div className="flex items-start gap-3">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
               <p className="bw-label-sm text-muted-foreground">{overline}</p>
-              <h2 id="poll-vote-title" className="bw-h1 [overflow-wrap:anywhere]">
-                {poll?.title || notification?.title || t('Rehearsal availability')}
-              </h2>
+              <SheetTitle id="poll-vote-title">{poll?.title || notification?.title || t('Rehearsal availability')}</SheetTitle>
             </div>
             <RailSheet onClose={onClose} />
             <IconButton label={t('Close')} icon={<X />} size="sm" onClick={onClose} />

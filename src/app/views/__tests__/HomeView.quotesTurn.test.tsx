@@ -35,6 +35,7 @@ import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { QUOTE_CHANGED } from '@/lib/quoteChanged';
 import { BACK_MS } from '@/app/hooks/useBackInFront';
 import { groupQuotes, quoteStateText, quoteStepLabel, type QuoteSignals } from '@/lib/quoteTurn';
+import { parseOverviewRows } from '@/lib/moneyOverview';
 import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 
 globalThis.ResizeObserver = class {
@@ -121,6 +122,32 @@ describe('Home and the Quotes list agree on whose turn it is', () => {
     await act(async () => read());
     server.moneyRead = Promise.resolve();
     await waitFor(() => expect(screen.getByText(/all caught up/)).toBeTruthy());
+  });
+
+  it('the morning after a gig with no quote: its money once it is over, and never “all caught up” before', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 26, 9) });
+    try {
+      server.signals = {};
+      server.money = { data: parseOverviewRows({ gigs: [{ id: 'e9', title: 'Dune House Party', event_date: '2026-12-25', status: 'confirmed', event_type: 'gig', fee: 600, client_name: 'Marco Bell' }] }), error: null };
+      const after = (times: Record<string, string>) => (
+        <HomeView
+          {...({ selectedBand: { id: 'b1', name: 'Velvet Static' }, expandedCard: null, setExpandedCard: () => {}, upcomingRehearsals: [], isHidden: false, currentUserId: 'u1', eventMembersMap: {}, onSelectEvent: () => {}, isAdmin: true } as unknown as React.ComponentProps<typeof HomeView>)}
+          dashboardData={{
+            upcomingEvents: [{ id: 'r1', title: 'Rehearsal', event_type: 'rehearsal', status: 'confirmed', event_date: '2026-12-29', start_time: '20:00:00', band_id: 'b1' }],
+            lastNight: [{ id: 'e9', title: 'Dune House Party', event_type: 'gig', status: 'confirmed', event_date: '2026-12-25', band_id: 'b1', ...times }],
+            recentQuotes: [],
+          } as never}
+        />
+      );
+      const { rerender } = render(after({}));
+      await act(async () => void (await new Promise((r) => setTimeout(r, 400))));
+      expect(screen.queryByText(/all caught up/)).toBeNull();
+      rerender(after({ start_time: '20:00:00', end_time: '23:00:00' }));
+      await waitFor(() => expect(list().querySelector('[data-turn="owing"]')?.textContent).toContain('Marco Bell'));
+    } finally {
+      vi.useRealTimers();
+      server.money = { missing: true };
+    }
   });
 
   it('the same quotes, each with its words and its button, and the count is theirs', async () => {

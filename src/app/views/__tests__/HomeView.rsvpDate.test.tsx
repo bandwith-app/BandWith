@@ -78,7 +78,7 @@ describe('Home: the RSVP item opens the date it shows', () => {
     const desk = screen.getByTestId('desk');
     const rows = desk.querySelectorAll('[data-turn="rsvp"]');
     expect(rows).toHaveLength(1);
-    expect(rows[0].textContent).toMatch(/14/);
+    expect(within(rows[0] as HTMLElement).getByRole('img', { name: /January 14/ })).toBeTruthy();
     fireEvent.click(within(rows[0] as HTMLElement).getByRole('button'));
     expect(onSelectEvent).toHaveBeenCalledWith('r1', '2099-01-14');
   });

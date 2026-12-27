@@ -4,7 +4,7 @@ import { ArrowUpRight, Check } from '@/app/components/icons';
 import { NavBackButton } from '@/app/components/bw/Screen';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { PillButton, FormError } from '@/app/components/bw/Form';
-import { BandFormFields, BandFormPlays, playsOf, useBandForm } from '@/app/components/band/BandForm';
+import { BandFormFields, playsOf, useBandForm } from '@/app/components/band/BandForm';
 import { userMessage } from '@/lib/userError';
 import { PeekingScrollContainer } from '@/app/components/ui/PeekingScrollContainer';
 import { createBand, type Band as BandRecord } from '@/lib/services/bands';
@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { t, useT } from '@/lib/i18n';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useSystemBack } from '@/lib/backStack';
+import { FitText } from '@/app/components/bw/FitText';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { cn } from '@/app/components/ui/utils';
@@ -125,8 +126,8 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      // Laptop pose: the title, what comes next and what they play on the Display; the name and Create band on
-      // the Deck (`.bw-fold-form`), so no field rests across the fold.
+      // Laptop pose: the title and the name as it is typed on the Display; the fields and Create band on the Deck
+      // (`.bw-fold-form`), in every pose the same ones: the hinge moved while typing leaves the keyboard up.
       className="bw-pane-detail bw-fold-form fixed inset-0 z-[115] flex flex-col overflow-hidden bg-background text-foreground outline-none"
     >
       {/* The same head as New gig and New rehearsal: the arrow, then the name in small. */}
@@ -139,9 +140,10 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
         </header>
         {laptop && (
           <div className="flex-1 min-h-0 overflow-y-auto">
-            <div className="px-4 pt-4 pb-3 max-w-[608px] mx-auto w-full flex flex-col gap-6">
+            <div className="px-4 pt-4 pb-3 max-w-[608px] mx-auto w-full flex flex-col gap-4">
+              {form.photo && <img src={form.photo} alt="" className="w-20 h-20 rounded-[24px] object-cover" />}
+              <FitText text={form.name.trim() || tr('The name on the poster')} sizes={[56, 48, 40, 32, 24]} maxLines={3} wholeWords className={cn('bw-display !leading-[0.95]', !form.name.trim() && 'text-muted-foreground')} />
               {next}
-              <BandFormPlays form={form} />
             </div>
           </div>
         )}
@@ -150,7 +152,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
       <PeekingScrollContainer className="flex-1">
         <div className="px-4 pt-4 pb-6 max-w-[608px] mx-auto w-full flex flex-col gap-6">
           {!laptop && next}
-          <BandFormFields form={form} busy={saving} playsApart={laptop} />
+          <BandFormFields form={form} busy={saving} />
         </div>
       </PeekingScrollContainer>
 

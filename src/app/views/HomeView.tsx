@@ -41,7 +41,7 @@ import { DateHoldSheet } from '@/app/components/dashboard/DateHoldCard';
 import { useMyDateHolds, useMyQuoteReminders } from '@/app/hooks/useDateHolds';
 import { ackQuoteReminder, confirmedEventIds, shownReminders } from '@/lib/quoteReminders';
 import { holdDay, holdPlace, holdTime } from '@/lib/dateHolds';
-import { yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
+import { mayStillPlay, yourTurn, TURN_PHONE_LIMIT } from '@/lib/yourTurn';
 import { useMyTodos, useMyTodosUnread, useMyTodosWaiting } from '@/lib/services/myTodos';
 import { todosChanged } from '@/lib/todos';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
@@ -117,6 +117,8 @@ interface DashboardData {
     otherPay?: Record<string, number>;
   } | null;
   upcomingEvents: any[];
+  /** Yesterday's: when each ended. */
+  lastNight?: any[];
   /** Gigs not confirmed yet: my own answer to them waits in Your turn. */
   possibleEvents?: any[];
   recentQuotes: any[];
@@ -802,6 +804,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         untold,
         isAdmin: !!isAdmin && !isSolo,
         events: dashboardData?.upcomingEvents || [],
+        lastNight: dashboardData?.lastNight,
         possible: dashboardData?.possibleEvents,
         lineups: eventMembersMap,
         covered,
@@ -834,13 +837,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, owing, elsewhere, subGigs, covered],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.lastNight, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, owing, elsewhere, subGigs, covered],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(
     () => allTurnItems.filter((i) => given[i.kind === 'rsvp' ? i.event.id : i.kind === 'hold' ? i.eventId : '']?.state !== 'sent'),
     [allTurnItems, given],
   );
+  // Money that comes on the list once the show is over: until then nobody is "all caught up".
+  const moneyToCome = !turnItems.length && !!owing?.some((c) => mayStillPlay(c, { now: new Date(), quoteSignals, events: dashboardData?.upcomingEvents || [], lastNight: dashboardData?.lastNight }));
   const pollOf = (id: string) => activePolls.find((p) => p.id === id) ?? elsewhere?.polls.find((p) => p.id === id);
   const turnHandlers: YourTurnHandlers = {
     // Its page shows the answer given: sent before it opens.
@@ -921,7 +926,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   // Each create button shows only when the host passes its handler (role rules live there).
   // `more`: the rest of Home, so every pose reaches the quotes, the money and the tools.
-  const bandDesk = (more?: { lead?: React.ReactNode; numbers?: React.ReactNode; rest?: React.ReactNode; facts?: React.ReactNode }) => (
+  const bandDesk = (more?: { calm?: boolean; lead?: React.ReactNode; numbers?: React.ReactNode; rest?: React.ReactNode; facts?: React.ReactNode }) => (
     <>
     <DateHoldSheet
       hold={holdInSheet}
@@ -939,7 +944,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <>
           {deskLead}
           {more?.lead}
-          <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} unread={turnUnread} waiting={turnWaiting} onRetry={retryTurn} />
+          <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} calm={more?.calm} unread={turnUnread} waiting={turnWaiting || moneyToCome} onRetry={retryTurn} />
           {more?.numbers}
         </>
       }
@@ -1459,7 +1464,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
           {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo)) && (
-            <YourTurnList className={!twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} strong={!twoCol} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} waiting={turnWaiting} onRetry={retryTurn} />
+            <YourTurnList className={!twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} waiting={turnWaiting || moneyToCome} onRetry={retryTurn} />
           )}
           {subsAsk && getStartedList}
           {practiseAll.length > 0 && contextBand?.id && (
@@ -1500,6 +1505,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {theDay}
       {bandDesk({
+        calm: gigDay,
         lead: (
           <>
             {gigDay && onGoLive && nextId && !nextEvent.sub && (

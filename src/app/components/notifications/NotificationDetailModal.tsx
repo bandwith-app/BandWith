@@ -198,7 +198,7 @@ const formatTime = (dateStr: string): string => {
 
 const formatEventDate = (dateStr: string): string => {
   const date = parseLocalDate(dateStr);
-  return date.toLocaleDateString(intlLocale(), {
+  return dateName(date, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',

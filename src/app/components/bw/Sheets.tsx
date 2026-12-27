@@ -9,6 +9,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { presets } from '@/styles/motion';
 import { BwSheet, IconButton, type BwSheetProps, type IconButtonProps } from './Screen';
+import { SheetTitle } from './SheetTitle';
 import { FormError, PillButton } from './Form';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -349,9 +350,7 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
             <header className="shrink-0 px-4 pb-3 flex items-start gap-3" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
               <div className="flex-1 min-w-0 flex flex-col gap-1">
                 {overline && <p className="bw-label-sm text-muted-foreground">{overline}</p>}
-                <h2 id={titleId} className="bw-h1 [overflow-wrap:anywhere]">
-                  {title}
-                </h2>
+                <SheetTitle id={titleId}>{title}</SheetTitle>
               </div>
               {headerAction}
               <IconButton label={closeLabel ?? t('Close')} icon={<X />} onClick={onClose} />
