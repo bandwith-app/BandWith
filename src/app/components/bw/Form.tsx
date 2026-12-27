@@ -49,10 +49,8 @@ export interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   variant?: PillVariant;
   /** A lime button as wide as its page is that page's main one: `lg` is `main` there, large words. */
   size?: PillSize;
-  /** Icon before the label (label stays centred). */
+  /** Icon before the word, the two centred: the one shape of a button, on every page (2.0). */
   icon?: React.ReactNode;
-  /** Icon pushed to the far edge (Figma primary CTA: label left, ↗ right). */
-  trailingIcon?: React.ReactNode;
   /** The whole sentence, for a screen reader, when the button shows less ("Send to Dana Wells" on "Send"). */
   spoken?: string;
   loading?: boolean;
@@ -66,7 +64,7 @@ const nameOf = (seen: React.ReactNode, spoken?: string) =>
   !spoken || spoken === seen ? undefined : typeof seen !== 'string' || spoken.toLocaleLowerCase().includes(seen.toLocaleLowerCase()) ? spoken : `${seen}: ${spoken}`;
 
 export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
-  ({ variant = 'primary', size = 'lg', icon, trailingIcon, loading, idle = false, fullWidth = true, spoken, className, children, disabled, type = 'button', onClick, ...rest }, ref) => {
+  ({ variant = 'primary', size = 'lg', icon, loading, idle = false, fullWidth = true, spoken, className, children, disabled, type = 'button', onClick, ...rest }, ref) => {
     const main = size === 'main' || (size === 'lg' && variant === 'primary' && fullWidth);
     const words = React.useRef<HTMLSpanElement | null>(null);
     const fitted = useWordFit(words, main ? MAIN_STEPS : undefined);
@@ -81,7 +79,7 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
       onClick={idle ? (e) => e.preventDefault() : onClick}
       data-variant={variant}
       className={cn(
-        'relative inline-flex items-center rounded-full font-semibold uppercase leading-none whitespace-nowrap select-none',
+        'relative inline-flex items-center justify-center rounded-full font-semibold uppercase leading-none whitespace-nowrap select-none',
         'transition-[transform,opacity] active:scale-[var(--press-scale,0.97)] disabled:opacity-40 disabled:active:scale-100',
         idle && 'opacity-40 active:scale-100 cursor-default',
         // The focus ring in the surface's ink too (black on a dark sheet in light mode, before).
@@ -89,7 +87,6 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
         VARIANT[variant],
         SIZE[main ? 'main' : size],
         size === 'sm' && SM_AREA(variant),
-        trailingIcon ? 'justify-between' : 'justify-center',
         fullWidth && 'w-full',
         className,
       )}
@@ -99,14 +96,13 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
         {loading ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : icon}
         {main ? (
           // break-word, not anywhere: in a row with min-w-min the button then asks for its longest word whole, as when it is measured.
-          <span ref={words} className={cn('min-w-0 [overflow-wrap:break-word]', !trailingIcon && 'text-center')} style={fitted ? { fontSize: fitted } : undefined}>
+          <span ref={words} className="min-w-0 [overflow-wrap:break-word] text-center" style={fitted ? { fontSize: fitted } : undefined}>
             {children}
           </span>
         ) : (
           children
         )}
       </span>
-      {trailingIcon && !loading && <span className="inline-flex shrink-0">{trailingIcon}</span>}
     </button>
     );
   },
@@ -259,6 +255,9 @@ export const FormError: React.FC<{ children: React.ReactNode; className?: string
     <p className="text-[14px] leading-[1.4] font-medium">{children}</p>
   </div>
 );
+
+/** `className` of an AuthScreen whose page may be longer than the screen: its button stays in reach at the foot. */
+export const PINNED_FOOT = 'bw-auth-pin-cta [&>.shrink-0:last-child]:sticky [&>.shrink-0:last-child]:bottom-0 [&>.shrink-0:last-child]:z-[2] [&>.shrink-0:last-child]:bg-background';
 
 /**
  * Full-height screen with safe areas. `footer` is pinned to the bottom

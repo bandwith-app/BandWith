@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, Calendar, MessageSquare, Music } from '@/app/components/icons';
+import { Calendar, Check, MessageSquare, Music } from '@/app/components/icons';
 import { AuthScreen, BackButton, FormError, PillButton } from '@/app/components/bw/Form';
 import { setStatusBarTone } from '@/lib/systemBars';
 import { parseLocalDate } from '@/lib/dates';
@@ -97,7 +97,7 @@ export const JoinerInviteLanding: React.FC<JoinerInviteLandingProps> = ({
           <PillButton variant="outline" size="sm" onClick={onDecline} loading={declining}>
             {t('Decline invitation')}
           </PillButton>
-          <PillButton spoken={t('Accept & continue')} onClick={onAccept} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
+          <PillButton spoken={t('Accept & continue')} onClick={onAccept} icon={<Check className="w-5 h-5" />}>
             {t('Accept')}
           </PillButton>
         </>

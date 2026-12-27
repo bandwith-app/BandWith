@@ -5,7 +5,7 @@ import {
   Lock,
   Eye,
   EyeOff,
-  ArrowUpRight,
+  ArrowRight,
   Fingerprint,
   ScanFace,
   GoogleBrandIcon,
@@ -314,7 +314,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
       </div>
 
       <div className="flex-1 flex flex-col px-4 pt-5 pb-6">
-      <motion.form className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate {...enter}>
+      <motion.form id="sign-in-form" className="flex flex-col gap-5" onSubmit={handleSubmit} noValidate {...enter}>
         <OrDivider />
 
         <AnimatePresence>
@@ -367,16 +367,10 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
             {t('Forgot password?')}
           </PillButton>
         </div>
-
-        <PillButton
-          type="submit"
-          loading={loading}
-          disabled={!email || !password}
-          trailingIcon={<ArrowUpRight className="w-5 h-5" />}
-        >
-          {t('Sign in')}
-        </PillButton>
-
+      </motion.form>
+      </div>
+      {/* At the foot of the page, as on Create account. With the keyboard up only Sign in stays, right above it. */}
+      <div className="shrink-0 px-4 pt-3 flex flex-col gap-3 bg-background [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:sticky [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:bottom-0 [html[data-keyboard=open]:not([data-bw-posture=tabletop])_&]:z-10 [html[data-keyboard=open]_&>:not([type=submit])]:hidden" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         {/* Full-size biometric sign-in, as easy to hit as the main button. */}
         {canUseBiometric && (
           <PillButton
@@ -389,9 +383,17 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
           </PillButton>
         )}
         {canUseBiometric && biometricStatus?.email && (
-          <p className="bw-body-sm text-muted-foreground -mt-2 text-center break-all">{biometricStatus.email}</p>
+          <p className="bw-body-sm text-muted-foreground -mt-1 text-center break-all">{biometricStatus.email}</p>
         )}
-
+        <PillButton
+          type="submit"
+          form="sign-in-form"
+          loading={loading}
+          disabled={!email || !password}
+          icon={<ArrowRight className="w-5 h-5" />}
+        >
+          {t('Sign in')}
+        </PillButton>
         {onCreateAccount && (
           <p className="bw-body-sm text-muted-foreground">
             {t('New here?')}{' '}
@@ -400,8 +402,6 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
             </button>
           </p>
         )}
-      </motion.form>
-
       </div>
     </div>
   );

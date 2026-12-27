@@ -85,7 +85,7 @@ export const ChatEventContextPane: React.FC<{
             variant="dark"
             size="md"
             className="mt-1"
-            trailingIcon={<ArrowUpRight className="w-4 h-4" />}
+            icon={<ArrowUpRight className="w-4 h-4" />}
             data-card-primary
             onClick={onOpen}
           >

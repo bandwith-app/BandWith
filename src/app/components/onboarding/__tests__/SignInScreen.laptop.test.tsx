@@ -5,8 +5,8 @@
  * password field and Show password never rest across the fold.
  */
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
 
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({
@@ -24,6 +24,22 @@ vi.mock('@/lib/services/biometric', () => ({
 }));
 
 import { SignInScreen } from '../SignInScreen';
+
+afterEach(cleanup);
+
+describe('Sign in: its button', () => {
+  it('is at the foot of the page, as on Create account, and still sends the form', () => {
+    render(<SignInScreen onBack={() => {}} onSuccess={() => {}} onForgotPassword={() => {}} onCreateAccount={() => {}} />);
+    const button = screen.getByRole('button', { name: /^Sign in$/i }) as HTMLButtonElement;
+    const form = document.querySelector('form')!;
+    expect(form.contains(button)).toBe(false);
+    expect(button.type).toBe('submit');
+    expect(button.form).toBe(form);
+    // The icon first, then the word.
+    expect(button.innerHTML.indexOf('<svg')).toBeGreaterThan(-1);
+    expect(button.innerHTML.indexOf('<svg')).toBeLessThan(button.innerHTML.search(/Sign in/));
+  });
+});
 
 describe('Sign in in the Duo Laptop pose', () => {
   it('the title and Google / Apple hold the Display; email, password and Sign in start on the Deck', () => {

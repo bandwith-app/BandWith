@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { ArrowUpRight, Check, Send } from '@/app/components/icons';
-import { AuthScreen, BackButton, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
+import { ArrowRight, Check, Send } from '@/app/components/icons';
+import { AuthScreen, BackButton, Kicker, PillButton, PillField, PINNED_FOOT } from '@/app/components/bw/Form';
 import { PendingInvitesPrompt } from '@/app/components/notifications/PendingInvitesPrompt';
 import { CLOCK_CLEAR_END } from './OnboardingChrome';
 import { useAuth } from '@/lib/AuthContext';
@@ -73,6 +73,13 @@ export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, lo
         </>
       }
       bodyClassName="pt-5 gap-5"
+      // As on Your band: the button stays in reach, whatever is above it.
+      className={PINNED_FOOT}
+      footer={
+        <PillButton onClick={submit} disabled={code.trim().length < 2} loading={loading} icon={<ArrowRight className="w-5 h-5" />}>
+          {t('Join band')}
+        </PillButton>
+      }
     >
       <div className="flex flex-col gap-3">
         <PillField
@@ -91,14 +98,6 @@ export const JoinMyBand: React.FC<JoinMyBandProps> = ({ onBack, onSubmitCode, lo
             if (e.key === 'Enter') submit();
           }}
         />
-        <PillButton
-          onClick={submit}
-          disabled={code.trim().length < 2}
-          loading={loading}
-          trailingIcon={<ArrowUpRight className="w-5 h-5" />}
-        >
-          {t('Join band')}
-        </PillButton>
       </div>
 
       <section className="flex flex-col gap-3 pt-2" aria-labelledby="join-no-invite">

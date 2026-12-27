@@ -3,10 +3,10 @@
  * where songs, bandmates and the first date are a short list.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, ListMusic, User } from '@/app/components/icons';
+import { ListMusic, Plus, RefreshCw, User } from '@/app/components/icons';
 import { useOnboarding } from '@/lib/OnboardingContext';
 import { useAuth } from '@/lib/AuthContext';
-import { AuthScreen, FormError, PillButton, PillField } from '@/app/components/bw/Form';
+import { AuthScreen, FormError, PillButton, PillField, PINNED_FOOT } from '@/app/components/bw/Form';
 import { BandFormFields, useBandForm } from '@/app/components/band/BandForm';
 import { isAppleAccount } from '@/lib/appleAccount';
 import { signOutCancelled } from '@/lib/signOutGate';
@@ -92,7 +92,7 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, error =
   return (
     <AuthScreen
       // The button stays in reach under the choices, on a phone and in a short computer window (onboarding-desktop.css).
-      className="bw-auth-pin-cta [&>.shrink-0:last-child]:sticky [&>.shrink-0:last-child]:bottom-0 [&>.shrink-0:last-child]:z-[2] [&>.shrink-0:last-child]:bg-background"
+      className={PINNED_FOOT}
       top={<WizardTop onBack={onBack} step={step} total={total} title={t('Your band')} />}
       head={
         <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
@@ -103,7 +103,7 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, error =
       footer={
         <>
           {failed && <FormError>{failed}</FormError>}
-          <PillButton onClick={() => void createBand()} loading={busy} aria-busy={busy} trailingIcon={<ArrowUpRight className="w-5 h-5" />}>
+          <PillButton onClick={() => void createBand()} loading={busy} aria-busy={busy} icon={failed ? <RefreshCw className="w-5 h-5" /> : <Plus className="w-5 h-5" />}>
             {failed ? t('Try again') : t('Create band')}
           </PillButton>
         </>

@@ -1,6 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowUpRight, Check } from '@/app/components/icons';
+import { Check, Plus, RefreshCw } from '@/app/components/icons';
 import { NavBackButton } from '@/app/components/bw/Screen';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { PillButton, FormError } from '@/app/components/bw/Form';
@@ -160,7 +160,7 @@ export const CreateBandModal: React.FC<CreateBandModalProps> = ({
       <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <div className="max-w-xl mx-auto w-full flex flex-col gap-3">
           {error && <FormError>{error}</FormError>}
-          <PillButton onClick={() => void handleCreate()} loading={saving} variant={success ? 'dark' : 'primary'} trailingIcon={success ? <Check className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}>
+          <PillButton onClick={() => void handleCreate()} loading={saving} variant={success ? 'dark' : 'primary'} icon={success ? <Check className="w-5 h-5" /> : error ? <RefreshCw className="w-5 h-5" /> : <Plus className="w-5 h-5" />}>
             {success ? tr('Created') : error ? tr('Try again') : tr('Create band')}
           </PillButton>
         </div>
