@@ -116,31 +116,38 @@ describe('the price of a paid gig is saved', () => {
     expect(db.writes).toEqual([{ paid_amount: 200, kept_amount: 200, paid_later_amount: 50 }]);
   });
 
-  it('answered, and then the price goes under that answer: it is asked again, and nothing is taken as the band’s meanwhile', async () => {
+  it('answered, and then the price goes under that answer: it is asked again, and the answer stays until another one is saved', async () => {
     host();
     db.deposit = 800;
-    const changed = vi.fn();
-    window.addEventListener('bw:gig-paid-changed', changed);
     const row = { deposit_paid: true, deposit_amount: 800 };
     // $800 in, the price $500, "the client paid $500", marked paid; then the price is $400.
     await saved({ ...row, fee: 400, paid_amount: 500, kept_amount: 500 });
-    const ask = await screen.findByRole('dialog', { name: 'How much did the client pay?' });
-    expect(ask.textContent).toContain('the price is now $400.');
-    expect(db.writes).toEqual([{ kept_amount: null }]);
-    expect(changed).toHaveBeenCalled();
+    let ask = await screen.findByRole('dialog', { name: 'How much did the client pay?' });
+    expect(ask.textContent).toContain('The client had paid $500, the price is now $400.');
+    expect(within(ask).getByRole('radio', { name: /The answer you have now/ })).toBeTruthy();
     fireEvent.click(within(ask).getByRole('button', { name: 'Close sheet' }));
-    // Not marked paid yet: the same.
-    db.writes.length = 0;
-    await saved({ ...row, payment_status: 'partial', fee: 300, paid_amount: null, kept_amount: 500 });
-    await vi.waitFor(() => expect(db.writes).toEqual([{ kept_amount: null }]));
-    window.removeEventListener('bw:gig-paid-changed', changed);
+    // Not marked paid yet: the same, and it can be put right up to the whole deposit.
+    await saved({ ...row, payment_status: 'partial', fee: 300, paid_amount: null, kept_amount: 600 });
+    ask = await screen.findByRole('dialog', { name: 'How much did the client pay?' });
+    expect(ask.textContent).toContain('The client had paid $600, the price is now $300.');
+    fireEvent.click(within(ask).getByRole('radio', { name: /Another amount/ }));
+    fireEvent.change(within(ask).getByLabelText('Amount'), { target: { value: '801' } });
+    expect((within(ask).getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(db.writes).toEqual([]);
+    fireEvent.change(within(ask).getByLabelText('Amount'), { target: { value: '700' } });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(db.writes).toEqual([{ kept_amount: 700 }]));
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // Answered at $300: the same price saved again, or a higher one, asks nothing.
+    for (const fee of [300, 400]) await saved({ ...row, payment_status: 'partial', fee, paid_amount: null, kept_amount: 700 });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(db.writes).toHaveLength(1);
   });
 
-  it('an answer the price doesn’t go under stays: all there is on record, the price back up, a gig called off', async () => {
+  it('an answer the price doesn’t go under is not asked about: the price at it or over it, a gig called off', async () => {
     host();
     db.deposit = 800;
     const row = { deposit_paid: true, deposit_amount: 800 };
-    await saved({ ...row, fee: 400, paid_amount: 800, kept_amount: 800 });
     await saved({ ...row, fee: 500, paid_amount: 500, kept_amount: 500 });
     await saved({ ...row, payment_status: 'partial', fee: 900, paid_amount: null, kept_amount: 500 });
     cleanup();

@@ -26,6 +26,10 @@ vi.mock('@/lib/supabase', () => ({
   },
 }));
 
+// What an admin said of its deposit is walked in moneyWalk.test.tsx; here none was said.
+const read = vi.hoisted(() => ({ error: null as Error | null }));
+vi.mock('../eventPrivate', () => ({ getEventPrivate: async () => ({ data: [], error: read.error }) }));
+
 import { changeGigStatus } from '../gigStatus';
 
 beforeEach(() => {
@@ -33,6 +37,12 @@ beforeEach(() => {
 });
 
 describe('changeGigStatus', () => {
+  it('its money can’t be read (no signal): not canceled, so the phone keeps it to send again', async () => {
+    read.error = new Error('TypeError: Failed to fetch');
+    await expect(changeGigStatus('e1', 'cancelled')).rejects.toThrow('Failed to fetch');
+    read.error = null;
+    expect(db.status).toBe('confirmed');
+  });
   it.each(['confirmed', 'completed'])('cancels a %s gig', async (status) => {
     db.status = status;
     expect(await changeGigStatus('e1', 'cancelled')).toBe('done');

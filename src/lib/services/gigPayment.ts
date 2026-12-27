@@ -8,7 +8,8 @@
  * the events' policy lets only its admins write them, and 0 rows written is a refusal.
  */
 import { supabase } from '@/lib/supabase';
-import { paidGap, paidGigOf, restPaid, saidPaid, type PaidGig } from '@/lib/paidAmount';
+import { isAnsweredLate, isNoAnswer, isOfflineError, isServerUnreachable } from '@/lib/offline/networkErrors';
+import { cameFirst, paidGap, paidGigOf, restPaid, saidPaid, type PaidGig } from '@/lib/paidAmount';
 import { getEventPrivate } from './eventPrivate';
 import { newFeeSave, sendFeeSave } from './eventFees';
 
@@ -20,6 +21,7 @@ type Done = { error: unknown };
 type Marked = Done & { undo?: () => Promise<Done> };
 
 const readGig = async (eventId: string): Promise<{ row: Record<string, unknown> | null; error: unknown }> => {
+  await settleOwed([eventId]);
   const { data, error } = await getEventPrivate([eventId]);
   const row = data[0]?.private ?? null;
   return { row, error: error ?? (row ? null : new Error('This gig could not be read')) };
@@ -38,13 +40,138 @@ const asWas = (row: Record<string, unknown>) => ({
   kept_amount: row.kept_amount ?? null,
 });
 
+/**
+ * What an admin said of the client's money, to be written after a change that makes 338 forget it. It waits on this
+ * device until it is saved: a lost signal, or an answer that never came back, must not turn "$500" into the whole
+ * deposit. Written only while the gig is still as that change left it: an answer given meanwhile wins.
+ */
+interface Owed {
+  eventId: string;
+  values: Record<string, unknown>;
+  /** The private columns that must still read so. */
+  still: Record<string, unknown>;
+  at: number;
+}
+const OWED = 'bw-money-owed';
+const readOwed = (): Owed[] => {
+  try {
+    const all = JSON.parse(localStorage.getItem(OWED) ?? '[]') as Owed[];
+    return Array.isArray(all) ? all.filter((o) => o?.eventId && Date.now() - o.at < 30 * 86_400_000) : [];
+  } catch {
+    return [];
+  }
+};
+const saveOwed = (all: Owed[]) => {
+  try {
+    if (all.length) localStorage.setItem(OWED, JSON.stringify(all));
+    else localStorage.removeItem(OWED);
+  } catch {
+    /* no room: only what is tried now */
+  }
+};
+const forget = (eventId: string) => saveOwed(readOwed().filter((o) => o.eventId !== eventId));
+const owe = (o: Omit<Owed, 'at'>) => saveOwed([...readOwed().filter((x) => x.eventId !== o.eventId), { ...o, at: Date.now() }]);
+/** The gigs whose change is on its way now. */
+const changing = new Set<string>();
+const sameValue = (a: unknown, b: unknown) => (a == null || a === '' ? null : String(typeof b === 'number' ? Number(a) : a)) === (b == null ? null : String(b));
+
+/** Written now, twice if the first try fails; not saved, it waits (settleOwed). */
+const payOwed = async (o: Omit<Owed, 'at'>): Promise<void> => {
+  for (let i = 0; i < 2; i++) {
+    const { error } = await write(o.eventId, o.values).catch((e: unknown) => ({ error: e }));
+    if (!error) return forget(o.eventId);
+  }
+};
+
+/** What is still waiting, for these gigs or for all: when the app opens, when it is back online, and before a gig's money is read here. */
+export async function settleOwed(eventIds?: readonly string[]): Promise<void> {
+  const waiting = readOwed().filter((o) => !changing.has(o.eventId) && (!eventIds || eventIds.includes(o.eventId)));
+  if (!waiting.length) return;
+  const { data, error } = await getEventPrivate(waiting.map((o) => o.eventId));
+  if (error) return;
+  let wrote = false;
+  for (const o of waiting) {
+    const row = data.find((d) => d.event_id === o.eventId)?.private;
+    // Not this account's gig: whoever it is may sign in again.
+    if (!row) continue;
+    if (Object.entries(o.still).some(([k, v]) => !sameValue(row[k], v))) forget(o.eventId);
+    else {
+      await payOwed(o);
+      wrote = true;
+    }
+  }
+  if (wrote && typeof window !== 'undefined') window.dispatchEvent(new Event(GIG_PAID_CHANGED));
+}
+
+const num = (v: unknown) => Number(v) || 0;
+/** The change may have been made all the same: its answer never came. */
+const mayHaveGone = (e: unknown) => isOfflineError(e) || isNoAnswer(e) || isAnsweredLate(e) || isServerUnreachable(e);
+type Keep = 'paid' | 'notPaid' | 'calledOff';
+const keptAfter = async (how: Keep, eventId: string, row: Record<string, unknown>): Promise<Omit<Owed, 'at'> | null> => {
+  const paid = String(row.payment_status ?? '').toLowerCase() === 'paid';
+  if (row.kept_amount == null && !num(row.paid_later_amount)) return null;
+  // Only the deposit is left when a gig isn't marked paid.
+  const still = { deposit_paid: true, deposit_amount: row.deposit_amount ?? null, kept_amount: null };
+  if (how === 'paid') {
+    if (paid || row.kept_amount == null) return null;
+    const said = num(row.kept_amount);
+    const fee = num(row.fee);
+    const has = Math.max(said, fee);
+    const deposit = (await clientMoneyOf(eventId, row)).deposit ?? 0;
+    // What came in beyond that answer came now ($500, then $400), not with the deposit. Once it is the price and all of
+    // the deposit there is nothing to answer: an answer left there would silence the question of a later price.
+    const later = Math.round((has - said) * 100) / 100;
+    return {
+      eventId,
+      values: { paid_amount: has, kept_amount: has > fee || has < deposit ? has : null, ...(later > 0 ? { paid_later_amount: later } : {}) },
+      still: { payment_status: 'paid', paid_amount: fee || null, paid_later_amount: null, kept_amount: null },
+    };
+  }
+  if (row.deposit_paid !== true) return null;
+  const g = await clientMoneyOf(eventId, row);
+  if (how === 'calledOff') {
+    // Paid: what was paid stays on record. All of the deposit: how much of it was kept is still to be said.
+    if (paid || num(row.kept_amount) >= (g.deposit ?? 0)) return null;
+    return { eventId, values: { kept_amount: num(row.kept_amount) }, still: { ...still, paid_amount: null } };
+  }
+  const first = paid ? cameFirst(g) : null;
+  return first == null ? null : { eventId, values: { kept_amount: first }, still: { ...still, paid_amount: null } };
+};
+
+/**
+ * The one door for a change that makes 338 start an admin's answer again: marked paid, not paid any more, called off,
+ * from any screen. Reads the gig as it is now, makes the change, and writes the answer again. Not read: not changed.
+ */
+export async function keepSaid<T extends { error: unknown }>(eventIds: readonly string[], how: Keep, change: () => Promise<T>): Promise<T | Done> {
+  await settleOwed(eventIds);
+  const { data, error } = await getEventPrivate([...eventIds]);
+  if (error) return { error };
+  const kept = (await Promise.all(data.map((d) => keptAfter(how, d.event_id, d.private)))).filter((o) => o !== null);
+  for (const o of kept) {
+    changing.add(o.eventId);
+    // Before the change: its own answer may never come back.
+    owe(o);
+  }
+  try {
+    const res = await change();
+    if (!res.error) for (const o of kept) await payOwed(o);
+    else if (!mayHaveGone(res.error)) kept.forEach((o) => forget(o.eventId));
+    return res;
+  } catch (e) {
+    if (!mayHaveGone(e)) kept.forEach((o) => forget(o.eventId));
+    throw e;
+  } finally {
+    kept.forEach((o) => changing.delete(o.eventId));
+  }
+}
+
 /** 338 puts today's day on a later part whose amount changes: when some of it was only given back, its own day is written after. */
 const writeLater = async (eventId: string, values: Record<string, unknown>, day: unknown): Promise<Done> => {
   const res = await write(eventId, values);
   if (res.error || !day || !values.paid_later_amount) return res;
-  const again = () => write(eventId, { paid_later_on: day }).then((r) => !r.error, () => false);
-  // The amounts are saved: a second try, and no "not saved" for a day.
-  if (!(await again())) await again();
+  const o = { eventId, values: { paid_later_on: day }, still: { payment_status: 'paid', paid_later_amount: values.paid_later_amount } };
+  owe(o);
+  await payOwed(o);
   return res;
 };
 
@@ -55,43 +182,25 @@ const setStatus = async (eventId: string, status: string): Promise<Done> => {
 };
 
 export async function setGigPaid(eventId: string, paid: boolean): Promise<Marked> {
-  if (!paid) {
-    // Undo gives back what was there: a deposit already received is still received.
-    const { row, error } = await readGig(eventId);
-    if (error || !row) return { error };
-    const res = await setStatus(eventId, row.deposit_paid === true ? 'partial' : 'pending');
-    // Taken off by mistake: paid again on its own day, with what was on record (before 338: at its price, today).
-    const back = () => (row.paid_amount === undefined ? setStatus(eventId, 'paid') : write(eventId, { payment_status: 'paid', paid_on: row.paid_on ?? null, ...asWas(row) }));
-    return { ...res, undo: back };
-  }
-  // Not read: the payment is marked all the same, and the answer about its deposit is asked again.
-  const { row } = await readGig(eventId).catch(() => ({ row: null }));
-  const res = await setStatus(eventId, 'paid');
-  if (!res.error && row) await keepAnswer(eventId, row);
+  if (paid) return { ...(await keepSaid([eventId], 'paid', () => setStatus(eventId, 'paid'))), undo: () => setGigPaid(eventId, false) };
+  const { row, error } = await readGig(eventId);
+  if (error || !row) return { error };
+  // Undo gives back what was there: a deposit already received is still received.
+  const res = await keepSaid([eventId], 'notPaid', () => setStatus(eventId, row.deposit_paid === true ? 'partial' : 'pending'));
   return {
     ...res,
+    // Taken off by mistake: paid again on its own day, with what was on record (before 338: at its price, today).
     undo: async () => {
-      const back = await setGigPaid(eventId, false);
-      return back.error || row?.kept_amount == null ? back : write(eventId, { kept_amount: row.kept_amount });
+      if (row.paid_amount === undefined) return setStatus(eventId, 'paid');
+      const back = await write(eventId, { payment_status: 'paid', paid_on: row.paid_on ?? null, ...asWas(row) });
+      if (back.error || row.kept_amount == null) return back;
+      // The same answer sent along with "paid" is one 338 starts again: written after it.
+      const o = { eventId, values: { kept_amount: row.kept_amount }, still: { payment_status: 'paid', paid_amount: row.paid_amount ?? null, kept_amount: null } };
+      owe(o);
+      await payOwed(o);
+      return back;
     },
   };
-}
-
-/**
- * The gig was just marked paid after an admin said how much the client had paid of a deposit over its price:
- * 338 starts the answer again when a gig is marked paid, so it is written again. Not written: asked once more.
- * What came in beyond that answer came now ($500, then $400), not with the deposit. Once it is the price
- * and all of the deposit there is nothing to answer: an answer left there would silence the question of a later price.
- */
-export async function keepAnswer(eventId: string, before: Record<string, unknown>): Promise<void> {
-  if (before.kept_amount == null || String(before.payment_status ?? '').toLowerCase() === 'paid') return;
-  const said = Number(before.kept_amount) || 0;
-  const fee = Number(before.fee) || 0;
-  const has = Math.max(said, fee);
-  // Not read: the answer is kept, or the deposit would be asked about again at once.
-  const deposit = await clientMoneyOf(eventId, before).then((g) => g.deposit ?? 0, () => Infinity);
-  const later = Math.round((has - said) * 100) / 100;
-  await write(eventId, { paid_amount: has, kept_amount: has > fee || has < deposit ? has : null, ...(later > 0 ? { paid_later_amount: later } : {}) }).catch(() => undefined);
 }
 
 /** A gig marked paid with something still to collect: the rest came in today, what came before keeps its day. */

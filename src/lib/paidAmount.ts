@@ -38,6 +38,13 @@ export function inHandCents(g: PaidGig, deposit: number): number {
   return g.cancelled ? got : Math.min(got, cents(g.fee));
 }
 
+/** The gig's price now and the client's money the band has: what a receipt can say. */
+export const inHand = (g: PaidGig): { price: number; paid: number } => ({ price: cents(g.fee) / 100, paid: inHandCents(g, cents(g.deposit)) / 100 });
+
+/** The deposit a final balance takes off: what an admin said came in of it, while the gig isn't marked paid (342 counts the same). */
+export const depositToCount = (deposit: number, g: { kept_amount?: number | null; payment_status?: string | null }): number =>
+  g.kept_amount != null && String(g.payment_status ?? '').toLowerCase() !== 'paid' ? Math.min(deposit, g.kept_amount) : deposit;
+
 /** What the client paid over the price and an admin said so: the band's too. 0 on a gig called off (KeptMoney says it). */
 export const keptOverPrice = (g: PaidGig): number => (g.cancelled ? 0 : Math.max(0, inHandCents(g, cents(g.deposit)) - cents(g.fee)) / 100);
 
@@ -72,6 +79,9 @@ export interface PaidGap {
   unsettled: boolean;
   /** Only a deposit came in: the answer can't be more than that. */
   onlyDeposit?: true;
+  /** `paid` is what an admin had said, and the price has gone under it. `most`: the deposit that had come in. */
+  answered?: true;
+  most?: number;
 }
 
 /** null: nothing to say. */
@@ -93,11 +103,28 @@ export function paidGap(g: PaidGig): PaidGap | null {
 }
 
 /**
- * The price just went under an answer that had closed the matter ("the client paid $500" of a deposit of $800, the
- * price $500): it is a new question. An answer that is all there is on record needs no other.
+ * The price is under what an admin had said the client paid ("$500" of a deposit of $800, and the price is $400): asked
+ * again when a price is saved. The answer counts until another one is saved: it is never taken away to ask.
  */
-export const answerOutrun = (g: PaidGig): boolean =>
-  !g.cancelled && g.keptAmount != null && cents(g.keptAmount) > cents(g.fee) && cents(g.keptAmount) < Math.max(paidCents(g) ?? 0, cents(g.deposit));
+export function answeredGap(g: PaidGig): PaidGap | null {
+  if (g.cancelled || g.keptAmount == null || cents(g.keptAmount) <= cents(g.fee)) return null;
+  const gap: PaidGap = { paid: cents(g.keptAmount) / 100, price: cents(g.fee) / 100, owed: 0, unsettled: true, answered: true };
+  return paidCents(g) === null ? { ...gap, onlyDeposit: true, most: cents(g.deposit) / 100 } : gap;
+}
+
+/**
+ * What an admin had said came in of the deposit, on a gig about to be marked not paid: what was in before the later
+ * part. Null: nothing was said of it, or it was all of a deposit within the price.
+ */
+export function cameFirst(g: PaidGig): number | null {
+  const later = cents(g.paidLaterAmount);
+  if (g.keptAmount == null && !later) return null;
+  const deposit = cents(g.deposit);
+  const all = paidCents(g);
+  const had = Math.min(all ?? Infinity, g.keptAmount == null ? Infinity : cents(g.keptAmount));
+  const first = Math.min(deposit, Math.max(0, had - later));
+  return first >= deposit && deposit <= cents(g.fee) ? null : first / 100;
+}
 
 /** The gig's columns once what was still to collect has come in: it counts on today, what came before stays on its day. */
 export function restPaid(g: PaidGig): { paid_amount: number; paid_later_amount: number | null; kept_amount: null } {
